@@ -8889,3 +8889,31 @@ staging cleanup, global selection, restart, actual native and parent qualificati
 remain separate. It adds no file, provider, approval or publication authority and
 uses no model trial. Default and other fixed client families remain compatible.
 Rollback removes the optional Dataset client capture only.
+
+
+## Original Dataset runtime custody
+
+Security-relevant: staged source/output metadata and original task, workspace,
+process and result lineage cross trusted in-process runtime preparation. The
+optional Dataset-only method captures passive requests before permission and
+readiness waits. It retains the original receiver and method, reserves identity
+before awaited handoffs, and checks current business admission around effects.
+The separate Dataset tracker participates in owned recovery/exit retention;
+approved-local provided-row admissions retain their existing semantics.
+
+Duplicate IDs, inconsistent workspaces, cross-family calls, active payloads and
+replaced producer methods refuse before dispatch. Only explicit healthy missing
+capability can select legacy behavior. Lost acknowledgements or lower preparation
+replies retain original custody. Pending frames, Stop and terminal results never
+substitute for original physical completion. Original result caching survives
+denied publication and legal lower metadata retirement; authorization is checked
+again for delivery. Generic status/cancel/history cannot adopt the private owner.
+
+Focused inert Foundation/registry/shared/Desktop tests cover these controls and
+existing defaults, related families and approved-local paths. No arbitrary
+same-process malicious-code isolation is claimed. This adds no serialized
+authority, capability advertisement, normal app/Root activation, source loader
+change, storage or resource policy, provider transfer, model trial or permission.
+Source/loading, app staging cleanup, global/restart/native and parent evidence
+remain separate. Rollback removes optional Dataset preparation, never restores
+an unknown-effect fallback.

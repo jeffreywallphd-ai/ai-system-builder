@@ -215,3 +215,28 @@ uncertain; a genuine original cleanup failure may still use the existing retry.
 Only ordinary native Promise completion is observed, without caller-owned
 then/constructor hooks. Legacy reference behavior stays unchanged. The rejected
 receipt, independent probe and failed evidence remain historical.
+
+
+## Original Dataset runtime preparation
+
+The optional fixed `prepareDatasetTask` port carries an original Dataset handle
+through Foundation, ordinary readiness, the Python registry and shared/Desktop
+routing. It captures the staged Dataset DTO before waits, using Dataset-only
+bounds. Provided/generated text and image-caption recipes, long prompts and
+supported output formats keep their data. Workspace disagreement and active
+payloads refuse before readiness or dispatch.
+
+The original tracker reserves identity before asynchronous preparation. Its
+private controls retain uncertain starts, pending calls and unread results.
+Generic task IDs cannot acquire that handle. Current permission guards result
+delivery; physical observation does not renew permission. Cached terminal data
+can be delivered after a later authorized read without another model issue.
+Only explicit healthy capability absence selects legacy behavior; an unknown
+reply remains owned. Worker Stop and terminal rows supply no completion proof.
+
+Existing default clients and approved-local provided-row Dataset admissions stay
+distinct and compatible. This component advertises no worker capability or normal
+application/Root activation. Source/loading profiles, staged cleanup, host/global
+selection, restart, actual native and parent qualification remain pending.
+It grants no file, artifact, approval, review/Save or publication rights. Tests use
+inert process/HTTP/producer fixtures. Rollback removes optional preparation only.

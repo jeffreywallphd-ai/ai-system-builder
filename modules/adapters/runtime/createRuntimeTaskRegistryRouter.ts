@@ -1,6 +1,7 @@
 import {types} from "node:util";
 import type {CompletedModelDownload} from "../../application/ports/model";
 import {readStrictPassiveRecord} from "../../contracts/shared";
+import {captureDatasetTaskData, captureDatasetPreparationPayload} from "./datasetTaskData";
 import {captureContextTaskData} from "./contextTaskData";
 import {capturePassiveModelData, captureModelValidationPayload, captureModelDownloadPayload, captureCompletedModelDownload, captureModelOrdinaryTrainingPayload} from "./modelTaskData";
 import {snapshotBoundedImageGenerationRequest} from "../../contracts/image-generation";
@@ -115,7 +116,7 @@ export function createRuntimeTaskRegistryRouter(delegates: {
   const legacyObservers = new Map<string, number>();
   const unavailable = () => new Error("Original Context router ownership is unavailable.");
   if (types.isProxy(pythonDelegate)) throw unavailable();
-  const selectPreparation = (key: "prepareContextTask" | "prepareContextTaskWithoutInstalling" | "prepareValidationTask" | "prepareModelDownloadTask" | "prepareOrdinaryTrainingTask") => {
+  const selectPreparation = (key: "prepareContextTask" | "prepareContextTaskWithoutInstalling" | "prepareValidationTask" | "prepareModelDownloadTask" | "prepareOrdinaryTrainingTask" | "prepareDatasetTask") => {
     const property = Object.getOwnPropertyDescriptor(pythonDelegate, key);
     if (property && (!("value" in property) || property.value !== undefined &&
         (typeof property.value !== "function" || types.isProxy(property.value))) || !property && key in pythonDelegate) throw unavailable();
@@ -125,6 +126,7 @@ export function createRuntimeTaskRegistryRouter(delegates: {
   const installedPreparation = selectPreparation("prepareContextTaskWithoutInstalling");
   const validationPreparation = selectPreparation("prepareValidationTask");
   const downloadPreparation = selectPreparation("prepareModelDownloadTask");
+  const datasetPreparation = selectPreparation("prepareDatasetTask");
   const trainingPreparation = selectPreparation("prepareOrdinaryTrainingTask");
   let imagePreparation: RuntimeTaskRegistryPort["prepareImageTask"], invalidImagePreparation = false;
   try {
@@ -141,17 +143,18 @@ export function createRuntimeTaskRegistryRouter(delegates: {
     finally {const remaining = legacyObservers.get(requestId)! - 1;
       if (remaining) legacyObservers.set(requestId, remaining); else legacyObservers.delete(requestId);}
   };
-  const prepareContext = async (key: "prepareContextTask" | "prepareContextTaskWithoutInstalling" | "prepareValidationTask" | "prepareModelDownloadTask" | "prepareOrdinaryTrainingTask",
+  const prepareContext = async (key: "prepareContextTask" | "prepareContextTaskWithoutInstalling" | "prepareValidationTask" | "prepareModelDownloadTask" | "prepareOrdinaryTrainingTask" | "prepareDatasetTask",
     method: NonNullable<RuntimeTaskRegistryPort["prepareContextTask"]>, raw: StartRuntimeTaskRequest,
     admission: RuntimeContextTaskAdmission): Promise<PreparedRuntimeContextTask | undefined> => {
-    const family = key === "prepareOrdinaryTrainingTask" ? "training" : key === "prepareModelDownloadTask" ? "download" : key === "prepareValidationTask" ? "validation" : "context";
-    const captureData = family === "context" ? captureContextTaskData : capturePassiveModelData;
+    const family = key === "prepareDatasetTask" ? "dataset" : key === "prepareOrdinaryTrainingTask" ? "training" : key === "prepareModelDownloadTask" ? "download" : key === "prepareValidationTask" ? "validation" : "context";
+    const captureData = family === "dataset" ? captureDatasetTaskData : family === "context" ? captureContextTaskData : capturePassiveModelData;
     const request = captureData(raw);
     readStrictPassiveRecord(request, ["requestId", "workspaceId", "taskType", "payload", "metadata", "concurrencyClass"]);
     const {requestId, workspaceId, taskType} = request;
     if (!isWorkspaceId(workspaceId) || typeof requestId !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(requestId) ||
-        [".", ".."].includes(requestId) || (family === "training" ? taskType !== TaskType.MODEL_TRAINING : family === "download" ? taskType !== TaskType.MODEL_DOWNLOAD : family === "validation" ? taskType !== TaskType.MODEL_VALIDATION : ![TaskType.CONTEXT_GENERATION, TaskType.CONTEXT_RETRIEVAL].includes(taskType)) ||
+        [".", ".."].includes(requestId) || (family === "dataset" ? taskType !== TaskType.DATASET_PREPARATION : family === "training" ? taskType !== TaskType.MODEL_TRAINING : family === "download" ? taskType !== TaskType.MODEL_DOWNLOAD : family === "validation" ? taskType !== TaskType.MODEL_VALIDATION : ![TaskType.CONTEXT_GENERATION, TaskType.CONTEXT_RETRIEVAL].includes(taskType)) ||
         request.metadata?.workspaceId !== undefined && request.metadata.workspaceId !== workspaceId) throw unavailable();
+    if (family === "dataset" && captureDatasetPreparationPayload(request.payload).workspaceId !== workspaceId) throw unavailable();
     if (family === "validation") captureModelValidationPayload(request.payload);
     if (family === "download") captureModelDownloadPayload(request.payload);
     if (family === "training") captureModelOrdinaryTrainingPayload(request.payload);
@@ -330,6 +333,7 @@ export function createRuntimeTaskRegistryRouter(delegates: {
       // routing; their rows never become this private completion witness.
       return Reflect.apply(imagePreparation, imageDelegate, [request, admission]);
     } : undefined,
+    prepareDatasetTask: datasetPreparation ? (request, admission) => prepareContext("prepareDatasetTask", datasetPreparation, request, admission) : undefined,
     prepareOrdinaryTrainingTask: trainingPreparation ? (request, admission) => prepareContext("prepareOrdinaryTrainingTask", trainingPreparation, request, admission) : undefined,
     prepareModelDownloadTask: downloadPreparation ? (request, admission) =>
       prepareContext("prepareModelDownloadTask", downloadPreparation, request, admission) as Promise<PreparedRuntimeModelDownloadTask | undefined> : undefined,

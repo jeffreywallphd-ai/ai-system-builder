@@ -27,6 +27,8 @@ import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contract
 import {captureOriginalContextTaskRequest} from "./client/originalContextTaskSession";
 import {captureOriginalValidationTaskRequest} from "./client/originalValidationTaskSession";
 import {captureOriginalModelDownloadTaskRequest} from "./client/originalModelDownloadTaskSession";
+import {captureOriginalDatasetTaskRequest} from "./client/originalDatasetTaskSession";
+import {captureDatasetTaskData} from "../datasetTaskData";
 import {captureOriginalOrdinaryTrainingTaskRequest} from "./client/originalOrdinaryTrainingTaskSession";
 import {capturePassiveModelData, captureModelValidationPayload, captureModelDownloadResult, captureCompletedModelDownload} from "../modelTaskData";
 import {captureContextTaskData} from "../contextTaskData";
@@ -312,6 +314,13 @@ export function createPythonRuntimeTaskRegistryAdapter(
     throw new Error("Original ordinary-training registry preparation is unavailable.");
   const prepareTrainingOriginal = trainingProperty?.value as PythonRuntimePort["prepareOrdinaryTrainingTask"];
 
+  const datasetProperty = Object.getOwnPropertyDescriptor(runtimePort, "prepareDatasetTask");
+  if (datasetProperty && (!("value" in datasetProperty) || datasetProperty.value !== undefined &&
+      (typeof datasetProperty.value !== "function" || types.isProxy(datasetProperty.value))) ||
+      !datasetProperty && "prepareDatasetTask" in runtimePort)
+    throw new Error("Original Dataset registry preparation is unavailable.");
+  const prepareDatasetOriginal = datasetProperty?.value as PythonRuntimePort["prepareDatasetTask"];
+
   const resolverProperty = Object.getOwnPropertyDescriptor(runtimePort, "resolveModelDownloadTaskResult");
   const originalDownloadResolver = resolverProperty && "value" in resolverProperty &&
     typeof resolverProperty.value === "function" && !types.isProxy(resolverProperty.value) ? resolverProperty.value : undefined;
@@ -320,16 +329,16 @@ export function createPythonRuntimeTaskRegistryAdapter(
   const installedSupported = Boolean(installedProperty && "value" in installedProperty &&
     typeof installedProperty.value === "function" && !types.isProxy(installedProperty.value));
   const contextUnavailable = () => new Error("Original Context registry ownership is unavailable.");
-  const captureContextRequest = (raw: StartRuntimeTaskRequest, family: "context" | "validation" | "download" | "training") => {
+  const captureContextRequest = (raw: StartRuntimeTaskRequest, family: "context" | "validation" | "download" | "training" | "dataset") => {
     if (!raw || typeof raw !== "object" || types.isProxy(raw)) throw contextUnavailable();
     const fields = readStrictPassiveRecord(raw, ["requestId", "workspaceId", "taskType", "payload", "metadata", "concurrencyClass"]);
     if (!isWorkspaceId(fields.workspaceId) || typeof fields.requestId !== "string" ||
-        (family === "training" ? fields.taskType !== TaskType.MODEL_TRAINING : family === "download" ? fields.taskType !== TaskType.MODEL_DOWNLOAD : family === "validation" ? fields.taskType !== TaskType.MODEL_VALIDATION :
+        (family === "dataset" ? fields.taskType !== TaskType.DATASET_PREPARATION : family === "training" ? fields.taskType !== TaskType.MODEL_TRAINING : family === "download" ? fields.taskType !== TaskType.MODEL_DOWNLOAD : family === "validation" ? fields.taskType !== TaskType.MODEL_VALIDATION :
           fields.taskType !== TaskType.CONTEXT_GENERATION && fields.taskType !== TaskType.CONTEXT_RETRIEVAL) ||
         fields.concurrencyClass !== undefined && !["io", "cpu-light", "cpu-heavy", "gpu-exclusive", "unknown"].includes(fields.concurrencyClass as string))
       throw contextUnavailable();
     // Keep the fixed family union explicit for the generic runtime contract.
-    if (fields.taskType !== TaskType.MODEL_TRAINING && fields.taskType !== TaskType.MODEL_DOWNLOAD && fields.taskType !== TaskType.MODEL_VALIDATION && fields.taskType !== TaskType.CONTEXT_GENERATION &&
+    if (fields.taskType !== TaskType.DATASET_PREPARATION && fields.taskType !== TaskType.MODEL_TRAINING && fields.taskType !== TaskType.MODEL_DOWNLOAD && fields.taskType !== TaskType.MODEL_VALIDATION && fields.taskType !== TaskType.CONTEXT_GENERATION &&
         fields.taskType !== TaskType.CONTEXT_RETRIEVAL) throw contextUnavailable();
     let metadata: Record<string, unknown> = {};
     if (fields.metadata !== undefined) {
@@ -340,7 +349,7 @@ export function createPythonRuntimeTaskRegistryAdapter(
       if (metadata.workspaceId !== undefined && metadata.workspaceId !== fields.workspaceId) throw contextUnavailable();
     }
     if (family === "validation") captureModelValidationPayload(fields.payload);
-    const captureRequest = family === "training" ? captureOriginalOrdinaryTrainingTaskRequest : family === "download" ? captureOriginalModelDownloadTaskRequest : family === "context" ? captureOriginalContextTaskRequest : captureOriginalValidationTaskRequest;
+    const captureRequest = family === "dataset" ? captureOriginalDatasetTaskRequest : family === "training" ? captureOriginalOrdinaryTrainingTaskRequest : family === "download" ? captureOriginalModelDownloadTaskRequest : family === "context" ? captureOriginalContextTaskRequest : captureOriginalValidationTaskRequest;
     const python = captureRequest({requestId: fields.requestId,
       taskType: toPythonTaskType(fields.taskType), payload: fields.payload, metadata: {...metadata, workspaceId: fields.workspaceId},
       timeoutMs: resolvePythonRuntimeTaskTimeoutMs(toPythonTaskType(fields.taskType))});
@@ -350,9 +359,9 @@ export function createPythonRuntimeTaskRegistryAdapter(
     return {python, request};
   };
   const prepareContext = async (raw: StartRuntimeTaskRequest, admission: RuntimeContextTaskAdmission,
-    installedOnly: boolean, family: "context" | "validation" | "download" | "training" = "context"): Promise<PreparedRuntimeContextTask | undefined> => {
-    const prepareContextOriginal = family === "training" ? prepareTrainingOriginal : family === "download" ? prepareDownloadOriginal : family === "context" ? prepareContextMethod : prepareValidationOriginal;
-    const captureData = family === "context" ? captureContextTaskData : capturePassiveModelData;
+    installedOnly: boolean, family: "context" | "validation" | "download" | "training" | "dataset" = "context"): Promise<PreparedRuntimeContextTask | undefined> => {
+    const prepareContextOriginal = family === "dataset" ? prepareDatasetOriginal : family === "training" ? prepareTrainingOriginal : family === "download" ? prepareDownloadOriginal : family === "context" ? prepareContextMethod : prepareValidationOriginal;
+    const captureData = family === "dataset" ? captureDatasetTaskData : family === "context" ? captureContextTaskData : capturePassiveModelData;
     const {python, request} = captureContextRequest(raw, family), requestId = python.requestId;
     if (!admission || typeof admission !== "object" || types.isProxy(admission)) throw contextUnavailable();
     const controls = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
@@ -400,7 +409,7 @@ export function createPythonRuntimeTaskRegistryAdapter(
       if (installedOnly) await Reflect.apply(ensureWithoutInstalling!, options, [request]);
       else await Reflect.apply(normalReady!, options, [request, {reportProgress() { /* Preparation starts no business task. */ }}]);
       await allowed(); current();
-      const latest = Object.getOwnPropertyDescriptor(runtimePort, family === "training" ? "prepareOrdinaryTrainingTask" : family === "download" ? "prepareModelDownloadTask" : family === "context" ? "prepareContextTask" : "prepareValidationTask");
+      const latest = Object.getOwnPropertyDescriptor(runtimePort, family === "dataset" ? "prepareDatasetTask" : family === "training" ? "prepareOrdinaryTrainingTask" : family === "download" ? "prepareModelDownloadTask" : family === "context" ? "prepareContextTask" : "prepareValidationTask");
       if (!latest || !("value" in latest) || latest.value !== prepareContextOriginal) throw contextUnavailable();
       enteredPreparation = true; cap = await Reflect.apply(prepareContextOriginal!, runtimePort, [python, scoped]);
       if (cap === undefined) healthyLegacyAbsent = true;
@@ -530,6 +539,7 @@ export function createPythonRuntimeTaskRegistryAdapter(
   };
 
   const adapter: PythonRuntimeTaskRegistryAdapter = {
+    prepareDatasetTask: prepareDatasetOriginal && typeof normalReady === "function" ? (request, admission) => prepareContext(request, admission, false, "dataset") : undefined,
     prepareOrdinaryTrainingTask: prepareTrainingOriginal && typeof normalReady === "function" ? (request, admission) => prepareContext(request, admission, false, "training") : undefined,
     prepareModelDownloadTask: prepareDownloadOriginal && typeof normalReady === "function" ? (request, admission) =>
       prepareContext(request, admission, false, "download") as Promise<PreparedRuntimeModelDownloadTask | undefined> : undefined,

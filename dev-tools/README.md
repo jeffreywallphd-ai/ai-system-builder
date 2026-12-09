@@ -4190,3 +4190,11 @@ The exact ten-path cohort runs eleven focused worker targets: the original Datas
 ## Original Dataset client checks
 
 The exact thirteen-path cohort runs thirteen complete related Node modules for the Dataset session/owned HTTP boundary, every existing original family and generic HTTP/protocol compatibility, plus strict affected types and controller/docs/agent/architecture. Complete regular support is required for narrowing; partial/mixed/missing/nonregular or explicitly broader requests keep conservative coverage. Fetches and process/credential observations are inert. No real provider, model, source/loading, normal-host, native/restart or parent qualification is implied.
+
+
+The fixed original Dataset runtime cohort selects complete related Foundation,
+registry/router and client modules plus strict affected types for the exact
+16-file scope. Its controller route requires every support file, preserves
+broad explicit requests and refuses partial, mixed, missing or nonregular
+support. This is feature-level software evidence with inert producers, not a
+normal application, model, native, parent or whole-suite pass.

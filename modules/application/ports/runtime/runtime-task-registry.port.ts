@@ -48,7 +48,12 @@ export interface PreparedRuntimeOrdinaryTrainingTask extends PreparedRuntimeCont
 export interface RuntimeImageTaskAdmission extends RuntimeContextTaskAdmission {}
 export interface PreparedRuntimeImageTask extends PreparedRuntimeContextTask {}
 
+/** Fixed original Dataset preparation, with no artifact/review/Save authority. */
+export interface RuntimeDatasetTaskAdmission extends RuntimeContextTaskAdmission {}
+export interface PreparedRuntimeDatasetTask extends PreparedRuntimeContextTask {}
+
 export interface RuntimeTaskRegistryPort {
+  prepareDatasetTask?(request: StartRuntimeTaskRequest, admission: RuntimeDatasetTaskAdmission): Promise<PreparedRuntimeDatasetTask | undefined>;
   prepareImageTask?(request: StartRuntimeTaskRequest, admission: RuntimeImageTaskAdmission): Promise<PreparedRuntimeImageTask | undefined>;
   prepareOrdinaryTrainingTask?(request: StartRuntimeTaskRequest, admission: RuntimeOrdinaryTrainingTaskAdmission): Promise<PreparedRuntimeOrdinaryTrainingTask | undefined>;
   prepareModelDownloadTask?(request: StartRuntimeTaskRequest, admission: RuntimeModelDownloadTaskAdmission): Promise<PreparedRuntimeModelDownloadTask | undefined>;

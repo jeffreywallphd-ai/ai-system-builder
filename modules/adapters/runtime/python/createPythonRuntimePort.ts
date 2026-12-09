@@ -22,6 +22,7 @@ import {captureOriginalConversationTaskRequest, type CapturedOriginalConversatio
 import {captureOriginalContextTaskRequest} from "./client/originalContextTaskSession";
 import {captureOriginalValidationTaskRequest} from "./client/originalValidationTaskSession";
 import {captureOriginalModelDownloadTaskRequest} from "./client/originalModelDownloadTaskSession";
+import {captureOriginalDatasetTaskRequest} from "./client/originalDatasetTaskSession";
 import {captureOriginalOrdinaryTrainingTaskRequest} from "./client/originalOrdinaryTrainingTaskSession";
 import type {GeneratedModelStoragePort} from "../../../application/ports/model";
 import type {CreatePythonRuntimeTaskRegistryAdapterOptions} from "./createPythonRuntimeTaskRegistryAdapter";
@@ -34,7 +35,7 @@ import type {
 } from "../../../contracts/runtime";
 
 import {
-  createPythonRuntimeHttpClient, OriginalConversationCapabilityUnavailable, OriginalContextCapabilityUnavailable, OriginalValidationCapabilityUnavailable, OriginalModelDownloadCapabilityUnavailable, OriginalOrdinaryTrainingCapabilityUnavailable,
+  createPythonRuntimeHttpClient, OriginalConversationCapabilityUnavailable, OriginalContextCapabilityUnavailable, OriginalValidationCapabilityUnavailable, OriginalModelDownloadCapabilityUnavailable, OriginalOrdinaryTrainingCapabilityUnavailable, OriginalDatasetCapabilityUnavailable,
   resolveConfiguredModelCacheRoot,
   type CreatePythonRuntimeHttpClientOptions,
 } from "./client/createPythonRuntimeHttpClient";
@@ -153,7 +154,7 @@ export function createPythonRuntimeAdapterFoundation(
   });
   const trackedTasks = new Map<
     string,
-    { taskType: string; deadline: number; sourceReceiver?: ModelSourceRecipient; conversationOwner?: object; contextOwner?: object; validationOwner?: object; downloadOwner?: object; ordinaryTrainingOwner?: object }
+    { taskType: string; deadline: number; sourceReceiver?: ModelSourceRecipient; conversationOwner?: object; contextOwner?: object; validationOwner?: object; downloadOwner?: object; ordinaryTrainingOwner?: object; datasetPreparationOwner?: object }
   >();
   // Original reservations survive worker exit, failed startup, and lost replies.
   // Their release is owned exclusively by permanent original session retirement.
@@ -273,7 +274,7 @@ export function createPythonRuntimeAdapterFoundation(
         }
         datasetAdmissions.clear();
         installedContextAdmissions.clear();
-        for (const [requestId, tracked] of trackedTasks) if (!tracked.sourceReceiver && !tracked.conversationOwner && !tracked.contextOwner && !tracked.validationOwner && !tracked.downloadOwner && !tracked.ordinaryTrainingOwner) trackedTasks.delete(requestId);
+        for (const [requestId, tracked] of trackedTasks) if (!tracked.sourceReceiver && !tracked.conversationOwner && !tracked.contextOwner && !tracked.validationOwner && !tracked.downloadOwner && !tracked.ordinaryTrainingOwner && !tracked.datasetPreparationOwner) trackedTasks.delete(requestId);
         recoveryUncertain = false;
       }
       if (event.type === "health-ready") recoveryUncertain = false;
@@ -302,7 +303,7 @@ export function createPythonRuntimeAdapterFoundation(
     targetRequestId: string | undefined,
     targetStatus: "cancelled" | "failed",
   ) => {
-    if (trainingCustodyLive() || datasetAdmissions.size || [...trackedTasks.values()].some(value => value.sourceReceiver || value.conversationOwner || value.contextOwner || value.validationOwner || value.downloadOwner || value.ordinaryTrainingOwner)) return false;
+    if (trainingCustodyLive() || datasetAdmissions.size || [...trackedTasks.values()].some(value => value.sourceReceiver || value.conversationOwner || value.contextOwner || value.validationOwner || value.downloadOwner || value.ordinaryTrainingOwner || value.datasetPreparationOwner)) return false;
     if (recoveryInFlight) return recoveryInFlight;
     if (recoveryUncertain) throw new Error("Python runtime recovery has not been confirmed.");
     const recoveringTasks = [...trackedTasks];
@@ -446,9 +447,9 @@ export function createPythonRuntimeAdapterFoundation(
 
   // This selector stays private. Only the fixed port wrappers below expose it.
   const prepareOriginalTask = async (raw: StartPythonRuntimeTaskRequest,
-    admission: PythonConversationTaskAdmission, purpose: "conversation" | "context" | "validation" | "download" | "training"): Promise<PreparedPythonConversationTask | undefined> => {
+    admission: PythonConversationTaskAdmission, purpose: "conversation" | "context" | "validation" | "download" | "training" | "dataset"): Promise<PreparedPythonConversationTask | undefined> => {
     const unavailable = () => new Error(`Original ${purpose} ownership is unavailable.`);
-    const request = purpose === "training" ? captureOriginalOrdinaryTrainingTaskRequest(raw) : purpose === "download" ? captureOriginalModelDownloadTaskRequest(raw) : purpose === "context" ? captureOriginalContextTaskRequest(raw) : purpose === "validation" ? captureOriginalValidationTaskRequest(raw) : captureOriginalConversationTaskRequest(raw);
+    const request = purpose === "dataset" ? captureOriginalDatasetTaskRequest(raw) : purpose === "training" ? captureOriginalOrdinaryTrainingTaskRequest(raw) : purpose === "download" ? captureOriginalModelDownloadTaskRequest(raw) : purpose === "context" ? captureOriginalContextTaskRequest(raw) : purpose === "validation" ? captureOriginalValidationTaskRequest(raw) : captureOriginalConversationTaskRequest(raw);
     const hasUnusedHandoff = purpose !== "conversation";
     if (!admission || typeof admission !== "object" || types.isProxy(admission)) throw unavailable();
     const fields = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
@@ -488,12 +489,12 @@ export function createPythonRuntimeAdapterFoundation(
       throw unavailable();
     }
     const originalLaunch = ownedLaunch, owner = Object.freeze({});
-    const tracker: {taskType: string; deadline: number; contextOwner?: object; conversationOwner?: object; validationOwner?: object; downloadOwner?: object; ordinaryTrainingOwner?: object} =
+    const tracker: {taskType: string; deadline: number; contextOwner?: object; conversationOwner?: object; validationOwner?: object; downloadOwner?: object; ordinaryTrainingOwner?: object; datasetPreparationOwner?: object} =
       {taskType: request.taskType, deadline: Date.now() + boundedTaskTimeout(request),
-      ...(purpose === "training" ? {ordinaryTrainingOwner: owner} : purpose === "download" ? {downloadOwner: owner} : purpose === "context" ? {contextOwner: owner} : purpose === "validation" ? {validationOwner: owner} : {conversationOwner: owner})};
+      ...(purpose === "dataset" ? {datasetPreparationOwner: owner} : purpose === "training" ? {ordinaryTrainingOwner: owner} : purpose === "download" ? {downloadOwner: owner} : purpose === "context" ? {contextOwner: owner} : purpose === "validation" ? {validationOwner: owner} : {conversationOwner: owner})};
     trackedTasks.set(request.requestId, tracker);
     const exact = () => trackedTasks.get(request.requestId) === tracker &&
-      (purpose === "training" ? tracker.ordinaryTrainingOwner : purpose === "download" ? tracker.downloadOwner : purpose === "context" ? tracker.contextOwner : purpose === "validation" ? tracker.validationOwner : tracker.conversationOwner) === owner;
+      (purpose === "dataset" ? tracker.datasetPreparationOwner : purpose === "training" ? tracker.ordinaryTrainingOwner : purpose === "download" ? tracker.downloadOwner : purpose === "context" ? tracker.contextOwner : purpose === "validation" ? tracker.validationOwner : tracker.conversationOwner) === owner;
     const effectFence = () => {
       if (!exact() || ownedLaunch !== originalLaunch) throw unavailable();
       assertHostAccepting(); assertAdmissionAvailable(); businessCurrent();
@@ -508,7 +509,7 @@ export function createPythonRuntimeAdapterFoundation(
     let original: CapturedOriginalConversationTask;
     try {
       await businessAllowed(); effectFence();
-      const session = purpose === "training" ? await client.captureOriginalOrdinaryTrainingTaskSession!(effectFence) : purpose === "download" ? await client.captureOriginalModelDownloadTaskSession!(effectFence) : purpose === "context"
+      const session = purpose === "dataset" ? await client.captureOriginalDatasetTaskSession!(effectFence) : purpose === "training" ? await client.captureOriginalOrdinaryTrainingTaskSession!(effectFence) : purpose === "download" ? await client.captureOriginalModelDownloadTaskSession!(effectFence) : purpose === "context"
         ? await client.captureOriginalContextTaskSession!(effectFence)
         : purpose === "validation" ? await client.captureOriginalValidationTaskSession!(effectFence)
         : await client.captureOriginalConversationTaskSession(effectFence);
@@ -516,7 +517,7 @@ export function createPythonRuntimeAdapterFoundation(
     } catch (error) {
       if (exact()) trackedTasks.delete(request.requestId);
       // Explicit known healthy older capability absence is the ONLY fallback.
-      if (purpose === "training" ? error instanceof OriginalOrdinaryTrainingCapabilityUnavailable : purpose === "download" ? error instanceof OriginalModelDownloadCapabilityUnavailable : purpose === "context" ? error instanceof OriginalContextCapabilityUnavailable : purpose === "validation" ? error instanceof OriginalValidationCapabilityUnavailable : error instanceof OriginalConversationCapabilityUnavailable) {
+      if (purpose === "dataset" ? error instanceof OriginalDatasetCapabilityUnavailable : purpose === "training" ? error instanceof OriginalOrdinaryTrainingCapabilityUnavailable : purpose === "download" ? error instanceof OriginalModelDownloadCapabilityUnavailable : purpose === "context" ? error instanceof OriginalContextCapabilityUnavailable : purpose === "validation" ? error instanceof OriginalValidationCapabilityUnavailable : error instanceof OriginalConversationCapabilityUnavailable) {
         try {effectFenceWithoutTracker();}
         catch (denial) {if (hasUnusedHandoff) return closedUnusedTask(); throw denial;}
         return undefined;
@@ -621,6 +622,7 @@ export function createPythonRuntimeAdapterFoundation(
     prepareContextTask: (raw, admission) => prepareOriginalTask(raw, admission, "context"),
     prepareValidationTask: (raw, admission) => prepareOriginalTask(raw, admission, "validation"),
     prepareModelDownloadTask: (raw, admission) => prepareOriginalTask(raw, admission, "download"),
+    prepareDatasetTask: (raw, admission) => prepareOriginalTask(raw, admission, "dataset"),
     prepareOrdinaryTrainingTask: (raw, admission) => prepareOriginalTask(raw, admission, "training"),
     startTask: request => startTask(request),
     startTaskWithoutInstalling: typeof supervisorInputs.verifyRuntimeEnvironment === "function"
@@ -629,6 +631,7 @@ export function createPythonRuntimeAdapterFoundation(
       if (trackedTasks.get(requestId)?.contextOwner) throw new Error("Use the captured original Context task to read its status.");
       if (trackedTasks.get(requestId)?.validationOwner) throw new Error("Use the captured original validation task to read its status.");
       if (trackedTasks.get(requestId)?.downloadOwner) throw new Error("Use the captured original download task to read its status.");
+      if (trackedTasks.get(requestId)?.datasetPreparationOwner) throw new Error("Use the captured original Dataset task to read its status.");
       if (trackedTasks.get(requestId)?.ordinaryTrainingOwner) throw new Error("Use the captured original training task to read its status.");
       if (trackedTasks.get(requestId)?.conversationOwner) throw new Error("Use the captured original conversation to read its status.");
       if (trackedTasks.get(requestId)?.sourceReceiver) throw new Error("Use the captured model source job to read its status.");
@@ -681,6 +684,7 @@ export function createPythonRuntimeAdapterFoundation(
       if (trackedTasks.get(requestId)?.contextOwner) throw new Error("Use the captured original Context task to request cancellation.");
       if (trackedTasks.get(requestId)?.validationOwner) throw new Error("Use the captured original validation task to request cancellation.");
       if (trackedTasks.get(requestId)?.downloadOwner) throw new Error("Use the captured original download task to request cancellation.");
+      if (trackedTasks.get(requestId)?.datasetPreparationOwner) throw new Error("Use the captured original Dataset task to request cancellation.");
       if (trackedTasks.get(requestId)?.ordinaryTrainingOwner) throw new Error("Use the captured original training task to request cancellation.");
       if (trackedTasks.get(requestId)?.conversationOwner) throw new Error("Use the captured original conversation to request cancellation.");
       if (trackedTasks.get(requestId)?.sourceReceiver) throw new Error("Use the captured model source job to request cancellation.");

@@ -44,7 +44,13 @@ export interface PreparedPythonModelDownloadTask extends PreparedPythonConversat
 export interface PythonOrdinaryTrainingTaskAdmission extends PythonConversationTaskAdmission {}
 export interface PreparedPythonOrdinaryTrainingTask extends PreparedPythonConversationTask {}
 
+/** Fixed ordinary Dataset preparation; approved-local admission remains distinct. */
+export interface PythonDatasetTaskAdmission extends PythonConversationTaskAdmission {}
+export interface PreparedPythonDatasetTask extends PreparedPythonConversationTask {}
+
 export interface PythonRuntimePort {
+  prepareDatasetTask?(request: StartPythonRuntimeTaskRequest, admission: PythonDatasetTaskAdmission):
+    Promise<PreparedPythonDatasetTask | undefined>;
   prepareOrdinaryTrainingTask?(request: StartPythonRuntimeTaskRequest, admission: PythonOrdinaryTrainingTaskAdmission):
     Promise<PreparedPythonOrdinaryTrainingTask | undefined>;
   prepareModelDownloadTask?(request: StartPythonRuntimeTaskRequest, admission: PythonModelDownloadTaskAdmission):
