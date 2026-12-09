@@ -12,10 +12,21 @@ from types import FunctionType, MethodType
 
 from . import local_text_generation as generation
 from .model_device_completion import OriginalGeneratorSetup
+from .dataset_generation_source import dataset_generation_source_scope
 
 _CURRENT = ContextVar("original_dataset_preparation_resources", default=None)
 _FACTORY = generation.get_or_create_local_text_generator
 _COMPLETION = generation.capture_standard_generation_completion
+_AVAILABILITY = generation.ensure_generation_model_is_available
+_CONSTRUCTORS = (("text2text-constructor", generation.TransformersText2TextGenerator),
+                 ("causal-constructor", generation.TransformersCausalGenerator),
+                 ("chat-constructor", generation.TransformersChatGenerator))
+_CONSTRUCTOR_BINDINGS = tuple((kind, name, getattr(kind, name)) for _label, kind in _CONSTRUCTORS
+    for name in ("__init__", "_build_pipeline" if kind is generation.TransformersText2TextGenerator else "_load_model"))
+_GENERATOR_ALIASES = tuple((name, getattr(generation, name)) for name in
+    ("TransformersText2TextGenerator", "TransformersCausalGenerator", "TransformersChatGenerator",
+     "GenerationModelAvailability"))
+
 _GENERATORS = tuple((kind, kind.generate_text) for kind in (
     generation.TransformersText2TextGenerator, generation.TransformersCausalGenerator,
     generation.TransformersChatGenerator,
@@ -69,6 +80,9 @@ class DatasetPreparationResources:
                 any(vars(owner).get(name) is not original for owner, name, original in self._bindings) or
                 generation.get_or_create_local_text_generator is not _FACTORY or
                 generation.capture_standard_generation_completion is not _COMPLETION or
+                generation.ensure_generation_model_is_available is not _AVAILABILITY or
+                any(getattr(kind, name) is not original for kind, name, original in _CONSTRUCTOR_BINDINGS) or
+                any(vars(generation).get(name) is not original for name, original in _GENERATOR_ALIASES) or
                 any(vars(generation).get(name) is not method for name, method in _GENERATION_FUNCTIONS) or
                 any(vars(kind).get("generate_text") is not method for kind, method in _GENERATORS)):
             self._unknown = True
@@ -166,6 +180,26 @@ def dataset_model_source_attempted():
         owner.unknown()
 
 
+def dataset_model_availability(factory, config):
+    owner = _CURRENT.get()
+    if owner is None:
+        return factory(config)
+    owner.assert_current()
+    if factory is not _AVAILABILITY:
+        owner.unknown()
+        raise DatasetPreparationResourceError("Original Dataset availability helper changed.")
+    resource, confirmed = owner.reserve(), False
+    try:
+        with dataset_generation_source_scope("availability", config) as source:
+            result = _AVAILABILITY(config)
+            source.availability_result(result)
+            owner.assert_current()
+        confirmed = source.confirmed
+        return result
+    finally:
+        owner.finish(resource, confirmed)
+
+
 class _DatasetGenerator:
     def __init__(self, owner, original):
         self._owner, self._original = owner, original
@@ -210,11 +244,13 @@ def dataset_local_generator(factory, config, **kwargs):
     resource, setup, completion = owner.reserve(), OriginalGeneratorSetup(), None
     confirmed = False
     try:
-        original = _FACTORY(config, **kwargs, _original_setup=setup)
-        owner.assert_current()
-        # Only the original initial resident cache return avoids an unobserved
-        # source/constructor effect. Fresh loads and offload remain unknown.
-        if setup.is_resident(original):
+        with dataset_generation_source_scope("generator", config, _CONSTRUCTORS) as source:
+            original = _FACTORY(config, **kwargs, _original_setup=setup)
+            source.generator_result(original)
+            owner.assert_current()
+        # A resident hit and separately observed source closure are different
+        # facts. Never rewrite the setup's source_attempted history.
+        if setup.is_resident(original) or source.confirmed:
             completion = _COMPLETION(original)
         borrowed = _DatasetGenerator(owner, original)
         if completion is not None:

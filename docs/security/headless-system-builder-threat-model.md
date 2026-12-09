@@ -8917,3 +8917,34 @@ change, storage or resource policy, provider transfer, model trial or permission
 Source/loading, app staging cleanup, global/restart/native and parent evidence
 remain separate. Rollback removes optional Dataset preparation, never restores
 an unknown-effect fallback.
+
+
+## Original Dataset source and constructor observations
+
+Security-relevant: model source/configuration, SDK/constructor identity and
+resource completion cross the original Dataset loading boundary. Fixed optional
+observers reserve before source effects and retain original ordered synchronous
+calls, helper/SDK bindings, selected local path and eager typed results. The
+availability result must belong to the exact validated cache lookup. A returned
+generator must belong to the observed original constructor or original cache
+selection after automatic resolution. Calls and their results alone grant no
+file, provider, approval, artifact, review/Save or publication authority.
+
+The Dataset owner separately requires source closure, original setup/device and
+every inference frame, then its actual backend/Future and app cleanup. A cache
+key, valid rows, status, Stop or returned graph cannot replace these facts.
+Initial resident-only history remains unchanged; cold loading has a separate
+source fact. Held calls, constructor/source failures, changed methods/exports,
+wrong references or eager result types, incomplete/foreign/nested profiles and
+unsupported SDKs withhold completion. Default calls/options/errors and existing
+memory, source/path and offload guards stay intact.
+
+Focused synthetic profiles cover cache-only availability, standard and automatic
+causal/chat/text2text loading, failed/held/misbound sources and real resource-scope
+composition with an existing resident model. They use no weights, downloads or
+accuracy tests. Source-only constructor tests stub the resource estimate; they
+do not qualify real admission or native execution. The observer trusts the pinned
+dependency implementation and original same-process program, not arbitrary
+malicious code. It proves no source-byte isolation. Unsupported adapter/offload,
+app staging, normal hosts, global/restart/native and parent checks remain separate.
+No capability advertisement or loader/storage/resource policy changes are added.

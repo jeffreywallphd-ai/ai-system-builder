@@ -34,6 +34,7 @@ from .bounded_model_loader import (
 )
 from .local_model_offload import ORDINARY_OFFLOAD, OffloadAdmissionError
 from .offload_recovery import require_fresh_guarded_context, require_guarded_context
+from .dataset_generation_source import observe_dataset_generation_source
 
 DEFAULT_MAX_NEW_TOKENS = 256
 DEFAULT_HUGGINGFACE_DOWNLOAD_TIMEOUT_SECONDS = "60"
@@ -1077,7 +1078,7 @@ class TransformersText2TextGenerator(LocalTextGenerator):
             ) from error
 
         resolved_model_reference = _RESOLVED_MODEL_REFERENCES.get(model_config.modelId, model_config.modelId)
-        return pipeline(
+        return observe_dataset_generation_source("pipeline-load", pipeline,
             "text2text-generation",
             model=resolved_model_reference,
             tokenizer=resolved_model_reference,
@@ -1124,8 +1125,8 @@ class TransformersCausalGenerator(LocalTextGenerator):
 
         resolved_model_reference = _RESOLVED_MODEL_REFERENCES.get(model_config.modelId, model_config.modelId)
         model_kwargs = _resolve_model_kwargs(model_config)
-        tokenizer = AutoTokenizer.from_pretrained(resolved_model_reference)
-        model = AutoModelForCausalLM.from_pretrained(resolved_model_reference, **model_kwargs)
+        tokenizer = observe_dataset_generation_source("tokenizer-load", AutoTokenizer.from_pretrained, resolved_model_reference)
+        model = observe_dataset_generation_source("model-load", AutoModelForCausalLM.from_pretrained, resolved_model_reference, **model_kwargs)
         model = _attach_lora_adapter(model, model_config)
 
         if getattr(tokenizer, "pad_token_id", None) is None:
@@ -1677,7 +1678,7 @@ def ensure_generation_model_is_available(config: ExampleGenerationConfig) -> Gen
         ) from error
 
     try:
-        local_path = snapshot_download(
+        local_path = observe_dataset_generation_source("snapshot-local", snapshot_download,
             repo_id=model_config.modelId,
             local_files_only=True,
             **snapshot_kwargs,
@@ -2054,11 +2055,11 @@ def _resolve_auto_inference_mode(model_config: LocalModelConfig) -> str:
         ) from error
 
     resolved_model_reference = _resolved_model_reference_for(model_config.modelId)
-    model_config_metadata = AutoConfig.from_pretrained(resolved_model_reference)
+    model_config_metadata = observe_dataset_generation_source("auto-config", AutoConfig.from_pretrained, resolved_model_reference)
     if bool(getattr(model_config_metadata, "is_encoder_decoder", False)):
         return "text2text"
 
-    tokenizer = AutoTokenizer.from_pretrained(resolved_model_reference)
+    tokenizer = observe_dataset_generation_source("auto-tokenizer", AutoTokenizer.from_pretrained, resolved_model_reference)
     chat_template = getattr(tokenizer, "chat_template", None)
     if isinstance(chat_template, str) and chat_template.strip():
         return "chat"
@@ -2358,14 +2359,14 @@ def get_or_create_local_text_generator(
                 flush=True,
             )
             if resolved_inference_mode == "text2text":
-                created: LocalTextGenerator = TransformersText2TextGenerator(
+                created: LocalTextGenerator = observe_dataset_generation_source("text2text-constructor", TransformersText2TextGenerator,
                     resolved_model_config,
                     generation_params,
                 )
             elif resolved_inference_mode == "causal":
-                created = TransformersCausalGenerator(resolved_model_config, generation_params)
+                created = observe_dataset_generation_source("causal-constructor", TransformersCausalGenerator, resolved_model_config, generation_params)
             elif resolved_inference_mode == "chat":
-                created = TransformersChatGenerator(resolved_model_config, generation_params)
+                created = observe_dataset_generation_source("chat-constructor", TransformersChatGenerator, resolved_model_config, generation_params)
             else:
                 raise ValueError(f"Unsupported inference mode: {resolved_inference_mode}")
         except (

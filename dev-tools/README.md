@@ -4198,3 +4198,11 @@ registry/router and client modules plus strict affected types for the exact
 broad explicit requests and refuses partial, mixed, missing or nonregular
 support. This is feature-level software evidence with inert producers, not a
 normal application, model, native, parent or whole-suite pass.
+
+
+The fixed `dataset-generation-source-python` cohort runs nine complete related
+Dataset/source/device/generation modules. Its exact 13-path controller route
+requires regular support files and preserves broad explicit, mixed or partial
+requests. Source SDK fixtures are inert; no model accuracy, installed host,
+native or parent qualification is implied. Windows junction and ASGI loopback
+fixtures require their normal platform permissions, never guard relaxation.

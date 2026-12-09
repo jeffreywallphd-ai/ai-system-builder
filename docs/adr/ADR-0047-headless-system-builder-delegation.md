@@ -4077,3 +4077,27 @@ application/Root activation. Source/loading profiles, staged cleanup, host/globa
 selection, restart, actual native and parent qualification remain pending.
 It grants no file, artifact, approval, review/Save or publication rights. Tests use
 inert process/HTTP/producer fixtures. Rollback removes optional preparation only.
+
+
+## Original Dataset generation source observations
+
+The optional Dataset resource scope observes the existing local-only availability,
+automatic inference selection and standard causal/chat/text2text constructor
+calls. It checks the pinned Hub 0.31.4 and Transformers 4.51.3 SDK methods,
+original receiver, ordered calls, selected local reference and eager result
+association. Source calls reserve their own frames before SDK effects. An
+unfinished, failed, replaced, incomplete or unsupported profile stays uncertain.
+
+Source closure is separate from the original initial-resident cache fact and
+actual device/inference completion. Cold loading never changes the setup's
+`source_attempted` history into a resident hit. Existing source/path validators,
+loader options, memory/offload guards and default behavior remain unchanged.
+Unsupported adapter/offload profiles cannot borrow standard source evidence.
+
+This is cooperative software evidence, not source-byte custody, malicious-code
+isolation or actual model/native qualification. Tests use inert pinned SDK
+fixtures; the source-only constructor fixture stubs its resource estimate, while
+the integrated auto-source/resident-device test changes no product helper.
+Application staging, normal hosts, global/restart/native and parent qualification
+remain separate. No worker capability is advertised. Rollback removes optional
+observations while retaining conservative unknowns.

@@ -205,6 +205,26 @@ class DatasetPreparationResourceTests(unittest.TestCase):
             self.assertEqual(examples.generate_text_value("prompt", config), "synthetic")
         self.assertEqual(calls, [(config, {"allow_offload": True})])
 
+    def test_replaced_availability_or_constructor_cannot_borrow_original_source_facts(self):
+        effects = []
+        with self.scope() as owner:
+            with self.assertRaises(resources.DatasetPreparationResourceError), self.frame():
+                resources.dataset_model_availability(lambda _config: effects.append("source"), self.config())
+        self.assertFalse(owner.confirmed)
+        original, torch, _calls = self.generator()
+        with patch.dict(sys.modules, {"torch": torch}), self.resident(original), self.scope() as owner:
+            with self.assertRaises(resources.DatasetPreparationResourceError), self.frame():
+                with patch.object(type(original), "__init__", lambda *_a, **_k: effects.append("constructor")):
+                    examples.generate_text_value("prompt", self.config())
+        self.assertFalse(owner.confirmed)
+        self.assertEqual(effects, [])
+        with self.scope() as owner:
+            with self.assertRaises(resources.DatasetPreparationResourceError), self.frame():
+                with patch.object(generation, "GenerationModelAvailability", lambda *_a, **_k: effects.append("type")):
+                    resources.dataset_model_availability(generation.ensure_generation_model_is_available, self.config())
+        self.assertFalse(owner.confirmed)
+        self.assertEqual(effects, [])
+
 
 if __name__ == "__main__":
     unittest.main()

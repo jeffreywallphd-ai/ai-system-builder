@@ -120,9 +120,8 @@ class DatasetPreparationStageError(ValueError):
 
 
 def _ensure_generation_model_ready(generation: Any) -> None:
-    dataset_model_source_attempted()
     try:
-        ensure_generation_model_is_available(generation)
+        dataset_model_availability(ensure_generation_model_is_available, generation)
     except GenerationModelDownloadIncompleteError as error:
         raise DatasetPreparationStageError(
             "generation",
@@ -2707,7 +2706,7 @@ def _prepare_training_dataset(
 
 
 from .dataset_preparation_resource_completion import (
-    original_dataset_preparation_frame, dataset_model_source_attempted,
+    original_dataset_preparation_frame, dataset_model_availability,
 )
 
 
