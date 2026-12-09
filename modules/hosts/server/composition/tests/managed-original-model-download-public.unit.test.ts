@@ -80,6 +80,7 @@ async function actualRoot(configured = true, legacy = false) {
   const command = () => ({workspaceId: f.workspaceId, provider: "huggingface", modelId: "fixture/model", modelRecordId: "model.managed-download", revision: "a".repeat(40)});
   return {f, host, initial, command, context(value: typeof context) {context = value;},
     facts: () => ({starts, generic, startup, resolutions, direct}),
+    hasRegisteredRoute: (path: string) => posts.has(path),
     async send(operation: string, body: unknown) {
       const handler = posts.get("/api/model/download" + operation); assert.ok(handler);
       let statusCode = 200, value: any;
@@ -121,4 +122,12 @@ it("actual Managed legacy capability absence keeps guarded download compatibilit
 it("unconfigured actual Root keeps its existing imperative runtime contract", async () => {
   const r = await actualRoot(false), result = await r.send("", r.command());
   assert.equal(result.body.ok, true, JSON.stringify({response: result.body, facts: r.facts()})); assert.equal(r.facts().direct, 1); assert.equal(r.facts().starts + r.facts().generic, 0);
+});
+
+for (const configured of [false, true]) it(`actual Managed Root with download selection ${configured} has no unbound normal training or validation route`, async () => {
+  const r = await actualRoot(configured);
+  assert.equal(r.hasRegisteredRoute("/api/model/download"), true);
+  assert.equal(r.hasRegisteredRoute("/api/model/train"), false);
+  assert.equal(r.hasRegisteredRoute("/api/model/validate"), false);
+  assert.deepEqual(r.facts(), {starts: 0, generic: 0, startup: 0, resolutions: 0, direct: 0});
 });

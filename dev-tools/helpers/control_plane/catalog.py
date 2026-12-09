@@ -31620,6 +31620,11 @@ CONTEXT_OPERATION_ADMISSION_NODE_TESTS = tuple(dict.fromkeys((CONTEXT_OPERATION_
 CONTEXT_OPERATION_ADMISSION_TYPES = tuple(dict.fromkeys(tuple(name for name in CONTEXT_OPERATION_ADMISSION_SCOPE if name.endswith(".ts")) + CONTEXT_BROWSER_INVOCATION_TYPES + CONTEXT_GENERATION_ADMISSION_TYPES))
 CONTEXT_OPERATION_ADMISSION_REQUIRED = tuple(dict.fromkeys(CONTEXT_OPERATION_ADMISSION_SCOPE + CONTEXT_OPERATION_ADMISSION_NODE_TESTS + CONTEXT_OPERATION_ADMISSION_TYPES + CONTEXT_BROWSER_INVOCATION_REQUIRED + CONTEXT_GENERATION_ADMISSION_REQUIRED))
 
+SUPPORTED_TRAINING_VALIDATION_SCOPE = ('modules/hosts/server/composition/tests/managed-original-model-download-public.unit.test.ts', 'modules/hosts/server/composition/README.md', 'modules/hosts/desktop/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_supported_training_validation.py', 'dev-tools/README.md')
+SUPPORTED_TRAINING_VALIDATION_NODE_TESTS = tuple(dict.fromkeys(ORDINARY_TRAINING_ADMISSION_NODE_TESTS + DESKTOP_VALIDATION_ADMISSION_NODE_TESTS))
+SUPPORTED_TRAINING_VALIDATION_TYPES = tuple(dict.fromkeys((SUPPORTED_TRAINING_VALIDATION_SCOPE[0],) + ORDINARY_TRAINING_ADMISSION_TYPES + DESKTOP_VALIDATION_ADMISSION_TYPES))
+SUPPORTED_TRAINING_VALIDATION_REQUIRED = tuple(dict.fromkeys(SUPPORTED_TRAINING_VALIDATION_SCOPE + SUPPORTED_TRAINING_VALIDATION_NODE_TESTS + SUPPORTED_TRAINING_VALIDATION_TYPES + ORDINARY_TRAINING_ADMISSION_REQUIRED + DESKTOP_VALIDATION_ADMISSION_REQUIRED + ("modules/hosts/server/composition/tests/managed-headless-training-public.unit.test.ts", "modules/adapters/transport/api-express/model/registerModelManagementApiRoutes.ts", "modules/hosts/server/composition/composeServerHost.ts", "modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts")))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31630,6 +31635,24 @@ PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-types": {
         "companion_to": "normal-download-invocation-node", "sources": NORMAL_DOWNLOAD_INVOCATION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + NORMAL_DOWNLOAD_INVOCATION_TYPES, "timeout": 180,
+    },
+    "supported-training-validation-node": {
+        "automatic_sources": (SUPPORTED_TRAINING_VALIDATION_SCOPE[0],),
+        "automatic_coverage_sources": SUPPORTED_TRAINING_VALIDATION_SCOPE, "automatic_required_files": SUPPORTED_TRAINING_VALIDATION_SCOPE,
+        "sources": SUPPORTED_TRAINING_VALIDATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + SUPPORTED_TRAINING_VALIDATION_NODE_TESTS, "timeout": 180,
+    },
+    "supported-training-validation-types": {
+        "companion_to": "supported-training-validation-node", "sources": SUPPORTED_TRAINING_VALIDATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + SUPPORTED_TRAINING_VALIDATION_TYPES, "timeout": 180,
+    },
+    "supported-training-validation-server-build": {
+        "companion_to": "supported-training-validation-node", "sources": SUPPORTED_TRAINING_VALIDATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "supported-training-validation-public": {
+        "companion_to": "supported-training-validation-node", "sources": SUPPORTED_TRAINING_VALIDATION_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", "modules/hosts/server/composition/tests/managed-original-model-download-public.unit.test.ts", "modules/hosts/server/composition/tests/managed-headless-training-public.unit.test.ts"), "timeout": 180,
     },
     "normal-context-operation-admission-node": {
         "automatic_sources": (CONTEXT_OPERATION_ADMISSION_SCOPE[0],),
@@ -42807,6 +42830,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_operation_retention", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(SUPPORTED_TRAINING_VALIDATION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "supported-training-validation-node", "supported-training-validation-types", "supported-training-validation-server-build", "supported-training-validation-public"}
+            and {"supported-training-validation-node", "supported-training-validation-types", "supported-training-validation-server-build", "supported-training-validation-public"} <= selected_ids
+            and _DeferredSupport(root, SUPPORTED_TRAINING_VALIDATION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"supported-training-validation-node", "supported-training-validation-types", "supported-training-validation-server-build", "supported-training-validation-public", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"supported-training-validation-node", "supported-training-validation-types", "supported-training-validation-server-build", "supported-training-validation-public"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_supported_training_validation", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(CONTEXT_OPERATION_ADMISSION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "normal-context-operation-admission-node", "normal-context-operation-admission-types", "normal-context-operation-admission-server-build", "normal-context-operation-admission-public"}
             and {"normal-context-operation-admission-node", "normal-context-operation-admission-types", "normal-context-operation-admission-server-build", "normal-context-operation-admission-public"} <= selected_ids

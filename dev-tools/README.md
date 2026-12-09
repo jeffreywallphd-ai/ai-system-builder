@@ -4112,3 +4112,7 @@ The exact `CONTEXT_BROWSER_INVOCATION_SCOPE` executes the new application origin
 ## Normal Context operation feature checks
 
 The exact normal-context-operation-admission cohort retains original browser/runtime/admitted-query, normal generation/shared ownership and existing Root API regressions, strict affected types and server build. Focused controller selection requires the complete 15-path scope and regular supporting sources. Mixed/partial/missing/nonregular support or explicit broad requests keep conservative coverage. These are feature checks with synthetic native handles/files, not model accuracy, installed-host or whole-software qualification.
+
+## Supported training and validation feature qualification
+
+The exact supported-training-validation cohort checks the current original training/validation sources, Desktop normal shared-admission composition, existing Core/SQLite broker/task-book custody and actual Managed Root/public-training regressions. Strict affected roots and server build remain included. Exact scope and complete regular supporting sources are required; unknown/partial/broad/missing/nonregular cases retain conservative controller coverage. No guarded Tiny attempt, download, accuracy rerun, whole-software suite or installed-host pass is selected.
