@@ -45,6 +45,34 @@ class _FakeVisionModel:
 
 
 class TrainModelMultimodalTaskTests(unittest.TestCase):
+    def test_vision_consumer_selects_image_processor_output_for_full_and_adapter_models(self):
+        from ..tasks import train_model_multimodal as vision
+        model, processor = object(), object()
+        api = types.ModuleType("transformers")
+        api.AutoImageProcessor = types.SimpleNamespace(from_pretrained=lambda *a, **kw: processor)
+        for name in ("AutoModelForImageClassification", "AutoModelForObjectDetection", "AutoModelForSemanticSegmentation"):
+            setattr(api, name, types.SimpleNamespace(from_pretrained=lambda *a, **kw: model))
+        for method in ("lora", "full-finetune"):
+            with self.subTest(method=method), tempfile.TemporaryDirectory() as directory, patch.dict(sys.modules, {"transformers": api}):
+                root = Path(directory)
+                request = self._vision_request(root, method)
+                with patch.object(vision, "load_manifest_bundle", return_value=vision.ManifestBundle([{"label": "cat"}], [])), \
+                        patch.object(vision, "staged_source_artifact_paths", return_value={}), \
+                        patch.object(vision, "_apply_vision_lora", return_value=(model, {})), \
+                        patch.object(vision, "_build_vision_training_args", return_value=object()), \
+                        patch.object(vision, "_run_vision_trainer", return_value=({}, [])), \
+                        patch.object(vision, "validate_model_output", return_value={"status": "valid", "warnings": [], "errors": []}), \
+                        patch.object(vision, "_build_output_metadata", return_value=({}, None, None)), \
+                        patch.object(vision, "_candidate", return_value=None), \
+                        patch.object(vision, "save_adapter_pretrained", return_value={}) as adapter, \
+                        patch.object(vision, "save_full_model_pretrained", return_value={}) as full:
+                    result = vision.train_vision_model(request, training_task="vision-classification", run_id="run.synthetic", output_path=root / "output", output_model_name="Synthetic")
+                self.assertEqual(result.status, "succeeded")
+                selected, other = (adapter, full) if method == "lora" else (full, adapter)
+                selected.assert_called_once(); other.assert_not_called()
+                self.assertIs(selected.call_args.args[0], model); self.assertIs(selected.call_args.args[1], processor)
+                self.assertEqual(selected.call_args.kwargs["processor_kind"], "image")
+
     def test_vision_arguments_keep_single_process_and_disable_background_memory_sampling(self):
         from ..tasks.train_model_multimodal import _build_vision_training_args
         captured = {}

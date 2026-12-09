@@ -903,11 +903,12 @@ def train_vision_model(
                 processor,
                 output_path,
                 base_model_id=payload.baseModel.modelId,
+                processor_kind="image",
             )
             artifact_form = "adapter"
         else:
             max_shard_size = str(_to_dict(payload.output).get("maxShardSize") or DEFAULT_MAX_SHARD_SIZE)
-            serialization = save_full_model_pretrained(model, processor, output_path, max_shard_size=max_shard_size)
+            serialization = save_full_model_pretrained(model, processor, output_path, max_shard_size=max_shard_size, processor_kind="image")
             artifact_form = "full-model"
         if on_progress is not None:
             on_progress({"stage": "validating", "message": "Running post-training validation..."})

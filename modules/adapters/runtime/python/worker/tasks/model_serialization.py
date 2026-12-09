@@ -10,6 +10,13 @@ from .ordinary_training_output import (observe_ordinary_training_save, read_ordi
 DEFAULT_MAX_SHARD_SIZE = "2GB"
 
 
+def _processor_save_kind(kind: str) -> str:
+    # Trusted worker call-site selection only. Validate before any file/model IO.
+    if type(kind) is not str or kind not in ("tokenizer", "image"):
+        raise ValueError("Unsupported local training processor serializer.")
+    return "tokenizer-save" if kind == "tokenizer" else "image-processor-save"
+
+
 def _copy_text_file(source: Path, destination: Path) -> None:
     if source.exists() and source.is_file():
         write_ordinary_training_text(destination, read_ordinary_training_text(source))
@@ -22,13 +29,14 @@ def _copy_if_exists(source_dir: Path, destination_dir: Path, file_name: str) -> 
         write_ordinary_training_bytes(destination, read_ordinary_training_bytes(source))
 
 
-def save_full_model_pretrained(model: Any, tokenizer: Any, output_dir: Path, max_shard_size: str | None = None) -> dict[str, Any]:
+def save_full_model_pretrained(model: Any, tokenizer: Any, output_dir: Path, max_shard_size: str | None = None, *, processor_kind: str = "tokenizer") -> dict[str, Any]:
+    processor_save = _processor_save_kind(processor_kind)
     output_dir.mkdir(parents=True, exist_ok=True)
     shard_size = max_shard_size or DEFAULT_MAX_SHARD_SIZE
 
     observe_ordinary_training_save("model-save", model.save_pretrained, str(output_dir), safe_serialization=True, max_shard_size=shard_size)
     if tokenizer is not None:
-        observe_ordinary_training_save("tokenizer-save", tokenizer.save_pretrained, str(output_dir))
+        observe_ordinary_training_save(processor_save, tokenizer.save_pretrained, str(output_dir))
 
     index_file = output_dir / "model.safetensors.index.json"
     safetensors_files = sorted(path.name for path in output_dir.glob("*.safetensors"))
@@ -65,11 +73,13 @@ def save_adapter_pretrained(
     output_dir: Path,
     *,
     base_model_id: str | None = None,
+    processor_kind: str = "tokenizer",
 ) -> dict[str, Any]:
+    processor_save = _processor_save_kind(processor_kind)
     output_dir.mkdir(parents=True, exist_ok=True)
     observe_ordinary_training_save("model-save", peft_model.save_pretrained, str(output_dir), safe_serialization=True)
     if tokenizer is not None:
-        observe_ordinary_training_save("tokenizer-save", tokenizer.save_pretrained, str(output_dir))
+        observe_ordinary_training_save(processor_save, tokenizer.save_pretrained, str(output_dir))
 
     _copy_if_exists(output_dir, output_dir, "adapter_config.json")
     _copy_if_exists(output_dir, output_dir, "adapter_model.safetensors")

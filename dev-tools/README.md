@@ -4130,3 +4130,8 @@ The exact 19-path normal-conversation-admission cohort runs original/default con
 ## Original vision training driver checks
 
 The exact nine-path vision-training-driver cohort runs the complete ordinary driver, existing multimodal, device and pipeline Python modules with inert SDK objects and small synthetic files. Exact controller/docs/agent/architecture checks remain. Every regular source/support file is required for focused narrowing; partial/mixed/explicit broad and missing/nonregular support retain conservative coverage. This source component grants no original source/output/device/native closure, normal admission activation, real training/accuracy, installed-host or parent pass.
+
+
+## Original vision output checks
+
+The exact twelve-path vision-training-output cohort runs five complete focused Python modules: output scope, shared serialization, existing multimodal, driver and pipeline. It uses inert SDK objects and tiny owned files. Exact controller/docs/agent/architecture checks remain; every regular prerequisite is required for narrowing. Partial/mixed/explicit broad or missing/nonregular support retains conservative coverage. This component supplies no complete source/device/Future/native custody, normal activation, real training/accuracy, installed-host or parent qualification.

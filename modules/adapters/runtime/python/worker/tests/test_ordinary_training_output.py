@@ -4,7 +4,7 @@ import gc
 from pathlib import Path
 import sys
 import tempfile
-from threading import Thread
+from threading import Thread, Event
 from types import ModuleType, SimpleNamespace
 from types import MethodType
 import unittest
@@ -39,13 +39,95 @@ class Tokenizer:
     def save_vocabulary(self, *args, **kwargs): return ()
 
 
+class ImageProcessor:
+    _auto_class = None
+    def save_pretrained(self, directory, **kwargs):
+        self.calls.append(("image-processor", kwargs))
+        path = Path(directory) / "preprocessor_config.json"
+        self.to_json_file(path)
+        return [str(path)]
+    def to_json_file(self, path): Path(path).write_text(self.to_json_string(), encoding="utf-8")
+    def to_json_string(self): return "{}"
+    def to_dict(self): return {}
+
+
 def sdk(kind, operation):
     receiver = operation.__self__
-    cls = Model if kind == "model-save" else Tokenizer
+    cls = Model if kind == "model-save" else ImageProcessor if kind == "image-processor-save" else Tokenizer
     return receiver, cls.save_pretrained, ((cls, "save_pretrained", cls.save_pretrained),)
 
 
 class OutputScopeTests(unittest.TestCase):
+    def test_held_image_processor_writer_cannot_finish_output_before_its_original_frame(self):
+        entered, release, scopes, failures = Event(), Event(), [], []
+        original = ImageProcessor.save_pretrained
+        def held(processor, directory):
+            entered.set()
+            if not release.wait(3): raise RuntimeError("Synthetic bounded writer wait expired")
+            return original(processor, directory)
+        def run():
+            try:
+                model, processor = Model(), ImageProcessor()
+                model.calls = processor.calls = self.calls; model.result = None
+                with output.ordinary_training_output_scope() as scope:
+                    scopes.append(scope)
+                    output.observe_ordinary_training_save("model-save", model.save_pretrained, str(self.directory), safe_serialization=True)
+                    output.observe_ordinary_training_save("image-processor-save", processor.save_pretrained, str(self.directory))
+            except BaseException as error: failures.append(type(error).__name__)
+        with patch.object(ImageProcessor, "save_pretrained", held):
+            worker = Thread(target=run); worker.start()
+            try:
+                self.assertTrue(entered.wait(3)); self.assertFalse(scopes[0].output_confirmed)
+            finally:
+                release.set(); worker.join(timeout=3)
+            self.assertFalse(worker.is_alive()); self.assertEqual(failures, [])
+            self.assertTrue(scopes[0].output_confirmed)
+
+    def test_original_image_processor_saves_close_only_after_model_and_processor_frames(self):
+        model, processor = Model(), ImageProcessor()
+        model.calls = processor.calls = self.calls; model.result = None
+        with output.ordinary_training_output_scope() as scope:
+            output.observe_ordinary_training_save("model-save", model.save_pretrained, str(self.directory), safe_serialization=True)
+            result = output.observe_ordinary_training_save("image-processor-save", processor.save_pretrained, str(self.directory))
+            self.assertEqual(result, [str(self.directory / "preprocessor_config.json")])
+            self.assertFalse(scope.output_confirmed)
+        self.assertTrue(scope.output_confirmed)
+        self.assertEqual([name for name, _ in self.calls], ["model", "image-processor"])
+
+    def test_image_processor_return_contract_does_not_accept_tokenizer_tuples_or_empty_lists(self):
+        for mode in ("tuple", "empty", "invalid"):
+            model, processor = Model(), ImageProcessor()
+            model.calls = processor.calls = self.calls; model.result = None
+            def save(receiver, directory):
+                path = str(Path(directory) / "preprocessor_config.json")
+                return (path,) if mode == "tuple" else [] if mode == "empty" else [object()]
+            with self.subTest(mode=mode), patch.object(ImageProcessor, "save_pretrained", save):
+                with output.ordinary_training_output_scope() as scope:
+                    output.observe_ordinary_training_save("model-save", model.save_pretrained, str(self.directory), safe_serialization=True)
+                    output.observe_ordinary_training_save("image-processor-save", processor.save_pretrained, str(self.directory))
+                self.assertFalse(scope.output_confirmed)
+
+    def test_actual_image_processor_resolver_pins_delegates_and_refuses_custom_export(self):
+        self.stack.close()
+        namespace = ModuleType("transformers.synthetic_image_output")
+        namespace.ImageProcessor = ImageProcessor
+        image_module = SimpleNamespace(ImageProcessingMixin=ImageProcessor)
+        modules = {namespace.__name__: namespace, "transformers.image_processing_base": image_module}
+        processor = ImageProcessor(); processor.calls = []
+        with patch.object(ImageProcessor, "__module__", namespace.__name__), patch.object(output, "import_module", side_effect=lambda name: modules[name]), patch.object(output, "version", return_value="4.51.3"):
+            record = output._sdk("image-processor-save", processor.save_pretrained)
+            state = output.OrdinaryTrainingOutputScope()
+            state._stable(record)
+            processor.to_json_file = lambda path: None
+            with self.assertRaises(ValueError): state._stable(record)
+            with self.assertRaises(ValueError): output._sdk("image-processor-save", processor.save_pretrained)
+            del processor.to_json_file
+            processor._auto_class = "CustomImageProcessor"
+            with self.assertRaises(ValueError): output._sdk("image-processor-save", processor.save_pretrained)
+            processor._auto_class = None
+            image_module.ImageProcessingMixin = object
+            with self.assertRaises((TypeError, ValueError)): state._stable(record)
+
     def setUp(self):
         self.stack = ExitStack(); self.addCleanup(self.stack.close)
         parent = Path.cwd() / ".local-codex/t"; parent.mkdir(parents=True, exist_ok=True)

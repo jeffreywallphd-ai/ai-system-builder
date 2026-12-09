@@ -121,6 +121,15 @@ def _sdk(kind, operation):
                 (native_module, "Tokenizer", native_type),
                 (native_type, "save", native_type.save), (backend, "save", backend.save)))
         expected = base.save_pretrained
+    elif kind == "image-processor-save":
+        image_module = import_module("transformers.image_processing_base")
+        base = image_module.ImageProcessingMixin
+        if not isinstance(receiver, base):
+            raise ValueError("Original image processor writer is unsupported.")
+        bindings = [(image_module, "ImageProcessingMixin", base), (base, "save_pretrained", base.save_pretrained)]
+        _methods(receiver, ("to_json_file", "to_json_string", "to_dict"), bindings,
+            required=("to_json_file", "to_json_string", "to_dict"))
+        expected = base.save_pretrained
     else:
         if version("safetensors") != "0.5.2":
             raise ValueError("Original safe-weight writer is unsupported.")
@@ -208,7 +217,8 @@ class OrdinaryTrainingOutputScope:
         with self._lock:
             eligible = (not self._closed and not self._unknown and not self._active and
                 self._thread == get_ident() and len(self._saves) < 2 and
-                kind == ("model-save", "tokenizer-save")[len(self._saves)])
+                type(kind) is str and (kind == "model-save" if not self._saves else
+                    kind in ("tokenizer-save", "image-processor-save")))
             if eligible: self._active = True
             else: self._unknown = True
         if eligible:
@@ -217,7 +227,7 @@ class OrdinaryTrainingOutputScope:
                 if (len(args) != 1 or type(args[0]) is not str or not 1 <= len(args[0]) <= 32768 or
                         (kind == "model-save" and (kwargs.get("safe_serialization") is not True or
                             set(kwargs) - {"safe_serialization", "max_shard_size"})) or
-                        (kind == "tokenizer-save" and kwargs)):
+                        (kind in ("tokenizer-save", "image-processor-save") and kwargs)):
                     raise ValueError("Original serialization call is unsupported.")
                 record = (receiver, function, bindings)
                 self._stable(record)
@@ -230,8 +240,8 @@ class OrdinaryTrainingOutputScope:
         if record is not None:
             try:
                 self._stable(record)
-                if (kind == "model-save" and result is not None or kind == "tokenizer-save" and
-                        (type(result) is not tuple or not 1 <= len(result) <= 32 or
+                if (kind == "model-save" and result is not None or kind in ("tokenizer-save", "image-processor-save") and
+                        (type(result) is not (tuple if kind == "tokenizer-save" else list) or not 1 <= len(result) <= 32 or
                             any(type(p) is not str or not 1 <= len(p) <= 32768 for p in result))):
                     raise ValueError("Original serialization return is unsupported.")
             except Exception: self.fail()
