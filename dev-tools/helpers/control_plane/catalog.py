@@ -31696,6 +31696,67 @@ DATASET_GENERATION_SOURCE_TESTS = ('modules.adapters.runtime.python.worker.tests
 DATASET_GENERATION_SOURCE_PATHS = ('modules/adapters/runtime/python/worker/tests/test_dataset_generation_source.py', 'modules/adapters/runtime/python/worker/tests/test_dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/tests/test_model_device_completion.py', 'modules/adapters/runtime/python/worker/tests/test_local_text_generation.py', 'modules/adapters/runtime/python/worker/tests/test_example_generation.py', 'modules/adapters/runtime/python/worker/tests/test_generation_capacity.py', 'modules/adapters/runtime/python/worker/tests/test_prepare_training_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_conversation_task.py')
 DATASET_GENERATION_SOURCE_REQUIRED = ('modules/adapters/runtime/python/worker/tasks/dataset_generation_source.py', 'modules/adapters/runtime/python/worker/tasks/local_text_generation.py', 'modules/adapters/runtime/python/worker/tasks/dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/tasks/prepare_training_dataset.py', 'modules/adapters/runtime/python/worker/tests/test_dataset_generation_source.py', 'modules/adapters/runtime/python/worker/tests/test_dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/README.md', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_dataset_generation_source.py', 'dev-tools/README.md', 'modules/adapters/runtime/python/worker/tests/test_model_device_completion.py', 'modules/adapters/runtime/python/worker/tests/test_local_text_generation.py', 'modules/adapters/runtime/python/worker/tests/test_example_generation.py', 'modules/adapters/runtime/python/worker/tests/test_generation_capacity.py', 'modules/adapters/runtime/python/worker/tests/test_prepare_training_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_conversation_task.py', 'modules/adapters/runtime/python/worker/tasks/model_device_completion.py', 'modules/adapters/runtime/python/worker/tasks/example_generation.py', 'modules/adapters/runtime/python/worker/tasks/original_dataset_task.py', 'modules/adapters/runtime/python/worker/app.py', 'modules/adapters/runtime/python/worker/models.py', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')
 
+HOST_AUTOMATION_ASSEMBLY_SCOPE = ('modules/hosts/shared/composition/composeHostAutomationAdmission.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_host_automation_admission.py',
+ 'dev-tools/README.md')
+HOST_AUTOMATION_ASSEMBLY_NODE = ('modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/exclusive-automation-admission.service.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/adapters/persistence/headless-automation/tests/structured-automation-admission-state.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/original-model-settlement-group.service.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+ 'modules/application/services/frontier-assistant/tests/bounded-frontier-assistant.service.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-validation-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts')
+HOST_AUTOMATION_ASSEMBLY_TYPES = ('modules/hosts/shared/composition/composeHostAutomationAdmission.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts')
+HOST_AUTOMATION_ASSEMBLY_REQUIRED = ('modules/hosts/shared/composition/composeHostAutomationAdmission.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_host_automation_admission.py',
+ 'dev-tools/README.md',
+ 'modules/application/services/headless-automation/tests/exclusive-automation-admission.service.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/adapters/persistence/headless-automation/tests/structured-automation-admission-state.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/original-model-settlement-group.service.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+ 'modules/application/services/frontier-assistant/tests/bounded-frontier-assistant.service.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-validation-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+ 'modules/application/services/headless-automation/exclusive-automation-admission.service.ts',
+ 'modules/application/services/headless-automation/durable-automation-admission.service.ts',
+ 'modules/adapters/persistence/headless-automation/createStructuredAutomationAdmissionStateAdapter.ts',
+ 'modules/hosts/shared/composition/ordinaryTrainingAutomation.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/originalHeadlessPromise.ts',
+ 'modules/application/services/frontier-assistant/bounded-frontier-assistant.service.ts',
+ 'modules/adapters/persistence/shared/in-memory-structured-document-store.ts',
+ 'modules/adapters/persistence/sqlite/sqlite-database.ts')
+
 NORMAL_DATASET_PREPARATION_SCOPE = ('modules/application/use-cases/original-dataset-preparation.ts', 'modules/application/use-cases/prepare-training-dataset-from-artifacts.use-case.ts', 'modules/application/use-cases/tests/original-dataset-preparation-invocation.unit.test.ts', 'modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts', 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts', 'modules/hosts/desktop/composition/tests/desktop-original-dataset-preparation.unit.test.ts', 'modules/hosts/server/composition/composeServerHost.ts', 'modules/hosts/server/composition/composeManagedDatasetPreparationFeature.ts', 'modules/hosts/server/composition/tests/managed-original-dataset-preparation.unit.test.ts', 'modules/adapters/runtime/python/worker/app.py', 'modules/adapters/runtime/python/worker/tests/test_original_dataset_task.py', 'modules/application/use-cases/README.md', 'modules/hosts/shared/composition/README.md', 'modules/hosts/desktop/composition/README.md', 'modules/hosts/server/composition/README.md', 'modules/adapters/runtime/python/worker/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_normal_dataset_preparation.py', 'dev-tools/README.md', 'docs/operations/roadmap-supporting-work.json', 'docs/operations/roadmap-supporting-work/links-0016.json', 'docs/operations/roadmap-user-support-descriptions.json')
 NORMAL_DATASET_PREPARATION_NODE = ('modules/application/use-cases/tests/original-dataset-preparation-invocation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-original-dataset-preparation.unit.test.ts', 'modules/hosts/server/composition/tests/managed-original-dataset-preparation.unit.test.ts', 'modules/application/use-cases/tests/original-dataset-preparation-session.unit.test.ts', 'modules/application/use-cases/tests/original-dataset-preparation-application.unit.test.ts', 'modules/application/use-cases/tests/prepare-training-dataset-from-artifacts.use-case.unit.test.ts', 'modules/application/use-cases/tests/prepare-training-dataset-quality-policy.unit.test.ts', 'modules/application/use-cases/tests/prepare-training-dataset-local-admission.unit.test.ts', 'modules/application/use-cases/tests/prepare-training-dataset-source-isolation.integration.test.ts', 'modules/application/use-cases/tests/prepare-training-dataset-version-finalization.unit.test.ts', 'modules/application/use-cases/tests/prepare-training-dataset-ocr-source.integration.test.ts', 'modules/application/services/runtime/tests/owned-task-reconciler.service.unit.test.ts', 'modules/application/services/dataset-version/tests/dataset-version-finalization.service.unit.test.ts', 'modules/application/services/dataset-version/tests/dataset-version-documentation.service.unit.test.ts', 'modules/adapters/runtime/python/tests/original-dataset-foundation.unit.test.ts', 'modules/adapters/runtime/python/tests/original-dataset-registry.unit.test.ts', 'modules/adapters/runtime/tests/original-dataset-router.unit.test.ts', 'modules/adapters/runtime/python/tests/original-dataset-task-session.unit.test.ts', 'modules/adapters/runtime/python/tests/original-dataset-http-client.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-validation-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts', 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts', 'modules/hosts/shared/composition/tests/original-conversation-settlement-hosts.unit.test.ts', 'modules/hosts/server/composition/tests/composeServerHost.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-ingestion-source.integration.test.ts', 'modules/adapters/transport/ipc-electron/tests/register-dataset-preparation-ipc.unit.test.ts', 'modules/adapters/transport/api-express/dataset-preparation/tests/register-dataset-preparation-api-routes.unit.test.ts', 'modules/contracts/ipc/tests/desktop-dataset-preparation-contract.unit.test.ts')
 NORMAL_DATASET_PREPARATION_PYTHON = ('modules.adapters.runtime.python.worker.tests.test_dataset_generation_source', 'modules.adapters.runtime.python.worker.tests.test_dataset_preparation_resource_completion', 'modules.adapters.runtime.python.worker.tests.test_model_device_completion', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation', 'modules.adapters.runtime.python.worker.tests.test_example_generation', 'modules.adapters.runtime.python.worker.tests.test_generation_capacity', 'modules.adapters.runtime.python.worker.tests.test_prepare_training_dataset_task', 'modules.adapters.runtime.python.worker.tests.test_original_dataset_task', 'modules.adapters.runtime.python.worker.tests.test_original_conversation_task')
@@ -31743,6 +31804,16 @@ ORIGINAL_DATASET_CLIENT_TYPES = ('modules/adapters/runtime/datasetTaskData.ts', 
 ORIGINAL_DATASET_CLIENT_REQUIRED = tuple(dict.fromkeys(ORIGINAL_DATASET_CLIENT_SCOPE + ORIGINAL_DATASET_CLIENT_TESTS + ORIGINAL_DATASET_CLIENT_TYPES + ('modules/adapters/runtime/contextTaskData.ts', 'modules/adapters/runtime/modelTaskData.ts', 'modules/adapters/runtime/python/client/modelSourceIdentity.ts', 'modules/adapters/runtime/python/protocol/pythonRuntimeHttpProtocol.ts', 'modules/contracts/runtime/prepare-training-dataset-request.ts', 'modules/contracts/runtime/dataset-preparation.ts', 'modules/contracts/runtime/dataset-preparation-output-shape.ts', 'modules/contracts/shared/passive-record-schema.ts', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')))
 
 PUBLISHED_FORM_CHECKS = {
+
+    "host-automation-assembly-node": {
+        "automatic_sources": HOST_AUTOMATION_ASSEMBLY_SCOPE[:2], "automatic_required_files": HOST_AUTOMATION_ASSEMBLY_SCOPE,
+        "automatic_coverage_sources": HOST_AUTOMATION_ASSEMBLY_SCOPE, "sources": HOST_AUTOMATION_ASSEMBLY_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + HOST_AUTOMATION_ASSEMBLY_NODE, "timeout": 240,
+    },
+    "host-automation-assembly-types": {
+        "companion_to": "host-automation-assembly-node", "sources": HOST_AUTOMATION_ASSEMBLY_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + HOST_AUTOMATION_ASSEMBLY_TYPES, "timeout": 180,
+    },
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
         "automatic_coverage_sources": NORMAL_DOWNLOAD_INVOCATION_SCOPE, "automatic_required_files": NORMAL_DOWNLOAD_INVOCATION_SCOPE,
@@ -43301,6 +43372,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_dataset_generation_source", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(HOST_AUTOMATION_ASSEMBLY_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "host-automation-assembly-node", "host-automation-assembly-types"}
+            and {"host-automation-assembly-node", "host-automation-assembly-types"} <= selected_ids
+            and _DeferredSupport(root, HOST_AUTOMATION_ASSEMBLY_REQUIRED)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "host-automation-assembly-node", "host-automation-assembly-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"host-automation-assembly-node", "host-automation-assembly-types"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_host_automation_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(NORMAL_DATASET_PREPARATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "normal-dataset-preparation-node", "normal-dataset-preparation-types", "normal-dataset-preparation-python", "normal-dataset-preparation-server-build", "normal-dataset-preparation-desktop-types"}
             and {"normal-dataset-preparation-node", "normal-dataset-preparation-types", "normal-dataset-preparation-python", "normal-dataset-preparation-server-build", "normal-dataset-preparation-desktop-types"} <= selected_ids

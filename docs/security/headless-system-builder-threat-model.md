@@ -8971,6 +8971,29 @@ remain separate. Rollback removes optional Dataset preparation, never restores
 an unknown-effect fallback.
 
 
+## Shared host admission assembly
+
+Security-relevant: host-wide capacity, original actor/client/organization/workspace
+lineage and private platform state cross the host lifecycle boundary. Reuse the
+original platform-only transactional adapter and durable admission owner. Fix
+store and lifecycle callback identities before waits; reject active configuration,
+changed methods, foreign stores and unsupported ownership. No public request can
+select a store, clear a reservation or invent readiness.
+
+New-work readiness and physical original custody serve different purposes.
+Stopping admission or withdrawing business permission denies new calls while
+allowing only the same original completed lease to retire under current physical
+custody. Pending work, uncertain metadata replies and a new instance cannot earn
+release from saved status. An unknown reserve or retirement is not retried. The
+fixed 8 KiB state format, original metadata transactions and result permissions
+remain unchanged. No credentials, payloads or physical paths enter this state.
+
+Controlled memory/native SQLite tests cover cross-consumer competition,
+readiness/business/shutdown withdrawal, held and lost acknowledgements, method
+changes and reentrant callbacks. They grant no installed-host, production Root,
+complete-producer, hostile-writer, recovery or parent qualification. Rollback
+removes optional selection and retains every uncertain record.
+
 ## Original Dataset source and constructor observations
 
 Security-relevant: model source/configuration, SDK/constructor identity and

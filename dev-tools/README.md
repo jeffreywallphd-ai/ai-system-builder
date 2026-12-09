@@ -4218,6 +4218,15 @@ requests. Source SDK fixtures are inert; no model accuracy, installed host,
 native or parent qualification is implied. Windows junction and ASGI loopback
 fixtures require their normal platform permissions, never guard relaxation.
 
+The fixed `host-automation-assembly-node` cohort retains the whole shared host
+factory, admission services, platform state, original completion group/scope,
+assistant and every supported normal producer-family test module. Its strict
+type companion checks the changed factory and tests. Only the exact eight-path
+scope with all 33 regular support files may narrow the controller. Partial,
+mixed, missing, nonregular and explicitly generic requests keep standard checks.
+These are memory/SQLite software fixtures with no runtime, model, provider,
+installed-host or parent qualification. Root selection stays separate.
+
 The fixed normal Dataset cohort combines complete application, worker/source,
 resource, normal automation-family, Desktop/Managed, IPC/API and compatibility
 modules. It adds strict affected/host types and the server build. Only the exact

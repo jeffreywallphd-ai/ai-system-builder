@@ -4116,6 +4116,28 @@ advertises no worker capability, changes no storage/resource policy and supplies
 no native/restart or parent qualification. Rollback removes optional selection
 without weakening existing authorization, validation, review or cleanup controls.
 
+## Shared host admission assembly
+
+Hosts may reuse `composeHostAutomationAdmission` to assemble the existing
+platform-only structured state adapter and durable coordinator. This adds no
+backend, storage format, security boundary or recovery policy. Capture the exact
+original store, host incarnation and callbacks before any admission wait.
+Construction starts no IO, runtime or provider. All consumers of one host must
+receive the same port when production composition selects it.
+
+Keep physical original custody separate from readiness to admit new work.
+Closing new admission, losing readiness or withdrawing business permission must
+prevent reservation and issuance while preserving the same original completed
+lease's retirement capability. Only a never-issued acknowledged reservation may
+retire after a publication race. Missing or uncertain acknowledgement stays
+occupied; a new assembly cannot adopt old ownership or clear stored intent.
+Inspection remains a descriptive phase/revision view.
+
+Focused memory/SQLite and original-consumer regressions qualify this private
+assembly only. Production Root/broker/all-producer selection, actual hosts,
+restart custody and parent qualification remain separate. Original platform
+transactions, identity, authorization and settlement rules are unchanged.
+
 ## Normal Dataset shared admission
 
 Optional normal Dataset composition reuses original durable delivery,

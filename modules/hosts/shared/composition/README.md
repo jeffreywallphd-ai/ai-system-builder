@@ -1,5 +1,27 @@
 # Shared host composition
 
+## Shared host admission assembly
+
+`composeHostAutomationAdmission` creates one durable coordinator over the existing
+unassigned platform document store and owned transactions. Construction is inert.
+Hosts supply their original incarnation and physical-custody callback, plus a
+separate new-work readiness callback. Give the same returned admission port to
+all supported normal and chat consumers. Original method and owner identities
+remain fixed across asynchronous waits.
+
+`stopAdmission` permanently prevents new reservation or issuance through that
+assembly. Readiness or business withdrawal also prevents new calls. A genuinely
+completed original lease can still retire while physical host custody is current.
+Uncertain reservation, issuance or retirement acknowledgements remain occupied;
+a new assembly cannot adopt or reset old work. Inspection returns only phase and
+revision. It grants no recovery or execution authority.
+
+Memory and native SQLite fixtures cover competing normal/external/in-app owners,
+held and lost replies, currentness, reentry, original retirement and unavailable
+support. This private assembly performs no Root activation, model execution or
+installed-host/restart qualification. Host wiring and complete original-producer
+capture still require their own evidence.
+
 ## Normal Dataset shared admission
 
 `composeOrdinaryDatasetPreparation` binds model-backed Start to the same durable
