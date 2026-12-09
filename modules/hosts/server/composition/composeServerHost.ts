@@ -36,6 +36,8 @@ import { cpus, freemem, totalmem } from "node:os";
 import { spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 import {composeOrdinaryImageGeneration, type OrdinaryImageGenerationAdmission} from "../../shared/composition/composeOrdinaryImageGeneration";
+import {composeManagedDatasetPreparationFeature} from "./composeManagedDatasetPreparationFeature";
+import type {OrdinaryDatasetPreparationAdmission} from "../../shared/composition/composeOrdinaryDatasetPreparation";
 import { FinalizeImageGenerationService } from "../../../application/services/image/finalize-image-generation.service";
 import { ImageGenerationFinalizationOrchestratorService } from "../../../application/services/image/image-generation-finalization-orchestrator.service";
 import {
@@ -421,6 +423,7 @@ export interface ComposeServerHostOptions {
   originalModelDownloads?: {readonly placement: TenantPlacementConfig};
   /** Trusted host selection, separate from API/settings and global activation. */
   ordinaryImageGenerationAdmission?: OrdinaryImageGenerationAdmission;
+  ordinaryDatasetPreparationAdmission?: OrdinaryDatasetPreparationAdmission;
   managedHeadlessAgent?: { readonly placement: TenantPlacementConfig; readonly browserObservationAuthorizer?: AuthorizeOperationService;
     readonly planReviewClientId?: string; readonly modelSourceRead?: true; readonly conversation?: true };
   env?: NodeJS.ProcessEnv;
@@ -2739,8 +2742,7 @@ export function composeServerHost(
             }),
           }
         : undefined;
-      const prepareTrainingDatasetUseCase =
-        new PrepareTrainingDatasetFromArtifactsUseCase({
+      const datasetPreparation = composeManagedDatasetPreparationFeature({preparation: {
           sourceIntegrityHasher: datasetVersionHasher,
           readWorkerCapabilities: () => pythonRuntimeFoundation.runtimePort.getCapabilities(),
           taskReconciler,
@@ -2765,7 +2767,9 @@ export function composeServerHost(
               }
             : {}),
           now: options.now,
-        });
+        }, workspaceRepository: workspaceFoundation.workspaceRepositories.workspaceRepository, workspaceAuthorization,
+        ...(options.ordinaryDatasetPreparationAdmission ? {readOrdinaryAdmission: () => options.ordinaryDatasetPreparationAdmission} : {})});
+      const prepareTrainingDatasetUseCase = datasetPreparation.normalPreparation;
       const contextEmbeddingModels = new ResolveApprovedContextEmbeddingModelUseCase(modelRegistry,
         createLocalContextEmbeddingModelFilesAdapter({allowedRootDirectories: [hfHome, transformersCache]}));
       const {generation: contextGenerationUseCase, browser: contextBrowserUseCases, contextManagement} =

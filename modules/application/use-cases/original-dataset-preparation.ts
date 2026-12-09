@@ -211,4 +211,6 @@ export class OriginalDatasetPreparationSession {
     this.stopped = true; this.publish();
   }
   public isSettled(): boolean {return this.settled;}
+  /** Inert private handoff; contains no task, business or filesystem methods. */
+  public getSettlementWitness(): OriginalDatasetSettlementWitness {return this.witness;}
 }

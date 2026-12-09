@@ -1,5 +1,15 @@
 # Server host composition
 
+`composeManagedDatasetPreparationFeature` reuses the same normal Dataset owner
+as Desktop. The Root forwards trusted optional construction-time admission.
+API Start captures the authenticated actor/workspace and acquires shared model
+ownership before warming, source bytes or runtime issue. Original current
+policy, controls, quality review, Save and staging cleanup remain. Missing
+configured support refuses without generic fallback. Explicit non-model and
+approved-local provided-row paths keep their behavior. Default Root-wide
+activation, installed/native hosts, restart and parent qualification remain
+separate; controlled API/memory/SQLite tests and builds supply no model pass.
+
 ## Organization assistant settings
 
 `composeManagedAssistantSettings` combines the original Settings and credential

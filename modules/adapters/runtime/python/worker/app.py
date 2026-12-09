@@ -118,6 +118,7 @@ from .tasks.original_training_task import (
     read_request as read_ordinary_training_request,
 )
 from .tasks.original_dataset_task import (
+    CAPABILITY as DATASET_COMPLETION_CAPABILITY,
     DatasetCompletionError, DatasetCompletionSelection, OriginalDatasetTask,
     read_request as read_dataset_request,
 )
@@ -1449,6 +1450,7 @@ def capabilities() -> PythonRuntimeCapabilitiesResult:
         VALIDATION_COMPLETION_CAPABILITY,
         MODEL_DOWNLOAD_COMPLETION_CAPABILITY,
         ORDINARY_TRAINING_COMPLETION_CAPABILITY,
+        DATASET_COMPLETION_CAPABILITY,
     ]
     decoder_available = get_constrained_json_decoder_runtime_status().available
     if decoder_available:

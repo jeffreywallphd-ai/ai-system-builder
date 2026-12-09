@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 from threading import Event
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -23,8 +24,9 @@ class OriginalDatasetTaskTests(unittest.TestCase):
     def setUp(self):
         self.stack, self.executor = ExitStack(), ThreadPoolExecutor(max_workers=1)
         self.addCleanup(self.close)
-        directory = self.stack.enter_context(tempfile.TemporaryDirectory(
-            prefix="original-dataset-r246-", dir=Path(__file__).resolve().parents[6] / ".local-codex/t"))
+        parent = Path(__file__).resolve().parents[6] / ".local-codex/t"
+        parent.mkdir(parents=True, exist_ok=True)
+        directory = self.stack.enter_context(tempfile.TemporaryDirectory(prefix="original-dataset-r246-", dir=parent))
         self.root = Path(directory); self.output = self.root / "output"; self.output.mkdir()
         self.source = self.root / "source.csv"
         with self.source.open("w", encoding="utf-8", newline="") as stream:
@@ -73,6 +75,19 @@ class OriginalDatasetTaskTests(unittest.TestCase):
         self.assertTrue(self.operation(body={**self.body, "release": True}).json()["released"])
         self.assertEqual(self.client.get("/tasks/original-dataset-1").status_code, 409)
         self.assertEqual(self.client.post("/tasks/original-dataset-1/cancel").status_code, 409)
+
+    def test_fixed_dataset_capability_is_metadata_only_and_does_not_start_or_settle_a_task(self):
+        from ..tasks import bounded_model_loader
+        with patch.object(worker, "get_constrained_json_decoder_runtime_status", return_value=SimpleNamespace(available=False)), \
+                patch.object(bounded_model_loader, "offload_runtime_available", return_value=False):
+            response = self.client.get("/capabilities")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["runtimeId"], worker.RUNTIME_ID)
+        self.assertIn(original.CAPABILITY, data["capabilities"])
+        self.assertIn("prepare-training-dataset", data["capabilities"])
+        self.assertEqual(len(data["capabilities"]), len(set(data["capabilities"])))
+        self.assertEqual(worker.TASK_REGISTRY, {})
 
     def test_terminal_result_cannot_replace_a_pending_original_future(self):
         body_done, release = Event(), Event(); submit = self.executor.submit
@@ -227,7 +242,9 @@ class OriginalDatasetTaskTests(unittest.TestCase):
         self.assertNotIn("_originalDatasetOwner", record)
         self.assertEqual(self.client.get("/tasks/original-dataset-1").json()["data"]["summary"]["datasetRowCount"], 2)
         self.assertEqual(self.operation().status_code, 409)
-        self.assertNotIn(original.CAPABILITY, worker.capabilities().capabilities)
+        # Discovery advertises the fixed channel; omission of originalCompletion
+        # still selects the unchanged generic task and grants no original owner.
+        self.assertIn(original.CAPABILITY, worker.capabilities().capabilities)
 
 
 if __name__ == "__main__":

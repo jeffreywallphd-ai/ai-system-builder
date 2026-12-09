@@ -8867,6 +8867,23 @@ no model is downloaded or scored. Rollback removes only this optional channel.
 
 ## Original Dataset application ownership
 
+Normal Dataset entry composes a private one-use application invocation with the
+same durable lane and authoritative actor/host/client. Capture passive data and
+original dependency/callback bindings before waits. Attach the cached original
+witness before admission; require current workspace artifact rights for effects
+and disclosure. Acquire before warming, source bytes and native preparation.
+Preserve original controls, review/Save and approved-local non-model helpers.
+
+A legacy provided hint is not non-model proof: document adaptation can generate
+examples. Only a validated explicit no-generation plan may skip model admission.
+Missing, replaced or unknown support denies without generic fallback. Logical
+terminal/Stop/reply data cannot free pending original work or cleanup. Capability
+advertisement supplies no physical fact. Source/resource/Future proof and result
+rights remain independent. Controlled memory/SQLite/IPC/API and worker fixtures
+cover busy denial, non-model compatibility, legacy adaptation, pending controls,
+lost replies, authority changes and cleanup. Root-wide activation,
+installed/native use, restart and parent qualification remain separate.
+
 Current result admission survives producer settlement and later Start attempts.
 Never evict it while task scopes, materialized results or pending reviews remain.
 The fixed owner bound remains; capacity denial cannot restore generic fallback.

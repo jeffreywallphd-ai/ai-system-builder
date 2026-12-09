@@ -1,5 +1,29 @@
 # Shared host composition
 
+## Normal Dataset shared admission
+
+`composeOrdinaryDatasetPreparation` binds model-backed Start to the same durable
+delivery engine as other normal producers. The application supplies an inert,
+bounded, one-use invocation and cached original completion witness. Capture the
+authoritative actor/host/client and current workspace artifact rights before
+acquisition. Acquire before warming, source bytes and runtime preparation.
+Preserve accepted async context through dispatch; source/result/review/Save
+rights remain on the original application owner.
+
+Only a validated explicit no-generation plan can skip model admission. A legacy
+provided hint can still adapt documents into generated examples. Missing,
+replaced or unknown configured support denies without generic fallback. Queue,
+result and Stop replies cannot replace original execution, closed frames and
+required owned staging cleanup. Internal retirement grants no result permission.
+Existing controls and approved-local non-model helpers remain available.
+
+Desktop and Managed feature factories reuse this composition. Default omission
+keeps the ordinary use case. Root-wide activation, installed/native execution,
+restart and parent qualification remain separate. Controlled memory/SQLite and
+IPC/API fixtures run no model or provider.
+
+## Normal training and validation admission
+
 `OrdinaryTrainingAutomation` and `OrdinaryValidationAutomation` reuse one private
 queued-start admission engine with fixed family-specific acknowledgement parsers.
 Capture original invocation methods before any wait, including previous original

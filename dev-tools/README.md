@@ -4217,3 +4217,16 @@ requires regular support files and preserves broad explicit, mixed or partial
 requests. Source SDK fixtures are inert; no model accuracy, installed host,
 native or parent qualification is implied. Windows junction and ASGI loopback
 fixtures require their normal platform permissions, never guard relaxation.
+
+The fixed normal Dataset cohort combines complete application, worker/source,
+resource, normal automation-family, Desktop/Managed, IPC/API and compatibility
+modules. It adds strict affected/host types and the server build. Only the exact
+26-path scope and regular support can narrow the controller. Existing reversible
+source checks protect unrelated Managed Root, worker and shared delivery code;
+exact metadata guards preserve earlier support and plain descriptions. Partial,
+mixed, unknown, changed or explicitly broader work retains conservative checks.
+Worker modules need normal local ASGI permissions. Fixtures use tiny owned files,
+memory/SQLite and inert model interfaces. No model/provider/download/accuracy,
+installed/native or full-suite pass is implied. Portable component support names
+exact completed Work/receipt/review references and limitations; it cannot change
+task, increment or roadmap qualification.

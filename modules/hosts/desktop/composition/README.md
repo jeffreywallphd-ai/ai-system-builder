@@ -1,5 +1,14 @@
 # Desktop host composition
 
+The Dataset feature accepts trusted optional `ordinaryDatasetPreparationAdmission`
+through shared normal composition. Existing IPC Start uses one original Dataset
+invocation and shared model admission before warming or source reads. Original
+controls, quality review, Save, version integrity and staging cleanup remain.
+Explicit no-generation plans and approved-local provided-row helpers preserve
+non-model behavior; a legacy provided hint cannot bypass model ownership.
+Default omission keeps ordinary behavior. This does not activate the global Root
+lane or qualify an installed/native Desktop workflow or restart.
+
 Optional private `ordinaryValidationAdmission` binds actual normal validation to
 the shared original admission engine. Snapshot the request and original invocation
 before acquire waits; bind fixed host/client/identity/workspace. The native

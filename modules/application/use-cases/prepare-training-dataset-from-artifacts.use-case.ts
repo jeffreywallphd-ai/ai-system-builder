@@ -1,6 +1,8 @@
 import {OriginalDatasetPreparationSession, OriginalDatasetPermissionUnavailable,
-  type OriginalDatasetPreparationOptions} from "./original-dataset-preparation";
-import {captureOriginalDatasetData} from "./original-dataset-data";
+  type OriginalDatasetPreparationOptions, type OriginalDatasetSettlementWitness} from "./original-dataset-preparation";
+import {captureOriginalDatasetData, originalDatasetMethod, originalDatasetPositive} from "./original-dataset-data";
+import {originalModelServiceMethod} from "./model/original-model-task-support";
+import type {HeadlessAutomationInvocation} from "../ports/headless-automation";
 import type { OwnedTaskLease, OwnedTaskReconcilerService } from "../services/runtime/owned-task-reconciler.service";
 import {
   lstat,
@@ -21,7 +23,7 @@ import {
   resolve,
 } from "node:path";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual, types } from "node:util";
 
 import {
   createStagedArtifactDescriptorFromStorageObjectDescriptor,
@@ -1498,6 +1500,14 @@ function normalizeDatasetPreparationCommand(
   };
 }
 
+/** Source-dependent legacy adaptation can turn a provided hint into generated
+ * document examples. Only a validated explicit no-generation plan is positive
+ * non-model evidence before staging; all ambiguous legacy work stays owned. */
+function datasetPreparationMayUseModel(command: PrepareTrainingDatasetFromArtifactsCommand): boolean {
+  return command.preparation === undefined ||
+    normalizeDatasetPreparationCommand(command).recipe.task?.textInputMode === "generate";
+}
+
 function compileRuntimeStructuredOutput(
   command: PrepareTrainingDatasetFromArtifactsCommand,
 ):
@@ -1897,7 +1907,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         const error = validateDatasetPreparationCommand(captured);
         if (error) return createFailureResult(createContractError("validation", error), capturedContext);
       } catch {return createFailureResult(createContractError("validation", "Dataset preparation request could not be confirmed."));}
-      if (normalizeDatasetPreparationCommand(captured).recipe.task?.textInputMode === "generate") {
+      if (datasetPreparationMayUseModel(captured)) {
         if (!this.taskReconciler) return createFailureResult(createContractError("unavailable", "Original Dataset lifecycle is unavailable."), capturedContext);
         return this.taskReconciler.withLease("python", lease => this.startOriginalDataset(captured, capturedContext, lease));
       }
@@ -1906,8 +1916,80 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     return this.taskReconciler ? this.taskReconciler.withLease("python", (lease) => this.startOwned(command, context, lease)) : this.startOwned(command, context);
   }
 
+  /** Inert trusted preparation. The classification comes from the same bounded
+   * request validator/normalizer as public Start, never from a caller hint. */
+  public prepareOriginalStartInvocation(raw: PrepareTrainingDatasetFromArtifactsCommand, rawContext?: ApplicationRequestContext):
+    (HeadlessAutomationInvocation<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startPrepareTrainingDataset"]>>> &
+      {readonly usesModel: boolean}) | undefined {
+    const unavailable = () => new Error("Original Dataset invocation is unavailable.");
+    try {
+      const command = captureOriginalDatasetData(raw), context = captureOriginalDatasetData(rawContext ?? {});
+      const usesModel = !validateDatasetPreparationCommand(command) && datasetPreparationMayUseModel(command);
+      const data = (key: string): unknown => {
+        if (types.isProxy(this)) throw unavailable();
+        const property = Object.getOwnPropertyDescriptor(this, key);
+        if (!property || !("value" in property)) throw unavailable();
+        return property.value;
+      };
+      const fields = ["runtimeTaskRegistry", "taskReconciler", "originalDatasetPreparation", "storageBindings", "storage",
+        "artifactRepoStorage", "artifactCatalog", "taskPowerLifecycle", "runtimeCapabilityGuard", "datasetQualityPolicyProvider",
+        "sourceIntegrityHasher", "datasetVersionFinalizer", "datasetVersionHasher", "readWorkerCapabilities", "now"]
+        .map(key => ({key, value: data(key)}));
+      const runtime = this.runtimeTaskRegistry, reconciler = this.taskReconciler;
+      const options = this.originalDatasetPreparation;
+      const callbacks = options ? (["prepareAdmission", "createId", "retainSettlement"] as const)
+        .map(key => ({key, method: originalDatasetMethod(options, key)})) : [];
+      const prepare = originalDatasetMethod(runtime, "prepareDatasetTask");
+      if (usesModel && (!prepare || !reconciler || !this.originalDatasetPreparation)) return;
+      const start = originalModelServiceMethod(this, "startOriginalDataset", unavailable),
+        ordinary = originalModelServiceMethod(this, "startPrepareTrainingDataset", unavailable),
+        withLease = reconciler && originalModelServiceMethod(reconciler, "withLease", unavailable);
+      const current = () => fields.every(field => data(field.key) === field.value) &&
+        callbacks.every(callback => originalDatasetMethod(options!, callback.key) === callback.method) &&
+        originalDatasetMethod(runtime, "prepareDatasetTask") === prepare &&
+        originalModelServiceMethod(this, "startOriginalDataset", unavailable) === start &&
+        originalModelServiceMethod(this, "startPrepareTrainingDataset", unavailable) === ordinary &&
+        (!reconciler || originalModelServiceMethod(reconciler, "withLease", unavailable) === withLease);
+      let invoked = false, closed = false, unused = false, fault = false, confirmed = false, observing = false;
+      let source: {witness: OriginalDatasetSettlementWitness; cache: () => boolean} | undefined;
+      const attach = (witness: OriginalDatasetSettlementWitness) => {
+        if (source || closed) {fault = true; throw unavailable();}
+        const cache = originalDatasetMethod(witness, "isSettled");
+        if (!cache || types.isAsyncFunction(cache)) {fault = true; throw unavailable();}
+        source = {witness, cache};
+      };
+      return Object.freeze({usesModel, invoke: async () => {
+        if (invoked) throw unavailable(); invoked = true; let entered = false;
+        try {
+          if (!current()) throw unavailable();
+          const result = usesModel ? await Reflect.apply(withLease!, reconciler, ["python", (lease: OwnedTaskLease) => {
+            entered = true; return Reflect.apply(start!, this, [command, context, lease, attach]);
+          }]) : await (() => {entered = true; return Reflect.apply(ordinary!, this, [command, context]);})();
+          if (!current()) {fault = true; throw unavailable();}
+          return result as Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startPrepareTrainingDataset"]>>;
+        } catch (error) {if (!entered) unused = true; throw error;}
+        finally {closed = true;}
+      }, isSettled: async () => {
+        if (confirmed) return true;
+        if (!invoked || !closed || fault) return false;
+        if (observing) {fault = true; return false;}
+        if (unused || !usesModel) {confirmed = true; return true;}
+        if (!source) return false;
+        observing = true;
+        try {
+          if (originalDatasetMethod(source.witness, "isSettled") !== source.cache) {fault = true; return false;}
+          const value: unknown = Reflect.apply(source.cache, source.witness, []);
+          if (typeof value !== "boolean") {fault = true; originalDatasetPositive(() => value); return false;}
+          if (value && !fault && closed && originalDatasetMethod(source.witness, "isSettled") === source.cache) confirmed = true;
+          return confirmed;
+        } catch {fault = true; return false;}
+        finally {observing = false;}
+      }});
+    } catch {return;}
+  }
+
   private async startOriginalDataset(command: PrepareTrainingDatasetFromArtifactsCommand, context: ApplicationRequestContext,
-    lease: OwnedTaskLease): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startOwned"]>>> {
+    lease: OwnedTaskLease, attachOriginal?: (witness: OriginalDatasetSettlementWitness) => void): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startOwned"]>>> {
     let original: OriginalDatasetPreparationSession | undefined;
     let leaseStarted = false;
     const ownedLease: OwnedTaskLease = {release: () => lease.release(), start: (...callbacks) => {lease.start(...callbacks); leaseStarted = true;}};
@@ -1923,6 +2005,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       if (this.originalDatasetOwners.has(selected.requestId) || this.taskScopeByRequestId.has(selected.requestId) ||
           this.runtimeWorkingDirsByRequestId.has(selected.requestId)) throw new Error("Original Dataset identity is unavailable.");
       original = selected; this.originalDatasetOwners.set(selected.requestId, selected);
+      attachOriginal?.(selected.getSettlementWitness());
       await selected.admit();
       const result = await this.startOwned(selected.command, selected.context, ownedLease, undefined, selected);
       await selected.assertAllowed();
@@ -1932,7 +2015,12 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     } catch {
       if (original?.cleanupPending && !leaseStarted) this.retainOriginalDatasetStart(original, ownedLease);
       return createFailureResult(createContractError("unavailable", "Original Dataset preparation could not be confirmed."), context);
-    } finally {original?.afterApplicationStart();}
+    } finally {
+      original?.afterApplicationStart();
+      // No original task/session or native preparation was entered. This is a
+      // fresh invocation's own nonentry, never an adopted prior task's state.
+      if (!original) attachOriginal?.(Object.freeze({isSettled: () => true}));
+    }
   }
 
   private retainOriginalDatasetStart(original: OriginalDatasetPreparationSession, lease?: OwnedTaskLease): void {

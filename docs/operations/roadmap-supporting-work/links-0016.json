@@ -1155,6 +1155,186 @@
       "limitations": [
         "This runtime checkpoint is partial support. The agent must qualify the app connections, queue across features, restart handling and installed image models with their own evidence. These tests used simulated runtime calls. This record does not complete a task, increment or roadmap."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-dataset-model-resource-lifetime-20261209-r245",
+      "work_criteria": [
+        "dataset-model-resources-retained"
+      ],
+      "receipt_digest": "c4935ff77e6148c2ffd3085ecd476514c765f4e86b7488ae05af8de7137dfdea",
+      "review_digest": "76791468715c184a2ed7aa43424b61b35d2b83ca9ea121d945e01b71956f4c26",
+      "scope": "Dataset preparation retains original input, generator, device and output observations. Pending, failed, changed and unsupported observations do not supply completion proof.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-dataset-model-resource-lifetime-20261209-r245",
+      "work_criteria": [
+        "dataset-model-resources-retained"
+      ],
+      "receipt_digest": "c4935ff77e6148c2ffd3085ecd476514c765f4e86b7488ae05af8de7137dfdea",
+      "review_digest": "76791468715c184a2ed7aa43424b61b35d2b83ca9ea121d945e01b71956f4c26",
+      "scope": "Dataset preparation retains original input, generator, device and output observations. Pending, failed, changed and unsupported observations do not supply completion proof.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-dataset-worker-20261209-r246",
+      "work_criteria": [
+        "original-dataset-worker-owned"
+      ],
+      "receipt_digest": "68285e4bbf81eacff5c5bc4c4aaf2de75a03b704d67f658c5548705fa723abab",
+      "review_digest": "b80d4e13ac24d5275b11b2fb6b880d779f3094ea34cb742973b046ad6d11ee0c",
+      "scope": "The Dataset worker retains its exact original task, Future, resource scope and private controls. Terminal rows and cancellation acknowledgements cannot replace original backend and resource retirement proof.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-original-dataset-worker-20261209-r246",
+      "work_criteria": [
+        "original-dataset-worker-owned"
+      ],
+      "receipt_digest": "68285e4bbf81eacff5c5bc4c4aaf2de75a03b704d67f658c5548705fa723abab",
+      "review_digest": "b80d4e13ac24d5275b11b2fb6b880d779f3094ea34cb742973b046ad6d11ee0c",
+      "scope": "The Dataset worker retains its exact original task, Future, resource scope and private controls. Terminal rows and cancellation acknowledgements cannot replace original backend and resource retirement proof.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-dataset-client-20261209-r247",
+      "work_criteria": [
+        "original-dataset-client-bound"
+      ],
+      "receipt_digest": "30628174d03f910d95fb8ac4be2067716ef6f0a7fffd5b714e84eaaef8c9407b",
+      "review_digest": "88df515f6a1bb35eab5c1bf0c163061535e37d531866695b6e540c98aeebcd0c",
+      "scope": "The fixed Dataset HTTP session binds one original process, worker incarnation and bounded request before asynchronous waits. Lost replies, pending controls and unread results remain owned; result permission is separate from physical retirement.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-original-dataset-client-20261209-r247",
+      "work_criteria": [
+        "original-dataset-client-bound"
+      ],
+      "receipt_digest": "30628174d03f910d95fb8ac4be2067716ef6f0a7fffd5b714e84eaaef8c9407b",
+      "review_digest": "88df515f6a1bb35eab5c1bf0c163061535e37d531866695b6e540c98aeebcd0c",
+      "scope": "The fixed Dataset HTTP session binds one original process, worker incarnation and bounded request before asynchronous waits. Lost replies, pending controls and unread results remain owned; result permission is separate from physical retirement.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-dataset-runtime-20261209-r248",
+      "work_criteria": [
+        "original-dataset-runtime-bound"
+      ],
+      "receipt_digest": "637733482a9abd4fa13db078a4d9aa971b9819f9e80103d6bca4f9cf742a6b68",
+      "review_digest": "d63d664540f2d9f29a1be544e925784c519a2e597b7c3ca02133fc481506f79e",
+      "scope": "The original Dataset handle passes through Foundation, readiness, registry and routing with exact identity and current business permission. Pending controls and original result custody cannot be replaced by generic task discovery.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-original-dataset-runtime-20261209-r248",
+      "work_criteria": [
+        "original-dataset-runtime-bound"
+      ],
+      "receipt_digest": "637733482a9abd4fa13db078a4d9aa971b9819f9e80103d6bca4f9cf742a6b68",
+      "review_digest": "d63d664540f2d9f29a1be544e925784c519a2e597b7c3ca02133fc481506f79e",
+      "scope": "The original Dataset handle passes through Foundation, readiness, registry and routing with exact identity and current business permission. Pending controls and original result custody cannot be replaced by generic task discovery.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-dataset-generation-source-20261209-r249",
+      "work_criteria": [
+        "original-dataset-source-bound"
+      ],
+      "receipt_digest": "d8cafce659e8a86cd7e8354c2b3efa5feb2f982657acf9cea92a617b0f298e87",
+      "review_digest": "97c610ec3866df8fa3deb2c6be2599a936136b9e7dc812976961f27852e94aab",
+      "scope": "Pinned source, configuration, tokenizer and standard model-construction observations compose original Dataset loading, setup and inference proof. Unsupported, changed or unfinished source profiles remain pending; default loading is preserved.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-dataset-generation-source-20261209-r249",
+      "work_criteria": [
+        "original-dataset-source-bound"
+      ],
+      "receipt_digest": "d8cafce659e8a86cd7e8354c2b3efa5feb2f982657acf9cea92a617b0f298e87",
+      "review_digest": "97c610ec3866df8fa3deb2c6be2599a936136b9e7dc812976961f27852e94aab",
+      "scope": "Pinned source, configuration, tokenizer and standard model-construction observations compose original Dataset loading, setup and inference proof. Unsupported, changed or unfinished source profiles remain pending; default loading is preserved.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-dataset-application-20261209-r251",
+      "work_criteria": [
+        "original-dataset-application-bound"
+      ],
+      "receipt_digest": "df9d3370320643137db92cff4c4bb14d3588aa419d3191ba2ec62bf0149aa55f",
+      "review_digest": "ba20fb6c2deaea93a084ab28d50ce6ae515b6e3d26bcaa19bc163f3856732394",
+      "scope": "Optional original Dataset admission retains actor, task, required staging cleanup, current results/review/Save and nested version-effect permission. Saved results retain admission after later Start attempts; uncertain commits preserve referenced bytes. Both reproduced permission findings were reviewed and corrected.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-original-dataset-application-20261209-r251",
+      "work_criteria": [
+        "original-dataset-application-bound"
+      ],
+      "receipt_digest": "df9d3370320643137db92cff4c4bb14d3588aa419d3191ba2ec62bf0149aa55f",
+      "review_digest": "ba20fb6c2deaea93a084ab28d50ce6ae515b6e3d26bcaa19bc163f3856732394",
+      "scope": "Optional original Dataset admission retains actor, task, required staging cleanup, current results/review/Save and nested version-effect permission. Saved results retain admission after later Start attempts; uncertain commits preserve referenced bytes. Both reproduced permission findings were reviewed and corrected.",
+      "limitations": [
+        "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
+      ]
     }
   ]
 }

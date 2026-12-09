@@ -8278,6 +8278,88 @@
           "This runtime record does not complete a task or roadmap."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "fa429d3305792048fecf5bc624d4e09f827b7c4eab942a02334f4d6d5bb78cd7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Dataset preparation can track its original input, loading and output work.",
+          "A missing or changed step does not count as completed work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "0a5db6a631583a5db5e744509d7e27fa9aedd7c4f14dcfb3689353c4e990a960",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Dataset preparation can report when its original worker has stopped.",
+          "A finished status or Stop reply does not count as proof."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "6d760a745532ee53bebb3078779663f2818ae711d0f950f8b0b20041871cc034",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Dataset requests keep their link to the same app worker.",
+          "A missing reply does not permit a duplicate request.",
+          "Tests checked changed requests and access permissions."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "0cfdda69714b00e656a499db36ee615515010979b64a025f79fa01f9321210ac",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Dataset preparation keeps the same task as it passes through the app.",
+          "Tests checked that another task cannot replace it and that a status reply does not release work early."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "630573a564e286b9e9ee59acc9dbae938cff73dd09f11066cb7860473da20cc1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Dataset preparation can track loading of the supported local text-model interfaces.",
+          "A missing or changed loading step does not count as completed work.",
+          "Tests used simulated model calls."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "345bcbe084ea59240c9184d02b5ff5de00c85ff85a0ae5b9e6ce60a21f8a5f6e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app keeps permission checks on dataset results after processing ends.",
+          "Tests checked temporary-file cleanup and saved files when a Save reply is lost.",
+          "Review found two permission defects; both were fixed and checked."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1c49026410f49d38491f112493550d4fdfa8f9c405c841a2a177e8672e1b0b0e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These records cover software components only.",
+          "App connections, the queue across features, installed models and restart behavior need separate evidence.",
+          "These tests used simulated model calls.",
+          "This record does not complete a task, increment or roadmap."
+        ]
+      }
     }
   ]
 }

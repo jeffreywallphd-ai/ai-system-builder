@@ -4003,7 +4003,7 @@ permission and completes no parent task. Rollback removes optional observation.
 
 ## Original Dataset worker task ownership
 
-The unadvertised private Dataset worker channel binds its fixed selection to the
+The fixed private Dataset worker channel binds its selection to the
 original task, workspace, nonce, worker incarnation, record and returned Future.
 It captures the existing payload and actual preparation backend before dispatch.
 The original producer runs under its conservative resource scope. Completion of
@@ -4019,7 +4019,7 @@ ID-only continuations cannot adopt this record; original pending custody remains
 counted by queue/unload/pruning controls. Normal unselected Dataset recipes and
 existing task families retain their behavior.
 
-This component advertises no new capability or normal-client selection. Source
+The task component itself grants no normal-client selection. Source
 loading, fresh construction and offload uncertainty remain unchanged. Original
 worker control evidence grants no artifact/file, review/Save, publication or user
 permission. Client/runtime/registry/application/normal-host integration, staged
@@ -4115,6 +4115,32 @@ provided-row behavior. It selects no normal Desktop/Managed host or global lane,
 advertises no worker capability, changes no storage/resource policy and supplies
 no native/restart or parent qualification. Rollback removes optional selection
 without weakening existing authorization, validation, review or cleanup controls.
+
+## Normal Dataset shared admission
+
+Optional normal Dataset composition reuses original durable delivery,
+authoritative actor/host/client and current workspace artifact rights. The
+application prepares a detached inert one-use invocation and attaches its
+original session's cached witness before admission waits. Known nonentry is
+distinct from unknown work. Model-backed entry takes the lane before warming,
+source bytes or native preparation. Current policy still governs source/output
+effects, controls, quality review, version effects and Save.
+
+Only a validated explicit no-generation plan proves non-model work before
+staging. A legacy provided hint can adapt documents into generated examples and
+therefore stays owned. Missing/replaced support cannot select generic model
+fallback. Queued/terminal/Stop replies cannot replace original execution,
+closed frames and required staging cleanup. Retirement supplies no result right.
+
+Desktop/Managed feature construction and existing IPC/API Start reuse this
+boundary. Managed Root accepts trusted optional configuration; all-producer
+activation remains separate. The worker advertises the existing fixed Dataset
+protocol as metadata only. Original source/resource/Future checks remain
+independent; unsupported or unknown facts stay pending. No provider, credential,
+storage, publication or resource policy is added. Ordinary unconfigured and
+approved-local provided-row paths remain. Controlled software evidence does not
+qualify installed/native models, restart or parent acceptance. Rollback removes
+optional selection without weakening existing guards.
 
 ## Original Dataset generation source observations
 

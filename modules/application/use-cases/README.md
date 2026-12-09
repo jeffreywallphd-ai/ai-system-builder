@@ -20,6 +20,14 @@ Version finalization carries the same permission through recipe, documentation
 and metadata effects. Withdrawal withholds replies, while uncertain or completed
 commits retain their referenced bytes. The existing owner ceiling stays bounded.
 
+The private `prepareOriginalStartInvocation` is inert and one-use. It captures
+commands, context and original dependency/callback bindings before waits, then
+attaches the original session's cached witness before its first admission wait.
+Known nonentry is distinct from unknown work. Only a validated explicit
+no-generation plan proves non-model work before staging. A legacy provided hint
+can adapt documents into generated examples, so ambiguous legacy requests retain
+model-work ownership. Ordinary unconfigured and approved-local paths remain.
+
 `ModelDownloadTasksUseCase` privately prepares one-use queued and direct download
 invocations. Preparation snapshots bounded request, trusted authority, pure wait
 policy and original bindings without a timer or native work. The same existing

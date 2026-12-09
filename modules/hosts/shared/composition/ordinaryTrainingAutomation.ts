@@ -11,6 +11,8 @@ import type {ContractResult} from "../../../contracts/shared";
 import type {StartContextGenerationValue} from "../../../application/use-cases/context-management/context-generation.use-case";
 import type {ConversationTurnInvocationOutcome} from "../../../application/ports/conversational-execution";
 import type {StartRuntimeTaskResult} from "../../../contracts/runtime";
+import type {PrepareTrainingDatasetFromArtifactsUseCase} from "../../../application/use-cases/prepare-training-dataset-from-artifacts.use-case";
+import {captureOriginalDatasetData} from "../../../application/use-cases/original-dataset-data";
 import {MAX_ASSISTANT_RESPONSE_LENGTH} from "../../../contracts/conversations";
 
 const unavailable = () => new Error("The original model admission is unavailable.");
@@ -280,4 +282,27 @@ function imageAcknowledgement(raw: unknown): Readonly<StartRuntimeTaskResult> {
 }
 export class OrdinaryImageGenerationAutomation extends OrdinaryModelAutomation<StartRuntimeTaskResult> {
   constructor(admission: DurableAutomationAdmissionPort) {super(admission, imageAcknowledgement);}
+}
+
+type DatasetStartOutcome = Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startPrepareTrainingDataset"]>>;
+function datasetAcknowledgement(raw: unknown): Readonly<DatasetStartOutcome> {
+  const captured = captureOriginalDatasetData(raw);
+  const row = readStrictPassiveRecord(captured, ["ok", "value", "error", "requestId", "correlationId"]);
+  for (const key of ["requestId", "correlationId"]) if (row[key] !== undefined &&
+      (typeof row[key] !== "string" || !(row[key] as string).trim() || (row[key] as string).length > 200)) throw unavailable();
+  if (row.ok === true && !("error" in row)) {
+    const value = readStrictPassiveRecord(row.value, ["requestId", "taskType", "accepted", "status"]);
+    if (Object.keys(value).length !== 4 || typeof value.requestId !== "string" ||
+        !/^[A-Za-z0-9._:-]{1,128}$/.test(value.requestId) || [".", ".."].includes(value.requestId) ||
+        value.taskType !== "prepare-training-dataset" || value.accepted !== true || !["queued", "running"].includes(value.status as string)) throw unavailable();
+  } else if (row.ok === false && !("value" in row)) {
+    const error = readStrictPassiveRecord(row.error, ["code", "message", "details", "requestId", "correlationId"]);
+    if (!["validation", "unauthorized", "forbidden", "not-found", "conflict", "not-supported", "rate-limited", "timeout",
+      "cancelled", "unavailable", "internal", "unknown"].includes(error.code as string) || typeof error.message !== "string" || !error.message.trim()) throw unavailable();
+  } else throw unavailable();
+  return captured as Readonly<DatasetStartOutcome>;
+}
+/** Same original durable delivery, with the existing bounded Dataset Start DTO. */
+export class OrdinaryDatasetPreparationAutomation extends OrdinaryModelAutomation<DatasetStartOutcome> {
+  constructor(admission: DurableAutomationAdmissionPort) {super(admission, datasetAcknowledgement);}
 }

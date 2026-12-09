@@ -3313,7 +3313,7 @@ and final roadmap checks remain pending. No model is downloaded or scored.
 
 ## Original Dataset worker task ownership
 
-The unadvertised private Dataset worker channel binds its fixed selection to the
+The fixed private Dataset worker channel binds its selection to the
 original task, workspace, nonce, worker incarnation, record and returned Future.
 It captures the existing payload and actual preparation backend before dispatch.
 The original producer runs under its conservative resource scope. Completion of
@@ -3329,7 +3329,7 @@ ID-only continuations cannot adopt this record; original pending custody remains
 counted by queue/unload/pruning controls. Normal unselected Dataset recipes and
 existing task families retain their behavior.
 
-This component advertises no new capability or normal-client selection. Source
+The task component itself grants no normal-client selection. Source
 loading, fresh construction and offload uncertainty remain unchanged. Original
 worker control evidence grants no artifact/file, review/Save, publication or user
 permission. Client/runtime/registry/application/normal-host integration, staged
@@ -3337,6 +3337,16 @@ input/output cleanup, global selection, restart, native and parent qualification
 remain separate. Tests use tiny local provided rows and inert control variations;
 no model is downloaded or scored. Rollback removes only this optional channel.
 
+
+## Fixed Dataset capability metadata
+
+The capabilities response advertises the existing fixed
+`prepare-training-dataset.original-completion-v1` protocol. This is metadata
+support, not model readiness or completion proof. Reads start and retire no task.
+Original source/resource/Future facts still govern release; unsupported or
+unknown observations remain pending. Default unselected recipes and other task
+families are unchanged. Normal host construction uses the original Dataset
+handle; Root-wide activation, installed/native models and restart stay separate.
 
 ## Original Dataset generation source observations
 

@@ -5,7 +5,6 @@ import {
   ReadDatasetReviewPageUseCase,
   RejectDatasetReviewRowUseCase,
   EditDatasetReviewRowUseCase,
-  PrepareTrainingDatasetFromArtifactsUseCase,
   PublishDatasetVersionUseCase,
   ReadDatasetVersionReproductionUseCase,
 } from "../../../application/use-cases";
@@ -17,6 +16,7 @@ import { createSha256DatasetVersionHasher } from "../../../adapters/storage/data
 import { createPythonParquetDatasetReviewAdapter } from "../../../adapters/runtime/python";
 import { asyncLazyObject } from "./lazyProxy";
 import type { PythonRuntimeCapabilitiesResult } from "../../../contracts/runtime";
+import {composeOrdinaryDatasetPreparation, type OrdinaryDatasetPreparationAdmission} from "../../shared/composition/composeOrdinaryDatasetPreparation";
 
 export interface ComposeDesktopDatasetPreparationFeatureOptions {
   artifacts: any;
@@ -27,6 +27,7 @@ export interface ComposeDesktopDatasetPreparationFeatureOptions {
   workspaceRepository?: any;
   workspaceAuthorization?: any;
   now?: () => string;
+  ordinaryDatasetPreparationAdmission?: OrdinaryDatasetPreparationAdmission;
 }
 
 export function composeDesktopDatasetPreparationFeature(
@@ -136,9 +137,7 @@ export function composeDesktopDatasetPreparationFeature(
         }),
       }
     : {};
-  return {
-    prepareTrainingDatasetUseCase:
-      new PrepareTrainingDatasetFromArtifactsUseCase({
+  const preparation = composeOrdinaryDatasetPreparation({preparation: {
         runtimeTaskRegistry: options.runtime.runtimeTaskRegistry,
         taskReconciler: options.runtime.taskReconciler,
         storageBindings: options.artifacts.artifactBindings,
@@ -156,7 +155,11 @@ export function composeDesktopDatasetPreparationFeature(
           createDefaultDatasetQualityPolicyProvider(),
         datasetVersioning,
         sourceIntegrityHasher: datasetVersionHasher,
-      }),
+      }, workspaceRepository: options.workspaceRepository, workspaceAuthorization: options.workspaceAuthorization,
+      readOrdinaryAdmission: () => options.ordinaryDatasetPreparationAdmission});
+  return {
+    prepareTrainingDatasetUseCase: preparation.normalPreparation,
+    observeOriginalDatasetSettlement: preparation.observeOriginalDatasetSettlement,
     ...datasetVersionUseCases,
   };
 }
