@@ -1,5 +1,25 @@
 # Application Use Cases
 
+`PrepareTrainingDatasetFromArtifactsUseCase` has an optional original Dataset
+admission for model-backed preparation. Its private session detaches bounded
+command/context data before waits, binds the original actor and fixed prepared
+runtime handle, and registers a cached-only completion witness before warming.
+Source and output effects, status, cancellation, review pages and Save retain
+current original permission. Source bytes are copied before later metadata waits.
+Terminal rows and cancellation acknowledgements cannot publish outputs, delete
+staging or release lifecycle ownership before original execution ends. Required
+owned staging cleanup and closed frames also precede settlement; unknown starts
+and failed cleanup stay pending. Trusted original runtime shutdown may clean
+owned staging without restoring result permission. Pending quality review and
+Save remain separate controlled work. Default and approved-local provided-row
+paths remain compatible. This seam does not activate normal hosts, advertise a
+worker capability or qualify Root/global admission, restart or native execution.
+Saved and reviewable identities retain their original admission even after
+execution settles; a later Start cannot make their reads use legacy fallback.
+Version finalization carries the same permission through recipe, documentation
+and metadata effects. Withdrawal withholds replies, while uncertain or completed
+commits retain their referenced bytes. The existing owner ceiling stays bounded.
+
 `ModelDownloadTasksUseCase` privately prepares one-use queued and direct download
 invocations. Preparation snapshots bounded request, trusted authority, pure wait
 policy and original bindings without a timer or native work. The same existing

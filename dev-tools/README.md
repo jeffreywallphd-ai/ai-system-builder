@@ -4199,6 +4199,17 @@ broad explicit requests and refuses partial, mixed, missing or nonregular
 support. This is feature-level software evidence with inert producers, not a
 normal application, model, native, parent or whole-suite pass.
 
+The fixed original Dataset application cohort runs eleven complete application,
+source-isolation, quality, OCR, versioning, approved-local and reconciler modules
+plus strict affected types. It requires the exact fourteen-path scope and complete
+regular support. Partial, mixed, missing, nonregular or explicit broader requests
+retain conservative checks. Tiny filesystem fixtures use inert runtime handles;
+they qualify no actual model, host, worker advertisement, native execution,
+global lane, restart or parent. Keep separate review/Save and physical cleanup.
+The same cohort includes complete version finalization/documentation modules.
+It covers current nested permission, pending parallel reads and preservation of
+referenced bytes after an uncertain commit or withdrawn result reply.
+
 
 The fixed `dataset-generation-source-python` cohort runs nine complete related
 Dataset/source/device/generation modules. Its exact 13-path controller route

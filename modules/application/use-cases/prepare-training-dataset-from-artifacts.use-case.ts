@@ -1,3 +1,6 @@
+import {OriginalDatasetPreparationSession, OriginalDatasetPermissionUnavailable,
+  type OriginalDatasetPreparationOptions} from "./original-dataset-preparation";
+import {captureOriginalDatasetData} from "./original-dataset-data";
 import type { OwnedTaskLease, OwnedTaskReconcilerService } from "../services/runtime/owned-task-reconciler.service";
 import {
   lstat,
@@ -544,6 +547,7 @@ export type PrepareTrainingDatasetFromArtifactsResult =
   ContractResult<PrepareTrainingDatasetFromArtifactsValue>;
 
 export interface PrepareTrainingDatasetFromArtifactsUseCaseDependencies {
+  originalDatasetPreparation?: OriginalDatasetPreparationOptions;
   runtimeTaskRegistry: RuntimeTaskRegistryPort;
   storageBindings: ArtifactStorageBindingPort;
   storage: ArtifactObjectStoragePort;
@@ -1802,6 +1806,8 @@ function validLocalProvidedAdmission(command: PrepareTrainingDatasetFromArtifact
 }
 
 export class PrepareTrainingDatasetFromArtifactsUseCase {
+  private readonly originalDatasetPreparation?: OriginalDatasetPreparationOptions;
+  private readonly originalDatasetOwners = new Map<string, OriginalDatasetPreparationSession>();
   private readonly localDatasetStarts = new Set<LocalDatasetStart>();
   private readonly localDatasetStartsByTask = new Map<string, LocalDatasetStart>();
   private readonly admittedLocalDatasetTaskIds = new Set<string>();
@@ -1865,6 +1871,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
   public constructor(
     dependencies: PrepareTrainingDatasetFromArtifactsUseCaseDependencies,
   ) {
+    this.originalDatasetPreparation = dependencies.originalDatasetPreparation;
     this.runtimeTaskRegistry = dependencies.runtimeTaskRegistry;
     this.storageBindings = dependencies.storageBindings;
     this.storage = dependencies.storage;
@@ -1883,7 +1890,81 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
   }
 
   public async startPrepareTrainingDataset(command: PrepareTrainingDatasetFromArtifactsCommand, context?: ApplicationRequestContext): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startOwned"]>>> {
+    if (this.originalDatasetPreparation) {
+      let captured: PrepareTrainingDatasetFromArtifactsCommand, capturedContext: ApplicationRequestContext;
+      try {
+        captured = captureOriginalDatasetData(command); capturedContext = captureOriginalDatasetData(context ?? {});
+        const error = validateDatasetPreparationCommand(captured);
+        if (error) return createFailureResult(createContractError("validation", error), capturedContext);
+      } catch {return createFailureResult(createContractError("validation", "Dataset preparation request could not be confirmed."));}
+      if (normalizeDatasetPreparationCommand(captured).recipe.task?.textInputMode === "generate") {
+        if (!this.taskReconciler) return createFailureResult(createContractError("unavailable", "Original Dataset lifecycle is unavailable."), capturedContext);
+        return this.taskReconciler.withLease("python", lease => this.startOriginalDataset(captured, capturedContext, lease));
+      }
+      command = captured; context = capturedContext;
+    }
     return this.taskReconciler ? this.taskReconciler.withLease("python", (lease) => this.startOwned(command, context, lease)) : this.startOwned(command, context);
+  }
+
+  private async startOriginalDataset(command: PrepareTrainingDatasetFromArtifactsCommand, context: ApplicationRequestContext,
+    lease: OwnedTaskLease): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startOwned"]>>> {
+    let original: OriginalDatasetPreparationSession | undefined;
+    let leaseStarted = false;
+    const ownedLease: OwnedTaskLease = {release: () => lease.release(), start: (...callbacks) => {lease.start(...callbacks); leaseStarted = true;}};
+    try {
+      // A settled producer can still own a saved/reviewable result. Never let
+      // eviction turn a later read into the generic legacy path without policy.
+      for (const [id, owner] of this.originalDatasetOwners) if (owner.isSettled() &&
+          !this.runtimeWorkingDirsByRequestId.has(id) && !this.taskScopeByRequestId.has(id) &&
+          !this.materializedResultsByRequestId.has(id) && !this.pendingQualityReviewsByRequestId.has(id)) this.originalDatasetOwners.delete(id);
+      if (this.originalDatasetOwners.size >= 256) throw new Error("Original Dataset lifecycle is unavailable.");
+      const selected: OriginalDatasetPreparationSession = new OriginalDatasetPreparationSession(this.originalDatasetPreparation!,
+        this.runtimeTaskRegistry, command, context, () => this.originalDatasetOwners.get(selected.requestId) === selected);
+      if (this.originalDatasetOwners.has(selected.requestId) || this.taskScopeByRequestId.has(selected.requestId) ||
+          this.runtimeWorkingDirsByRequestId.has(selected.requestId)) throw new Error("Original Dataset identity is unavailable.");
+      original = selected; this.originalDatasetOwners.set(selected.requestId, selected);
+      await selected.admit();
+      const result = await this.startOwned(selected.command, selected.context, ownedLease, undefined, selected);
+      await selected.assertAllowed();
+      if (!result.ok && ["internal", "unavailable"].includes(result.error.code))
+        return createFailureResult(createContractError(result.error.code, "Original Dataset preparation could not be confirmed."), context);
+      return result;
+    } catch {
+      if (original?.cleanupPending && !leaseStarted) this.retainOriginalDatasetStart(original, ownedLease);
+      return createFailureResult(createContractError("unavailable", "Original Dataset preparation could not be confirmed."), context);
+    } finally {original?.afterApplicationStart();}
+  }
+
+  private retainOriginalDatasetStart(original: OriginalDatasetPreparationSession, lease?: OwnedTaskLease): void {
+    const clean = async () => {
+      if (!original.cleanupPending) return original.isSettled();
+      if (!original.root || !original.safeToClean || original.busy) throw new Error("Original Dataset cleanup is pending.");
+      await this.cleanupRuntimeWorkingDir(original.requestId);
+      return original.isSettled();
+    };
+    lease?.start(async () => {await original.refreshExecution(); return original.safeToClean && !original.busy ? clean() : false;},
+      () => original.cancel(), async () => {original.afterRuntimeStopped(); await clean();});
+  }
+
+  private async originalBusiness<T>(requestId: string, context: ApplicationRequestContext | undefined,
+    operation: () => Promise<ContractResult<T>>): Promise<ContractResult<T>> {
+    const original = this.originalDatasetOwners.get(requestId);
+    if (!original) return operation();
+    if (!original.matches(context)) return createFailureResult(createContractError("not-found", "Dataset preparation task was not found."), context);
+    try {
+      const result = await original.business(operation);
+      if (!result.ok && ["internal", "unavailable"].includes(result.error.code))
+        return createFailureResult(createContractError(result.error.code, "Dataset operation could not be confirmed."), context);
+      return result;
+    }
+    catch {return createFailureResult(createContractError("forbidden", "Dataset preparation is not available with the current permission."), context);}
+  }
+
+  private async originalEffect<T>(original: OriginalDatasetPreparationSession | undefined, operation: () => Promise<T>): Promise<T> {
+    if (!original) return operation();
+    // Keep the original receipt/buffer before another policy await. The next
+    // effect and final business publication each repeat current authorization.
+    await original.assertAllowed(); return operation();
   }
 
   /** Internal restricted path; the host must compose durable one-use issuance. */
@@ -1942,6 +2023,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     context?: ApplicationRequestContext,
     lease?: OwnedTaskLease,
     localStart?: LocalDatasetStart,
+    original?: OriginalDatasetPreparationSession,
   ): Promise<
     ContractResult<{
       requestId: string;
@@ -1976,9 +2058,11 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     }
 
     try {
+      await original?.assertAllowed();
       if (!localStart) await this.runtimeCapabilityGuard?.requireCapabilityReady(
         "dataset-preparation",
       );
+      await original?.assertAllowed();
     } catch (error) {
       if (command.advanced?.content?.ocrEnabled === true) {
         return createFailureResult(createContractError(
@@ -2078,7 +2162,10 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         );
       }
     }
-    const staged = await this.stageRuntimeInputs(normalizedCommand, context, localStart);
+    original?.beginStaging();
+    let staged: Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["stageRuntimeInputs"]>>;
+    try {staged = await this.stageRuntimeInputs(normalizedCommand, context, localStart, original);}
+    finally {original?.afterStagingFrame();}
     if (!staged.ok) {
       return staged;
     }
@@ -2093,6 +2180,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       const retired = staged.value.ocrOwner
         ? await retireOcrStage(staged.value.ocrOwner)
         : (await rm(staged.value.runtimeWorkingDir, { recursive: true, force: true }), true);
+      if (retired) original?.afterStagingCleanup(staged.value.runtimeWorkingDir);
       if (localStart && retired) localStart.root = undefined;
       return createFailureResult(
         createContractError(
@@ -2111,6 +2199,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       const retired = staged.value.ocrOwner
         ? await retireOcrStage(staged.value.ocrOwner)
         : (await rm(staged.value.runtimeWorkingDir, { recursive: true, force: true }), true);
+      if (retired) original?.afterStagingCleanup(staged.value.runtimeWorkingDir);
       if (localStart && retired) localStart.root = undefined;
       return createFailureResult(
         createContractError(retired ? "validation" : "unavailable",
@@ -2121,6 +2210,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
 
     if (staged.value.ocrOwner && UNCONFIRMED_OCR_STAGES.size) {
       const retired = await retireOcrStage(staged.value.ocrOwner);
+      if (retired) original?.afterStagingCleanup(staged.value.runtimeWorkingDir);
       return createFailureResult(createContractError("unavailable",
         retired ? OCR_STAGE_UNCONFIRMED : OCR_CLEANUP_UNCONFIRMED), context);
     }
@@ -2172,7 +2262,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       const startRequest: Parameters<RuntimeTaskRegistryPort["startTask"]>[0] = {
         // OCR keeps a host-issued identity even if the start acknowledgement
         // is lost. A caller correlation id cannot select an existing task.
-        requestId: localStart?.admission.taskId ?? (staged.value.ocrOwner ? randomUUID() : context?.requestId),
+        requestId: original?.requestId ?? localStart?.admission.taskId ?? (staged.value.ocrOwner ? randomUUID() : context?.requestId),
         taskType: TaskType.DATASET_PREPARATION,
         payload: runtimeRequest,
         workspaceId: context.workspaceId,
@@ -2189,7 +2279,11 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       // A previously issued task cannot restart a runtime after host shutdown.
       // This is an owned lifecycle refusal, not a second permission decision.
       if (localStart) this.taskReconciler!.assertAccepting();
-      const startOperation = this.runtimeTaskRegistry.startTask(startRequest);
+      if (original) {
+        this.runtimeWorkingDirsByRequestId.set(original.requestId, staged.value.runtimeWorkingDir);
+        if (staged.value.ocrOwner) this.runtimeOcrStageOwnersByRequestId.set(original.requestId, staged.value.ocrOwner);
+      }
+      const startOperation = original ? original.start(startRequest) : this.runtimeTaskRegistry.startTask(startRequest);
       if (staged.value.ocrOwner?.startAttempt) {
         staged.value.ocrOwner.startAttempt.operation = startOperation;
       }
@@ -2263,11 +2357,14 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       }
       const ownedContext = { ...context };
       lease?.start(async () => {
+        if (original) await original.refreshExecution();
         const result = await this.readPrepareTrainingDataset(started.requestId, ownedContext);
-        return result.ok && ["succeeded", "failed", "cancelled", "review-required"].includes(result.value.status);
-      }, () => this.runtimeTaskRegistry.cancelTask(started.requestId), async () => {
+        return original ? original.isSettled() : result.ok && ["succeeded", "failed", "cancelled", "review-required"].includes(result.value.status);
+      }, () => original ? original.cancel() : this.runtimeTaskRegistry.cancelTask(started.requestId), async () => {
+        original?.afterRuntimeStopped();
         await this.taskPowerLifecycle.completeTask(started.requestId, "failed");
         if (!this.pendingQualityReviewsByRequestId.has(started.requestId)) await this.cleanupRuntimeWorkingDir(started.requestId);
+        if (original && !original.isSettled()) throw new Error("Original Dataset cleanup is pending.");
       });
       if (localStart) localStart.leaseStarted = true;
       if (staged.value.ocrOwner && lease) staged.value.ocrOwner.leaseStarted = true;
@@ -2281,6 +2378,11 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         context,
       );
     } catch (error) {
+      if (original) {
+        if (original.provesUnused()) await this.cleanupRuntimeWorkingDir(original.requestId);
+        else this.retainOriginalDatasetStart(original, lease);
+        return createFailureResult(createContractError("unavailable", "Original Dataset start could not be confirmed."), context);
+      }
       if (localStart) {
         if (localStart.retained) this.retainUnconfirmedLocalDatasetStart(localStart);
         return createFailureResult(createContractError("unavailable", "Dataset processing start was not confirmed."), context);
@@ -2417,6 +2519,14 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
   }
 
   public async readPrepareTrainingDataset(requestId: string, context?: ApplicationRequestContext): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["performReadPrepareTrainingDataset"]>>> {
+    if (this.originalDatasetPreparation) {
+      try {context = captureOriginalDatasetData(context);}
+      catch {return createFailureResult(createContractError("validation", "Dataset request could not be confirmed."));}
+    }
+    return this.originalBusiness(requestId, context, () => this.readOwnedPrepareTrainingDataset(requestId, context));
+  }
+
+  private async readOwnedPrepareTrainingDataset(requestId: string, context?: ApplicationRequestContext): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["performReadPrepareTrainingDataset"]>>> {
     const key = JSON.stringify([context?.organizationId, context?.principalId, context?.workspaceId, requestId]);
     const existing = this.reads.get(key);
     if (existing) return existing;
@@ -2486,8 +2596,8 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           context,
         );
       }
-      const statusRecord =
-        await this.runtimeTaskRegistry.getTaskStatus(requestId);
+      const original = this.originalDatasetOwners.get(requestId);
+      const statusRecord = original ? await original.read() : await this.runtimeTaskRegistry.getTaskStatus(requestId);
       if (
         "recordType" in statusRecord
           ? statusRecord.recordType !== "not-found"
@@ -2500,6 +2610,12 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           ),
           context,
         );
+      }
+      if (original && ["succeeded", "failed", "cancelled"].includes(statusRecord.status) && !await original.refreshExecution()) {
+        return createSuccessResult({requestId, workspaceId: createWorkspaceId(context.workspaceId),
+          taskType: TaskType.DATASET_PREPARATION, status: "running" as const, concurrencyClass: statusRecord.concurrencyClass,
+          progress: {message: statusRecord.status === "failed" ? "Dataset preparation failed. Finishing cleanup." :
+            statusRecord.status === "cancelled" ? "Finishing dataset cancellation." : "Finishing dataset preparation."}}, context);
       }
       if (statusRecord.status === "succeeded" && statusRecord.data) {
         let terminalStatus: RuntimeTaskStatus = statusRecord.status;
@@ -2531,7 +2647,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
                 statusRecord.data,
                 runtimeWorkingDirectory,
                 quality,
-                context,
+                context, original,
               );
               const scope = this.taskScopeByRequestId.get(requestId);
               if (!scope) {
@@ -2569,7 +2685,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
             command,
             statusRecord.data,
             runtimeWorkingDirectory,
-            context,
+            context, original,
           );
           const finalized = await this.finalizeDatasetVersion(
             requestId,
@@ -2627,6 +2743,14 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
   }
 
   public async cancelPrepareTrainingDataset(requestId: string, context?: ApplicationRequestContext): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["performCancel"]>>> {
+    if (this.originalDatasetPreparation) {
+      try {context = captureOriginalDatasetData(context);}
+      catch {return createFailureResult(createContractError("validation", "Dataset request could not be confirmed."));}
+    }
+    return this.originalBusiness(requestId, context, () => this.cancelOwnedPrepareTrainingDataset(requestId, context));
+  }
+
+  private async cancelOwnedPrepareTrainingDataset(requestId: string, context?: ApplicationRequestContext): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["performCancel"]>>> {
     return this.serialize(requestId, () => this.performCancel(requestId, context));
   }
 
@@ -2688,8 +2812,8 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           context,
         );
       }
-      const statusRecord =
-        await this.runtimeTaskRegistry.getTaskStatus(requestId);
+      const original = this.originalDatasetOwners.get(requestId);
+      const statusRecord = original ? await original.read() : await this.runtimeTaskRegistry.getTaskStatus(requestId);
       if (
         ("recordType" in statusRecord &&
           statusRecord.recordType === "not-found") ||
@@ -2703,13 +2827,15 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           context,
         );
       }
-      const cancellation = await this.runtimeTaskRegistry.cancelTask(requestId);
+      const cancellation = original ? await original.cancel() : await this.runtimeTaskRegistry.cancelTask(requestId);
       const status =
         cancellation.cancelled || cancellation.status === "cancelled"
           ? "cancelled"
           : cancellation.status === "running"
             ? "running"
             : "unknown";
+      if (original && status === "cancelled" && !await original.refreshExecution())
+        return createSuccessResult({requestId, cancelled: false, status: "running" as const}, context);
       if (status === "cancelled") {
         if (this.admittedLocalDatasetTaskIds.has(requestId)) this.admittedLocalDatasetTerminal.set(requestId, "cancelled");
         await this.taskPowerLifecycle.completeTask(requestId, "cancelled");
@@ -2734,10 +2860,20 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     }
   }
 
-  public async readPreparedDatasetQualityReviewPage(
+  public async readPreparedDatasetQualityReviewPage(input: ReadPreparedDatasetQualityReviewPageInput,
+    context?: ApplicationRequestContext): Promise<ContractResult<DatasetQualityReviewPage>> {
+    if (this.originalDatasetPreparation) {
+      try {input = captureOriginalDatasetData(input); context = captureOriginalDatasetData(context);}
+      catch {return createFailureResult(createContractError("validation", "Dataset request could not be confirmed."));}
+    }
+    return this.originalBusiness(input?.requestId, context, () => this.readOwnedDatasetQualityReviewPage(input, context));
+  }
+
+  private async readOwnedDatasetQualityReviewPage(
     input: ReadPreparedDatasetQualityReviewPageInput,
     context?: ApplicationRequestContext,
   ): Promise<ContractResult<DatasetQualityReviewPage>> {
+    const original = this.originalDatasetOwners.get(input?.requestId);
     const line = parseDatasetQualityReviewLineId(input?.lineId);
     if (
       !isWorkspaceId(context?.workspaceId) ||
@@ -2833,10 +2969,13 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       if (!storage) {
         throw new Error("Dataset preparation review data is unavailable.");
       }
-      const retrieved = await this.storage.retrieveArtifact<Uint8Array>(
+      const retrieved = await (original ? this.originalEffect(original, () => this.storage.retrieveArtifact<Uint8Array>(
         createRetrieveArtifactRequest(storage.key),
         context,
-      );
+      )) : this.storage.retrieveArtifact<Uint8Array>(
+        createRetrieveArtifactRequest(storage.key),
+        context,
+      ));
       if (
         !retrieved.ok ||
         !(retrieved.value.content instanceof Uint8Array) ||
@@ -2881,7 +3020,15 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     }
   }
 
-  public async approvePreparedTrainingDataset(
+  public async approvePreparedTrainingDataset(approval: DatasetQualityApprovalRequest, context?: ApplicationRequestContext): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["performApprovePreparedTrainingDataset"]>>> {
+    if (this.originalDatasetPreparation) {
+      try {approval = captureOriginalDatasetData(approval); context = captureOriginalDatasetData(context);}
+      catch {return createFailureResult(createContractError("validation", "Dataset request could not be confirmed."));}
+    }
+    return this.originalBusiness(approval?.requestId, context, () => this.approveOwnedPreparedTrainingDataset(approval, context));
+  }
+
+  private async approveOwnedPreparedTrainingDataset(
     approval: DatasetQualityApprovalRequest, context?: ApplicationRequestContext,
   ): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["performApprovePreparedTrainingDataset"]>>> {
     const scope = this.taskScopeByRequestId.get(approval?.requestId);
@@ -2912,6 +3059,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       result: PrepareTrainingDatasetFromArtifactsValue;
     }>
   > {
+    const original = this.originalDatasetOwners.get(approval?.requestId);
     if (
       !isWorkspaceId(context?.workspaceId) ||
       !isRecord(approval) ||
@@ -3017,7 +3165,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         approvedCommand,
         approvedRuntimeResult,
         pending.runtimeWorkingDirectory,
-        context,
+        context, this.originalDatasetOwners.get(approval.requestId),
       );
       const approved: PrepareTrainingDatasetFromArtifactsValue = {
         ...materialized,
@@ -3080,6 +3228,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     runtimeWorkingDirectory: string,
     quality: DatasetQualityRuntimeConfig,
     context?: ApplicationRequestContext,
+    original?: OriginalDatasetPreparationSession,
   ): Promise<{
     value: PrepareTrainingDatasetFromArtifactsValue;
     storageKeys: string[];
@@ -3142,15 +3291,22 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       PrepareTrainingDatasetFromArtifactsValue["outputs"]["local"]
     > = {};
     try {
-      const reportPath = await resolveRuntimeOutputPath(
+      const reportPath = await (original ? this.originalEffect(original, () => resolveRuntimeOutputPath(
         runtimeWorkingDirectory,
         reportOutputs[0].outputHandle,
-      );
-      const reportBytes = await readBoundedOutput(
+      )) : resolveRuntimeOutputPath(
+        runtimeWorkingDirectory,
+        reportOutputs[0].outputHandle,
+      ));
+      const reportBytes = await (original ? this.originalEffect(original, () => readBoundedOutput(
         reportPath,
         DATASET_QUALITY_REPORT_MAX_BYTES,
         "quality report",
-      );
+      )) : readBoundedOutput(
+        reportPath,
+        DATASET_QUALITY_REPORT_MAX_BYTES,
+        "quality report",
+      ));
       let parsedReport: unknown;
       try {
         parsedReport = JSON.parse(Buffer.from(reportBytes).toString("utf8"));
@@ -3169,7 +3325,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         );
       }
       const reportName = reportOutputs[0].name + ".json";
-      const reportStore = await this.storage.storeArtifact(
+      const reportStore = await (original ? this.originalEffect(original, () => this.storage.storeArtifact(
         createStoreArtifactRequest(reportBytes, {
           descriptor: {
             key: buildGeneratedDatasetStorageKey(
@@ -3187,7 +3343,25 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           },
         }),
         context,
-      );
+      )) : this.storage.storeArtifact(
+        createStoreArtifactRequest(reportBytes, {
+          descriptor: {
+            key: buildGeneratedDatasetStorageKey(
+              reportOutputs[0].name,
+              "json",
+              this.now(),
+            ),
+            mediaType: "application/json",
+            metadata: {
+              workspaceId: context?.workspaceId,
+              originalFileName: reportName,
+              runtimeRole: "report",
+              reportFingerprint: report.reportFingerprint,
+            },
+          },
+        }),
+        context,
+      ));
       if (!reportStore.ok) {
         throw new Error(reportStore.error.message);
       }
@@ -3200,15 +3374,22 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
 
       const quarantineOutput = quarantineOutputs[0];
       if (quarantineOutput) {
-        const quarantinePath = await resolveRuntimeOutputPath(
+        const quarantinePath = await (original ? this.originalEffect(original, () => resolveRuntimeOutputPath(
           runtimeWorkingDirectory,
           quarantineOutput.outputHandle,
-        );
-        const quarantineBytes = await readBoundedOutput(
+        )) : resolveRuntimeOutputPath(
+          runtimeWorkingDirectory,
+          quarantineOutput.outputHandle,
+        ));
+        const quarantineBytes = await (original ? this.originalEffect(original, () => readBoundedOutput(
           quarantinePath,
           DATASET_QUALITY_QUARANTINE_MAX_BYTES,
           "quality quarantine",
-        );
+        )) : readBoundedOutput(
+          quarantinePath,
+          DATASET_QUALITY_QUARANTINE_MAX_BYTES,
+          "quality quarantine",
+        ));
         validateQuarantineOutput(
           quarantineBytes,
           report,
@@ -3218,7 +3399,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         const quarantineSha256 = createHash("sha256")
           .update(quarantineBytes)
           .digest("hex");
-        const quarantineStore = await this.storage.storeArtifact(
+        const quarantineStore = await (original ? this.originalEffect(original, () => this.storage.storeArtifact(
           createStoreArtifactRequest(quarantineBytes, {
             descriptor: {
               key: buildGeneratedDatasetStorageKey(
@@ -3238,7 +3419,27 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
             },
           }),
           context,
-        );
+        )) : this.storage.storeArtifact(
+          createStoreArtifactRequest(quarantineBytes, {
+            descriptor: {
+              key: buildGeneratedDatasetStorageKey(
+                quarantineOutput.name,
+                "jsonl",
+                this.now(),
+              ),
+              mediaType: "application/x-ndjson",
+              checksum: { algorithm: "sha256", value: quarantineSha256 },
+              metadata: {
+                workspaceId: context?.workspaceId,
+                originalFileName: quarantineName,
+                runtimeRole: "quarantine",
+                reportFingerprint: report.reportFingerprint,
+                rowCount: report.counts.quarantinedRows,
+              },
+            },
+          }),
+          context,
+        ));
         if (!quarantineStore.ok) {
           throw new Error(quarantineStore.error.message);
         }
@@ -3251,15 +3452,22 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       }
 
       if (reviewOutput) {
-        const reviewPath = await resolveRuntimeOutputPath(
+        const reviewPath = await (original ? this.originalEffect(original, () => resolveRuntimeOutputPath(
           runtimeWorkingDirectory,
           reviewOutput.outputHandle,
-        );
-        const reviewBytes = await readBoundedOutput(
+        )) : resolveRuntimeOutputPath(
+          runtimeWorkingDirectory,
+          reviewOutput.outputHandle,
+        ));
+        const reviewBytes = await (original ? this.originalEffect(original, () => readBoundedOutput(
           reviewPath,
           DATASET_QUALITY_REVIEW_MAX_BYTES,
           "review rows",
-        );
+        )) : readBoundedOutput(
+          reviewPath,
+          DATASET_QUALITY_REVIEW_MAX_BYTES,
+          "review rows",
+        ));
         validateDatasetQualityReviewJsonl(
           reviewBytes,
           report.counts.acceptedRows,
@@ -3268,7 +3476,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         const reviewSha256 = createHash("sha256")
           .update(reviewBytes)
           .digest("hex");
-        const reviewStore = await this.storage.storeArtifact(
+        const reviewStore = await (original ? this.originalEffect(original, () => this.storage.storeArtifact(
           createStoreArtifactRequest(reviewBytes, {
             descriptor: {
               key: buildGeneratedDatasetStorageKey(
@@ -3288,7 +3496,27 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
             },
           }),
           context,
-        );
+        )) : this.storage.storeArtifact(
+          createStoreArtifactRequest(reviewBytes, {
+            descriptor: {
+              key: buildGeneratedDatasetStorageKey(
+                reviewOutput.name,
+                "jsonl",
+                this.now(),
+              ),
+              mediaType: "application/x-ndjson",
+              checksum: { algorithm: "sha256", value: reviewSha256 },
+              metadata: {
+                workspaceId: context?.workspaceId,
+                originalFileName: reviewName,
+                runtimeRole: "review",
+                reportFingerprint: report.reportFingerprint,
+                rowCount: report.counts.acceptedRows,
+              },
+            },
+          }),
+          context,
+        ));
         if (!reviewStore.ok) {
           throw new Error(reviewStore.error.message);
         }
@@ -3327,6 +3555,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     runtimeResult: PrepareTrainingDatasetResult,
     runtimeWorkingDirectory: string,
     context?: ApplicationRequestContext,
+    original?: OriginalDatasetPreparationSession,
   ): Promise<PrepareTrainingDatasetFromArtifactsValue> {
     validateRuntimeSplitOutputs(runtimeResult);
     const datasetOutput = runtimeResult.outputs.find(
@@ -3338,13 +3567,17 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       );
     }
 
-    const datasetOutputPath = await resolveRuntimeOutputPath(
+    const datasetOutputPath = await (original ? this.originalEffect(original, () => resolveRuntimeOutputPath(
       runtimeWorkingDirectory,
       datasetOutput.outputHandle,
-    );
-    await validateDatasetOutput(datasetOutputPath, command.output.format);
-    const datasetBytes = new Uint8Array(await readFile(datasetOutputPath));
+    )) : resolveRuntimeOutputPath(
+      runtimeWorkingDirectory,
+      datasetOutput.outputHandle,
+    ));
+    await (original ? this.originalEffect(original, () => validateDatasetOutput(datasetOutputPath, command.output.format)) : validateDatasetOutput(datasetOutputPath, command.output.format));
+    const datasetBytes = new Uint8Array(await (original ? this.originalEffect(original, () => readFile(datasetOutputPath)) : readFile(datasetOutputPath)));
     const outputDestinations = resolveOutputDestinations(command.output);
+    const huggingFaceDestination = outputDestinations.huggingFace;
     const resultOutputs: PrepareTrainingDatasetFromArtifactsValue["outputs"] =
       {};
     const storedLocalKeys: string[] = [];
@@ -3357,7 +3590,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           this.now(),
         );
         const originalFileName = `${datasetOutput.name}.${command.output.format}`;
-        const storeDataset = await this.storage.storeArtifact(
+        const storeDataset = await (original ? this.originalEffect(original, () => this.storage.storeArtifact(
           createStoreArtifactRequest(datasetBytes, {
             descriptor: {
               key: storageKey,
@@ -3376,7 +3609,26 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
             },
           }),
           context,
-        );
+        )) : this.storage.storeArtifact(
+          createStoreArtifactRequest(datasetBytes, {
+            descriptor: {
+              key: storageKey,
+              mediaType: datasetOutput.mediaType,
+              metadata: {
+                workspaceId: context?.workspaceId,
+                originalFileName,
+                runtimeRole: "dataset",
+                ...buildDatasetMetadata(
+                  command,
+                  runtimeResult.summary,
+                  { provider: "local" },
+                  datasetOutput.metadata,
+                ),
+              },
+            },
+          }),
+          context,
+        ));
         if (!storeDataset.ok) {
           throw new Error(storeDataset.error.message);
         }
@@ -3392,7 +3644,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         };
       }
 
-      if (outputDestinations.huggingFace && !this.datasetVersionFinalizer) {
+      if (huggingFaceDestination && !this.datasetVersionFinalizer) {
         const artifactRepoStorage = this.artifactRepoStorage;
         if (!artifactRepoStorage) {
           throw new Error(
@@ -3400,15 +3652,15 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           );
         }
         const datasetPath = joinRepoPath(
-          outputDestinations.huggingFace.pathPrefix,
+          huggingFaceDestination.pathPrefix,
           `${datasetOutput.name}.${command.output.format}`,
         );
-        const publishDataset = await artifactRepoStorage.storeArtifactInRepo(
+        const publishDataset = await (original ? this.originalEffect(original, () => artifactRepoStorage.storeArtifactInRepo(
           createStoreArtifactInRepoRequest(datasetBytes, {
             target: {
-              provider: outputDestinations.huggingFace.provider,
-              repository: outputDestinations.huggingFace.repository,
-              revision: outputDestinations.huggingFace.revision,
+              provider: huggingFaceDestination.provider,
+              repository: huggingFaceDestination.repository,
+              revision: huggingFaceDestination.revision,
               path: datasetPath,
             },
             mediaType: datasetOutput.mediaType,
@@ -3418,25 +3670,52 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
               {
                 provider: "huggingface",
                 publication: {
-                  repository: outputDestinations.huggingFace.repository,
+                  repository: huggingFaceDestination.repository,
                   path: datasetPath,
-                  revision: outputDestinations.huggingFace.revision,
+                  revision: huggingFaceDestination.revision,
                 },
               },
               datasetOutput.metadata,
             ),
           }),
           context,
-        );
+        )) : artifactRepoStorage.storeArtifactInRepo(
+          createStoreArtifactInRepoRequest(datasetBytes, {
+            target: {
+              provider: huggingFaceDestination.provider,
+              repository: huggingFaceDestination.repository,
+              revision: huggingFaceDestination.revision,
+              path: datasetPath,
+            },
+            mediaType: datasetOutput.mediaType,
+            metadata: buildDatasetMetadata(
+              command,
+              runtimeResult.summary,
+              {
+                provider: "huggingface",
+                publication: {
+                  repository: huggingFaceDestination.repository,
+                  path: datasetPath,
+                  revision: huggingFaceDestination.revision,
+                },
+              },
+              datasetOutput.metadata,
+            ),
+          }),
+          context,
+        ));
         if (!publishDataset.ok) {
           throw new Error(publishDataset.error.message);
         }
         const publishDatasetTarget = publishDataset.value.descriptor.target;
         const verifyPublishedDataset =
-          await artifactRepoStorage.hasArtifactInRepo(
+          await (original ? this.originalEffect(original, () => artifactRepoStorage.hasArtifactInRepo(
             createHasArtifactInRepoRequest(publishDatasetTarget),
             context,
-          );
+          )) : artifactRepoStorage.hasArtifactInRepo(
+            createHasArtifactInRepoRequest(publishDatasetTarget),
+            context,
+          ));
         if (!verifyPublishedDataset.ok) {
           throw new Error(verifyPublishedDataset.error.message);
         }
@@ -3459,12 +3738,15 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           output.role === "test",
       );
       for (const splitOutput of splitOutputs) {
-        const splitOutputPath = await resolveRuntimeOutputPath(
+        const splitOutputPath = await (original ? this.originalEffect(original, () => resolveRuntimeOutputPath(
           runtimeWorkingDirectory,
           splitOutput.outputHandle,
-        );
-        await validateDatasetOutput(splitOutputPath, command.output.format);
-        const splitBytes = new Uint8Array(await readFile(splitOutputPath));
+        )) : resolveRuntimeOutputPath(
+          runtimeWorkingDirectory,
+          splitOutput.outputHandle,
+        ));
+        await (original ? this.originalEffect(original, () => validateDatasetOutput(splitOutputPath, command.output.format)) : validateDatasetOutput(splitOutputPath, command.output.format));
+        const splitBytes = new Uint8Array(await (original ? this.originalEffect(original, () => readFile(splitOutputPath)) : readFile(splitOutputPath)));
 
         if (
           (outputDestinations.local || this.datasetVersionFinalizer) &&
@@ -3477,7 +3759,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           );
           const originalFileName =
             splitOutput.name + "." + command.output.format;
-          const storeSplit = await this.storage.storeArtifact(
+          const storeSplit = await (original ? this.originalEffect(original, () => this.storage.storeArtifact(
             createStoreArtifactRequest(splitBytes, {
               descriptor: {
                 key: storageKey,
@@ -3496,7 +3778,26 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
               },
             }),
             context,
-          );
+          )) : this.storage.storeArtifact(
+            createStoreArtifactRequest(splitBytes, {
+              descriptor: {
+                key: storageKey,
+                mediaType: splitOutput.mediaType,
+                metadata: {
+                  workspaceId: context?.workspaceId,
+                  originalFileName,
+                  runtimeRole: splitOutput.role,
+                  ...buildDatasetMetadata(
+                    command,
+                    runtimeResult.summary,
+                    { provider: "local" },
+                    splitOutput.metadata,
+                  ),
+                },
+              },
+            }),
+            context,
+          ));
           if (!storeSplit.ok) {
             throw new Error(storeSplit.error.message);
           }
@@ -3512,7 +3813,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         }
 
         if (
-          outputDestinations.huggingFace &&
+          huggingFaceDestination &&
           !this.datasetVersionFinalizer &&
           resultOutputs.huggingFace
         ) {
@@ -3523,15 +3824,15 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
             );
           }
           const splitPath = joinRepoPath(
-            outputDestinations.huggingFace.pathPrefix,
+            huggingFaceDestination.pathPrefix,
             splitOutput.name + "." + command.output.format,
           );
-          const publishSplit = await artifactRepoStorage.storeArtifactInRepo(
+          const publishSplit = await (original ? this.originalEffect(original, () => artifactRepoStorage.storeArtifactInRepo(
             createStoreArtifactInRepoRequest(splitBytes, {
               target: {
-                provider: outputDestinations.huggingFace.provider,
-                repository: outputDestinations.huggingFace.repository,
-                revision: outputDestinations.huggingFace.revision,
+                provider: huggingFaceDestination.provider,
+                repository: huggingFaceDestination.repository,
+                revision: huggingFaceDestination.revision,
                 path: splitPath,
               },
               mediaType: splitOutput.mediaType,
@@ -3541,24 +3842,51 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
                 {
                   provider: "huggingface",
                   publication: {
-                    repository: outputDestinations.huggingFace.repository,
+                    repository: huggingFaceDestination.repository,
                     path: splitPath,
-                    revision: outputDestinations.huggingFace.revision,
+                    revision: huggingFaceDestination.revision,
                   },
                 },
                 splitOutput.metadata,
               ),
             }),
             context,
-          );
+          )) : artifactRepoStorage.storeArtifactInRepo(
+            createStoreArtifactInRepoRequest(splitBytes, {
+              target: {
+                provider: huggingFaceDestination.provider,
+                repository: huggingFaceDestination.repository,
+                revision: huggingFaceDestination.revision,
+                path: splitPath,
+              },
+              mediaType: splitOutput.mediaType,
+              metadata: buildDatasetMetadata(
+                command,
+                runtimeResult.summary,
+                {
+                  provider: "huggingface",
+                  publication: {
+                    repository: huggingFaceDestination.repository,
+                    path: splitPath,
+                    revision: huggingFaceDestination.revision,
+                  },
+                },
+                splitOutput.metadata,
+              ),
+            }),
+            context,
+          ));
           if (!publishSplit.ok) {
             throw new Error(publishSplit.error.message);
           }
           const publishedTarget = publishSplit.value.descriptor.target;
-          const verified = await artifactRepoStorage.hasArtifactInRepo(
+          const verified = await (original ? this.originalEffect(original, () => artifactRepoStorage.hasArtifactInRepo(
             createHasArtifactInRepoRequest(publishedTarget),
             context,
-          );
+          )) : artifactRepoStorage.hasArtifactInRepo(
+            createHasArtifactInRepoRequest(publishedTarget),
+            context,
+          ));
           if (!verified.ok) {
             throw new Error(verified.error.message);
           }
@@ -3635,6 +3963,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     const finalizer = this.datasetVersionFinalizer;
     const hasher = this.datasetVersionHasher;
     if (!finalizer || !hasher) return value;
+    const original = this.originalDatasetOwners.get(requestId);
     if (!context?.workspaceId) {
       throw new Error(
         "Workspace scope is required to finalize a dataset version.",
@@ -3687,6 +4016,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       ReturnType<DatasetVersionFinalizationService["finalize"]>
     >;
     try {
+      if (original) await original.assertAllowed();
       result = await finalizer.finalize(
         {
           workspaceId: context.workspaceId,
@@ -3746,6 +4076,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         },
         context,
         admission,
+        original ? Object.freeze({assertAllowed: () => original.assertAllowed()}) : undefined,
       );
     } catch (error) {
       if (error instanceof DatasetVersionCommitUnconfirmedError) throw error;
@@ -3759,6 +4090,9 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       );
       throw error;
     }
+    // A completed version may already reference these artifacts. Withholding a
+    // later reply must not enter precommit compensation and delete its bytes.
+    if (original) await original.assertAllowed();
     return {
       ...value,
       datasetVersion: {
@@ -3787,13 +4121,21 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
   }
 
   private async cleanupRuntimeWorkingDir(requestId: string): Promise<void> {
-    const runtimeWorkingDir = this.runtimeWorkingDirsByRequestId.get(requestId);
+    const original = this.originalDatasetOwners.get(requestId);
+    if (original) {
+      if (!original.cleanupPending) return;
+      await original.refreshExecution();
+      if (!original.safeToClean) throw new Error("Original Dataset cleanup is pending.");
+    }
+    const runtimeWorkingDir = this.runtimeWorkingDirsByRequestId.get(requestId) ?? original?.root;
+    if (original && runtimeWorkingDir !== original.root) throw new Error("Original Dataset staging identity is unavailable.");
     const ocrOwner = this.runtimeOcrStageOwnersByRequestId.get(requestId);
     if (ocrOwner) {
       if (!await retireOcrStage(ocrOwner)) throw new Error(OCR_CLEANUP_UNCONFIRMED);
     } else if (runtimeWorkingDir) {
       await rm(runtimeWorkingDir, { recursive: true, force: true });
     }
+    if (original && runtimeWorkingDir) original.afterStagingCleanup(runtimeWorkingDir);
     this.runtimeWorkingDirsByRequestId.delete(requestId);
     this.runtimeOcrStageOwnersByRequestId.delete(requestId);
     this.commandByRequestId.delete(requestId);
@@ -3851,6 +4193,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     command: PrepareTrainingDatasetFromArtifactsCommand,
     context?: ApplicationRequestContext,
     localStart?: LocalDatasetStart,
+    original?: OriginalDatasetPreparationSession,
   ): Promise<
     ContractResult<{
       runtimeWorkingDir: string;
@@ -3863,6 +4206,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     if (!isWorkspaceId(context?.workspaceId)) {
       return createFailureResult(createContractError("validation", "Workspace context is required for source staging."), context);
     }
+    await original?.assertAllowed();
     const workspaceId = createWorkspaceId(context.workspaceId);
     const admission = localStart?.admission;
     if (admission && !await localAdmissionCurrent(admission))
@@ -3877,6 +4221,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       ocrOwner = { allocationPrefix: join(tmpdir(), "ai-system-builder-runtime-") };
       UNCONFIRMED_OCR_STAGES.add(ocrOwner);
       try {
+        original?.beforeStagingAllocation();
         ocrOwner.allocationOperation = mkdtemp(ocrOwner.allocationPrefix);
         runtimeWorkingDir = await ocrOwner.allocationOperation;
         ocrOwner.root = runtimeWorkingDir;
@@ -3886,8 +4231,10 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           "Scanned-PDF preparation could not create temporary files safely."), context);
       }
     } else {
+      original?.beforeStagingAllocation();
       runtimeWorkingDir = await mkdtemp(join(tmpdir(), "ai-system-builder-runtime-"));
     }
+    original?.stagingCreated(runtimeWorkingDir);
     if (localStart) localStart.root = runtimeWorkingDir;
     const sourceInputs: PrepareTrainingDatasetRequest["sourceInputs"] = [];
     const sourceVersionLineage: DatasetVersionSource[] = [];
@@ -3896,6 +4243,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       sources: [],
     };
     try {
+      await original?.assertAllowed();
       const failAndCleanup = async (
         error: ReturnType<typeof createContractError>,
       ) => {
@@ -3907,6 +4255,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           await rm(runtimeWorkingDir, { recursive: true, force: true });
           if (localStart) localStart.root = undefined;
         }
+        original?.afterStagingCleanup(runtimeWorkingDir);
         return createFailureResult(error, context);
       };
       for (const [
@@ -3916,10 +4265,13 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         if (admission && !await localAdmissionCurrent(admission))
           return failAndCleanup(createContractError("forbidden", "Dataset processing permission changed."));
         const bindingsResult = resolveArtifactBindingsReadFailureAsEmpty(
-          await this.storageBindings.readArtifactStorageBindings(
+          await (original ? this.originalEffect(original, () => this.storageBindings.readArtifactStorageBindings(
             { artifactId, workspaceId },
             context,
-          ),
+          )) : this.storageBindings.readArtifactStorageBindings(
+            { artifactId, workspaceId },
+            context,
+          )),
         );
         if (!bindingsResult.ok) {
           return failAndCleanup(bindingsResult.error);
@@ -3949,8 +4301,9 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         // Remote-only bindings authorize provider localization, never a guessed
         // local storage key. Every denied/missing binding exits before I/O.
         let retrieveResult = storageKey
-          ? await this.storage.retrieveArtifact(createRetrieveArtifactRequest(storageKey,
-              expected ? {maximumBytes: expected.sizeBytes} : undefined), context)
+          ? await (original ? this.originalEffect(original, () => this.storage.retrieveArtifact(createRetrieveArtifactRequest(storageKey,
+              expected ? {maximumBytes: expected.sizeBytes} : undefined), context)) : this.storage.retrieveArtifact(createRetrieveArtifactRequest(storageKey,
+              expected ? {maximumBytes: expected.sizeBytes} : undefined), context))
           : createFailureResult(createContractError("not-found", "Source requires localization."), context);
         if (!retrieveResult.ok) {
           if (admission) return failAndCleanup(createContractError("unavailable", "The selected local source is unavailable."));
@@ -3958,7 +4311,8 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           if (retrieveResult.error.code !== "not-found" || !importedTarget) {
             return failAndCleanup(retrieveResult.error);
           }
-          if (!this.artifactRepoStorage) {
+          const artifactRepoStorage = this.artifactRepoStorage;
+          if (!artifactRepoStorage) {
             return failAndCleanup(
               createContractError(
                 "unavailable",
@@ -3967,10 +4321,13 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
             );
           }
           const remoteResult =
-            await this.artifactRepoStorage.retrieveArtifactFromRepo(
+            await (original ? this.originalEffect(original, () => artifactRepoStorage.retrieveArtifactFromRepo(
               createRetrieveArtifactFromRepoRequest(importedTarget),
               context,
-            );
+            )) : artifactRepoStorage.retrieveArtifactFromRepo(
+              createRetrieveArtifactFromRepoRequest(importedTarget),
+              context,
+            ));
           if (!remoteResult.ok) {
             return failAndCleanup(
               createContractError(
@@ -3984,7 +4341,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
             importedTarget.path?.split("/").filter(Boolean) ?? [];
           const remoteOriginalName =
             remotePathSegments[remotePathSegments.length - 1];
-          const localizedResult = await this.storage.storeArtifact(
+          const localizedResult = await (original ? this.originalEffect(original, () => this.storage.storeArtifact(
             createStoreArtifactRequest(remoteResult.value.content, {
               descriptor: {
                 mediaType: remoteResult.value.descriptor.mediaType,
@@ -4000,12 +4357,28 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
               overwrite: false,
             }),
             context,
-          );
+          )) : this.storage.storeArtifact(
+            createStoreArtifactRequest(remoteResult.value.content, {
+              descriptor: {
+                mediaType: remoteResult.value.descriptor.mediaType,
+                metadata: {
+                  originalName: remoteOriginalName,
+                  originalFileName: remoteOriginalName,
+                  sourceProvider: importedTarget.provider,
+                  sourceRepository: importedTarget.repository,
+                  sourcePath: importedTarget.path,
+                  sourceRevision: importedTarget.revision,
+                },
+              },
+              overwrite: false,
+            }),
+            context,
+          ));
           if (!localizedResult.ok) {
             return failAndCleanup(localizedResult.error);
           }
           const bindingResult =
-            await this.storageBindings.upsertArtifactStorageBinding(
+            await (original ? this.originalEffect(original, () => this.storageBindings.upsertArtifactStorageBinding(
               {
                 binding: {
                   workspaceId,
@@ -4020,18 +4393,42 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
                 },
               },
               context,
-            );
+            )) : this.storageBindings.upsertArtifactStorageBinding(
+              {
+                binding: {
+                  workspaceId,
+                  artifactId,
+                  backing: {
+                    kind: "artifact-object",
+                    provider: "local-filesystem",
+                    locator: localizedResult.value.key,
+                  },
+                  role: "primary",
+                  createdAt: this.now(),
+                },
+              },
+              context,
+            ));
           if (!bindingResult.ok) {
             return failAndCleanup(bindingResult.error);
           }
           storageKey = localizedResult.value.key;
-          retrieveResult = await this.storage.retrieveArtifact(
+          retrieveResult = await (original ? this.originalEffect(original, () => this.storage.retrieveArtifact(
             createRetrieveArtifactRequest(storageKey),
             context,
-          );
+          )) : this.storage.retrieveArtifact(
+            createRetrieveArtifactRequest(storageKey),
+            context,
+          ));
           if (!retrieveResult.ok) {
             return failAndCleanup(retrieveResult.error);
           }
+        }
+        if (original && retrieveResult.ok) {
+          const content = retrieveResult.value.content;
+          if (!(content instanceof Uint8Array)) return failAndCleanup(createContractError("validation", "The selected source bytes are unavailable."));
+          retrieveResult = {...retrieveResult, value: {...retrieveResult.value,
+            descriptor: captureOriginalDatasetData(retrieveResult.value.descriptor), content: Buffer.from(content)}};
         }
         // Own the exact authorized bytes before any further awaited metadata
         // operation. The storage-returned buffer may be reused by its adapter.
@@ -4073,9 +4470,11 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
             : undefined;
         const artifactCatalog = this.artifactCatalog;
         const catalogRecord = artifactCatalog
-          ? await artifactCatalog
+          ? await (original ? this.originalEffect(original, () => artifactCatalog
               .readArtifactCatalogRecord({ workspaceId, storageKey }, context)
-              .then((result) => (result.ok ? result.value.record : undefined))
+              .then((result) => (result.ok ? result.value.record : undefined))) : artifactCatalog
+              .readArtifactCatalogRecord({ workspaceId, storageKey }, context)
+              .then((result) => (result.ok ? result.value.record : undefined)))
           : undefined;
         if (admission && !await localAdmissionCurrent(admission))
           return failAndCleanup(createContractError("forbidden", "Dataset processing permission changed."));
@@ -4154,10 +4553,13 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
             sha256: digest.slice(7),
           });
         }
-        await writeFile(
+        await (original ? this.originalEffect(original, () => writeFile(
           localPath,
           admittedBytes ?? ocrBytes ?? Buffer.from(retrieveResult.value.content as Uint8Array),
-        );
+        )) : writeFile(
+          localPath,
+          admittedBytes ?? ocrBytes ?? Buffer.from(retrieveResult.value.content as Uint8Array),
+        ));
         sourceInputs.push({
           artifactId,
           localPath,
@@ -4185,6 +4587,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         await rm(runtimeWorkingDir, { recursive: true, force: true });
         if (localStart) localStart.root = undefined;
       }
+      original?.afterStagingCleanup(runtimeWorkingDir);
       return createFailureResult(
         createContractError(
           "internal",

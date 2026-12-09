@@ -4079,6 +4079,43 @@ It grants no file, artifact, approval, review/Save or publication rights. Tests 
 inert process/HTTP/producer fixtures. Rollback removes optional preparation only.
 
 
+## Original Dataset application ownership
+
+The optional original Dataset application admission composes this resource proof
+with the fixed prepared runtime handle and actual owned staging cleanup. It is a
+private dependency on the existing Dataset use case, not a new public operation.
+Bounded passive copies fix commands, actor context and original task methods
+before asynchronous effects. Current original admission surrounds business
+operations and precedes each source/output effect. Retrieved source buffers and
+descriptors are detached before later metadata waits. Review fingerprints, output
+validation, scoped source bindings, artifact integrity and separate Save remain.
+
+A retained cache-only witness observes closed foreground/control frames, original
+execution or genuine nonissue and successful required staging cleanup. Logical
+terminal results and cancellation acknowledgements provide neither physical
+completion nor cleanup. A terminal result stays private until physical proof is
+available. Unknown allocation/preparation/start and failed cleanup remain pending;
+there is no generic task lookup, retry or adoption. Original background ownership
+survives navigation and lost replies. Trusted original runtime shutdown may close
+owned cleanup without restoring business permission. A pending quality review
+retains its stage for a separate allowed Save or cancellation.
+
+Saved/reviewable identities retain their original admission after settlement;
+pruning cannot expose a legacy cached-result path. The bounded owner ceiling
+remains. Original version finalization has an optional per-effect current guard
+for recipe/artifact/documentation IO, metadata reads/commits and replies.
+Parallel original artifact reads all close before a failed sibling unwinds.
+Known precommit rollback cleans only newly owned artifacts. Uncertain or completed
+commits and known existing-version references preserve bytes. Withheld replies
+never trigger compensation of artifacts that a version may already reference.
+This guard is separate from existing commit approval and grants no new rights.
+
+This optional application seam preserves ordinary and separately approved-local
+provided-row behavior. It selects no normal Desktop/Managed host or global lane,
+advertises no worker capability, changes no storage/resource policy and supplies
+no native/restart or parent qualification. Rollback removes optional selection
+without weakening existing authorization, validation, review or cleanup controls.
+
 ## Original Dataset generation source observations
 
 The optional Dataset resource scope observes the existing local-only availability,

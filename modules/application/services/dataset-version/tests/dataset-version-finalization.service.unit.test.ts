@@ -15,7 +15,7 @@ import {
 } from "../../../../contracts/storage";
 import { createContractError } from "../../../../contracts/shared";
 import { createWorkspaceId } from "../../../../contracts/workspace";
-import { DatasetVersionFinalizationService } from "../dataset-version-finalization.service";
+import { DatasetVersionFinalizationService, type DatasetVersionFinalizationInput } from "../dataset-version-finalization.service";
 
 const hasher = createSha256DatasetVersionHasher();
 
@@ -227,6 +227,83 @@ describe("dataset version finalization service", () => {
     await expect(service.finalize(input(hasher.digest("different").slice("sha256:".length)), { workspaceId: "workspace-a" })).rejects.toThrow("digest verification");
     expect(events.some((item) => item.startsWith("delete:dataset-versions/recipes/"))).toBe(true);
     expect(await repository.listVersions(createWorkspaceId("workspace-a"))).toEqual([]);
+  });
+
+  for (const stage of ["initial", "recipe-check", "recipe-store", "source-read", "documentation-store", "version-read"] as const) {
+    it(`current version admission denies the next effect after withdrawal at ${stage} and compensates only owned artifacts`, async () => {
+      const f = prepared(); let allowed = stage !== "initial", stores = 0, commits = 0;
+      const artifacts: ArtifactObjectStoragePort = {...f.storage.port,
+        async hasArtifact(request, context) {
+          const result = await f.storage.port.hasArtifact(request, context);
+          if (stage === "recipe-check") allowed = false;
+          return result;
+        }, async storeArtifact(request, context) {
+          stores++; const result = await f.storage.port.storeArtifact(request, context);
+          if (stage === "recipe-store" && request.descriptor.key?.startsWith("dataset-versions/recipes/") ||
+              stage === "documentation-store" && request.descriptor.key?.endsWith("README.md")) allowed = false;
+          return result;
+        }, retrieveArtifact: (async (request: any, context: any) => {
+          const result = await f.storage.port.retrieveArtifact(request, context);
+          if (stage === "source-read" && request.key === "prepared/support.jsonl") allowed = false;
+          return result;
+        }) as ArtifactObjectStoragePort["retrieveArtifact"],
+      };
+      const repository = {...f.repository, async readVersion(...args: Parameters<typeof f.repository.readVersion>) {
+        const result = await f.repository.readVersion(...args); if (stage === "version-read") allowed = false; return result;
+      }, async createVersion(...args: Parameters<typeof f.repository.createVersion>) {commits++; return f.repository.createVersion(...args);}};
+      const service = new DatasetVersionFinalizationService({repository, artifacts, hasher});
+      await assert.rejects(service.finalize(f.request, f.context, undefined, {async assertAllowed() {if (!allowed) throw new Error("Permission withdrawn.");}}));
+      assert.equal(commits, 0); assert.equal((await f.repository.listVersions(f.scope.workspaceId)).length, 0);
+      assert.deepEqual([...f.storage.values.keys()], ["prepared/support.jsonl"]);
+      if (stage === "initial" || stage === "recipe-check") assert.equal(stores, 0);
+      assert.equal(f.events.some(event => event === "delete:prepared/support.jsonl"), false);
+    });
+  }
+
+  for (const outcome of ["withdraw", "lost-ack"] as const) {
+    it(`guarded version ${outcome} after commit preserves every referenced artifact and withholds success`, async () => {
+      const f = prepared(); let allowed = true, commits = 0;
+      const service = new DatasetVersionFinalizationService({hasher, artifacts: f.storage.port, repository: {...f.repository,
+        async createVersion(version) {commits++; const saved = await f.repository.createVersion(version);
+          if (outcome === "lost-ack") throw new Error("Synthetic lost commit reply."); allowed = false; return saved;}}});
+      await assert.rejects(service.finalize(f.request, f.context, undefined, {async assertAllowed() {if (!allowed) throw new Error("Permission withdrawn.");}}), DatasetVersionCommitUnconfirmedError);
+      const versions = await f.repository.listVersions(f.scope.workspaceId); assert.equal(commits, 1); assert.equal(versions.length, 1);
+      for (const artifact of versions[0].artifacts) assert.ok(f.storage.values.has(artifact.artifactKey));
+      assert.equal(f.events.some(event => event.startsWith("delete:")), false);
+    });
+  }
+
+  it("a guarded finalizer waits for every original artifact read when a sibling fails", async () => {
+    const f = prepared(); let release!: () => void, enter!: () => void, reads = 0, closed = false;
+    const held = new Promise<void>(resolve => {release = resolve;}), entered = new Promise<void>(resolve => {enter = resolve;});
+    const artifacts: ArtifactObjectStoragePort = {...f.storage.port, retrieveArtifact: (async (request: any, context: any) => {
+      if (request.key === "prepared/support.jsonl") {
+        if (++reads === 1) {enter(); await held;} else throw new Error("Synthetic sibling failure.");
+      }
+      return f.storage.port.retrieveArtifact(request, context);
+    }) as ArtifactObjectStoragePort["retrieveArtifact"]};
+    const service = new DatasetVersionFinalizationService({hasher, artifacts, repository: f.repository});
+    const request: DatasetVersionFinalizationInput = {...f.request, artifacts: [...f.request.artifacts, {...f.request.artifacts[0], role: "train"}]};
+    const pending = service.finalize(request, f.context, undefined, {async assertAllowed() {}}).then(
+      () => {closed = true; return undefined;}, error => {closed = true; return error;});
+    try {await entered; await new Promise<void>(resolve => setImmediate(resolve)); assert.equal(reads, 2); assert.equal(closed, false);
+      assert.equal(f.events.some(event => event.startsWith("delete:")), false);
+    } finally {release();}
+    assert.ok(await pending instanceof Error); assert.deepEqual([...f.storage.values.keys()], ["prepared/support.jsonl"]);
+  });
+
+  it("guarded existing-version reply withdrawal preserves artifacts that may already be referenced", async () => {
+    const f = prepared(); const ordinary = new DatasetVersionFinalizationService({hasher, artifacts: f.storage.port, repository: f.repository});
+    const saved = await ordinary.finalize(f.request, f.context);
+    // Recreate missing content-addressed sidecars, then withhold the old record's
+    // reply. The repair must not remove bytes referenced by that saved version.
+    for (const artifact of saved.version.artifacts) if (artifact.role !== "dataset") f.storage.values.delete(artifact.artifactKey);
+    f.events.length = 0; let allowed = true;
+    const service = new DatasetVersionFinalizationService({hasher, artifacts: f.storage.port, repository: {...f.repository,
+      async readVersion(...args: Parameters<typeof f.repository.readVersion>) {const result = await f.repository.readVersion(...args); allowed = false; return result;}}});
+    await assert.rejects(service.finalize(f.request, f.context, undefined, {async assertAllowed() {if (!allowed) throw new Error("Permission withdrawn.");}}), DatasetVersionCommitUnconfirmedError);
+    for (const artifact of saved.version.artifacts) assert.ok(f.storage.values.has(artifact.artifactKey));
+    assert.equal(f.events.some(event => event.startsWith("delete:")), false);
   });
 
   it("denies wrong workspace scope before creating artifacts", async () => {

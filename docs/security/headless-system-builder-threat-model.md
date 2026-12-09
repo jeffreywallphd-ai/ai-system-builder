@@ -8865,6 +8865,41 @@ remain separate. Tests use tiny local provided rows and inert control variations
 no model is downloaded or scored. Rollback removes only this optional channel.
 
 
+## Original Dataset application ownership
+
+Current result admission survives producer settlement and later Start attempts.
+Never evict it while task scopes, materialized results or pending reviews remain.
+The fixed owner bound remains; capacity denial cannot restore generic fallback.
+Original version finalization carries current business admission into each
+artifact/documentation/metadata effect and final reply. Wait for all original
+parallel reads when one fails. Known precommit compensation is separate from
+business permission; entered/uncertain commits and existing-version references
+preserve artifacts. A postcommit reply denial supplies no rollback authority.
+Regression probes preserve both the old cached-read bypass and unguarded version
+entry failures. New focused tests cover nested withdrawal, pending sibling reads,
+commit acknowledgement loss, referenced-byte retention and compatible saves.
+
+- Protect source/output bytes, original workspace/principal/task identity,
+  admission, review/Save policy and required fresh staging cleanup.
+- Caller navigation, mutable requests, replaced methods, cross-actor controls,
+  terminal rows, cancellation replies and lost acknowledgements cannot adopt or
+  release the original model-backed operation. Passive bounded copies reject
+  active values; original receiver/method bindings and fresh policy guard effects
+  and replies. Source bytes and descriptors detach before later metadata waits.
+- Original execution, closed frames and successful required owned staging cleanup
+  all precede cached settlement. Retain unknown allocation/preparation/start and
+  failed cleanup. Genuine unused work cleans only its own original stage. Trusted
+  original runtime-stop cleanup grants no business/result permission. Quality
+  review and exact separately allowed Save retain their existing controls.
+- Focused fixtures use real tiny owned source/output files and inert prepared
+  runtime capabilities. Cover denial, identity, pending calls, lost replies,
+  logical versus physical completion, cleanup failure/retry, detached data and
+  quality review/Save. No model, provider, download or accuracy test is implied.
+- Normal Desktop/Managed composition, worker advertisement, Root/global lane,
+  native/restart and parent qualification remain separate. Rollback removes this
+  optional application selection; it cannot enable legacy fallback for an
+  admitted operation or weaken existing controls.
+
 ## Fixed original Dataset client
 
 The optional owned HTTP client has a fixed Dataset session over the shared

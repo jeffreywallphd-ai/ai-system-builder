@@ -1,5 +1,18 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Original Dataset version effects
+
+`DatasetVersionFinalizationService.finalize` accepts an optional private current
+permission control in addition to the separate commit admission. The original
+Dataset application supplies it for generated-data result saving. It checks each
+artifact availability/read/write, documentation effect, version read/commit and
+outward reply. Guarded parallel reads all close before a sibling failure can
+close the owning business frame. Precommit failure compensates only artifacts
+created by that attempt. Entered or uncertain commits and known existing-version
+references preserve bytes; reply withdrawal never deletes referenced artifacts.
+The control grants no approval, commit or publication right. Ordinary and
+separately admitted saves keep their existing contracts when it is absent.
+
 ## Organization assistant settings
 
 `ManageOrganizationAssistantSettingsService` overlays finite assistant settings

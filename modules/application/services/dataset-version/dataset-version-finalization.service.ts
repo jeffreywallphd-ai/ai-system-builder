@@ -62,6 +62,11 @@ export interface DatasetVersionFinalizationResult {
   readonly created: boolean;
 }
 
+/** Private current business permission, not a serialized approval or commit grant. */
+export interface DatasetVersionFinalizationControl {
+  assertAllowed(): Promise<void>;
+}
+
 export class DatasetVersionFinalizationService {
   public constructor(
     private readonly dependencies: {
@@ -72,7 +77,13 @@ export class DatasetVersionFinalizationService {
   ) {}
 
   public async finalize(input: DatasetVersionFinalizationInput, context?: ApplicationRequestContext,
-    admission?: DatasetVersionCommitAdmission): Promise<DatasetVersionFinalizationResult> {
+    admission?: DatasetVersionCommitAdmission, control?: DatasetVersionFinalizationControl): Promise<DatasetVersionFinalizationResult> {
+    const originalCheck = control?.assertAllowed;
+    const check = control ? async () => {
+      if (typeof originalCheck !== "function" || control.assertAllowed !== originalCheck ||
+          await originalCheck.call(control) !== undefined) throw new Error("Dataset version permission could not be confirmed.");
+    } : undefined;
+    if (check) await check();
     const workspaceId = createWorkspaceId(input.workspaceId);
     if (context?.workspaceId !== workspaceId) throw new Error("Dataset version finalization requires the exact workspace scope.");
     if (context.organizationId !== input.organizationId) throw new Error("Dataset version finalization requires the exact organization scope.");
@@ -87,10 +98,19 @@ export class DatasetVersionFinalizationService {
     let createdRecipe = false;
     const createdArtifactKeys: string[] = [];
     let admittedCommitAttempted = false;
+    let guardedCommitAttempted = false;
+    let existingVersionReferencesArtifacts = false;
     try {
-      createdRecipe = await this.storeRecipeArtifact(recipeArtifactKey, recipeBytes, recipeDigest, input, context);
+      createdRecipe = await this.storeRecipeArtifact(recipeArtifactKey, recipeBytes, recipeDigest, input, context, check);
       if (createdRecipe) createdArtifactKeys.push(recipeArtifactKey);
-      const artifacts = await Promise.all(input.artifacts.map((artifact) => this.resolveArtifact(artifact, context)));
+      const resolving = input.artifacts.map((artifact) => this.resolveArtifact(artifact, context, check));
+      // A denied sibling must not close the original business frame while
+      // another artifact read is still pending. Ordinary behavior stays intact.
+      const observations = check ? await Promise.allSettled(resolving) : undefined;
+      const artifacts = observations ? observations.map(observed => {
+        if (observed.status === "rejected") throw observed.reason;
+        return observed.value;
+      }) : await Promise.all(resolving);
       artifacts.push({ role: "recipe", artifactKey: recipeArtifactKey, digest: recipeDigest, mediaType: "application/json", sizeBytes: recipeBytes.byteLength });
       const documentation = createDatasetVersionDocumentationArtifacts({
         documentation: input.documentation,
@@ -104,7 +124,7 @@ export class DatasetVersionFinalizationService {
         const content = new TextEncoder().encode(generated.content);
         const digest = this.dependencies.hasher.digest(content);
         const key = `dataset-versions/documentation/${digest.slice("sha256:".length)}/${generated.name}`;
-        if (await this.storeDocumentationArtifact(key, content, digest, generated.mediaType, input, context)) {
+        if (await this.storeDocumentationArtifact(key, content, digest, generated.mediaType, input, context, check)) {
           createdArtifactKeys.push(key);
         }
         artifacts.push({ role: generated.role, artifactKey: key, digest, mediaType: generated.mediaType, sizeBytes: content.byteLength });
@@ -123,9 +143,12 @@ export class DatasetVersionFinalizationService {
       const versionDigest = this.dependencies.hasher.digest(canonicalJson(digestInput));
       const versionId = `${datasetId}:${versionDigest.slice("sha256:".length, "sha256:".length + 20)}` as DatasetVersionRecord["versionId"];
       if (!admission) {
+        if (check) await check();
         const existing = await this.dependencies.repository.readVersion(workspaceId, versionId);
         if (existing) {
           if (existing.versionDigest !== versionDigest) throw new Error("Dataset version identity conflicts with different content.");
+          existingVersionReferencesArtifacts = true;
+          if (check) await check();
           return { version: existing, created: false };
         }
       }
@@ -138,17 +161,23 @@ export class DatasetVersionFinalizationService {
         // Do not return an ordinary saved record as a causal plan receipt. The
         // owning adapter must verify/commit both records in its transaction.
         const exact = canonicalJson(version);
+        if (check) await check();
         admittedCommitAttempted = true;
         const committed = await admission.commit(JSON.parse(exact));
         if (typeof committed?.created !== "boolean" || canonicalJson(normalizeDatasetVersionRecord(committed.version)) !== exact)
           throw new DatasetVersionCommitUnconfirmedError();
+        if (check) await check();
         return {version: JSON.parse(exact), created: committed.created};
       }
-      return { version: await this.dependencies.repository.createVersion(version), created: true };
+      if (check) await check();
+      guardedCommitAttempted = !!check;
+      const created = await this.dependencies.repository.createVersion(version);
+      if (check) await check();
+      return { version: created, created: true };
     } catch (error) {
       // A lost acknowledgement must not delete bytes referenced by a version
       // that may already be visible. Never turn uncertainty into a retry.
-      if (admittedCommitAttempted) throw new DatasetVersionCommitUnconfirmedError();
+      if (admittedCommitAttempted || guardedCommitAttempted || existingVersionReferencesArtifacts) throw new DatasetVersionCommitUnconfirmedError();
       for (const key of createdArtifactKeys.reverse()) {
         try { await this.dependencies.artifacts.deleteArtifact(createDeleteArtifactRequest(key), context); } catch { /* Best-effort content-addressed orphan cleanup. */ }
       }
@@ -156,21 +185,23 @@ export class DatasetVersionFinalizationService {
     }
   }
 
-  private async storeRecipeArtifact(key: string, content: Uint8Array, digest: DatasetVersionDigest, input: DatasetVersionFinalizationInput, context?: ApplicationRequestContext): Promise<boolean> {
+  private async storeRecipeArtifact(key: string, content: Uint8Array, digest: DatasetVersionDigest, input: DatasetVersionFinalizationInput, context?: ApplicationRequestContext, check?: () => Promise<void>): Promise<boolean> {
+    if (check) await check();
     const present = await this.dependencies.artifacts.hasArtifact(createHasArtifactRequest(key), context);
     if (!present.ok) throw new Error("Dataset recipe availability could not be verified.");
-    if (present.value.exists) { await this.verifyStoredArtifact(key, digest, context); return false; }
+    if (present.value.exists) { await this.verifyStoredArtifact(key, digest, context, check); return false; }
+    if (check) await check();
     const stored = await this.dependencies.artifacts.storeArtifact(createStoreArtifactRequest(content, {
       descriptor: { key, mediaType: "application/json", sizeBytes: content.byteLength, checksum: { algorithm: "sha256", value: digest.slice("sha256:".length) }, metadata: { workspaceId: input.workspaceId, artifactRole: "dataset-version-recipe" } }, overwrite: false,
     }), context);
-    if (!stored.ok) { await this.verifyStoredArtifact(key, digest, context); return false; }
+    if (!stored.ok) { await this.verifyStoredArtifact(key, digest, context, check); return false; }
     return true;
   }
 
-  private async resolveArtifact(artifact: DatasetVersionFinalizationArtifact, context?: ApplicationRequestContext): Promise<DatasetVersionArtifact> {
+  private async resolveArtifact(artifact: DatasetVersionFinalizationArtifact, context?: ApplicationRequestContext, check?: () => Promise<void>): Promise<DatasetVersionArtifact> {
     const expected = digestFromChecksum(artifact.checksum);
-    const digest = expected ?? (await this.digestStoredArtifact(artifact.artifactKey, context));
-    if (expected) await this.verifyStoredArtifact(artifact.artifactKey, expected, context);
+    const digest = expected ?? (await this.digestStoredArtifact(artifact.artifactKey, context, check));
+    if (expected) await this.verifyStoredArtifact(artifact.artifactKey, expected, context, check);
     return { role: artifact.role, artifactKey: artifact.artifactKey, digest, mediaType: artifact.mediaType, sizeBytes: artifact.sizeBytes ?? 0, ...(artifact.rowCount === undefined ? {} : { rowCount: artifact.rowCount }) };
   }
 
@@ -181,23 +212,27 @@ export class DatasetVersionFinalizationService {
     mediaType: string,
     input: DatasetVersionFinalizationInput,
     context?: ApplicationRequestContext,
+    check?: () => Promise<void>,
   ): Promise<boolean> {
+    if (check) await check();
     const present = await this.dependencies.artifacts.hasArtifact(createHasArtifactRequest(key), context);
     if (!present.ok) throw new Error("Dataset documentation availability could not be verified.");
-    if (present.value.exists) { await this.verifyStoredArtifact(key, digest, context); return false; }
+    if (present.value.exists) { await this.verifyStoredArtifact(key, digest, context, check); return false; }
+    if (check) await check();
     const stored = await this.dependencies.artifacts.storeArtifact(createStoreArtifactRequest(content, {
       descriptor: { key, mediaType, sizeBytes: content.byteLength, checksum: { algorithm: "sha256", value: digest.slice("sha256:".length) }, metadata: { workspaceId: input.workspaceId, artifactRole: "dataset-version-documentation" } },
       overwrite: false,
     }), context);
-    if (!stored.ok) { await this.verifyStoredArtifact(key, digest, context); return false; }
+    if (!stored.ok) { await this.verifyStoredArtifact(key, digest, context, check); return false; }
     return true;
   }
 
-  private async verifyStoredArtifact(key: string, expected: DatasetVersionDigest, context?: ApplicationRequestContext): Promise<void> {
-    if ((await this.digestStoredArtifact(key, context)) !== expected) throw new Error("Dataset version artifact digest verification failed.");
+  private async verifyStoredArtifact(key: string, expected: DatasetVersionDigest, context?: ApplicationRequestContext, check?: () => Promise<void>): Promise<void> {
+    if ((await this.digestStoredArtifact(key, context, check)) !== expected) throw new Error("Dataset version artifact digest verification failed.");
   }
 
-  private async digestStoredArtifact(key: string, context?: ApplicationRequestContext): Promise<DatasetVersionDigest> {
+  private async digestStoredArtifact(key: string, context?: ApplicationRequestContext, check?: () => Promise<void>): Promise<DatasetVersionDigest> {
+    if (check) await check();
     const retrieved = await this.dependencies.artifacts.retrieveArtifact<Uint8Array>(createRetrieveArtifactRequest(key), context);
     if (!retrieved.ok) throw new Error("Dataset version artifact could not be read for verification.");
     return this.dependencies.hasher.digest(retrieved.value.content);
