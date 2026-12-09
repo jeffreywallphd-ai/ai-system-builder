@@ -197,3 +197,33 @@ remain pending. No storage, review, Save or approved-local authority is granted.
 ## Original per-call conversation capability
 
 The conversation adapter exposes a private non-enumerated prepareOriginalConversationInvocation capability. Preparation copies fixed passive protected context, keeps the existing16,000-character user/instruction and48,000-character aggregate history profile through the application validator, and performs no lookup/runtime I/O. Permission callbacks keep original receivers and current method identity; active/unknown Boolean responses cannot grant permission. The one-use capability enters the same original native operation, preserves external registration, requires prepared native custody and never falls back generically. Its cache reads closed original foreground/control/reconcile and native/unused facts only, including the private outer frame. Captured request references are dropped on invocation. Default public behavior remains. Normal/lazy Desktop/Managed/published admission, complete family, Root/global, native/restart and parent qualification remain separate.
+
+
+## Original image runtime completion
+
+The optional private `prepareImageTask` port captures one detached bounded image
+request and original admission before any startup or submission. Its one-use
+handle reserves identity and retains original startup, controls and reference
+cleanup. Only the original ComfyUI terminal/confirmed-stop path and successful
+owned cleanup can update its cached completion; public rows and cancel replies
+cannot replace that fact. Lost submission replies and failed cleanup stay owned.
+Permission withdrawal denies business controls while internal observation may
+still finish cleanup. Changed original source methods remain uncertain.
+
+This component adds no install, file, network, deletion or approval authority.
+Legacy unconfigured operations keep their behavior. Normal application/router and
+Desktop/Managed shared admission, Root selection, restart recovery, actual
+installed-image/native execution and parent qualification remain separate.
+The checks use inert protocol calls, not a downloaded image model. Observation
+assumes trusted same-process adapters; it is not a malicious-code isolation boundary.
+
+
+The separate component review found that a mutable prepared reference could
+replace its original cleanup callback. Original mode now keeps a private frozen
+reference with the captured cleanup receiver and method, checks the original
+name/method descriptors before and after cleanup, and deduplicates repeated raw
+references. Accessors, changed bindings and malformed cleanup returns stay
+uncertain; a genuine original cleanup failure may still use the existing retry.
+Only ordinary native Promise completion is observed, without caller-owned
+then/constructor hooks. Legacy reference behavior stays unchanged. The rejected
+receipt, independent probe and failed evidence remain historical.

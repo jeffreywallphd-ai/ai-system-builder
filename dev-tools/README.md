@@ -4165,3 +4165,8 @@ The exact twelve-path source cohort runs eight complete related worker modules: 
 ## Complete original diffusion producer checks
 
 The exact fifteen-path producer cohort runs fifteen whole related worker modules, original normal/shared/Desktop Model and IPC Node tests, strict affected roots and Desktop types, plus controller/docs/agent/architecture. Every regular support file is required for narrowing; partial, mixed, missing/nonregular and explicit broad requests retain conservative coverage. Inert SDKs and tiny files qualify the software flow and its denial paths. No installed-model/native/host, accuracy, Root/restart or parent pass follows, and no whole-software suite runs.
+
+
+## Original image runtime checks
+
+The exact ten-path cohort runs eight related ComfyUI/protocol/router/application Node modules, strict affected types, and controller/docs/agent/architecture. Complete regular support is required for narrowing; partial, mixed, missing/nonregular or explicitly broad requests keep conservative coverage. These inert feature checks supply no installed-model/native, normal-host/global/restart or parent qualification.

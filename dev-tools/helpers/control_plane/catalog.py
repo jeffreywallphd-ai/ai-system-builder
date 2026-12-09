@@ -31671,6 +31671,11 @@ DIFFUSION_TRAINING_PRODUCER_NODE_TESTS = tuple(dict.fromkeys(DESKTOP_ORDINARY_TR
 DIFFUSION_TRAINING_PRODUCER_TYPES = tuple(dict.fromkeys(ORDINARY_TRAINING_ADMISSION_TYPES + tuple(name for name in DIFFUSION_TRAINING_PRODUCER_SCOPE if name.endswith(".ts"))))
 DIFFUSION_TRAINING_PRODUCER_REQUIRED = tuple(dict.fromkeys(DIFFUSION_TRAINING_PRODUCER_SCOPE + DIFFUSION_TRAINING_PRODUCER_NODE_TESTS + DIFFUSION_TRAINING_PRODUCER_TYPES + ('modules/adapters/runtime/python/worker/tests/test_ordinary_diffusion_training_output.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_diffusion_training_pipeline.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_output.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_pipeline.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_device_group.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_driver.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_device.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_diffusion_training_driver.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_diffusion_training_source.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_source.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_vision_training_source.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_vision_training_pipeline.py', 'modules/adapters/runtime/python/worker/tests/test_original_training_task.py', 'modules/adapters/runtime/python/worker/tests/test_multimodal_input_lifetime.py', 'modules/adapters/runtime/python/worker/tests/test_train_model_multimodal_task.py', 'modules/adapters/runtime/python/worker/tasks/train_model.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_driver.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_output.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_device.py', 'modules/adapters/runtime/python/worker/tasks/model_device_completion.py', 'modules/adapters/runtime/python/worker/tasks/model_serialization.py', 'modules/adapters/runtime/python/worker/tasks/model_validation.py', 'modules/adapters/runtime/python/worker/tasks/original_training_task.py', 'modules/adapters/runtime/python/worker/tasks/original_validation_task.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_source.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_vision_training_source.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_diffusion_training_source.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_diffusion_training_driver.py') + ("modules/adapters/runtime/python/worker/models.py", "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/config/contributor-check-profiles.json")))
 
+ORIGINAL_IMAGE_RUNTIME_SCOPE = ('modules/application/ports/runtime/runtime-task-registry.port.ts', 'modules/adapters/runtime/comfyui/createComfyUiImageGenerationRuntimeAdapter.ts', 'modules/adapters/runtime/comfyui/tests/original-image-task.unit.test.ts', 'modules/adapters/runtime/README.md', 'modules/application/ports/runtime/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_image_runtime.py', 'dev-tools/README.md')
+ORIGINAL_IMAGE_RUNTIME_NODE_TESTS = ('modules/adapters/runtime/comfyui/tests/original-image-task.unit.test.ts', 'modules/adapters/runtime/comfyui/tests/comfyui-owned-lifecycle.unit.test.ts', 'modules/adapters/runtime/comfyui/tests/createComfyUiImageGenerationRuntimeAdapter.unit.test.ts', 'modules/adapters/runtime/comfyui/tests/createComfyUiHttpClient.unit.test.ts', 'modules/adapters/runtime/comfyui/tests/comfyUiImageGenerationWorkflowMapper.unit.test.ts', 'modules/adapters/runtime/comfyui/tests/comfyUiHttpProtocol.unit.test.ts', 'modules/adapters/runtime/tests/createRuntimeTaskRegistryRouter.unit.test.ts', 'modules/application/use-cases/image-generation/tests/generate-image.use-case.unit.test.ts')
+ORIGINAL_IMAGE_RUNTIME_TYPES = ('modules/application/ports/runtime/runtime-task-registry.port.ts', 'modules/adapters/runtime/comfyui/createComfyUiImageGenerationRuntimeAdapter.ts', 'modules/adapters/runtime/comfyui/tests/original-image-task.unit.test.ts', 'modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/hosts/server/composition/composeServerImageGenerationRuntimeTaskRegistry.ts')
+ORIGINAL_IMAGE_RUNTIME_REQUIRED = tuple(dict.fromkeys(ORIGINAL_IMAGE_RUNTIME_SCOPE + ORIGINAL_IMAGE_RUNTIME_NODE_TESTS + ORIGINAL_IMAGE_RUNTIME_TYPES + ('modules/adapters/runtime/comfyui/createComfyUiHttpClient.ts', 'modules/adapters/runtime/comfyui/comfyUiHttpProtocol.ts', 'modules/adapters/runtime/comfyui/comfyUiImageGenerationWorkflowMapper.ts', 'modules/application/use-cases/image-generation/generate-image.use-case.ts', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31866,6 +31871,16 @@ PUBLISHED_FORM_CHECKS = {
         "interpreter": "python", "automatic_sources": DIFFUSION_DEVICE_GROUP_SCOPE[:3],
         "automatic_required_files": DIFFUSION_DEVICE_GROUP_SCOPE, "automatic_coverage_sources": DIFFUSION_DEVICE_GROUP_SCOPE,
         "sources": DIFFUSION_DEVICE_GROUP_SCOPE, "command": ("-m", "unittest") + DIFFUSION_DEVICE_GROUP_MODULES, "timeout": 120,
+    },
+    "original-image-runtime-node": {
+        "automatic_sources": ORIGINAL_IMAGE_RUNTIME_SCOPE[:3],
+        "automatic_required_files": ORIGINAL_IMAGE_RUNTIME_SCOPE, "automatic_coverage_sources": ORIGINAL_IMAGE_RUNTIME_SCOPE,
+        "sources": ORIGINAL_IMAGE_RUNTIME_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + ORIGINAL_IMAGE_RUNTIME_NODE_TESTS, "timeout": 180,
+    },
+    "original-image-runtime-types": {
+        "companion_to": "original-image-runtime-node", "sources": ORIGINAL_IMAGE_RUNTIME_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + ORIGINAL_IMAGE_RUNTIME_TYPES, "timeout": 180,
     },
     "diffusion-training-producer-python": {
         "interpreter": "python", "automatic_sources": DIFFUSION_TRAINING_PRODUCER_SCOPE[:4],
@@ -43120,6 +43135,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_diffusion_device_group", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(ORIGINAL_IMAGE_RUNTIME_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "original-image-runtime-node", "original-image-runtime-types"}
+            and {"original-image-runtime-node", "original-image-runtime-types"} <= selected_ids
+            and _DeferredSupport(root, ORIGINAL_IMAGE_RUNTIME_REQUIRED)):
+        reference_checks = set(explicit_required) | {"original-image-runtime-node", "original-image-runtime-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"original-image-runtime-node", "original-image-runtime-types"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_original_image_runtime", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(DIFFUSION_TRAINING_PRODUCER_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "diffusion-training-producer-python", "diffusion-training-producer-node", "diffusion-training-producer-types", "diffusion-training-producer-desktop-types"}
             and {"diffusion-training-producer-python", "diffusion-training-producer-node", "diffusion-training-producer-types", "diffusion-training-producer-desktop-types"} <= selected_ids

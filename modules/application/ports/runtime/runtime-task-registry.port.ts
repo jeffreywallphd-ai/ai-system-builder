@@ -43,7 +43,13 @@ export interface PreparedRuntimeModelDownloadTask extends PreparedRuntimeContext
 export interface RuntimeOrdinaryTrainingTaskAdmission extends RuntimeContextTaskAdmission {}
 export interface PreparedRuntimeOrdinaryTrainingTask extends PreparedRuntimeContextTask {}
 
+/** Existing image runtime only. The original handle owns physical completion;
+ * public status and cancellation replies cannot replace its cached witness. */
+export interface RuntimeImageTaskAdmission extends RuntimeContextTaskAdmission {}
+export interface PreparedRuntimeImageTask extends PreparedRuntimeContextTask {}
+
 export interface RuntimeTaskRegistryPort {
+  prepareImageTask?(request: StartRuntimeTaskRequest, admission: RuntimeImageTaskAdmission): Promise<PreparedRuntimeImageTask | undefined>;
   prepareOrdinaryTrainingTask?(request: StartRuntimeTaskRequest, admission: RuntimeOrdinaryTrainingTaskAdmission): Promise<PreparedRuntimeOrdinaryTrainingTask | undefined>;
   prepareModelDownloadTask?(request: StartRuntimeTaskRequest, admission: RuntimeModelDownloadTaskAdmission): Promise<PreparedRuntimeModelDownloadTask | undefined>;
   prepareValidationTask?(request: StartRuntimeTaskRequest, admission: RuntimeValidationTaskAdmission): Promise<PreparedRuntimeValidationTask | undefined>;
