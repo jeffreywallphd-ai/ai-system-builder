@@ -8836,3 +8836,30 @@ and normal Desktop/Managed admission, host staged-input/output cleanup, global
 selection, restart, native execution and parent qualification remain separate.
 The component starts no model test, adds no provider or download, grants no
 permission and completes no parent task. Rollback removes optional observation.
+
+
+## Original Dataset worker task ownership
+
+The unadvertised private Dataset worker channel binds its fixed selection to the
+original task, workspace, nonce, worker incarnation, record and returned Future.
+It captures the existing payload and actual preparation backend before dispatch.
+The original producer runs under its conservative resource scope. Completion of
+that scope and the exact Future are both required. A queued Future actually
+cancelled before entry can supply its distinct no-entry fact. A running Stop,
+valid result, terminal row or unknown submission cannot substitute for completion.
+
+Private read, cancel and completion requests use the existing worker authentication
+and bounded duplicate-key-denying metadata reader. A replacement record/Future,
+wrong family/workspace/incarnation or changed original binding refuses. The release
+check repeats after asynchronous observation. Generic reads, cancellation and old
+ID-only continuations cannot adopt this record; original pending custody remains
+counted by queue/unload/pruning controls. Normal unselected Dataset recipes and
+existing task families retain their behavior.
+
+This component advertises no new capability or normal-client selection. Source
+loading, fresh construction and offload uncertainty remain unchanged. Original
+worker control evidence grants no artifact/file, review/Save, publication or user
+permission. Client/runtime/registry/application/normal-host integration, staged
+input/output cleanup, global selection, restart, native and parent qualification
+remain separate. Tests use tiny local provided rows and inert control variations;
+no model is downloaded or scored. Rollback removes only this optional channel.

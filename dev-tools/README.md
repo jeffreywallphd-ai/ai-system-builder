@@ -4180,3 +4180,8 @@ The exact twenty-three-path cohort runs the original image runtime, router/appli
 ## Original Dataset model resource checks
 
 The exact ten-path cohort runs eight complete related Python modules for the original Dataset producer, example generation, OCR, model/device guards, local generation, data quality and similarity checks, plus controller/docs/agent/architecture. Complete regular support is required; partial, mixed, missing/nonregular and explicitly broader requests keep conservative coverage. Inert software tests do not qualify original source loading, offload, worker/Future, normal hosts, cleanup, restart or parent work.
+
+
+## Original Dataset worker checks
+
+The exact ten-path cohort runs eleven focused worker targets: the original Dataset protocol/resource checks, existing conversation/Context/validation/download/training protocols, worker dispatcher, model-source controls, Dataset producer and original approved-training route regressions. The last target is the existing route-only test class; no native training or model qualification is selected. Controller/docs/agent/architecture accompany them. Complete regular support is mandatory for narrowing; partial/mixed/missing/nonregular or explicitly broader requests keep conservative coverage. Local loopback permission is needed by the in-process Windows TestClient. No source/loading, normal-host, cleanup, global/restart/native or parent pass follows from these software checks.

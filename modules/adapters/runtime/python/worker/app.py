@@ -117,6 +117,11 @@ from .tasks.original_training_task import (
     TrainingCompletionError, TrainingCompletionSelection, OriginalTrainingTask,
     read_request as read_ordinary_training_request,
 )
+from .tasks.original_dataset_task import (
+    DatasetCompletionError, DatasetCompletionSelection, OriginalDatasetTask,
+    read_request as read_dataset_request,
+)
+from .tasks.dataset_preparation_resource_completion import dataset_preparation_resource_scope
 from .tasks.ordinary_training_pipeline import ordinary_training_resource_scope
 from .tasks.model_device_completion import OriginalGeneratorSetup
 
@@ -275,6 +280,11 @@ def _context_error(status_code=409):
         "code": "original_context_unconfirmed", "message": "The original Context operation could not be confirmed.", "retryable": False}})
 
 
+def _dataset_completion_error(status_code=409):
+    return JSONResponse(status_code=status_code, content={"error": {
+        "code": "original_dataset_unconfirmed", "message": "The original dataset operation could not be confirmed.", "retryable": False}})
+
+
 def _validation_error(status_code=409):
     return JSONResponse(status_code=status_code, content={"error": {
         "code": "original_validation_unconfirmed", "message": "The original validation operation could not be confirmed.", "retryable": False}})
@@ -314,6 +324,7 @@ def _task_retains_custody(task) -> bool:
     validation = task.get("_originalValidationOwner")
     download = task.get("_originalModelDownloadOwner")
     ordinary_training = task.get("_originalOrdinaryTrainingOwner")
+    dataset = task.get("_originalDatasetOwner")
     return (task.get("status") in {"queued", "running"} or
             isinstance(owner, ModelSourceTaskOwner) and owner.retains_record or
             isinstance(training, OriginalTrainingSession) and training.retains_record or
@@ -321,7 +332,8 @@ def _task_retains_custody(task) -> bool:
             type(context) is OriginalContextTask and context.retains_record or
             type(validation) is OriginalValidationTask and validation.retains_record or
             type(download) is OriginalModelDownloadTask and download.retains_record or
-            type(ordinary_training) is OriginalTrainingTask and ordinary_training.retains_record)
+            type(ordinary_training) is OriginalTrainingTask and ordinary_training.retains_record or
+            type(dataset) is OriginalDatasetTask and dataset.retains_record)
 
 
 def _task_execution_active(task) -> bool:
@@ -405,6 +417,7 @@ def _update_task(request_id: str, **updates: Any) -> None:
         # Legacy ID-only continuations cannot write a private successor record.
         if (isinstance(task.get("_modelSourceOwner"), ModelSourceTaskOwner) or isinstance(task.get("_originalTrainingOwner"), OriginalTrainingSession) or
                 isinstance(task.get("_originalConversationOwner"), OriginalConversationTask) or
+                type(task.get("_originalDatasetOwner")) is OriginalDatasetTask or
                 type(task.get("_originalContextOwner")) is OriginalContextTask or
                 type(task.get("_originalValidationOwner")) is OriginalValidationTask or
                 type(task.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask or
@@ -432,7 +445,8 @@ def _build_task_status_result(record: dict[str, Any]) -> PythonRuntimeTaskStatus
 
 
 def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=None, original_context=None, original_context_record=None,
-        original_training=None, original_training_record=None, original_training_backend=None) -> Any:
+        original_training=None, original_training_record=None, original_training_backend=None,
+        original_dataset=None, original_dataset_record=None, original_dataset_backend=None) -> Any:
     if request.taskType == "ensure-model-download":
         payload = EnsureModelDownloadRequest.model_validate(request.payload)
         if payload.sourceTransfer is not None:
@@ -484,7 +498,20 @@ def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=N
 
         def preparation_cancelled() -> bool:
             with TASK_REGISTRY_LOCK:
+                if type(original_dataset) is OriginalDatasetTask:
+                    return (not _dataset_record_current_locked(original_dataset_record, original_dataset) or
+                        original_dataset_record.get("cancellationRequested") is True)
                 return TASK_REGISTRY.get(request.requestId, {}).get("cancellationRequested") is True
+
+        def publish_preparation_progress(_request_id, *, progress):
+            if type(original_dataset) is OriginalDatasetTask:
+                with TASK_REGISTRY_LOCK:
+                    if (not _dataset_record_current_locked(original_dataset_record, original_dataset) or
+                            original_dataset_record.get("cancellationRequested") is True):
+                        raise DatasetPreparationCancellationRequested("Original dataset work is no longer current.")
+                    original_dataset_record.update(progress=progress, updatedAt=_now_iso())
+            else:
+                _update_task(_request_id, progress=progress)
 
         def on_generation_progress(progress: dict[str, Any]) -> None:
             processed = progress.get("processedChunkCount") or 0
@@ -495,7 +522,7 @@ def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=N
                 if isinstance(explicit_message, str) and explicit_message.strip()
                 else f"Processing chunk {min(processed + 1, total)}/{total}..."
             )
-            _update_task(
+            publish_preparation_progress(
                 request.requestId,
                 progress={
                     "totalChunkCount": total,
@@ -536,7 +563,8 @@ def _run_task(request: StartPythonRuntimeTaskRequest, *, original_conversation=N
             )
             print(json.dumps({"event": "runtime.dataset_preparation.generation.progress"}), flush=True)
 
-        return prepare_training_dataset(
+        backend = original_dataset_backend if type(original_dataset) is OriginalDatasetTask else prepare_training_dataset
+        return backend(
             payload,
             on_generation_progress=on_generation_progress,
             output_directory=_runtime_output_directory(payload),
@@ -793,9 +821,24 @@ def _ensure_model_download_data(
 
 
 def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTaskResult:
-    conversation_selection = context_selection = validation_selection = download_selection = training_selection = None
+    conversation_selection = context_selection = validation_selection = download_selection = training_selection = dataset_selection = None
     if "originalCompletion" in request.model_fields_set:
-        if request.taskType == "train-model":
+        if request.taskType == "prepare-training-dataset":
+            try:
+                dataset_selection = DatasetCompletionSelection.model_validate(request.originalCompletion)
+                captured_payload = PrepareTrainingDatasetRequest.model_validate(request.payload)
+                workspace = request.metadata.get("workspaceId") if type(request.metadata) is dict else None
+                if (type(workspace) is not str or not 1 <= len(workspace) <= 128 or
+                        workspace != captured_payload.workspaceId or dataset_selection.runtimeId != RUNTIME_ID or
+                        dataset_selection.workerStartedAt != WORKER_STARTED_AT):
+                    raise DatasetCompletionError()
+                dataset_backend = prepare_training_dataset
+                request = StartPythonRuntimeTaskRequest(requestId=request.requestId, taskType=request.taskType,
+                    payload=captured_payload.model_dump(mode="json", exclude_none=True), metadata=_safe_task_metadata(request.metadata),
+                    timeoutMs=request.timeoutMs, originalCompletion=dataset_selection.model_dump(mode="json"))
+            except Exception:
+                raise DatasetCompletionError() from None
+        elif request.taskType == "train-model":
             try:
                 training_selection = TrainingCompletionSelection.model_validate(request.originalCompletion)
                 training_payload = TrainModelTaskRequest.model_validate(request.payload)
@@ -885,10 +928,13 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         existing = TASK_REGISTRY.get(request.requestId)
         if existing and (_task_retains_custody(existing) or isinstance(existing.get("_modelSourceOwner"), ModelSourceTaskOwner) or
                          isinstance(existing.get("_originalConversationOwner"), OriginalConversationTask) or
+                         type(existing.get("_originalDatasetOwner")) is OriginalDatasetTask or
                          type(existing.get("_originalContextOwner")) is OriginalContextTask or
                          type(existing.get("_originalValidationOwner")) is OriginalValidationTask or
                          type(existing.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask or
                          type(existing.get("_originalOrdinaryTrainingOwner")) is OriginalTrainingTask):
+            if dataset_selection is not None:
+                raise DatasetCompletionError()
             if training_selection is not None:
                 raise TrainingCompletionError()
             if download_selection is not None:
@@ -919,6 +965,10 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             conversation = OriginalConversationTask(original_id, workspace, conversation_selection)
             record["_originalConversationOwner"] = conversation
             record["_originalConversationIncarnation"] = incarnation
+        if dataset_selection is not None:
+            dataset = OriginalDatasetTask(original_id, workspace, dataset_selection, record)
+            record["_originalDatasetOwner"] = dataset
+            record["_originalDatasetIncarnation"] = incarnation
         if context_selection is not None:
             context = OriginalContextTask(original_id, workspace, context_selection)
             record["_originalContextOwner"] = context
@@ -938,6 +988,8 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         TASK_REGISTRY[request.requestId] = record
 
     def record_is_current_locked():
+        if dataset_selection is not None:
+            return _dataset_record_current_locked(record, dataset)
         if training_selection is not None:
             return _ordinary_training_record_current_locked(record, ordinary_training)
         if download_selection is not None:
@@ -968,7 +1020,16 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         try:
             if not publish(status="running"):
                 return
-            if training_selection is not None:
+            if dataset_selection is not None:
+                dataset.enter()
+                resources = None
+                try:
+                    with dataset_preparation_resource_scope(dataset_backend) as resources:
+                        data = _run_task(request, original_dataset=dataset,
+                            original_dataset_record=record, original_dataset_backend=dataset_backend)
+                finally:
+                    dataset.backend_finished(resources is not None and resources.confirmed is True)
+            elif training_selection is not None:
                 ordinary_training.enter()
                 resources = None
                 try:
@@ -1077,6 +1138,8 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
             # Bind the returned original job before publishing metadata/ACK.
             # Completion callbacks must run outside the task-registry lock.
             owner.bind_original_future(future)
+        elif dataset_selection is not None:
+            dataset.bind_original_future(future)
         elif training_selection is not None:
             ordinary_training.bind_original_future(future)
         elif download_selection is not None:
@@ -1088,6 +1151,9 @@ def _start_async_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRunt
         elif conversation_selection is not None:
             conversation.bind_original_future(future)
     except Exception:
+        if dataset_selection is not None:
+            dataset.issue_unconfirmed()
+            raise DatasetCompletionError() from None
         if training_selection is not None:
             ordinary_training.issue_unconfirmed()
             raise TrainingCompletionError() from None
@@ -1405,6 +1471,8 @@ def capabilities() -> PythonRuntimeCapabilitiesResult:
 def start_task(request: StartPythonRuntimeTaskRequest) -> StartPythonRuntimeTaskResult | JSONResponse:
     try:
         return _start_async_task(request)
+    except DatasetCompletionError:
+        return _dataset_completion_error(400)
     except TrainingCompletionError:
         return _ordinary_training_completion_error(400)
     except ModelSourceTaskError:
@@ -1523,6 +1591,59 @@ async def original_context_operation(request_id: str, operation: str, request: R
             return result
     except ConversationCompletionError:
         return _context_error()
+
+
+def _dataset_record_current_locked(record, owner, *, require_future=False):
+    current = (type(owner) is OriginalDatasetTask and owner.owns_record(record) and TASK_REGISTRY.get(owner.request_id) is record and
+        record.get("_originalDatasetOwner") is owner and
+        record.get("_originalDatasetIncarnation") == (RUNTIME_ID, WORKER_STARTED_AT))
+    if not current or not require_future:
+        return current
+    try:
+        return record.get("future") is owner.original_future
+    except ConversationCompletionError:
+        return False
+
+
+@app.post("/tasks/{request_id}/dataset/{operation}")
+async def original_dataset_operation(request_id: str, operation: str, request: Request):
+    if operation not in {"completion", "read", "cancel"}:
+        return _dataset_completion_error(404)
+    try:
+        incoming = await read_dataset_request(request)
+        if (incoming.requestId != request_id or incoming.runtimeId != RUNTIME_ID or
+                incoming.workerStartedAt != WORKER_STARTED_AT or operation != "completion" and incoming.release):
+            raise DatasetCompletionError()
+        with TASK_REGISTRY_LOCK:
+            record = TASK_REGISTRY.get(request_id)
+            owner = record.get("_originalDatasetOwner") if record is not None else None
+            if not _dataset_record_current_locked(record, owner, require_future=True) or not owner.matches(incoming):
+                raise DatasetCompletionError()
+            original_future = owner.original_future
+            if operation == "read":
+                return _build_task_status_result(record)
+        if operation == "cancel":
+            cancelled = Future.cancel(original_future) is True
+            with TASK_REGISTRY_LOCK:
+                if not _dataset_record_current_locked(record, owner, require_future=True):
+                    raise DatasetCompletionError()
+                if cancelled:
+                    record.update(status="cancelled", completedAt=_now_iso(), updatedAt=_now_iso())
+                elif record.get("status") in {"queued", "running"}:
+                    record.update(cancellationRequested=True, updatedAt=_now_iso())
+                return CancelPythonRuntimeTaskResult(requestId=request_id, taskType=record["taskType"], status=record["status"],
+                    cancelled=cancelled, message="Queued Dataset task cancelled." if cancelled else "Dataset task is still owned.",
+                    metadata={"runtimeId": RUNTIME_ID})
+        result = await run_in_threadpool(owner.completion, incoming)
+        with TASK_REGISTRY_LOCK:
+            if not _dataset_record_current_locked(record, owner, require_future=True):
+                raise DatasetCompletionError()
+            if incoming.release and result["settled"] is True:
+                owner.release(incoming)
+                result = {**result, "released": True}
+            return result
+    except ConversationCompletionError:
+        return _dataset_completion_error()
 
 
 def _validation_record_current_locked(record, owner, *, require_future=False):
@@ -1833,7 +1954,8 @@ def read_task_status(request_id: str) -> PythonRuntimeTaskStatusResult:
         return PythonRuntimeTaskStatusResult(requestId=request_id, status="unknown", metadata={"runtimeId": RUNTIME_ID})
     if isinstance(record.get("_originalTrainingOwner"), OriginalTrainingSession):
         raise HTTPException(status_code=409, detail="original-training-session-required")
-    if ((type(record.get("_originalContextOwner")) is OriginalContextTask or
+    if ((type(record.get("_originalDatasetOwner")) is OriginalDatasetTask or
+             type(record.get("_originalContextOwner")) is OriginalContextTask or
              type(record.get("_originalValidationOwner")) is OriginalValidationTask or
              type(record.get("_originalModelDownloadOwner")) is OriginalModelDownloadTask or
              type(record.get("_originalOrdinaryTrainingOwner")) is OriginalTrainingTask) or
@@ -1856,6 +1978,8 @@ def cancel_task(request_id: str) -> CancelPythonRuntimeTaskResult:
         raise HTTPException(status_code=409, detail="model-source-bound-cancellation-required")
     if isinstance(record.get("_originalConversationOwner"), OriginalConversationTask):
         raise HTTPException(status_code=409, detail="original-conversation-bound-cancellation-required")
+    if type(record.get("_originalDatasetOwner")) is OriginalDatasetTask:
+        raise HTTPException(status_code=409, detail="original-dataset-bound-cancellation-required")
     if type(record.get("_originalContextOwner")) is OriginalContextTask:
         raise HTTPException(status_code=409, detail="original-context-bound-cancellation-required")
     if type(record.get("_originalValidationOwner")) is OriginalValidationTask:

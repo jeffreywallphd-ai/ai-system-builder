@@ -31686,6 +31686,11 @@ DATASET_MODEL_RESOURCES_WORKERS = ('modules.adapters.runtime.python.worker.tests
 DATASET_MODEL_RESOURCES_WORKER_PATHS = ('modules/adapters/runtime/python/worker/tests/test_dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/tests/test_example_generation.py', 'modules/adapters/runtime/python/worker/tests/test_prepare_training_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_prepare_training_dataset_ocr.py', 'modules/adapters/runtime/python/worker/tests/test_model_device_completion.py', 'modules/adapters/runtime/python/worker/tests/test_local_text_generation.py', 'modules/adapters/runtime/python/worker/tests/test_dataset_quality.py', 'modules/adapters/runtime/python/worker/tests/test_semantic_curation.py')
 DATASET_MODEL_RESOURCES_REQUIRED = tuple(dict.fromkeys(DATASET_MODEL_RESOURCES_SCOPE + DATASET_MODEL_RESOURCES_WORKER_PATHS + ('modules/adapters/runtime/python/worker/tasks/local_text_generation.py', 'modules/adapters/runtime/python/worker/tasks/model_device_completion.py', 'modules/adapters/runtime/python/worker/tasks/document_normalization.py', 'modules/adapters/runtime/python/worker/tasks/structured_output_runtime.py', 'modules/adapters/runtime/python/worker/tasks/constrained_json_decoder.py', 'modules/adapters/runtime/python/worker/tasks/semantic_curation.py', 'modules/adapters/runtime/python/worker/tasks/dataset_quality.py', 'modules/adapters/runtime/python/worker/tests/test_original_conversation_task.py', 'modules/adapters/runtime/python/worker/models.py', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')))
 
+ORIGINAL_DATASET_WORKER_SCOPE = ('modules/adapters/runtime/python/worker/tasks/original_dataset_task.py', 'modules/adapters/runtime/python/worker/app.py', 'modules/adapters/runtime/python/worker/tests/test_original_dataset_task.py', 'modules/adapters/runtime/python/worker/README.md', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_original_dataset_worker.py', 'dev-tools/README.md')
+ORIGINAL_DATASET_WORKER_WORKERS = ('modules.adapters.runtime.python.worker.tests.test_original_dataset_task', 'modules.adapters.runtime.python.worker.tests.test_dataset_preparation_resource_completion', 'modules.adapters.runtime.python.worker.tests.test_original_conversation_task', 'modules.adapters.runtime.python.worker.tests.test_original_context_task', 'modules.adapters.runtime.python.worker.tests.test_original_validation_task', 'modules.adapters.runtime.python.worker.tests.test_original_model_download_task', 'modules.adapters.runtime.python.worker.tests.test_original_training_task', 'modules.adapters.runtime.python.worker.tests.test_worker_app', 'modules.adapters.runtime.python.worker.tests.test_model_source_task', 'modules.adapters.runtime.python.worker.tests.test_prepare_training_dataset_task', 'modules.adapters.runtime.python.worker.tests.test_approved_local_training_session.OriginalRoutesTests')
+ORIGINAL_DATASET_WORKER_PATHS = ('modules/adapters/runtime/python/worker/tests/test_original_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/tests/test_original_conversation_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_context_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_validation_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_model_download_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_training_task.py', 'modules/adapters/runtime/python/worker/tests/test_worker_app.py', 'modules/adapters/runtime/python/worker/tests/test_model_source_task.py', 'modules/adapters/runtime/python/worker/tests/test_prepare_training_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_approved_local_training_session.py')
+ORIGINAL_DATASET_WORKER_REQUIRED = tuple(dict.fromkeys(ORIGINAL_DATASET_WORKER_SCOPE + ORIGINAL_DATASET_WORKER_PATHS + ('modules/adapters/runtime/python/worker/tasks/original_conversation_task.py', 'modules/adapters/runtime/python/worker/tasks/dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/tasks/prepare_training_dataset.py', 'modules/adapters/runtime/python/worker/tasks/example_generation.py', 'modules/adapters/runtime/python/worker/tasks/local_text_generation.py', 'modules/adapters/runtime/python/worker/tasks/model_device_completion.py', 'modules/adapters/runtime/python/worker/models.py', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31899,6 +31904,13 @@ PUBLISHED_FORM_CHECKS = {
     "normal-image-generation-desktop-types": {
         "companion_to": "normal-image-generation-node", "sources": NORMAL_IMAGE_GENERATION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
+    },
+    "original-dataset-worker-python": {
+        "interpreter": "python", "automatic_sources": ORIGINAL_DATASET_WORKER_SCOPE[:3],
+        "automatic_coverage_sources": ORIGINAL_DATASET_WORKER_SCOPE,
+        "automatic_required_files": ORIGINAL_DATASET_WORKER_SCOPE,
+        "sources": ORIGINAL_DATASET_WORKER_SCOPE,
+        "command": ("-B", "-m", "unittest", "-v") + ORIGINAL_DATASET_WORKER_WORKERS, "timeout": 240,
     },
     "dataset-model-resources-python": {
         "interpreter": "python", "automatic_sources": DATASET_MODEL_RESOURCES_SCOPE[:4],
@@ -43170,6 +43182,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_diffusion_device_group", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(ORIGINAL_DATASET_WORKER_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "original-dataset-worker-python"}
+            and "original-dataset-worker-python" in selected_ids
+            and _DeferredSupport(root, ORIGINAL_DATASET_WORKER_REQUIRED)):
+        reference_checks = set(explicit_required) | {"original-dataset-worker-python", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane", "original-dataset-worker-python"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_original_dataset_worker", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(DATASET_MODEL_RESOURCES_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "dataset-model-resources-python"}
             and "dataset-model-resources-python" in selected_ids
