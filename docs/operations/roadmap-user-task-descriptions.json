@@ -3140,18 +3140,115 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "in-app-frontier-assistant",
       "record_id": "shared-broker-automation-admission",
-      "source_definition_digest": "16a1eb4e7e423ed22bf7d19cf58dcace601c5bbc2928b8ea70f62f74f7309740",
+      "source_definition_digest": "c3a76963de52d99646af36c8d53693624bca9e423917847513a97ff911837ea3",
       "user_description": {
-        "title": "Share one reservation between external and in-app chat",
-        "purpose": "Send both chat interfaces through the same trusted action path and reservation.",
+        "title": "Verify shared chat admission after the original producers are connected",
+        "purpose": "Verify the original shared chat outcome after the explicit producer and host tasks.",
         "scope": [
           "Use the current user, client, organization, workspace, capabilities and approvals.",
-          "Run only one provider, model or tool call at a time.",
-          "Keep background work reserved after its Start reply or chat turn ends.",
-          "Allow only the original owner to check, cancel, acknowledge, review or revoke that same work.",
-          "Keep uncertain work reserved. Do not repeat effects or borrow another approval.",
-          "Ending window control does not erase accepted work.",
-          "Test the original action path with controlled fixtures. Make no paid provider calls."
+          "Run one app-controlled provider, model or tool call at a time.",
+          "Test cross-client transitions and original background completion.",
+          "Keep background work reserved after a Start reply or chat turn ends.",
+          "Allow only the original owner\u2019s bounded controls. Do not repeat effects or borrow approvals.",
+          "Keep uncertain work reserved and preserve separate window revocation.",
+          "Check the composed original sources with fresh evidence. Peer task receipts alone are insufficient.",
+          "Keep whole-app contention, restart and actual provider checks in their existing separate tasks."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "headless-original-download-registration",
+      "source_definition_digest": "0bd347e3fc435d279add4112c9f57d8d7da5e996e8d00405cfb7356fed9f924d",
+      "user_description": {
+        "title": "Keep chat-started downloads reserved until they finish",
+        "purpose": "Track the original approved download after the chat receives its Start reply.",
+        "scope": [
+          "Connect the original download to the shared chat reservation before it starts.",
+          "Keep current user, client, workspace, source and download permissions.",
+          "Keep the existing download checks, cancellation, review and Save controls.",
+          "Release capacity only when the original work and its controls have finished.",
+          "Do not use a saved task ID or status as proof of completion.",
+          "Use controlled software tests. Download no models and run no accuracy checks."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "headless-original-context-dataset-registration",
+      "source_definition_digest": "f1222d829948898eec67f3c7f1229c9836d07bb3091e71945e4655bea7ecc4f4",
+      "user_description": {
+        "title": "Keep chat-started Context and dataset work reserved",
+        "purpose": "Track original Context and model-backed dataset work until it finishes.",
+        "scope": [
+          "Connect Context creation, query and rebuild, plus model-backed dataset preparation.",
+          "Keep current user and workspace access, source checks and resource limits.",
+          "Keep work reserved after a Start reply. Preserve read, Stop, review and Save.",
+          "Keep uncertain work reserved. Do not use metadata as proof of completion.",
+          "Keep existing behavior when the new connection is not selected.",
+          "Use controlled software tests without models, transfers or accuracy checks."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "headless-original-conversation-registration",
+      "source_definition_digest": "c4253bd5276c9834a9d261c3098fedb5e7c4b655f96851643a1252db6516ece9",
+      "user_description": {
+        "title": "Track chat-started conversations until the original call finishes",
+        "purpose": "Keep a conversation reserved through the original reply and runtime cleanup.",
+        "scope": [
+          "Connect the existing Desktop and server headless conversation owners.",
+          "Keep current client, user, workspace, Model and session permissions.",
+          "Keep approved input and result access checks.",
+          "A saved reply or closed window cannot free active work.",
+          "Keep uncertain work reserved and preserve ordinary conversation behavior.",
+          "Use controlled sources. Make no paid calls and run no model quality tests."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "headless-original-system-task-registration",
+      "source_definition_digest": "1546b7515180b92308edcc5d5da8f70581b5a6116cc11308fa09ad81978e22f6",
+      "user_description": {
+        "title": "Track chat-started system tasks until they finish",
+        "purpose": "Keep supported system work owned when it continues after a chat reply.",
+        "scope": [
+          "Connect the existing background build, test and runtime operations.",
+          "Track the original task and process completion, plus its controls.",
+          "Keep current user, client, workspace, approved inputs and limits.",
+          "Use the fixed implementation to identify operations that cannot start background work.",
+          "Keep uncertain work reserved. Do not adopt another task from its ID or status.",
+          "Use controlled task fixtures. Keep installed-app and restart checks separate."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "shared-broker-host-assembly",
+      "source_definition_digest": "57986393be0f8478da46a50badb2c79fca88d5e046555f61e4a146adc5169a86",
+      "user_description": {
+        "title": "Connect both chat interfaces to one shared app reservation",
+        "purpose": "Use the same trusted action path for external chat and the in-app assistant.",
+        "scope": [
+          "Reuse the original producer connections, including training.",
+          "Use the current host, client, organization, user, workspace and approved permissions.",
+          "Allow one app-controlled provider, model or tool call at a time.",
+          "Keep accepted background work reserved after a chat turn ends.",
+          "Allow only the original owner to check, cancel, acknowledge, review or revoke its work.",
+          "Keep spending and disclosure approvals. Ending window control cannot erase work.",
+          "Use composed software tests with controlled providers and tasks. Make no paid calls."
         ]
       }
     }
