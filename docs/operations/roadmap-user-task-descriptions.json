@@ -3058,15 +3058,35 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "in-app-frontier-assistant",
       "record_id": "multimodal-training-model-work-ownership",
-      "source_definition_digest": "4e4bc81f96358a4fc1083b97358455ee5592e4d2bd463fe2ac8902baf3898fa1",
+      "source_definition_digest": "13c7a921876ff037ec6e285d454bed33f5f8bc11016172b9bafa1705e7949c29",
       "user_description": {
-        "title": "Keep multimodal training reserved",
-        "purpose": "Track existing non-text training through its original worker and shared reservation.",
+        "title": "Keep vision training reserved through original completion",
+        "purpose": "Keep existing vision training reserved until its original work and required cleanup finish.",
         "scope": [
-          "Cover the existing diffusion-lora, vision-classification, vision-detection and vision-segmentation recipes. Keep every supported non-text recipe in scope.",
-          "Keep original model, device, source, output and pending controls until the task and required cleanup finish. Preserve current data and Model permissions, recipe and resource guards, Stop, result review and separate Save.",
-          "Add and test missing original completion and normal Desktop or Managed entry support. Deny configured admission until that proof is qualified; preserve default compatibility and completed results.",
-          "Full host setup, actual training and native checks, restart and final qualification remain separate. Software workflow checks do not rerun accuracy scoring."
+          "Cover classification, object detection and segmentation, with their existing full-model and LoRA training modes.",
+          "Track the original worker and Future, source and image inputs, image processor, model and device, Trainer, saved output, validation and final metadata. Driver, output and input-close checks alone cannot confirm the full task.",
+          "Connect supported normal Desktop and Managed starts to the shared reservation. Deny configured admission while original completion proof is missing; keep the recipe in scope, normal compatibility and completed results.",
+          "Keep current dataset, Model and workspace permissions and recipe/resource guards. Let the original owner use Stop and same-task controls, review the result and separately approve Save.",
+          "Test late or lost replies, Stop, held cleanup, known unused work and uncertain completion. Full host setup, actual training/native checks and restart remain separate; software checks do not rerun model accuracy."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "diffusion-lora-training-model-work-ownership",
+      "source_definition_digest": "5e6edfcf0b13fcd81d30d9df7aaef7f7662d58646f53a0db8c275afbaf7c01dc",
+      "user_description": {
+        "title": "Keep diffusion LoRA training reserved through original completion",
+        "purpose": "Keep existing diffusion LoRA training reserved until its own complete manual producer and cleanup finish.",
+        "scope": [
+          "Cover the existing diffusion-LoRA training recipe and its supported LoRA method. Image generation and image import remain separate workflows.",
+          "Track the original worker and Future, source and image inputs, tokenizer, text encoder, VAE, UNet and scheduler, device and tensors, data loader and optimizer through the complete training loop.",
+          "Keep all original adapter-save attempts, existing fallback writers, validation, final metadata, pending controls and required cleanup under that same owner. Vision Trainer or input-close checks cannot confirm diffusion completion.",
+          "Connect supported normal Desktop and Managed starts to the shared reservation. Deny configured admission while original proof is missing; keep the recipe in scope, normal compatibility and completed results.",
+          "Keep current dataset, Model and workspace permissions and recipe/resource guards. Preserve original Stop and same-task controls, result review and separate Save.",
+          "Test late or lost replies, Stop, held cleanup, known unused work and uncertain completion through the manual producer and every save path. Full host setup, actual training/native checks and restart remain separate; software checks do not rerun model accuracy."
         ]
       }
     }

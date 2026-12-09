@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-09T02:19:44Z`
+- Updated: `2026-12-09T03:33:57Z`
 
 ## Objective
 
@@ -738,11 +738,12 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Approve exact plans and manage pending work in the drawer (`trusted-drawer-approval-and-recovery`): planned
   - Test the complete assistant workflow in the real Desktop app (`desktop-assistant-workflow`): planned
   - Test the assistant workflow in the server-based app (`managed-assistant-workflow`): planned
-- **Run one automation at a time**: 8 of 13 tasks complete
+- **Run one automation at a time**: 8 of 14 tasks complete
   - Admit one automation owner and one active call (`exclusive-host-automation-admission`): planned
   - Keep shared model ownership until original work settles (`trusted-background-model-settlement`): complete
   - Keep training reserved through its original cleanup (`training-model-work-ownership`): complete
-  - Keep existing multimodal training reserved (`multimodal-training-model-work-ownership`): planned
+  - Keep vision training reserved through original completion (`multimodal-training-model-work-ownership`): planned
+  - Keep diffusion LoRA training reserved through original completion (`diffusion-lora-training-model-work-ownership`): planned
   - Keep validation reserved through original completion (`validation-model-work-ownership`): complete
   - Keep queued downloads reserved through original completion (`queued-download-model-work-ownership`): complete
   - Keep direct downloads reserved through result handoff (`direct-download-model-work-ownership`): complete
