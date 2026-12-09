@@ -238,7 +238,7 @@ def image_input():
     scope = _CURRENT.get()
     if scope is None:
         return None
-    if scope._profile != "vision" or scope._vision is None:
+    if scope._profile not in ("vision", "diffusion") or scope._vision is None:
         scope.fail()
         return None
     return scope._vision.input("image")
@@ -256,7 +256,7 @@ def observe_vision_batch(value):
     if scope is None:
         return value
     try:
-        if scope._profile != "vision" or scope._vision is None or scope._thread != get_ident():
+        if scope._profile not in ("vision", "diffusion") or scope._vision is None or scope._thread != get_ident():
             raise ValueError("Original vision input scope is unavailable.")
         torch = import_module("torch")
         pending, seen, tensors, visited = [value], set(), 0, 0
@@ -301,7 +301,7 @@ def observe_vision_batch(value):
 def manifest_input(path, mode="r", **options):
     scope, resource = _CURRENT.get(), None
     if scope is not None:
-        if scope._profile == "vision" and scope._vision is not None:
+        if scope._profile in ("vision", "diffusion") and scope._vision is not None:
             resource = scope._vision.input("manifest")
         else:
             scope.fail()
@@ -332,7 +332,7 @@ def parquet_rows(parquet, stream):
             arrow = import_module("pyarrow")
             canonical, native = import_module("pyarrow.parquet.core"), import_module("pyarrow.lib")
             operation = parquet.read_table
-            if (scope._profile != "vision" or scope._vision is None or version("pyarrow") != "25.0.0" or
+            if (scope._profile not in ("vision", "diffusion") or scope._vision is None or version("pyarrow") != "25.0.0" or
                     type(operation) is not FunctionType or operation is not canonical.read_table or
                     operation.__globals__ is not vars(canonical) or arrow.Table is not native.Table):
                 raise ValueError("Original Parquet reader is unsupported.")

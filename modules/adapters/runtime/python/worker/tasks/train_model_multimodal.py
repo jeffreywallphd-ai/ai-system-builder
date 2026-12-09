@@ -1101,7 +1101,7 @@ class _DiffusionLoraDataset:
                 max_length=self.tokenizer.model_max_length,
                 return_tensors="pt",
             )
-            return {"pixel_values": pixel_values, "input_ids": tokenized.input_ids.squeeze(0)}
+            return observe_vision_batch({"pixel_values": pixel_values, "input_ids": tokenized.input_ids.squeeze(0)})
 
 
 def _save_diffusion_lora_weights(output_path: Path, unet: Any, lora_config: dict[str, Any]) -> dict[str, Any]:
@@ -1160,7 +1160,7 @@ def train_diffusion_lora_model(
         if on_progress is not None:
             on_progress({"stage": "initializing", "message": "Loading image dataset and diffusion model assets..."})
 
-        bundle = load_manifest_bundle(payload)
+        bundle = observe_ordinary_training_source("diffusion-manifest-load", load_manifest_bundle, payload)
         source_paths = staged_source_artifact_paths(payload)
         base_model_ref = _resolve_base_model(payload)
         common = _to_dict(payload.commonParameters)
@@ -1177,11 +1177,11 @@ def train_diffusion_lora_model(
         target_modules = lora.get("targetModules")
         normalized_target_modules = [entry.strip() for entry in target_modules if isinstance(entry, str) and entry.strip()] if isinstance(target_modules, list) else ["to_q", "to_k", "to_v", "to_out.0"]
 
-        tokenizer = CLIPTokenizer.from_pretrained(base_model_ref, subfolder="tokenizer")
-        text_encoder = CLIPTextModel.from_pretrained(base_model_ref, subfolder="text_encoder")
-        vae = AutoencoderKL.from_pretrained(base_model_ref, subfolder="vae")
-        unet = UNet2DConditionModel.from_pretrained(base_model_ref, subfolder="unet")
-        noise_scheduler = DDPMScheduler.from_pretrained(base_model_ref, subfolder="scheduler")
+        tokenizer = observe_ordinary_training_source("diffusion-tokenizer-load", CLIPTokenizer.from_pretrained, base_model_ref, subfolder="tokenizer")
+        text_encoder = observe_ordinary_training_source("diffusion-text-encoder-load", CLIPTextModel.from_pretrained, base_model_ref, subfolder="text_encoder")
+        vae = observe_ordinary_training_source("diffusion-vae-load", AutoencoderKL.from_pretrained, base_model_ref, subfolder="vae")
+        unet = observe_ordinary_training_source("diffusion-unet-load", UNet2DConditionModel.from_pretrained, base_model_ref, subfolder="unet")
+        noise_scheduler = observe_ordinary_training_source("diffusion-scheduler-load", DDPMScheduler.from_pretrained, base_model_ref, subfolder="scheduler")
 
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         if device.type == "cpu":

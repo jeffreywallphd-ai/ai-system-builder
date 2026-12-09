@@ -3232,3 +3232,37 @@ normal diffusion admission, Root/global/restart and task/parent closure remain
 pending. A driver fact alone grants neither result access nor a fresh operation.
 The source profile follows the installed pinned Torch optimizer and DataLoader
 implementations; dependency versions and training budgets are unchanged.
+
+
+## Original diffusion source and input observation
+
+The optional source scope observes the original manifest, CLIP tokenizer/text
+encoder, VAE, UNet and DDPM scheduler calls in order. One selected absolute local
+reference and the original fixed subfolders are required. The closed source
+profile recognizes Transformers 4.51.3 and Diffusers 0.30.0 factories, original
+class aliases and bound methods. Diffusers model configurations use their original
+FrozenDict shape; scheduler observation does not invent model name/path metadata.
+Validated loading returns are historical, so later original LoRA injection cannot
+reinterpret them. All receiver references are cleared when the scope exits.
+
+The existing owned manifest/image lifetime and bounded passive CPU-batch observers
+are shared with vision. JSON, JSONL, CSV and plain-file Parquet retain eager rows;
+decoded images and copies close after CPU pixel/caption tensor construction.
+Legacy directory/partition reads still work but supply no stronger input fact.
+Changed factories, methods or references, wrong subfolders, unknown SDKs, foreign
+or duplicate calls, held/failed inputs and custom/non-CPU batches stay unknown.
+Inactive calls preserve original effects and results without SDK probing.
+
+The complete pipeline now explicitly accepts only its composed text and vision
+source profiles. This new diffusion source component cannot borrow text closure.
+It changes no dependency, path permission, loading option, runtime budget or data
+ownership and proves no source-byte/deserializer authority. Inert factories and
+tiny real input files provide component evidence, not installed Diffusers/model,
+device/native, output/validation/Future, normal/Root/restart or task/parent closure.
+Those original composition and separately scoped late image checks remain pending.
+
+Source assumptions were checked against tagged
+[Diffusers model loading](https://github.com/huggingface/diffusers/blob/v0.30.0/src/diffusers/models/modeling_utils.py),
+[configuration](https://github.com/huggingface/diffusers/blob/v0.30.0/src/diffusers/configuration_utils.py)
+and the versioned [scheduler API](https://huggingface.co/docs/diffusers/v0.30.0/en/api/schedulers/overview).
+The SDK profile is an observation bound, not approval to install packages or models.

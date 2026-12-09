@@ -151,8 +151,12 @@ class OrdinaryTrainingPipeline:
                     confirmed = False
                 if scopes[2]._profile == "vision":
                     confirmed = confirmed and self._vision_entered and self._vision_returned
-                else:
+                elif scopes[2]._profile == 'text':
                     confirmed = confirmed and not self._vision_entered
+                else:
+                    # A source component cannot borrow text closure before its
+                    # own complete original delegate has been composed.
+                    confirmed = False
         except Exception:
             confirmed = False
         with self._lock:

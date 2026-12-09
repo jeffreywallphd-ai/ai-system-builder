@@ -10,6 +10,8 @@ from types import FunctionType, MethodType
 _CURRENT = ContextVar("ordinary_training_source_scope", default=None)
 _ORDER = ("dataset-load", "tokenizer-load", "model-load", "dataset-map")
 _VISION_ORDER = ("vision-manifest-load", "vision-processor-load", "vision-model-load")
+_DIFFUSION_ORDER = ('diffusion-manifest-load', 'diffusion-tokenizer-load', 'diffusion-text-encoder-load',
+    'diffusion-vae-load', 'diffusion-unet-load', 'diffusion-scheduler-load')
 
 
 def _key(operation):
@@ -103,10 +105,14 @@ class OrdinaryTrainingSourceScope:
             self._unknown = True
 
     def _prepare(self, kind, operation, args, kwargs):
-        if self._profile == "vision":
+        if self._profile in ("vision", "diffusion"):
             if self._vision is None:
-                from .ordinary_vision_training_source import VisionSource
-                self._vision = VisionSource(self)
+                if self._profile == 'diffusion':
+                    from .ordinary_diffusion_training_source import DiffusionSource
+                    self._vision = DiffusionSource(self)
+                else:
+                    from .ordinary_vision_training_source import VisionSource
+                    self._vision = VisionSource(self)
             return self._vision.prepare(kind, operation, args, kwargs, self._records)
         bindings, types = _sdk(kind)
         if any(not _same(getattr(target, name), original) for target, name, original in bindings):
@@ -152,7 +158,7 @@ class OrdinaryTrainingSourceScope:
     def _validate(self, record):
         if any(not _same(getattr(target, name), original) for target, name, original in record["bindings"]):
             raise ValueError("Original source binding changed.")
-        if self._profile == "vision":
+        if self._profile in ("vision", "diffusion"):
             self._vision.validate(record)
             return
         kind, result, types = record["kind"], record["result"], record["types"]
@@ -175,8 +181,9 @@ class OrdinaryTrainingSourceScope:
         record = None
         with self._lock:
             if not self._records and not self._active and self._profile is None:
-                self._profile = "vision" if type(kind) is str and kind == _VISION_ORDER[0] else "text"
-                self._order = _VISION_ORDER if self._profile == "vision" else _ORDER
+                self._profile = ('diffusion' if type(kind) is str and kind == _DIFFUSION_ORDER[0] else
+                    "vision" if type(kind) is str and kind == _VISION_ORDER[0] else "text")
+                self._order = _DIFFUSION_ORDER if self._profile == 'diffusion' else _VISION_ORDER if self._profile == "vision" else _ORDER
             admissible = (not self._closed and not self._unknown and not self._active and
                 self._thread == get_ident() and len(self._records) < len(self._order) and
                 type(kind) is str and kind == self._order[len(self._records)])
@@ -218,6 +225,9 @@ class OrdinaryTrainingSourceScope:
     def close(self, failed):
         try:
             confirmed = failed is False and self._thread == get_ident() and not self._unknown and not self._active
+            orders = {'text': _ORDER, 'vision': _VISION_ORDER, 'diffusion': _DIFFUSION_ORDER}
+            confirmed = (confirmed and type(self._profile) is str and self._profile in orders and
+                self._order is orders[self._profile])
             confirmed = confirmed and len(self._records) == len(self._order)
             if confirmed:
                 for record in self._records:
@@ -225,9 +235,11 @@ class OrdinaryTrainingSourceScope:
                             any(not _same(getattr(target, name), original)
                                 for target, name, original in record["bindings"])):
                         raise ValueError("Original source call evidence is unavailable.")
-            if self._profile == "vision":
-                inputs_confirmed = self._vision is not None and self._vision.close()
-                confirmed = confirmed and inputs_confirmed
+            if self._vision is not None:
+                inputs_confirmed = self._vision.close()
+                confirmed = confirmed and inputs_confirmed and self._profile in ("vision", "diffusion")
+            elif self._profile in ("vision", "diffusion"):
+                confirmed = False
         except Exception:
             confirmed = False
         with self._lock:

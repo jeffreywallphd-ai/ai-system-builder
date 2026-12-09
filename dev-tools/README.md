@@ -4155,3 +4155,8 @@ The exact eight-path device-group cohort runs five complete related Python modul
 ## Original diffusion manual-loop checks
 
 The exact ten-path manual-driver cohort runs six whole related Python modules: manual loop, existing Trainer, three-model device group, multimodal recipes and original text/vision pipelines. The original recipe uses inert SDKs; no model, accuracy or native/host test runs. All regular support is required for narrowing. Partial, mixed, missing/nonregular and explicit broad requests retain normal controller coverage. Documentation, agent-support and architecture gates remain. Component checks grant no whole diffusion, normal/Root/restart, task or parent pass.
+
+
+## Original diffusion source/input checks
+
+The exact twelve-path source cohort runs eight complete related worker modules: diffusion, text and vision source, image lifetime, manual recipe, multimodal compatibility and both original pipeline families. Only tiny input files and inert model SDKs run. Documentation, agent-support and architecture remain required. Every regular support file is required for narrowing; partial/mixed, missing/nonregular and explicit broad requests keep normal controller coverage. These checks provide no installed model/native, complete diffusion, normal/Root/restart, task or parent pass.
