@@ -4145,3 +4145,8 @@ The exact eight-path multimodal-input-lifetime cohort runs five focused worker m
 ## Original vision producer checks
 
 The exact fifteen-path producer cohort runs ten complete related Python modules, original normal/shared/Desktop Model ownership and IPC Node modules, strict affected roots and Desktop type compatibility, plus controller/docs/agent/architecture. Complete regular support and the exact scope are required; partial, mixed, missing/nonregular or explicit generic requests retain conservative coverage. Synthetic files and inert SDKs qualify software ownership; actual native/model/installed/Root/restart and parent checks remain separate. No model quality or whole-software suite is selected.
+
+
+## Original diffusion device-group checks
+
+The exact eight-path device-group cohort runs five complete related Python modules: group, existing single-device/device completion and original text/vision pipelines. Controller/docs/agent/architecture remain mandatory. Every regular support file is required for narrowing; partial, mixed, missing/nonregular or explicit broad requests retain normal coverage. Inert device metadata supplies no whole diffusion, native/installed, normal/Root/restart, model accuracy or parent qualification.

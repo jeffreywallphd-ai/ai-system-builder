@@ -3177,3 +3177,26 @@ under configured shared admission. Root-wide activation, other producers, actual
 installed/native model execution, restart and parent qualification remain pending.
 Focused tests use real tiny codecs/files and inert model/Trainer interfaces; no
 models, downloads, accuracy scoring or whole-software suite are involved.
+
+
+## Original diffusion three-model device observation
+
+The optional device scope has a separate closed three-model profile for the
+existing diffusion text encoder, VAE and UNet. It reserves the exact tuple and
+ordered distinct model references before graph callbacks. Completion calls each
+captured original ModelDeviceCompletion descriptor. One failed observation does
+not skip other known observers. Every original device fact must pass, and the
+scope must exit before its device-only Boolean freezes. Observer/model references
+are released on success or failure; no model is unloaded and no caller file is
+deleted. Inactive helpers perform no SDK/device probe. The single-model profile
+keeps its existing behavior and cannot be mixed with a group.
+
+Wrong-size, aliased, replaced, rebuilt or reordered groups, duplicate/mixed calls,
+reentry, foreign threads, unsupported model graphs/hooks/devices, changed finish
+descriptors, synchronization errors and incomplete exits remain unknown. Tests
+use inert CPU/CUDA metadata and recorded synchronization callbacks; they load no
+model or real GPU and measure no model accuracy. This component does not compose
+the diffusion source, manual driver, output, validation, original Future or normal
+entry. Those paths, actual native/installed execution, Root/global admission,
+restart and task/parent qualification remain pending. A device fact alone never
+grants task completion, cleanup/retry authority, result access or quota credit.

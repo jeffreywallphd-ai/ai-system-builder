@@ -18,6 +18,7 @@ class OrdinaryTrainingDeviceScope:
     def __init__(self):
         self._lock, self._thread = Lock(), get_ident()
         self._state = "empty"
+        self._profile = None
         self._model = self._observer = None
         self._unknown = self._closed = self._device = self._confirmed = False
 
@@ -31,7 +32,7 @@ class OrdinaryTrainingDeviceScope:
                 self._unknown = True
                 return
             # Reserve before graph/device callbacks. Reentry cannot replace it.
-            self._state, self._model = "reserving", model
+            self._state, self._model, self._profile = "reserving", model, "single"
         try:
             observer = _DEVICE_TYPE(model)
         except Exception:
@@ -42,7 +43,7 @@ class OrdinaryTrainingDeviceScope:
 
     def pipeline_complete(self, model):
         with self._lock:
-            if (self._closed or self._unknown or self._thread != get_ident() or self._state != "reserved"
+            if (self._closed or self._unknown or self._thread != get_ident() or self._state != "reserved" or self._profile != "single"
                     or self._model is not model):
                 self._unknown = True
                 return
@@ -56,6 +57,46 @@ class OrdinaryTrainingDeviceScope:
         with self._lock:
             self._device = confirmed
             self._unknown = self._unknown or not confirmed
+            self._state = "complete"
+
+    def reserve_group(self, models):
+        with self._lock:
+            if (self._closed or self._unknown or self._thread != get_ident() or self._state != "empty" or
+                    type(models) is not tuple or len(models) != 3 or len({id(model) for model in models}) != 3):
+                self._unknown = True
+                return
+            # The existing diffusion recipe owns exactly three original roles.
+            # Reserve identity before any graph/device callback can reenter.
+            self._state, self._model, self._profile = "reserving", models, "group-three"
+        try:
+            observers = tuple(_DEVICE_TYPE(model) for model in models)
+        except Exception:
+            self._fail()
+            return
+        with self._lock:
+            self._observer, self._state = observers, "reserved"
+
+    def group_complete(self, models):
+        with self._lock:
+            if (self._closed or self._unknown or self._thread != get_ident() or self._state != "reserved" or
+                    self._profile != "group-three" or models is not self._model or
+                    type(self._observer) is not tuple or len(self._observer) != 3):
+                self._unknown = True
+                return
+            self._state, observers = "finishing", self._observer
+        results = []
+        for observer in observers:
+            try:
+                # Attempt each original observer. A failed fence must not skip
+                # the remaining known observers or retain their model references.
+                confirmed = (type(observer) is _DEVICE_TYPE and _DEVICE_TYPE.finish is _DEVICE_FINISH and
+                    _DEVICE_FINISH(observer) is True)
+            except Exception:
+                confirmed = False
+            results.append(confirmed)
+        with self._lock:
+            self._device = all(results)
+            self._unknown = self._unknown or not self._device
             self._state = "complete"
 
     def _close(self, failed):
@@ -98,3 +139,15 @@ def finish_ordinary_training_device(model):
     scope = _CURRENT.get()
     if scope is not None:
         scope.pipeline_complete(model)
+
+
+def reserve_ordinary_training_device_group(models):
+    scope = _CURRENT.get()
+    if scope is not None:
+        scope.reserve_group(models)
+
+
+def finish_ordinary_training_device_group(models):
+    scope = _CURRENT.get()
+    if scope is not None:
+        scope.group_complete(models)
