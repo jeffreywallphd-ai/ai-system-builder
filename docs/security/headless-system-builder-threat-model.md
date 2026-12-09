@@ -8811,3 +8811,28 @@ policy. It qualifies software flow through inert protocol fixtures, not maliciou
 same-process isolation or actual installed image/native behavior. Global Root
 selection, other unfinished families, restart and parent checks remain separate;
 the later headless-image scope still owns new preparation/execution/output import.
+
+
+## Original Dataset model resource observations
+
+The optional private Dataset preparation resource scope wraps the unchanged
+original producer. It retains the original same-thread entry and helper bindings.
+The three existing example-generation paths use the exact original local factory
+and generation methods. Supported resident model setup and inference reuse the
+existing device completion observer. A returned row or failed business result is
+separate from actual resource completion. An open inference/frame, changed method,
+custom delegate, missing entry, nested scope or unknown device cannot grant a fact.
+
+The current source/cache-availability helper, fresh model construction and offload
+have no qualified source-lifetime proof in this component. Those effects stay
+unknown, including when they return a resident model or valid rows. No status,
+model ID or cancellation acknowledgement fills that gap. Default unselected
+recipes and model limits remain unchanged; provided-row, quality, split/output,
+OCR, structured decoding, review and publication controls retain their behavior.
+
+These are cooperative same-process software observations, not isolation from
+malicious code. Worker/Future ownership, source-loading profiles, runtime/client
+and normal Desktop/Managed admission, host staged-input/output cleanup, global
+selection, restart, native execution and parent qualification remain separate.
+The component starts no model test, adds no provider or download, grants no
+permission and completes no parent task. Rollback removes optional observation.

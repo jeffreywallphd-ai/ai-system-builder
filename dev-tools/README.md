@@ -4175,3 +4175,8 @@ The exact ten-path cohort runs eight related ComfyUI/protocol/router/application
 ## Normal image-generation checks
 
 The exact twenty-three-path cohort runs the original image runtime, router/application/shared/Desktop ownership, related normal automation and API/IPC modules, strict affected roots, Desktop compatibility and server build. Controller coverage includes complete bounded support registry/lineage/site tests for the changed metadata. Automatic probing stays within16files per batch; exact narrowing requires every regular support file. Partial, mixed, missing/nonregular or explicit broad requests retain conservative coverage. No actual image model, native/installed UI, accuracy or full-software suite is selected.
+
+
+## Original Dataset model resource checks
+
+The exact ten-path cohort runs eight complete related Python modules for the original Dataset producer, example generation, OCR, model/device guards, local generation, data quality and similarity checks, plus controller/docs/agent/architecture. Complete regular support is required; partial, mixed, missing/nonregular and explicitly broader requests keep conservative coverage. Inert software tests do not qualify original source loading, offload, worker/Future, normal hosts, cleanup, restart or parent work.

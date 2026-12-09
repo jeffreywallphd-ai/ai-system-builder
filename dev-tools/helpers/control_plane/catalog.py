@@ -31681,6 +31681,11 @@ NORMAL_IMAGE_GENERATION_NODE_TESTS = tuple(dict.fromkeys(('modules/application/u
 NORMAL_IMAGE_GENERATION_TYPES = ('modules/application/use-cases/image-generation/generate-image.use-case.ts', 'modules/application/services/image/image-generation-task-authority.service.ts', 'modules/application/use-cases/image-generation/tests/original-image-generation.unit.test.ts', 'modules/adapters/runtime/createRuntimeTaskRegistryRouter.ts', 'modules/adapters/runtime/tests/original-image-router.unit.test.ts', 'modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/composeOrdinaryImageGeneration.ts', 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopImageGenerationFeature.ts', 'modules/hosts/desktop/composition/tests/desktop-original-image-generation.unit.test.ts', 'modules/hosts/server/composition/composeServerHost.ts')
 NORMAL_IMAGE_GENERATION_REQUIRED = tuple(dict.fromkeys(NORMAL_IMAGE_GENERATION_SCOPE + NORMAL_IMAGE_GENERATION_NODE_TESTS + NORMAL_IMAGE_GENERATION_TYPES + ORIGINAL_IMAGE_RUNTIME_REQUIRED + SUPPORT_REGISTRY_REQUIRED + tuple(f"docs/operations/roadmap-supporting-work/links-{i:04d}.json" for i in range(1, 17)) + ('dev-tools/helpers/tests/test_control_plane_delivery.py', 'dev-tools/helpers/tests/test_control_plane_roadmap.py')))
 
+DATASET_MODEL_RESOURCES_SCOPE = ('modules/adapters/runtime/python/worker/tasks/dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/tasks/example_generation.py', 'modules/adapters/runtime/python/worker/tasks/prepare_training_dataset.py', 'modules/adapters/runtime/python/worker/tests/test_dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_dataset_model_resources.py', 'dev-tools/README.md')
+DATASET_MODEL_RESOURCES_WORKERS = ('modules.adapters.runtime.python.worker.tests.test_dataset_preparation_resource_completion', 'modules.adapters.runtime.python.worker.tests.test_example_generation', 'modules.adapters.runtime.python.worker.tests.test_prepare_training_dataset_task', 'modules.adapters.runtime.python.worker.tests.test_prepare_training_dataset_ocr', 'modules.adapters.runtime.python.worker.tests.test_model_device_completion', 'modules.adapters.runtime.python.worker.tests.test_local_text_generation', 'modules.adapters.runtime.python.worker.tests.test_dataset_quality', 'modules.adapters.runtime.python.worker.tests.test_semantic_curation')
+DATASET_MODEL_RESOURCES_WORKER_PATHS = ('modules/adapters/runtime/python/worker/tests/test_dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/tests/test_example_generation.py', 'modules/adapters/runtime/python/worker/tests/test_prepare_training_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_prepare_training_dataset_ocr.py', 'modules/adapters/runtime/python/worker/tests/test_model_device_completion.py', 'modules/adapters/runtime/python/worker/tests/test_local_text_generation.py', 'modules/adapters/runtime/python/worker/tests/test_dataset_quality.py', 'modules/adapters/runtime/python/worker/tests/test_semantic_curation.py')
+DATASET_MODEL_RESOURCES_REQUIRED = tuple(dict.fromkeys(DATASET_MODEL_RESOURCES_SCOPE + DATASET_MODEL_RESOURCES_WORKER_PATHS + ('modules/adapters/runtime/python/worker/tasks/local_text_generation.py', 'modules/adapters/runtime/python/worker/tasks/model_device_completion.py', 'modules/adapters/runtime/python/worker/tasks/document_normalization.py', 'modules/adapters/runtime/python/worker/tasks/structured_output_runtime.py', 'modules/adapters/runtime/python/worker/tasks/constrained_json_decoder.py', 'modules/adapters/runtime/python/worker/tasks/semantic_curation.py', 'modules/adapters/runtime/python/worker/tasks/dataset_quality.py', 'modules/adapters/runtime/python/worker/tests/test_original_conversation_task.py', 'modules/adapters/runtime/python/worker/models.py', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31894,6 +31899,13 @@ PUBLISHED_FORM_CHECKS = {
     "normal-image-generation-desktop-types": {
         "companion_to": "normal-image-generation-node", "sources": NORMAL_IMAGE_GENERATION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
+    },
+    "dataset-model-resources-python": {
+        "interpreter": "python", "automatic_sources": DATASET_MODEL_RESOURCES_SCOPE[:4],
+        "automatic_coverage_sources": DATASET_MODEL_RESOURCES_SCOPE,
+        "automatic_required_files": DATASET_MODEL_RESOURCES_SCOPE,
+        "sources": DATASET_MODEL_RESOURCES_SCOPE,
+        "command": ("-B", "-m", "unittest", "-v") + DATASET_MODEL_RESOURCES_WORKERS, "timeout": 240,
     },
     "original-image-runtime-node": {
         "automatic_sources": ORIGINAL_IMAGE_RUNTIME_SCOPE[:3],
@@ -43158,6 +43170,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_diffusion_device_group", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(DATASET_MODEL_RESOURCES_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "dataset-model-resources-python"}
+            and "dataset-model-resources-python" in selected_ids
+            and _DeferredSupport(root, DATASET_MODEL_RESOURCES_REQUIRED)):
+        reference_checks = set(explicit_required) | {"dataset-model-resources-python", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane", "dataset-model-resources-python"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_dataset_model_resources", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(NORMAL_IMAGE_GENERATION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build", "normal-image-generation-desktop-types"}
             and {"normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build", "normal-image-generation-desktop-types"} <= selected_ids

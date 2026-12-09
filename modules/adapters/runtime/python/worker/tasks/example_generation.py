@@ -19,6 +19,7 @@ from .local_text_generation import (
     ensure_generation_model_is_available,
     get_or_create_local_text_generator,
 )
+from .dataset_preparation_resource_completion import dataset_local_generator
 from .markdown_chunking import MarkdownChunk
 from .structured_output_runtime import (
     RuntimeStructuredOutput,
@@ -430,7 +431,7 @@ def generate_text_value(
     *,
     constrained_json_schema: dict[str, Any] | None = None,
 ) -> str:
-    generator = get_or_create_local_text_generator(config, allow_offload=True)
+    generator = dataset_local_generator(get_or_create_local_text_generator, config, allow_offload=True)
     return _strip_reasoning_blocks(
         generator.generate_text(
             prompt,
@@ -447,7 +448,7 @@ def generate_qa_examples_for_chunks(
     if config.mode != "qa":
         raise ValueError(f"Unsupported generation mode: {config.mode}")
 
-    generator = get_or_create_local_text_generator(config, allow_offload=True)
+    generator = dataset_local_generator(get_or_create_local_text_generator, config, allow_offload=True)
 
     examples: list[GeneratedQaExample] = []
     for chunk in chunks:
@@ -930,8 +931,8 @@ def generate_task_examples_for_chunks(
     if task_type not in _SUPPORTED_GENERATED_TASK_TYPES:
         raise ValueError(f"Unsupported generated task type: {task_type}")
 
-    generator = get_or_create_local_text_generator(
-        config,
+    generator = dataset_local_generator(
+        get_or_create_local_text_generator, config,
         on_memory_overflow=on_memory_overflow,
         allow_offload=True,
     )
@@ -1084,3 +1085,9 @@ def generate_task_examples_for_chunks(
                 }
             )
     return examples
+
+
+# Original cooperative bindings; a later replacement cannot supply resource facts.
+from types import FunctionType as _DatasetFunctionType
+_ORIGINAL_DATASET_GENERATION_HELPERS = tuple((name, value) for name, value in tuple(globals().items())
+    if type(value) is _DatasetFunctionType and not name.startswith("_ORIGINAL"))

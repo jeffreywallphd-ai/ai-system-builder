@@ -2125,3 +2125,28 @@ application/host/global consumers. Native/model/restart and parent checks remain
 ## Private original Context operation invocations
 
 The existing Context runtime port has optional inert source-inspection, archive-inspection and ordinary-query capabilities. Each copies bounded fixed-schema metadata and bytes before waits, preserves the existing 4,000-character query profile, and invokes the same original operation body once. Typed-array intrinsics copy bytes without consulting caller prototype/iterator hooks. A private cached Boolean stays pending through the original foreground/invocation, native, reconcile/Cancel and required owned-input cleanup frames. Existing external registration still runs before work; an unknown callback/native fact retains uncertainty. Private mode requires original native preparation and refuses generic fallback. Public methods ignore extra lifecycle arguments and do not accept a caller-supplied lifetime. Existing default/admitted methods and their issue/accept/duplicate behavior remain. This source component does not bind application or normal Desktop/Managed operation admission or qualify the complete operation family, Root/global, restart, actual native/model/host or parent.
+
+
+## Original Dataset model resource observations
+
+The optional private Dataset preparation resource scope wraps the unchanged
+original producer. It retains the original same-thread entry and helper bindings.
+The three existing example-generation paths use the exact original local factory
+and generation methods. Supported resident model setup and inference reuse the
+existing device completion observer. A returned row or failed business result is
+separate from actual resource completion. An open inference/frame, changed method,
+custom delegate, missing entry, nested scope or unknown device cannot grant a fact.
+
+The current source/cache-availability helper, fresh model construction and offload
+have no qualified source-lifetime proof in this component. Those effects stay
+unknown, including when they return a resident model or valid rows. No status,
+model ID or cancellation acknowledgement fills that gap. Default unselected
+recipes and model limits remain unchanged; provided-row, quality, split/output,
+OCR, structured decoding, review and publication controls retain their behavior.
+
+These are cooperative same-process software observations, not isolation from
+malicious code. Worker/Future ownership, source-loading profiles, runtime/client
+and normal Desktop/Managed admission, host staged-input/output cleanup, global
+selection, restart, native execution and parent qualification remain separate.
+The component starts no model test, adds no provider or download, grants no
+permission and completes no parent task. Rollback removes optional observation.

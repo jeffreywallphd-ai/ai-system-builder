@@ -120,6 +120,7 @@ class DatasetPreparationStageError(ValueError):
 
 
 def _ensure_generation_model_ready(generation: Any) -> None:
+    dataset_model_source_attempted()
     try:
         ensure_generation_model_is_available(generation)
     except GenerationModelDownloadIncompleteError as error:
@@ -2396,7 +2397,7 @@ def _build_generated_rows(
     )
 
 
-def prepare_training_dataset(
+def _prepare_training_dataset(
     payload: PrepareTrainingDatasetRequest,
     example_generator: Callable[[list, object], list[GeneratedQaExample]] | None = None,
     text_value_generator: Callable[[str, object], str] = generate_text_value,
@@ -2703,3 +2704,29 @@ def prepare_training_dataset(
         advancedReport=advanced_report,
         warnings=warnings or None,
     )
+
+
+from .dataset_preparation_resource_completion import (
+    original_dataset_preparation_frame, dataset_model_source_attempted,
+)
+
+
+def prepare_training_dataset(
+    payload: PrepareTrainingDatasetRequest,
+    example_generator: Callable[[list, object], list[GeneratedQaExample]] | None = None,
+    text_value_generator: Callable[[str, object], str] = generate_text_value,
+    on_generation_progress: Callable[[dict[str, Any]], None] | None = None,
+    output_directory: Path | None = None,
+    cancelled: Callable[[], bool] = lambda: False,
+) -> PrepareTrainingDatasetResult:
+    with original_dataset_preparation_frame(prepare_training_dataset,
+            custom=example_generator is not None or text_value_generator is not generate_text_value):
+        return _prepare_training_dataset(payload, example_generator, text_value_generator,
+            on_generation_progress, output_directory, cancelled)
+
+
+# Capture the actual completed module, not names supplied by a request or result.
+from types import FunctionType as _DatasetFunctionType
+_ORIGINAL_DATASET_ENTRY = prepare_training_dataset
+_ORIGINAL_DATASET_HELPERS = tuple((name, value) for name, value in tuple(globals().items())
+    if type(value) is _DatasetFunctionType and not name.startswith("_ORIGINAL"))
