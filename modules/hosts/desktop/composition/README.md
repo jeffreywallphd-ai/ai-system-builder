@@ -679,3 +679,49 @@ Current supported normal text training and Model validation use the original Des
 The optional trusted `ordinaryConversationAdmission` binding reserves the shared model lane for normal conversation calls. It captures the original actor, source and protected input before waits. The host's current workspace and Model authorization check receives only source/runtime metadata. Ordinary application calls need no delegated permission fence; where present, that original fence also applies. Native dispatch and outward replies both renew current authority. This binding grants no new permission.
 
 The same original owner remains until the outer reply frame and original native/control cleanup close. A returned reply or closed published session cannot free active work. Published composition keeps one retained owner across sessions and includes current session/release authority in dispatch and disclosure. Settlement observation is cache-only and remains possible after permission withdrawal. The lazy Desktop port captures before initialization and retains the exact original source; unknown resolver/factory/cache facts stay held without public fallback. Default and separately scoped headless invocation preserve their original behavior. Root-wide selection, other producer families, installed/native execution, uncertain restart and parent qualification remain separate tasks.
+
+
+## Original vision training producer
+
+The three existing vision recipes now compose one original job through their
+manifest and model loading, eager image/mask reads, Trainer, safe model and image
+processor output, validation, metadata writes and final device fence. The original
+outer invocation and vision delegate must both return with unchanged helper and
+dataset-class bindings. All three module aliases and original constructors and
+methods are pinned. Each train/eval constructor is checked at its real call
+boundary; restoring a foreign alias before return cannot grant completion proof.
+Each component closes before its fact freezes; the exact original Future and application staging cleanup remain independently required.
+Successful results, output paths, Stop acknowledgements and Trainer return alone
+do not release model capacity or grant result review or Save.
+
+The optional source profile observes the existing local synchronous factories;
+it does not authorize a path or prove model bytes or cross-process custody. The
+known profile requires Transformers 4.51.3, Pillow 10.4.0 and, for Parquet reads,
+PyArrow 25.0.0. Owned input streams, original decoded images and distinct copies
+must close. The pinned PNG decoder's deferred closed-file marker is accepted only
+with its original lifecycle, closed underlying stream and destroyed image core.
+Held frames, missing reads, foreign pointers, changed methods/aliases, unknown
+versions and failures keep proof unknown. Legacy Parquet directory/partition
+reads preserve their original SDK path semantics and supply no stronger fact.
+Original unsupported or remote calls still run once with unchanged arguments;
+they cannot qualify this profile. Default calls perform no observation probing.
+
+Qualified processor batches use the existing slow CPU input path. Bounded
+passive inspection checks original Tensor/device aliases and CPU placement without
+copying, moving or retaining a batch. Fast processors and other input devices need
+their own qualified device scope and cannot borrow the model-only fence. Unknown,
+cyclic or oversized structures remain unconfirmed; original values and default
+execution stay unchanged. This restriction is not a new runtime budget or a public
+setting. The model device fence still covers training on its known CPU/CUDA devices.
+
+When trusted optional shared admission is configured, normal Desktop composition
+selects the original owner for classification, detection and segmentation as well
+as text. Without that configuration, vision keeps its legacy loading and result
+owner so an unknown installed profile cannot strand a valid default job. Admission reserves
+capacity before preparation and preserves current actor, Workspace, Model and
+dataset permissions at native issue and result disclosure. Unconfigured behavior
+is unchanged. Diffusion retains its legacy owner and still refuses a raw fallback
+under configured shared admission. Root-wide activation, other producers, actual
+installed/native model execution, restart and parent qualification remain pending.
+Focused tests use real tiny codecs/files and inert model/Trainer interfaces; no
+models, downloads, accuracy scoring or whole-software suite are involved.

@@ -31647,6 +31647,12 @@ SUPPORTED_TRAINING_VALIDATION_NODE_TESTS = tuple(dict.fromkeys(ORDINARY_TRAINING
 SUPPORTED_TRAINING_VALIDATION_TYPES = tuple(dict.fromkeys((SUPPORTED_TRAINING_VALIDATION_SCOPE[0],) + ORDINARY_TRAINING_ADMISSION_TYPES + DESKTOP_VALIDATION_ADMISSION_TYPES))
 SUPPORTED_TRAINING_VALIDATION_REQUIRED = tuple(dict.fromkeys(SUPPORTED_TRAINING_VALIDATION_SCOPE + SUPPORTED_TRAINING_VALIDATION_NODE_TESTS + SUPPORTED_TRAINING_VALIDATION_TYPES + ORDINARY_TRAINING_ADMISSION_REQUIRED + DESKTOP_VALIDATION_ADMISSION_REQUIRED + ("modules/hosts/server/composition/tests/managed-headless-training-public.unit.test.ts", "modules/adapters/transport/api-express/model/registerModelManagementApiRoutes.ts", "modules/hosts/server/composition/composeServerHost.ts", "modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts")))
 
+VISION_TRAINING_PRODUCER_SCOPE = ('modules/adapters/runtime/python/worker/tasks/ordinary_training_source.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_vision_training_source.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_pipeline.py', 'modules/adapters/runtime/python/worker/tasks/train_model_multimodal.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_vision_training_source.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_vision_training_pipeline.py', 'modules/hosts/desktop/composition/composeDesktopModelFeature.ts', 'modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts', 'modules/adapters/runtime/python/worker/README.md', 'modules/hosts/desktop/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_vision_training_producer.py', 'dev-tools/README.md')
+VISION_TRAINING_PRODUCER_MODULES = ('modules.adapters.runtime.python.worker.tests.test_ordinary_training_source', 'modules.adapters.runtime.python.worker.tests.test_ordinary_training_pipeline', 'modules.adapters.runtime.python.worker.tests.test_ordinary_training_driver', 'modules.adapters.runtime.python.worker.tests.test_ordinary_training_output', 'modules.adapters.runtime.python.worker.tests.test_ordinary_training_device', 'modules.adapters.runtime.python.worker.tests.test_original_training_task', 'modules.adapters.runtime.python.worker.tests.test_ordinary_vision_training_source', 'modules.adapters.runtime.python.worker.tests.test_ordinary_vision_training_pipeline', 'modules.adapters.runtime.python.worker.tests.test_multimodal_input_lifetime', 'modules.adapters.runtime.python.worker.tests.test_train_model_multimodal_task')
+VISION_TRAINING_PRODUCER_NODE_TESTS = tuple(dict.fromkeys(DESKTOP_ORDINARY_TRAINING_NODE_TESTS + ORDINARY_TRAINING_ADMISSION_NODE_TESTS))
+VISION_TRAINING_PRODUCER_TYPES = tuple(dict.fromkeys(ORDINARY_TRAINING_ADMISSION_TYPES + tuple(name for name in VISION_TRAINING_PRODUCER_SCOPE if name.endswith(".ts"))))
+VISION_TRAINING_PRODUCER_REQUIRED = tuple(dict.fromkeys(VISION_TRAINING_PRODUCER_SCOPE + VISION_TRAINING_PRODUCER_NODE_TESTS + VISION_TRAINING_PRODUCER_TYPES + ('modules/adapters/runtime/python/worker/tests/test_ordinary_training_source.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_pipeline.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_driver.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_output.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_training_device.py', 'modules/adapters/runtime/python/worker/tests/test_original_training_task.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_vision_training_source.py', 'modules/adapters/runtime/python/worker/tests/test_ordinary_vision_training_pipeline.py', 'modules/adapters/runtime/python/worker/tests/test_multimodal_input_lifetime.py', 'modules/adapters/runtime/python/worker/tests/test_train_model_multimodal_task.py', 'modules/adapters/runtime/python/worker/tasks/train_model.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_driver.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_output.py', 'modules/adapters/runtime/python/worker/tasks/ordinary_training_device.py', 'modules/adapters/runtime/python/worker/tasks/model_device_completion.py', 'modules/adapters/runtime/python/worker/tasks/model_serialization.py', 'modules/adapters/runtime/python/worker/tasks/model_validation.py', 'modules/adapters/runtime/python/worker/tasks/original_training_task.py', 'modules/adapters/runtime/python/worker/tasks/original_validation_task.py') + ("modules/adapters/runtime/python/worker/models.py", "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/config/contributor-check-profiles.json")))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31807,6 +31813,26 @@ PUBLISHED_FORM_CHECKS = {
     "context-operation-retention-types": {
         "companion_to": "context-operation-retention-node", "sources": CONTEXT_OPERATION_RETENTION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_OPERATION_RETENTION_TYPES, "timeout": 180,
+    },
+    "vision-training-producer-python": {
+        "interpreter": "python", "automatic_sources": VISION_TRAINING_PRODUCER_SCOPE[:4],
+        "automatic_required_files": VISION_TRAINING_PRODUCER_SCOPE, "automatic_coverage_sources": VISION_TRAINING_PRODUCER_SCOPE,
+        "sources": VISION_TRAINING_PRODUCER_SCOPE,
+        "command": ("-m", "unittest") + VISION_TRAINING_PRODUCER_MODULES, "timeout": 180,
+    },
+    "vision-training-producer-node": {
+        "automatic_sources": VISION_TRAINING_PRODUCER_SCOPE[6:8],
+        "automatic_required_files": VISION_TRAINING_PRODUCER_SCOPE, "automatic_coverage_sources": VISION_TRAINING_PRODUCER_SCOPE,
+        "sources": VISION_TRAINING_PRODUCER_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + VISION_TRAINING_PRODUCER_NODE_TESTS, "timeout": 180,
+    },
+    "vision-training-producer-types": {
+        "companion_to": "vision-training-producer-node", "sources": VISION_TRAINING_PRODUCER_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + VISION_TRAINING_PRODUCER_TYPES, "timeout": 180,
+    },
+    "vision-training-producer-desktop-types": {
+        "companion_to": "vision-training-producer-node", "sources": VISION_TRAINING_PRODUCER_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
     },
     "multimodal-input-lifetime-python": {
         "interpreter": "python", "automatic_sources": MULTIMODAL_INPUT_LIFETIME_SCOPE[:3],
@@ -42996,6 +43022,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_normal_validation_invocation", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(VISION_TRAINING_PRODUCER_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "vision-training-producer-python", "vision-training-producer-node", "vision-training-producer-types", "vision-training-producer-desktop-types"}
+            and {"vision-training-producer-python", "vision-training-producer-node", "vision-training-producer-types", "vision-training-producer-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, VISION_TRAINING_PRODUCER_REQUIRED)):
+        reference_checks = set(explicit_required) | {"vision-training-producer-python", "vision-training-producer-node", "vision-training-producer-types", "vision-training-producer-desktop-types", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane", "vision-training-producer-python"} if name.endswith(".py") else {"vision-training-producer-node", "vision-training-producer-types"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_vision_training_producer", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(MULTIMODAL_INPUT_LIFETIME_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "multimodal-input-lifetime-python"}
             and "multimodal-input-lifetime-python" in selected_ids

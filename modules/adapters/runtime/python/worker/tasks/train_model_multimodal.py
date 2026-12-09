@@ -15,7 +15,11 @@ from ..models import TrainModelDatasetInput, TrainModelTaskRequest, TrainModelTa
 from .model_serialization import DEFAULT_MAX_SHARD_SIZE, save_adapter_pretrained, save_full_model_pretrained, write_serialization_manifest
 from .model_validation import validate_model_output
 from .ordinary_training_driver import prepare_ordinary_training_driver, observe_ordinary_training_driver
-from .ordinary_training_device import reserve_ordinary_training_device
+from .ordinary_training_device import reserve_ordinary_training_device, finish_ordinary_training_device
+from .ordinary_training_source import observe_ordinary_training_source
+from .ordinary_training_output import write_ordinary_training_text
+from .ordinary_training_pipeline import original_ordinary_vision_training_frame, ordinary_training_validation_skipped, original_ordinary_vision_dataset
+from .ordinary_vision_training_source import image_input, manifest_input, read_manifest_text, parquet_rows, unsupported_input, observe_vision_batch
 
 SUPPORTED_DATASET_FORMATS = {"jsonl", "json", "csv", "parquet"}
 VISION_TRAINING_TASKS = {"vision-classification", "vision-detection", "vision-segmentation"}
@@ -113,7 +117,7 @@ def _infer_dataset_format(dataset: Any, path: Path) -> str:
 def _read_rows(path: Path, fmt: str) -> list[dict[str, Any]]:
     if fmt == "jsonl":
         rows = []
-        for line in path.read_text(encoding="utf-8").splitlines():
+        for line in read_manifest_text(path).splitlines():
             if line.strip():
                 row = json.loads(line)
                 if isinstance(row, dict):
@@ -121,7 +125,7 @@ def _read_rows(path: Path, fmt: str) -> list[dict[str, Any]]:
         return rows
 
     if fmt == "json":
-        value = json.loads(path.read_text(encoding="utf-8"))
+        value = json.loads(read_manifest_text(path))
         if isinstance(value, list):
             return [row for row in value if isinstance(row, dict)]
         if isinstance(value, dict):
@@ -139,7 +143,7 @@ def _read_rows(path: Path, fmt: str) -> list[dict[str, Any]]:
         raise ValueError(f"JSON dataset '{path}' must be an array, a rows/data/examples object, or split arrays.")
 
     if fmt == "csv":
-        with path.open("r", encoding="utf-8", newline="") as handle:
+        with manifest_input(path, "r", encoding="utf-8", newline="") as handle:
             return [dict(row) for row in csv.DictReader(handle)]
 
     try:
@@ -150,9 +154,10 @@ def _read_rows(path: Path, fmt: str) -> list[dict[str, Any]]:
     # Preserve existing dataset-directory and path-based partition discovery.
     # Those legacy SDK reads supply no stronger file/native ownership fact.
     if path.is_dir() or any("=" in unquote(part) for part in path.parent.parts):
+        unsupported_input()
         return [row for row in parquet.read_table(path).to_pylist() if isinstance(row, dict)]
-    with path.open("rb") as handle:
-        return [row for row in parquet.read_table(handle).to_pylist() if isinstance(row, dict)]
+    with manifest_input(path, "rb") as handle:
+        return [row for row in parquet_rows(parquet, handle) if isinstance(row, dict)]
 
 
 @contextmanager
@@ -164,20 +169,30 @@ def _open_training_image(path: Path, *, rgb: bool = True, size: tuple[int, int] 
     """
     from PIL import Image
 
-    with ExitStack() as owned:
-        stream = owned.enter_context(path.open("rb"))
-        identities: set[int] = set()
-        def retain(image):
-            if id(image) not in identities:
-                identities.add(id(image))
-                owned.callback(image.close)
-            return image
-        image = retain(Image.open(stream))
-        if rgb:
-            image = retain(image.convert("RGB"))
-        if size is not None:
-            image = retain(image.resize(size))
-        yield image
+    resource, failed = image_input(), True
+    try:
+        with ExitStack() as owned:
+            stream = owned.enter_context(path.open("rb"))
+            if resource is not None:
+                resource.stream_opened(path, stream, "rb")
+            identities: set[int] = set()
+            def retain(image):
+                if id(image) not in identities:
+                    identities.add(id(image))
+                    owned.callback(image.close)
+                    if resource is not None:
+                        resource.image_opened(image)
+                return image
+            image = retain(Image.open(stream))
+            if rgb:
+                image = retain(image.convert("RGB"))
+            if size is not None:
+                image = retain(image.resize(size))
+            yield image
+        failed = False
+    finally:
+        if resource is not None:
+            resource.finish(failed)
 
 
 def _selected_training_datasets(payload: TrainModelTaskRequest) -> list[TrainModelDatasetInput]:
@@ -352,7 +367,7 @@ def _build_output_metadata(
         "metrics": metrics,
     })
     run_metadata_path = output_path / "training-run.json"
-    run_metadata_path.write_text(
+    write_ordinary_training_text(run_metadata_path,
         json.dumps(
             {
                 "runId": run_id,
@@ -367,7 +382,6 @@ def _build_output_metadata(
             ensure_ascii=False,
             indent=2,
         ),
-        encoding="utf-8",
     )
     metadata = {
         "runtimeTask": "train-model",
@@ -460,7 +474,7 @@ class _ClassificationImageDataset:
             encoded = self.processor(images=image, return_tensors="pt")
             item = {key: value.squeeze(0) for key, value in encoded.items()}
             item["labels"] = torch.tensor(self.label_to_id[label], dtype=torch.long)
-            return item
+            return observe_vision_batch(item)
 
 
 class _DetectionImageDataset:
@@ -493,7 +507,7 @@ class _DetectionImageDataset:
                 ],
             }
             encoded = self.processor(images=image, annotations=annotations, return_tensors="pt")
-            return {key: (value.squeeze(0) if key != "labels" else value[0]) for key, value in encoded.items()}
+            return observe_vision_batch({key: (value.squeeze(0) if key != "labels" else value[0]) for key, value in encoded.items()})
 
 
 class _SegmentationImageDataset:
@@ -513,7 +527,7 @@ class _SegmentationImageDataset:
         mask_path = resolve_manifest_asset_path(_row_value(row, "mask", "maskPath", "maskArtifactId"), dataset_path, self.source_paths)
         with _open_training_image(image_path) as image, _open_training_image(mask_path, rgb=False) as mask:
             encoded = self.processor(images=image, segmentation_maps=mask, return_tensors="pt")
-            return {key: value.squeeze(0) for key, value in encoded.items()}
+            return observe_vision_batch({key: value.squeeze(0) for key, value in encoded.items()})
 
 
 def _collect_classification_labels(rows: list[dict[str, Any]], purpose_paths: dict[str, tuple[str, ...]] | None = None) -> list[str]:
@@ -831,6 +845,22 @@ def train_vision_model(
     purpose_paths: dict[str, tuple[str, ...]] | None = None,
     on_progress: Callable[[dict[str, Any]], None] | None = None,
 ) -> TrainModelTaskResult:
+    with original_ordinary_vision_training_frame(_ORDINARY_VISION_ENTRY):
+        return _train_vision_model(payload, training_task=training_task, run_id=run_id,
+            output_path=output_path, output_model_name=output_model_name,
+            purpose_paths=purpose_paths, on_progress=on_progress)
+
+
+def _train_vision_model(
+    payload: TrainModelTaskRequest,
+    *,
+    training_task: str,
+    run_id: str,
+    output_path: Path,
+    output_model_name: str,
+    purpose_paths: dict[str, tuple[str, ...]] | None = None,
+    on_progress: Callable[[dict[str, Any]], None] | None = None,
+) -> TrainModelTaskResult:
     logs: list[str] = []
     warnings: list[str] = []
     try:
@@ -851,53 +881,53 @@ def train_vision_model(
         if on_progress is not None:
             on_progress({"stage": "initializing", "message": "Loading image dataset and model assets..."})
 
-        bundle = load_manifest_bundle(payload)
+        bundle = observe_ordinary_training_source("vision-manifest-load", load_manifest_bundle, payload)
         source_paths = staged_source_artifact_paths(payload)
         base_model_ref = _resolve_base_model(payload)
-        processor = AutoImageProcessor.from_pretrained(base_model_ref)
+        processor = observe_ordinary_training_source("vision-processor-load", AutoImageProcessor.from_pretrained, base_model_ref)
         rows_for_labels = bundle.train_rows + bundle.validation_rows
 
         if training_task == "vision-classification":
             labels = _collect_classification_labels(rows_for_labels, purpose_paths)
             label_to_id = {label: index for index, label in enumerate(labels)}
             id_to_label = {index: label for label, index in label_to_id.items()}
-            model = AutoModelForImageClassification.from_pretrained(
+            model = observe_ordinary_training_source("vision-model-load", AutoModelForImageClassification.from_pretrained,
                 base_model_ref,
                 num_labels=len(labels),
                 id2label=id_to_label,
                 label2id=label_to_id,
                 ignore_mismatched_sizes=True,
             )
-            train_dataset = _ClassificationImageDataset(bundle.train_rows, processor, label_to_id, source_paths, purpose_paths)
-            eval_dataset = _ClassificationImageDataset(bundle.validation_rows, processor, label_to_id, source_paths, purpose_paths) if bundle.validation_rows else None
+            train_dataset = original_ordinary_vision_dataset(_ClassificationImageDataset, bundle.train_rows, processor, label_to_id, source_paths, purpose_paths)
+            eval_dataset = original_ordinary_vision_dataset(_ClassificationImageDataset, bundle.validation_rows, processor, label_to_id, source_paths, purpose_paths) if bundle.validation_rows else None
             data_collator = None
         elif training_task == "vision-detection":
             labels = _collect_detection_labels(rows_for_labels, purpose_paths)
             label_to_id = {label: index for index, label in enumerate(labels)}
             id_to_label = {index: label for label, index in label_to_id.items()}
-            model = AutoModelForObjectDetection.from_pretrained(
+            model = observe_ordinary_training_source("vision-model-load", AutoModelForObjectDetection.from_pretrained,
                 base_model_ref,
                 num_labels=len(labels),
                 id2label=id_to_label,
                 label2id=label_to_id,
                 ignore_mismatched_sizes=True,
             )
-            train_dataset = _DetectionImageDataset(bundle.train_rows, processor, label_to_id, source_paths, purpose_paths)
-            eval_dataset = _DetectionImageDataset(bundle.validation_rows, processor, label_to_id, source_paths, purpose_paths) if bundle.validation_rows else None
+            train_dataset = original_ordinary_vision_dataset(_DetectionImageDataset, bundle.train_rows, processor, label_to_id, source_paths, purpose_paths)
+            eval_dataset = original_ordinary_vision_dataset(_DetectionImageDataset, bundle.validation_rows, processor, label_to_id, source_paths, purpose_paths) if bundle.validation_rows else None
             data_collator = _detection_collator
         else:
             labels = _collect_segmentation_labels(rows_for_labels, purpose_paths)
             label_to_id = {label: index for index, label in enumerate(labels)}
             id_to_label = {index: label for label, index in label_to_id.items()}
-            model = AutoModelForSemanticSegmentation.from_pretrained(
+            model = observe_ordinary_training_source("vision-model-load", AutoModelForSemanticSegmentation.from_pretrained,
                 base_model_ref,
                 num_labels=len(labels),
                 id2label=id_to_label,
                 label2id=label_to_id,
                 ignore_mismatched_sizes=True,
             )
-            train_dataset = _SegmentationImageDataset(bundle.train_rows, processor, label_to_id, source_paths)
-            eval_dataset = _SegmentationImageDataset(bundle.validation_rows, processor, label_to_id, source_paths) if bundle.validation_rows else None
+            train_dataset = original_ordinary_vision_dataset(_SegmentationImageDataset, bundle.train_rows, processor, label_to_id, source_paths)
+            eval_dataset = original_ordinary_vision_dataset(_SegmentationImageDataset, bundle.validation_rows, processor, label_to_id, source_paths) if bundle.validation_rows else None
             data_collator = None
 
         vision_lora_metadata: dict[str, Any] | None = None
@@ -939,6 +969,8 @@ def train_vision_model(
             on_progress({"stage": "validating", "message": "Running post-training validation..."})
         validation_config = _to_dict(payload.validation)
         validation_enabled = bool(validation_config.get("enabled", True))
+        if not validation_enabled:
+            ordinary_training_validation_skipped()
         validation = (
             validate_model_output(
                 output_path,
@@ -978,7 +1010,7 @@ def train_vision_model(
         )
         if on_progress is not None:
             on_progress({"stage": "completed", "message": "Training task completed."})
-        return TrainModelTaskResult(
+        result = TrainModelTaskResult(
             runId=run_id,
             status=final_status,
             outputDirectory=str(output_path),
@@ -999,6 +1031,8 @@ def train_vision_model(
                 else None
             ),
         )
+        finish_ordinary_training_device(model)
+        return result
     except Exception as error:
         if on_progress is not None:
             on_progress({"stage": "failed", "message": f"Training failed: {error}"})
@@ -1012,6 +1046,27 @@ def train_vision_model(
             logs=logs,
             warnings=warnings,
         )
+
+
+_ORDINARY_VISION_ENTRY = train_vision_model
+_ORDINARY_VISION_HELPERS = tuple((name, globals()[name]) for name in (
+    "train_vision_model", "_train_vision_model", "_to_dict", "_resolve_base_model", "_read_rows",
+    "_dataset_path", "_infer_dataset_format", "_selected_training_datasets", "load_manifest_bundle",
+    "staged_source_artifact_paths", "resolve_manifest_asset_path", "_open_training_image", "_row_value",
+    "_purpose_row_value", "_coerce_jsonish", "_collect_classification_labels", "_collect_detection_labels",
+    "_collect_segmentation_labels", "_normalize_detection_boxes", "_normalize_bbox", "_apply_vision_lora",
+    "_module_names", "_module_matches_target", "_sanitize_target_modules", "_resolve_vision_lora_target_modules",
+    "_resolve_vision_lora_modules_to_save", "_count_trainable_parameters", "_build_vision_training_args",
+    "_run_vision_trainer", "_detection_collator", "_build_output_metadata", "_candidate", "_make_failed_result",
+    "save_adapter_pretrained", "save_full_model_pretrained", "validate_model_output", "write_serialization_manifest",
+    "observe_ordinary_training_source", "prepare_ordinary_training_driver", "observe_ordinary_training_driver",
+    "reserve_ordinary_training_device", "finish_ordinary_training_device", "write_ordinary_training_text",
+    "original_ordinary_vision_training_frame", "ordinary_training_validation_skipped", "image_input", "manifest_input",
+    "read_manifest_text", "parquet_rows", "unsupported_input", "observe_vision_batch", "original_ordinary_vision_dataset",
+    "_ClassificationImageDataset", "_DetectionImageDataset", "_SegmentationImageDataset", "ManifestBundle", "TrainModelTaskRequest", "TrainModelTaskResult"))
+_ORDINARY_VISION_CLASSES = tuple((cls, name, getattr(cls, name))
+    for cls in (_ClassificationImageDataset, _DetectionImageDataset, _SegmentationImageDataset)
+    for name in ("__new__", "__init__", "__len__", "__getitem__")) + ((ManifestBundle, "__init__", ManifestBundle.__init__),)
 
 
 class _DiffusionLoraDataset:

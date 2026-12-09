@@ -8564,18 +8564,64 @@ Save/replay qualification requires current authority through response recording.
 
 Vision classification, detection and segmentation reuse the ordinary original-driver scope around their actual Trainer construction, captured train method, returned result and metrics/checkpoint extraction. The existing single-process loader and disabled memory-sampler defaults are explicit. The driver fact stays pending through the complete helper, and failures, changed SDK/lifecycle methods or unsupported workers cannot qualify it. No scope means no driver-SDK probing and unchanged result/progress behavior.
 
-This is one component of multimodal ownership. A driver fact is not source, device, output, original Future or whole-job closure. All those independent requirements remain; configured shared admission still refuses unqualified non-text recipes. Diffusion, complete multimodal lifetime composition, normal route selection, actual native/model/host, Root-wide, restart and parent qualification remain pending. Focused software tests use inert SDK objects, not real training or quality measurements.
+This is one component of multimodal ownership. A driver fact is not source, device, output, original Future or whole-job closure. Those independent requirements remain. The composed vision producer below supplies the optional normal binding; diffusion still has no configured fallback. The original vision producer below composes the vision observations. Diffusion, actual native/model/host, Root-wide, restart and parent qualification remain pending. Focused software tests use inert SDK objects, not real training or quality measurements.
 
 
 ## Original vision processor output observations
 
 The shared serializer keeps its existing tokenizer default. Trusted vision full-model and adapter call sites explicitly select the closed image-processor profile; this is not a transport, settings or permission flag. Unknown kinds fail before file or model effects. Original output observation retains strict tokenizer tuples and a separate bounded image-processor list. The pinned ImageProcessingMixin writer and JSON delegates must stay bound; custom auto-class export and extra upload/token arguments cannot qualify. Existing safe-model writers, stream obligations, file bounds, adapter association and separate Save rights remain.
 
-The output fact stays pending through both original save frames and owned streams. Held or failed calls, altered delegates/aliases, wrong return containers and unknown closure remain unqualified. When no scope is active, original methods/results remain unchanged and no SDK probe runs. This component alone proves no source, device, Future, whole native or parent closure; configured non-text admission remains denied. Complete multimodal composition, diffusion, normal activation, actual native-host/model execution, Root-wide and restart qualification remain pending. Tests use inert SDK objects and tiny owned files, with no training or model-quality scoring.
+The output fact stays pending through both original save frames and owned streams. Held or failed calls, altered delegates/aliases, wrong return containers and unknown closure remain unqualified. When no scope is active, original methods/results remain unchanged and no SDK probe runs. This component alone proves no source, device, Future, whole native or parent closure; this isolated output component does not select normal admission. The vision producer below composes the vision path and its trusted optional normal admission. Diffusion, actual native-host/model execution, Root-wide and restart qualification remain pending. Tests use inert SDK objects and tiny owned files, with no training or model-quality scoring.
 
 
 ## Owned multimodal input closure
 
 Classification, detection, segmentation and diffusion getters reuse one ExitStack context for each newly opened binary input, decoded image and distinct RGB/resized copy. Captured closers run after eager tensor construction on success or failure. Segmentation masks retain their original mode. A failed close propagates and does not skip remaining closes; aliased images close once. Plain single-file Parquet rows are eagerly constructed inside an owned binary stream. Dataset directories and partition-style paths retain the original SDK path reader and row/split discovery; those legacy reads supply no stronger file or native ownership fact. Reader options remain unchanged.
 
-The helper changes no path resolution, source permissions, artifact ownership, pixel limits or runtime budgets, and deletes no source. Tiny installed Pillow/NumPy/PyArrow fixtures preserve RGB pixels, mask indices, tensor shapes, captions and rows; injected and held failures exercise actual original file closure with inert model interfaces. No models or accuracy checks run. These program-level close paths alone establish no source identity/integrity, byte custody, Model/device/Future or whole-native proof. Complete multimodal source composition, diffusion driver, normal activation, actual native-host/model, Root-wide, restart and parent qualification remain pending; configured unqualified non-text routes still deny.
+The helper changes no path resolution, source permissions, artifact ownership, pixel limits or runtime budgets, and deletes no source. Tiny installed Pillow/NumPy/PyArrow fixtures preserve RGB pixels, mask indices, tensor shapes, captions and rows; injected and held failures exercise actual original file closure with inert model interfaces. No models or accuracy checks run. These program-level close paths alone establish no source identity/integrity, byte custody, Model/device/Future or whole-native proof. The vision producer below supplies vision source composition and trusted optional normal binding. Diffusion driver, actual native-host/model, Root-wide, restart and parent qualification remain pending; configured unqualified routes still deny.
+
+
+## Original vision training producer
+
+The three existing vision recipes now compose one original job through their
+manifest and model loading, eager image/mask reads, Trainer, safe model and image
+processor output, validation, metadata writes and final device fence. The original
+outer invocation and vision delegate must both return with unchanged helper and
+dataset-class bindings. All three module aliases and original constructors and
+methods are pinned. Each train/eval constructor is checked at its real call
+boundary; restoring a foreign alias before return cannot grant completion proof.
+Each component closes before its fact freezes; the exact original Future and application staging cleanup remain independently required.
+Successful results, output paths, Stop acknowledgements and Trainer return alone
+do not release model capacity or grant result review or Save.
+
+The optional source profile observes the existing local synchronous factories;
+it does not authorize a path or prove model bytes or cross-process custody. The
+known profile requires Transformers 4.51.3, Pillow 10.4.0 and, for Parquet reads,
+PyArrow 25.0.0. Owned input streams, original decoded images and distinct copies
+must close. The pinned PNG decoder's deferred closed-file marker is accepted only
+with its original lifecycle, closed underlying stream and destroyed image core.
+Held frames, missing reads, foreign pointers, changed methods/aliases, unknown
+versions and failures keep proof unknown. Legacy Parquet directory/partition
+reads preserve their original SDK path semantics and supply no stronger fact.
+Original unsupported or remote calls still run once with unchanged arguments;
+they cannot qualify this profile. Default calls perform no observation probing.
+
+Qualified processor batches use the existing slow CPU input path. Bounded
+passive inspection checks original Tensor/device aliases and CPU placement without
+copying, moving or retaining a batch. Fast processors and other input devices need
+their own qualified device scope and cannot borrow the model-only fence. Unknown,
+cyclic or oversized structures remain unconfirmed; original values and default
+execution stay unchanged. This restriction is not a new runtime budget or a public
+setting. The model device fence still covers training on its known CPU/CUDA devices.
+
+When trusted optional shared admission is configured, normal Desktop composition
+selects the original owner for classification, detection and segmentation as well
+as text. Without that configuration, vision keeps its legacy loading and result
+owner so an unknown installed profile cannot strand a valid default job. Admission reserves
+capacity before preparation and preserves current actor, Workspace, Model and
+dataset permissions at native issue and result disclosure. Unconfigured behavior
+is unchanged. Diffusion retains its legacy owner and still refuses a raw fallback
+under configured shared admission. Root-wide activation, other producers, actual
+installed/native model execution, restart and parent qualification remain pending.
+Focused tests use real tiny codecs/files and inert model/Trainer interfaces; no
+models, downloads, accuracy scoring or whole-software suite are involved.

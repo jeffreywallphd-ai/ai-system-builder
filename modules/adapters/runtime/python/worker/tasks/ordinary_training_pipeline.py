@@ -13,6 +13,7 @@ from .original_validation_task import validation_resource_scope, validation_fram
 
 _CURRENT = ContextVar("original_ordinary_training_pipeline", default=None)
 _MODULE = "modules.adapters.runtime.python.worker.tasks.train_model"
+_VISION_MODULE = "modules.adapters.runtime.python.worker.tasks.train_model_multimodal"
 _FACTS = ((OrdinaryTrainingDeviceScope, "device_confirmed", OrdinaryTrainingDeviceScope.device_confirmed),
     (OrdinaryTrainingDriverScope, "driver_confirmed", OrdinaryTrainingDriverScope.driver_confirmed),
     (OrdinaryTrainingSourceScope, "source_confirmed", OrdinaryTrainingSourceScope.source_confirmed),
@@ -25,6 +26,8 @@ class OrdinaryTrainingPipeline:
         self._lock, self._thread = Lock(), get_ident()
         self._backend = backend
         self._module = self._helpers = None
+        self._vision_module = self._vision_helpers = self._vision_classes = self._vision_entry = None
+        self._vision_entered = self._vision_returned = self._vision_active = False
         self._entered = self._returned = self._active = False
         self._unknown = self._closed = self._confirmed = False
 
@@ -42,6 +45,15 @@ class OrdinaryTrainingPipeline:
                     any(type(row) is not tuple or len(row) != 2 or type(row[0]) is not str for row in helpers)):
                 raise ValueError("Original ordinary training entry is unavailable.")
             self._module, self._helpers = module, helpers
+            vision = import_module(_VISION_MODULE)
+            entry, helpers, classes = vision._ORDINARY_VISION_ENTRY, vision._ORDINARY_VISION_HELPERS, vision._ORDINARY_VISION_CLASSES
+            if (type(entry) is not FunctionType or vision.train_vision_model is not entry or
+                    entry.__globals__ is not vars(vision) or type(helpers) is not tuple or not 1 <= len(helpers) <= 64 or
+                    any(type(row) is not tuple or len(row) != 2 or type(row[0]) is not str for row in helpers) or
+                    type(classes) is not tuple or not 1 <= len(classes) <= 32 or
+                    any(type(row) is not tuple or len(row) != 3 or type(row[0]) is not type or type(row[1]) is not str for row in classes)):
+                raise ValueError("Original vision training entry is unavailable.")
+            self._vision_module, self._vision_helpers, self._vision_classes, self._vision_entry = vision, helpers, classes, entry
             self.stable()
         except Exception:
             self.fail()
@@ -53,6 +65,48 @@ class OrdinaryTrainingPipeline:
                 module._ORDINARY_TRAINING_HELPERS is not helpers or
                 any(vars(module).get(name) is not original for name, original in helpers)):
             raise ValueError("Original ordinary training pipeline changed.")
+        vision = self._vision_module
+        if (vision is None or vision.train_vision_model is not self._vision_entry or
+                vision._ORDINARY_VISION_ENTRY is not self._vision_entry or
+                vision._ORDINARY_VISION_HELPERS is not self._vision_helpers or
+                vision._ORDINARY_VISION_CLASSES is not self._vision_classes or
+                any(vars(vision).get(name) is not original for name, original in self._vision_helpers) or
+                any(getattr(cls, name) is not original for cls, name, original in self._vision_classes)):
+            raise ValueError("Original vision training pipeline changed.")
+
+    def vision_enter(self, backend):
+        with self._lock:
+            eligible = (not self._closed and not self._unknown and self._active and self._entered and
+                not self._vision_entered and self._thread == get_ident() and backend is self._vision_entry)
+            if eligible:
+                self._vision_entered = self._vision_active = True
+            else:
+                self._unknown = True
+        if eligible:
+            try: self.stable()
+            except Exception: self.fail()
+
+    def vision_returned(self, failed):
+        try: self.stable()
+        except Exception: self.fail()
+        with self._lock:
+            if (failed is not False or self._closed or self._unknown or not self._active or
+                    self._thread != get_ident() or not self._vision_entered or not self._vision_active or self._vision_returned):
+                self._unknown = True
+            else:
+                self._vision_returned = True
+            self._vision_active = False
+
+    def vision_dataset(self, operation):
+        with self._lock:
+            eligible = (not self._closed and not self._unknown and self._active and self._vision_active and
+                self._thread == get_ident() and type(self._vision_classes) is tuple and
+                any(operation is cls for cls, name, _original in self._vision_classes if name == "__getitem__"))
+            if not eligible:
+                self._unknown = True
+        if eligible:
+            try: self.stable()
+            except Exception: self.fail()
 
     def enter(self, backend):
         with self._lock:
@@ -83,7 +137,7 @@ class OrdinaryTrainingPipeline:
         try:
             self.stable()
             confirmed = (failed is False and self._thread == get_ident() and not self._unknown and
-                self._entered and self._returned and not self._active and len(scopes) == 5)
+                self._entered and self._returned and not self._active and not self._vision_active and len(scopes) == 5)
             if confirmed:
                 for scope, (cls, name, descriptor) in zip(scopes[:4], _FACTS):
                     if (type(scope) is not cls or getattr(cls, name) is not descriptor or
@@ -95,6 +149,10 @@ class OrdinaryTrainingPipeline:
                         validation._entered is not True or validation._exited is not True or
                         validation._pending or validation._unknown):
                     confirmed = False
+                if scopes[2]._profile == "vision":
+                    confirmed = confirmed and self._vision_entered and self._vision_returned
+                else:
+                    confirmed = confirmed and not self._vision_entered
         except Exception:
             confirmed = False
         with self._lock:
@@ -102,6 +160,7 @@ class OrdinaryTrainingPipeline:
                 self._confirmed = confirmed and not self._unknown and not self._active
                 self._closed = True
                 self._module = self._helpers = self._backend = None
+                self._vision_module = self._vision_helpers = self._vision_classes = self._vision_entry = None
 
     @property
     def confirmed(self):
@@ -161,3 +220,27 @@ def ordinary_training_validation_skipped():
             pass
     except Exception:
         owner.fail()
+
+
+@contextmanager
+def original_ordinary_vision_training_frame(backend):
+    owner = _CURRENT.get()
+    if owner is None:
+        yield
+        return
+    owner.vision_enter(backend)
+    failed = True
+    try:
+        yield
+        failed = False
+    finally:
+        owner.vision_returned(failed)
+
+
+def original_ordinary_vision_dataset(operation, *args, **kwargs):
+    owner = _CURRENT.get()
+    if owner is not None:
+        # Bind the actual constructor before entry. A foreign constructor can
+        # restore its module alias before return, but cannot erase this fact.
+        owner.vision_dataset(operation)
+    return operation(*args, **kwargs)

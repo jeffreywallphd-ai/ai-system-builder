@@ -4140,3 +4140,8 @@ The exact twelve-path vision-training-output cohort runs five complete focused P
 ## Multimodal input lifetime checks
 
 The exact eight-path multimodal-input-lifetime cohort runs five focused worker modules: input lifetime, existing multimodal, driver, output and pipeline. Tiny installed image/array/Parquet fixtures use inert model interfaces. Exact controller/docs/agent/architecture remain. Complete regular prerequisites are required; partial/mixed/explicit broad or missing/nonregular support retains conservative coverage. No models, training/accuracy, installed-host, whole-software or parent qualification is selected.
+
+
+## Original vision producer checks
+
+The exact fifteen-path producer cohort runs ten complete related Python modules, original normal/shared/Desktop Model ownership and IPC Node modules, strict affected roots and Desktop type compatibility, plus controller/docs/agent/architecture. Complete regular support and the exact scope are required; partial, mixed, missing/nonregular or explicit generic requests retain conservative coverage. Synthetic files and inert SDKs qualify software ownership; actual native/model/installed/Root/restart and parent checks remain separate. No model quality or whole-software suite is selected.

@@ -231,13 +231,19 @@ test("unconfigured Desktop composition preserves the existing ordinary training 
   assert.equal(await exists(f.input()), false); assert.equal(await exists(f.output()), false);
 });
 
-test("configured Desktop preserves all existing multimodal recipes and their completed results", async t => {
+test("configured Desktop preserves multimodal results and binds qualified vision to its original job", async t => {
   for (const task of ["diffusion-lora", "vision-classification", "vision-detection", "vision-segmentation"])
     await t.test(task, async t => {
-      const f = await fixture(t); f.request.trainingTask = task; f.state.status = "succeeded";
+      const f = await fixture(t, {automation: task.startsWith("vision-")}); f.request.trainingTask = task; f.state.status = "succeeded";
       const result = await f.feature.trainModelUseCase.execute(f.request);
-      assert.equal(f.state.generic, 1); assert.equal(f.state.prepares, 0); assert.equal(f.state.starts, 0);
+      const vision = task.startsWith("vision-");
+      assert.equal(f.state.generic, vision ? 0 : 1); assert.equal(f.state.prepares, vision ? 1 : 0); assert.equal(f.state.starts, vision ? 1 : 0);
       assert.equal((f.command().payload as any).trainingTask, task);
+      if (vision) {
+        // A terminal worker result is not yet qualified native/input completion.
+        assert.equal((await f.feature.trainModelUseCase.read(result.runId, f.workspaceId)).status, "running");
+        assert.ok(await exists(f.input())); f.state.native = true;
+      }
       const completed = await f.feature.trainModelUseCase.read(result.runId, f.workspaceId);
       assert.equal(completed.status, "succeeded"); assert.equal(await exists(f.input()), false);
       assert.ok(await exists(f.output())); // Existing separate result-review/Save, not native completion proof.
@@ -246,22 +252,23 @@ test("configured Desktop preserves all existing multimodal recipes and their com
 
 test("Desktop recipe selection matches normalized direct/default/metadata worker semantics", async t => {
   const cases = [
-    {direct: " VISION-CLASSIFICATION ", metadata: {}, original: false},
-    {direct: undefined, metadata: {trainingTaskType: " VISION-DETECTION "}, original: false},
+    {direct: " VISION-CLASSIFICATION ", metadata: {}, original: true},
+    {direct: undefined, metadata: {trainingTaskType: " VISION-DETECTION "}, original: true},
     {direct: " LLM-EXTRACTION ", metadata: {trainingTaskType: "vision-detection"}, original: true},
     {direct: undefined, metadata: {trainingTask: "vision-detection"}, original: true},
     {direct: undefined, metadata: {trainingTaskType: "   "}, original: true},
     {direct: "unknown-existing-diagnostic", metadata: {}, original: false},
   ];
   for (const [at, row] of cases.entries()) await t.test(String(at), async t => {
-    const f = await fixture(t); f.request.trainingTask = row.direct; f.request.runtimeMetadata = row.metadata;
+    const f = await fixture(t, {automation: row.direct === " VISION-CLASSIFICATION " || row.metadata.trainingTaskType === " VISION-DETECTION "});
+    f.request.trainingTask = row.direct; f.request.runtimeMetadata = row.metadata;
     await f.feature.trainModelUseCase.execute(f.request);
     assert.equal(f.state.starts, row.original ? 1 : 0); assert.equal(f.state.generic, row.original ? 0 : 1);
   });
 });
 
 test("Desktop legacy recipe results keep their captured Workspace and current original permission", async t => {
-  const f = await fixture(t); f.request.trainingTask = "vision-classification";
+  const f = await fixture(t); f.request.trainingTask = "diffusion-lora";
   const result = await f.feature.trainModelUseCase.execute(f.request); assert.equal(f.state.generic, 1);
   await assert.rejects(f.feature.trainModelUseCase.read(result.runId, "workspace.foreign")); assert.equal(f.state.generic, 1);
   await f.revoke();
@@ -273,7 +280,7 @@ test("Desktop legacy recipe results keep their captured Workspace and current or
 });
 
 test("Desktop legacy native issue is denied if membership withdraws during input preparation", async t => {
-  const f = await fixture(t); f.request.trainingTask = "vision-classification"; f.state.onContent = f.revoke;
+  const f = await fixture(t); f.request.trainingTask = "diffusion-lora"; f.state.onContent = f.revoke;
   await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
   assert.equal(f.state.contentReads, 1); assert.equal(f.state.starts + f.state.generic, 0); assert.equal(f.state.prepares, 0);
   // Generic refusal has no original pure nonissue handle. Keep its conservative
@@ -287,7 +294,7 @@ test("Desktop legacy native issue is denied if membership withdraws during input
 test("Desktop does not adopt a task ID returned by different original and legacy producers", async t => {
   const f = await fixture(t);
   const result = await f.feature.trainModelUseCase.execute(f.request);
-  f.state.legacyIdOverride = result.runId; f.request.trainingTask = "vision-classification";
+  f.state.legacyIdOverride = result.runId; f.request.trainingTask = "diffusion-lora";
   await assert.rejects(f.feature.trainModelUseCase.execute(f.request)); assert.equal(f.state.generic, 1);
   await assert.rejects(f.feature.trainModelUseCase.read(result.runId, f.workspaceId));
   await assert.rejects(f.feature.trainModelUseCase.cancel(result.runId, f.workspaceId));
@@ -327,11 +334,66 @@ test("Desktop cannot redirect a captured retention callback during input staging
   assert.deepEqual(await readdir(f.root), []);
 });
 
-test("Desktop legacy multimodal training does not register original text completion", async t => {
+test("Desktop legacy diffusion does not register original text or vision completion", async t => {
   const f = await fixture(t, {retainSettlement() {assert.fail("Text completion must not claim a legacy image job.");}});
-  f.request.trainingTask = "vision-classification";
+  f.request.trainingTask = "diffusion-lora";
   await f.feature.trainModelUseCase.execute(f.request);
   assert.equal(f.state.generic, 1); assert.equal(f.state.starts, 0);
+});
+
+test("all three normal vision recipes share original admission and retain capacity after Stop until cleanup", async t => {
+  for (const trainingTask of ["vision-classification", "vision-detection", "vision-segmentation"])
+    await t.test(trainingTask, async t => {
+      const f = await fixture(t, {automation: true}); f.request.trainingTask = trainingTask;
+      const result = await f.feature.trainModelUseCase.execute(f.request);
+      assert.equal(result.status, "queued"); assert.equal(f.state.starts, 1); assert.equal(f.state.generic, 0);
+      await assert.rejects(f.feature.trainModelUseCase.execute(f.request)); assert.equal(f.state.contentReads, 1);
+      await f.feature.trainModelUseCase.cancel(result.runId, f.workspaceId);
+      assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), false);
+      assert.equal((await f.admission.acquire(f.competingOwner)).kind, "busy");
+      await f.feature.trainModelUseCase.read(result.runId, f.workspaceId);
+      assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), false);
+      f.state.native = true; await f.reconciler.reconcileNow();
+      assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), true);
+      assert.equal(await exists(f.input()), false); assert.equal(await exists(f.output()), false);
+      const next = await f.admission.acquire(f.competingOwner); assert.equal(next.kind, "admitted");
+      if (next.kind === "admitted") assert.equal(await next.lease.retire(), "retired");
+    });
+});
+
+test("normal vision keeps current permission and native proof separate after role withdrawal", async t => {
+  const f = await fixture(t, {automation: true}); f.request.trainingTask = "vision-classification";
+  const result = await f.feature.trainModelUseCase.execute(f.request); await f.revoke();
+  for (const action of ["read", "cancel", "save", "discard"] as const)
+    await assert.rejects(f.feature.trainModelUseCase[action](result.runId, f.workspaceId));
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), false);
+  f.state.native = true; await f.reconciler.reconcileNow();
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), true);
+  await assert.rejects(f.feature.trainModelUseCase.save(result.runId, f.workspaceId));
+  assert.equal(f.state.generic, 0); assert.ok(await exists(f.output()));
+});
+
+test("normal vision refuses missing original preparation and leaves diffusion unbound in configured admission", async t => {
+  for (const settings of [{missing: true}, {unsupported: true}]) await t.test(JSON.stringify(settings), async t => {
+    const f = await fixture(t, {...settings, automation: true}); f.request.trainingTask = "vision-detection";
+    await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
+    assert.equal(f.state.starts + f.state.generic, 0);
+    assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), true);
+  });
+  const f = await fixture(t, {automation: true}); f.request.trainingTask = "diffusion-lora";
+  await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
+  assert.equal(f.state.starts + f.state.generic + f.state.contentReads, 0);
+});
+
+test("without optional shared admission normal vision preserves legacy loading and successful result access", async t => {
+  for (const trainingTask of ["vision-classification", "vision-detection", "vision-segmentation"])
+    await t.test(trainingTask, async t => {
+      const f = await fixture(t, {missing: true}); f.request.trainingTask = trainingTask; f.state.status = "succeeded";
+      const result = await f.feature.trainModelUseCase.execute(f.request);
+      assert.equal(f.state.generic, 1); assert.equal(f.state.prepares + f.state.starts, 0);
+      assert.equal((await f.feature.trainModelUseCase.read(result.runId, f.workspaceId)).status, "succeeded");
+      assert.equal(await exists(f.input()), false); assert.ok(await exists(f.output()));
+    });
 });
 
 test("Desktop does not return private retention callback errors", async t => {

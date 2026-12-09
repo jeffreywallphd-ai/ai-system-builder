@@ -9,6 +9,7 @@ from types import FunctionType, MethodType
 
 _CURRENT = ContextVar("ordinary_training_source_scope", default=None)
 _ORDER = ("dataset-load", "tokenizer-load", "model-load", "dataset-map")
+_VISION_ORDER = ("vision-manifest-load", "vision-processor-load", "vision-model-load")
 
 
 def _key(operation):
@@ -93,6 +94,7 @@ class OrdinaryTrainingSourceScope:
     def __init__(self):
         self._lock, self._thread = Lock(), get_ident()
         self._records = []
+        self._profile, self._order, self._vision = None, _ORDER, None
         self._active = False
         self._unknown = self._closed = self._confirmed = False
 
@@ -101,6 +103,11 @@ class OrdinaryTrainingSourceScope:
             self._unknown = True
 
     def _prepare(self, kind, operation, args, kwargs):
+        if self._profile == "vision":
+            if self._vision is None:
+                from .ordinary_vision_training_source import VisionSource
+                self._vision = VisionSource(self)
+            return self._vision.prepare(kind, operation, args, kwargs, self._records)
         bindings, types = _sdk(kind)
         if any(not _same(getattr(target, name), original) for target, name, original in bindings):
             raise ValueError("Original source bindings changed.")
@@ -145,6 +152,9 @@ class OrdinaryTrainingSourceScope:
     def _validate(self, record):
         if any(not _same(getattr(target, name), original) for target, name, original in record["bindings"]):
             raise ValueError("Original source binding changed.")
+        if self._profile == "vision":
+            self._vision.validate(record)
+            return
         kind, result, types = record["kind"], record["result"], record["types"]
         if kind in ("dataset-load", "dataset-map"):
             _datasets(result, types[1], types[2])
@@ -164,9 +174,12 @@ class OrdinaryTrainingSourceScope:
     def call(self, kind, operation, *args, **kwargs):
         record = None
         with self._lock:
+            if not self._records and not self._active and self._profile is None:
+                self._profile = "vision" if type(kind) is str and kind == _VISION_ORDER[0] else "text"
+                self._order = _VISION_ORDER if self._profile == "vision" else _ORDER
             admissible = (not self._closed and not self._unknown and not self._active and
-                self._thread == get_ident() and len(self._records) < len(_ORDER) and
-                type(kind) is str and kind == _ORDER[len(self._records)])
+                self._thread == get_ident() and len(self._records) < len(self._order) and
+                type(kind) is str and kind == self._order[len(self._records)])
             if admissible:
                 self._active = True  # Reserve before imports, callbacks or SDK effects.
             else:
@@ -205,13 +218,16 @@ class OrdinaryTrainingSourceScope:
     def close(self, failed):
         try:
             confirmed = failed is False and self._thread == get_ident() and not self._unknown and not self._active
-            confirmed = confirmed and len(self._records) == len(_ORDER)
+            confirmed = confirmed and len(self._records) == len(self._order)
             if confirmed:
                 for record in self._records:
                     if (type(record) is not dict or record.get("validated") is not True or
                             any(not _same(getattr(target, name), original)
                                 for target, name, original in record["bindings"])):
                         raise ValueError("Original source call evidence is unavailable.")
+            if self._profile == "vision":
+                inputs_confirmed = self._vision is not None and self._vision.close()
+                confirmed = confirmed and inputs_confirmed
         except Exception:
             confirmed = False
         with self._lock:
