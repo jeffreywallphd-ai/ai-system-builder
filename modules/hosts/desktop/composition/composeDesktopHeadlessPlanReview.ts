@@ -80,7 +80,7 @@ import type { LocalIdentityProfile } from "../../../contracts/organization";
 import type { WorkspaceId } from "../../../contracts/workspace";
 import type { SystemBuilderCompositionRoot } from "../../shared/composition/composeSystemBuilder";
 import { projectHeadlessPlanReview, runPreparedHeadlessLocalFile, runPreparedHeadlessProviderFile,
-  compileHeadlessDatasetPlanInputs, runPreparedHeadlessLocalDataset, type StartHeadlessDataset,
+  compileHeadlessDatasetPlanInputs, runPreparedHeadlessLocalDataset, composeOwnedHeadlessDatasetPolicy, type StartHeadlessDataset, type PrepareOriginalHeadlessDataset,
   compileHeadlessDatasetResultInputs, runPreparedHeadlessDatasetResult, type HeadlessDatasetResultOwner,
   validateHeadlessPlanSavedSources } from "../../shared/composition/headlessPlanReview";
 import { composeIngestionAcquisitionRepository } from "../../shared/composition/composeIngestionAcquisitionRepository";
@@ -121,6 +121,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   readonly systems?: Pick<SystemBuilderCompositionRoot, "composeHeadlessAuthoring">;
   readonly getIngestionTasks?: () => Promise<DesktopIngestionTaskCommands>;
   readonly getDatasetStart?: () => Promise<StartHeadlessDataset>;
+  readonly getOriginalDatasetStart?: () => Promise<PrepareOriginalHeadlessDataset | undefined>;
   readonly getDatasetResults?: () => Promise<HeadlessDatasetResultOwner>;
   readonly getContextStart?: () => Promise<StartHeadlessContext>;
   readonly getOriginalContextStart?: () => Promise<PrepareOriginalHeadlessContext | undefined>;
@@ -229,6 +230,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   const getModelTrainingReaders = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["getReaders"]>(options, "getModelTrainingReaders");
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders ? createOriginalHeadlessTrainingTaskOwner() : undefined;
   const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
+  const getOriginalDatasetStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessDataset | undefined>>(options, "getOriginalDatasetStart");
   const getOriginalContextStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContext | undefined>>(options, "getOriginalContextStart");
   const getOriginalContextQueryStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContextQuery | undefined>>(options, "getOriginalContextQueryStart");
   const getOriginalModelDownloadStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessModelDownload | undefined>>(options, "getOriginalModelDownloadStart");
@@ -709,8 +711,12 @@ export function composeDesktopHeadlessPlanReview(options: {
         return outcome;
       }
       if (prepared.kind === "local-dataset") {
+          if (retainTrainingInvocation && (!getOriginalDatasetStart)) return {result: forbidden};
         savingFile = "local-dataset-start";
         const outcome = await runPreparedHeadlessLocalDataset({prepared, request, context: {organizationId, principalId, workspaceId},
+          ...(retainTrainingInvocation ? {originalInvocation: {resolveStart: getOriginalDatasetStart!, retain: retainTrainingInvocation},
+            isHostCurrent: isOpen, ownedPolicy: compiled => composeOwnedHeadlessDatasetPolicy({documents: platform, rootDirectory,
+              placement: {mode: "dedicated", organizationId}, context: {organizationId, principalId, workspaceId}, request: prepared.request, compiled, isHostCurrent: isOpen})} : {}),
           canUse: () => canUse(true), resolveStart: async () => options.getDatasetStart?.()});
         if (!outcome.result.ok) return localFailure(outcome.result.code === "headless.forbidden" ? forbidden : unconfirmed);
         options.audit?.backend("local-dataset-start", workspaceId, outcome.result.value.kind);

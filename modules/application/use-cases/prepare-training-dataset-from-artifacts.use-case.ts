@@ -1,3 +1,4 @@
+import {prepareOriginalAdmittedDatasetInvocation, type OriginalAdmittedDatasetExecution} from "./original-admitted-dataset-preparation";
 import {OriginalDatasetPreparationSession, OriginalDatasetPermissionUnavailable,
   type OriginalDatasetPreparationOptions, type OriginalDatasetSettlementWitness} from "./original-dataset-preparation";
 import {captureOriginalDatasetData, originalDatasetMethod, originalDatasetPositive} from "./original-dataset-data";
@@ -1777,6 +1778,7 @@ interface LocalDatasetStart {
   root?: string;
   leaseStarted: boolean;
   retained: boolean;
+  original?: OriginalDatasetPreparationSession;
 }
 
 async function localAdmissionCurrent(admission: LocalDatasetPreparationAdmission): Promise<boolean> {
@@ -1989,10 +1991,12 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
   }
 
   private async startOriginalDataset(command: PrepareTrainingDatasetFromArtifactsCommand, context: ApplicationRequestContext,
-    lease: OwnedTaskLease, attachOriginal?: (witness: OriginalDatasetSettlementWitness) => void): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startOwned"]>>> {
+    lease: OwnedTaskLease, attachOriginal?: (witness: OriginalDatasetSettlementWitness) => void, localStart?: LocalDatasetStart,
+    providedOptions?: OriginalDatasetPreparationOptions): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startOwned"]>>> {
     let original: OriginalDatasetPreparationSession | undefined;
     let leaseStarted = false;
-    const ownedLease: OwnedTaskLease = {release: () => lease.release(), start: (...callbacks) => {lease.start(...callbacks); leaseStarted = true;}};
+    const ownedLease: OwnedTaskLease = {release: () => lease.release(), start: (...callbacks) => {lease.start(...callbacks); leaseStarted = true;
+      if (localStart) {localStart.leaseStarted = true; localStart.retained = true;}}};
     try {
       // A settled producer can still own a saved/reviewable result. Never let
       // eviction turn a later read into the generic legacy path without policy.
@@ -2000,14 +2004,20 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
           !this.runtimeWorkingDirsByRequestId.has(id) && !this.taskScopeByRequestId.has(id) &&
           !this.materializedResultsByRequestId.has(id) && !this.pendingQualityReviewsByRequestId.has(id)) this.originalDatasetOwners.delete(id);
       if (this.originalDatasetOwners.size >= 256) throw new Error("Original Dataset lifecycle is unavailable.");
-      const selected: OriginalDatasetPreparationSession = new OriginalDatasetPreparationSession(this.originalDatasetPreparation!,
+      const selected: OriginalDatasetPreparationSession = new OriginalDatasetPreparationSession(providedOptions ?? this.originalDatasetPreparation!,
         this.runtimeTaskRegistry, command, context, () => this.originalDatasetOwners.get(selected.requestId) === selected);
       if (this.originalDatasetOwners.has(selected.requestId) || this.taskScopeByRequestId.has(selected.requestId) ||
           this.runtimeWorkingDirsByRequestId.has(selected.requestId)) throw new Error("Original Dataset identity is unavailable.");
       original = selected; this.originalDatasetOwners.set(selected.requestId, selected);
+      if (localStart) {
+        localStart.original = selected;
+        // Retain the exact local owner before native Start: a lost ACK still
+        // retires through this original session's proven cleanup continuation.
+        this.localDatasetStartsByTask.set(selected.requestId, localStart);
+      }
       attachOriginal?.(selected.getSettlementWitness());
       await selected.admit();
-      const result = await this.startOwned(selected.command, selected.context, ownedLease, undefined, selected);
+      const result = await this.startOwned(selected.command, selected.context, ownedLease, localStart, selected);
       await selected.assertAllowed();
       if (!result.ok && ["internal", "unavailable"].includes(result.error.code))
         return createFailureResult(createContractError(result.error.code, "Original Dataset preparation could not be confirmed."), context);
@@ -2019,7 +2029,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       original?.afterApplicationStart();
       // No original task/session or native preparation was entered. This is a
       // fresh invocation's own nonentry, never an adopted prior task's state.
-      if (!original) attachOriginal?.(Object.freeze({isSettled: () => true}));
+      if (!original && !localStart) attachOriginal?.(Object.freeze({isSettled: () => true}));
     }
   }
 
@@ -2055,10 +2065,23 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     await original.assertAllowed(); return operation();
   }
 
+  /** Host-private original provided-row preparation, never a transport option. */
+  public prepareOriginalAdmittedLocalProvidedDatasetInvocation(command: PrepareTrainingDatasetFromArtifactsCommand,
+    context: ApplicationRequestContext, admission: LocalDatasetPreparationAdmission) {
+    return prepareOriginalAdmittedDatasetInvocation(this, command, context, admission, validLocalProvidedAdmission);
+  }
+
   /** Internal restricted path; the host must compose durable one-use issuance. */
   public async startAdmittedLocalProvidedDataset(
     rawCommand: PrepareTrainingDatasetFromArtifactsCommand, rawContext: ApplicationRequestContext,
     admission: LocalDatasetPreparationAdmission,
+  ): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startOwned"]>>> {
+    return this.startAdmittedLocalProvidedDatasetOwned(rawCommand, rawContext, admission);
+  }
+
+  private async startAdmittedLocalProvidedDatasetOwned(
+    rawCommand: PrepareTrainingDatasetFromArtifactsCommand, rawContext: ApplicationRequestContext,
+    admission: LocalDatasetPreparationAdmission, originalExecution?: OriginalAdmittedDatasetExecution,
   ): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startOwned"]>>> {
     const context = {...rawContext};
     const fail = (code: "validation" | "unavailable" | "forbidden" | "conflict") => createFailureResult(
@@ -2074,6 +2097,8 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       const trusted = {...admission, sources};
       state = {admission: trusted, lease: this.taskReconciler.reserve("python"), leaseStarted: false, retained: false};
       this.localDatasetStarts.add(state);
+      if (originalExecution) return await this.startOriginalDataset(command, context, state.lease,
+        originalExecution.attach, state, originalExecution.options);
       if (!await localAdmissionCurrent(trusted)) return fail("forbidden");
       const result = await this.startOwned(command, context, state.lease, state);
       if (result.ok) return result;
@@ -2082,12 +2107,19 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     } catch {
       return fail("unavailable");
     } finally {
+      if (state?.original?.isSettled()) {state.root = undefined; state.retained = false;}
       if (state?.root && !state.retained) {
-        try {await rm(state.root, {recursive: true, force: true}); state.root = undefined;}
+        try {
+          if (state.original) await this.cleanupRuntimeWorkingDir(state.admission.taskId);
+          else await rm(state.root, {recursive: true, force: true});
+          state.root = undefined;
+        }
         catch {this.retainUnconfirmedLocalDatasetStart(state);}
       }
       if (state && !state.retained) {
         this.localDatasetStarts.delete(state);
+        if (this.localDatasetStartsByTask.get(state.admission.taskId) === state)
+          this.localDatasetStartsByTask.delete(state.admission.taskId);
         if (!state.leaseStarted) state.lease.release();
       }
     }
@@ -2099,7 +2131,11 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     // No status lookup or cancellation can adopt a task from an uncertain reply.
     // Only the host's existing successful runtime-stop proof permits retirement.
     state.lease.start(async () => false, async () => undefined, async () => {
-      if (state.root) await rm(state.root, {recursive: true, force: true});
+      if (state.original) {
+        state.original.afterRuntimeStopped();
+        await this.cleanupRuntimeWorkingDir(state.admission.taskId);
+        state.root = undefined;
+      } else if (state.root) await rm(state.root, {recursive: true, force: true});
       this.localDatasetStarts.delete(state);
       this.localDatasetStartsByTask.delete(state.admission.taskId);
     });
@@ -2325,6 +2361,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
       if (localStart) {
         if (!await localAdmissionCurrent(localStart.admission)) {
           await rm(staged.value.runtimeWorkingDir, {recursive: true, force: true});
+          original?.afterStagingCleanup(staged.value.runtimeWorkingDir);
           localStart.root = undefined;
           return createFailureResult(createContractError("forbidden", "Dataset processing permission changed."), context);
         }
@@ -2333,6 +2370,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
         if (issued !== "issued") {
           if (issued === "denied") {
             await rm(staged.value.runtimeWorkingDir, {recursive: true, force: true});
+            original?.afterStagingCleanup(staged.value.runtimeWorkingDir);
             localStart.root = undefined;
           }
           else this.retainUnconfirmedLocalDatasetStart(localStart);
@@ -2607,7 +2645,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
   }
 
   public async readPrepareTrainingDataset(requestId: string, context?: ApplicationRequestContext): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["performReadPrepareTrainingDataset"]>>> {
-    if (this.originalDatasetPreparation) {
+    if (this.originalDatasetPreparation || this.originalDatasetOwners.size > 0) {
       try {context = captureOriginalDatasetData(context);}
       catch {return createFailureResult(createContractError("validation", "Dataset request could not be confirmed."));}
     }
@@ -2831,7 +2869,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
   }
 
   public async cancelPrepareTrainingDataset(requestId: string, context?: ApplicationRequestContext): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["performCancel"]>>> {
-    if (this.originalDatasetPreparation) {
+    if (this.originalDatasetPreparation || this.originalDatasetOwners.size > 0) {
       try {context = captureOriginalDatasetData(context);}
       catch {return createFailureResult(createContractError("validation", "Dataset request could not be confirmed."));}
     }
@@ -2950,7 +2988,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
 
   public async readPreparedDatasetQualityReviewPage(input: ReadPreparedDatasetQualityReviewPageInput,
     context?: ApplicationRequestContext): Promise<ContractResult<DatasetQualityReviewPage>> {
-    if (this.originalDatasetPreparation) {
+    if (this.originalDatasetPreparation || this.originalDatasetOwners.size > 0) {
       try {input = captureOriginalDatasetData(input); context = captureOriginalDatasetData(context);}
       catch {return createFailureResult(createContractError("validation", "Dataset request could not be confirmed."));}
     }
@@ -3109,7 +3147,7 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
   }
 
   public async approvePreparedTrainingDataset(approval: DatasetQualityApprovalRequest, context?: ApplicationRequestContext): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["performApprovePreparedTrainingDataset"]>>> {
-    if (this.originalDatasetPreparation) {
+    if (this.originalDatasetPreparation || this.originalDatasetOwners.size > 0) {
       try {approval = captureOriginalDatasetData(approval); context = captureOriginalDatasetData(context);}
       catch {return createFailureResult(createContractError("validation", "Dataset request could not be confirmed."));}
     }

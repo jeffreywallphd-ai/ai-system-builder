@@ -87,7 +87,7 @@ import type { SecurityScope } from "../../../contracts/security";
 import type { SystemBuilderCompositionRoot } from "../../shared/composition/composeSystemBuilder";
 import type { GovernedIngestionTaskUseCases } from "../../../application/use-cases/ingestion-acquisition/governed-ingestion-tasks.use-case";
 import { projectHeadlessPlanReview, runPreparedHeadlessLocalFile, runPreparedHeadlessProviderFile,
-  compileHeadlessDatasetPlanInputs, runPreparedHeadlessLocalDataset, type StartHeadlessDataset,
+  compileHeadlessDatasetPlanInputs, runPreparedHeadlessLocalDataset, composeOwnedHeadlessDatasetPolicy, type StartHeadlessDataset, type PrepareOriginalHeadlessDataset,
   compileHeadlessDatasetResultInputs, runPreparedHeadlessDatasetResult, type HeadlessDatasetResultOwner,
   validateHeadlessPlanSavedSources } from "../../shared/composition/headlessPlanReview";
 import { composeIngestionAcquisitionRepository } from "../../shared/composition/composeIngestionAcquisitionRepository";
@@ -122,6 +122,8 @@ export function composeManagedHeadlessPlanReview(options: {
   readonly finalizeApprovedLocalFile?: GovernedIngestionTaskUseCases["finalizeApprovedLocalFile"];
   readonly finalizeApprovedProviderFile?: GovernedIngestionTaskUseCases["finalizeApprovedProviderFile"];
   readonly getDatasetStart?: () => Promise<StartHeadlessDataset>;
+  readonly getOriginalDatasetStart?: () => Promise<PrepareOriginalHeadlessDataset | undefined>;
+  readonly isDatasetHostCurrent?: () => boolean;
   readonly getDatasetResults?: () => Promise<HeadlessDatasetResultOwner>;
   readonly getContextStart?: () => Promise<StartHeadlessContext>;
   readonly getOriginalContextStart?: () => Promise<PrepareOriginalHeadlessContext | undefined>;
@@ -232,6 +234,8 @@ export function composeManagedHeadlessPlanReview(options: {
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders && trainingHostCurrent
     ? createOriginalHeadlessTrainingTaskOwner() : undefined;
   const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
+  const getOriginalDatasetStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessDataset | undefined>>(options, "getOriginalDatasetStart");
+  const datasetHostCurrent = captureHeadlessTrainingMethod<() => boolean>(options, "isDatasetHostCurrent");
   const getOriginalContextStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContext | undefined>>(options, "getOriginalContextStart");
   const getOriginalContextQueryStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContextQuery | undefined>>(options, "getOriginalContextQueryStart");
   const getOriginalModelDownloadStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessModelDownload | undefined>>(options, "getOriginalModelDownloadStart");
@@ -949,8 +953,12 @@ export function composeManagedHeadlessPlanReview(options: {
             canUse: fileAccess.authorizeCurrent, resolveFinalize: async () => finalizeProvider });
         }
         if (prepared.kind === "local-dataset") {
+          if (retainTrainingInvocation && (!getOriginalDatasetStart || !datasetHostCurrent)) return {result: forbidden};
           if (!fileAccess || !getDatasetStart) return {result: forbidden};
           return await runPreparedHeadlessLocalDataset({prepared, request, context: scope,
+          ...(retainTrainingInvocation ? {originalInvocation: {resolveStart: getOriginalDatasetStart!, retain: retainTrainingInvocation},
+            isHostCurrent: datasetHostCurrent!, ownedPolicy: compiled => composeOwnedHeadlessDatasetPolicy({documents: platform, rootDirectory,
+              placement: placement, context: scope, request: prepared.request, compiled, isHostCurrent: datasetHostCurrent!})} : {}),
             canUse: fileAccess.authorizeCurrent, resolveStart: getDatasetStart});
         }
         if (prepared.kind === "dataset-result") {

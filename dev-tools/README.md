@@ -4312,3 +4312,7 @@ The fixed `headless-original-context-query` cohort covers original runtime/appli
 ## Existing-format roadmap record packing
 
 When the original v2 packing exceeds its physical budget, the encoder may try one bounded alternative: use the eligible leaf-count ceiling and give frequent text values shorter reference indices. Existing successful v1/v2 bytes, decoder rules, complete history and every size/graph/expansion limit remain unchanged. Exact byte admission, full preflight and independent roundtrip remain mandatory. The focused packing cohort includes codec and canonical engine tests, Python control-plane and Node consumers, and negative routing/support checks; it grants no roadmap completion or capacity-policy change.
+
+## Original provided-row focused checks
+
+The fixed original-provided-Dataset cohort covers the actual retained application and both selected plan owners with synthetic local sources, inert native capabilities and real metadata fixtures. Include default local admission, original Dataset lifecycle/normal-host, source/quality/version, shared broker and related host regressions, strict affected types, Desktop types/server build and repository gates. Exact scope, original source guards and every confined support file are required; unrelated/mixed/partial or explicitly generic work retains broad fallback. No model, accuracy, installed worker, external provider or full-system qualification is inferred.

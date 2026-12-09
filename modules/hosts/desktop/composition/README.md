@@ -867,3 +867,7 @@ producers or assert installed-host, restart or parent completion.
 ## Original chat Context query producer
 
 The plan-review composer captures optional `getOriginalContextQueryStart` with the existing `originalModelInvocationCapture`. Selected queries retain the actual Browser invocation before effects and refuse missing/changed/declined support without a raw-owner fallback. Absence preserves the current query path. This producer seam alone does not enable Root/broker admission or qualify installed runtime/restart behavior.
+
+## Original provided-row chat producer
+
+The plan owner captures optional `getOriginalDatasetStart` with the existing original invocation retainer. It uses the desktop host lifetime and a fresh owned actor/source policy after one acknowledged issue, without ModelRead or a new generation recipe. Selected support must retain before effects and cannot use raw fallback; omission retains the current path. Caller closure withholds disclosure but does not erase the accepted job. Root/private ordinary-actor forwarding and actual host/native qualification remain separate.

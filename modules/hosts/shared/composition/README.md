@@ -732,3 +732,7 @@ restart, provider and parent qualification remain separate.
 ## Selected original chat Context queries
 
 `runPreparedHeadlessContextQuery` accepts a private original-factory/retainer pair. Both plan owners capture that pair and retain the original Browser invocation before it can start. A missing, changed, malformed or declined selected capability refuses without the ordinary owner resolver. Accepted replay starts nothing. Existing actor/source/model checks, issue/accept policy handoff, question hashing and outward disclosure remain separate from cached completion. Common Root/broker activation and physical host qualification remain separate work.
+
+## Selected original provided-row producers
+
+`runPreparedHeadlessLocalDataset` can use a private original factory/retainer pair and register the exact application invocation before effects. Selected missing, malformed, changed or declined support cannot use the ordinary resolver. After acknowledged issuance, the original job uses a separately retained host lifetime and fresh workspace ArtifactRead/Write plus exact compiled source/recipe policy, independent of caller/token expiry. This adds no ModelRead or generation. The client remains bound in the durable plan receipt; only actor fields reach the application. Both selected PlanReview producers preserve replay and outward disclosure checks. Ordinary facade/Root actor forwarding, actual native/host/restart and parent qualification remain separate.

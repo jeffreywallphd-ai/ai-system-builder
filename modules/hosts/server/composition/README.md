@@ -754,3 +754,7 @@ installed/native, restart and parent qualification remain separate work.
 ## Original chat Context query producer
 
 The Managed plan-review composer captures optional `getOriginalContextQueryStart` with the existing `originalModelInvocationCapture`. Selected queries register the original retained Browser invocation before effects; missing/changed/declined support cannot use the raw query owner. Current request disclosure and accepted-job policy stay separate. Default composition is unchanged; common Root/broker activation, PostgreSQL and native/restart qualification remain separate.
+
+## Original provided-row chat producer
+
+Selected Dataset execution captures `getOriginalDatasetStart` and its own `isDatasetHostCurrent`, separately from model settings and request/token lifetime. The existing retainer must accept the original application capability before effects. Fresh owned ArtifactRead/Write and exact source/recipe checks continue after acknowledged issuance; no model permission is acquired. Missing or changed selected support refuses without a raw start. Default configuration remains compatible; Root activation, PostgreSQL/native/restart and full host qualification remain separate.

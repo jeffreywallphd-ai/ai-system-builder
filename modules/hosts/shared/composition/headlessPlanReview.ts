@@ -1,3 +1,13 @@
+import {isDeepStrictEqual, types} from "node:util";
+import type {HeadlessAutomationInvocation} from "../../../application/ports/headless-automation";
+import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
+import {isHeadlessReadCurrent} from "./headlessReadCurrent";
+import {createStructuredOrganizationRepositories} from "../../../adapters/persistence/organization";
+import {createLocalWorkspaceRepository} from "../../../adapters/persistence/workspace";
+import {AuthorizeWorkspaceOperationService, createOrganizationAuthorizationPolicy} from "../../../application/services/security";
+import type {TenantPlacementConfig} from "../../../contracts/config";
 import { createStructuredSystemBuilderRepository } from "../../../adapters/persistence/system-builder";
 import type { prepareStructuredHeadlessPlanStep } from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import type { StructuredDocumentStore } from "../../../adapters/persistence/shared";
@@ -28,6 +38,13 @@ type FinalizeApprovedProviderFile = GovernedIngestionTaskUseCases["finalizeAppro
 type PreparedDatasetStep = Extract<NonNullable<Awaited<ReturnType<typeof prepareStructuredHeadlessPlanStep>>>, { kind: "local-dataset" }>;
 type PreparedDatasetResultStep = Extract<NonNullable<Awaited<ReturnType<typeof prepareStructuredHeadlessPlanStep>>>, { kind: "dataset-result" }>;
 export type StartHeadlessDataset = PrepareTrainingDatasetFromArtifactsUseCase["startAdmittedLocalProvidedDataset"];
+export type PrepareOriginalHeadlessDataset = PrepareTrainingDatasetFromArtifactsUseCase["prepareOriginalAdmittedLocalProvidedDatasetInvocation"];
+export type CompiledHeadlessDataset = Extract<Awaited<ReturnType<PrepareHeadlessDatasetInputsUseCase["execute"]>>, {ok: true}>["prepared"];
+export interface OriginalHeadlessDatasetRegistration {
+  readonly resolveStart: () => Promise<PrepareOriginalHeadlessDataset | undefined>;
+  readonly retain: (invocation: HeadlessAutomationInvocation<unknown>) => boolean;
+}
+
 export type HeadlessDatasetResultOwner = Pick<PrepareTrainingDatasetFromArtifactsUseCase,
   "peekAdmittedLocalDatasetReview" | "saveAdmittedLocalProvidedDataset">;
 
@@ -136,6 +153,41 @@ export async function runPreparedHeadlessDatasetResult(options: {
     {allowLocalFileSave: false, allowSystemOperations: false, allowDatasetResultSave: true}), publishIfCurrent: prepared.publishIfCurrent};
 }
 
+/** An acknowledged job retains its original actor/source policy independently
+ * of the request, approval window or token. It grants no model permission. */
+export function composeOwnedHeadlessDatasetPolicy(options: {documents: StructuredDocumentStore; rootDirectory: string;
+  placement: TenantPlacementConfig; context: ApplicationRequestContext; request: HeadlessLocalDatasetPlanRequest;
+  compiled: CompiledHeadlessDataset; isHostCurrent: () => boolean}) {
+  const {documents, rootDirectory, placement, isHostCurrent} = options;
+  const context = Object.freeze({organizationId: options.context.organizationId, principalId: options.context.principalId,
+    workspaceId: options.context.workspaceId});
+  const request = structuredClone(options.request), expected = structuredClone(options.compiled);
+  const transaction = documents.runInOwnedTransaction?.bind(documents), current = () => isHeadlessReadCurrent(isHostCurrent);
+  return async () => {
+    if (!transaction || documents.organizationId !== undefined || !context.organizationId || !context.principalId ||
+        context.workspaceId !== request.input.workspaceId || !current()) return false;
+    try {
+      const allowed = await transaction(async owner => {
+        if (!current()) return false;
+        const partition = owner.forOrganization(context.organizationId!);
+        const policy = createOrganizationAuthorizationPolicy({...createStructuredOrganizationRepositories(owner), tenantPlacement: placement});
+        const authorization = new AuthorizeWorkspaceOperationService({organizationContext: {getCurrentOrganizationContext: () => ({
+          organizationId: context.organizationId!, principalId: context.principalId!})}, authorizer: {async execute(input) {
+          if (!(await policy.authorize(input)).allowed) throw new Error("Provided-row processing is unavailable.");
+        }}});
+        const workspace = await createLocalWorkspaceRepository({rootDirectory, documents: partition}).readWorkspace(request.input.workspaceId);
+        if (!workspace || workspace.status !== "active" || workspace.organizationId !== context.organizationId || !current()) return false;
+        await authorization.authorizeWorkspaceOperation({workspace, operation: "headless.data.prepare-local-dataset",
+          requiredScopes: ["workspace:read", "artifact:read", "artifact:write"]});
+        if (!current()) return false;
+        const compiled = await compileHeadlessDatasetPlanInputs(rootDirectory, partition, request, context, async () => current());
+        return compiled.ok && current() && isDeepStrictEqual(compiled.prepared, expected);
+      }, () => {if (!current()) throw new Error("The Dataset host ended.");});
+      return allowed === true && current();
+    } catch {return false;}
+  };
+}
+
 /** Only a new durable reservation can call the existing processing owner. */
 export async function runPreparedHeadlessLocalDataset(options: {
   readonly prepared: PreparedDatasetStep;
@@ -143,28 +195,98 @@ export async function runPreparedHeadlessLocalDataset(options: {
   readonly context: ApplicationRequestContext;
   readonly canUse: () => Promise<boolean>;
   readonly resolveStart: () => Promise<StartHeadlessDataset | undefined>;
+  readonly originalInvocation?: OriginalHeadlessDatasetRegistration;
+  readonly isHostCurrent?: () => boolean;
+  readonly ownedPolicy?: (compiled: CompiledHeadlessDataset) => () => Promise<boolean>;
 }) {
-  const {prepared, request, context, canUse, resolveStart} = options;
+  if (types.isProxy(options)) return {result: {ok: false, code: "headless.operation-unconfirmed"}} as const;
+  const {prepared, request, canUse, resolveStart} = options;
   const forbidden = {result: {ok: false, code: "headless.forbidden"}} as const;
   const unconfirmed = {result: {ok: false, code: "headless.operation-unconfirmed"}} as const;
+  const unavailable = () => new Error("Original provided-row Dataset registration is unavailable.");
+  let original: OriginalHeadlessDatasetRegistration | undefined;
+  let resolveOriginal: OriginalHeadlessDatasetRegistration["resolveStart"] | undefined;
+  let retainOriginal: OriginalHeadlessDatasetRegistration["retain"] | undefined;
+  try {
+    const selected = Object.getOwnPropertyDescriptor(options, "originalInvocation");
+    if (!selected && "originalInvocation" in options || selected && !("value" in selected)) return unconfirmed;
+    original = selected?.value;
+    if (original !== undefined && (!original || typeof original !== "object" || types.isProxy(original))) return unconfirmed;
+    if (original) {
+      const fields = readStrictPassiveRecord(original, ["resolveStart", "retain"]);
+      resolveOriginal = originalModelMethod(original, "resolveStart", unavailable);
+      retainOriginal = originalModelMethod(original, "retain", unavailable);
+      if (Object.keys(fields).length !== 2 || !resolveOriginal || !retainOriginal) return unconfirmed;
+    }
+  } catch {return unconfirmed;}
+  const originalCurrent = () => {
+    const selected = Object.getOwnPropertyDescriptor(options, "originalInvocation");
+    return !!selected && "value" in selected && selected.value === original &&
+      originalModelMethod(original!, "resolveStart", unavailable) === resolveOriginal &&
+      originalModelMethod(original!, "retain", unavailable) === retainOriginal;
+  };
+  const native = async <T>(pending: unknown): Promise<T> => {
+    const observed = observeOriginalHeadlessPromise(pending, value => value, () => {throw unavailable();});
+    if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+      if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
+      throw unavailable();
+    }
+    return await observed as T;
+  };
+  const context = {organizationId: options.context.organizationId, principalId: options.context.principalId, workspaceId: options.context.workspaceId};
+  const isHostCurrent = options.isHostCurrent, makeOwnedPolicy = options.ownedPolicy;
+  if (original && (typeof isHostCurrent !== "function" || typeof makeOwnedPolicy !== "function")) return unconfirmed;
   if (!prepared.isCurrent() || !await canUse()) return forbidden;
   const observed = await prepared.inspect();
   if (!observed) return unconfirmed;
   let kind: "started" | "replayed" = "replayed";
   let reference = observed.kind === "accepted" ? observed.reference : undefined;
   if (observed.kind === "absent") {
-    const start = await resolveStart();
+    let start: StartHeadlessDataset | undefined;
+    if (original) {
+      try {
+        if (!originalCurrent()) return unconfirmed;
+        const prepare = await native<PrepareOriginalHeadlessDataset | undefined>(Reflect.apply(resolveOriginal!, original, []));
+        if (!originalCurrent() || !prepare || typeof prepare !== "function" || types.isProxy(prepare)) return unconfirmed;
+        start = async (...args: Parameters<StartHeadlessDataset>) => {
+          if (!originalCurrent()) throw unavailable();
+          const invocation = Reflect.apply(prepare, undefined, args) as ReturnType<PrepareOriginalHeadlessDataset>;
+          if (!invocation || types.isProxy(invocation) || types.isPromise(invocation)) {
+            observeOriginalHeadlessPromise(invocation, () => undefined, () => undefined); throw unavailable();
+          }
+          const fields = readStrictPassiveRecord(invocation, ["invoke", "isSettled"]);
+          const invoke = originalModelMethod(invocation, "invoke", unavailable), cache = originalModelMethod(invocation, "isSettled", unavailable);
+          if (Object.keys(fields).length !== 2 || !invoke || !cache) throw unavailable();
+          const retained: unknown = Reflect.apply(retainOriginal!, original, [invocation]);
+          if (retained !== true) {observeOriginalHeadlessPromise(retained, () => undefined, () => undefined); throw unavailable();}
+          if (!originalCurrent() || originalModelMethod(invocation, "invoke", unavailable) !== invoke ||
+              originalModelMethod(invocation, "isSettled", unavailable) !== cache) throw unavailable();
+          return native<Awaited<ReturnType<StartHeadlessDataset>>>(Reflect.apply(invoke, invocation, []));
+        };
+      } catch {return unconfirmed;}
+    } else start = await resolveStart();
     if (!start || !prepared.isCurrent() || !await canUse() || !await prepared.stillAllowed()) return forbidden;
     const reserved = await prepared.reserve();
     if (!reserved) return unconfirmed;
     if (reserved.kind === "accepted") reference = reserved.reference;
     else if (reserved.kind === "new") {
       const taskId = reserved.taskId;
-      const result = await start(reserved.compiled.command, context, {
-        taskId, sources: reserved.compiled.admissionSources, isCurrent: prepared.isCurrent,
-        stillAllowed: async () => prepared.isCurrent() && await canUse() && await prepared.stillAllowed(),
-        issue: () => prepared.issue(taskId, reserved.sourceDigest),
-      });
+      let issued = false;
+      const afterIssue = original ? makeOwnedPolicy!(reserved.compiled) : undefined;
+      const current = () => isHeadlessReadCurrent(isHostCurrent) && (issued || prepared.isCurrent());
+      const admission = {taskId, sources: reserved.compiled.admissionSources,
+        isCurrent: original ? current : prepared.isCurrent,
+        stillAllowed: original ? async () => current() && (issued ? await afterIssue!() :
+          await canUse() && await prepared.stillAllowed()) && current()
+          : async () => prepared.isCurrent() && await canUse() && await prepared.stillAllowed(),
+        issue: original ? async () => {
+          const value = await prepared.issue(taskId, reserved.sourceDigest);
+          if (value === "issued") issued = true;
+          return value;
+        } : () => prepared.issue(taskId, reserved.sourceDigest)};
+      let result: Awaited<ReturnType<StartHeadlessDataset>>;
+      try {result = await start(reserved.compiled.command, context, admission);}
+      catch (error) {if (original) return unconfirmed; throw error;}
       if (!result.ok || result.value.requestId !== taskId || result.value.accepted !== true ||
           (result.value.status !== "queued" && result.value.status !== "running")) return unconfirmed;
       // Persist the issued business outcome even if the caller has since lost access.
