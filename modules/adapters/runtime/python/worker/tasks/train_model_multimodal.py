@@ -17,9 +17,11 @@ from .model_validation import validate_model_output
 from .ordinary_training_driver import prepare_ordinary_training_driver, observe_ordinary_training_driver
 from .ordinary_training_driver import prepare_ordinary_diffusion_driver, observe_ordinary_diffusion_driver, ordinary_diffusion_epoch, run_ordinary_diffusion_step
 from .ordinary_training_device import reserve_ordinary_training_device, finish_ordinary_training_device
+from .ordinary_training_device import reserve_ordinary_training_device_group, finish_ordinary_training_device_group
 from .ordinary_training_source import observe_ordinary_training_source
-from .ordinary_training_output import write_ordinary_training_text
+from .ordinary_training_output import write_ordinary_training_text, observe_ordinary_training_save, observe_ordinary_diffusion_state
 from .ordinary_training_pipeline import original_ordinary_vision_training_frame, ordinary_training_validation_skipped, original_ordinary_vision_dataset
+from .ordinary_training_pipeline import original_ordinary_diffusion_training_frame, original_ordinary_diffusion_dataset
 from .ordinary_vision_training_source import image_input, manifest_input, read_manifest_text, parquet_rows, unsupported_input, observe_vision_batch
 
 SUPPORTED_DATASET_FORMATS = {"jsonl", "json", "csv", "parquet"}
@@ -1111,8 +1113,9 @@ def _save_diffusion_lora_weights(output_path: Path, unet: Any, lora_config: dict
         from diffusers.utils import convert_state_dict_to_diffusers
         from peft.utils import get_peft_model_state_dict
 
-        unet_lora_state_dict = convert_state_dict_to_diffusers(get_peft_model_state_dict(unet))
-        StableDiffusionPipeline.save_lora_weights(str(output_path), unet_lora_layers=unet_lora_state_dict, safe_serialization=True)
+        unet_lora_state_dict = observe_ordinary_diffusion_state(unet, get_peft_model_state_dict, convert_state_dict_to_diffusers)
+        observe_ordinary_training_save('diffusion-lora-save', StableDiffusionPipeline.save_lora_weights,
+            str(output_path), unet_lora_layers=unet_lora_state_dict, safe_serialization=True)
     except Exception:
         lora_dir = output_path / "unet_lora"
         lora_dir.mkdir(parents=True, exist_ok=True)
@@ -1121,7 +1124,7 @@ def _save_diffusion_lora_weights(output_path: Path, unet: Any, lora_config: dict
         if nested_adapter.exists():
             shutil.copyfile(nested_adapter, output_path / "adapter_model.safetensors")
     if not (output_path / "adapter_config.json").exists():
-        (output_path / "adapter_config.json").write_text(json.dumps(lora_config, indent=2, ensure_ascii=False), encoding="utf-8")
+        write_ordinary_training_text(output_path / "adapter_config.json", json.dumps(lora_config, indent=2, ensure_ascii=False))
     return {
         "serializationFormat": "diffusers-lora-safetensors" if (output_path / "pytorch_lora_weights.safetensors").exists() else "adapter-safetensors",
         "diffusersLoraPath": str(output_path / "pytorch_lora_weights.safetensors") if (output_path / "pytorch_lora_weights.safetensors").exists() else None,
@@ -1131,6 +1134,22 @@ def _save_diffusion_lora_weights(output_path: Path, unet: Any, lora_config: dict
 
 
 def train_diffusion_lora_model(
+    payload: TrainModelTaskRequest,
+    *,
+    training_task: str,
+    run_id: str,
+    output_path: Path,
+    output_model_name: str,
+    purpose_paths: dict[str, tuple[str, ...]] | None = None,
+    on_progress: Callable[[dict[str, Any]], None] | None = None,
+) -> TrainModelTaskResult:
+    with original_ordinary_diffusion_training_frame(_ORDINARY_DIFFUSION_ENTRY):
+        return _train_diffusion_lora_model(payload, training_task=training_task, run_id=run_id,
+            output_path=output_path, output_model_name=output_model_name,
+            purpose_paths=purpose_paths, on_progress=on_progress)
+
+
+def _train_diffusion_lora_model(
     payload: TrainModelTaskRequest,
     *,
     training_task: str,
@@ -1206,10 +1225,12 @@ def train_diffusion_lora_model(
         trainable_parameters = [parameter for parameter in unet.parameters() if parameter.requires_grad]
         if not trainable_parameters:
             raise RuntimeError("No trainable LoRA parameters were created for the diffusion UNet.")
+        ordinary_models = (text_encoder, vae, unet)
+        reserve_ordinary_training_device_group(ordinary_models)
         ordinary_driver = prepare_ordinary_diffusion_driver(DataLoader, torch.optim.AdamW, trainable_parameters)
         optimizer = torch.optim.AdamW(trainable_parameters, lr=learning_rate)
 
-        dataset = _DiffusionLoraDataset(bundle.train_rows, tokenizer, resolution, source_paths, purpose_paths)
+        dataset = original_ordinary_diffusion_dataset(_DiffusionLoraDataset, bundle.train_rows, tokenizer, resolution, source_paths, purpose_paths)
         dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
         observe_ordinary_diffusion_driver(ordinary_driver, "bind", dataloader, optimizer)
         total_batches = max(len(dataloader) * epochs, 1)
@@ -1260,6 +1281,7 @@ def train_diffusion_lora_model(
             if validation_enabled
             else {"status": "unknown", "warnings": ["Validation was disabled and did not run."], "errors": [], "validationReportPath": None}
         )
+        if not validation_enabled: ordinary_training_validation_skipped()
         metrics = {"train_loss": float(loss.detach().cpu()) if "loss" in locals() else 0.0}
         metadata, _manifest_path, _run_metadata_path = _build_output_metadata(
             payload=payload,
@@ -1288,7 +1310,7 @@ def train_diffusion_lora_model(
         )
         if on_progress is not None:
             on_progress({"stage": "completed", "message": "Training task completed."})
-        return TrainModelTaskResult(
+        result = TrainModelTaskResult(
             runId=run_id,
             status=final_status,
             outputDirectory=str(output_path),
@@ -1309,6 +1331,8 @@ def train_diffusion_lora_model(
                 else None
             ),
         )
+        finish_ordinary_training_device_group(ordinary_models)
+        return result
     except Exception as error:
         if on_progress is not None:
             on_progress({"stage": "failed", "message": f"Training failed: {error}"})
@@ -1322,3 +1346,21 @@ def train_diffusion_lora_model(
             logs=logs,
             warnings=warnings,
         )
+
+
+_ORDINARY_DIFFUSION_ENTRY = train_diffusion_lora_model
+_ORDINARY_DIFFUSION_HELPERS = tuple((name, globals()[name]) for name in (
+    'train_diffusion_lora_model', '_train_diffusion_lora_model', '_to_dict', '_resolve_base_model',
+    '_parse_positive_int', '_parse_positive_float', '_read_rows', '_dataset_path', '_infer_dataset_format',
+    '_selected_training_datasets', 'load_manifest_bundle', 'staged_source_artifact_paths',
+    'resolve_manifest_asset_path', '_open_training_image', '_row_value', '_purpose_row_value', '_coerce_jsonish',
+    '_save_diffusion_lora_weights', '_build_output_metadata', '_candidate', '_make_failed_result',
+    'validate_model_output', 'write_serialization_manifest', 'observe_ordinary_training_source',
+    'prepare_ordinary_diffusion_driver', 'observe_ordinary_diffusion_driver', 'ordinary_diffusion_epoch',
+    'run_ordinary_diffusion_step', 'reserve_ordinary_training_device_group', 'finish_ordinary_training_device_group',
+    'write_ordinary_training_text', 'observe_ordinary_training_save', 'observe_ordinary_diffusion_state',
+    'ordinary_training_validation_skipped', 'original_ordinary_diffusion_training_frame', 'original_ordinary_diffusion_dataset',
+    'image_input', 'manifest_input', 'read_manifest_text', 'parquet_rows', 'unsupported_input', 'observe_vision_batch',
+    '_DiffusionLoraDataset', 'ManifestBundle', 'TrainModelTaskRequest', 'TrainModelTaskResult'))
+_ORDINARY_DIFFUSION_CLASSES = tuple((_DiffusionLoraDataset, name, getattr(_DiffusionLoraDataset, name))
+    for name in ('__new__', '__init__', '__len__', '__getitem__')) + ((ManifestBundle, '__init__', ManifestBundle.__init__),)

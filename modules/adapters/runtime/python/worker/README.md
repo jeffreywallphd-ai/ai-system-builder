@@ -3172,8 +3172,9 @@ as text. Without that configuration, vision keeps its legacy loading and result
 owner so an unknown installed profile cannot strand a valid default job. Admission reserves
 capacity before preparation and preserves current actor, Workspace, Model and
 dataset permissions at native issue and result disclosure. Unconfigured behavior
-is unchanged. Diffusion retains its legacy owner and still refuses a raw fallback
-under configured shared admission. Root-wide activation, other producers, actual
+is unchanged. Optional shared diffusion selection is composed by the complete
+original producer below; unconfigured diffusion retains its legacy owner.
+Root-wide activation, other producers, actual
 installed/native model execution, restart and parent qualification remain pending.
 Focused tests use real tiny codecs/files and inert model/Trainer interfaces; no
 models, downloads, accuracy scoring or whole-software suite are involved.
@@ -3253,8 +3254,9 @@ Changed factories, methods or references, wrong subfolders, unknown SDKs, foreig
 or duplicate calls, held/failed inputs and custom/non-CPU batches stay unknown.
 Inactive calls preserve original effects and results without SDK probing.
 
-The complete pipeline now explicitly accepts only its composed text and vision
-source profiles. This new diffusion source component cannot borrow text closure.
+At the source-only checkpoint, the pipeline accepted only its composed text
+and vision profiles. The complete diffusion producer below adds its own original
+delegate; the source component still cannot borrow text closure.
 It changes no dependency, path permission, loading option, runtime budget or data
 ownership and proves no source-byte/deserializer authority. Inert factories and
 tiny real input files provide component evidence, not installed Diffusers/model,
@@ -3266,3 +3268,44 @@ Source assumptions were checked against tagged
 [configuration](https://github.com/huggingface/diffusers/blob/v0.30.0/src/diffusers/configuration_utils.py)
 and the versioned [scheduler API](https://huggingface.co/docs/diffusers/v0.30.0/en/api/schedulers/overview).
 The SDK profile is an observation bound, not approval to install packages or models.
+
+
+## Complete original diffusion LoRA producer
+
+The existing diffusion recipe now composes its original outer invocation and one
+diffusion delegate with ordered source calls, closed eager image/caption inputs,
+zero-worker manual training, original adapter extraction/conversion, safe LoRA
+output, validation, metadata and three-model device observation. Each original
+scope must close before its fact freezes. The original Future and application
+staging cleanup remain separate requirements. Results, Stop replies or a returned
+training loop alone do not release capacity or grant result access.
+
+The original module/helper/class bindings and actual dataset constructor are
+checked before entry, including persistent or restoring alias substitutions.
+Output uses the original PEFT extraction and Diffusers conversion and class-level
+writer, with its original static pack/write delegates and safe-weight serializer.
+Output inspection reads the original bounded child registries directly. It pins
+every descendant traversal and state delegate before the actual extractor runs;
+it never calls an unchecked child traversal to inspect that traversal. Original
+child-container identities and entries must remain stable. Shared descendants and
+empty slots retain their supported behavior. Persistent, self-restoring or late
+child method substitutions and replaced/malformed registries withhold closure.
+The original Diffusers adapter has no base-model reference for automatic embedding
+lookup. Custom state hooks, changed adapter configuration/maps/methods, unknown
+SDKs, held/failed calls and mixed profiles remain unconfirmed. Existing fallback
+serialization stays compatible, but a failed primary cannot qualify output
+through its fallback. Adapter configuration and metadata use owned closed IO.
+
+Trusted optional normal Desktop admission now selects this original diffusion
+owner alongside text and vision, reserving before preparation. Current actor,
+Workspace, Model and dataset rights and exact result routes remain required for
+read, Stop, review, Save and discard. Business-access withdrawal does not erase
+physical ownership. Without optional shared admission, default legacy image jobs
+keep their existing behavior. Configured admission never uses a raw unbound
+fallback. Ordinary Managed training remains unavailable; no server route is added.
+
+Focused checks use real tiny codecs/files and inert model/Torch/Diffusers/PEFT
+interfaces. This qualifies the software control flow, not isolation from arbitrary
+same-process code, model quality, source bytes, an installed SDK/model/native host,
+Root/global/restart or parent completion. Separately scoped late image/model/native
+and final roadmap checks remain pending. No model is downloaded or scored.

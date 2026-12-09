@@ -222,7 +222,7 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
     generatedModelStorage: asyncLazyObject(async () => createLocalGeneratedModelStorageAdapter({env: process.env})), modelPublisher}) : undefined;
   const trainingUnavailable = () => new Error("The original training result is unavailable.");
   const textTrainingTasks = new Set(["llm-instruction", "llm-classification", "llm-extraction", "llm-embedding", "llm-reranker"]);
-  const visionTrainingTasks = new Set(["vision-classification", "vision-detection", "vision-segmentation"]);
+  const imageTrainingTasks = new Set(["vision-classification", "vision-detection", "vision-segmentation", "diffusion-lora"]);
   type Route = {readonly owner: TrainModelUseCase; readonly workspaceId: string;
     readonly access: Awaited<ReturnType<NonNullable<typeof validation>["prepareTrainingAdmission"]>>};
   const trainingRoutes = new Map<string, Route | null>();
@@ -241,9 +241,9 @@ export function composeDesktopModelFeature(options: ComposeDesktopModelFeatureOp
       // runtimeMetadata.trainingTask, while trainingTaskType remains a fallback.
       const fallback = typeof request.runtimeMetadata?.trainingTaskType === "string" ? request.runtimeMetadata.trainingTaskType : undefined;
       const task = (request.trainingTask || fallback || "llm-instruction").trim().toLowerCase() || "llm-instruction";
-      // Keep ordinary legacy vision behavior until the trusted optional shared
+      // Keep ordinary legacy image behavior until the trusted optional shared
       // admission is selected. Unknown SDK closure must not strand default jobs.
-      const owner = textTrainingTasks.has(task) || trainingAutomation && visionTrainingTasks.has(task) ? originalTraining : legacyTraining;
+      const owner = textTrainingTasks.has(task) || trainingAutomation && imageTrainingTasks.has(task) ? originalTraining : legacyTraining;
       const deliver = async (value: import("../../../contracts/model").ModelTrainingResult) => {
         if (!value.runId || !request.workspaceId) throw trainingUnavailable();
         if (trainingRoutes.has(value.runId)) {

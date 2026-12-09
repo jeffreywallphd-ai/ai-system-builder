@@ -341,8 +341,8 @@ test("Desktop legacy diffusion does not register original text or vision complet
   assert.equal(f.state.generic, 1); assert.equal(f.state.starts, 0);
 });
 
-test("all three normal vision recipes share original admission and retain capacity after Stop until cleanup", async t => {
-  for (const trainingTask of ["vision-classification", "vision-detection", "vision-segmentation"])
+test("normal vision and diffusion recipes share original admission and retain capacity after Stop until cleanup", async t => {
+  for (const trainingTask of ["vision-classification", "vision-detection", "vision-segmentation", "diffusion-lora"])
     await t.test(trainingTask, async t => {
       const f = await fixture(t, {automation: true}); f.request.trainingTask = trainingTask;
       const result = await f.feature.trainModelUseCase.execute(f.request);
@@ -373,14 +373,28 @@ test("normal vision keeps current permission and native proof separate after rol
   assert.equal(f.state.generic, 0); assert.ok(await exists(f.output()));
 });
 
-test("normal vision refuses missing original preparation and leaves diffusion unbound in configured admission", async t => {
-  for (const settings of [{missing: true}, {unsupported: true}]) await t.test(JSON.stringify(settings), async t => {
-    const f = await fixture(t, {...settings, automation: true}); f.request.trainingTask = "vision-detection";
+test("normal diffusion keeps revoked business access separate from physical settlement", async t => {
+  const f = await fixture(t, {automation: true}); f.request.trainingTask = "diffusion-lora";
+  const result = await f.feature.trainModelUseCase.execute(f.request); await f.revoke();
+  for (const action of ["read", "cancel", "save", "discard"] as const)
+    await assert.rejects(f.feature.trainModelUseCase[action](result.runId, f.workspaceId));
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), false);
+  f.state.native = true; await f.reconciler.reconcileNow();
+  assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), true);
+  await assert.rejects(f.feature.trainModelUseCase.save(result.runId, f.workspaceId));
+  assert.equal(f.state.generic, 0); assert.ok(await exists(f.output()));
+});
+
+test("normal image recipes refuse missing original preparation and unknown tasks remain unbound", async t => {
+  for (const trainingTask of ["vision-detection", "diffusion-lora"])
+  for (const settings of [{missing: true}, {unsupported: true}]) await t.test(trainingTask + JSON.stringify(settings), async t => {
+    const f = await fixture(t, {...settings, automation: true}); f.request.trainingTask = trainingTask;
     await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
     assert.equal(f.state.starts + f.state.generic, 0);
     assert.equal(await f.feature.observeOriginalOrdinaryTrainingSettlement(), true);
   });
-  const f = await fixture(t, {automation: true}); f.request.trainingTask = "diffusion-lora";
+  const f = await fixture(t, {automation: true}); f.request.trainingTask = undefined;
+  f.request.runtimeMetadata = {trainingTaskType: "unqualified-image"};
   await assert.rejects(f.feature.trainModelUseCase.execute(f.request));
   assert.equal(f.state.starts + f.state.generic + f.state.contentReads, 0);
 });

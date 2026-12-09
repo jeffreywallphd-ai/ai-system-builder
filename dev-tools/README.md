@@ -4160,3 +4160,8 @@ The exact ten-path manual-driver cohort runs six whole related Python modules: m
 ## Original diffusion source/input checks
 
 The exact twelve-path source cohort runs eight complete related worker modules: diffusion, text and vision source, image lifetime, manual recipe, multimodal compatibility and both original pipeline families. Only tiny input files and inert model SDKs run. Documentation, agent-support and architecture remain required. Every regular support file is required for narrowing; partial/mixed, missing/nonregular and explicit broad requests keep normal controller coverage. These checks provide no installed model/native, complete diffusion, normal/Root/restart, task or parent pass.
+
+
+## Complete original diffusion producer checks
+
+The exact fifteen-path producer cohort runs fifteen whole related worker modules, original normal/shared/Desktop Model and IPC Node tests, strict affected roots and Desktop types, plus controller/docs/agent/architecture. Every regular support file is required for narrowing; partial, mixed, missing/nonregular and explicit broad requests retain conservative coverage. Inert SDKs and tiny files qualify the software flow and its denial paths. No installed-model/native/host, accuracy, Root/restart or parent pass follows, and no whole-software suite runs.

@@ -197,6 +197,7 @@ class OrdinaryTrainingOutputScope:
         self._lock, self._thread = Lock(), get_ident()
         self._saves, self._pending = [], set()
         self._files = 0
+        self._profile = self._diffusion = None
         self._active = self._unknown = self._closed = self._confirmed = False
 
     def fail(self):
@@ -213,13 +214,15 @@ class OrdinaryTrainingOutputScope:
             return result
 
     def save(self, kind, operation, *args, **kwargs):
+        if kind == 'diffusion-lora-save' or self._profile == 'diffusion':
+            return self.save_diffusion(kind,operation,args,kwargs)
         record = None
         with self._lock:
             eligible = (not self._closed and not self._unknown and not self._active and
                 self._thread == get_ident() and len(self._saves) < 2 and
                 type(kind) is str and (kind == "model-save" if not self._saves else
                     kind in ("tokenizer-save", "image-processor-save")))
-            if eligible: self._active = True
+            if eligible: self._active, self._profile = True, 'standard'
             else: self._unknown = True
         if eligible:
             try:
@@ -251,6 +254,57 @@ class OrdinaryTrainingOutputScope:
                 self._active = False
         return result
 
+    def diffusion_state(self, model, extract, convert):
+        from .ordinary_diffusion_training_output import DiffusionOutput
+        child = None
+        with self._lock:
+            eligible = (not self._closed and not self._unknown and not self._active and
+                self._thread == get_ident() and self._profile is None and not self._saves and self._diffusion is None)
+            if eligible:
+                self._active, self._profile = True, 'diffusion'
+                child = self._diffusion = DiffusionOutput(model,extract,convert)
+            else: self._unknown = True
+        def observe(name, *args):
+            if child is not None:
+                try: getattr(DiffusionOutput,name)(child,*args)
+                except Exception: self.fail()
+        try:
+            observe('prepare')
+            state = extract(model)
+            observe('extracted',state)
+            result = convert(state)
+            observe('converted_state',result)
+            return result
+        except BaseException:
+            self.fail(); raise
+        finally:
+            if eligible:
+                with self._lock: self._active = False
+
+    def save_diffusion(self, kind, operation, args, kwargs):
+        from .ordinary_diffusion_training_output import DiffusionOutput
+        with self._lock:
+            child = self._diffusion
+            eligible = (not self._closed and not self._unknown and not self._active and
+                self._thread == get_ident() and kind == 'diffusion-lora-save' and
+                self._profile == 'diffusion' and type(child) is DiffusionOutput)
+            if eligible: self._active = True
+            else: self._unknown = True
+        if eligible:
+            try: DiffusionOutput.saving(child,operation,args,kwargs)
+            except Exception: self.fail()
+        try:
+            result = operation(*args,**kwargs)
+            if eligible:
+                try: DiffusionOutput.saved(child,result)
+                except Exception: self.fail()
+            return result
+        except BaseException:
+            self.fail(); raise
+        finally:
+            if eligible:
+                with self._lock: self._active = False
+
     def _stable(self, record):
         receiver, function, bindings = record
         if (not _bound(receiver.save_pretrained, receiver, function) or
@@ -269,9 +323,15 @@ class OrdinaryTrainingOutputScope:
         return _same(getattr(owner, name), original)
 
     def close(self, failed):
+        child = None
         try:
             confirmed = (failed is False and self._thread == get_ident() and not self._unknown and
-                not self._active and len(self._saves) == 2 and not self._pending)
+                not self._active and not self._pending)
+            if self._profile == 'diffusion':
+                from .ordinary_diffusion_training_output import DiffusionOutput
+                confirmed = confirmed and type(self._diffusion) is DiffusionOutput and self._diffusion.stage == 'complete' and not self._saves
+                if confirmed: DiffusionOutput.stable(self._diffusion)
+            else: confirmed = confirmed and self._profile == 'standard' and len(self._saves) == 2
             if confirmed:
                 for record in self._saves: self._stable(record)
         except Exception: confirmed = False
@@ -281,6 +341,8 @@ class OrdinaryTrainingOutputScope:
                 self._closed = True
                 self._saves.clear()
                 self._pending.clear()
+                child, self._diffusion = self._diffusion, None
+        if child is not None: child.release()
 
     @property
     def output_confirmed(self):
@@ -303,6 +365,11 @@ def ordinary_training_output_scope():
 def observe_ordinary_training_save(kind, operation, *args, **kwargs):
     scope = _CURRENT.get()
     return operation(*args, **kwargs) if scope is None else scope.save(kind, operation, *args, **kwargs)
+
+
+def observe_ordinary_diffusion_state(model, extract, convert):
+    scope = _CURRENT.get()
+    return convert(extract(model)) if scope is None else scope.diffusion_state(model,extract,convert)
 
 
 def _file(kind, path, value=None):
