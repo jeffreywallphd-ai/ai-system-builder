@@ -3180,18 +3180,19 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "in-app-frontier-assistant",
       "record_id": "headless-original-context-dataset-registration",
-      "source_definition_digest": "2949fe4f1706dd8809b29afccd44f802e362f409c43493f82094215f0e77715c",
+      "source_definition_digest": "3a23c69c3cd49e198c9e32343252e5b5595985c758a5a24e56cbf1621e29d538",
       "user_description": {
-        "title": "Keep chat-started Context and dataset work reserved",
-        "purpose": "Track original Context work and user-provided dataset rows until preparation finishes.",
+        "title": "Keep Context creation and rebuild reserved",
+        "purpose": "Track original Context creation and rebuild until the work finishes.",
         "scope": [
-          "Connect Context creation, query and rebuild, plus provided-row dataset preparation.",
-          "Use only rows provided by the user. Do not add a model-generated dataset action.",
-          "Keep current user and workspace access, source checks and resource limits.",
-          "Keep work reserved after a Start reply. Preserve read, Stop, review and Save.",
-          "Keep uncertain work reserved. Do not use metadata as proof of completion.",
-          "Keep existing behavior when the new connection is not selected.",
-          "Use controlled software tests without models, transfers or accuracy checks."
+          "Connect supported markdown context packs and RAG database creation or rebuild.",
+          "Keep embedding-model, source, user, client and workspace checks.",
+          "Connect the original work to the chat reservation before it starts.",
+          "Keep the reservation after a Start reply and retain existing controls.",
+          "Release only after original work and cleanup finish. Keep uncertain work reserved.",
+          "Refuse a missing or changed selected connection. Preserve existing unselected behavior.",
+          "Use controlled feature tests without models, transfers or accuracy tests.",
+          "Keep common chat activation, restart and whole-roadmap qualification separate."
         ]
       }
     },
@@ -3250,6 +3251,48 @@
           "Allow only the original owner to check, cancel, acknowledge, review or revoke its work.",
           "Keep spending and disclosure approvals. Ending window control cannot erase work.",
           "Use composed software tests with controlled providers and tasks. Make no paid calls."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "headless-original-context-query-registration",
+      "source_definition_digest": "10f83056d7036834eb97694e254baba9e24fdb06f5ccfbae184a7848516f4878",
+      "user_description": {
+        "title": "Keep Context queries reserved",
+        "purpose": "Track the original query and cleanup until both finish.",
+        "scope": [
+          "Use the existing saved-Context query action and bounded question.",
+          "Keep exact artifact and model checks, transient question handling and result access.",
+          "Connect the original work to the chat reservation before it starts.",
+          "Keep the reservation after a Start reply and retain existing controls.",
+          "Release only after original work and cleanup finish. Keep uncertain work reserved.",
+          "Refuse a missing or changed selected connection. Preserve existing unselected behavior.",
+          "Use controlled feature tests without models, transfers or accuracy tests.",
+          "Keep common chat activation, restart and whole-roadmap qualification separate."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "headless-original-provided-dataset-registration",
+      "source_definition_digest": "66f33ff6f35207cc5e4d88cd5623e3fd15125f070731653a6cdbc9475dc91d36",
+      "user_description": {
+        "title": "Keep provided-row dataset preparation reserved",
+        "purpose": "Track preparation of rows supplied by the user until it finishes.",
+        "scope": [
+          "Use only provided-instruction-rows-v1 with no model calls.",
+          "Keep source checks, preparation, review and Save. Add no generated-dataset action.",
+          "Connect the original work to the chat reservation before it starts.",
+          "Keep the reservation after a Start reply and retain existing controls.",
+          "Release only after original work and cleanup finish. Keep uncertain work reserved.",
+          "Refuse a missing or changed selected connection. Preserve existing unselected behavior.",
+          "Use controlled feature tests without models, transfers or accuracy tests.",
+          "Keep common chat activation, restart and whole-roadmap qualification separate."
         ]
       }
     }
