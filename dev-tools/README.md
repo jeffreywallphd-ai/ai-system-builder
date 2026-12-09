@@ -4218,7 +4218,18 @@ requests. Source SDK fixtures are inert; no model accuracy, installed host,
 native or parent qualification is implied. Windows junction and ASGI loopback
 fixtures require their normal platform permissions, never guard relaxation.
 
-The fixed `desktop-model-root-admission-node` cohort includes actual Root/IPC
+The fixed `desktop-normal-host-admission-node` cohort includes actual Root/IPC
+Model, Context, Dataset and image admission, cross-family retirement and held
+proof, plus complete related normal producer, ordinary/published conversation,
+startup, admission and transport modules. Changed Root/test strict types and
+whole Desktop types accompany it. Only the complete nine-path source scope,
+every regular support file and exact reversible Root additions permit related
+controller routing. Unknown, broader, missing or nonregular input keeps broad
+checks; explicit generic checks remain. The old Model-only cohort cannot qualify
+this broader Root. No model, download, accuracy, native or full-system run is
+included. Actual installed-host conversation/readiness remains separate evidence.
+
+The earlier `desktop-model-root-admission-node` cohort includes actual Root/IPC
 selection, whole existing Root/startup, original Model producers, shared admission
 and IPC/contract tests. Strict changed Root/test types and whole Desktop type
 compatibility accompany it. Only the exact eight-path scope, every regular

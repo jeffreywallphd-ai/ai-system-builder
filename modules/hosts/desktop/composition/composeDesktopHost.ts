@@ -3,6 +3,8 @@ import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
 import {observeOriginalHeadlessPromise} from "../../shared/composition/originalHeadlessPromise";
+import type {OrdinaryConversationAdmission} from "../../shared/composition/composeOrdinaryConversationInvocation";
+import {createWorkspaceId} from "../../../contracts/workspace";
 import {composeDesktopAssistantSecrets, desktopAssistantSettingDefinitions} from "./composeDesktopAssistantSettings";
 import type {HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
@@ -311,6 +313,8 @@ export interface ComposeDesktopHostLoggingOptions {
 }
 
 type DesktopModelAutomationAdmission = NonNullable<import("./composeDesktopModelFeature").ComposeDesktopModelFeatureOptions["ordinaryTrainingAdmission"]>;
+type DesktopRootModelAdmission = DesktopModelAutomationAdmission &
+  Pick<OrdinaryConversationAdmission, "getAuthoritativeContext" | "isHostCurrent">;
 
 export interface ComposeDesktopHostOptions {
   /** Trusted construction only. No renderer/settings/environment selection or
@@ -403,7 +407,7 @@ export interface DesktopHostComposition {
 }
 
 function captureDesktopModelAutomationAdmission(options: ComposeDesktopHostOptions,
-  observeOriginals: () => Promise<boolean>): DesktopModelAutomationAdmission | undefined {
+  observeOriginals: () => Promise<boolean>, isOpen: () => boolean): DesktopRootModelAdmission | undefined {
   const failure = () => new Error("Desktop Model automation admission is unavailable.");
   if (types.isProxy(options)) throw failure();
   const property = Object.getOwnPropertyDescriptor(options, "ordinaryModelAutomationAdmission");
@@ -415,7 +419,8 @@ function captureDesktopModelAutomationAdmission(options: ComposeDesktopHostOptio
   if (property.value === undefined) return;
   if (!property.value || types.isProxy(property.value)) throw failure();
   const selection = readStrictPassiveRecord(property.value, ["admission", "hostIncarnationId", "registeredClientId"]);
-  const identity = options.localIdentity, platform = options.persistence?.documents;
+  const identity = options.localIdentity, platform = options.persistence?.documents,
+    organizationDocuments = options.persistence?.organizationDocuments;
   if (Object.keys(selection).length !== 3 || !isHeadlessHostIncarnationId(selection.hostIncarnationId) ||
       typeof selection.registeredClientId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(selection.registeredClientId) ||
       !identity || types.isProxy(identity) || !platform || platform.organizationId !== undefined ||
@@ -423,14 +428,22 @@ function captureDesktopModelAutomationAdmission(options: ComposeDesktopHostOptio
     throw failure();
   const admission = selection.admission as DesktopModelAutomationAdmission["admission"];
   const acquire = originalModelServiceMethod(admission, "acquire", failure);
+  const actor = Object.freeze({organizationId: identity.organizationId, principalId: identity.principalId});
+  const current = () => isOpen() && options.localIdentity === identity && identity.organizationId === actor.organizationId &&
+    identity.principalId === actor.principalId && options.persistence?.documents === platform &&
+    options.persistence?.organizationDocuments === organizationDocuments && organizationDocuments?.organizationId === actor.organizationId;
   // Construction inputs are snapshots. Later caller mutation cannot redirect
   // lazy Model entry to a new port, host or client. Original live host/business
   // authority remains on that original admission and the existing Model owners.
   return Object.freeze({hostIncarnationId: selection.hostIncarnationId, registeredClientId: selection.registeredClientId,
+    getAuthoritativeContext: () => current() ? actor : undefined, isHostCurrent: current,
     admission: Object.freeze({async acquire(owner: Parameters<typeof admission.acquire>[0]) {
       // The shared original service still arbitrates busy/unknown work. This
       // observes only retained normal owners; it starts no task or cleanup.
       await observeOriginals();
+      // No original acquisition has been called. Return a known refusal rather
+      // than making the caller retain uncertainty about an unissued request.
+      if (!current()) return {kind: "unavailable" as const};
       return Reflect.apply(acquire, admission, [owner]) as ReturnType<typeof admission.acquire>;
     }})});
 }
@@ -441,11 +454,11 @@ export function composeDesktopHost(
   const originalModelObservers: {receiver: object; key: string; method: Function}[] = [];
   let originalModelObserverGeneration = 0;
   const observerFailure = () => new Error("Desktop Model original retirement is unavailable.");
-  const retainOriginalModelObservers = (feature: object) => {
+  const retainOriginalModelObservers = (feature: object, keys: readonly string[] = [
+    "observeOriginalOrdinaryTrainingSettlement", "observeOriginalOrdinaryValidationSettlement",
+    "observeOriginalOrdinaryQueuedDownloadSettlement", "observeOriginalOrdinaryDirectDownloadSettlement"]) => {
     if (originalModelObservers.some(source => source.receiver === feature)) return;
-    const sources = ["observeOriginalOrdinaryTrainingSettlement", "observeOriginalOrdinaryValidationSettlement",
-      "observeOriginalOrdinaryQueuedDownloadSettlement", "observeOriginalOrdinaryDirectDownloadSettlement"]
-      .map(key => ({receiver: feature, key, method: originalModelServiceMethod(feature, key, observerFailure)}));
+    const sources = keys.map(key => ({receiver: feature, key, method: originalModelServiceMethod(feature, key, observerFailure)}));
     // Reuse the existing original-observation ceiling. Preserve earlier owners
     // if an explicit feature reload creates a new private feature instance.
     if (originalModelObservers.length + sources.length > 256) throw observerFailure();
@@ -475,7 +488,8 @@ export function composeDesktopHost(
     if (!current()) throw observerFailure();
     return complete;
   };
-  const ordinaryModelAutomationAdmission = captureDesktopModelAutomationAdmission(options, observeOriginalModelOwners);
+  const ordinaryModelAutomationAdmission = captureDesktopModelAutomationAdmission(options, observeOriginalModelOwners,
+    () => !headlessReadAdmissionClosed);
   const recordHostMemorySnapshot = (
     milestone: string,
     detail?: Record<string, unknown>,
@@ -1160,8 +1174,9 @@ export function composeDesktopHost(
         milestoneBase: "desktop.host.image-generation-features",
         importFeature: async () => {
           const module = await import("./composeDesktopImageGenerationFeature");
-          return async () =>
-            module.composeDesktopImageGenerationFeature({
+          return async () => {
+            const feature = module.composeDesktopImageGenerationFeature({
+              ...(ordinaryModelAutomationAdmission ? {ordinaryImageGenerationAdmission: ordinaryModelAutomationAdmission} : {}),
               storageRootDirectory: registerOptions.storageRootDirectory,
               loggingPort,
               now,
@@ -1172,6 +1187,9 @@ export function composeDesktopHost(
               runtime: await getRuntimeTaskFeatures(),
               comfyUi: await getComfyUiImageRuntimeFeatures(),
             });
+            if (ordinaryModelAutomationAdmission) retainOriginalModelObservers(feature, ["observeOriginalImageSettlement"]);
+            return feature;
+          };
         },
       });
       const getIngestionFeatures = featureLifecycle.registerAsyncFeature({
@@ -1208,8 +1226,9 @@ export function composeDesktopHost(
           importFeature: async () => {
             const module =
               await import("./composeDesktopDatasetPreparationFeature");
-            return async () =>
-              module.composeDesktopDatasetPreparationFeature({
+            return async () => {
+              const feature = module.composeDesktopDatasetPreparationFeature({
+                ...(ordinaryModelAutomationAdmission ? {ordinaryDatasetPreparationAdmission: ordinaryModelAutomationAdmission} : {}),
                 artifacts: await getArtifactFeatures(),
                 runtime: await getRuntimeTaskFeatures(),
                 readWorkerCapabilities: async () =>
@@ -1220,6 +1239,9 @@ export function composeDesktopHost(
                 workspaceAuthorization,
                 now: options.now,
               });
+              if (ordinaryModelAutomationAdmission) retainOriginalModelObservers(feature, ["observeOriginalDatasetSettlement"]);
+              return feature;
+            };
           },
         });
       // Context is retained by the existing lifecycle. Proposals may inspect its
@@ -1237,6 +1259,10 @@ export function composeDesktopHost(
               await import("./composeDesktopContextManagementFeature");
             return async () => {
               const feature = module.composeDesktopContextManagementFeature({
+                ...(ordinaryModelAutomationAdmission ? {
+                  ordinaryContextGenerationAdmission: ordinaryModelAutomationAdmission,
+                  ordinaryContextOperationAdmission: ordinaryModelAutomationAdmission,
+                } : {}),
                 artifacts: await getArtifactFeatures(),
                 runtime: await getRuntimeTaskFeatures(),
                 embeddingModels: {async resolveExistingModel(witness, context, stillAllowed) {
@@ -1249,6 +1275,8 @@ export function composeDesktopHost(
                 workspaceAuthorization,
                 now: options.now,
               });
+              if (ordinaryModelAutomationAdmission) retainOriginalModelObservers(feature,
+                ["observeOriginalContextSettlement", "observeOriginalContextOperationSettlement"]);
               contextResultOwner = feature.generation;
               contextQueryOwner = feature.browser;
               return feature;
@@ -1608,8 +1636,31 @@ export function composeDesktopHost(
             },
           },
         }) : undefined;
+      const conversationAdmission: OrdinaryConversationAdmission | undefined = ordinaryModelAutomationAdmission
+        ? Object.freeze({...ordinaryModelAutomationAdmission, async checkAllowed(scope: Parameters<OrdinaryConversationAdmission["checkAllowed"]>[0]) {
+            try {
+              if (!ordinaryModelAutomationAdmission.isHostCurrent() || !workspaceAuthorization) return false;
+              const workspaceId = createWorkspaceId(scope.source.workspaceId);
+              const authorize = async () => {
+                if (!ordinaryModelAutomationAdmission.isHostCurrent()) throw observerFailure();
+                const workspace = await startupWorkspaceShell.workspaceRepository.readWorkspace(workspaceId);
+                if (!ordinaryModelAutomationAdmission.isHostCurrent() || !workspace || workspace.workspaceId !== workspaceId || workspace.status !== "active" ||
+                    workspace.organizationId !== ordinaryModelAutomationAdmission.getAuthoritativeContext()?.organizationId)
+                  throw observerFailure();
+                await workspaceAuthorization.authorizeWorkspaceOperation({workspace, operation: "conversation.model.invoke",
+                  requiredScopes: ["workspace:read", "model:read", "runtime:read"]});
+                if (!ordinaryModelAutomationAdmission.isHostCurrent()) throw observerFailure();
+              };
+              const models = await getModelFeatures();
+              await authorize();
+              const model = await models.modelRegistry.getModelRecord(workspaceId, scope.runtime.selectedModelRecordId);
+              await authorize();
+              return model?.workspaceId === workspaceId && model.modelRecordId === scope.runtime.selectedModelRecordId;
+            } catch {return false;}
+          }}) : undefined;
       const conversationExecutionServices =
         composeConversationExecutionServices({
+          ...(conversationAdmission ? {ordinaryConversationAdmission: conversationAdmission} : {}),
           ...conversationRepositories,
           ...executionRunRepositories,
           delegatedTurnAdmission,
@@ -1652,9 +1703,11 @@ export function composeDesktopHost(
           },
           now: options.now,
         });
+      if (ordinaryModelAutomationAdmission) retainOriginalModelObservers(conversationExecutionServices, ["observeOriginalConversationSettlement"]);
       const publishedConversationRuntime =
         systemDeployment?.publishedConversationAuthority
           ? composeSystemPublishedConversationRuntime({
+              ...(conversationAdmission ? {ordinaryConversationAdmission: conversationAdmission} : {}),
               authority: systemDeployment.publishedConversationAuthority,
               runtimeRepositorySessions:
                 systemDeployment.runtimeRepositorySessions,
@@ -1689,6 +1742,8 @@ export function composeDesktopHost(
               now: options.now,
             })
           : undefined;
+      if (ordinaryModelAutomationAdmission && publishedConversationRuntime)
+        retainOriginalModelObservers(publishedConversationRuntime, ["observeOriginalConversationSettlement"]);
       const loadSystemReview = getSystemReview;
       const systemRunWorkflow = composeSystemRunWorkflow({
         handlers: [

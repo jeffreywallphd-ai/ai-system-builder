@@ -31696,6 +31696,649 @@ DATASET_GENERATION_SOURCE_TESTS = ('modules.adapters.runtime.python.worker.tests
 DATASET_GENERATION_SOURCE_PATHS = ('modules/adapters/runtime/python/worker/tests/test_dataset_generation_source.py', 'modules/adapters/runtime/python/worker/tests/test_dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/tests/test_model_device_completion.py', 'modules/adapters/runtime/python/worker/tests/test_local_text_generation.py', 'modules/adapters/runtime/python/worker/tests/test_example_generation.py', 'modules/adapters/runtime/python/worker/tests/test_generation_capacity.py', 'modules/adapters/runtime/python/worker/tests/test_prepare_training_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_conversation_task.py')
 DATASET_GENERATION_SOURCE_REQUIRED = ('modules/adapters/runtime/python/worker/tasks/dataset_generation_source.py', 'modules/adapters/runtime/python/worker/tasks/local_text_generation.py', 'modules/adapters/runtime/python/worker/tasks/dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/tasks/prepare_training_dataset.py', 'modules/adapters/runtime/python/worker/tests/test_dataset_generation_source.py', 'modules/adapters/runtime/python/worker/tests/test_dataset_preparation_resource_completion.py', 'modules/adapters/runtime/python/worker/README.md', 'modules/adapters/runtime/python/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_dataset_generation_source.py', 'dev-tools/README.md', 'modules/adapters/runtime/python/worker/tests/test_model_device_completion.py', 'modules/adapters/runtime/python/worker/tests/test_local_text_generation.py', 'modules/adapters/runtime/python/worker/tests/test_example_generation.py', 'modules/adapters/runtime/python/worker/tests/test_generation_capacity.py', 'modules/adapters/runtime/python/worker/tests/test_prepare_training_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_dataset_task.py', 'modules/adapters/runtime/python/worker/tests/test_original_conversation_task.py', 'modules/adapters/runtime/python/worker/tasks/model_device_completion.py', 'modules/adapters/runtime/python/worker/tasks/example_generation.py', 'modules/adapters/runtime/python/worker/tasks/original_dataset_task.py', 'modules/adapters/runtime/python/worker/app.py', 'modules/adapters/runtime/python/worker/models.py', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')
 
+DESKTOP_NORMAL_HOST_ADMISSION_SCOPE = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
+ 'modules/hosts/desktop/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_normal_host_admission.py',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_model_root_admission.py',
+ 'dev-tools/README.md')
+DESKTOP_NORMAL_HOST_ADMISSION_NODE = ('modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/composeDesktopHost.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktopStartupLazyComposition.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-original-model-validation.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-original-model-download.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-validation-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/adapters/persistence/headless-automation/tests/structured-automation-admission-state.unit.test.ts',
+ 'modules/adapters/transport/ipc-electron/tests/register-model-management-ipc.unit.test.ts',
+ 'modules/contracts/ipc/tests/desktop-model-management-contract.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-original-dataset-preparation.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-original-image-generation.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-conversation-settlement-hosts.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/lazy-original-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/composeSystemPublishedConversationRuntime.unit.test.ts',
+ 'modules/adapters/transport/ipc-electron/tests/register-dataset-preparation-ipc.unit.test.ts',
+ 'modules/adapters/transport/ipc-electron/tests/register-image-generation-ipc.unit.test.ts',
+ 'modules/contracts/context-management/tests/context-management-contracts.unit.test.ts')
+DESKTOP_NORMAL_HOST_ADMISSION_TYPES = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts')
+DESKTOP_NORMAL_HOST_ADMISSION_REQUIRED = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
+ 'modules/hosts/desktop/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_normal_host_admission.py',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_model_root_admission.py',
+ 'dev-tools/README.md',
+ 'modules/hosts/desktop/composition/tests/composeDesktopHost.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktopStartupLazyComposition.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-original-ordinary-training.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-original-model-validation.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-original-model-download.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-validation-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/adapters/persistence/headless-automation/tests/structured-automation-admission-state.unit.test.ts',
+ 'modules/adapters/transport/ipc-electron/tests/register-model-management-ipc.unit.test.ts',
+ 'modules/contracts/ipc/tests/desktop-model-management-contract.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-original-dataset-preparation.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-original-image-generation.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-conversation-settlement-hosts.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/lazy-original-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/composeSystemPublishedConversationRuntime.unit.test.ts',
+ 'modules/adapters/transport/ipc-electron/tests/register-dataset-preparation-ipc.unit.test.ts',
+ 'modules/adapters/transport/ipc-electron/tests/register-image-generation-ipc.unit.test.ts',
+ 'modules/contracts/context-management/tests/context-management-contracts.unit.test.ts',
+ 'modules/hosts/desktop/composition/composeDesktopModelFeature.ts',
+ 'modules/hosts/desktop/composition/composeDesktopModelValidation.ts',
+ 'modules/hosts/shared/composition/composeHostAutomationAdmission.ts',
+ 'modules/hosts/shared/composition/ordinaryTrainingAutomation.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts',
+ 'modules/application/use-cases/dataset-version/tests/headless-dataset-metadata.fixture.ts',
+ 'apps/desktop/tsconfig.desktop.json',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'modules/hosts/desktop/composition/composeDesktopContextManagementFeature.ts',
+ 'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+ 'modules/hosts/desktop/composition/composeDesktopImageGenerationFeature.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryContextGeneration.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryContextBrowser.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryImageGeneration.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+ 'modules/hosts/shared/composition/composeConversationExecutionServices.ts',
+ 'modules/hosts/shared/composition/composeSystemPublishedConversationRuntime.ts')
+DESKTOP_NORMAL_HOST_ADMISSION_GUARDS = {'modules/hosts/desktop/composition/composeDesktopHost.ts': ('a2a6192fa8edb6f47da13d9f13f3a7cd2aa6e03e86fa430c48f8c61242419675',
+                                                             (('import {readStrictPassiveRecord} from '
+                                                               '"../../../contracts/shared";\n'
+                                                               'import {originalModelServiceMethod} from '
+                                                               '"../../../application/use-cases/model/original-model-task-support";\n'
+                                                               'import {observeOriginalHeadlessPromise} from '
+                                                               '"../../shared/composition/originalHeadlessPromise";\n'
+                                                               'import type {OrdinaryConversationAdmission} from '
+                                                               '"../../shared/composition/composeOrdinaryConversationInvocation";\n'
+                                                               'import {createWorkspaceId} from '
+                                                               '"../../../contracts/workspace";\n'
+                                                               'import {composeDesktopAssistantSecrets, '
+                                                               'desktopAssistantSettingDefinitions} from '
+                                                               '"./composeDesktopAssistantSettings";\n'
+                                                               'import type {HeadlessSystemOperationNativePorts} '
+                                                               'from '
+                                                               '"../../shared/composition/headlessSystemOperationHost";\n'
+                                                               'import {composeHeadlessSystemReleasePreparation, '
+                                                               'composeHeadlessSystemReleaseTestRead, type '
+                                                               'OwnedSystemReleaseTestReader} from '
+                                                               '"../../shared/composition/headlessSystemReleasePreparation";\n',
+                                                               'import {readStrictPassiveRecord} from '
+                                                               '"../../../contracts/shared";\n'
+                                                               'import {originalModelServiceMethod} from '
+                                                               '"../../../application/use-cases/model/original-model-task-support";\n'
+                                                               'import {observeOriginalHeadlessPromise} from '
+                                                               '"../../shared/composition/originalHeadlessPromise";\n'
+                                                               'import {composeDesktopAssistantSecrets, '
+                                                               'desktopAssistantSettingDefinitions} from '
+                                                               '"./composeDesktopAssistantSettings";\n'
+                                                               'import type {HeadlessSystemOperationNativePorts} '
+                                                               'from '
+                                                               '"../../shared/composition/headlessSystemOperationHost";\n'
+                                                               'import {composeHeadlessSystemReleasePreparation, '
+                                                               'composeHeadlessSystemReleaseTestRead, type '
+                                                               'OwnedSystemReleaseTestReader} from '
+                                                               '"../../shared/composition/headlessSystemReleasePreparation";\n'),
+                                                              ('}\n'
+                                                               '\n'
+                                                               'type DesktopModelAutomationAdmission = '
+                                                               'NonNullable<import("./composeDesktopModelFeature").ComposeDesktopModelFeatureOptions["ordinaryTrainingAdmission"]>;\n'
+                                                               'type DesktopRootModelAdmission = '
+                                                               'DesktopModelAutomationAdmission &\n'
+                                                               '  Pick<OrdinaryConversationAdmission, '
+                                                               '"getAuthoritativeContext" | "isHostCurrent">;\n'
+                                                               '\n'
+                                                               'export interface ComposeDesktopHostOptions {\n'
+                                                               '  /** Trusted construction only. No '
+                                                               'renderer/settings/environment selection or\n',
+                                                               '}\n'
+                                                               '\n'
+                                                               'type DesktopModelAutomationAdmission = '
+                                                               'NonNullable<import("./composeDesktopModelFeature").ComposeDesktopModelFeatureOptions["ordinaryTrainingAdmission"]>;\n'
+                                                               '\n'
+                                                               'export interface ComposeDesktopHostOptions {\n'
+                                                               '  /** Trusted construction only. No '
+                                                               'renderer/settings/environment selection or\n'),
+                                                              ('}\n'
+                                                               '\n'
+                                                               'function '
+                                                               'captureDesktopModelAutomationAdmission(options: '
+                                                               'ComposeDesktopHostOptions,\n'
+                                                               '  observeOriginals: () => Promise<boolean>, '
+                                                               'isOpen: () => boolean): DesktopRootModelAdmission '
+                                                               '| undefined {\n'
+                                                               '  const failure = () => new Error("Desktop Model '
+                                                               'automation admission is unavailable.");\n'
+                                                               '  if (types.isProxy(options)) throw failure();\n'
+                                                               '  const property = '
+                                                               'Object.getOwnPropertyDescriptor(options, '
+                                                               '"ordinaryModelAutomationAdmission");\n',
+                                                               '}\n'
+                                                               '\n'
+                                                               'function '
+                                                               'captureDesktopModelAutomationAdmission(options: '
+                                                               'ComposeDesktopHostOptions,\n'
+                                                               '  observeOriginals: () => Promise<boolean>): '
+                                                               'DesktopModelAutomationAdmission | undefined {\n'
+                                                               '  const failure = () => new Error("Desktop Model '
+                                                               'automation admission is unavailable.");\n'
+                                                               '  if (types.isProxy(options)) throw failure();\n'
+                                                               '  const property = '
+                                                               'Object.getOwnPropertyDescriptor(options, '
+                                                               '"ordinaryModelAutomationAdmission");\n'),
+                                                              ('  if (property.value === undefined) return;\n'
+                                                               '  if (!property.value || '
+                                                               'types.isProxy(property.value)) throw failure();\n'
+                                                               '  const selection = '
+                                                               'readStrictPassiveRecord(property.value, '
+                                                               '["admission", "hostIncarnationId", '
+                                                               '"registeredClientId"]);\n'
+                                                               '  const identity = options.localIdentity, '
+                                                               'platform = options.persistence?.documents,\n'
+                                                               '    organizationDocuments = '
+                                                               'options.persistence?.organizationDocuments;\n'
+                                                               '  if (Object.keys(selection).length !== 3 || '
+                                                               '!isHeadlessHostIncarnationId(selection.hostIncarnationId) '
+                                                               '||\n'
+                                                               '      typeof selection.registeredClientId !== '
+                                                               '"string" || '
+                                                               '!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(selection.registeredClientId) '
+                                                               '||\n'
+                                                               '      !identity || types.isProxy(identity) || '
+                                                               '!platform || platform.organizationId !== '
+                                                               'undefined ||\n',
+                                                               '  if (property.value === undefined) return;\n'
+                                                               '  if (!property.value || '
+                                                               'types.isProxy(property.value)) throw failure();\n'
+                                                               '  const selection = '
+                                                               'readStrictPassiveRecord(property.value, '
+                                                               '["admission", "hostIncarnationId", '
+                                                               '"registeredClientId"]);\n'
+                                                               '  const identity = options.localIdentity, '
+                                                               'platform = options.persistence?.documents;\n'
+                                                               '  if (Object.keys(selection).length !== 3 || '
+                                                               '!isHeadlessHostIncarnationId(selection.hostIncarnationId) '
+                                                               '||\n'
+                                                               '      typeof selection.registeredClientId !== '
+                                                               '"string" || '
+                                                               '!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(selection.registeredClientId) '
+                                                               '||\n'
+                                                               '      !identity || types.isProxy(identity) || '
+                                                               '!platform || platform.organizationId !== '
+                                                               'undefined ||\n'),
+                                                              ('    throw failure();\n'
+                                                               '  const admission = selection.admission as '
+                                                               'DesktopModelAutomationAdmission["admission"];\n'
+                                                               '  const acquire = '
+                                                               'originalModelServiceMethod(admission, "acquire", '
+                                                               'failure);\n'
+                                                               '  const actor = Object.freeze({organizationId: '
+                                                               'identity.organizationId, principalId: '
+                                                               'identity.principalId});\n'
+                                                               '  const current = () => isOpen() && '
+                                                               'options.localIdentity === identity && '
+                                                               'identity.organizationId === actor.organizationId '
+                                                               '&&\n'
+                                                               '    identity.principalId === actor.principalId && '
+                                                               'options.persistence?.documents === platform &&\n'
+                                                               '    options.persistence?.organizationDocuments '
+                                                               '=== organizationDocuments && '
+                                                               'organizationDocuments?.organizationId === '
+                                                               'actor.organizationId;\n'
+                                                               '  // Construction inputs are snapshots. Later '
+                                                               'caller mutation cannot redirect\n'
+                                                               '  // lazy Model entry to a new port, host or '
+                                                               'client. Original live host/business\n'
+                                                               '  // authority remains on that original admission '
+                                                               'and the existing Model owners.\n'
+                                                               '  return Object.freeze({hostIncarnationId: '
+                                                               'selection.hostIncarnationId, registeredClientId: '
+                                                               'selection.registeredClientId,\n'
+                                                               '    getAuthoritativeContext: () => current() ? '
+                                                               'actor : undefined, isHostCurrent: current,\n'
+                                                               '    admission: Object.freeze({async '
+                                                               'acquire(owner: Parameters<typeof '
+                                                               'admission.acquire>[0]) {\n'
+                                                               '      // The shared original service still '
+                                                               'arbitrates busy/unknown work. This\n'
+                                                               '      // observes only retained normal owners; it '
+                                                               'starts no task or cleanup.\n'
+                                                               '      await observeOriginals();\n'
+                                                               '      // No original acquisition has been called. '
+                                                               'Return a known refusal rather\n'
+                                                               '      // than making the caller retain '
+                                                               'uncertainty about an unissued request.\n'
+                                                               '      if (!current()) return {kind: "unavailable" '
+                                                               'as const};\n'
+                                                               '      return Reflect.apply(acquire, admission, '
+                                                               '[owner]) as ReturnType<typeof '
+                                                               'admission.acquire>;\n'
+                                                               '    }})});\n'
+                                                               '}\n',
+                                                               '    throw failure();\n'
+                                                               '  const admission = selection.admission as '
+                                                               'DesktopModelAutomationAdmission["admission"];\n'
+                                                               '  const acquire = '
+                                                               'originalModelServiceMethod(admission, "acquire", '
+                                                               'failure);\n'
+                                                               '  // Construction inputs are snapshots. Later '
+                                                               'caller mutation cannot redirect\n'
+                                                               '  // lazy Model entry to a new port, host or '
+                                                               'client. Original live host/business\n'
+                                                               '  // authority remains on that original admission '
+                                                               'and the existing Model owners.\n'
+                                                               '  return Object.freeze({hostIncarnationId: '
+                                                               'selection.hostIncarnationId, registeredClientId: '
+                                                               'selection.registeredClientId,\n'
+                                                               '    admission: Object.freeze({async '
+                                                               'acquire(owner: Parameters<typeof '
+                                                               'admission.acquire>[0]) {\n'
+                                                               '      // The shared original service still '
+                                                               'arbitrates busy/unknown work. This\n'
+                                                               '      // observes only retained normal owners; it '
+                                                               'starts no task or cleanup.\n'
+                                                               '      await observeOriginals();\n'
+                                                               '      return Reflect.apply(acquire, admission, '
+                                                               '[owner]) as ReturnType<typeof '
+                                                               'admission.acquire>;\n'
+                                                               '    }})});\n'
+                                                               '}\n'),
+                                                              ('  const originalModelObservers: {receiver: '
+                                                               'object; key: string; method: Function}[] = [];\n'
+                                                               '  let originalModelObserverGeneration = 0;\n'
+                                                               '  const observerFailure = () => new '
+                                                               'Error("Desktop Model original retirement is '
+                                                               'unavailable.");\n'
+                                                               '  const retainOriginalModelObservers = (feature: '
+                                                               'object, keys: readonly string[] = [\n'
+                                                               '    "observeOriginalOrdinaryTrainingSettlement", '
+                                                               '"observeOriginalOrdinaryValidationSettlement",\n'
+                                                               '    '
+                                                               '"observeOriginalOrdinaryQueuedDownloadSettlement", '
+                                                               '"observeOriginalOrdinaryDirectDownloadSettlement"]) '
+                                                               '=> {\n'
+                                                               '    if (originalModelObservers.some(source => '
+                                                               'source.receiver === feature)) return;\n'
+                                                               '    const sources = keys.map(key => ({receiver: '
+                                                               'feature, key, method: '
+                                                               'originalModelServiceMethod(feature, key, '
+                                                               'observerFailure)}));\n'
+                                                               '    // Reuse the existing original-observation '
+                                                               'ceiling. Preserve earlier owners\n'
+                                                               '    // if an explicit feature reload creates a '
+                                                               'new private feature instance.\n'
+                                                               '    if (originalModelObservers.length + '
+                                                               'sources.length > 256) throw observerFailure();\n',
+                                                               '  const originalModelObservers: {receiver: '
+                                                               'object; key: string; method: Function}[] = [];\n'
+                                                               '  let originalModelObserverGeneration = 0;\n'
+                                                               '  const observerFailure = () => new '
+                                                               'Error("Desktop Model original retirement is '
+                                                               'unavailable.");\n'
+                                                               '  const retainOriginalModelObservers = (feature: '
+                                                               'object) => {\n'
+                                                               '    if (originalModelObservers.some(source => '
+                                                               'source.receiver === feature)) return;\n'
+                                                               '    const sources = '
+                                                               '["observeOriginalOrdinaryTrainingSettlement", '
+                                                               '"observeOriginalOrdinaryValidationSettlement",\n'
+                                                               '      '
+                                                               '"observeOriginalOrdinaryQueuedDownloadSettlement", '
+                                                               '"observeOriginalOrdinaryDirectDownloadSettlement"]\n'
+                                                               '      .map(key => ({receiver: feature, key, '
+                                                               'method: originalModelServiceMethod(feature, key, '
+                                                               'observerFailure)}));\n'
+                                                               '    // Reuse the existing original-observation '
+                                                               'ceiling. Preserve earlier owners\n'
+                                                               '    // if an explicit feature reload creates a '
+                                                               'new private feature instance.\n'
+                                                               '    if (originalModelObservers.length + '
+                                                               'sources.length > 256) throw observerFailure();\n'),
+                                                              ('    if (!current()) throw observerFailure();\n'
+                                                               '    return complete;\n'
+                                                               '  };\n'
+                                                               '  const ordinaryModelAutomationAdmission = '
+                                                               'captureDesktopModelAutomationAdmission(options, '
+                                                               'observeOriginalModelOwners,\n'
+                                                               '    () => !headlessReadAdmissionClosed);\n'
+                                                               '  const recordHostMemorySnapshot = (\n'
+                                                               '    milestone: string,\n'
+                                                               '    detail?: Record<string, unknown>,\n',
+                                                               '    if (!current()) throw observerFailure();\n'
+                                                               '    return complete;\n'
+                                                               '  };\n'
+                                                               '  const ordinaryModelAutomationAdmission = '
+                                                               'captureDesktopModelAutomationAdmission(options, '
+                                                               'observeOriginalModelOwners);\n'
+                                                               '  const recordHostMemorySnapshot = (\n'
+                                                               '    milestone: string,\n'
+                                                               '    detail?: Record<string, unknown>,\n'),
+                                                              ('        milestoneBase: '
+                                                               '"desktop.host.image-generation-features",\n'
+                                                               '        importFeature: async () => {\n'
+                                                               '          const module = await '
+                                                               'import("./composeDesktopImageGenerationFeature");\n'
+                                                               '          return async () => {\n'
+                                                               '            const feature = '
+                                                               'module.composeDesktopImageGenerationFeature({\n'
+                                                               '              '
+                                                               '...(ordinaryModelAutomationAdmission ? '
+                                                               '{ordinaryImageGenerationAdmission: '
+                                                               'ordinaryModelAutomationAdmission} : {}),\n'
+                                                               '              storageRootDirectory: '
+                                                               'registerOptions.storageRootDirectory,\n'
+                                                               '              loggingPort,\n'
+                                                               '              now,\n',
+                                                               '        milestoneBase: '
+                                                               '"desktop.host.image-generation-features",\n'
+                                                               '        importFeature: async () => {\n'
+                                                               '          const module = await '
+                                                               'import("./composeDesktopImageGenerationFeature");\n'
+                                                               '          return async () =>\n'
+                                                               '            '
+                                                               'module.composeDesktopImageGenerationFeature({\n'
+                                                               '              storageRootDirectory: '
+                                                               'registerOptions.storageRootDirectory,\n'
+                                                               '              loggingPort,\n'
+                                                               '              now,\n'),
+                                                              ('              runtime: await '
+                                                               'getRuntimeTaskFeatures(),\n'
+                                                               '              comfyUi: await '
+                                                               'getComfyUiImageRuntimeFeatures(),\n'
+                                                               '            });\n'
+                                                               '            if (ordinaryModelAutomationAdmission) '
+                                                               'retainOriginalModelObservers(feature, '
+                                                               '["observeOriginalImageSettlement"]);\n'
+                                                               '            return feature;\n'
+                                                               '          };\n'
+                                                               '        },\n'
+                                                               '      });\n'
+                                                               '      const getIngestionFeatures = '
+                                                               'featureLifecycle.registerAsyncFeature({\n',
+                                                               '              runtime: await '
+                                                               'getRuntimeTaskFeatures(),\n'
+                                                               '              comfyUi: await '
+                                                               'getComfyUiImageRuntimeFeatures(),\n'
+                                                               '            });\n'
+                                                               '        },\n'
+                                                               '      });\n'
+                                                               '      const getIngestionFeatures = '
+                                                               'featureLifecycle.registerAsyncFeature({\n'),
+                                                              ('          importFeature: async () => {\n'
+                                                               '            const module =\n'
+                                                               '              await '
+                                                               'import("./composeDesktopDatasetPreparationFeature");\n'
+                                                               '            return async () => {\n'
+                                                               '              const feature = '
+                                                               'module.composeDesktopDatasetPreparationFeature({\n'
+                                                               '                '
+                                                               '...(ordinaryModelAutomationAdmission ? '
+                                                               '{ordinaryDatasetPreparationAdmission: '
+                                                               'ordinaryModelAutomationAdmission} : {}),\n'
+                                                               '                artifacts: await '
+                                                               'getArtifactFeatures(),\n'
+                                                               '                runtime: await '
+                                                               'getRuntimeTaskFeatures(),\n'
+                                                               '                readWorkerCapabilities: async () '
+                                                               '=>\n',
+                                                               '          importFeature: async () => {\n'
+                                                               '            const module =\n'
+                                                               '              await '
+                                                               'import("./composeDesktopDatasetPreparationFeature");\n'
+                                                               '            return async () =>\n'
+                                                               '              '
+                                                               'module.composeDesktopDatasetPreparationFeature({\n'
+                                                               '                artifacts: await '
+                                                               'getArtifactFeatures(),\n'
+                                                               '                runtime: await '
+                                                               'getRuntimeTaskFeatures(),\n'
+                                                               '                readWorkerCapabilities: async () '
+                                                               '=>\n'),
+                                                              ('                workspaceAuthorization,\n'
+                                                               '                now: options.now,\n'
+                                                               '              });\n'
+                                                               '              if '
+                                                               '(ordinaryModelAutomationAdmission) '
+                                                               'retainOriginalModelObservers(feature, '
+                                                               '["observeOriginalDatasetSettlement"]);\n'
+                                                               '              return feature;\n'
+                                                               '            };\n'
+                                                               '          },\n'
+                                                               '        });\n'
+                                                               '      // Context is retained by the existing '
+                                                               'lifecycle. Proposals may inspect its\n',
+                                                               '                workspaceAuthorization,\n'
+                                                               '                now: options.now,\n'
+                                                               '              });\n'
+                                                               '          },\n'
+                                                               '        });\n'
+                                                               '      // Context is retained by the existing '
+                                                               'lifecycle. Proposals may inspect its\n'),
+                                                              ('              await '
+                                                               'import("./composeDesktopContextManagementFeature");\n'
+                                                               '            return async () => {\n'
+                                                               '              const feature = '
+                                                               'module.composeDesktopContextManagementFeature({\n'
+                                                               '                '
+                                                               '...(ordinaryModelAutomationAdmission ? {\n'
+                                                               '                  '
+                                                               'ordinaryContextGenerationAdmission: '
+                                                               'ordinaryModelAutomationAdmission,\n'
+                                                               '                  '
+                                                               'ordinaryContextOperationAdmission: '
+                                                               'ordinaryModelAutomationAdmission,\n'
+                                                               '                } : {}),\n'
+                                                               '                artifacts: await '
+                                                               'getArtifactFeatures(),\n'
+                                                               '                runtime: await '
+                                                               'getRuntimeTaskFeatures(),\n'
+                                                               '                embeddingModels: {async '
+                                                               'resolveExistingModel(witness, context, '
+                                                               'stillAllowed) {\n',
+                                                               '              await '
+                                                               'import("./composeDesktopContextManagementFeature");\n'
+                                                               '            return async () => {\n'
+                                                               '              const feature = '
+                                                               'module.composeDesktopContextManagementFeature({\n'
+                                                               '                artifacts: await '
+                                                               'getArtifactFeatures(),\n'
+                                                               '                runtime: await '
+                                                               'getRuntimeTaskFeatures(),\n'
+                                                               '                embeddingModels: {async '
+                                                               'resolveExistingModel(witness, context, '
+                                                               'stillAllowed) {\n'),
+                                                              ('                workspaceAuthorization,\n'
+                                                               '                now: options.now,\n'
+                                                               '              });\n'
+                                                               '              if '
+                                                               '(ordinaryModelAutomationAdmission) '
+                                                               'retainOriginalModelObservers(feature,\n'
+                                                               '                '
+                                                               '["observeOriginalContextSettlement", '
+                                                               '"observeOriginalContextOperationSettlement"]);\n'
+                                                               '              contextResultOwner = '
+                                                               'feature.generation;\n'
+                                                               '              contextQueryOwner = '
+                                                               'feature.browser;\n'
+                                                               '              return feature;\n',
+                                                               '                workspaceAuthorization,\n'
+                                                               '                now: options.now,\n'
+                                                               '              });\n'
+                                                               '              contextResultOwner = '
+                                                               'feature.generation;\n'
+                                                               '              contextQueryOwner = '
+                                                               'feature.browser;\n'
+                                                               '              return feature;\n'),
+                                                              ('            },\n'
+                                                               '          },\n'
+                                                               '        }) : undefined;\n'
+                                                               '      const conversationAdmission: '
+                                                               'OrdinaryConversationAdmission | undefined = '
+                                                               'ordinaryModelAutomationAdmission\n'
+                                                               '        ? '
+                                                               'Object.freeze({...ordinaryModelAutomationAdmission, '
+                                                               'async checkAllowed(scope: '
+                                                               'Parameters<OrdinaryConversationAdmission["checkAllowed"]>[0]) '
+                                                               '{\n'
+                                                               '            try {\n'
+                                                               '              if '
+                                                               '(!ordinaryModelAutomationAdmission.isHostCurrent() '
+                                                               '|| !workspaceAuthorization) return false;\n'
+                                                               '              const workspaceId = '
+                                                               'createWorkspaceId(scope.source.workspaceId);\n'
+                                                               '              const authorize = async () => {\n'
+                                                               '                if '
+                                                               '(!ordinaryModelAutomationAdmission.isHostCurrent()) '
+                                                               'throw observerFailure();\n'
+                                                               '                const workspace = await '
+                                                               'startupWorkspaceShell.workspaceRepository.readWorkspace(workspaceId);\n'
+                                                               '                if '
+                                                               '(!ordinaryModelAutomationAdmission.isHostCurrent() '
+                                                               '|| !workspace || workspace.workspaceId !== '
+                                                               'workspaceId || workspace.status !== "active" ||\n'
+                                                               '                    workspace.organizationId !== '
+                                                               'ordinaryModelAutomationAdmission.getAuthoritativeContext()?.organizationId)\n'
+                                                               '                  throw observerFailure();\n'
+                                                               '                await '
+                                                               'workspaceAuthorization.authorizeWorkspaceOperation({workspace, '
+                                                               'operation: "conversation.model.invoke",\n'
+                                                               '                  requiredScopes: '
+                                                               '["workspace:read", "model:read", '
+                                                               '"runtime:read"]});\n'
+                                                               '                if '
+                                                               '(!ordinaryModelAutomationAdmission.isHostCurrent()) '
+                                                               'throw observerFailure();\n'
+                                                               '              };\n'
+                                                               '              const models = await '
+                                                               'getModelFeatures();\n'
+                                                               '              await authorize();\n'
+                                                               '              const model = await '
+                                                               'models.modelRegistry.getModelRecord(workspaceId, '
+                                                               'scope.runtime.selectedModelRecordId);\n'
+                                                               '              await authorize();\n'
+                                                               '              return model?.workspaceId === '
+                                                               'workspaceId && model.modelRecordId === '
+                                                               'scope.runtime.selectedModelRecordId;\n'
+                                                               '            } catch {return false;}\n'
+                                                               '          }}) : undefined;\n'
+                                                               '      const conversationExecutionServices =\n'
+                                                               '        composeConversationExecutionServices({\n'
+                                                               '          ...(conversationAdmission ? '
+                                                               '{ordinaryConversationAdmission: '
+                                                               'conversationAdmission} : {}),\n'
+                                                               '          ...conversationRepositories,\n'
+                                                               '          ...executionRunRepositories,\n'
+                                                               '          delegatedTurnAdmission,\n',
+                                                               '            },\n'
+                                                               '          },\n'
+                                                               '        }) : undefined;\n'
+                                                               '      const conversationExecutionServices =\n'
+                                                               '        composeConversationExecutionServices({\n'
+                                                               '          ...conversationRepositories,\n'
+                                                               '          ...executionRunRepositories,\n'
+                                                               '          delegatedTurnAdmission,\n'),
+                                                              ('          },\n'
+                                                               '          now: options.now,\n'
+                                                               '        });\n'
+                                                               '      if (ordinaryModelAutomationAdmission) '
+                                                               'retainOriginalModelObservers(conversationExecutionServices, '
+                                                               '["observeOriginalConversationSettlement"]);\n'
+                                                               '      const publishedConversationRuntime =\n'
+                                                               '        '
+                                                               'systemDeployment?.publishedConversationAuthority\n'
+                                                               '          ? '
+                                                               'composeSystemPublishedConversationRuntime({\n'
+                                                               '              ...(conversationAdmission ? '
+                                                               '{ordinaryConversationAdmission: '
+                                                               'conversationAdmission} : {}),\n'
+                                                               '              authority: '
+                                                               'systemDeployment.publishedConversationAuthority,\n'
+                                                               '              runtimeRepositorySessions:\n'
+                                                               '                '
+                                                               'systemDeployment.runtimeRepositorySessions,\n',
+                                                               '          },\n'
+                                                               '          now: options.now,\n'
+                                                               '        });\n'
+                                                               '      const publishedConversationRuntime =\n'
+                                                               '        '
+                                                               'systemDeployment?.publishedConversationAuthority\n'
+                                                               '          ? '
+                                                               'composeSystemPublishedConversationRuntime({\n'
+                                                               '              authority: '
+                                                               'systemDeployment.publishedConversationAuthority,\n'
+                                                               '              runtimeRepositorySessions:\n'
+                                                               '                '
+                                                               'systemDeployment.runtimeRepositorySessions,\n'),
+                                                              ('              now: options.now,\n'
+                                                               '            })\n'
+                                                               '          : undefined;\n'
+                                                               '      if (ordinaryModelAutomationAdmission && '
+                                                               'publishedConversationRuntime)\n'
+                                                               '        '
+                                                               'retainOriginalModelObservers(publishedConversationRuntime, '
+                                                               '["observeOriginalConversationSettlement"]);\n'
+                                                               '      const loadSystemReview = getSystemReview;\n'
+                                                               '      const systemRunWorkflow = '
+                                                               'composeSystemRunWorkflow({\n'
+                                                               '        handlers: [\n',
+                                                               '              now: options.now,\n'
+                                                               '            })\n'
+                                                               '          : undefined;\n'
+                                                               '      const loadSystemReview = getSystemReview;\n'
+                                                               '      const systemRunWorkflow = '
+                                                               'composeSystemRunWorkflow({\n'
+                                                               '        handlers: [\n')))}
+
 DESKTOP_MODEL_ROOT_ADMISSION_SCOPE = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
  'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
  'modules/hosts/desktop/composition/README.md',
@@ -32157,6 +32800,20 @@ ORIGINAL_DATASET_CLIENT_TYPES = ('modules/adapters/runtime/datasetTaskData.ts', 
 ORIGINAL_DATASET_CLIENT_REQUIRED = tuple(dict.fromkeys(ORIGINAL_DATASET_CLIENT_SCOPE + ORIGINAL_DATASET_CLIENT_TESTS + ORIGINAL_DATASET_CLIENT_TYPES + ('modules/adapters/runtime/contextTaskData.ts', 'modules/adapters/runtime/modelTaskData.ts', 'modules/adapters/runtime/python/client/modelSourceIdentity.ts', 'modules/adapters/runtime/python/protocol/pythonRuntimeHttpProtocol.ts', 'modules/contracts/runtime/prepare-training-dataset-request.ts', 'modules/contracts/runtime/dataset-preparation.ts', 'modules/contracts/runtime/dataset-preparation-output-shape.ts', 'modules/contracts/shared/passive-record-schema.ts', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')))
 
 PUBLISHED_FORM_CHECKS = {
+
+    "desktop-normal-host-admission-node": {
+        "automatic_sources": DESKTOP_NORMAL_HOST_ADMISSION_SCOPE[:2], "automatic_required_files": DESKTOP_NORMAL_HOST_ADMISSION_SCOPE,
+        "automatic_coverage_sources": DESKTOP_NORMAL_HOST_ADMISSION_SCOPE, "sources": DESKTOP_NORMAL_HOST_ADMISSION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + DESKTOP_NORMAL_HOST_ADMISSION_NODE, "timeout": 240,
+    },
+    "desktop-normal-host-admission-types": {
+        "companion_to": "desktop-normal-host-admission-node", "sources": DESKTOP_NORMAL_HOST_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + DESKTOP_NORMAL_HOST_ADMISSION_TYPES, "timeout": 180,
+    },
+    "desktop-normal-host-admission-desktop-types": {
+        "companion_to": "desktop-normal-host-admission-node", "sources": DESKTOP_NORMAL_HOST_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"), "timeout": 180,
+    },
 
     "desktop-model-root-admission-node": {
         "automatic_sources": DESKTOP_MODEL_ROOT_ADMISSION_SCOPE[:2], "automatic_required_files": DESKTOP_MODEL_ROOT_ADMISSION_SCOPE,
@@ -43739,6 +44396,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_dataset_generation_source", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(DESKTOP_NORMAL_HOST_ADMISSION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-normal-host-admission-node", "desktop-normal-host-admission-types", "desktop-normal-host-admission-desktop-types"}
+            and {"desktop-normal-host-admission-node", "desktop-normal-host-admission-types", "desktop-normal-host-admission-desktop-types"} <= selected_ids
+            and _DeferredSupport(root, DESKTOP_NORMAL_HOST_ADMISSION_REQUIRED)
+            and _asset_bridge_only(root, paths, DESKTOP_NORMAL_HOST_ADMISSION_GUARDS)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "desktop-normal-host-admission-node", "desktop-normal-host-admission-types", "desktop-normal-host-admission-desktop-types"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"desktop-normal-host-admission-node", "desktop-normal-host-admission-types"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_desktop_normal_host_admission", "dev-tools.helpers.tests.test_control_plane_desktop_model_root_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(DESKTOP_MODEL_ROOT_ADMISSION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-model-root-admission-node", "desktop-model-root-admission-types", "desktop-model-root-admission-desktop-types"}
             and {"desktop-model-root-admission-node", "desktop-model-root-admission-types", "desktop-model-root-admission-desktop-types"} <= selected_ids

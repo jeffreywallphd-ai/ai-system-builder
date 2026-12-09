@@ -4119,21 +4119,29 @@ without weakening existing authorization, validation, review or cleanup controls
 ## Trusted Desktop Model Root selection
 
 The Desktop Root may accept one private construction-only
-`ordinaryModelAutomationAdmission` profile for normal training, validation and
-queued/direct downloads. Snapshot its bounded passive host/client metadata and
+`ordinaryModelAutomationAdmission` profile for normal training, validation,
+queued/direct downloads, Context creation/query/inspection, model-backed Dataset
+preparation, image generation and ordinary/published local conversation.
+Snapshot its bounded passive host/client metadata and
 original admission method/receiver before asynchronous feature imports. Pass
-the same frozen selection to all four existing producer bindings. Reject active,
+the same frozen selection to every supported normal producer binding. Reject active,
 unknown or malformed profile fields and missing original identity/platform
-support. Later caller mutation cannot select another port or owner.
+support. Later caller mutation cannot select another port or owner. Capture the
+original local actor and store selection; recheck them and Root openness after
+original retirement observation and before acquisition. Normal actor callbacks
+cannot select a new user or store after a construction-input change.
+Return a known unavailable result for a local pre-acquisition refusal: the
+original admission was not called, so this is not an uncertain issued request.
 
-Retain the exact four original loaded Model feature settlement methods and their
-receivers before exposing the lazy feature. Observe them before each new shared
+Retain exact original Model, Context, Dataset, image and both conversation
+settlement methods/receivers before exposing their configured owners. Observe
+them before each new shared
 acquisition, allowing a genuinely closed first family to retire before a second
 family attempts entry. The original durable service continues to reject pending
 or uncertain work. Observe only native Promises containing strict Boolean facts;
 revalidate all original methods and registration generation after awaits. Keep
 prior owners across explicit feature reloads within the existing 256-observer
-ceiling. After original task/runtime shutdown, require all owned Model observers
+ceiling. After original task/runtime shutdown, require all owned model observers
 to finish before acknowledging Root shutdown. No status, timer, cleanup request,
 public reply or saved identifier supplies these facts or a recovery capability.
 
@@ -4142,12 +4150,17 @@ Model owners retain live host, membership, workspace and result permissions.
 The profile is unavailable through requests, environment and app settings. The
 caller retains its original admission and physical-host lifecycle. Root defaults
 and ordinary lazy features remain compatible when the option is absent.
+Normal conversation checks current workspace/Model/runtime-read authority around
+Model lookup, while original application approval/source and native dispatch
+fences retain their existing roles. Read-only readiness is not model-dispatch
+authority. Existing independent headless/result controls remain intact.
 
 Actual controlled Root/IPC refusal and binding tests accompany the original
 producer, admission, startup and transport regressions. This optional selection
-does not enable global admission by default or qualify other families, Managed
-composition, complete external/in-app broker capture, installed hosts, restart,
-task closure or parent acceptance.
+does not enable global admission by default or qualify Managed
+composition, complete external/in-app broker capture, installed hosts, restart
+or parent acceptance. Installed-host journeys remain separate from source-level
+normal Root/producer evidence.
 
 ## Shared host admission assembly
 

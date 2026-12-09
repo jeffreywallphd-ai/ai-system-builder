@@ -3,28 +3,40 @@
 The Root accepts trusted optional `ordinaryModelAutomationAdmission` at
 construction. It copies the fixed host/client values and binds the original
 admission method and receiver before lazy feature waits. Training, validation,
-queued downloads and direct downloads receive that same frozen selection.
+queued/direct downloads, Context generation/inspection/query, model-backed Dataset
+preparation, image generation and ordinary/published conversation receive the same
+frozen selection. A captured original local actor supplies the remaining normal
+bindings; changed identity/store selection or Root shutdown denies new work.
+When that local refusal precedes original acquisition, return a known unavailable
+result. Do not strand the caller with uncertainty about an unissued request.
 Active/malformed profiles or missing original identity/platform support refuse
 construction. Later caller mutation cannot redirect the captured selection.
 
-The Root retains the four exact settlement methods and receivers from every
-loaded original Model feature. Before a new acquisition, it observes those
+The Root retains exact settlement methods and receivers from every configured
+original producer, including lazy feature instances and both conversation owners.
+Before a new acquisition, it observes those
 original owners so a completed training lease can retire before validation or
 downloads start. False/unknown completion leaves the shared service in control
 of refusal. Native-Promise/Boolean checks and post-await method/generation checks
 protect observation. Explicit reloads preserve earlier owners within the existing
 256-observer bound. Original shutdown also requires these owners to finish.
 The Root performs no status-based release, new cleanup, replay or owner adoption.
+Normal conversation also checks the current workspace and Model read/runtime
+permissions around original Model lookup. Existing application source/approval
+and native dispatch fences remain authoritative. Read-only readiness retains its
+existing behavior; it grants no permission to dispatch model work.
 
 The original port keeps live host admission, and Model owners retain current
 stored membership, workspace, result/control/Save and cleanup checks. This option
 is an internal construction input; renderers, settings and environment cannot
 select it. Its caller keeps original admission/lifecycle ownership. Default
 omission preserves the existing lazy Root and ordinary Model feature behavior.
-Controlled actual Root/IPC tests prove shared busy refusal before runtime or
-provider work, original actor/host/client binding and current permission denial.
-Other families, Managed/broker integration, default global activation and
-installed/native/restart/parent qualification remain separate.
+Controlled actual Root/IPC tests prove shared busy refusal before model work,
+original actor/host/client binding, current permission denial, cross-family unused
+retirement and unknown/late proof. Related normal producer and ordinary/published
+conversation composition tests retain original controls and defaults.
+Managed/broker integration, default global activation and installed/native/restart/
+parent qualification remain separate. Source tests are not installed-host evidence.
 
 The Dataset feature accepts trusted optional `ordinaryDatasetPreparationAdmission`
 through shared normal composition. Existing IPC Start uses one original Dataset

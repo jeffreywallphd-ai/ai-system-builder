@@ -8978,10 +8978,15 @@ and workspace policy to one original Model admission port. Copy only bounded
 passive host/client metadata and bind the original method/receiver before lazy
 imports. Refuse active, malformed or unknown fields and missing original
 identity/platform support. Later construction-input mutation cannot redirect
-training, validation or either download route to another port or owner.
+normal training, validation, downloads, Context, model-backed Dataset, image or
+ordinary/published conversation to another port or owner. Capture original local
+actor/store selection; deny new acquisition after replacement or Root closure.
+That business/readiness fence does not withhold an original owner's physical
+completion observations during shutdown.
 
-Cross-family handoff must observe the same original loaded Model owners.
-Otherwise a settled training lease can strand the next validation or download.
+Cross-family handoff must observe the same original configured owners, including
+both conversation owners and reloaded normal features. A settled first family
+must not strand another family.
 Capture exact method/receiver identities before publication, preserve prior
 owners on reload within the existing 256 bound, and recheck every method and
 registration generation after asynchronous observations. Only original native
@@ -8994,14 +8999,22 @@ The original admission still owns live physical custody and capacity. Existing
 Model services retain current stored membership/workspace authority, source
 guards, Stop/result/Save and required cleanup. Capturing construction values
 cannot grant a renderer, setting or environment variable selection authority.
+Remaining normal families derive the original local actor through captured host
+callbacks. Conversation repeats current workspace and Model/runtime-read policy
+around Model lookup; original application source/approval and native dispatch
+fences remain. Read-only readiness cannot authorize model work. Private headless
+and result owners retain their independent original controls.
 The caller keeps the original service lifecycle; the Root does not infer release
 from public status or clear another host's reservation. Default omission preserves
 the current normal paths.
 
-Controlled actual SQLite Root/IPC tests cover all four busy entries before
-runtime/provider effects, exact actor/host/client values, changed construction
-inputs, current permission denial and ordinary listing. They grant no default
-global activation, other-family/broker/Managed, installed/native/restart or parent
+Controlled actual SQLite Root/IPC tests cover Model, Context generation and
+inspection/query, Dataset and image busy entries before original model work,
+exact actor/host/client values, current permission denial, cross-family unused
+retirement and withheld/late completion proof. Related original ordinary and
+published conversation composition tests preserve source/control/cleanup rules.
+These tests grant no default global activation, broker/Managed,
+installed/native/restart or parent
 qualification. Remove optional selection for rollback and retain unknown work.
 
 ## Shared host admission assembly

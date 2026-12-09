@@ -8,17 +8,28 @@ import {trainingPublicFixture} from "../../../shared/composition/tests/headless-
 import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
 import type {DurableAutomationAdmissionPort, DurableAutomationAdmissionResult, HeadlessAutomationInvocation,
   HeadlessAutomationOwner} from "../../../../application/ports/headless-automation";
+import type {ContextManagementTransportCommand} from "../../../../contracts/context-management";
 import {
   DESKTOP_MODEL_DOWNLOAD_REQUEST_CHANNEL, DESKTOP_MODEL_DOWNLOAD_START_REQUEST_CHANNEL,
   DESKTOP_MODEL_TRAIN_REQUEST_CHANNEL, DESKTOP_MODEL_VALIDATE_REQUEST_CHANNEL, DESKTOP_MODEL_LIST_REQUEST_CHANNEL,
   createDesktopModelDownloadRequest, createDesktopModelDownloadStartRequest, createDesktopModelTrainRequest,
   createDesktopModelValidateRequest, createDesktopModelListRequest,
+  DESKTOP_CONTEXT_MANAGEMENT_EXECUTE_REQUEST_CHANNEL, createDesktopContextManagementExecuteRequest,
+  DESKTOP_DATASET_PREPARE_TRAINING_START_REQUEST_CHANNEL, createDesktopPrepareTrainingDatasetStartRequest,
+  DESKTOP_IMAGE_GENERATION_START_REQUEST_CHANNEL, createDesktopImageGenerationStartRequest,
 } from "../../../../contracts/ipc";
 
 const test = (name: string, run: (t: TestContext) => void | Promise<void>) => nodeTest(name, {timeout: 20_000}, run);
 
 async function fixture(t: TestContext, configured = true, competing = true) {
   const f = await trainingPublicFixture(cleanup => t.after(cleanup), true);
+  const environment = {COMFYUI_AUTO_INSTALL: process.env.COMFYUI_AUTO_INSTALL, COMFYUI_INSTALL_ROOT: process.env.COMFYUI_INSTALL_ROOT};
+  // A missing binding must fail safely, even on a machine with a real image
+  // installation. Never let a regression install software or use that runtime.
+  process.env.COMFYUI_AUTO_INSTALL = "0"; process.env.COMFYUI_INSTALL_ROOT = join(f.folder, "absent-image-runtime");
+  t.after(() => {for (const [key, value] of Object.entries(environment)) {
+    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }});
   const hostId = randomUUID(); assert(isHeadlessHostIncarnationId(hostId));
   const assembly = composeHostAutomationAdmission({documents: f.documents, hostIncarnationId: hostId,
     isHostCurrent: () => true, isAdmissionReady: () => true});
@@ -187,4 +198,117 @@ test("Root observations retain an unconfirmed original lease until its own late 
   proofAvailable = true;
   await f.host.shutdownBackgroundTasks();
   assert.equal((await f.assembly.inspect()).phase, "idle"); assertRuntimeCold(f);
+});
+
+function remainingEntries(f: Awaited<ReturnType<typeof fixture>>) {
+  const chunking = {strategy: "fixed-length" as const, chunkCharacters: 256, overlapCharacters: 32};
+  const context = (command: ContextManagementTransportCommand) => f.invoke(DESKTOP_CONTEXT_MANAGEMENT_EXECUTE_REQUEST_CHANNEL,
+    createDesktopContextManagementExecuteRequest({boundary: {host: "desktop", source: "synthetic-root", workspaceId: f.workspaceId}, command}));
+  return {
+    Context: [
+      () => context({action: "generation-start", command: {kind: "rag-database", name: "Synthetic knowledge",
+        sources: [{artifactId: "source.synthetic"}], chunking,
+        embedding: {provider: "transformers", modelId: "fixture/context"}}}),
+      () => context({action: "source-inspect", artifactId: "source.synthetic", chunking}),
+      () => context({action: "browser-detail", artifactId: "context.synthetic"}),
+      () => context({action: "browser-query", request: {artifactId: "context.synthetic", query: "What must be verified?", maximumResults: 3}}),
+    ],
+    Dataset: [() => f.invoke(DESKTOP_DATASET_PREPARE_TRAINING_START_REQUEST_CHANNEL,
+      createDesktopPrepareTrainingDatasetStartRequest({boundary: {host: "desktop", source: "synthetic-root", workspaceId: f.workspaceId}, command: {
+        sourceArtifactIds: ["source.synthetic"], recipe: {task: {taskType: "llm-instruction", textInputMode: "generate"},
+          normalization: {targetFormat: "markdown"}, chunking: {strategy: "character", chunkSize: 500, chunkOverlap: 0},
+          generation: {mode: "qa", model: {provider: "transformers", modelId: "fixture/dataset"}}},
+        split: {trainRatio: 0.8, testRatio: 0.2}, output: {format: "jsonl"}}}))],
+    Image: [() => f.invoke(DESKTOP_IMAGE_GENERATION_START_REQUEST_CHANNEL,
+      createDesktopImageGenerationStartRequest({workspaceId: f.workspaceId, prompt: "Synthetic diagram", model: "absent.safetensors", width: 64, height: 64, steps: 1}))],
+  };
+}
+
+for (const family of ["Context", "Dataset", "Image"] as const)
+  test(`actual Root ${family} entry shares the occupied Model reservation before original model work`, async t => {
+    const f = await fixture(t);
+    const entries = remainingEntries(f)[family];
+    for (const enter of entries) assert.equal((await enter()).ok, false);
+    assert.equal(f.observed.length, entries.length, `${family} must use the original shared host port.`);
+    for (const owner of f.observed) {
+      assert.equal(owner.hostIncarnationId, f.profile.hostIncarnationId);
+      assert.equal(owner.registeredClientId, f.profile.registeredClientId);
+      assert.equal(owner.organizationId, f.identity.organizationId); assert.equal(owner.principalId, f.identity.principalId);
+      assert.equal(owner.workspaceId, f.workspaceId);
+    }
+    assert.equal((await f.assembly.inspect()).phase, "reserved");
+    assert.equal((await f.host.readPythonRuntimeStatus()).supervisorStatus, "stopped");
+    assert.equal(f.reads(), 0);
+  });
+
+test("Root retires known-unused Context, Dataset and image owners across normal families", async t => {
+  const f = await fixture(t, true, false);
+  const membership = await f.repositories.memberships.readMembership(f.identity); assert.ok(membership);
+  const originals: HeadlessAutomationInvocation<unknown>[] = [];
+  f.onAcquired(async result => {
+    await f.repositories.memberships.saveMembership({...membership, status: "suspended"});
+    const lease = result.lease;
+    return {kind: "admitted", lease: Object.freeze({
+      call<T>(invocation: HeadlessAutomationInvocation<T>, signal: AbortSignal) {
+        originals.push(invocation); return lease.call(invocation, signal);
+      }, retire() {return lease.retire();},
+    })};
+  });
+  const entries = remainingEntries(f);
+  for (const [index, enter] of [entries.Context[0], entries.Dataset[0], entries.Image[0]].entries()) {
+    await f.repositories.memberships.saveMembership({...membership, status: "active"});
+    assert.equal((await enter()).ok, false);
+    assert.equal(originals.length, index + 1);
+    assert.equal(await originals[index].isSettled(), true, "The original refused invocation must prove its own nonentry.");
+    assert.equal((await f.host.readPythonRuntimeStatus()).supervisorStatus, "stopped");
+  }
+  assert.deepEqual(f.acquisitionKinds, ["admitted", "admitted", "admitted"]);
+  await f.host.shutdownBackgroundTasks();
+  assert.equal((await f.assembly.inspect()).phase, "idle"); assert.equal(f.reads(), 0);
+});
+
+test("unconfirmed Context work excludes image work until the original proof is available", async t => {
+  const f = await fixture(t, true, false);
+  const membership = await f.repositories.memberships.readMembership(f.identity); assert.ok(membership);
+  let proofAvailable = false;
+  f.onAcquired(async result => {
+    await f.repositories.memberships.saveMembership({...membership, status: "suspended"});
+    const lease = result.lease;
+    return {kind: "admitted", lease: Object.freeze({
+      call<T>(invocation: HeadlessAutomationInvocation<T>, signal: AbortSignal) {
+        return lease.call(Object.freeze({invoke: () => invocation.invoke(),
+          isSettled: async () => proofAvailable && await invocation.isSettled()}), signal);
+      }, retire() {return lease.retire();},
+    })};
+  });
+  const entries = remainingEntries(f);
+  assert.equal((await entries.Context[0]()).ok, false);
+  await f.repositories.memberships.saveMembership({...membership, status: "active"});
+  assert.equal((await entries.Image[0]()).ok, false);
+  assert.deepEqual(f.acquisitionKinds, ["admitted", "busy"]);
+  assert.equal((await f.assembly.inspect()).phase, "unconfirmed");
+  proofAvailable = true; await f.host.shutdownBackgroundTasks();
+  assert.equal((await f.assembly.inspect()).phase, "idle"); assert.equal(f.reads(), 0);
+});
+
+test("current stored permission denies all remaining normal families before reservation", async t => {
+  const f = await fixture(t);
+  const membership = await f.repositories.memberships.readMembership(f.identity); assert.ok(membership);
+  await f.repositories.memberships.saveMembership({...membership, status: "suspended"});
+  for (const entries of Object.values(remainingEntries(f)))
+    for (const enter of entries) assert.equal((await enter()).ok, false);
+  assert.equal(f.observed.length, 0); assert.equal(f.reads(), 0);
+  assert.equal((await f.host.readPythonRuntimeStatus()).supervisorStatus, "stopped");
+});
+
+test("Root cannot replace its captured actor with an equivalent later identity object", async t => {
+  const f = await fixture(t);
+  // The stored principal and permissions remain valid. This tests construction
+  // identity stability rather than relying on a missing member to deny entry.
+  f.options.localIdentity = {...f.identity};
+  for (const enter of [...await modelEntries(f), ...Object.values(remainingEntries(f)).flat()])
+    assert.equal((await enter()).ok, false);
+  assert.equal(f.observed.length, 0); assert.equal(f.reads(), 0);
+  assert.equal((await f.assembly.inspect()).phase, "reserved");
+  assert.equal((await f.host.readPythonRuntimeStatus()).supervisorStatus, "stopped");
 });
