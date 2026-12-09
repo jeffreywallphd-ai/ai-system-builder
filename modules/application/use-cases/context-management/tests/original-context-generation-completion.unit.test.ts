@@ -770,3 +770,121 @@ test("ordinary Context capture refuses active, cyclic, unknown and internal-only
   assert.equal(f.h.useCase.prepareOriginalStartInvocation(f.selected, context), undefined);
   assert.equal(hooks, 0); assert.equal(f.facts().starts + f.facts().generic, 0);
 });
+
+test("private approved Context invocation is inert, detached, one-use and cache-only after withdrawal", async t => {
+  const f = originalHarness(t, true);
+  const invocation = f.h.useCase.prepareOriginalAdmittedContextInvocation(f.selected, f.context, f.admission);
+  assert.ok(invocation); assert.equal(f.facts().starts, 0); assert.equal(f.h.getRuntimeDirectory(), undefined);
+  assert.equal(await invocation.isSettled(), false);
+  Object.defineProperty(f.selected, "name", {value: "Changed after preparation"});
+  Object.defineProperty(f.selected.sources[0], "artifactId", {value: "artifact.changed"});
+  Object.defineProperty(f.admission.sources[0], "storageKey", {value: "artifact.changed"});
+  assert.ok((await invocation.invoke()).ok); assert.equal(f.facts().starts, 1);
+  await assert.rejects(invocation.invoke());
+  assert.equal(await invocation.isSettled(), false);
+  await f.h.useCase.read(f.taskId, f.context);
+  assert.equal(await invocation.isSettled(), false, "Terminal business data is not physical completion.");
+  f.revokePlan(); f.revokeRead(); f.finish(); await f.reconciler.reconcileNow();
+  const before = f.facts(), powers = f.h.powerCompletions.length;
+  assert.equal(await invocation.isSettled(), true);
+  assert.equal(await invocation.isSettled(), true);
+  assert.deepEqual(f.facts(), before); assert.equal(f.h.powerCompletions.length, powers);
+});
+
+test("private approved Context invocation keeps original admission receivers", async t => {
+  const f = originalHarness(t, true); let checks = 0, issues = 0;
+  Object.defineProperty(f.admission, "isCurrent", {value: function (this: typeof f.admission) {assert.equal(this, f.admission); checks++; return true;}});
+  Object.defineProperty(f.admission, "stillAllowed", {value: async function (this: typeof f.admission) {assert.equal(this, f.admission); checks++; return true;}});
+  Object.defineProperty(f.admission, "issue", {value: async function (this: typeof f.admission) {assert.equal(this, f.admission); issues++; return "issued" as const;}});
+  const invocation = f.h.useCase.prepareOriginalAdmittedContextInvocation(f.selected, f.context, f.admission)!;
+  assert.ok((await invocation.invoke()).ok); assert.ok(checks > 0); assert.equal(issues, 1);
+  assert.equal(await invocation.isSettled(), false);
+  f.finish(); await f.reconciler.reconcileNow(); assert.equal(await invocation.isSettled(), true);
+});
+
+test("private approved Context invocation keeps its foreground frame through held issuance", async t => {
+  const f = originalHarness(t, true), entered = deferred(), held = deferred();
+  Object.defineProperty(f.admission, "issue", {value: async () => {entered.release(); await held.promise; return "issued" as const;}});
+  const invocation = f.h.useCase.prepareOriginalAdmittedContextInvocation(f.selected, f.context, f.admission)!;
+  const starting = invocation.invoke();
+  await Promise.race([entered.promise, starting.then(() => {throw new Error("Original issue was not reached.");})]);
+  try {assert.equal(await invocation.isSettled(), false); assert.equal(f.facts().starts, 0);}
+  finally {held.release(); assert.ok((await starting).ok);}
+  assert.equal(await invocation.isSettled(), false);
+  f.finish(); await f.reconciler.reconcileNow(); assert.equal(await invocation.isSettled(), true);
+});
+
+test("private approved Context invocation proves local denial but keeps unknown issue reserved", async t => {
+  const denied = originalHarness(t, true);
+  Object.defineProperty(denied.admission, "isCurrent", {value: () => false});
+  const unused = denied.h.useCase.prepareOriginalAdmittedContextInvocation(denied.selected, denied.context, denied.admission)!;
+  assert.equal((await unused.invoke()).ok, false); assert.equal(await unused.isSettled(), true);
+  assert.equal(denied.facts().starts + denied.facts().generic, 0);
+  const unknown = originalHarness(t, true);
+  Object.defineProperty(unknown.admission, "issue", {value: async () => "unconfirmed" as const});
+  const held = unknown.h.useCase.prepareOriginalAdmittedContextInvocation(unknown.selected, unknown.context, unknown.admission)!;
+  assert.equal((await held.invoke()).ok, false); assert.equal(await held.isSettled(), false);
+  assert.equal(unknown.facts().starts + unknown.facts().generic, 0);
+});
+
+for (const kind of ["sync-promise", "thenable", "own-then", "nonboolean"] as const)
+test(`private approved Context invocation with ${kind} admission stays uncertain without invoking then hooks`, async t => {
+  const f = originalHarness(t, true); let hooks = 0;
+  const promise = Promise.resolve(true);
+  if (kind === "own-then") Object.defineProperty(promise, "then", {get() {hooks++; throw new Error("No caller hook.");}});
+  if (kind === "sync-promise") Object.defineProperty(f.admission, "isCurrent", {value: () => promise});
+  else Object.defineProperty(f.admission, "stillAllowed", {value: () => kind === "thenable" ? {then() {hooks++;}} : kind === "nonboolean" ? Promise.resolve("yes") : promise});
+  const invocation = f.h.useCase.prepareOriginalAdmittedContextInvocation(f.selected, f.context, f.admission)!;
+  assert.equal((await invocation.invoke()).ok, false); assert.equal(await invocation.isSettled(), false);
+  assert.equal(f.facts().starts + f.facts().generic, 0); assert.equal(hooks, 0);
+});
+
+test("private approved Context invocation refuses changed original preparation before entry", async t => {
+  const f = originalHarness(t, true);
+  const invocation = f.h.useCase.prepareOriginalAdmittedContextInvocation(f.selected, f.context, f.admission)!;
+  f.registry.prepareContextTaskWithoutInstalling = async () => {assert.fail("Changed original method cannot run.");};
+  await assert.rejects(invocation.invoke()); assert.equal(await invocation.isSettled(), true);
+  assert.equal(f.facts().starts + f.facts().generic, 0); assert.equal(f.h.getRuntimeDirectory(), undefined);
+});
+
+test("private approved Context invocation refuses changed admission during a wait without native entry", async t => {
+  const f = originalHarness(t, true), entered = deferred(), held = deferred();
+  Object.defineProperty(f.admission, "stillAllowed", {value: async () => {entered.release(); await held.promise; return true;}});
+  const invocation = f.h.useCase.prepareOriginalAdmittedContextInvocation(f.selected, f.context, f.admission)!;
+  const starting = invocation.invoke();
+  await Promise.race([entered.promise, starting.then(() => {throw new Error("Original policy wait was not reached.");})]);
+  try {Object.defineProperty(f.admission, "isCurrent", {value: () => true});}
+  finally {held.release(); await assert.rejects(starting, /Original Context invocation/);}
+  assert.equal(f.facts().starts + f.facts().generic, 0); assert.equal(await invocation.isSettled(), false);
+});
+
+test("private approved Context invocation cannot fall back when original installed-only preparation is absent", t => {
+  const f = originalHarness(t, true); f.registry.prepareContextTaskWithoutInstalling = undefined;
+  assert.equal(f.h.useCase.prepareOriginalAdmittedContextInvocation(f.selected, f.context, f.admission), undefined);
+  assert.equal(f.facts().starts + f.facts().generic, 0);
+});
+
+test("private approved Context invocation does not adopt an existing task from duplicate admission", async t => {
+  const f = originalHarness(t, true); assert.ok((await f.start()).ok);
+  const invocation = f.h.useCase.prepareOriginalAdmittedContextInvocation(f.selected, f.context, f.admission)!;
+  assert.equal((await invocation.invoke()).ok, false); assert.equal(await invocation.isSettled(), false);
+  f.finish(); await f.reconciler.reconcileNow();
+  assert.equal(await invocation.isSettled(), false); assert.equal(f.facts().starts, 1);
+});
+
+test("private approved Context invocation proves original readiness refusal without entering preparation", async t => {
+  const f = originalHarness(t, true); f.registry.startTaskWithoutInstalling = undefined;
+  const invocation = f.h.useCase.prepareOriginalAdmittedContextInvocation(f.selected, f.context, f.admission)!;
+  assert.ok(invocation); const result = await invocation.invoke();
+  assert.equal(result.ok, false); assert.equal(result.admittedStartOutcome, "not-started");
+  assert.equal(await invocation.isSettled(), true); assert.equal(f.h.getRuntimeDirectory(), undefined);
+  assert.equal(f.facts().starts + f.facts().generic, 0);
+});
+
+test("private approved Context invocation reuses qualified unused handoff after denied issuance", async t => {
+  const f = originalHarness(t, true);
+  Object.defineProperty(f.admission, "issue", {value: async () => "denied" as const});
+  const invocation = f.h.useCase.prepareOriginalAdmittedContextInvocation(f.selected, f.context, f.admission)!;
+  assert.equal((await invocation.invoke()).ok, false); await f.reconciler.reconcileNow();
+  assert.equal(await invocation.isSettled(), true); assert.equal(f.facts().starts + f.facts().generic, 0);
+});

@@ -4286,3 +4286,25 @@ The unselected path preserves defaults. This source task does not select common
 Root/broker activation, other producer registration, restart custody or installed/
 native/provider/accuracy/parent qualification. No public operation, policy, model
 download or resource-limit change is introduced.
+
+
+### Original admitted Context invocation and configured producer seams
+
+The approved Context creation/rebuild owner now reuses the original generation
+witness through an inert one-use admitted invocation. The normal invocation
+factory and admitted variant share implementation; the latter requires original
+installed-only preparation. Original admission callbacks keep their receiver,
+method identity and strict native Promise/result validation. Unknown issuance or
+callbacks retain uncertainty. The actual start frame attaches its original
+witness before preparation. Only a precise local readiness branch can attach
+unused proof early; duplicate/invalid admission cannot adopt an existing task.
+
+Configured shared/Desktop/Managed PlanReview execution registers that exact
+invocation before effects and cannot fall back when selected support is absent,
+changed or declined. Existing current source, embedding-model, actor/client,
+workspace, issue, read/review/Save and resource policy remain. Original physical
+and control IO closure survives business withdrawal without invoking business
+operations. Durable reviewable-output custody stays separate; no Save or deletion
+is implied. Omitted selection preserves existing behavior. Common Root/broker
+activation, original Context queries and provided-only Dataset peers, actual
+installed/native/provider/restart evidence and parent qualification remain pending.

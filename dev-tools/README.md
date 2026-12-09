@@ -4286,3 +4286,21 @@ coverage. Partial, mixed, unrelated, missing/nonregular and explicitly generic
 work remains broad. Tests use inert source capabilities and owned metadata
 fixtures. No actual download, model quality, native job, paid provider or full
 product suite is included; common Root/broker and final qualification are separate.
+
+
+## Original approved Context registration checks
+
+The exact15-path Context generation/rebuild cohort runs all22 related Node test
+modules and the existing Vitest bootstrap module, strict affected source/test types, Desktop types, server build,
+documentation, agent support, architecture and both full selected controller
+modules. It requires all50 confined regular support files and four reversible
+source guards. Presence is not a test pass. The original16-file availability bound
+is unchanged; larger support is checked in every bounded batch. Missing or
+nonregular support, partial/mixed scope, unrelated edits and explicitly generic
+checks retain broad fallback. The cohort starts no model, download, accuracy,
+installed-native, provider or full-system run and grants no parent completion.
+
+Actual byte-publication fixtures need the supported Windows atomic hard-link
+primitive. A sandbox denial remains a failed receipt; it does not justify changing
+publication controls. Run the unchanged bounded fixture in an authorized process
+that supports that primitive, preserving earlier failure and baseline evidence.

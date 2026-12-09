@@ -9123,3 +9123,27 @@ software evidence with inert capabilities, not same-process malicious isolation,
 a new public capability, live transfer or installed/native/provider qualification.
 Common Root/broker activation, other producers, restart and parent evidence remain
 separate. Rollback cannot clear another or uncertain original owner.
+
+
+## Original approved Context creation/rebuild registration
+
+Security impact: execution ownership, actor/tenant/source/model authorization and
+completion-evidence integrity. The trusted original Context factory detaches
+bounded command, context and admission data before waits, pins original methods
+and state, and preserves callback receivers. Callback Promise/constructor/then
+hooks and unsupported results cannot grant execution or completion. Unknown issue
+or callback outcomes remain held. Current source/model and permission controls
+still surround waits and original installed-only dispatch.
+
+The same original invocation must be retained before effects. A Start reply,
+terminal status, result metadata, consumed plan issue or another task ID cannot
+release it. Its existing original generation witness covers preparation,
+foreground, native work and required control/IO closure. Exact local nonentry
+uses program-defined evidence; duplicate/invalid admission supplies no adoption
+proof. Observation is cache-only and grants no business access or cleanup action.
+Reviewable output retains separate review/Save custody. Selected missing,
+malformed, changed, asynchronous or declined registration refuses without raw
+fallback; absent selection remains compatible. This source work adds no API,
+model/source authority, new runtime/security policy or same-account isolation
+claim. Common Root/broker activation, query/Dataset peers, actual native/host,
+restart/provider evidence and parent qualification remain separate.

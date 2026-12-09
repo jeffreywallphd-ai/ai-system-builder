@@ -738,3 +738,15 @@ after the original foreground closes requires no ambient request or renewed
 business access. Omission keeps current defaults. This source integration does
 not select the common broker/Root, add a normal Managed API or qualify actual
 installed/native/provider or restart behavior.
+
+
+## Original approved Context producer selection
+
+The server PlanReview owner can select the same private original Context factory
+and strict invocation retainer as Desktop. Stable metadata publication, original
+tenant/actor/client/workspace scope, current source/model permissions and existing
+issue/disclosure checks remain. Selected missing support refuses before Start
+without resolving the legacy owner; absence preserves the existing route.
+Original physical completion grants no continued request or business access.
+Actual common Root/broker assembly, query/provided-Dataset peers, PostgreSQL/host,
+installed/native, restart and parent qualification remain separate work.

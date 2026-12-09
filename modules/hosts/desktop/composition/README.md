@@ -851,3 +851,15 @@ after the Start reply. Existing current stored plan, actor/client/workspace, sou
 permissions, limits, controls and separate Save remain. Absent capture preserves
 the current path. Root-wide broker selection and actual installed/native/provider
 qualification stay with their explicit peer tasks.
+
+
+## Original approved Context producer selection
+
+With private original invocation capture selected, the Context creation/rebuild
+plan owner requires `getOriginalContextStart`. It forwards the captured factory
+and strict retainer to the shared Context step. Missing support denies before
+Start and cannot resolve the legacy start. Stored plan, popup/chat approval,
+actor/workspace, source and embedding-model policy, output disclosure and current
+controls remain. Omitted selection preserves the existing path. This configured
+producer seam does not activate common Root/broker admission, qualify other
+producers or assert installed-host, restart or parent completion.

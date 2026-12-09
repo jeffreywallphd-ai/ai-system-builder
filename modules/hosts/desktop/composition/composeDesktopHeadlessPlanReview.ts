@@ -87,7 +87,7 @@ import { composeIngestionAcquisitionRepository } from "../../shared/composition/
 import { composeDesktopWorkspaceAuthorization } from "./composeDesktopWorkspaceAuthorization";
 import type { DesktopHeadlessAudit } from "./desktopHeadlessAudit";
 import type { DesktopIngestionTaskCommands } from "./composeDesktopIngestionFeature";
-import {compileHeadlessContextPlanInputs, compileHeadlessContextModelBindings, runPreparedHeadlessContextPack, type StartHeadlessContext}
+import {compileHeadlessContextPlanInputs, compileHeadlessContextModelBindings, runPreparedHeadlessContextPack, type StartHeadlessContext, type PrepareOriginalHeadlessContext}
   from "../../shared/composition/headlessContextExecution";
 import {compileHeadlessContextResultInputs, runPreparedHeadlessContextResult, type HeadlessContextResultOwner}
   from "../../shared/composition/headlessContextResults";
@@ -123,6 +123,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   readonly getDatasetStart?: () => Promise<StartHeadlessDataset>;
   readonly getDatasetResults?: () => Promise<HeadlessDatasetResultOwner>;
   readonly getContextStart?: () => Promise<StartHeadlessContext>;
+  readonly getOriginalContextStart?: () => Promise<PrepareOriginalHeadlessContext | undefined>;
   readonly getContextQueryOwner?: () => Promise<HeadlessContextQueryOwner>;
   /** Private metadata preparation only; no public Model download capability. */
   readonly getModelSourcePreview?: GetHeadlessModelSourcePreview;
@@ -227,6 +228,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   const getModelTrainingReaders = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["getReaders"]>(options, "getModelTrainingReaders");
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders ? createOriginalHeadlessTrainingTaskOwner() : undefined;
   const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
+  const getOriginalContextStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContext | undefined>>(options, "getOriginalContextStart");
   const getOriginalModelDownloadStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessModelDownload | undefined>>(options, "getOriginalModelDownloadStart");
   const allowTrainingSave = options.allowModelTrainingSave === true && trainingTasks !== undefined;
   const peekModelReferenceSave = options.peekModelReferenceSave;
@@ -666,9 +668,11 @@ export function composeDesktopHeadlessPlanReview(options: {
         return outcome;
       }
       if (prepared.kind === "context-pack") {
+        if (retainTrainingInvocation && !getOriginalContextStart) return localFailure(forbidden);
         const rag = prepared.request.operation === "context.generate-rag";
         savingFile = rag ? "context-rag-start" : "context-pack-start";
         const outcome = await runPreparedHeadlessContextPack({prepared, request, context: {organizationId, principalId, workspaceId},
+          ...(retainTrainingInvocation ? {originalInvocation: {resolveStart: getOriginalContextStart!, retain: retainTrainingInvocation}} : {}),
           canUse: () => canUse(true, rag), resolveStart: async () => options.getContextStart?.()});
         if (!outcome.result.ok) return localFailure(outcome.result.code === "headless.not-started" ? outcome.result
           : outcome.result.code === "headless.forbidden" ? forbidden : unconfirmed);

@@ -710,3 +710,21 @@ after host/business withdrawal without restoring data access. Focused applicatio
 shared-step and both host-plan fixtures use inert source capabilities. Actual
 common Root/broker assembly, other producers, restart, installed/native/provider
 execution and parent qualification remain separate peer work.
+
+
+## Original approved chat Context registration
+
+The existing Context creation/rebuild step accepts a trusted optional original
+factory/retainer pair. It resolves that factory, registers the same one-use
+application invocation before effects and invokes it with the existing command,
+actor, source/model witnesses and current issue controls. Selected missing,
+changed, malformed or declined registration refuses without the raw resolver.
+Absent selection preserves the old resolver and failure behavior.
+
+The original application witness, foreground and native/control IO lifetime own
+completion, independently of a Start reply, business status or outward access.
+Closure observation starts no business IO and grants no result disclosure, Save
+or cleanup authority. Existing reviewable-output custody is separate. Both actual
+PlanReview compositions have focused inert success/denial fixtures; common Root
+and broker assembly, Context-query/provided-Dataset peers, installed/native,
+restart, provider and parent qualification remain separate.

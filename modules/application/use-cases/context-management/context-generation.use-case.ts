@@ -79,7 +79,7 @@ import {APPROVED_CONTEXT_MAX_PENDING, APPROVED_CONTEXT_MAX_SOURCE_BYTES, APPROVE
   type ContextResultOutputSourcePort, type PreparedContextResultReview} from "../../ports/context-management";
 import {approvedContextAdmissionCurrent, contextCommandDigest, readApprovedContextAdmission} from "./approved-context-generation-admission";
 import {captureOriginalContextCommand, captureOriginalContextRequest} from "./original-context-generation-input";
-import {originalModelMethod, originalModelPositive, originalModelServiceMethod} from "../model/original-model-task-support";
+import {captureOriginalModelData, originalModelMethod, originalModelPositive, originalModelServiceMethod, observeOriginalModelPromise} from "../model/original-model-task-support";
 import type {HeadlessAutomationInvocation, OriginalModelSettlementWitness} from "../../ports/headless-automation";
 import {readHeadlessContextTaskValue, type HeadlessContextTaskReview, type HeadlessContextTaskValue} from "../../../contracts/headless";
 
@@ -738,6 +738,17 @@ export class ContextGenerationUseCase {
    * occurs here. The original attempt attaches its own witness before awaits. */
   public prepareOriginalStartInvocation(raw: StartContextGenerationCommand, rawContext?: ApplicationRequestContext):
     HeadlessAutomationInvocation<ContractResult<StartContextGenerationValue>> | undefined {
+    return this.prepareOriginalContextInvocation(raw, rawContext, false);
+  }
+
+  /** Original approved creation/rebuild only; no serialized invocation selector. */
+  public prepareOriginalAdmittedContextInvocation(raw: StartContextGenerationCommand, rawContext: ApplicationRequestContext,
+    rawAdmission: ApprovedContextGenerationAdmission): HeadlessAutomationInvocation<AdmittedContextStartResult> | undefined {
+    return this.prepareOriginalContextInvocation(raw, rawContext, true, rawAdmission);
+  }
+
+  private prepareOriginalContextInvocation(raw: StartContextGenerationCommand, rawContext: ApplicationRequestContext | undefined,
+    admitted: boolean, rawAdmission?: ApprovedContextGenerationAdmission): HeadlessAutomationInvocation<AdmittedContextStartResult> | undefined {
     const unavailable = () => new Error("Original Context invocation is unavailable.");
     try {
       const data = (owner: object, key: string): unknown => {
@@ -751,16 +762,61 @@ export class ContextGenerationUseCase {
       const bindings = ["runtime", "taskReconciler", "retentionOwner", "retainOriginalSettlement", "resultBytes", "resultSource",
         "embeddingModels", "bindings", "storage", "catalog", "taskPower", "workspaceRepository", "workspaceAuthorization", "now", "createId"]
         .map(key => ({key, value: data(this, key)}));
-      const key = "prepareContextTask", prepare = originalModelMethod(runtime as RuntimeTaskRegistryPort, key, unavailable);
+      const key = admitted ? "prepareContextTaskWithoutInstalling" : "prepareContextTask";
+      const prepare = originalModelMethod(runtime as RuntimeTaskRegistryPort, key, unavailable);
       if (!prepare) return;
-      const runner = originalModelServiceMethod(this, "runStartAttempt", unavailable);
+      const names = admitted ? ["startAdmittedContextOwned", "runStartAttempt", "registerOriginalContext", "captureGenerationPreparation", "closeOriginalContextStart"] : ["runStartAttempt"];
+      const methods = names.map(key => ({key, value: originalModelServiceMethod(this, key, unavailable)}));
+      const state = admitted ? ["admittedStarts", "issuedTaskIds", "scopes", "uncertainStarts", "originalGenerations"]
+        .map(key => ({key, value: data(this, key)})) : [];
       const command = captureOriginalContextCommand(raw), context = captureOriginalContextRequest(rawContext);
+      const parsed = admitted && context && rawAdmission ? readApprovedContextAdmission(command, context, rawAdmission) : undefined;
+      if (admitted && !parsed) return;
+      const callbacks = parsed ? ["isCurrent", "stillAllowed", "issue"].map(key => ({key,
+        method: originalModelMethod(rawAdmission!, key as keyof ApprovedContextGenerationAdmission, unavailable) as Function | undefined})) : [];
+      if (callbacks.some(callback => !callback.method)) return;
+      const proof = parsed ? (() => {
+        const {isCurrent: _current, stillAllowed: _allowed, issue: _issue, ...proof} = parsed.admission;
+        return captureOriginalModelData(proof);
+      })() : undefined;
       const current = () => bindings.every(binding => data(this, binding.key) === binding.value) &&
+        state.every(binding => data(this, binding.key) === binding.value) &&
         originalModelMethod(runtime as RuntimeTaskRegistryPort, key, unavailable) === prepare &&
-        originalModelServiceMethod(this, "runStartAttempt", unavailable) === runner &&
+        methods.every(method => originalModelServiceMethod(this, method.key, unavailable) === method.value) &&
+        callbacks.every(callback => originalModelMethod(rawAdmission!, callback.key as keyof ApprovedContextGenerationAdmission, unavailable) === callback.method) &&
         this.originalRetentionMethod() === this.retainOriginalSettlement;
       let invoked = false, closed = false, unused = false, fault = false, confirmed = false, observing = false;
       let source: {receiver: OriginalModelSettlementWitness; cache: Function} | undefined;
+      const synchronous = () => {
+        try {
+          if (!current()) throw unavailable();
+          const value: unknown = Reflect.apply(callbacks[0].method!, rawAdmission, []);
+          if (typeof value === "boolean" && current()) return value;
+          observeInvalidContextRegistration(value); fault = true; return false;
+        } catch {fault = true; return false;}
+      };
+      const asynchronous = async <T>(index: number, validate: (value: unknown) => value is T): Promise<T> => {
+        try {
+          if (!current()) throw unavailable();
+          const pending: unknown = Reflect.apply(callbacks[index].method!, rawAdmission, []);
+          const observed = observeOriginalModelPromise(pending, value => {
+            if (!validate(value)) throw unavailable();
+            if (value === "unconfirmed") fault = true;
+            return value;
+          }, () => {throw unavailable();});
+          if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+            if (observed) observeInvalidContextRegistration(observed);
+            throw unavailable();
+          }
+          const value = await observed;
+          if (!current()) throw unavailable();
+          return value as T;
+        } catch {fault = true; throw unavailable();}
+      };
+      const admission = proof ? Object.freeze({...proof, isCurrent: synchronous,
+        stillAllowed: () => asynchronous(1, (value): value is boolean => typeof value === "boolean"),
+        issue: () => asynchronous(2, (value): value is "issued" | "denied" | "unconfirmed" =>
+          value === "issued" || value === "denied" || value === "unconfirmed")}) : undefined;
       const attachOriginalOwner = (witness: OriginalModelSettlementWitness) => {
         if (source || closed) {fault = true; throw unavailable();}
         const cache = originalModelMethod(witness, "isSettled", unavailable);
@@ -773,8 +829,9 @@ export class ContextGenerationUseCase {
         try {
           if (!current()) throw unavailable();
           entered = true;
-          const result: ContractResult<StartContextGenerationValue> = await Reflect.apply(runner, this,
-            [command, context, {attachOriginalOwner, leaseStarted: false, retained: false, issued: false, dispatchAttempted: false}]);
+          const args = admitted ? [command, context, admission, attachOriginalOwner] :
+            [command, context, {attachOriginalOwner, leaseStarted: false, retained: false, issued: false, dispatchAttempted: false}];
+          const result = await Reflect.apply(methods[0].value, this, args) as AdmittedContextStartResult;
           if (!current()) throw unavailable();
           return result;
         } catch (error) {if (!entered) unused = true; throw error;}
@@ -801,6 +858,11 @@ export class ContextGenerationUseCase {
   /** Internal capability only. The host must supply exact current one-use plan admission. */
   public async startAdmittedContext(rawCommand: StartContextGenerationCommand, rawContext: ApplicationRequestContext,
     rawAdmission: ApprovedContextGenerationAdmission): Promise<AdmittedContextStartResult> {
+    return this.startAdmittedContextOwned(rawCommand, rawContext, rawAdmission);
+  }
+
+  private async startAdmittedContextOwned(rawCommand: StartContextGenerationCommand, rawContext: ApplicationRequestContext,
+    rawAdmission: ApprovedContextGenerationAdmission, attachOriginalOwner?: ContextStartAttempt["attachOriginalOwner"]): Promise<AdmittedContextStartResult> {
     const context = {...rawContext};
     const parsed = readApprovedContextAdmission(rawCommand, context, rawAdmission);
     // A duplicate/invalid admission may refer to an existing or uncertain task.
@@ -810,9 +872,15 @@ export class ContextGenerationUseCase {
       return this.startUnavailable(context);
     if (!this.taskReconciler || !this.runtime.startTaskWithoutInstalling ||
         (parsed.command.kind === "rag-database" && !this.embeddingModels) || this.admittedStarts.size >= APPROVED_CONTEXT_MAX_PENDING ||
-        this.issuedTaskIds.size >= APPROVED_CONTEXT_MAX_TASK_HISTORY)
+        this.issuedTaskIds.size >= APPROVED_CONTEXT_MAX_TASK_HISTORY) {
+      // This exact program branch has entered no preparation, lease or runtime.
+      // Duplicate/invalid admission above intentionally attaches no unused proof.
+      try {attachOriginalOwner?.(Object.freeze({isSettled: () => true}));}
+      catch {return this.startUnavailable(context);}
       return {...this.startUnavailable(context), admittedStartOutcome: "not-started"};
-    const attempt: ContextStartAttempt = {admission: parsed.admission, leaseStarted: false, retained: false, issued: false, dispatchAttempted: false};
+    }
+    const attempt: ContextStartAttempt = {admission: parsed.admission, attachOriginalOwner,
+      leaseStarted: false, retained: false, issued: false, dispatchAttempted: false};
     this.admittedStarts.set(parsed.admission.taskId, attempt);
     const result = await this.runStartAttempt(parsed.command, context, attempt);
     return !result.ok && !attempt.dispatchAttempted && !attempt.retained

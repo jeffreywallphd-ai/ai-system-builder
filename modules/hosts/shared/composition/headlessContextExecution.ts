@@ -1,5 +1,9 @@
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
-import {isDeepStrictEqual} from "node:util";
+import {isDeepStrictEqual, types} from "node:util";
+import type {HeadlessAutomationInvocation} from "../../../application/ports/headless-automation";
+import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import type {prepareStructuredHeadlessPlanStep} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import {readStructuredOwnedContextPlanTask, readStructuredOwnedContextPlanTaskByPlan, readStructuredContextPlanTaskLineage}
   from "../../../adapters/persistence/system-builder/createStructuredHeadlessContextPlanTaskStore";
@@ -17,6 +21,11 @@ import {compileRecordedHeadlessContextInputs} from "./headlessContextRebuild";
 
 type PreparedContextStep = Extract<NonNullable<Awaited<ReturnType<typeof prepareStructuredHeadlessPlanStep>>>, {kind: "context-pack"}>;
 export type StartHeadlessContext = ContextGenerationUseCase["startAdmittedContext"];
+export type PrepareOriginalHeadlessContext = ContextGenerationUseCase["prepareOriginalAdmittedContextInvocation"];
+export interface OriginalHeadlessContextRegistration {
+  readonly resolveStart: () => Promise<PrepareOriginalHeadlessContext | undefined>;
+  readonly retain: (invocation: HeadlessAutomationInvocation<unknown>) => boolean;
+}
 
 /** Saved metadata only. The transaction performs no runtime, source-byte or provider operation. */
 export async function compileHeadlessContextPlanInputs(rootDirectory: string, documents: StructuredDocumentStore,
@@ -118,10 +127,43 @@ export async function runPreparedHeadlessContextPack(options: {
   readonly context: ApplicationRequestContext;
   readonly canUse: () => Promise<boolean>;
   readonly resolveStart: () => Promise<StartHeadlessContext | undefined>;
+  /** Selected host-private original pair, never a client or model field. */
+  readonly originalInvocation?: OriginalHeadlessContextRegistration;
 }) {
+  if (types.isProxy(options)) return {result: {ok: false, code: "headless.operation-unconfirmed"}} as const;
   const {prepared, request, canUse, resolveStart} = options, context = {...options.context};
   const forbidden = {result: {ok: false, code: "headless.forbidden"}} as const;
   const unconfirmed = {result: {ok: false, code: "headless.operation-unconfirmed"}} as const;
+  const unavailable = () => new Error("Original Context registration is unavailable.");
+  let original: OriginalHeadlessContextRegistration | undefined;
+  let resolveOriginal: OriginalHeadlessContextRegistration["resolveStart"] | undefined;
+  let retainOriginal: OriginalHeadlessContextRegistration["retain"] | undefined;
+  try {
+    const selected = Object.getOwnPropertyDescriptor(options, "originalInvocation");
+    if (!selected && "originalInvocation" in options || selected && !("value" in selected)) return unconfirmed;
+    original = selected?.value;
+    if (original !== undefined && (!original || typeof original !== "object" || types.isProxy(original))) return unconfirmed;
+    if (original) {
+      const fields = readStrictPassiveRecord(original, ["resolveStart", "retain"]);
+      resolveOriginal = originalModelMethod(original, "resolveStart", unavailable);
+      retainOriginal = originalModelMethod(original, "retain", unavailable);
+      if (Object.keys(fields).length !== 2 || !resolveOriginal || !retainOriginal) return unconfirmed;
+    }
+  } catch {return unconfirmed;}
+  const originalCurrent = () => {
+    const selected = Object.getOwnPropertyDescriptor(options, "originalInvocation");
+    return !!selected && "value" in selected && selected.value === original &&
+      originalModelMethod(original!, "resolveStart", unavailable) === resolveOriginal &&
+      originalModelMethod(original!, "retain", unavailable) === retainOriginal;
+  };
+  const native = async <T>(pending: unknown): Promise<T> => {
+    const observed = observeOriginalHeadlessPromise(pending, value => value, () => {throw unavailable();});
+    if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+      if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
+      throw unavailable();
+    }
+    return await observed as T;
+  };
   if (!prepared.isCurrent() || !await canUse()) return forbidden;
   const observed = await prepared.inspect();
   if (!observed) return unconfirmed;
@@ -130,7 +172,29 @@ export async function runPreparedHeadlessContextPack(options: {
   let reference = observed.kind === "accepted" ? observed.reference : undefined;
   if (observed.kind === "absent") {
     if (!await prepared.validateInputs()) return forbidden;
-    const start = await resolveStart();
+    let start: StartHeadlessContext | undefined;
+    if (original) {
+      try {
+        if (!originalCurrent()) return unconfirmed;
+        const prepare = await native<PrepareOriginalHeadlessContext | undefined>(Reflect.apply(resolveOriginal!, original, []));
+        if (!originalCurrent() || !prepare || typeof prepare !== "function" || types.isProxy(prepare)) return unconfirmed;
+        start = async (...args: Parameters<StartHeadlessContext>) => {
+          if (!originalCurrent()) throw unavailable();
+          const invocation = Reflect.apply(prepare, undefined, args) as ReturnType<PrepareOriginalHeadlessContext>;
+          if (!invocation || types.isProxy(invocation) || types.isPromise(invocation)) {
+            observeOriginalHeadlessPromise(invocation, () => undefined, () => undefined); throw unavailable();
+          }
+          const fields = readStrictPassiveRecord(invocation, ["invoke", "isSettled"]);
+          const invoke = originalModelMethod(invocation, "invoke", unavailable), cache = originalModelMethod(invocation, "isSettled", unavailable);
+          if (Object.keys(fields).length !== 2 || !invoke || !cache) throw unavailable();
+          const retained: unknown = Reflect.apply(retainOriginal!, original, [invocation]);
+          if (retained !== true) {observeOriginalHeadlessPromise(retained, () => undefined, () => undefined); throw unavailable();}
+          if (!originalCurrent() || originalModelMethod(invocation, "invoke", unavailable) !== invoke ||
+              originalModelMethod(invocation, "isSettled", unavailable) !== cache) throw unavailable();
+          return native<Awaited<ReturnType<StartHeadlessContext>>>(Reflect.apply(invoke, invocation, []));
+        };
+      } catch {return unconfirmed;}
+    } else start = await resolveStart();
     if (!start || !prepared.isCurrent() || !await canUse() || !await prepared.stillAllowed()) return forbidden;
     const reserved = await prepared.reserve();
     if (!reserved) return unconfirmed;
@@ -140,12 +204,14 @@ export async function runPreparedHeadlessContextPack(options: {
     else if (reserved.kind === "new") {
       const {taskId, sourceDigest, compiled} = reserved;
       if (!context.organizationId || !context.principalId || context.workspaceId !== prepared.request.input.workspaceId) return forbidden;
-      const result = await start(compiled.command, context, {taskId, organizationId: context.organizationId,
+      let result: Awaited<ReturnType<StartHeadlessContext>>;
+      try {result = await start(compiled.command, context, {taskId, organizationId: context.organizationId,
         principalId: context.principalId, workspaceId: context.workspaceId, commandDigest: contextCommandDigest(compiled.command),
         sources: compiled.admissionSources, ...(compiled.embeddingModel ? {embeddingModel: compiled.embeddingModel} : {}),
         isCurrent: prepared.isCurrent,
         stillAllowed: async () => prepared.isCurrent() && await canUse() && await prepared.stillAllowed(),
-        issue: () => prepared.issue(taskId, sourceDigest)});
+        issue: () => prepared.issue(taskId, sourceDigest)});}
+      catch (error) {if (original) return unconfirmed; throw error;}
       if (!result.ok && result.admittedStartOutcome === "not-started") {
         if (!await prepared.recordNotStarted(taskId, sourceDigest)) return unconfirmed;
         noTaskStarted = true;

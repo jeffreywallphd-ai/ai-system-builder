@@ -92,7 +92,7 @@ import { projectHeadlessPlanReview, runPreparedHeadlessLocalFile, runPreparedHea
   validateHeadlessPlanSavedSources } from "../../shared/composition/headlessPlanReview";
 import { composeIngestionAcquisitionRepository } from "../../shared/composition/composeIngestionAcquisitionRepository";
 import type { ManagedPlanReviewRegistration } from "../security/resolveManagedHeadlessClientPolicy";
-import {compileHeadlessContextPlanInputs, compileHeadlessContextModelBindings, runPreparedHeadlessContextPack, type StartHeadlessContext}
+import {compileHeadlessContextPlanInputs, compileHeadlessContextModelBindings, runPreparedHeadlessContextPack, type StartHeadlessContext, type PrepareOriginalHeadlessContext}
   from "../../shared/composition/headlessContextExecution";
 import {compileHeadlessContextResultInputs, runPreparedHeadlessContextResult, type HeadlessContextResultOwner}
   from "../../shared/composition/headlessContextResults";
@@ -124,6 +124,7 @@ export function composeManagedHeadlessPlanReview(options: {
   readonly getDatasetStart?: () => Promise<StartHeadlessDataset>;
   readonly getDatasetResults?: () => Promise<HeadlessDatasetResultOwner>;
   readonly getContextStart?: () => Promise<StartHeadlessContext>;
+  readonly getOriginalContextStart?: () => Promise<PrepareOriginalHeadlessContext | undefined>;
   readonly getContextQueryOwner?: () => Promise<HeadlessContextQueryOwner>;
   /** Private metadata preparation only. Caller supplies its current read lifetime. */
   readonly getModelSourcePreview?: GetHeadlessModelSourcePreview;
@@ -230,6 +231,7 @@ export function composeManagedHeadlessPlanReview(options: {
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders && trainingHostCurrent
     ? createOriginalHeadlessTrainingTaskOwner() : undefined;
   const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
+  const getOriginalContextStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContext | undefined>>(options, "getOriginalContextStart");
   const getOriginalModelDownloadStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessModelDownload | undefined>>(options, "getOriginalModelDownloadStart");
   const allowTrainingSave = options.allowModelTrainingSave === true && trainingTasks !== undefined;
   const isModelHostCurrent = options.isModelHostCurrent;
@@ -925,8 +927,9 @@ export function composeManagedHeadlessPlanReview(options: {
         }
         if (prepared.kind === "context-pack") {
           const contextAccess = prepared.request.operation === "context.generate-rag" ? modelAccess : fileAccess;
-          if (!contextAccess || !getContextStart) return {result: forbidden};
+          if (!contextAccess || !getContextStart || retainTrainingInvocation && !getOriginalContextStart) return {result: forbidden};
           return await runPreparedHeadlessContextPack({prepared, request, context: scope,
+            ...(retainTrainingInvocation ? {originalInvocation: {resolveStart: getOriginalContextStart!, retain: retainTrainingInvocation}} : {}),
             canUse: contextAccess.authorizeCurrent, resolveStart: getContextStart});
         }
         if (prepared.kind === "local-file") {

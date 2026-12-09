@@ -819,3 +819,23 @@ manifest/source/resource limits and separate reference Save remain authoritative
 The ordinary queued/direct factories stay separate, and absent selection preserves
 the existing approved-source entry. No new public operation or global activation
 is introduced.
+
+
+## Original approved Context creation and rebuild
+
+`prepareOriginalAdmittedContextInvocation` is an inert, one-use internal factory.
+It shares the normal Context invocation implementation and attaches the existing
+original generation witness inside the actual admitted start frame. It requires
+original installed-only preparation; it cannot choose the ordinary fallback.
+Commands, actor and admission data are detached before waits. Callback methods
+keep their original receiver and current binding, with strict native Promise and
+result checks. Unknown callbacks or issue responses keep settlement uncertain.
+
+The observer reads only the existing original witness after its own frame closes.
+It performs no business read, Stop, cleanup, policy renewal or task-ID discovery.
+Exact local readiness refusal can prove nonentry; duplicate/invalid admission
+cannot adopt another task or manufacture unused proof. Physical completion stays
+observable after access withdrawal. Retained reviewable output keeps its separate
+existing review/Save custody; model closure neither deletes nor saves it.
+Default normal/admitted starts remain compatible. Selected shared/host registration
+is separate from actual common Root/broker activation and parent qualification.
