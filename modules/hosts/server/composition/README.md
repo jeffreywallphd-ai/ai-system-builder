@@ -692,3 +692,35 @@ policy. It qualifies software flow through inert protocol fixtures, not maliciou
 same-process isolation or actual installed image/native behavior. Global Root
 selection, other unfinished families, restart and parent checks remain separate;
 the later headless-image scope still owns new preparation/execution/output import.
+
+
+## Configured normal server model admission
+
+The private `ordinaryModelAutomationAdmission` construction option selects one
+original reservation for supported normal downloads, Context creation/query and
+inspection, model-backed dataset preparation, image generation and conversation.
+It requires the existing original download placement, platform-owned transaction
+store, organization-scoped data facade, request-context provider and authorizer.
+Missing or conflicting per-family selection refuses; no request, setting or
+client can choose another reservation. Omission preserves existing defaults.
+
+The Root captures the original service, host/client, stores, context method,
+authorizer and placement before registration waits. It reads the actor inside
+the authenticated request. Existing workspace/Model policy and native dispatch
+checks still apply. Conversation checks current workspace and selected Model
+access. Legacy image diagnostic `clientSource` is omitted from the fixed
+application identity; it grants no authority. Original methods and result owners
+remain responsible for reads, Stop, review and Save.
+
+The Root retains each original completion source across registrations. Before a
+competing acquisition it observes those sources without starting work or cleanup;
+the shared service still decides busy/unknown admission. Original shutdown must
+also establish closure. False or uncertain completion keeps capacity occupied,
+and a reply or public task status cannot release it. Physical observation does
+not require continuing user access or an active request.
+
+Focused Root/API tests use inert capabilities and cover contention, current and
+cross-organization denial, known-unused handoff, held original proof and current
+conversation policy. Normal Managed training/validation and published conversation
+APIs are not added. Global bootstrap, broker integration, restart, actual installed
+native/provider execution and roadmap qualification remain separate.

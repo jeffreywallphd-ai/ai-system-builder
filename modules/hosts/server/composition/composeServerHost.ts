@@ -1,4 +1,7 @@
 import {composeManagedContextManagementFeature} from "./composeManagedContextManagementFeature";
+import {composeManagedNormalModelAdmission, type ManagedModelAutomationAdmission} from "./composeManagedNormalModelAdmission";
+import type {OrdinaryConversationAdmission} from "../../shared/composition/composeOrdinaryConversationInvocation";
+import {createWorkspaceId} from "../../../contracts/workspace";
 import {composeManagedModelDownloads} from "./composeManagedModelDownloads";
 import {composeDeferredSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationRoot";
 import {readSystemWindowEvidenceTarget} from "../../../contracts/headless";
@@ -422,6 +425,7 @@ export interface ComposeServerHostOptions {
   };
   originalModelDownloads?: {readonly placement: TenantPlacementConfig};
   /** Trusted host selection, separate from API/settings and global activation. */
+  ordinaryModelAutomationAdmission?: ManagedModelAutomationAdmission;
   ordinaryImageGenerationAdmission?: OrdinaryImageGenerationAdmission;
   ordinaryDatasetPreparationAdmission?: OrdinaryDatasetPreparationAdmission;
   managedHeadlessAgent?: { readonly placement: TenantPlacementConfig; readonly browserObservationAuthorizer?: AuthorizeOperationService;
@@ -817,6 +821,8 @@ export function composeServerHost(
   const headlessBuildOwners = new Set<Pick<ReturnType<typeof composeManagedHeadlessPlanReview>, "closeSystemBuildAdmission" | "waitForSystemBuildIdle">>();
   let shutdownBackgroundTasks: (() => Promise<void>) | undefined;
   let hostRetired = false;
+  const normalModelOwners = composeManagedNormalModelAdmission(options, () => !hostRetired);
+  const ordinaryModelAutomationAdmission = normalModelOwners?.profile;
   const headlessSystemOperationPorts = composeDeferredSystemOperationNativePorts(() => headlessSystemOperationNativePorts, () => !hostRetired);
   let retireBackgroundAdmission: (() => void) | undefined;
   function retireHost() {
@@ -2533,7 +2539,11 @@ export function composeServerHost(
         try { await shutdownOwnedTasks({ reconciler: taskReconciler,
           stopPython: () => pythonRuntimeFoundation.supervisor.stop(),
           stopImage: async () => { await comfyUiSupervisor?.stop(); await imageRuntimeTaskRegistry.settleAfterRuntimeStop(); },
-        }); } finally { await managedConversations?.drain(); }
+        }); } finally {
+          await managedConversations?.drain();
+          if (normalModelOwners && !await normalModelOwners.observe())
+            throw new Error("Original server model retirement is unavailable.");
+        }
       };
       const originalDownloads = options.originalModelDownloads ? composeManagedModelDownloads({
         platform: options.persistence?.organizationDocuments ? options.persistence.documents : undefined,
@@ -2541,7 +2551,11 @@ export function composeServerHost(
         rootDirectory: registerOptions.storageRootDirectory, taskReconciler, runtimeTasks: runtimeTaskRegistry,
         completion: pythonRuntimeTaskRegistry, approvedSource: pythonRuntimeTaskRegistry, modelRegistry, now: options.now,
         isHostCurrent: () => !hostRetired,
+        ...(ordinaryModelAutomationAdmission ? {ordinaryQueuedDownloadAdmission: ordinaryModelAutomationAdmission,
+          ordinaryDirectDownloadAdmission: ordinaryModelAutomationAdmission} : {}),
       }) : undefined;
+      if (normalModelOwners && originalDownloads) normalModelOwners.retain(originalDownloads,
+        ["observeOriginalOrdinaryQueuedDownloadSettlement", "observeOriginalOrdinaryDirectDownloadSettlement"]);
       const modelDownloadTasksUseCase = originalDownloads?.tasks ?? new ModelDownloadTasksUseCase({
         taskReconciler,
         runtimeTaskRegistry,
@@ -2768,11 +2782,13 @@ export function composeServerHost(
             : {}),
           now: options.now,
         }, workspaceRepository: workspaceFoundation.workspaceRepositories.workspaceRepository, workspaceAuthorization,
-        ...(options.ordinaryDatasetPreparationAdmission ? {readOrdinaryAdmission: () => options.ordinaryDatasetPreparationAdmission} : {})});
+        ...(ordinaryModelAutomationAdmission ? {readOrdinaryAdmission: () => ordinaryModelAutomationAdmission} :
+          options.ordinaryDatasetPreparationAdmission ? {readOrdinaryAdmission: () => options.ordinaryDatasetPreparationAdmission} : {})});
+      normalModelOwners?.retain(datasetPreparation, ["observeOriginalDatasetSettlement"]);
       const prepareTrainingDatasetUseCase = datasetPreparation.normalPreparation;
       const contextEmbeddingModels = new ResolveApprovedContextEmbeddingModelUseCase(modelRegistry,
         createLocalContextEmbeddingModelFilesAdapter({allowedRootDirectories: [hfHome, transformersCache]}));
-      const {generation: contextGenerationUseCase, browser: contextBrowserUseCases, contextManagement} =
+      const originalContext =
         composeManagedContextManagementFeature({generation: {
           ...(organizationDocuments ? {
             resultBytes: createFilesystemContextResultByteStorageAdapter({rootDirectory: registerOptions.storageRootDirectory,
@@ -2793,7 +2809,11 @@ export function composeServerHost(
             workspaceFoundation.workspaceRepositories.workspaceRepository,
           workspaceAuthorization,
           now: options.now,
-        }, deleteArtifact: deleteRegisteredArtifact});
+        }, deleteArtifact: deleteRegisteredArtifact,
+        ...(ordinaryModelAutomationAdmission ? {readOrdinaryAdmission: () => ordinaryModelAutomationAdmission,
+          readOrdinaryOperationAdmission: () => ordinaryModelAutomationAdmission} : {})});
+      const {generation: contextGenerationUseCase, browser: contextBrowserUseCases, contextManagement} = originalContext;
+      normalModelOwners?.retain(originalContext, ["observeOriginalContextSettlement", "observeOriginalContextOperationSettlement"]);
       const localModelCheckpointResolver =
         createLocalModelCheckpointResolverAdapter({
           modelRegistry,
@@ -2812,8 +2832,22 @@ export function composeServerHost(
           modelCheckpointResolver: localModelCheckpointResolver,
         }),
         runtimeCapabilityGuard,
-      }, ...(options.ordinaryImageGenerationAdmission ? {readOrdinaryAdmission: () => options.ordinaryImageGenerationAdmission} : {})});
-      const generateImageUseCase = ordinaryImages.normalGeneration;
+      }, ...(ordinaryModelAutomationAdmission ? {readOrdinaryAdmission: () => ordinaryModelAutomationAdmission} :
+        options.ordinaryImageGenerationAdmission ? {readOrdinaryAdmission: () => options.ordinaryImageGenerationAdmission} : {})});
+      normalModelOwners?.retain(ordinaryImages, ["observeOriginalImageSettlement"]);
+      const generateImageUseCase = ordinaryModelAutomationAdmission ? {
+        readImageGeneration: ordinaryImages.normalGeneration.readImageGeneration.bind(ordinaryImages.normalGeneration),
+        cancelImageGeneration: ordinaryImages.normalGeneration.cancelImageGeneration.bind(ordinaryImages.normalGeneration),
+        startImageGeneration(request: Parameters<typeof ordinaryImages.normalGeneration.startImageGeneration>[0],
+          context?: Parameters<typeof ordinaryImages.normalGeneration.startImageGeneration>[1]) {
+          // Legacy API diagnostics also carry clientSource. It is presentation
+          // metadata, not part of the admitted application identity. The
+          // original request-context provider supplies actor authority.
+          const {workspaceId, requestId, correlationId, organizationId, principalId} = context ?? {};
+          return ordinaryImages.normalGeneration.startImageGeneration(request,
+            {workspaceId, requestId, correlationId, organizationId, principalId});
+        },
+      } : ordinaryImages.normalGeneration;
       const listSettingsDefinitionsUseCase = new ListSettingsDefinitionsUseCase(
         {
           settings: applicationSettings,
@@ -2893,8 +2927,34 @@ export function composeServerHost(
         createLocalConversationRepositoryAdapters(structuredRepositoryOptions);
       const executionRunRepositories =
         createLocalExecutionRunRepositoryAdapters(structuredRepositoryOptions);
+      const conversationAdmission: OrdinaryConversationAdmission | undefined = ordinaryModelAutomationAdmission
+        ? Object.freeze({...ordinaryModelAutomationAdmission, async checkAllowed(scope: Parameters<OrdinaryConversationAdmission["checkAllowed"]>[0]) {
+            try {
+              const context = ordinaryModelAutomationAdmission.getAuthoritativeContext();
+              if (!ordinaryModelAutomationAdmission.isHostCurrent() || !context || !workspaceAuthorization) return false;
+              const authorization = workspaceAuthorization;
+              const workspaceId = createWorkspaceId(scope.source.workspaceId);
+              const authorize = async () => {
+                if (!ordinaryModelAutomationAdmission.isHostCurrent()) throw new Error("Original server conversation is unavailable.");
+                const workspace = await workspaceFoundation.workspaceRepositories.workspaceRepository.readWorkspace(workspaceId);
+                const current = ordinaryModelAutomationAdmission.getAuthoritativeContext();
+                if (!ordinaryModelAutomationAdmission.isHostCurrent() || !current || current.organizationId !== context.organizationId ||
+                    current.principalId !== context.principalId || !workspace || workspace.workspaceId !== workspaceId ||
+                    workspace.organizationId !== context.organizationId || workspace.status !== "active")
+                  throw new Error("Original server conversation is unavailable.");
+                await authorization.authorizeWorkspaceOperation({workspace, operation: "conversation.model.invoke",
+                  requiredScopes: ["workspace:read", "model:read", "runtime:read"]});
+                if (!ordinaryModelAutomationAdmission.isHostCurrent()) throw new Error("Original server conversation is unavailable.");
+              };
+              await authorize();
+              const model = await modelRegistry.getModelRecord(workspaceId, scope.runtime.selectedModelRecordId);
+              await authorize();
+              return model?.workspaceId === workspaceId && model.modelRecordId === scope.runtime.selectedModelRecordId;
+            } catch {return false;}
+          }}) : undefined;
       const conversationExecutionServices =
         composeConversationExecutionServices({
+          ...(conversationAdmission ? {ordinaryConversationAdmission: conversationAdmission} : {}),
           ...conversationRepositories,
           ...executionRunRepositories,
           executionPlanRepository,
@@ -2917,6 +2977,7 @@ export function composeServerHost(
           },
           now: options.now,
         });
+      normalModelOwners?.retain(conversationExecutionServices, ["observeOriginalConversationSettlement"]);
       const systemRunWorkflow = composeSystemRunWorkflow({
         handlers: [
           createConversationWorkflowHandler({

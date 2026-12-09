@@ -32339,6 +32339,501 @@ DESKTOP_NORMAL_HOST_ADMISSION_GUARDS = {'modules/hosts/desktop/composition/compo
                                                                'composeSystemRunWorkflow({\n'
                                                                '        handlers: [\n')))}
 
+MANAGED_NORMAL_HOST_ADMISSION_SCOPE = ('modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-model-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-host-admission.unit.test.ts',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_managed_normal_host_admission.py',
+ 'dev-tools/README.md')
+MANAGED_NORMAL_HOST_ADMISSION_NODE = ('modules/hosts/server/composition/tests/managed-normal-model-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/composeServerHost.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-original-model-download.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-original-queued-download-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-original-direct-download-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-original-dataset-preparation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-conversation-settlement-hosts.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/adapters/transport/api-express/tests/register-image-generation-api-routes.unit.test.ts',
+ 'modules/adapters/transport/api-express/dataset-preparation/tests/register-dataset-preparation-api-routes.unit.test.ts',
+ 'modules/adapters/transport/api-express/context-management/tests/context-management-transport-parity.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/adapters/persistence/headless-automation/tests/structured-automation-admission-state.unit.test.ts')
+MANAGED_NORMAL_HOST_ADMISSION_TYPES = ('modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-model-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-host-admission.unit.test.ts')
+MANAGED_NORMAL_HOST_ADMISSION_VITEST = ('modules/hosts/server/composition/tests/managed-normal-host-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-original-model-download-public.unit.test.ts')
+MANAGED_NORMAL_HOST_ADMISSION_REQUIRED = ('modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-model-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-host-admission.unit.test.ts',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_managed_normal_host_admission.py',
+ 'dev-tools/README.md',
+ 'modules/hosts/server/composition/tests/composeServerHost.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-original-model-download.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-original-queued-download-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-original-direct-download-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-original-dataset-preparation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-image-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-conversation-settlement-hosts.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/adapters/transport/api-express/tests/register-image-generation-api-routes.unit.test.ts',
+ 'modules/adapters/transport/api-express/dataset-preparation/tests/register-dataset-preparation-api-routes.unit.test.ts',
+ 'modules/adapters/transport/api-express/context-management/tests/context-management-transport-parity.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/adapters/persistence/headless-automation/tests/structured-automation-admission-state.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-original-model-download-public.unit.test.ts',
+ 'modules/hosts/server/composition/composeManagedModelDownloads.ts',
+ 'modules/hosts/server/composition/composeManagedContextManagementFeature.ts',
+ 'modules/hosts/server/composition/composeManagedDatasetPreparationFeature.ts',
+ 'modules/hosts/shared/composition/composeHostAutomationAdmission.ts',
+ 'modules/hosts/shared/composition/ordinaryTrainingAutomation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryContextGeneration.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryImageGeneration.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+ 'modules/hosts/shared/composition/composeConversationExecutionServices.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts',
+ 'modules/application/use-cases/dataset-version/tests/headless-dataset-metadata.fixture.ts',
+ 'apps/server/tsconfig.json',
+ 'dev-tools/helpers/run_vitest_checks.mjs',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py')
+MANAGED_NORMAL_HOST_ADMISSION_GUARDS = {'modules/hosts/server/composition/composeServerHost.ts': ('1f1a0becc689fb4f894ca6cf8602c135f6246c64d5fc12e4104da6fc88c0aba4',
+                                                           (('import {composeManagedContextManagementFeature} '
+                                                             'from "./composeManagedContextManagementFeature";\n'
+                                                             'import {composeManagedNormalModelAdmission, type '
+                                                             'ManagedModelAutomationAdmission} from '
+                                                             '"./composeManagedNormalModelAdmission";\n'
+                                                             'import type {OrdinaryConversationAdmission} from '
+                                                             '"../../shared/composition/composeOrdinaryConversationInvocation";\n'
+                                                             'import {createWorkspaceId} from '
+                                                             '"../../../contracts/workspace";\n'
+                                                             'import {composeManagedModelDownloads} from '
+                                                             '"./composeManagedModelDownloads";\n'
+                                                             'import {composeDeferredSystemOperationNativePorts} '
+                                                             'from '
+                                                             '"../../shared/composition/headlessSystemOperationRoot";\n'
+                                                             'import {readSystemWindowEvidenceTarget} from '
+                                                             '"../../../contracts/headless";\n',
+                                                             'import {composeManagedContextManagementFeature} '
+                                                             'from "./composeManagedContextManagementFeature";\n'
+                                                             'import {composeManagedModelDownloads} from '
+                                                             '"./composeManagedModelDownloads";\n'
+                                                             'import {composeDeferredSystemOperationNativePorts} '
+                                                             'from '
+                                                             '"../../shared/composition/headlessSystemOperationRoot";\n'
+                                                             'import {readSystemWindowEvidenceTarget} from '
+                                                             '"../../../contracts/headless";\n'),
+                                                            ('  };\n'
+                                                             '  originalModelDownloads?: {readonly placement: '
+                                                             'TenantPlacementConfig};\n'
+                                                             '  /** Trusted host selection, separate from '
+                                                             'API/settings and global activation. */\n'
+                                                             '  ordinaryModelAutomationAdmission?: '
+                                                             'ManagedModelAutomationAdmission;\n'
+                                                             '  ordinaryImageGenerationAdmission?: '
+                                                             'OrdinaryImageGenerationAdmission;\n'
+                                                             '  ordinaryDatasetPreparationAdmission?: '
+                                                             'OrdinaryDatasetPreparationAdmission;\n'
+                                                             '  managedHeadlessAgent?: { readonly placement: '
+                                                             'TenantPlacementConfig; readonly '
+                                                             'browserObservationAuthorizer?: '
+                                                             'AuthorizeOperationService;\n',
+                                                             '  };\n'
+                                                             '  originalModelDownloads?: {readonly placement: '
+                                                             'TenantPlacementConfig};\n'
+                                                             '  /** Trusted host selection, separate from '
+                                                             'API/settings and global activation. */\n'
+                                                             '  ordinaryImageGenerationAdmission?: '
+                                                             'OrdinaryImageGenerationAdmission;\n'
+                                                             '  ordinaryDatasetPreparationAdmission?: '
+                                                             'OrdinaryDatasetPreparationAdmission;\n'
+                                                             '  managedHeadlessAgent?: { readonly placement: '
+                                                             'TenantPlacementConfig; readonly '
+                                                             'browserObservationAuthorizer?: '
+                                                             'AuthorizeOperationService;\n'),
+                                                            ('  const headlessBuildOwners = new '
+                                                             'Set<Pick<ReturnType<typeof '
+                                                             'composeManagedHeadlessPlanReview>, '
+                                                             '"closeSystemBuildAdmission" | '
+                                                             '"waitForSystemBuildIdle">>();\n'
+                                                             '  let shutdownBackgroundTasks: (() => '
+                                                             'Promise<void>) | undefined;\n'
+                                                             '  let hostRetired = false;\n'
+                                                             '  const normalModelOwners = '
+                                                             'composeManagedNormalModelAdmission(options, () => '
+                                                             '!hostRetired);\n'
+                                                             '  const ordinaryModelAutomationAdmission = '
+                                                             'normalModelOwners?.profile;\n'
+                                                             '  const headlessSystemOperationPorts = '
+                                                             'composeDeferredSystemOperationNativePorts(() => '
+                                                             'headlessSystemOperationNativePorts, () => '
+                                                             '!hostRetired);\n'
+                                                             '  let retireBackgroundAdmission: (() => void) | '
+                                                             'undefined;\n'
+                                                             '  function retireHost() {\n',
+                                                             '  const headlessBuildOwners = new '
+                                                             'Set<Pick<ReturnType<typeof '
+                                                             'composeManagedHeadlessPlanReview>, '
+                                                             '"closeSystemBuildAdmission" | '
+                                                             '"waitForSystemBuildIdle">>();\n'
+                                                             '  let shutdownBackgroundTasks: (() => '
+                                                             'Promise<void>) | undefined;\n'
+                                                             '  let hostRetired = false;\n'
+                                                             '  const headlessSystemOperationPorts = '
+                                                             'composeDeferredSystemOperationNativePorts(() => '
+                                                             'headlessSystemOperationNativePorts, () => '
+                                                             '!hostRetired);\n'
+                                                             '  let retireBackgroundAdmission: (() => void) | '
+                                                             'undefined;\n'
+                                                             '  function retireHost() {\n'),
+                                                            ('        try { await shutdownOwnedTasks({ '
+                                                             'reconciler: taskReconciler,\n'
+                                                             '          stopPython: () => '
+                                                             'pythonRuntimeFoundation.supervisor.stop(),\n'
+                                                             '          stopImage: async () => { await '
+                                                             'comfyUiSupervisor?.stop(); await '
+                                                             'imageRuntimeTaskRegistry.settleAfterRuntimeStop(); '
+                                                             '},\n'
+                                                             '        }); } finally {\n'
+                                                             '          await managedConversations?.drain();\n'
+                                                             '          if (normalModelOwners && !await '
+                                                             'normalModelOwners.observe())\n'
+                                                             '            throw new Error("Original server model '
+                                                             'retirement is unavailable.");\n'
+                                                             '        }\n'
+                                                             '      };\n'
+                                                             '      const originalDownloads = '
+                                                             'options.originalModelDownloads ? '
+                                                             'composeManagedModelDownloads({\n'
+                                                             '        platform: '
+                                                             'options.persistence?.organizationDocuments ? '
+                                                             'options.persistence.documents : undefined,\n',
+                                                             '        try { await shutdownOwnedTasks({ '
+                                                             'reconciler: taskReconciler,\n'
+                                                             '          stopPython: () => '
+                                                             'pythonRuntimeFoundation.supervisor.stop(),\n'
+                                                             '          stopImage: async () => { await '
+                                                             'comfyUiSupervisor?.stop(); await '
+                                                             'imageRuntimeTaskRegistry.settleAfterRuntimeStop(); '
+                                                             '},\n'
+                                                             '        }); } finally { await '
+                                                             'managedConversations?.drain(); }\n'
+                                                             '      };\n'
+                                                             '      const originalDownloads = '
+                                                             'options.originalModelDownloads ? '
+                                                             'composeManagedModelDownloads({\n'
+                                                             '        platform: '
+                                                             'options.persistence?.organizationDocuments ? '
+                                                             'options.persistence.documents : undefined,\n'),
+                                                            ('        rootDirectory: '
+                                                             'registerOptions.storageRootDirectory, '
+                                                             'taskReconciler, runtimeTasks: runtimeTaskRegistry,\n'
+                                                             '        completion: pythonRuntimeTaskRegistry, '
+                                                             'approvedSource: pythonRuntimeTaskRegistry, '
+                                                             'modelRegistry, now: options.now,\n'
+                                                             '        isHostCurrent: () => !hostRetired,\n'
+                                                             '        ...(ordinaryModelAutomationAdmission ? '
+                                                             '{ordinaryQueuedDownloadAdmission: '
+                                                             'ordinaryModelAutomationAdmission,\n'
+                                                             '          ordinaryDirectDownloadAdmission: '
+                                                             'ordinaryModelAutomationAdmission} : {}),\n'
+                                                             '      }) : undefined;\n'
+                                                             '      if (normalModelOwners && originalDownloads) '
+                                                             'normalModelOwners.retain(originalDownloads,\n'
+                                                             '        '
+                                                             '["observeOriginalOrdinaryQueuedDownloadSettlement", '
+                                                             '"observeOriginalOrdinaryDirectDownloadSettlement"]);\n'
+                                                             '      const modelDownloadTasksUseCase = '
+                                                             'originalDownloads?.tasks ?? new '
+                                                             'ModelDownloadTasksUseCase({\n'
+                                                             '        taskReconciler,\n'
+                                                             '        runtimeTaskRegistry,\n',
+                                                             '        rootDirectory: '
+                                                             'registerOptions.storageRootDirectory, '
+                                                             'taskReconciler, runtimeTasks: runtimeTaskRegistry,\n'
+                                                             '        completion: pythonRuntimeTaskRegistry, '
+                                                             'approvedSource: pythonRuntimeTaskRegistry, '
+                                                             'modelRegistry, now: options.now,\n'
+                                                             '        isHostCurrent: () => !hostRetired,\n'
+                                                             '      }) : undefined;\n'
+                                                             '      const modelDownloadTasksUseCase = '
+                                                             'originalDownloads?.tasks ?? new '
+                                                             'ModelDownloadTasksUseCase({\n'
+                                                             '        taskReconciler,\n'
+                                                             '        runtimeTaskRegistry,\n'),
+                                                            ('            : {}),\n'
+                                                             '          now: options.now,\n'
+                                                             '        }, workspaceRepository: '
+                                                             'workspaceFoundation.workspaceRepositories.workspaceRepository, '
+                                                             'workspaceAuthorization,\n'
+                                                             '        ...(ordinaryModelAutomationAdmission ? '
+                                                             '{readOrdinaryAdmission: () => '
+                                                             'ordinaryModelAutomationAdmission} :\n'
+                                                             '          '
+                                                             'options.ordinaryDatasetPreparationAdmission ? '
+                                                             '{readOrdinaryAdmission: () => '
+                                                             'options.ordinaryDatasetPreparationAdmission} : '
+                                                             '{})});\n'
+                                                             '      normalModelOwners?.retain(datasetPreparation, '
+                                                             '["observeOriginalDatasetSettlement"]);\n'
+                                                             '      const prepareTrainingDatasetUseCase = '
+                                                             'datasetPreparation.normalPreparation;\n'
+                                                             '      const contextEmbeddingModels = new '
+                                                             'ResolveApprovedContextEmbeddingModelUseCase(modelRegistry,\n'
+                                                             '        '
+                                                             'createLocalContextEmbeddingModelFilesAdapter({allowedRootDirectories: '
+                                                             '[hfHome, transformersCache]}));\n'
+                                                             '      const originalContext =\n'
+                                                             '        '
+                                                             'composeManagedContextManagementFeature({generation: '
+                                                             '{\n'
+                                                             '          ...(organizationDocuments ? {\n'
+                                                             '            resultBytes: '
+                                                             'createFilesystemContextResultByteStorageAdapter({rootDirectory: '
+                                                             'registerOptions.storageRootDirectory,\n',
+                                                             '            : {}),\n'
+                                                             '          now: options.now,\n'
+                                                             '        }, workspaceRepository: '
+                                                             'workspaceFoundation.workspaceRepositories.workspaceRepository, '
+                                                             'workspaceAuthorization,\n'
+                                                             '        '
+                                                             '...(options.ordinaryDatasetPreparationAdmission ? '
+                                                             '{readOrdinaryAdmission: () => '
+                                                             'options.ordinaryDatasetPreparationAdmission} : '
+                                                             '{})});\n'
+                                                             '      const prepareTrainingDatasetUseCase = '
+                                                             'datasetPreparation.normalPreparation;\n'
+                                                             '      const contextEmbeddingModels = new '
+                                                             'ResolveApprovedContextEmbeddingModelUseCase(modelRegistry,\n'
+                                                             '        '
+                                                             'createLocalContextEmbeddingModelFilesAdapter({allowedRootDirectories: '
+                                                             '[hfHome, transformersCache]}));\n'
+                                                             '      const {generation: contextGenerationUseCase, '
+                                                             'browser: contextBrowserUseCases, contextManagement} '
+                                                             '=\n'
+                                                             '        '
+                                                             'composeManagedContextManagementFeature({generation: '
+                                                             '{\n'
+                                                             '          ...(organizationDocuments ? {\n'
+                                                             '            resultBytes: '
+                                                             'createFilesystemContextResultByteStorageAdapter({rootDirectory: '
+                                                             'registerOptions.storageRootDirectory,\n'),
+                                                            ('            '
+                                                             'workspaceFoundation.workspaceRepositories.workspaceRepository,\n'
+                                                             '          workspaceAuthorization,\n'
+                                                             '          now: options.now,\n'
+                                                             '        }, deleteArtifact: '
+                                                             'deleteRegisteredArtifact,\n'
+                                                             '        ...(ordinaryModelAutomationAdmission ? '
+                                                             '{readOrdinaryAdmission: () => '
+                                                             'ordinaryModelAutomationAdmission,\n'
+                                                             '          readOrdinaryOperationAdmission: () => '
+                                                             'ordinaryModelAutomationAdmission} : {})});\n'
+                                                             '      const {generation: contextGenerationUseCase, '
+                                                             'browser: contextBrowserUseCases, contextManagement} '
+                                                             '= originalContext;\n'
+                                                             '      normalModelOwners?.retain(originalContext, '
+                                                             '["observeOriginalContextSettlement", '
+                                                             '"observeOriginalContextOperationSettlement"]);\n'
+                                                             '      const localModelCheckpointResolver =\n'
+                                                             '        '
+                                                             'createLocalModelCheckpointResolverAdapter({\n'
+                                                             '          modelRegistry,\n',
+                                                             '            '
+                                                             'workspaceFoundation.workspaceRepositories.workspaceRepository,\n'
+                                                             '          workspaceAuthorization,\n'
+                                                             '          now: options.now,\n'
+                                                             '        }, deleteArtifact: '
+                                                             'deleteRegisteredArtifact});\n'
+                                                             '      const localModelCheckpointResolver =\n'
+                                                             '        '
+                                                             'createLocalModelCheckpointResolverAdapter({\n'
+                                                             '          modelRegistry,\n'),
+                                                            ('          modelCheckpointResolver: '
+                                                             'localModelCheckpointResolver,\n'
+                                                             '        }),\n'
+                                                             '        runtimeCapabilityGuard,\n'
+                                                             '      }, ...(ordinaryModelAutomationAdmission ? '
+                                                             '{readOrdinaryAdmission: () => '
+                                                             'ordinaryModelAutomationAdmission} :\n'
+                                                             '        options.ordinaryImageGenerationAdmission ? '
+                                                             '{readOrdinaryAdmission: () => '
+                                                             'options.ordinaryImageGenerationAdmission} : {})});\n'
+                                                             '      normalModelOwners?.retain(ordinaryImages, '
+                                                             '["observeOriginalImageSettlement"]);\n'
+                                                             '      const generateImageUseCase = '
+                                                             'ordinaryModelAutomationAdmission ? {\n'
+                                                             '        readImageGeneration: '
+                                                             'ordinaryImages.normalGeneration.readImageGeneration.bind(ordinaryImages.normalGeneration),\n'
+                                                             '        cancelImageGeneration: '
+                                                             'ordinaryImages.normalGeneration.cancelImageGeneration.bind(ordinaryImages.normalGeneration),\n'
+                                                             '        startImageGeneration(request: '
+                                                             'Parameters<typeof '
+                                                             'ordinaryImages.normalGeneration.startImageGeneration>[0],\n'
+                                                             '          context?: Parameters<typeof '
+                                                             'ordinaryImages.normalGeneration.startImageGeneration>[1]) '
+                                                             '{\n'
+                                                             '          // Legacy API diagnostics also carry '
+                                                             'clientSource. It is presentation\n'
+                                                             '          // metadata, not part of the admitted '
+                                                             'application identity. The\n'
+                                                             '          // original request-context provider '
+                                                             'supplies actor authority.\n'
+                                                             '          const {workspaceId, requestId, '
+                                                             'correlationId, organizationId, principalId} = '
+                                                             'context ?? {};\n'
+                                                             '          return '
+                                                             'ordinaryImages.normalGeneration.startImageGeneration(request,\n'
+                                                             '            {workspaceId, requestId, correlationId, '
+                                                             'organizationId, principalId});\n'
+                                                             '        },\n'
+                                                             '      } : ordinaryImages.normalGeneration;\n'
+                                                             '      const listSettingsDefinitionsUseCase = new '
+                                                             'ListSettingsDefinitionsUseCase(\n'
+                                                             '        {\n'
+                                                             '          settings: applicationSettings,\n',
+                                                             '          modelCheckpointResolver: '
+                                                             'localModelCheckpointResolver,\n'
+                                                             '        }),\n'
+                                                             '        runtimeCapabilityGuard,\n'
+                                                             '      }, '
+                                                             '...(options.ordinaryImageGenerationAdmission ? '
+                                                             '{readOrdinaryAdmission: () => '
+                                                             'options.ordinaryImageGenerationAdmission} : {})});\n'
+                                                             '      const generateImageUseCase = '
+                                                             'ordinaryImages.normalGeneration;\n'
+                                                             '      const listSettingsDefinitionsUseCase = new '
+                                                             'ListSettingsDefinitionsUseCase(\n'
+                                                             '        {\n'
+                                                             '          settings: applicationSettings,\n'),
+                                                            ('        '
+                                                             'createLocalConversationRepositoryAdapters(structuredRepositoryOptions);\n'
+                                                             '      const executionRunRepositories =\n'
+                                                             '        '
+                                                             'createLocalExecutionRunRepositoryAdapters(structuredRepositoryOptions);\n'
+                                                             '      const conversationAdmission: '
+                                                             'OrdinaryConversationAdmission | undefined = '
+                                                             'ordinaryModelAutomationAdmission\n'
+                                                             '        ? '
+                                                             'Object.freeze({...ordinaryModelAutomationAdmission, '
+                                                             'async checkAllowed(scope: '
+                                                             'Parameters<OrdinaryConversationAdmission["checkAllowed"]>[0]) '
+                                                             '{\n'
+                                                             '            try {\n'
+                                                             '              const context = '
+                                                             'ordinaryModelAutomationAdmission.getAuthoritativeContext();\n'
+                                                             '              if '
+                                                             '(!ordinaryModelAutomationAdmission.isHostCurrent() '
+                                                             '|| !context || !workspaceAuthorization) return '
+                                                             'false;\n'
+                                                             '              const authorization = '
+                                                             'workspaceAuthorization;\n'
+                                                             '              const workspaceId = '
+                                                             'createWorkspaceId(scope.source.workspaceId);\n'
+                                                             '              const authorize = async () => {\n'
+                                                             '                if '
+                                                             '(!ordinaryModelAutomationAdmission.isHostCurrent()) '
+                                                             'throw new Error("Original server conversation is '
+                                                             'unavailable.");\n'
+                                                             '                const workspace = await '
+                                                             'workspaceFoundation.workspaceRepositories.workspaceRepository.readWorkspace(workspaceId);\n'
+                                                             '                const current = '
+                                                             'ordinaryModelAutomationAdmission.getAuthoritativeContext();\n'
+                                                             '                if '
+                                                             '(!ordinaryModelAutomationAdmission.isHostCurrent() '
+                                                             '|| !current || current.organizationId !== '
+                                                             'context.organizationId ||\n'
+                                                             '                    current.principalId !== '
+                                                             'context.principalId || !workspace || '
+                                                             'workspace.workspaceId !== workspaceId ||\n'
+                                                             '                    workspace.organizationId !== '
+                                                             'context.organizationId || workspace.status !== '
+                                                             '"active")\n'
+                                                             '                  throw new Error("Original server '
+                                                             'conversation is unavailable.");\n'
+                                                             '                await '
+                                                             'authorization.authorizeWorkspaceOperation({workspace, '
+                                                             'operation: "conversation.model.invoke",\n'
+                                                             '                  requiredScopes: '
+                                                             '["workspace:read", "model:read", '
+                                                             '"runtime:read"]});\n'
+                                                             '                if '
+                                                             '(!ordinaryModelAutomationAdmission.isHostCurrent()) '
+                                                             'throw new Error("Original server conversation is '
+                                                             'unavailable.");\n'
+                                                             '              };\n'
+                                                             '              await authorize();\n'
+                                                             '              const model = await '
+                                                             'modelRegistry.getModelRecord(workspaceId, '
+                                                             'scope.runtime.selectedModelRecordId);\n'
+                                                             '              await authorize();\n'
+                                                             '              return model?.workspaceId === '
+                                                             'workspaceId && model.modelRecordId === '
+                                                             'scope.runtime.selectedModelRecordId;\n'
+                                                             '            } catch {return false;}\n'
+                                                             '          }}) : undefined;\n'
+                                                             '      const conversationExecutionServices =\n'
+                                                             '        composeConversationExecutionServices({\n'
+                                                             '          ...(conversationAdmission ? '
+                                                             '{ordinaryConversationAdmission: '
+                                                             'conversationAdmission} : {}),\n'
+                                                             '          ...conversationRepositories,\n'
+                                                             '          ...executionRunRepositories,\n'
+                                                             '          executionPlanRepository,\n',
+                                                             '        '
+                                                             'createLocalConversationRepositoryAdapters(structuredRepositoryOptions);\n'
+                                                             '      const executionRunRepositories =\n'
+                                                             '        '
+                                                             'createLocalExecutionRunRepositoryAdapters(structuredRepositoryOptions);\n'
+                                                             '      const conversationExecutionServices =\n'
+                                                             '        composeConversationExecutionServices({\n'
+                                                             '          ...conversationRepositories,\n'
+                                                             '          ...executionRunRepositories,\n'
+                                                             '          executionPlanRepository,\n'),
+                                                            ('          },\n'
+                                                             '          now: options.now,\n'
+                                                             '        });\n'
+                                                             '      '
+                                                             'normalModelOwners?.retain(conversationExecutionServices, '
+                                                             '["observeOriginalConversationSettlement"]);\n'
+                                                             '      const systemRunWorkflow = '
+                                                             'composeSystemRunWorkflow({\n'
+                                                             '        handlers: [\n'
+                                                             '          createConversationWorkflowHandler({\n',
+                                                             '          },\n'
+                                                             '          now: options.now,\n'
+                                                             '        });\n'
+                                                             '      const systemRunWorkflow = '
+                                                             'composeSystemRunWorkflow({\n'
+                                                             '        handlers: [\n'
+                                                             '          createConversationWorkflowHandler({\n')))}
+
 DESKTOP_MODEL_ROOT_ADMISSION_SCOPE = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
  'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
  'modules/hosts/desktop/composition/README.md',
@@ -32800,6 +33295,24 @@ ORIGINAL_DATASET_CLIENT_TYPES = ('modules/adapters/runtime/datasetTaskData.ts', 
 ORIGINAL_DATASET_CLIENT_REQUIRED = tuple(dict.fromkeys(ORIGINAL_DATASET_CLIENT_SCOPE + ORIGINAL_DATASET_CLIENT_TESTS + ORIGINAL_DATASET_CLIENT_TYPES + ('modules/adapters/runtime/contextTaskData.ts', 'modules/adapters/runtime/modelTaskData.ts', 'modules/adapters/runtime/python/client/modelSourceIdentity.ts', 'modules/adapters/runtime/python/protocol/pythonRuntimeHttpProtocol.ts', 'modules/contracts/runtime/prepare-training-dataset-request.ts', 'modules/contracts/runtime/dataset-preparation.ts', 'modules/contracts/runtime/dataset-preparation-output-shape.ts', 'modules/contracts/shared/passive-record-schema.ts', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')))
 
 PUBLISHED_FORM_CHECKS = {
+
+    "managed-normal-host-admission-api": {
+        "companion_to": "managed-normal-host-admission-node", "sources": MANAGED_NORMAL_HOST_ADMISSION_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + MANAGED_NORMAL_HOST_ADMISSION_VITEST, "timeout": 180,
+    },
+    "managed-normal-host-admission-node": {
+        "automatic_sources": MANAGED_NORMAL_HOST_ADMISSION_SCOPE[:2], "automatic_required_files": MANAGED_NORMAL_HOST_ADMISSION_SCOPE,
+        "automatic_coverage_sources": MANAGED_NORMAL_HOST_ADMISSION_SCOPE, "sources": MANAGED_NORMAL_HOST_ADMISSION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + MANAGED_NORMAL_HOST_ADMISSION_NODE, "timeout": 240,
+    },
+    "managed-normal-host-admission-types": {
+        "companion_to": "managed-normal-host-admission-node", "sources": MANAGED_NORMAL_HOST_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + MANAGED_NORMAL_HOST_ADMISSION_TYPES, "timeout": 180,
+    },
+    "managed-normal-host-admission-server-build": {
+        "companion_to": "managed-normal-host-admission-node", "sources": MANAGED_NORMAL_HOST_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
 
     "desktop-normal-host-admission-node": {
         "automatic_sources": DESKTOP_NORMAL_HOST_ADMISSION_SCOPE[:2], "automatic_required_files": DESKTOP_NORMAL_HOST_ADMISSION_SCOPE,
@@ -44409,6 +44922,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_desktop_normal_host_admission", "dev-tools.helpers.tests.test_control_plane_desktop_model_root_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(MANAGED_NORMAL_HOST_ADMISSION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "managed-normal-host-admission-node", "managed-normal-host-admission-types", "managed-normal-host-admission-server-build", "managed-normal-host-admission-api"}
+            and {"managed-normal-host-admission-node", "managed-normal-host-admission-types", "managed-normal-host-admission-server-build", "managed-normal-host-admission-api"} <= selected_ids
+            and _DeferredSupport(root, MANAGED_NORMAL_HOST_ADMISSION_REQUIRED)
+            and _asset_bridge_only(root, paths, MANAGED_NORMAL_HOST_ADMISSION_GUARDS)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "managed-normal-host-admission-node", "managed-normal-host-admission-types", "managed-normal-host-admission-server-build", "managed-normal-host-admission-api"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"managed-normal-host-admission-node", "managed-normal-host-admission-types"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_managed_normal_host_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(DESKTOP_MODEL_ROOT_ADMISSION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-model-root-admission-node", "desktop-model-root-admission-types", "desktop-model-root-admission-desktop-types"}
             and {"desktop-model-root-admission-node", "desktop-model-root-admission-types", "desktop-model-root-admission-desktop-types"} <= selected_ids

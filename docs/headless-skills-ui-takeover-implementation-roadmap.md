@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-09T15:41:13Z`
+- Updated: `2026-12-09T16:27:04Z`
 
 ## Objective
 
@@ -738,9 +738,9 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Approve exact plans and manage pending work in the drawer (`trusted-drawer-approval-and-recovery`): planned
   - Test the complete assistant workflow in the real Desktop app (`desktop-assistant-workflow`): planned
   - Test the assistant workflow in the server-based app (`managed-assistant-workflow`): planned
-- **Run one automation at a time**: 13 of 17 tasks complete
+- **Run one automation at a time**: 14 of 17 tasks complete
   - Connect normal Desktop model work to one host reservation (`desktop-normal-host-admission`): complete
-  - Connect normal server model work to one host reservation (`managed-normal-host-admission`): planned
+  - Connect normal server model work to one host reservation (`managed-normal-host-admission`): complete
   - Share automation admission between external and in-app chat (`shared-broker-automation-admission`): planned
   - Verify one owner and one call across the integrated host (`exclusive-host-automation-admission`): planned
   - Keep shared model ownership until original work settles (`trusted-background-model-settlement`): complete

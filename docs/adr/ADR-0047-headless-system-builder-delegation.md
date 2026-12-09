@@ -4232,3 +4232,32 @@ the integrated auto-source/resident-device test changes no product helper.
 Application staging, normal hosts, global/restart/native and parent qualification
 remain separate. No worker capability is advertised. Rollback removes optional
 observations while retaining conservative unknowns.
+
+
+## Configured normal Managed Root admission
+
+A private construction selection now binds supported normal Managed downloads,
+Context generation and operations, model-backed Dataset preparation, images and
+ordinary conversation to the original host-wide model reservation. It captures
+original platform/org stores, request-context provider and method, authorizer and
+method, download placement and admission service before registration waits.
+Request actor capture occurs only inside the authenticated request; current
+workspace/Model policy and original dispatch/disclosure fences remain mandatory.
+Conflicting legacy per-family selections or missing original download/authority
+wiring refuse. An absent common selection preserves legacy behavior.
+
+Retained exact original completion receivers/methods are observed before another
+family acquires and after original shutdown. Native Promise/Boolean and observer
+generation checks preserve uncertainty and registration changes. No public status,
+returned reply, withdrawn permission or later request can prove physical closure.
+Observation performs no model work, cleanup or ownership adoption and needs no
+business access. Failed or unknown work stays held. Legacy image diagnostic
+clientSource is not admitted actor metadata; the original request provider alone
+supplies identity. Conversation rechecks current workspace and Model access.
+
+This qualifies configured source composition through focused inert Root/API and
+original producer tests. No normal Managed training/validation or published
+conversation route, new permission, runtime limit, download, storage service or
+provider transfer is introduced. Broker/default global activation, restart and
+actual installed/native/provider and parent qualification remain separately
+pending. Removing selection cannot retire another or unknown owner.

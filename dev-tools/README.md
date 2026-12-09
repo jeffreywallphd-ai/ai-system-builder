@@ -4261,3 +4261,16 @@ memory/SQLite and inert model interfaces. No model/provider/download/accuracy,
 installed/native or full-suite pass is implied. Portable component support names
 exact completed Work/receipt/review references and limitations; it cannot change
 task, increment or roadmap qualification.
+
+
+The fixed `managed-normal-host-admission-node` cohort runs the complete Managed
+Root/lifecycle, original supported producers, shared admission and affected API
+modules. Its API companion uses the existing exact-collection Vitest adapter for
+actual Root routes and original download compatibility; strict changed types and
+the real server build also run. Only the exact ten-path scope, all regular support
+and reversible optional Root changes may narrow controller checks. Partial,
+mixed, unrelated Root changes, missing/nonregular support and explicit generic
+checks remain broad. Native Promise/Boolean and current request-authority refusal
+tests use inert capabilities, with no model, download, accuracy or native job.
+Normal Managed training/validation routes remain absent; global/broker/restart
+and final installed-host qualification are separate.
