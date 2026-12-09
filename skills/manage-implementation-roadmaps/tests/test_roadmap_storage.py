@@ -184,6 +184,49 @@ class StorageCodecTests(unittest.TestCase):
         with self.assertRaisesRegex(codec.StorageError, "physical-bound"):
             codec.encode_record({"items": [{key: n} for n in range(20)]}, maximum=4000)
 
+    def test_tight_repeated_text_records_fit_without_a_new_format_or_larger_bound(self):
+        for topics, padding in ((200, 37), (1200, 39)):
+            with self.subTest(topics=topics):
+                labels = [f"Topic {n:04d} " + "x" * padding for n in range(topics)]
+                value = {"history": [{"id": n, "label": labels[n % topics],
+                    "shared": "A longer repeated record value. " * 6} for n in range(topics * 2)]}
+                before = codec.canonical(value)
+                original = json.loads(codec.encode_record(value))
+                self.assertEqual(original["storageVersion"], codec.VERSION)
+                nodes, root = codec.pool_string_values(original["nodes"], original["root"])
+                legacy = rehash({"storageVersion": codec.STRING_VERSION, "contentSha256": "", "nodes": nodes, "root": root}) + b"\n"
+                maximum = len(legacy) - 100
+                packed = codec.encode_record(value, maximum=maximum)
+                self.assertEqual(json.loads(packed)["storageVersion"], codec.STRING_VERSION)
+                self.assertLess(len(packed), maximum)
+                self.assertEqual(codec.read_record_bytes(packed.encode(), maximum=maximum), value)
+                self.assertEqual(codec.canonical(value), before)
+                self.assertEqual(codec.preflight(original), codec.preflight(json.loads(packed)))
+                self.assertEqual(codec.encode_record(value, maximum=maximum), packed)
+                with self.assertRaisesRegex(codec.StorageError, "physical-bound"):
+                    codec.encode_record(value, maximum=len(packed))
+                self.assertEqual(codec.encode_record(value, maximum=len(packed) + 1), packed)
+                # Previously successful v1 and v2 encodings keep their bytes.
+                self.assertEqual(codec.encode_record(value, maximum=len(legacy) + 1).encode(), legacy)
+
+    def test_tighter_pooling_keeps_duplicate_containers_independent_and_limits_fail_closed(self):
+        labels = [f"Topic {n:04d} " + "x" * 37 for n in range(200)]
+        rows = [{"id": n, "label": label, "shared": "A longer repeated record value. " * 6}
+            for n, label in enumerate(labels)]
+        value = {"history": rows + [dict(row, id=row["id"] + 200) for row in rows], "left": [1], "right": [1]}
+        original = json.loads(codec.encode_record(value))
+        nodes, root = codec.pool_string_values(original["nodes"], original["root"])
+        legacy = rehash({"storageVersion": codec.STRING_VERSION, "contentSha256": "", "nodes": nodes, "root": root}) + b"\n"
+        packed = codec.encode_record(value, maximum=len(legacy) - 100)
+        restored = codec.read_record_bytes(packed.encode())
+        restored["left"].append(2)
+        self.assertEqual(restored["right"], [1]); self.assertEqual(value["left"], [1])
+        for limit in (100, 1000):
+            with self.assertRaises(codec.StorageError): codec.encode_record(value, maximum=limit)
+        corrupt = json.loads(packed); corrupt["contentSha256"] = "0" * 64
+        with mock.patch.object(codec, "reconstruct", side_effect=AssertionError("No corrupt reconstruction")):
+            with self.assertRaises(codec.StorageError): codec.read_record_bytes(codec.canonical(corrupt).encode())
+
     def test_string_nodes_are_closed_unique_reachable_and_versioned(self):
         valid = {"storageVersion": codec.STRING_VERSION, "contentSha256": "", "root": ["ref", 1],
                  "nodes": [{"kind": "string", "value": "text"}, {"kind": "object", "value": [["a", ["ref", 0]]]}]}

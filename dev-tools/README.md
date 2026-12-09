@@ -4308,3 +4308,7 @@ that supports that primitive, preserving earlier failure and baseline evidence.
 ## Original Context-query focused checks
 
 The fixed `headless-original-context-query` cohort covers original runtime/application lifetime and selected shared/Desktop/Managed query producers. It runs whole relevant Node modules, the Context bootstrap with the existing Vitest runner, strict touched types, Desktop types, server build and repository documentation/agent/dependency-direction gates. Exact scope, reversible source guards and every confined support batch are required; partial/mixed work, unrelated edits, missing/nonregular support and explicitly generic checks retain broad fallback. It does not run models, accuracy checks, installed-native workers, paid providers or full-system qualification.
+
+## Existing-format roadmap record packing
+
+When the original v2 packing exceeds its physical budget, the encoder may try one bounded alternative: use the eligible leaf-count ceiling and give frequent text values shorter reference indices. Existing successful v1/v2 bytes, decoder rules, complete history and every size/graph/expansion limit remain unchanged. Exact byte admission, full preflight and independent roundtrip remain mandatory. The focused packing cohort includes codec and canonical engine tests, Python control-plane and Node consumers, and negative routing/support checks; it grants no roadmap completion or capacity-policy change.

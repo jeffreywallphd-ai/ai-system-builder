@@ -39041,6 +39041,191 @@ HEADLESS_ORIGINAL_CONTEXT_QUERY_GUARDS = {'modules/adapters/runtime/python/conte
                                                                          'prepared.recordNotStarted(taskId, '
                                                                          'sourceDigest)) return unconfirmed;\n')))}
 
+ROADMAP_RECORD_PACKING_SCOPE = ('skills/manage-implementation-roadmaps/scripts/roadmap_storage.py',
+ 'skills/manage-implementation-roadmaps/tests/test_roadmap_storage.py',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_roadmap_packing.py',
+ 'dev-tools/README.md')
+ROADMAP_RECORD_PACKING_REQUIRED = ('skills/manage-implementation-roadmaps/scripts/roadmap_storage.py',
+ 'skills/manage-implementation-roadmaps/tests/test_roadmap_storage.py',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_roadmap_packing.py',
+ 'dev-tools/README.md',
+ 'skills/manage-implementation-roadmaps/scripts/roadmap.py',
+ 'skills/manage-implementation-roadmaps/tests/test_roadmap.py',
+ 'skills/manage-implementation-roadmaps/tests/fixtures/roadmap-storage-vectors.json',
+ 'dev-tools/helpers/tests/test_control_plane_roadmap_storage.py',
+ 'dev-tools/scripts/qualification/roadmap-record-storage.mjs',
+ 'dev-tools/scripts/qualification/functionality-qualification-core.mjs',
+ 'dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs')
+ROADMAP_RECORD_PACKING_GUARDS = {'skills/manage-implementation-roadmaps/scripts/roadmap_storage.py': ('abca4af267a951929d79c9366c60a6a5ce92e993f940960a69be34fd8e97038a',
+                                                                      (('    if len(content.encode("ascii")) + 1 '
+                                                                        '> maximum:\n'
+                                                                        '        # Only a physical-size refusal '
+                                                                        'reaches this compatible fallback. Count\n'
+                                                                        '        # literals in unique containers, '
+                                                                        'not their expanded historical aliases.\n'
+                                                                        '        # Keep every previously '
+                                                                        'successful encoding unchanged. Only '
+                                                                        'physical\n'
+                                                                        '        # overflow may try one tighter '
+                                                                        'estimate, in the same v2 wire format.\n'
+                                                                        '        for bounded_leaves in (False, '
+                                                                        'True):\n'
+                                                                        '            try:\n'
+                                                                        '                pooled_nodes, '
+                                                                        'pooled_root = pool_string_values(nodes, '
+                                                                        'root, bounded_leaves=bounded_leaves)\n'
+                                                                        '            except StorageError as '
+                                                                        'error:\n'
+                                                                        '                if str(error) != '
+                                                                        '"Roadmap storage is unavailable '
+                                                                        '(physical-bound).":\n'
+                                                                        '                    raise\n'
+                                                                        '                continue\n'
+                                                                        '            body = {"nodes": '
+                                                                        'pooled_nodes, "root": pooled_root}\n'
+                                                                        '            envelope = '
+                                                                        '{"storageVersion": STRING_VERSION,\n'
+                                                                        '                        "contentSha256": '
+                                                                        'hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), '
+                                                                        '**body}\n'
+                                                                        '            preflight(envelope)\n'
+                                                                        '            pooled_content = '
+                                                                        'canonical(envelope) + "\\n"\n'
+                                                                        '            if len(pooled_content) < '
+                                                                        'len(content) and len(pooled_content) + 1 '
+                                                                        '<= maximum:\n'
+                                                                        '                content = '
+                                                                        'pooled_content\n'
+                                                                        '                break\n'
+                                                                        '        else:\n'
+                                                                        '            fail("physical-bound")\n'
+                                                                        '    # This checks representation '
+                                                                        'correctness before a caller can publish '
+                                                                        'bytes.\n'
+                                                                        '    if '
+                                                                        'canonical(read_record_bytes(content.encode("ascii"), '
+                                                                        'maximum=maximum)) != canonical(value):\n'
+                                                                        '        fail("roundtrip")\n'
+                                                                        '    return content\n'
+                                                                        '\n'
+                                                                        '\n'
+                                                                        'def pool_string_values(nodes, root, *, '
+                                                                        'bounded_leaves=False):\n'
+                                                                        '    """Private fallback on validated v1 '
+                                                                        'nodes; keys and numeric tags stay '
+                                                                        'inline."""\n'
+                                                                        '    counts = Counter()\n'
+                                                                        '    for node in nodes:\n'
+                                                                        '        values = (item[1] for item in '
+                                                                        'node["value"]) if node["kind"] == '
+                                                                        '"object" else node["value"]\n'
+                                                                        '        counts.update(atom for atom in '
+                                                                        'values if type(atom) is str)\n'
+                                                                        '    # Eligible repeated literals and '
+                                                                        'remaining pool capacity bound every new\n'
+                                                                        '    # leaf index. Keys and expanded '
+                                                                        'historical aliases never increase that '
+                                                                        'set.\n'
+                                                                        '    capacity = MAX_POOL_NODES - '
+                                                                        'len(nodes)\n'
+                                                                        '    leaf_bound = min(sum(count > 1 for '
+                                                                        'count in counts.values()), capacity)\n'
+                                                                        '    reference_ceiling = max(0, '
+                                                                        'leaf_bound - 1) if bounded_leaves else '
+                                                                        'MAX_POOL_NODES - 1\n'
+                                                                        '    reference_cost = '
+                                                                        'len(canonical(["ref", '
+                                                                        'reference_ceiling]))\n'
+                                                                        '    beneficial = []\n'
+                                                                        '    for atom, count in counts.items():\n'
+                                                                        '        saving = count * '
+                                                                        '(len(quoted(atom)) - reference_cost) - '
+                                                                        'len(canonical({"kind": "string", '
+                                                                        '"value": atom})) - 1\n',
+                                                                        '    if len(content.encode("ascii")) + 1 '
+                                                                        '> maximum:\n'
+                                                                        '        # Only a physical-size refusal '
+                                                                        'reaches this compatible fallback. Count\n'
+                                                                        '        # literals in unique containers, '
+                                                                        'not their expanded historical aliases.\n'
+                                                                        '        pooled_nodes, pooled_root = '
+                                                                        'pool_string_values(nodes, root)\n'
+                                                                        '        body = {"nodes": pooled_nodes, '
+                                                                        '"root": pooled_root}\n'
+                                                                        '        envelope = {"storageVersion": '
+                                                                        'STRING_VERSION,\n'
+                                                                        '                    "contentSha256": '
+                                                                        'hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), '
+                                                                        '**body}\n'
+                                                                        '        preflight(envelope)\n'
+                                                                        '        pooled_content = '
+                                                                        'canonical(envelope) + "\\n"\n'
+                                                                        '        if len(pooled_content) >= '
+                                                                        'len(content) or len(pooled_content) + 1 '
+                                                                        '> maximum:\n'
+                                                                        '            fail("physical-bound")\n'
+                                                                        '        content = pooled_content\n'
+                                                                        '    # This checks representation '
+                                                                        'correctness before a caller can publish '
+                                                                        'bytes.\n'
+                                                                        '    if '
+                                                                        'canonical(read_record_bytes(content.encode("ascii"), '
+                                                                        'maximum=maximum)) != canonical(value):\n'
+                                                                        '        fail("roundtrip")\n'
+                                                                        '    return content\n'
+                                                                        '\n'
+                                                                        '\n'
+                                                                        'def pool_string_values(nodes, root):\n'
+                                                                        '    """Private fallback on validated v1 '
+                                                                        'nodes; keys and numeric tags stay '
+                                                                        'inline."""\n'
+                                                                        '    counts = Counter()\n'
+                                                                        '    for node in nodes:\n'
+                                                                        '        values = (item[1] for item in '
+                                                                        'node["value"]) if node["kind"] == '
+                                                                        '"object" else node["value"]\n'
+                                                                        '        counts.update(atom for atom in '
+                                                                        'values if type(atom) is str)\n'
+                                                                        '    reference_cost = '
+                                                                        'len(canonical(["ref", MAX_POOL_NODES - '
+                                                                        '1]))\n'
+                                                                        '    beneficial = []\n'
+                                                                        '    for atom, count in counts.items():\n'
+                                                                        '        saving = count * '
+                                                                        '(len(quoted(atom)) - reference_cost) - '
+                                                                        'len(canonical({"kind": "string", '
+                                                                        '"value": atom})) - 1\n'),
+                                                                       ('    selected = sorted(atom for _, atom '
+                                                                        'in sorted(beneficial, '
+                                                                        'reverse=True)[:MAX_POOL_NODES - '
+                                                                        'len(nodes)])\n'
+                                                                        '    if not selected:\n'
+                                                                        '        fail("physical-bound")\n'
+                                                                        '    if bounded_leaves:\n'
+                                                                        '        # Shorter leaf indices go to the '
+                                                                        'most frequently referenced literals.\n'
+                                                                        '        # This is deterministic and '
+                                                                        'changes no reader rule or logical '
+                                                                        'value.\n'
+                                                                        '        selected.sort(key=lambda atom: '
+                                                                        '(-counts[atom], atom))\n'
+                                                                        '    leaves = {atom: index for index, '
+                                                                        'atom in enumerate(selected)}\n'
+                                                                        '    offset = len(selected)\n'
+                                                                        '\n',
+                                                                        '    selected = sorted(atom for _, atom '
+                                                                        'in sorted(beneficial, '
+                                                                        'reverse=True)[:MAX_POOL_NODES - '
+                                                                        'len(nodes)])\n'
+                                                                        '    if not selected:\n'
+                                                                        '        fail("physical-bound")\n'
+                                                                        '    leaves = {atom: index for index, '
+                                                                        'atom in enumerate(selected)}\n'
+                                                                        '    offset = len(selected)\n'
+                                                                        '\n')))}
+
 DESKTOP_MODEL_ROOT_ADMISSION_SCOPE = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
  'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
  'modules/hosts/desktop/composition/README.md',
@@ -51254,6 +51439,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_original_context_query", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(ROADMAP_RECORD_PACKING_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "roadmap", "roadmap-storage-node"}
+            and {"roadmap-storage-node"} <= selected_ids
+            and _DeferredSupport(root, ROADMAP_RECORD_PACKING_REQUIRED)
+            and _asset_bridge_only(root, paths, ROADMAP_RECORD_PACKING_GUARDS)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "roadmap", "roadmap-storage-node", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if "control_plane" in name else {"roadmap"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_roadmap_packing", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(DESKTOP_MODEL_ROOT_ADMISSION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-model-root-admission-node", "desktop-model-root-admission-types", "desktop-model-root-admission-desktop-types"}
             and {"desktop-model-root-admission-node", "desktop-model-root-admission-types", "desktop-model-root-admission-desktop-types"} <= selected_ids

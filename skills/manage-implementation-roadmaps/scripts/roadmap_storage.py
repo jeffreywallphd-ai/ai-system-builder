@@ -288,28 +288,43 @@ def encode_record(value, *, maximum=MAX_PHYSICAL_BYTES):
     if len(content.encode("ascii")) + 1 > maximum:
         # Only a physical-size refusal reaches this compatible fallback. Count
         # literals in unique containers, not their expanded historical aliases.
-        pooled_nodes, pooled_root = pool_string_values(nodes, root)
-        body = {"nodes": pooled_nodes, "root": pooled_root}
-        envelope = {"storageVersion": STRING_VERSION,
-                    "contentSha256": hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), **body}
-        preflight(envelope)
-        pooled_content = canonical(envelope) + "\n"
-        if len(pooled_content) >= len(content) or len(pooled_content) + 1 > maximum:
+        # Keep every previously successful encoding unchanged. Only physical
+        # overflow may try one tighter estimate, in the same v2 wire format.
+        for bounded_leaves in (False, True):
+            try:
+                pooled_nodes, pooled_root = pool_string_values(nodes, root, bounded_leaves=bounded_leaves)
+            except StorageError as error:
+                if str(error) != "Roadmap storage is unavailable (physical-bound).":
+                    raise
+                continue
+            body = {"nodes": pooled_nodes, "root": pooled_root}
+            envelope = {"storageVersion": STRING_VERSION,
+                        "contentSha256": hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), **body}
+            preflight(envelope)
+            pooled_content = canonical(envelope) + "\n"
+            if len(pooled_content) < len(content) and len(pooled_content) + 1 <= maximum:
+                content = pooled_content
+                break
+        else:
             fail("physical-bound")
-        content = pooled_content
     # This checks representation correctness before a caller can publish bytes.
     if canonical(read_record_bytes(content.encode("ascii"), maximum=maximum)) != canonical(value):
         fail("roundtrip")
     return content
 
 
-def pool_string_values(nodes, root):
+def pool_string_values(nodes, root, *, bounded_leaves=False):
     """Private fallback on validated v1 nodes; keys and numeric tags stay inline."""
     counts = Counter()
     for node in nodes:
         values = (item[1] for item in node["value"]) if node["kind"] == "object" else node["value"]
         counts.update(atom for atom in values if type(atom) is str)
-    reference_cost = len(canonical(["ref", MAX_POOL_NODES - 1]))
+    # Eligible repeated literals and remaining pool capacity bound every new
+    # leaf index. Keys and expanded historical aliases never increase that set.
+    capacity = MAX_POOL_NODES - len(nodes)
+    leaf_bound = min(sum(count > 1 for count in counts.values()), capacity)
+    reference_ceiling = max(0, leaf_bound - 1) if bounded_leaves else MAX_POOL_NODES - 1
+    reference_cost = len(canonical(["ref", reference_ceiling]))
     beneficial = []
     for atom, count in counts.items():
         saving = count * (len(quoted(atom)) - reference_cost) - len(canonical({"kind": "string", "value": atom})) - 1
@@ -319,6 +334,10 @@ def pool_string_values(nodes, root):
     selected = sorted(atom for _, atom in sorted(beneficial, reverse=True)[:MAX_POOL_NODES - len(nodes)])
     if not selected:
         fail("physical-bound")
+    if bounded_leaves:
+        # Shorter leaf indices go to the most frequently referenced literals.
+        # This is deterministic and changes no reader rule or logical value.
+        selected.sort(key=lambda atom: (-counts[atom], atom))
     leaves = {atom: index for index, atom in enumerate(selected)}
     offset = len(selected)
 
