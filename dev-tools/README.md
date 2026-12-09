@@ -4108,3 +4108,7 @@ The exact `CONTEXT_OPERATION_INVOCATION_SCOPE` adds the optional private port an
 ## Original Context browser invocation checks
 
 The exact `CONTEXT_BROWSER_INVOCATION_SCOPE` executes the new application original-call cases, existing normal browser and approved-query cases, and the four-file original runtime/default/admitted/registry cohort. Strict new and supported related roots retain original coverage. The actual browser/query owner and input/runtime support must be regular files; partial/mixed changes, missing support and explicit broad requests retain the normal controller. Application tests use synthetic ports and original policy; runtime tests use inert tasks and fresh local files. No model/download/accuracy/full-suite or actual-host test. Normal host and complete-family/Root/restart/native-host/parent qualification remain separate.
+
+## Normal Context operation feature checks
+
+The exact normal-context-operation-admission cohort retains original browser/runtime/admitted-query, normal generation/shared ownership and existing Root API regressions, strict affected types and server build. Focused controller selection requires the complete 15-path scope and regular supporting sources. Mixed/partial/missing/nonregular support or explicit broad requests keep conservative coverage. These are feature checks with synthetic native handles/files, not model accuracy, installed-host or whole-software qualification.

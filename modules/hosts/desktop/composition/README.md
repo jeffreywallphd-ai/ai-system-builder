@@ -662,3 +662,9 @@ Private `ordinaryDirectDownloadAdmission` uses the existing original direct invo
 ## Optional normal Context generation admission
 
 The Desktop Context composer reuses shared composition and may receive a private `ordinaryContextGenerationAdmission`. It comes from trusted host code, never a request or setting. The original normal start and rebuild reserve shared model capacity before staging/native work. Private host/configuration and current workspace policy fence preparation/disclosure; original controls, reviewed results and separate Save keep the same owner. Unconfigured defaults remain unchanged. Root-wide selection and actual Desktop/native/restart qualification remain separate.
+
+## Optional normal Context inspections and queries
+
+Trusted composition may select ordinaryContextOperationAdmission separately from generation admission. Normal command source/detail/query and rebuild use original ownership and shared model capacity. Raw installed-only query state remains separate. Missing original preparation refuses without generic dispatch. This option grants no permission and is not a setting or transport input. Default Root selection is unchanged.
+
+Configured normal rebuild requires the actual generation admission selected at composition, with the same host and durable admission service still selected. Missing, replaced, late-added or mismatched generation binding refuses before inspection. An option reader alone cannot upgrade a raw generation owner. After inspection retires, original generation still performs its own current-authority checks and fresh shared acquisition; there is no raw fallback. Independently selected queries and inspections remain available.

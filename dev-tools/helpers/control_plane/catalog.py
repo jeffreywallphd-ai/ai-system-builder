@@ -31615,6 +31615,11 @@ CONTEXT_BROWSER_INVOCATION_NODE_TESTS = (CONTEXT_BROWSER_INVOCATION_SCOPE[1],) +
 CONTEXT_BROWSER_INVOCATION_TYPES = tuple(dict.fromkeys(tuple(name for name in CONTEXT_BROWSER_INVOCATION_SCOPE if name.endswith(".ts")) + (CONTEXT_BROWSER_INVOCATION_NODE_TESTS[1],) + CONTEXT_OPERATION_INVOCATION_TYPES))
 CONTEXT_BROWSER_INVOCATION_REQUIRED = tuple(dict.fromkeys(CONTEXT_BROWSER_INVOCATION_SCOPE + CONTEXT_BROWSER_INVOCATION_NODE_TESTS + CONTEXT_BROWSER_INVOCATION_TYPES + CONTEXT_OPERATION_INVOCATION_REQUIRED + ("modules/application/use-cases/context-management/context-browser.use-cases.ts", "modules/application/use-cases/context-management/approved-context-query-owner.ts", "modules/application/use-cases/context-management/original-context-generation-input.ts", "modules/application/use-cases/model/original-model-task-support.ts")))
 
+CONTEXT_OPERATION_ADMISSION_SCOPE = ('modules/hosts/shared/composition/composeOrdinaryContextBrowser.ts', 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts', 'modules/hosts/shared/composition/ordinaryTrainingAutomation.ts', 'modules/hosts/shared/composition/composeOrdinaryContextGeneration.ts', 'modules/hosts/desktop/composition/composeDesktopContextManagementFeature.ts', 'modules/application/use-cases/context-management/context-browser.use-cases.ts', 'modules/application/use-cases/context-management/README.md', 'modules/hosts/shared/composition/README.md', 'modules/hosts/desktop/composition/README.md', 'modules/hosts/server/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_context_operation_admission.py', 'dev-tools/README.md')
+CONTEXT_OPERATION_ADMISSION_NODE_TESTS = tuple(dict.fromkeys((CONTEXT_OPERATION_ADMISSION_SCOPE[1], "modules/hosts/shared/composition/tests/headless-context-query-execution.unit.test.ts") + CONTEXT_BROWSER_INVOCATION_NODE_TESTS + CONTEXT_GENERATION_ADMISSION_NODE_TESTS))
+CONTEXT_OPERATION_ADMISSION_TYPES = tuple(dict.fromkeys(tuple(name for name in CONTEXT_OPERATION_ADMISSION_SCOPE if name.endswith(".ts")) + CONTEXT_BROWSER_INVOCATION_TYPES + CONTEXT_GENERATION_ADMISSION_TYPES))
+CONTEXT_OPERATION_ADMISSION_REQUIRED = tuple(dict.fromkeys(CONTEXT_OPERATION_ADMISSION_SCOPE + CONTEXT_OPERATION_ADMISSION_NODE_TESTS + CONTEXT_OPERATION_ADMISSION_TYPES + CONTEXT_BROWSER_INVOCATION_REQUIRED + CONTEXT_GENERATION_ADMISSION_REQUIRED))
+
 PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-node": {
         "automatic_sources": (NORMAL_DOWNLOAD_INVOCATION_SCOPE[0], NORMAL_DOWNLOAD_INVOCATION_SCOPE[1], NORMAL_DOWNLOAD_INVOCATION_SCOPE[2]),
@@ -31625,6 +31630,24 @@ PUBLISHED_FORM_CHECKS = {
     "normal-download-invocation-types": {
         "companion_to": "normal-download-invocation-node", "sources": NORMAL_DOWNLOAD_INVOCATION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + NORMAL_DOWNLOAD_INVOCATION_TYPES, "timeout": 180,
+    },
+    "normal-context-operation-admission-node": {
+        "automatic_sources": (CONTEXT_OPERATION_ADMISSION_SCOPE[0],),
+        "automatic_coverage_sources": CONTEXT_OPERATION_ADMISSION_SCOPE, "automatic_required_files": CONTEXT_OPERATION_ADMISSION_SCOPE,
+        "sources": CONTEXT_OPERATION_ADMISSION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + CONTEXT_OPERATION_ADMISSION_NODE_TESTS, "timeout": 180,
+    },
+    "normal-context-operation-admission-types": {
+        "companion_to": "normal-context-operation-admission-node", "sources": CONTEXT_OPERATION_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + CONTEXT_OPERATION_ADMISSION_TYPES, "timeout": 180,
+    },
+    "normal-context-operation-admission-server-build": {
+        "companion_to": "normal-context-operation-admission-node", "sources": CONTEXT_OPERATION_ADMISSION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
+    },
+    "normal-context-operation-admission-public": {
+        "companion_to": "normal-context-operation-admission-node", "sources": CONTEXT_OPERATION_ADMISSION_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", "modules/hosts/server/composition/tests/managed-original-model-download-public.unit.test.ts"), "timeout": 180,
     },
     "normal-context-generation-admission-node": {
         "automatic_sources": (CONTEXT_GENERATION_ADMISSION_SCOPE[0], CONTEXT_GENERATION_ADMISSION_SCOPE[1], CONTEXT_GENERATION_ADMISSION_SCOPE[3], CONTEXT_GENERATION_ADMISSION_SCOPE[4], CONTEXT_GENERATION_ADMISSION_SCOPE[5]),
@@ -42784,6 +42807,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_operation_retention", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(CONTEXT_OPERATION_ADMISSION_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "normal-context-operation-admission-node", "normal-context-operation-admission-types", "normal-context-operation-admission-server-build", "normal-context-operation-admission-public"}
+            and {"normal-context-operation-admission-node", "normal-context-operation-admission-types", "normal-context-operation-admission-server-build", "normal-context-operation-admission-public"} <= selected_ids
+            and _DeferredSupport(root, CONTEXT_OPERATION_ADMISSION_REQUIRED)):
+        reference_checks = set(explicit_required) | {"normal-context-operation-admission-node", "normal-context-operation-admission-types", "normal-context-operation-admission-server-build", "normal-context-operation-admission-public", "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & reference_checks | ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"normal-context-operation-admission-node", "normal-context-operation-admission-types", "normal-context-operation-admission-server-build", "normal-context-operation-admission-public"}))
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_context_operation_admission", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(CONTEXT_GENERATION_ADMISSION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "normal-context-generation-admission-node", "normal-context-generation-admission-types", "normal-context-generation-admission-server-build", "normal-context-generation-admission-public"}
             and {"normal-context-generation-admission-node", "normal-context-generation-admission-types", "normal-context-generation-admission-server-build", "normal-context-generation-admission-public"} <= selected_ids

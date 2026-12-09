@@ -8,12 +8,13 @@ import type {ApplicationRequestContext} from "../../../application/ports";
 import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
 import type {RuntimeTaskRegistryPort, RuntimeContextTaskAdmission} from "../../../application/ports/runtime";
 import {ContextGenerationUseCase, type ContextGenerationUseCaseDependencies} from "../../../application/use-cases/context-management/context-generation.use-case";
-import {ContextBrowserUseCases, type RegisteredArtifactDeletePort} from "../../../application/use-cases/context-management/context-browser.use-cases";
+import type {RegisteredArtifactDeletePort} from "../../../application/use-cases/context-management/context-browser.use-cases";
 import {ContextManagementCommandUseCase} from "../../../application/use-cases/context-management/context-management-command.use-case";
 import {captureOriginalContextRequest} from "../../../application/use-cases/context-management/original-context-generation-input";
 import {originalModelMethod, originalModelPositive, originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
 import {createPythonContextArtifactRuntimeAdapter} from "../../../adapters/runtime/python";
 import {OrdinaryContextGenerationAutomation} from "./ordinaryTrainingAutomation";
+import {composeOrdinaryContextBrowser} from "./composeOrdinaryContextBrowser";
 
 /** Trusted host capabilities, never settings, transport or model-supplied data. */
 export interface OrdinaryContextGenerationAdmission {
@@ -29,6 +30,7 @@ export interface ComposeOrdinaryContextGenerationOptions {
   };
   readonly deleteArtifact: RegisteredArtifactDeletePort;
   readonly readOrdinaryAdmission?: () => OrdinaryContextGenerationAdmission | undefined;
+  readonly readOrdinaryOperationAdmission?: () => OrdinaryContextGenerationAdmission | undefined;
 }
 const unavailable = () => new Error("Original Context admission is unavailable.");
 
@@ -155,12 +157,15 @@ export function composeOrdinaryContextGeneration(input: ComposeOrdinaryContextGe
     }, read: generation.read.bind(generation), save: generation.save.bind(generation),
     discard: generation.discard.bind(generation), cancel: generation.cancel.bind(generation),
   }) : generation;
-  const browser = new ContextBrowserUseCases({embeddingModels: dependencies.embeddingModels,
+  const {browser, normalBrowser, observeOriginalContextOperationSettlement} = composeOrdinaryContextBrowser({dependencies: {embeddingModels: dependencies.embeddingModels,
     isAcceptingQueries: () => {dependencies.taskReconciler.assertAccepting(); return true;},
     catalog: dependencies.artifactCatalog, storageBindings: dependencies.storageBindings, storage: dependencies.storage,
     runtime: createPythonContextArtifactRuntimeAdapter(runtime, dependencies.taskReconciler), generation: normalGeneration,
-    deleteArtifact: input.deleteArtifact, workspaceRepository: workspaces, workspaceAuthorization: authorization});
-  const contextManagement = new ContextManagementCommandUseCase({generation: normalGeneration, browser,
+    deleteArtifact: input.deleteArtifact, workspaceRepository: workspaces, workspaceAuthorization: authorization},
+    runtime, reconciler: dependencies.taskReconciler, readOrdinaryOperationAdmission: input.readOrdinaryOperationAdmission,
+    generationAdmission: configuration, readOrdinaryGenerationAdmission: readConfiguration});
+  const contextManagement = new ContextManagementCommandUseCase({generation: normalGeneration, browser: normalBrowser,
     runtimeTaskRegistry: runtime, workspaceRepository: workspaces, workspaceAuthorization: authorization});
-  return {generation, browser, contextManagement, observeOriginalContextSettlement: automation?.observeOriginalSettlement.bind(automation)};
+  return {generation, browser, contextManagement, observeOriginalContextSettlement: automation?.observeOriginalSettlement.bind(automation),
+    observeOriginalContextOperationSettlement};
 }

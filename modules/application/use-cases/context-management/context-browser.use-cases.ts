@@ -402,69 +402,8 @@ export class ContextBrowserUseCases {
   ): Promise<ContractResult<StartContextGenerationValue>> {
     const detail = await this.detail(artifactId, context);
     if (!detail.ok) return detail;
-    if (!detail.value.rebuildAllowed) {
-      return createFailureResult(
-        createContractError(
-          "validation",
-          detail.value.rebuildAction ??
-            "This context artifact cannot be rebuilt from its current sources.",
-        ),
-        context,
-      );
-    }
-    const manifest = detail.value.manifest;
-    const command: StartContextGenerationCommand = {
-      kind: manifest.kind,
-      name: manifest.name,
-      sources: manifest.sources.map((source) => ({
-        artifactId: source.artifactId,
-      })),
-      chunking:
-        manifest.kind === "markdown-context-pack"
-          ? {
-              strategy: "topic-aware",
-              chunkCharacters: 1_200,
-              overlapCharacters: 0,
-              maximumTokensPerChunk: 320,
-              topicBoundarySensitivity: 0.22,
-              maximumChunks: manifest.chunking.maximumChunks,
-            }
-          : manifest.chunking,
-      ...(manifest.embedding
-        ? { embedding: { ...manifest.embedding, batchSize: 16 } }
-        : {}),
-      ...(manifest.contextPack
-        ? {
-            contextPack: {
-              inputMode: manifest.contextPack.inputMode ?? "source-materials",
-              method:
-                manifest.contextPack.method === "local-model"
-                  ? "local-model"
-                  : "none",
-              cleaningPreset:
-                manifest.contextPack.inputMode === "manual"
-                  ? undefined
-                  : (manifest.contextPack.cleaningPreset ?? "standard"),
-              ...(manifest.contextPack.method === "local-model"
-                ? {
-                    maximumSummaryLines:
-                      manifest.contextPack.maximumSummaryLines ?? 200,
-                  }
-                : {}),
-              ...(manifest.contextPack.method === "local-model" &&
-              manifest.contextPack.modelId
-                ? {
-                    model: {
-                      provider: "transformers" as const,
-                      modelId: manifest.contextPack.modelId,
-                    },
-                  }
-                : {}),
-            },
-          }
-        : {}),
-    };
-    return this.dependencies.generation.start(command, context);
+    const command = createContextRebuildCommand(detail.value, context);
+    return command.ok ? this.dependencies.generation.start(command.value, context) : command;
   }
 
   public async delete(
@@ -695,4 +634,71 @@ function opaqueNotFound<T>(
     createContractError("not-found", "Context artifact was not found."),
     context,
   );
+}
+
+/** Same application rebuild translation for raw and admitted normal callers. */
+export function createContextRebuildCommand(detail: ContextBrowserDetail, context?: ApplicationRequestContext): ContractResult<StartContextGenerationCommand> {
+    if (!detail.rebuildAllowed) {
+      return createFailureResult(
+        createContractError(
+          "validation",
+          detail.rebuildAction ??
+            "This context artifact cannot be rebuilt from its current sources.",
+        ),
+        context,
+      );
+    }
+    const manifest = detail.manifest;
+    const command: StartContextGenerationCommand = {
+      kind: manifest.kind,
+      name: manifest.name,
+      sources: manifest.sources.map((source) => ({
+        artifactId: source.artifactId,
+      })),
+      chunking:
+        manifest.kind === "markdown-context-pack"
+          ? {
+              strategy: "topic-aware",
+              chunkCharacters: 1_200,
+              overlapCharacters: 0,
+              maximumTokensPerChunk: 320,
+              topicBoundarySensitivity: 0.22,
+              maximumChunks: manifest.chunking.maximumChunks,
+            }
+          : manifest.chunking,
+      ...(manifest.embedding
+        ? { embedding: { ...manifest.embedding, batchSize: 16 } }
+        : {}),
+      ...(manifest.contextPack
+        ? {
+            contextPack: {
+              inputMode: manifest.contextPack.inputMode ?? "source-materials",
+              method:
+                manifest.contextPack.method === "local-model"
+                  ? "local-model"
+                  : "none",
+              cleaningPreset:
+                manifest.contextPack.inputMode === "manual"
+                  ? undefined
+                  : (manifest.contextPack.cleaningPreset ?? "standard"),
+              ...(manifest.contextPack.method === "local-model"
+                ? {
+                    maximumSummaryLines:
+                      manifest.contextPack.maximumSummaryLines ?? 200,
+                  }
+                : {}),
+              ...(manifest.contextPack.method === "local-model" &&
+              manifest.contextPack.modelId
+                ? {
+                    model: {
+                      provider: "transformers" as const,
+                      modelId: manifest.contextPack.modelId,
+                    },
+                  }
+                : {}),
+            },
+          }
+        : {}),
+    };
+    return createSuccessResult(command, context);
 }

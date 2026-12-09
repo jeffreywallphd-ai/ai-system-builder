@@ -10,6 +10,7 @@ export interface ComposeDesktopContextManagementFeatureOptions {
   readonly now?: () => string;
   readonly embeddingModels?: ApprovedContextEmbeddingModelResolverPort;
   readonly ordinaryContextGenerationAdmission?: OrdinaryContextGenerationAdmission;
+  readonly ordinaryContextOperationAdmission?: OrdinaryContextGenerationAdmission;
 }
 
 export function composeDesktopContextManagementFeature(
@@ -29,5 +30,6 @@ export function composeDesktopContextManagementFeature(
     workspaceAuthorization: options.workspaceAuthorization,
     now: options.now,
   }, deleteArtifact: options.artifacts.deleteRegisteredArtifactUseCase,
-    readOrdinaryAdmission: () => options.ordinaryContextGenerationAdmission});
+    readOrdinaryAdmission: () => options.ordinaryContextGenerationAdmission,
+    readOrdinaryOperationAdmission: () => options.ordinaryContextOperationAdmission});
 }

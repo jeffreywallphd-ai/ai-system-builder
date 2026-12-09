@@ -641,3 +641,9 @@ The private direct option connects the original Managed imperative path to share
 ## Reusable Managed normal Context composition
 
 The production Root now uses `composeManagedContextManagementFeature` with its original Context dependencies and unconfigured admission default. The reusable composition accepts the same optional private original Context admission binding as Desktop. Trusted request capture and bound async context surround normal start/rebuild, while original scoped generation controls and separate review/Save retain their owner. This extraction does not activate global admission, supply credentials, grant permissions or qualify actual Managed/native/restart behavior.
+
+## Optional normal Context operation binding
+
+The reusable Managed Context composer accepts readOrdinaryOperationAdmission through the same shared normal operation implementation as Desktop. Original actor and async request context, current workspace policy, exact native handles, original cleanup and private result delivery remain bound. The production Root remains unconfigured; actual Managed/PostgreSQL/native and final qualification are separate.
+
+Configured normal rebuild requires the actual generation admission selected at composition, with the same host and durable admission service still selected. Missing, replaced, late-added or mismatched generation binding refuses before inspection. An option reader alone cannot upgrade a raw generation owner. After inspection retires, original generation still performs its own current-authority checks and fresh shared acquisition; there is no raw fallback. Independently selected queries and inspections remain available.

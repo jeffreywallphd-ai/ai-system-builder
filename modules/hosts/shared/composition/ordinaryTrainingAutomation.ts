@@ -233,3 +233,8 @@ function contextGenerationAcknowledgement(value: unknown): Readonly<ContractResu
 export class OrdinaryContextGenerationAutomation extends OrdinaryModelAutomation<ContractResult<StartContextGenerationValue>> {
   constructor(admission: DurableAutomationAdmissionPort) {super(admission, contextGenerationAcknowledgement);}
 }
+
+/** Trusted Context composition supplies its fixed passive result parser. */
+export class OrdinaryContextOperationAutomation<T> extends OrdinaryModelAutomation<ContractResult<T>> {
+  constructor(admission: DurableAutomationAdmissionPort, capture: (value: unknown) => Readonly<ContractResult<T>>) {super(admission, capture);}
+}
