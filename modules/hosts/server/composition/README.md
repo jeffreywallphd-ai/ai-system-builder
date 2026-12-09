@@ -750,3 +750,7 @@ without resolving the legacy owner; absence preserves the existing route.
 Original physical completion grants no continued request or business access.
 Actual common Root/broker assembly, query/provided-Dataset peers, PostgreSQL/host,
 installed/native, restart and parent qualification remain separate work.
+
+## Original chat Context query producer
+
+The Managed plan-review composer captures optional `getOriginalContextQueryStart` with the existing `originalModelInvocationCapture`. Selected queries register the original retained Browser invocation before effects; missing/changed/declined support cannot use the raw query owner. Current request disclosure and accepted-job policy stay separate. Default composition is unchanged; common Root/broker activation, PostgreSQL and native/restart qualification remain separate.

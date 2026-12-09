@@ -2252,3 +2252,7 @@ the integrated auto-source/resident-device test changes no product helper.
 Application staging, normal hosts, global/restart/native and parent qualification
 remain separate. No worker capability is advertised. Rollback removes optional
 observations while retaining conservative unknowns.
+
+## Original admitted Context queries
+
+The Context adapter can prepare an original admitted-query invocation with the existing tracked operation lifetime and installed-only native preparation. Preparation is inert; invocation uses the same admission identity and detached bounded input. Original receivers and strict callback contracts survive waits. Settlement reads only cached original frame/physical/cleanup facts, without task lookup, permission renewal or cleanup effects. The absent option retains the ordinary adapter path.

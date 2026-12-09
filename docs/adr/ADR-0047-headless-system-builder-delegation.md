@@ -4308,3 +4308,7 @@ operations. Durable reviewable-output custody stays separate; no Save or deletio
 is implied. Omitted selection preserves existing behavior. Common Root/broker
 activation, original Context queries and provided-only Dataset peers, actual
 installed/native/provider/restart evidence and parent qualification remain pending.
+
+## Original approved Context-query registration
+
+Approved saved-Context query producers may expose a host-private inert original invocation through the existing Browser and installed-only runtime owner. The same invocation covers application/background, native/control, exact-byte and cleanup frames after acceptance. Selected shared/Desktop/Managed producers retain it before entry and never fall back to an ordinary query. Original cached closure or precise local nonentry is required; status, task IDs and cleanup labels grant no completion. This adds no transport operation, permission, model-loading policy or Root/broker activation.

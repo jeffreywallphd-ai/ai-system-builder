@@ -11,7 +11,7 @@ const hash = (value: string | Uint8Array) => "sha256:" + createHash("sha256").up
 const flush = () => new Promise<void>(resolve => setImmediate(resolve));
 function deferred<T>() {let resolve!: (value: T) => void; const promise = new Promise<T>(done => {resolve = done;}); return {promise, resolve};}
 
-function fixture() {
+function fixture(original = false) {
   const context = {organizationId: createOrganizationId("org.synthetic"), principalId: "principal.synthetic", workspaceId: createWorkspaceId("workspace.synthetic")};
   const artifactId = "workspaces/workspace.synthetic/artifacts/context/synthetic", content = new TextEncoder().encode("Synthetic archive fixture");
   const source = {artifactId: "data/synthetic-source", digest: "sha256:" + "a".repeat(64)};
@@ -62,12 +62,28 @@ function fixture() {
     generation: {async start() {throw new Error("Query cannot start generation.");}},
     deleteArtifact: {async execute() {throw new Error("Query cannot delete.");}},
   };
+  const originalFacts = {preparations: 0, invocations: 0, observations: 0, physical: false, closed: false, cacheValue: undefined as unknown};
+  if (original) {
+    const query = deps.runtime.queryAdmitted;
+    deps.runtime.prepareOriginalAdmittedQuery = (input: unknown, admission: ApprovedContextQueryAdmission) => {
+      originalFacts.preparations++; let used = false;
+      const cap = {async invoke() {
+        assert.equal(this, cap); if (used) throw new Error("One original runtime query only."); used = true; originalFacts.invocations++;
+        try {return await Reflect.apply(query, deps.runtime, [input, admission]);} finally {originalFacts.closed = true;}
+      }, isSettled() {
+        assert.equal(this, cap); originalFacts.observations++;
+        return originalFacts.cacheValue === undefined ? originalFacts.closed && originalFacts.physical : originalFacts.cacheValue as never;
+      }};
+      return Object.freeze(cap);
+    };
+    deps.runtime.queryAdmitted = async () => {assert.fail("Selected query cannot use the raw admitted fallback.");};
+  }
   const app = new ContextBrowserUseCases(deps);
   const admission = (): ApprovedContextQueryOwnerAdmission => ({taskId: randomUUID(), ...context, artifactId, artifactDigest: hash(content),
     artifactSizeBytes: content.byteLength, queryDigest: hash(command.query), maximumResults: command.maximumResults, embeddingDevice: command.embeddingDevice,
     embeddingModel: {...model}, sources: [{...source}], isCurrent: () => state.allowed, stillAllowed: () => state.policy(),
     issue: async () => {calls.issue++; return state.issueResult;}, accept: async () => {calls.accept++; return state.accept();}});
-  return {app, deps, context, command, admission, state, calls, content, saved, binding, source, model, admissions, inputs, finish};
+  return {app, deps, context, command, admission, state, calls, content, saved, binding, source, model, admissions, inputs, finish, originalFacts};
 }
 
 test("approved query accepts asynchronously and exposes only source-checked numeric citation summaries", async () => {
@@ -286,4 +302,101 @@ test("task history is bounded without evicting or reusing previously consumed ID
   assert.equal((await f.app.startAdmittedContextQuery(f.command, f.context, f.admission())).kind, "not-started");
   assert.equal((await f.app.startAdmittedContextQuery(f.command, f.context, first)).kind, "unavailable");
   assert.equal(f.calls.model + f.calls.bytes + f.calls.admitted, 0);
+});
+
+test("original approved query invocation is inert, detached and cache-only after acceptance and withdrawal", async t => {
+  const f = fixture(true), proof = f.admission(), originalQuestion = f.command.query;
+  t.after(async () => {f.finish.resolve(); f.originalFacts.physical = true; await flush();});
+  const cap = f.app.prepareOriginalAdmittedContextQueryInvocation(f.command, f.context, proof);
+  assert.ok(cap); assert.equal(f.calls.model + f.calls.bytes, 0); assert.equal(cap && await cap.isSettled(), false);
+  f.command.query = "Changed after preparation";
+  assert.deepEqual(await cap.invoke(), {kind: "accepted", taskId: proof.taskId});
+  assert.equal(f.inputs[0].query, originalQuestion); await assert.rejects(cap.invoke());
+  assert.equal(await cap.isSettled(), false); assert.equal(f.originalFacts.invocations, 1);
+  f.finish.resolve(); await flush(); await flush();
+  const result = await f.app.readAdmittedContextQueryTask(proof.taskId, f.context);
+  assert.ok(result); assert.equal(result.state, "succeeded"); assert.equal(result.cleanupPending, false);
+  assert.equal(await cap.isSettled(), false, "A completed result/cleanup snapshot is not physical proof.");
+  f.state.allowed = false; f.originalFacts.physical = true;
+  const before = {...f.calls}; assert.equal(await cap.isSettled(), true); assert.equal(await cap.isSettled(), true);
+  assert.deepEqual(f.calls, before); assert.equal(await f.app.readAdmittedContextQueryTask(proof.taskId, f.context), undefined);
+});
+
+test("original approved query invocation keeps pending acceptance and native/background frames reserved", async t => {
+  const f = fixture(true), proof = f.admission(), entered = deferred<void>(), held = deferred<boolean>();
+  t.after(async () => {held.resolve(true); f.finish.resolve(); f.originalFacts.physical = true; await flush();});
+  f.state.accept = async () => {entered.resolve(); return held.promise;};
+  const cap = f.app.prepareOriginalAdmittedContextQueryInvocation(f.command, f.context, proof)!, running = cap.invoke();
+  await Promise.race([entered.promise, running.then(() => {throw new Error("Original acceptance was not reached.");})]);
+  try {f.finish.resolve(); f.originalFacts.physical = true; assert.equal(await cap.isSettled(), false);}
+  finally {held.resolve(true); assert.equal((await running).kind, "accepted");}
+  await flush(); await flush(); assert.equal(await cap.isSettled(), true);
+});
+
+test("original approved query invocation requires the original runtime capability without a raw fallback", () => {
+  const f = fixture();
+  assert.equal(f.app.prepareOriginalAdmittedContextQueryInvocation(f.command, f.context, f.admission()), undefined);
+  assert.equal(f.calls.model + f.calls.bytes + f.calls.admitted + f.calls.ordinary, 0);
+});
+
+test("original approved query invocation preserves the original admission method receivers", async t => {
+  const f = fixture(true), proof = f.admission(); let checked = 0, issued = 0, accepted = 0;
+  t.after(async () => {f.finish.resolve(); f.originalFacts.physical = true; await flush();});
+  Object.defineProperty(proof, "isCurrent", {value: function (this: typeof proof) {assert.equal(this, proof); checked++; return true;}});
+  Object.defineProperty(proof, "stillAllowed", {value: async function (this: typeof proof) {assert.equal(this, proof); checked++; return true;}});
+  Object.defineProperty(proof, "issue", {value: async function (this: typeof proof) {assert.equal(this, proof); issued++; return "issued" as const;}});
+  Object.defineProperty(proof, "accept", {value: async function (this: typeof proof, id: string) {assert.equal(this, proof); accepted++; return id === proof.taskId;}});
+  const cap = f.app.prepareOriginalAdmittedContextQueryInvocation(f.command, f.context, proof)!;
+  assert.equal((await cap.invoke()).kind, "accepted"); assert.ok(checked > 0); assert.equal(issued, 1); assert.equal(accepted, 1);
+  f.finish.resolve(); f.originalFacts.physical = true; await flush(); await flush(); assert.equal(await cap.isSettled(), true);
+});
+
+test("original approved query invocation rejects unsupported issue Promise hooks and remains uncertain", async t => {
+  const f = fixture(true), proof = f.admission(); let hooks = 0;
+  t.after(async () => {f.finish.resolve(); f.originalFacts.physical = true; await flush();});
+  const pending = Promise.resolve("issued" as const);
+  Object.defineProperty(pending, "constructor", {get() {hooks++; throw new Error("No caller constructor.");}});
+  Object.defineProperty(proof, "issue", {value: () => pending});
+  const cap = f.app.prepareOriginalAdmittedContextQueryInvocation(f.command, f.context, proof)!;
+  assert.notEqual((await cap.invoke()).kind, "accepted"); await flush(); assert.equal(hooks, 0); assert.equal(await cap.isSettled(), false);
+  f.finish.resolve(); f.originalFacts.physical = true; await flush(); assert.equal(await cap.isSettled(), false);
+});
+
+test("original approved query invocation refuses an unsupported original cache without running its hooks", async t => {
+  const f = fixture(true), proof = f.admission(); let hooks = 0;
+  t.after(async () => {f.finish.resolve(); f.originalFacts.physical = true; await flush();});
+  const cap = f.app.prepareOriginalAdmittedContextQueryInvocation(f.command, f.context, proof)!;
+  assert.equal((await cap.invoke()).kind, "accepted"); f.finish.resolve(); await flush(); await flush();
+  const pending = Promise.resolve(true); Object.defineProperty(pending, "constructor", {get() {hooks++; throw new Error("No cache hook.");}});
+  f.originalFacts.cacheValue = pending;
+  assert.equal(await cap.isSettled(), false); assert.equal(hooks, 0);
+  f.originalFacts.cacheValue = undefined; f.originalFacts.physical = true; assert.equal(await cap.isSettled(), false);
+});
+
+test("original approved query invocation refuses dependency drift during model lookup before runtime preparation", async t => {
+  const f = fixture(true), proof = f.admission(), entered = deferred<void>(), held = deferred<{localModelReference: string}>();
+  t.after(async () => {held.resolve({localModelReference: "C:/synthetic/approved-model"}); f.finish.resolve(); f.originalFacts.physical = true; await flush();});
+  f.state.resolveModel = async () => {entered.resolve(); return held.promise;};
+  const cap = f.app.prepareOriginalAdmittedContextQueryInvocation(f.command, f.context, proof)!, running = cap.invoke();
+  await Promise.race([entered.promise, running.then(() => {throw new Error("Original model lookup was not reached.");})]);
+  try {f.deps.runtime.prepareOriginalAdmittedQuery = () => {assert.fail("Changed original preparation cannot run.");};}
+  finally {held.resolve({localModelReference: "C:/synthetic/approved-model"}); assert.notEqual((await running).kind, "accepted");}
+  await flush(); assert.equal(f.originalFacts.preparations, 0); assert.equal(f.calls.ordinary, 0); assert.equal(await cap.isSettled(), false);
+});
+
+test("original approved query invocation cannot adopt a previous query from duplicate admission", async t => {
+  const f = fixture(true), proof = f.admission();
+  t.after(async () => {f.finish.resolve(); f.originalFacts.physical = true; await flush();});
+  const first = f.app.prepareOriginalAdmittedContextQueryInvocation(f.command, f.context, proof)!, duplicate = f.app.prepareOriginalAdmittedContextQueryInvocation(f.command, f.context, proof)!;
+  assert.equal((await first.invoke()).kind, "accepted"); assert.equal((await duplicate.invoke()).kind, "unavailable");
+  assert.equal(await duplicate.isSettled(), false); assert.equal(f.originalFacts.invocations, 1);
+  f.finish.resolve(); f.originalFacts.physical = true; await flush(); await flush();
+  assert.equal(await first.isSettled(), true); assert.equal(await duplicate.isSettled(), false);
+});
+
+test("original approved query invocation proves a local host refusal before model or byte work", async () => {
+  const f = fixture(true), proof = f.admission(); f.state.accepting = false;
+  const cap = f.app.prepareOriginalAdmittedContextQueryInvocation(f.command, f.context, proof)!;
+  assert.deepEqual(await cap.invoke(), {kind: "not-started"}); assert.equal(await cap.isSettled(), true);
+  assert.equal(f.calls.model + f.calls.bytes + f.calls.admitted + f.calls.ordinary, 0); assert.equal(f.originalFacts.preparations, 0);
 });

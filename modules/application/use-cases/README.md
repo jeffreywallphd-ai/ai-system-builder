@@ -839,3 +839,7 @@ observable after access withdrawal. Retained reviewable output keeps its separat
 existing review/Save custody; model closure neither deletes nor saves it.
 Default normal/admitted starts remain compatible. Selected shared/host registration
 is separate from actual common Root/broker activation and parent qualification.
+
+## Original approved Context queries
+
+The retained Context Browser exposes the host-private `prepareOriginalAdmittedContextQueryInvocation`. Its one-use application invocation retains the original background query and native capability after Start acceptance. Strict original callbacks, artifact/source checks, exact bytes, model resolution and late cleanup remain in force. Unknown contracts stay held; duplicates cannot adopt earlier work. Proven local nonentry is distinct from runtime execution. Transient query text and bytes are released by the owning frames; no public query operation or status-based completion authority is added.

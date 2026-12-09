@@ -4304,3 +4304,7 @@ Actual byte-publication fixtures need the supported Windows atomic hard-link
 primitive. A sandbox denial remains a failed receipt; it does not justify changing
 publication controls. Run the unchanged bounded fixture in an authorized process
 that supports that primitive, preserving earlier failure and baseline evidence.
+
+## Original Context-query focused checks
+
+The fixed `headless-original-context-query` cohort covers original runtime/application lifetime and selected shared/Desktop/Managed query producers. It runs whole relevant Node modules, the Context bootstrap with the existing Vitest runner, strict touched types, Desktop types, server build and repository documentation/agent/dependency-direction gates. Exact scope, reversible source guards and every confined support batch are required; partial/mixed work, unrelated edits, missing/nonregular support and explicitly generic checks retain broad fallback. It does not run models, accuracy checks, installed-native workers, paid providers or full-system qualification.

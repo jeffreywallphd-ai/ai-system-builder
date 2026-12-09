@@ -92,3 +92,7 @@ describes that result snapshot. Confirmed terminal processing or result-delivery
 failure is not non-start. A capability cannot be reused for another call. Raw
 matches stay application-private, and this seam grants no transport query,
 content-sharing, model/runtime installation, physical readiness or parent pass.
+
+## Original admitted-query lifetime
+
+The optional private `prepareOriginalAdmittedQuery` returns an inert, one-use capability. It captures exact query bytes, model/source proof and the original admission identity. Its cache closes only after original foreground, native/control, lease and cleanup frames close; result labels and `cleanupPending` are not physical proof. Unknown callbacks, issuance or native preparation keep the lifetime held. Missing support never enables an ordinary query fallback.

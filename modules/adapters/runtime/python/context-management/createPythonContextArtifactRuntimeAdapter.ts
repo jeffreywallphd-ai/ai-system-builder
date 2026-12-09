@@ -47,7 +47,8 @@ function originalOperationLease(lease: OwnedTaskLease, life?: OriginalContextOpe
 }
 const OperationPromise = Promise, operationThen = Promise.prototype.then;
 const operationSpecies = Object.getOwnPropertyDescriptor(OperationPromise, Symbol.species);
-function observeInvalidOperationFact(value: unknown): void {
+function observeOriginalOperationPromise(value: unknown, fulfilled: (value: unknown) => unknown,
+  rejected: (error: unknown) => unknown): Promise<unknown> | undefined {
   try {
     if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== OperationPromise.prototype) return;
     const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(OperationPromise.prototype, "constructor"),
@@ -55,8 +56,11 @@ function observeInvalidOperationFact(value: unknown): void {
     if (own && (!("value" in own) || own.value !== undefined && own.value !== OperationPromise) ||
         !inherited || !("value" in inherited) || inherited.value !== OperationPromise || !species ||
         species.get !== operationSpecies?.get || species.set !== operationSpecies?.set || species.value !== operationSpecies?.value) return;
-    Reflect.apply(operationThen, value, [() => {}, () => {}]);
+    return Reflect.apply(operationThen, value, [fulfilled, rejected]);
   } catch { /* Unknown completion or registration remains pending. */ }
+}
+function observeInvalidOperationFact(value: unknown): void {
+  observeOriginalOperationPromise(value, () => undefined, () => undefined);
 }
 
 const INITIAL_POLL_INTERVAL_MS = 50;
@@ -269,6 +273,91 @@ export function createPythonContextArtifactRuntimeAdapter(
       }
       return data.matches.map(validateMatch);
     }, ownedLife);
+  const admittedQuery = (rawInput: OperationInput, rawAdmission: ApprovedContextQueryAdmission,
+    ownedLife?: OriginalContextOperationLifetime, prepared?: ReturnType<typeof snapshotAdmittedQuery>): Promise<AdmittedContextQueryResult> => tracked(life => {
+    const previous = rawAdmission && typeof rawAdmission === "object" ? usedQueryAdmissions.get(rawAdmission) : undefined;
+    if (previous) {
+      // A new original capability cannot adopt an earlier admission's lifetime.
+      if (ownedLife) ownedLife.uncertain = true;
+      return Promise.resolve({kind: "unconfirmed" as const, cleanupPending: previous.state.cleanupPending || !previous.settled});
+    }
+    const state: QueryAttemptState = {dispatchAttempted: false, issueUnconfirmed: false, acknowledged: false, terminal: false, cleanupPending: false};
+    let lease: OwnedTaskLease;
+    try {lease = originalOperationLease(reconciler.reserve("python"), life);}
+    catch {return Promise.resolve({kind: "not-started" as const});}
+    let snapshot: AdmittedQuery;
+    try {snapshot = {...(prepared ?? snapshotAdmittedQuery(rawInput, rawAdmission)), state};}
+    catch {lease.release(); return Promise.resolve({kind: "not-started" as const});}
+    const entry = {state, settled: false};
+    usedQueryAdmissions.set(rawAdmission, entry);
+    return runAdmittedQuery(registry, reconciler, lease, snapshot, life).finally(() => {entry.settled = true;});
+  }, ownedLife);
+
+  const prepareAdmittedQuery = (rawInput: OperationInput, rawAdmission: ApprovedContextQueryAdmission):
+    OriginalContextArtifactInvocation<AdmittedContextQueryResult> | undefined => {
+    try {
+      if (types.isProxy(registry)) throw unavailable();
+      const key = "prepareContextTaskWithoutInstalling", native = Object.getOwnPropertyDescriptor(registry, key);
+      if (!native || !("value" in native) || typeof native.value !== "function" || types.isProxy(native.value)) return;
+      let snapshot: ReturnType<typeof snapshotAdmittedQuery> | undefined = snapshotAdmittedQuery(rawInput, rawAdmission);
+      const prototype = Object.getPrototypeOf(rawAdmission);
+      const method = (name: string): Function | undefined => {
+        if (types.isProxy(rawAdmission) || Object.getPrototypeOf(rawAdmission) !== prototype) throw unavailable();
+        const field = Object.getOwnPropertyDescriptor(rawAdmission, name);
+        if (field && (!("value" in field) || field.value !== undefined &&
+            (typeof field.value !== "function" || types.isProxy(field.value)))) throw unavailable();
+        return field?.value;
+      };
+      const callbacks = ["isCurrent", "stillAllowed", "issue", "accept", "cleanupRetired"].map(key => ({key, value: method(key)}));
+      if (callbacks.slice(0,4).some(callback => !callback.value)) return;
+      const same = () => {
+        const current = Object.getOwnPropertyDescriptor(registry, key);
+        return !!current && "value" in current && current.value === native.value &&
+          callbacks.every(callback => method(callback.key) === callback.value);
+      };
+      const life = createLife(() => {if (!same()) throw unavailable();});
+      const synchronous = (index: number, args: readonly unknown[], notification = false): boolean | void => {
+        try {
+          if (!same()) throw unavailable();
+          const value: unknown = Reflect.apply(callbacks[index].value!, rawAdmission, args);
+          if (same() && (notification ? value === undefined : typeof value === "boolean")) return notification ? undefined : value as boolean;
+          observeInvalidOperationFact(value); life.uncertain = true; return false;
+        } catch {life.uncertain = true; return false;}
+      };
+      const asynchronous = async <T>(index: number, args: readonly unknown[], valid: (value: unknown) => value is T): Promise<T> => {
+        try {
+          if (!same()) throw unavailable();
+          const pending: unknown = Reflect.apply(callbacks[index].value!, rawAdmission, args);
+          const observed = observeOriginalOperationPromise(pending, value => {
+            if (!valid(value)) throw unavailable();
+            if (value === "unconfirmed") life.uncertain = true;
+            return value;
+          }, () => {throw unavailable();});
+          if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+            if (observed) observeInvalidOperationFact(observed);
+            throw unavailable();
+          }
+          const value = await observed;
+          if (!same()) throw unavailable();
+          return value as T;
+        } catch {life.uncertain = true; throw unavailable();}
+      };
+      snapshot.admission = Object.freeze({...snapshot.admission,
+        isCurrent: () => synchronous(0, []) === true,
+        stillAllowed: () => asynchronous(1, [], (value): value is boolean => typeof value === "boolean"),
+        issue: () => asynchronous(2, [], (value): value is "issued" | "denied" | "unconfirmed" =>
+          value === "issued" || value === "denied" || value === "unconfirmed"),
+        accept: (taskId: string) => asynchronous(3, [taskId], (value): value is boolean => typeof value === "boolean"),
+        ...(callbacks[4].value ? {cleanupRetired: (taskId: string) => {synchronous(4, [taskId], true);}} : {})});
+      let used = false, closed = false;
+      return Object.freeze({async invoke() {
+        if (used) throw unavailable(); used = true; life.frames++;
+        try {return await admittedQuery(snapshot!.input, rawAdmission, life, snapshot);}
+        finally {snapshot = undefined; life.frames--; closed = true;}
+      }, isSettled() {return used && closed && settled(life);}});
+    } catch {return;}
+  };
+
   const prepare = <T>(operation: "inspect-source" | "inspect-artifact" | "query", raw: OperationInput,
     original: (input: OperationInput, life: OriginalContextOperationLifetime) => Promise<T>): OriginalContextArtifactInvocation<T> | undefined => {
     try {
@@ -296,25 +385,8 @@ export function createPythonContextArtifactRuntimeAdapter(
     prepareOriginalSourceInspection(input) {return prepare("inspect-source", input, sourceInspection);},
     prepareOriginalArtifactInspection(input) {return prepare("inspect-artifact", input, artifactInspection);},
     prepareOriginalQuery(input) {return prepare("query", input, query);},
-    queryAdmitted(rawInput, rawAdmission) {return tracked(life => {
-      const previous = rawAdmission && typeof rawAdmission === "object" ? usedQueryAdmissions.get(rawAdmission) : undefined;
-      if (previous) return Promise.resolve({kind: "unconfirmed" as const, cleanupPending: previous.state.cleanupPending || !previous.settled});
-      const state: QueryAttemptState = {dispatchAttempted: false, issueUnconfirmed: false, acknowledged: false, terminal: false, cleanupPending: false};
-      let lease: OwnedTaskLease;
-      try {lease = originalOperationLease(reconciler.reserve("python"), life);}
-      catch {return Promise.resolve({kind: "not-started" as const});}
-      let snapshot: AdmittedQuery;
-      try {
-        snapshot = {...snapshotAdmittedQuery(rawInput, rawAdmission), state};
-      } catch {
-        lease.release();
-        return Promise.resolve({kind: "not-started" as const});
-      }
-      const entry = {state, settled: false};
-      usedQueryAdmissions.set(rawAdmission, entry);
-      // The async frame retains only our private snapshot, never caller bytes.
-      return runAdmittedQuery(registry, reconciler, lease, snapshot, life).finally(() => {entry.settled = true;});
-    });},
+    prepareOriginalAdmittedQuery: prepareAdmittedQuery,
+    queryAdmitted(rawInput, rawAdmission) {return admittedQuery(rawInput, rawAdmission);},
   };
 }
 

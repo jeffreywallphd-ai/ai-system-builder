@@ -4,7 +4,11 @@ import {types} from "node:util";
 import type {ApplicationRequestContext} from "../../ports";
 import {APPROVED_CONTEXT_MAX_PENDING, APPROVED_CONTEXT_MAX_TASK_HISTORY, APPROVED_CONTEXT_MAX_SOURCES,
   type ApprovedContextQueryCommand, type ApprovedContextQueryOwnerAdmission, type AdmittedContextQueryStart,
-  type AdmittedContextQueryMatch, type AdmittedContextQuerySnapshot, type ApprovedContextQueryAdmission} from "../../ports/context-management";
+  type AdmittedContextQueryMatch, type AdmittedContextQuerySnapshot, type ApprovedContextQueryAdmission,
+  type ContextArtifactRuntimePort, type OriginalContextArtifactInvocation, type AdmittedContextQueryResult} from "../../ports/context-management";
+import type {HeadlessAutomationInvocation} from "../../ports/headless-automation";
+import {captureOriginalModelData, originalModelMethod, originalModelServiceMethod, observeOriginalModelPromise}
+  from "../model/original-model-task-support";
 import type {ContextBrowserUseCasesDependencies} from "./context-browser.use-cases";
 import {readApprovedContextEmbeddingModelWitness} from "./approved-context-embedding-model";
 import {CONTEXT_GENERATION_LIMITS, CONTEXT_RAG_DATABASE_MEDIA_TYPE, validateContextChunkCitation} from "../../../contracts/context-management";
@@ -22,7 +26,19 @@ const byteLength = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Ar
 const setBytes = Uint8Array.prototype.set;
 
 type Dependencies = Pick<ContextBrowserUseCasesDependencies, "catalog" | "storageBindings" | "storage" | "runtime" | "embeddingModels" | "isAcceptingQueries">;
+interface OriginalQueryAttempt {
+  readonly current: () => boolean;
+  readonly runtime: ContextArtifactRuntimePort;
+  readonly prepare: NonNullable<ContextArtifactRuntimePort["prepareOriginalAdmittedQuery"]>;
+  foregroundClosed: boolean;
+  backgroundClosed: boolean;
+  preparationEntered: boolean;
+  knownNonentry: boolean;
+  fault: boolean;
+  native?: {receiver: OriginalContextArtifactInvocation<AdmittedContextQueryResult>; invoke: Function; cache: Function};
+}
 type Entry = {
+  readonly original?: OriginalQueryAttempt;
   readonly context: Readonly<ApplicationRequestContext>;
   readonly proof: ApprovedContextQueryOwnerAdmission;
   state: AdmittedContextQuerySnapshot["state"];
@@ -94,18 +110,144 @@ export class ApprovedContextQueryOwner {
   private readonly entries = new Map<string, Entry>();
   constructor(private readonly dependencies: Dependencies) {}
 
+  /** Private original invocation; this factory starts no lookup, byte IO or runtime. */
+  prepareOriginalInvocation(rawCommand: ApprovedContextQueryCommand, rawContext: ApplicationRequestContext,
+    rawAdmission: ApprovedContextQueryOwnerAdmission): HeadlessAutomationInvocation<AdmittedContextQueryStart> | undefined {
+    const unavailable = () => new Error("Original approved Context query is unavailable.");
+    try {
+      let parsed = parse(rawCommand, rawContext, rawAdmission); if (!parsed) return;
+      const context = parsed.context;
+      const data = (owner: object, key: string): unknown => {
+        if (!owner || types.isProxy(owner)) throw unavailable();
+        const field = Object.getOwnPropertyDescriptor(owner, key);
+        if (field && !("value" in field) || !field && key in owner) throw unavailable();
+        return field?.value;
+      };
+      const dependencies = data(this, "dependencies") as Dependencies, entries = data(this, "entries");
+      const bindings = ["runtime", "catalog", "storageBindings", "storage", "embeddingModels", "isAcceptingQueries"]
+        .map(key => ({key, value: data(dependencies, key)}));
+      const runtime = data(dependencies, "runtime") as ContextArtifactRuntimePort;
+      const prepare = originalModelMethod(runtime, "prepareOriginalAdmittedQuery", unavailable), rawStart = originalModelMethod(runtime, "queryAdmitted", unavailable);
+      if (!prepare || types.isAsyncFunction(prepare)) return;
+      const methods = ["startOwned", "run", "invoke", "readBytes", "current", "live", "accepting", "disclose", "awaitOriginal"]
+        .map(key => ({key, value: originalModelServiceMethod(this, key, unavailable)}));
+      const dependencyMethods = [
+        {owner: dependencies.embeddingModels, key: "resolveExistingModel"}, {owner: dependencies.catalog, key: "readArtifactCatalogRecord"},
+        {owner: dependencies.storageBindings, key: "readArtifactStorageBindings"}, {owner: dependencies.storage, key: "retrieveArtifact"},
+      ].filter(value => value.owner !== undefined).map(value => ({...value,
+        method: originalModelServiceMethod(value.owner!, value.key, unavailable)}));
+      const prototype = Object.getPrototypeOf(rawAdmission);
+      const callbacks = ["isCurrent", "stillAllowed", "issue", "accept"].map(key => ({key,
+        method: originalModelMethod(rawAdmission, key as keyof ApprovedContextQueryOwnerAdmission, unavailable) as Function | undefined}));
+      if (callbacks.some(value => !value.method)) return;
+      const current = () => data(this, "dependencies") === dependencies && data(this, "entries") === entries &&
+        bindings.every(value => data(dependencies, value.key) === value.value) &&
+        methods.every(value => originalModelServiceMethod(this, value.key, unavailable) === value.value) &&
+        dependencyMethods.every(value => originalModelServiceMethod(value.owner!, value.key, unavailable) === value.method) &&
+        originalModelMethod(runtime, "prepareOriginalAdmittedQuery", unavailable) === prepare &&
+        originalModelMethod(runtime, "queryAdmitted", unavailable) === rawStart && Object.getPrototypeOf(rawAdmission) === prototype &&
+        callbacks.every(value => originalModelMethod(rawAdmission, value.key as keyof ApprovedContextQueryOwnerAdmission, unavailable) === value.method);
+      if (!current()) return;
+      const original: OriginalQueryAttempt = {current, runtime, prepare, foregroundClosed: false, backgroundClosed: false,
+        preparationEntered: false, knownNonentry: false, fault: false};
+      const synchronous = () => {
+        try {
+          if (!current()) throw unavailable();
+          const value: unknown = Reflect.apply(callbacks[0].method!, rawAdmission, []);
+          if (typeof value === "boolean" && current()) return value;
+          observeOriginalModelPromise(value, () => undefined, () => undefined); original.fault = true; return false;
+        } catch {original.fault = true; return false;}
+      };
+      const asynchronous = async <T>(index: number, args: readonly unknown[], valid: (value: unknown) => value is T): Promise<T> => {
+        try {
+          if (!current()) throw unavailable();
+          const pending: unknown = Reflect.apply(callbacks[index].method!, rawAdmission, args);
+          const observed = observeOriginalModelPromise(pending, value => {
+            if (!valid(value)) throw unavailable();
+            if (value === "unconfirmed") original.fault = true;
+            return value;
+          }, () => {throw unavailable();});
+          if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+            if (observed) observeOriginalModelPromise(observed, () => undefined, () => undefined);
+            throw unavailable();
+          }
+          const value = await observed; if (!current()) throw unavailable(); return value as T;
+        } catch {original.fault = true; throw unavailable();}
+      };
+      const {isCurrent: _current, stillAllowed: _allowed, issue: _issue, accept: _accept, ...metadata} = parsed.proof;
+      let command: ApprovedContextQueryCommand | undefined = Object.freeze({artifactId: parsed.proof.artifactId, query: parsed.query,
+        maximumResults: parsed.proof.maximumResults, embeddingDevice: parsed.proof.embeddingDevice});
+      let admission: ApprovedContextQueryOwnerAdmission | undefined = Object.freeze({...captureOriginalModelData(metadata),
+        isCurrent: synchronous, stillAllowed: () => asynchronous(1, [], (value): value is boolean => typeof value === "boolean"),
+        issue: () => asynchronous(2, [], (value): value is "issued" | "denied" | "unconfirmed" => value === "issued" || value === "denied" || value === "unconfirmed"),
+        accept: (taskId: string) => asynchronous(3, [taskId], (value): value is boolean => typeof value === "boolean")});
+      parsed = undefined;
+      let used = false, confirmed = false;
+      return Object.freeze({invoke: async () => {
+        if (used) throw unavailable(); used = true; let entered = false;
+        try {
+          if (!current()) throw unavailable(); entered = true;
+          return await this.awaitOriginal<AdmittedContextQueryStart>(Reflect.apply(methods[0].value, this,
+            [command, context, admission, original]), original);
+        } catch (error) {if (!entered) original.knownNonentry = true; throw error;}
+        finally {command = undefined; admission = undefined; original.foregroundClosed = true;}
+      }, isSettled: async () => {
+        if (confirmed) return true;
+        if (!used || !original.foregroundClosed || original.fault) return false;
+        if (original.knownNonentry) {confirmed = true; return true;}
+        if (!original.backgroundClosed) return false;
+        if (!original.preparationEntered) {confirmed = true; return true;}
+        const native = original.native; if (!native) return false;
+        try {
+          const same = () => originalModelMethod(native.receiver, "invoke", unavailable) === native.invoke &&
+            originalModelMethod(native.receiver, "isSettled", unavailable) === native.cache;
+          if (!same()) throw unavailable();
+          const value: unknown = Reflect.apply(native.cache, native.receiver, []);
+          if (typeof value !== "boolean") {observeOriginalModelPromise(value, () => undefined, () => undefined); throw unavailable();}
+          if (!same()) throw unavailable();
+          if (value && !original.fault) confirmed = true;
+          return confirmed;
+        } catch {original.fault = true; return false;}
+      }});
+    } catch {return;}
+  }
+
+  private async awaitOriginal<T>(pending: Promise<T>, original?: OriginalQueryAttempt): Promise<T> {
+    if (!original) return await pending;
+    const unavailable = () => new Error("Original Context query return is unconfirmed.");
+    const observed = observeOriginalModelPromise(pending, value => value, error => {throw error;});
+    if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+      original.fault = true; if (observed) observeOriginalModelPromise(observed, () => undefined, () => undefined);
+      throw unavailable();
+    }
+    return await observed as T;
+  }
+
   start(command: ApprovedContextQueryCommand, context: ApplicationRequestContext, admission: ApprovedContextQueryOwnerAdmission): Promise<AdmittedContextQueryStart> {
+    return this.startOwned(command, context, admission);
+  }
+
+  private startOwned(command: ApprovedContextQueryCommand, context: ApplicationRequestContext, admission: ApprovedContextQueryOwnerAdmission,
+    original?: OriginalQueryAttempt): Promise<AdmittedContextQueryStart> {
     const parsed = parse(command, context, admission);
     if (!parsed || this.entries.has(parsed.proof.taskId)) return Promise.resolve({kind: "unavailable"});
-    if (!this.dependencies.runtime.queryAdmitted || !this.dependencies.embeddingModels || !this.accepting() ||
+    if (!this.dependencies.runtime.queryAdmitted || !this.dependencies.embeddingModels || !this.accepting(original) ||
         this.entries.size >= APPROVED_CONTEXT_MAX_TASK_HISTORY ||
         [...this.entries.values()].filter(entry => !entry.settled || !entry.cleanupRetired).length >= APPROVED_CONTEXT_MAX_PENDING)
-      return Promise.resolve({kind: "not-started"});
+      {
+        if (original && !original.fault) original.knownNonentry = true;
+        return Promise.resolve({kind: "not-started"});
+      }
     const entry: Entry = {context: parsed.context, proof: parsed.proof, state: "running", matches: [], accepted: false,
-      acceptAttempted: false, portInvoked: false, cleanupRetired: false, settled: false};
+      acceptAttempted: false, portInvoked: false, cleanupRetired: false, settled: false, ...(original ? {original} : {})};
     const started = new Promise<AdmittedContextQueryStart>(resolve => {entry.resolveStart = resolve;});
     this.entries.set(parsed.proof.taskId, entry); // Reserve synchronously, before the first policy/model/byte await.
-    void this.run(entry, parsed.query);
+    const running = this.run(entry, parsed.query);
+    if (original) {
+      const observed = observeOriginalModelPromise(running, () => {original.backgroundClosed = true;}, () => {original.fault = true; original.backgroundClosed = true;});
+      if (!observed || Object.getOwnPropertyDescriptor(running, "then")) original.fault = true;
+      if (observed) observeOriginalModelPromise(observed, () => undefined, () => undefined);
+    } else void running;
     return started;
   }
 
@@ -118,11 +260,21 @@ export class ApprovedContextQueryOwner {
     return this.live(entry) ? snapshot : undefined;
   }
 
-  private accepting(): boolean {
-    try {return this.dependencies.isAcceptingQueries?.() === true;} catch {return false;}
+  private accepting(original?: OriginalQueryAttempt): boolean {
+    try {
+      if (original && !original.current()) {original.fault = true; return false;}
+      if (!this.dependencies.isAcceptingQueries) return false;
+      const value: unknown = this.dependencies.isAcceptingQueries();
+      if (original && !original.current()) {original.fault = true; return false;}
+      if (original && typeof value !== "boolean") {original.fault = true; observeOriginalModelPromise(value, () => undefined, () => undefined);}
+      return value === true;
+    } catch {if (original) original.fault = true; return false;}
   }
   private live(entry: Entry): boolean {
-    try {return this.accepting() && entry.proof.isCurrent() === true;} catch {return false;}
+    try {
+      if (entry.original && !entry.original.current()) {entry.original.fault = true; return false;}
+      return this.accepting(entry.original) && entry.proof.isCurrent() === true;
+    } catch {if (entry.original) entry.original.fault = true; return false;}
   }
   private async current(entry: Entry): Promise<boolean> {
     try {return this.live(entry) && await entry.proof.stillAllowed() === true && this.live(entry);} catch {return false;}
@@ -138,7 +290,8 @@ export class ApprovedContextQueryOwner {
     let terminalResult = false;
     try {
       if (!await this.current(entry) || !this.live(entry)) return;
-      const model = await this.dependencies.embeddingModels!.resolveExistingModel(entry.proof.embeddingModel, {...entry.context}, () => this.current(entry));
+      const model = await this.awaitOriginal(this.dependencies.embeddingModels!.resolveExistingModel(entry.proof.embeddingModel,
+        {...entry.context}, () => this.current(entry)), entry.original);
       if (!await this.current(entry) || !this.live(entry) || !model) return;
       const resolved = record(model, ["localModelReference"]);
       if (typeof resolved.localModelReference !== "string" || !isAbsolute(resolved.localModelReference) ||
@@ -208,23 +361,44 @@ export class ApprovedContextQueryOwner {
       cleanupRetired: taskId => {if (taskId === proof.taskId) entry.cleanupRetired = true;},
     };
     entry.portInvoked = true;
-    return this.dependencies.runtime.queryAdmitted!({workspaceId: proof.workspaceId as never, artifactId: proof.artifactId, content,
+    const input = {workspaceId: proof.workspaceId as never, artifactId: proof.artifactId, content,
       mediaType: CONTEXT_RAG_DATABASE_MEDIA_TYPE, digest: proof.artifactDigest, query,
-      maximumResults: proof.maximumResults, embeddingDevice: proof.embeddingDevice}, admission);
+      maximumResults: proof.maximumResults, embeddingDevice: proof.embeddingDevice};
+    const original = entry.original;
+    if (!original) return this.dependencies.runtime.queryAdmitted!(input, admission);
+    const unavailable = () => new Error("Original query preparation could not be confirmed.");
+    original.preparationEntered = true;
+    try {
+      const cap = Reflect.apply(original.prepare, original.runtime, [input, admission]) as OriginalContextArtifactInvocation<AdmittedContextQueryResult> | undefined;
+      if (!cap || types.isProxy(cap) || types.isPromise(cap)) {
+        observeOriginalModelPromise(cap, () => undefined, () => undefined); throw unavailable();
+      }
+      const fields = record(cap, ["invoke", "isSettled"]);
+      const invoke = originalModelMethod(cap, "invoke", unavailable), cache = originalModelMethod(cap, "isSettled", unavailable);
+      if (Object.keys(fields).length !== 2 || !invoke || !cache || types.isAsyncFunction(cache)) throw unavailable();
+      original.native = {receiver: cap, invoke, cache};
+      if (!original.current() || originalModelMethod(cap, "invoke", unavailable) !== invoke ||
+          originalModelMethod(cap, "isSettled", unavailable) !== cache) throw unavailable();
+      let pending: Promise<AdmittedContextQueryResult>;
+      try {pending = Reflect.apply(invoke, cap, []);} catch {original.fault = true; throw unavailable();}
+      return this.awaitOriginal(pending, original);
+    } catch (error) {original.fault = true; throw error;}
   }
 
   /** Admitted-only exact read. No legacy checksum, backing or artifact-ID fallback. */
   private async readBytes(entry: Entry): Promise<Uint8Array | undefined> {
     const proof = entry.proof, context = {...entry.context};
     if (!await this.current(entry) || !this.live(entry)) return;
-    const catalog = await this.dependencies.catalog.readArtifactCatalogRecord({workspaceId: proof.workspaceId as never, storageKey: proof.artifactId}, context);
+    const catalog = await this.awaitOriginal(this.dependencies.catalog.readArtifactCatalogRecord(
+      {workspaceId: proof.workspaceId as never, storageKey: proof.artifactId}, context), entry.original);
     if (!catalog.ok) return;
     const selected = record(catalog.value.record, ["workspaceId", "storageKey", "artifactFamily", "mediaType", "sizeBytes", "sourceKind", "originalName", "createdAt", "checksum"]);
     const checksum = record(selected.checksum, ["algorithm", "value"]);
     if (selected.workspaceId !== proof.workspaceId || selected.storageKey !== proof.artifactId || selected.artifactFamily !== "binary" ||
         selected.sourceKind !== "generated" || selected.mediaType !== CONTEXT_RAG_DATABASE_MEDIA_TYPE || selected.sizeBytes !== proof.artifactSizeBytes ||
         checksum.algorithm !== "sha256" || checksum.value !== proof.artifactDigest.slice(7) || !await this.current(entry) || !this.live(entry)) return;
-    const bindings = await this.dependencies.storageBindings.readArtifactStorageBindings({workspaceId: proof.workspaceId as never, artifactId: proof.artifactId}, context);
+    const bindings = await this.awaitOriginal(this.dependencies.storageBindings.readArtifactStorageBindings(
+      {workspaceId: proof.workspaceId as never, artifactId: proof.artifactId}, context), entry.original);
     if (!bindings.ok) return;
     const list = bindings.value.bindings;
     if (types.isProxy(list) || !Array.isArray(list) || Object.getPrototypeOf(list) !== Array.prototype || list.length > 128 ||
@@ -243,8 +417,8 @@ export class ApprovedContextQueryOwner {
     if (primary.length !== 1 || primary[0].workspaceId !== proof.workspaceId || primary[0].artifactId !== proof.artifactId ||
         primary[0].backing.kind !== "artifact-object" || primary[0].backing.provider !== "local-filesystem" || primary[0].backing.locator !== proof.artifactId ||
         !await this.current(entry) || !this.live(entry)) return;
-    const value = await this.dependencies.storage.retrieveArtifact<Uint8Array>(createRetrieveArtifactRequest(proof.artifactId,
-      {maximumBytes: CONTEXT_GENERATION_LIMITS.maximumArtifactBytes}), context);
+    const value = await this.awaitOriginal(this.dependencies.storage.retrieveArtifact<Uint8Array>(createRetrieveArtifactRequest(proof.artifactId,
+      {maximumBytes: CONTEXT_GENERATION_LIMITS.maximumArtifactBytes}), context), entry.original);
     if (!value.ok) return;
     const raw = value.value.content;
     if (types.isProxy(raw) || !(raw instanceof Uint8Array) || byteLength.call(raw) !== proof.artifactSizeBytes) return;

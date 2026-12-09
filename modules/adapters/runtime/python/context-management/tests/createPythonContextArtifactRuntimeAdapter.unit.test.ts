@@ -488,7 +488,7 @@ describe("Context artifact operation ownership", () => {
   });
 });
 
-function admittedQueryFixture(t: {after: (fn: () => Promise<void>) => void}) {
+function admittedQueryFixture(t: {after: (fn: () => Promise<void>) => void}, original = false) {
   const input = {workspaceId: createWorkspaceId("workspace.query"), artifactId: "artifact.rag", content: new TextEncoder().encode("synthetic archive"),
     mediaType: CONTEXT_RAG_DATABASE_MEDIA_TYPE, digest: "", query: "release policy", maximumResults: 3, embeddingDevice: "cpu" as const};
   input.digest = digest(input.content);
@@ -520,14 +520,104 @@ function admittedQueryFixture(t: {after: (fn: () => Promise<void>) => void}) {
     issue: async () => {events.push("issue"); return control.issue;},
     accept: async (_id: string) => {events.push("accept"); if (control.revokeAfterAccept) control.current = false; return control.accept;}};
   const owner = new OwnedTaskReconcilerService(); owner.stopObservation();
+  let physical = false, unused = false, nativeEntered = false, preparations = 0;
+  if (original) {
+    const start = registry.startTaskWithoutInstalling, read = registry.getTaskStatus, cancel = registry.cancelTask;
+    let prepared: any, proof: any;
+    const cap = {
+      async start() {
+        assert.equal(this, cap); await proof.assertAllowed(); proof.assertCurrent(); nativeEntered = true;
+        const acknowledgement = await start(prepared);
+        if (acknowledgement.kind !== "accepted") throw new Error("Synthetic original acknowledgement is unconfirmed.");
+        return acknowledgement.value;
+      },
+      async read() {assert.equal(this, cap); return read(prepared.requestId);},
+      async cancel() {assert.equal(this, cap); return cancel(prepared.requestId);},
+      isSettled() {assert.equal(this, cap); return physical || unused;},
+      async refreshSettlement() {assert.equal(this, cap); return physical || unused;},
+      releaseUnused() {assert.equal(this, cap); if (nativeEntered) return false; unused = true; return true;},
+    };
+    registry.prepareContextTaskWithoutInstalling = async function (this: typeof registry, value: any, admission: any) {
+      assert.equal(this, registry); preparations++; prepared = value; proof = admission; return cap;
+    };
+    registry.startTaskWithoutInstalling = testDouble.fn(async () => {assert.fail("No selected legacy start.");});
+    registry.getTaskStatus = testDouble.fn(async () => {assert.fail("No selected task-ID read.");});
+    registry.cancelTask = testDouble.fn(async () => {assert.fail("No selected task-ID cancel.");});
+  }
   t.after(async () => {
+    physical = true;
     await owner.settleAfterRuntimeStop(["python"]);
     expect(registry.startTask).not.toHaveBeenCalled();
     expect(registry.listTasks).not.toHaveBeenCalled();
   });
   const adapter = createPythonContextArtifactRuntimeAdapter(registry, owner);
-  return {input, admission, control, events, registry, owner, adapter, request: () => request};
+  return {input, admission, control, events, registry, owner, adapter, request: () => request,
+    finishOriginal() {physical = true;}, originalFacts: () => ({preparations, nativeEntered})};
 }
+
+describe("original admitted query capability", () => {
+  it("is inert, detached, one-use and observes original physical cleanup without IO", async t => {
+    const f = admittedQueryFixture(t, true), cap = f.adapter.prepareOriginalAdmittedQuery!(f.input, f.admission);
+    assert.ok(cap); assert.deepEqual(f.events, []); assert.equal(f.originalFacts().preparations, 0);
+    assert.equal(cap.isSettled(), false);
+    f.input.content.fill(0); f.input.query = "Changed after preparation";
+    const result = await cap.invoke(); assert.equal(result.kind, "succeeded");
+    assert.equal(cap.isSettled(), false, "A successful reply is not original physical completion.");
+    await assert.rejects(cap.invoke()); assert.equal(f.originalFacts().preparations, 1);
+    const before = [...f.events]; assert.equal(cap.isSettled(), false); assert.deepEqual(f.events, before);
+    f.finishOriginal(); await f.owner.reconcileNow();
+    const after = [...f.events]; assert.equal(cap.isSettled(), true); assert.equal(cap.isSettled(), true);
+    assert.deepEqual(f.events, after); assert.equal(f.owner.status.pending, 0);
+  });
+
+  it("keeps original admission receivers including the late cleanup observer", async t => {
+    const f = admittedQueryFixture(t, true); let retired = 0;
+    Object.defineProperty(f.admission, "isCurrent", {value: function (this: typeof f.admission) {assert.equal(this, f.admission); return true;}});
+    Object.defineProperty(f.admission, "stillAllowed", {value: async function (this: typeof f.admission) {assert.equal(this, f.admission); return true;}});
+    Object.defineProperty(f.admission, "issue", {value: async function (this: typeof f.admission) {assert.equal(this, f.admission); return "issued" as const;}});
+    Object.defineProperty(f.admission, "accept", {value: async function (this: typeof f.admission, id: string) {assert.equal(this, f.admission); return id === f.admission.taskId;}});
+    Object.defineProperty(f.admission, "cleanupRetired", {enumerable: true, value: function (this: typeof f.admission, id: string) {assert.equal(this, f.admission); assert.equal(id, f.admission.taskId); retired++;}});
+    const cap = f.adapter.prepareOriginalAdmittedQuery!(f.input, f.admission)!;
+    assert.equal((await cap.invoke()).kind, "succeeded"); assert.equal(cap.isSettled(), false);
+    f.finishOriginal(); await f.owner.reconcileNow(); assert.equal(cap.isSettled(), true); assert.equal(retired, 1);
+  });
+
+  it("retains its foreground through a held issue and accepts no callback label as physical proof", async t => {
+    const f = admittedQueryFixture(t, true); let enter!: () => void, release!: () => void;
+    const entered = new Promise<void>(resolve => {enter = resolve;}), held = new Promise<void>(resolve => {release = resolve;});
+    Object.defineProperty(f.admission, "issue", {value: async () => {enter(); await held; return "issued" as const;}});
+    const cap = f.adapter.prepareOriginalAdmittedQuery!(f.input, f.admission)!, running = cap.invoke();
+    await Promise.race([entered, running.then(() => {throw new Error("Original issue was not reached.");})]);
+    try {assert.equal(cap.isSettled(), false); assert.equal(f.events.includes("start"), false);}
+    finally {release(); assert.equal((await running).kind, "succeeded");}
+    assert.equal(cap.isSettled(), false); f.finishOriginal(); await f.owner.reconcileNow(); assert.equal(cap.isSettled(), true);
+  });
+
+  it("keeps an unsupported issue Promise constructor unobserved and uncertain", async t => {
+    const f = admittedQueryFixture(t, true); let hooks = 0;
+    const pending = Promise.resolve("issued" as const);
+    Object.defineProperty(pending, "constructor", {get() {hooks++; throw new Error("No caller constructor hook.");}});
+    Object.defineProperty(f.admission, "issue", {value: () => pending});
+    const cap = f.adapter.prepareOriginalAdmittedQuery!(f.input, f.admission)!;
+    assert.notEqual((await cap.invoke()).kind, "succeeded"); assert.equal(hooks, 0); assert.equal(cap.isSettled(), false);
+    f.finishOriginal(); await f.owner.reconcileNow(); assert.equal(cap.isSettled(), false);
+    assert.equal(f.events.includes("start"), false);
+  });
+
+  it("preserves admission identity across two prepared capabilities without adopting the earlier task", async t => {
+    const f = admittedQueryFixture(t, true);
+    const first = f.adapter.prepareOriginalAdmittedQuery!(f.input, f.admission)!, duplicate = f.adapter.prepareOriginalAdmittedQuery!(f.input, f.admission)!;
+    assert.equal((await first.invoke()).kind, "succeeded"); assert.equal((await duplicate.invoke()).kind, "unconfirmed");
+    assert.equal(duplicate.isSettled(), false); assert.equal(f.originalFacts().preparations, 1);
+    f.finishOriginal(); await f.owner.reconcileNow(); assert.equal(first.isSettled(), true); assert.equal(duplicate.isSettled(), false);
+  });
+
+  it("requires original installed-only preparation without ordinary fallback", async t => {
+    const f = admittedQueryFixture(t);
+    assert.equal(f.adapter.prepareOriginalAdmittedQuery!(f.input, f.admission), undefined);
+    assert.deepEqual(f.events, []); assert.equal(f.owner.status.pending, 0);
+  });
+});
 
 describe("admitted installed-model Context queries", () => {
   it("queries bytes published by the real filesystem adapters without inventing optional descriptor MIME", async t => {

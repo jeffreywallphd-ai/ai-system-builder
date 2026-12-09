@@ -119,8 +119,7 @@
   accepted task ownership through review and unconfirmed cancellation; matching
   terminal evidence permits a new preparation. Never cancel host work on navigation.
 - Require matching action/source/task/artifact replies. Save needs the matching
-  saved result and returned artifact. Retire old detail/list presentation when a
-  newer request wins. The shell task-list bridge has its own committed scope fence.
+  saved result and returned artifact. Retire old detail/list presentation when a newer request wins. The shell task-list bridge has its own committed scope fence.
 - Show fixed transport failure copy; local Markdown validation has fixed detailed
   messages. Focused renderer fixtures do not qualify actual host/model/native work.
 
@@ -134,20 +133,15 @@ Only an acknowledgement of that exact key can clear the confirmation, refresh
 the list or report deletion. A different key leaves the selected view intact.
 
 - Manual pack inspection follows generation: one manual entry, no sources, and
-  exact `context.md` bytes matching the recorded digest before UTF-8/Markdown
-  acceptance. The outer package digest is separate. Original line endings stay
-  exact; source-derived/legacy and RAG behavior remains unchanged. See the
-  canonical Context architecture and threat model for scope and evidence limits.
+  exact `context.md` bytes matching the recorded digest before UTF-8/Markdown acceptance. The outer package digest is separate. Original line endings stay
+  exact; source-derived/legacy and RAG behavior remains unchanged. See the canonical Context architecture and threat model for scope and evidence limits.
 
 - Headless plan-review clients can list recorded model metadata and preview
-  exact saved source/version/settings through the passive Context compiler.
-  It cannot extract, install, load a model or start a task. Runtime readiness
-  stays unverified. Current artifact/model scope and strict public DTOs fence
-  both hosts; later execution revalidates through the existing Context owner.
+  exact saved source/version/settings through the passive Context compiler. It cannot extract, install, load a model or start a task. Runtime readiness
+  stays unverified. Current artifact/model scope and strict public DTOs fence both hosts; later execution revalidates through the existing Context owner.
 
 - Internal approved Context start binds exact scoped command/source bytes and a
-  reserved task to trusted current checks and atomic one-use issuance. Unknown
-  starts retain only new staging; exact task/terminal/cancel identity is required
+  reserved task to trusted current checks and atomic one-use issuance. Unknown starts retain only new staging; exact task/terminal/cancel identity is required
   for cleanup. Runtime/model readiness and public plan wiring remain separate.
 
 - Internal approved start requires the installed-only runtime capability before
@@ -197,3 +191,9 @@ the list or report deletion. A different key leaves the selected view intact.
 - Only the owning call's proven non-start can create a version-2 terminal task outcome.
   `headless.not-started` replay never dispatches or becomes an accepted task.
   Unknown issuance, possible starts and legacy interrupted attempts stay unconfirmed.
+
+## Original admitted queries
+
+- Trusted host composition may prepare and retain the original saved-Context query invocation before execution.
+- Original application/background/native/control and transient-byte ownership outlive Start acceptance; cache-only physical closure or exact local nonentry is required.
+- Selected missing, changed or declined support cannot fall back. Existing query/source/model/actor checks and absent defaults remain; common broker activation and actual host/native qualification are separate.

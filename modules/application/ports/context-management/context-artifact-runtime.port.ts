@@ -66,6 +66,13 @@ export interface OriginalContextArtifactInvocation<T> {
 }
 
 export interface ContextArtifactRuntimePort {
+  /** Inert original installed-only query, never a DTO or permission selector.
+   * Preserves the original admission identity and retains physical/control IO
+   * after acceptance. Its Boolean reads original cached completion only. */
+  prepareOriginalAdmittedQuery?(
+    input: QueryContextArtifactInput & {readonly embeddingDevice: "cpu" | "cuda"},
+    admission: ApprovedContextQueryAdmission,
+  ): OriginalContextArtifactInvocation<AdmittedContextQueryResult> | undefined;
   prepareOriginalSourceInspection?(input: InspectContextSourceInput): OriginalContextArtifactInvocation<ContextSourceInspection> | undefined;
   prepareOriginalArtifactInspection?(input: InspectContextArtifactInput): OriginalContextArtifactInvocation<ContextArtifactInspection> | undefined;
   prepareOriginalQuery?(input: QueryContextArtifactInput): OriginalContextArtifactInvocation<readonly ContextRetrievalMatch[]> | undefined;

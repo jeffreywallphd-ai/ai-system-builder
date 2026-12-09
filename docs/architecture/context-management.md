@@ -961,3 +961,7 @@ Actual composed application/router/registry/Foundation/private-client fixtures
 cover both readiness modes, current permissions, pending metadata, genuine
 unknown effects and fresh input cleanup. They qualify software behavior only,
 not actual models, full hosts, global admission or native restart.
+
+## Original admitted-query ownership
+
+The Browser may prepare a one-use original admitted-query invocation for trusted host composition. The runtime uses the existing installed-only prepared operation and exact original admission identity. Acceptance can complete Start while the application background, query bytes, native and control frames remain live. Only their original cached closure releases the invocation; numeric summaries, `cleanupPending` and task status cannot do so. No ordinary fallback is permitted when original registration is selected. Public query contracts and default behavior are unchanged.

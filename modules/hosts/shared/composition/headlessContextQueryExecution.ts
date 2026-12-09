@@ -1,5 +1,9 @@
 import {createHash} from "node:crypto";
-import {isDeepStrictEqual} from "node:util";
+import {isDeepStrictEqual, types} from "node:util";
+import type {HeadlessAutomationInvocation} from "../../../application/ports/headless-automation";
+import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {createStructuredOrganizationRepositories} from "../../../adapters/persistence/organization";
 import {createLocalWorkspaceRepository} from "../../../adapters/persistence/workspace";
@@ -13,6 +17,11 @@ import {isHeadlessContextQuestion, readHeadlessPlanStepResult, type HeadlessCont
 import {compileRecordedHeadlessContextInputs} from "./headlessContextRebuild";
 
 export type HeadlessContextQueryOwner = Pick<ContextBrowserUseCases, "startAdmittedContextQuery" | "readAdmittedContextQueryTask">;
+export type PrepareOriginalHeadlessContextQuery = ContextBrowserUseCases["prepareOriginalAdmittedContextQueryInvocation"];
+export interface OriginalHeadlessContextQueryRegistration {
+  readonly resolveStart: () => Promise<PrepareOriginalHeadlessContextQuery | undefined>;
+  readonly retain: (invocation: HeadlessAutomationInvocation<unknown>) => boolean;
+}
 type PreparedQuery = Extract<NonNullable<Awaited<ReturnType<typeof prepareStructuredHeadlessPlanStep>>>, {kind: "context-query"}>;
 const sha = (value: string) => `sha256:${createHash("sha256").update(value, "utf8").digest("hex")}`;
 
@@ -73,11 +82,44 @@ export function composeOwnedHeadlessContextQueryPolicy(options: {documents: Stru
 export async function runPreparedHeadlessContextQuery(options: {prepared: PreparedQuery; request: HeadlessPlanStepRequest;
   question?: string; context: ApplicationRequestContext; canUse: () => Promise<boolean>;
   resolveOwner: () => Promise<HeadlessContextQueryOwner | undefined>;
+  /** Selected host-private pair. It never comes from a chat or transport field. */
+  originalInvocation?: OriginalHeadlessContextQueryRegistration;
   ownedPolicy: (compiled: CompiledApprovedContextQuery) => () => Promise<boolean>; isHostCurrent: () => boolean}) {
+  if (types.isProxy(options)) return {result: {ok: false, code: "headless.operation-unconfirmed"}} as const;
   const {prepared, request, canUse, resolveOwner, ownedPolicy, isHostCurrent} = options;
-  const context = {organizationId: options.context.organizationId, principalId: options.context.principalId, workspaceId: options.context.workspaceId};
   const forbidden = {result: {ok: false, code: "headless.forbidden"}} as const;
   const unconfirmed = {result: {ok: false, code: "headless.operation-unconfirmed"}} as const;
+  const unavailable = () => new Error("Original Context query registration is unavailable.");
+  let original: OriginalHeadlessContextQueryRegistration | undefined;
+  let resolveOriginal: OriginalHeadlessContextQueryRegistration["resolveStart"] | undefined;
+  let retainOriginal: OriginalHeadlessContextQueryRegistration["retain"] | undefined;
+  try {
+    const selected = Object.getOwnPropertyDescriptor(options, "originalInvocation");
+    if (!selected && "originalInvocation" in options || selected && !("value" in selected)) return unconfirmed;
+    original = selected?.value;
+    if (original !== undefined && (!original || typeof original !== "object" || types.isProxy(original))) return unconfirmed;
+    if (original) {
+      const fields = readStrictPassiveRecord(original, ["resolveStart", "retain"]);
+      resolveOriginal = originalModelMethod(original, "resolveStart", unavailable);
+      retainOriginal = originalModelMethod(original, "retain", unavailable);
+      if (Object.keys(fields).length !== 2 || !resolveOriginal || !retainOriginal) return unconfirmed;
+    }
+  } catch {return unconfirmed;}
+  const originalCurrent = () => {
+    const selected = Object.getOwnPropertyDescriptor(options, "originalInvocation");
+    return !!selected && "value" in selected && selected.value === original &&
+      originalModelMethod(original!, "resolveStart", unavailable) === resolveOriginal &&
+      originalModelMethod(original!, "retain", unavailable) === retainOriginal;
+  };
+  const native = async <T>(pending: unknown): Promise<T> => {
+    const observed = observeOriginalHeadlessPromise(pending, value => value, () => {throw unavailable();});
+    if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+      if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
+      throw unavailable();
+    }
+    return await observed as T;
+  };
+  const context = {organizationId: options.context.organizationId, principalId: options.context.principalId, workspaceId: options.context.workspaceId};
   let question = options.question;
   if (question !== undefined && (!isHeadlessContextQuestion(question) || sha(question) !== prepared.request.input.queryDigest)) return forbidden;
   if (!prepared.isCurrent() || !await canUse() || !prepared.isCurrent()) return forbidden;
@@ -87,8 +129,33 @@ export async function runPreparedHeadlessContextQuery(options: {prepared: Prepar
   let kind: "started" | "replayed" = "replayed", notStarted = observed.kind === "not-started";
   if (observed.kind === "absent") {
     if (question === undefined || !await prepared.validateInputs() || !prepared.isCurrent()) return forbidden;
-    const owner = await resolveOwner();
-    if (!owner || !prepared.isCurrent() || !await canUse() || !await prepared.stillAllowed() || !prepared.isCurrent()) return forbidden;
+    let start: HeadlessContextQueryOwner["startAdmittedContextQuery"] | undefined;
+    if (original) {
+      try {
+        if (!originalCurrent()) return unconfirmed;
+        const prepare = await native<PrepareOriginalHeadlessContextQuery | undefined>(Reflect.apply(resolveOriginal!, original, []));
+        if (!originalCurrent() || !prepare || typeof prepare !== "function" || types.isProxy(prepare)) return unconfirmed;
+        start = async (...args: Parameters<HeadlessContextQueryOwner["startAdmittedContextQuery"]>) => {
+          if (!originalCurrent()) throw unavailable();
+          const invocation = Reflect.apply(prepare, undefined, args) as ReturnType<PrepareOriginalHeadlessContextQuery>;
+          if (!invocation || types.isProxy(invocation) || types.isPromise(invocation)) {
+            observeOriginalHeadlessPromise(invocation, () => undefined, () => undefined); throw unavailable();
+          }
+          const fields = readStrictPassiveRecord(invocation, ["invoke", "isSettled"]);
+          const invoke = originalModelMethod(invocation, "invoke", unavailable), cache = originalModelMethod(invocation, "isSettled", unavailable);
+          if (Object.keys(fields).length !== 2 || !invoke || !cache) throw unavailable();
+          const retained: unknown = Reflect.apply(retainOriginal!, original, [invocation]);
+          if (retained !== true) {observeOriginalHeadlessPromise(retained, () => undefined, () => undefined); throw unavailable();}
+          if (!originalCurrent() || originalModelMethod(invocation, "invoke", unavailable) !== invoke ||
+              originalModelMethod(invocation, "isSettled", unavailable) !== cache) throw unavailable();
+          return native<Awaited<ReturnType<HeadlessContextQueryOwner["startAdmittedContextQuery"]>>>(Reflect.apply(invoke, invocation, []));
+        };
+      } catch {return unconfirmed;}
+    } else {
+      const owner = await resolveOwner();
+      start = owner?.startAdmittedContextQuery.bind(owner);
+    }
+    if (!start || !prepared.isCurrent() || !await canUse() || !await prepared.stillAllowed() || !prepared.isCurrent()) return forbidden;
     const reserved = await prepared.reserve();
     if (!reserved) return unconfirmed;
     if (reserved.kind === "capacity") return {result: {ok: false, code: "headless.operation-capacity"}} as const;
@@ -100,7 +167,8 @@ export async function runPreparedHeadlessContextQuery(options: {prepared: Prepar
       const afterAcceptance = ownedPolicy(compiled);
       let accepted = false;
       const current = () => isHostCurrent() && (accepted || prepared.isCurrent());
-      const result = await owner.startAdmittedContextQuery({artifactId: compiled.artifactId, query: question,
+      let result: Awaited<ReturnType<HeadlessContextQueryOwner["startAdmittedContextQuery"]>>;
+      try {result = await start({artifactId: compiled.artifactId, query: question,
         maximumResults: prepared.request.input.maximumResults, embeddingDevice: prepared.request.input.embeddingDevice}, context,
         {taskId, organizationId: context.organizationId, principalId: context.principalId, workspaceId: context.workspaceId,
           artifactId: compiled.artifactId, artifactDigest: compiled.artifactDigest, artifactSizeBytes: compiled.artifactSizeBytes,
@@ -113,7 +181,8 @@ export async function runPreparedHeadlessContextQuery(options: {prepared: Prepar
             const recorded = await prepared.accept(selected);
             if (recorded) accepted = true;
             return recorded;
-          }});
+          }});}
+      catch (error) {if (original) return unconfirmed; throw error;}
       question = undefined;
       if (result.kind === "not-started") {
         if (!await prepared.recordNotStarted(taskId, sourceDigest)) return unconfirmed;

@@ -51,7 +51,7 @@ import {createOriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions
 import {readStructuredHeadlessTrainingPlanPermission, readStructuredHeadlessTrainingSavePlanPermission,
   readStructuredHeadlessTrainingSavePlanReview, type BindModelTrainingReviews} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
 import {compileHeadlessContextQueryInputs, runPreparedHeadlessContextQuery, composeOwnedHeadlessContextQueryPolicy,
-  type HeadlessContextQueryOwner} from "../../shared/composition/headlessContextQueryExecution";
+  type HeadlessContextQueryOwner, type PrepareOriginalHeadlessContextQuery} from "../../shared/composition/headlessContextQueryExecution";
 import { createHash } from "node:crypto";
 import { createStructuredHeadlessPlanReviewRepository, readStructuredHeadlessPlanModelPermission } from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
 import {prepareHeadlessModelDownloadReviews, type GetHeadlessModelSourcePreview} from "../../shared/composition/headlessModelDownloadReview";
@@ -124,6 +124,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   readonly getDatasetResults?: () => Promise<HeadlessDatasetResultOwner>;
   readonly getContextStart?: () => Promise<StartHeadlessContext>;
   readonly getOriginalContextStart?: () => Promise<PrepareOriginalHeadlessContext | undefined>;
+  readonly getOriginalContextQueryStart?: () => Promise<PrepareOriginalHeadlessContextQuery | undefined>;
   readonly getContextQueryOwner?: () => Promise<HeadlessContextQueryOwner>;
   /** Private metadata preparation only; no public Model download capability. */
   readonly getModelSourcePreview?: GetHeadlessModelSourcePreview;
@@ -229,6 +230,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders ? createOriginalHeadlessTrainingTaskOwner() : undefined;
   const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
   const getOriginalContextStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContext | undefined>>(options, "getOriginalContextStart");
+  const getOriginalContextQueryStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContextQuery | undefined>>(options, "getOriginalContextQueryStart");
   const getOriginalModelDownloadStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessModelDownload | undefined>>(options, "getOriginalModelDownloadStart");
   const allowTrainingSave = options.allowModelTrainingSave === true && trainingTasks !== undefined;
   const peekModelReferenceSave = options.peekModelReferenceSave;
@@ -653,7 +655,9 @@ export function composeDesktopHeadlessPlanReview(options: {
             placement: createTenantPlacementConfig({mode: "dedicated", organizationId}), context: scope, isHostCurrent: isOpen})});
       }
       if (prepared.kind === "context-query") {
+          if (retainTrainingInvocation && !getOriginalContextQueryStart) return {result: forbidden};
         return runPreparedHeadlessContextQuery({prepared, request, question, context: scope,
+            ...(retainTrainingInvocation ? {originalInvocation: {resolveStart: getOriginalContextQueryStart!, retain: retainTrainingInvocation}} : {}),
           canUse: () => canUse(false, true), resolveOwner: async () => options.getContextQueryOwner?.(), isHostCurrent: isOpen,
           ownedPolicy: compiled => composeOwnedHeadlessContextQueryPolicy({documents: platform, rootDirectory,
             placement: {mode: "dedicated", organizationId}, context: scope, request: prepared.request, compiled, isCurrent: isOpen})});

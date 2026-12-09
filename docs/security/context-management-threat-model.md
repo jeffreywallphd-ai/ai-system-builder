@@ -785,3 +785,7 @@ foreign and mismatched inputs deny before app launch. Two recorded PID-derived
 ports reproduce Windows bind denial; keeping the established test endpoint
 avoids that fixture error. Production default-port admission remains separate
 pending work, with explicit configuration and launch authentication preserved.
+
+## Original admitted-query proof
+
+Original registration is private to the retained Browser/runtime owners and trusted host composition. Capture original methods and callback receivers before waits; reject unknown Promise/Boolean contracts without executing caller hooks. Retain before query entry, preserve exact source/artifact/model and issue/accept checks, and never adopt completion by task ID or business status. Cache observation performs no IO or permission checks. Unconfirmed native/control/cleanup work stays held; known local refusal needs original nonentry proof. Common broker activation and actual native/restart qualification are separate.

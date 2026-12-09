@@ -9147,3 +9147,7 @@ fallback; absent selection remains compatible. This source work adds no API,
 model/source authority, new runtime/security policy or same-account isolation
 claim. Common Root/broker activation, query/Dataset peers, actual native/host,
 restart/provider evidence and parent qualification remain separate.
+
+## Original approved query custody
+
+The selected query path captures original application/runtime methods, callback receivers and strict Promise/Boolean contracts, retaining the capability before effects. Unknown preparation, issue/accept, physical or cleanup facts remain uncertain; duplicate admission cannot adopt another lifetime. Query bytes and text keep existing bounded transient ownership. Completion observation is cache-only and survives access withdrawal without renewing authority or disclosing content. Absent defaults and existing authorization/source/model checks remain. Global broker wiring and actual host/native/restart evidence remain pending peers.

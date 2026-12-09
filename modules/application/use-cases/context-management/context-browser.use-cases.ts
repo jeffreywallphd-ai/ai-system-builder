@@ -109,6 +109,12 @@ export class ContextBrowserUseCases {
     return this.admittedQueries.start(command, context, admission);
   }
 
+  /** Host-private one-use original query; no transport or caller option. */
+  public prepareOriginalAdmittedContextQueryInvocation(command: ApprovedContextQueryCommand, context: ApplicationRequestContext,
+    admission: ApprovedContextQueryOwnerAdmission) {
+    return this.admittedQueries.prepareOriginalInvocation(command, context, admission);
+  }
+
   public readAdmittedContextQueryTask(taskId: string, context: ApplicationRequestContext) {
     return this.admittedQueries.read(taskId, context);
   }
