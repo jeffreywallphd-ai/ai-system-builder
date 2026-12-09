@@ -8863,3 +8863,29 @@ permission. Client/runtime/registry/application/normal-host integration, staged
 input/output cleanup, global selection, restart, native and parent qualification
 remain separate. Tests use tiny local provided rows and inert control variations;
 no model is downloaded or scored. Rollback removes only this optional channel.
+
+
+## Fixed original Dataset client
+
+The optional owned HTTP client has a fixed Dataset session over the shared
+original task transport. It snapshots the existing staged Dataset request before
+permission, health, credential or transport waits. Data stays passive: accessors,
+proxies, cycles and serialization hooks refuse. The Dataset-only budget is 256 KiB
+of JSON wire data, 32 KiB of UTF-8 per string, 4,096 nodes, depth 12 and 1,024 array
+items. JSON syntax and escaping count. Generic Model and Context limits do not
+change. Existing provided/generated and image-caption recipes remain data.
+
+The session binds the original process, worker incarnation, workspace, nonce and
+one Start. The current admission check repeats after token resolution immediately
+before dispatch. A healthy missing capability has a distinct error and issues no
+job. Unknown replies never retry or select a generic task. Private read, Stop and
+completion preserve exact bindings. Native completion and terminal result delivery
+remain separate; a pending original read keeps its frame and an unread result
+keeps its worker row. A terminal result or Stop reply supplies no physical proof.
+
+This software component advertises no worker capability or normal host selection.
+Source/loading, Foundation/runtime/registry/application/normal-host integration,
+staging cleanup, global selection, restart, actual native and parent qualification
+remain separate. It adds no file, provider, approval or publication authority and
+uses no model trial. Default and other fixed client families remain compatible.
+Rollback removes the optional Dataset client capture only.

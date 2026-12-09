@@ -2,6 +2,7 @@
 import {CONTEXT_GENERATION_LIMITS} from "../../../../contracts/context-management";
 import {randomUUID} from "node:crypto";
 import {captureContextTaskData as captureContextData, CONTEXT_TASK_DATA_BYTES} from "../../contextTaskData";
+import {captureDatasetTaskData, captureDatasetPreparationPayload, DATASET_TASK_DATA_BYTES} from "../../datasetTaskData";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../../contracts/shared";
 import {MAX_USER_MESSAGE_LENGTH, MAX_ASSISTANT_RESPONSE_LENGTH} from "../../../../contracts/conversations/conversation-message";
@@ -17,6 +18,8 @@ export const ORIGINAL_CONTEXT_CAPABILITY = "context.original-completion-v1";
 export const ORIGINAL_VALIDATION_CAPABILITY = "validate-model.original-completion-v1";
 export const ORIGINAL_MODEL_DOWNLOAD_CAPABILITY = "ensure-model-download.original-completion-v1";
 export const ORIGINAL_ORDINARY_TRAINING_CAPABILITY = "train-model.original-completion-v1";
+export const ORIGINAL_DATASET_CAPABILITY = "prepare-training-dataset.original-completion-v1";
+export const ORIGINAL_DATASET_DATA_BYTES = DATASET_TASK_DATA_BYTES;
 export const ORIGINAL_ORDINARY_TRAINING_DATA_BYTES = 256 * 1024;
 export const ORIGINAL_MODEL_DOWNLOAD_DATA_BYTES = 256 * 1024;
 /** Existing passive Model DTO byte limit; no generic-data widening. */
@@ -165,11 +168,22 @@ export function captureOriginalOrdinaryTrainingTaskRequest(raw: StartPythonRunti
   return request;
 }
 
+/** Fixed normal Dataset DTO; source/output metadata are not permission. */
+export function captureOriginalDatasetTaskRequest(raw: StartPythonRuntimeTaskRequest): StartPythonRuntimeTaskRequest {
+  const passive = captureDatasetTaskData(raw);
+  readStrictPassiveRecord(passive, ["requestId", "taskType", "payload", "metadata", "timeoutMs"]);
+  const request = captureDatasetTaskData(mapStartTaskRequest(passive));
+  const payload = captureDatasetPreparationPayload(request.payload);
+  if (request.taskType !== "prepare-training-dataset" || !/^[A-Za-z0-9._:-]{1,128}$/.test(request.requestId) ||
+      [".", ".."].includes(request.requestId) || request.metadata?.workspaceId !== payload.workspaceId) throw fail();
+  return request;
+}
+
 function createOriginalSession(rawRuntime: Readonly<{runtimeId: string; workerStartedAt: string}>,
-  current: () => void, transport: Transport, purpose: "conversation" | "context" | "validation" | "download" | "training",
+  current: () => void, transport: Transport, purpose: "conversation" | "context" | "validation" | "download" | "training" | "dataset",
   captureRequest: typeof captureOriginalConversationTaskRequest,
   captureData: <T>(input: T) => T): OriginalConversationTaskSession {
-  const version = purpose === "training" ? "original-training-completion-v1" : purpose === "download" ? "original-model-download-completion-v1" : purpose === "context" ? "original-context-completion-v1" : purpose === "validation" ? "original-validation-completion-v1" : "original-conversation-completion-v1";
+  const version = purpose === "dataset" ? "original-dataset-completion-v1" : purpose === "training" ? "original-training-completion-v1" : purpose === "download" ? "original-model-download-completion-v1" : purpose === "context" ? "original-context-completion-v1" : purpose === "validation" ? "original-validation-completion-v1" : "original-conversation-completion-v1";
   const runtime = captureModelSourceRuntime(rawRuntime);
   let prepared = false;
   return Object.freeze({prepare(raw: StartPythonRuntimeTaskRequest) {
@@ -180,7 +194,7 @@ function createOriginalSession(rawRuntime: Readonly<{runtimeId: string; workerSt
     prepared = true;
     current();
     const selection = Object.freeze({version, token: randomUUID(), ...runtime,
-      ...(purpose === "training" ? {taskType} : purpose === "context" ? {taskType, operation: taskType === "generate-context-artifact"
+      ...(purpose === "training" || purpose === "dataset" ? {taskType} : purpose === "context" ? {taskType, operation: taskType === "generate-context-artifact"
         ? "generate" : (request.payload as {operation: string}).operation} : {})});
     const issue = captureData({...request, originalCompletion: selection});
     const binding = Object.freeze({...selection, requestId: request.requestId, workspaceId});
@@ -328,4 +342,14 @@ export interface OriginalOrdinaryTrainingTaskSession {
 export function createOriginalOrdinaryTrainingTaskSession(runtime: Readonly<{runtimeId: string; workerStartedAt: string}>,
   current: () => void, transport: Transport): OriginalOrdinaryTrainingTaskSession {
   return createOriginalSession(runtime, current, transport, "training", captureOriginalOrdinaryTrainingTaskRequest, capturePassiveModelData);
+}
+
+
+export interface CapturedOriginalDatasetTask extends CapturedOriginalConversationTask {}
+export interface OriginalDatasetTaskSession {
+  prepare(request: StartPythonRuntimeTaskRequest): CapturedOriginalDatasetTask;
+}
+export function createOriginalDatasetTaskSession(runtime: Readonly<{runtimeId: string; workerStartedAt: string}>,
+  current: () => void, transport: Transport): OriginalDatasetTaskSession {
+  return createOriginalSession(runtime, current, transport, "dataset", captureOriginalDatasetTaskRequest, captureDatasetTaskData);
 }

@@ -4185,3 +4185,8 @@ The exact ten-path cohort runs eight complete related Python modules for the ori
 ## Original Dataset worker checks
 
 The exact ten-path cohort runs eleven focused worker targets: the original Dataset protocol/resource checks, existing conversation/Context/validation/download/training protocols, worker dispatcher, model-source controls, Dataset producer and original approved-training route regressions. The last target is the existing route-only test class; no native training or model qualification is selected. Controller/docs/agent/architecture accompany them. Complete regular support is mandatory for narrowing; partial/mixed/missing/nonregular or explicitly broader requests keep conservative coverage. Local loopback permission is needed by the in-process Windows TestClient. No source/loading, normal-host, cleanup, global/restart/native or parent pass follows from these software checks.
+
+
+## Original Dataset client checks
+
+The exact thirteen-path cohort runs thirteen complete related Node modules for the Dataset session/owned HTTP boundary, every existing original family and generic HTTP/protocol compatibility, plus strict affected types and controller/docs/agent/architecture. Complete regular support is required for narrowing; partial/mixed/missing/nonregular or explicitly broader requests keep conservative coverage. Fetches and process/credential observations are inert. No real provider, model, source/loading, normal-host, native/restart or parent qualification is implied.
