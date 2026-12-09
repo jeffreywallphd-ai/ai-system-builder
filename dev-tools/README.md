@@ -4135,3 +4135,8 @@ The exact nine-path vision-training-driver cohort runs the complete ordinary dri
 ## Original vision output checks
 
 The exact twelve-path vision-training-output cohort runs five complete focused Python modules: output scope, shared serialization, existing multimodal, driver and pipeline. It uses inert SDK objects and tiny owned files. Exact controller/docs/agent/architecture checks remain; every regular prerequisite is required for narrowing. Partial/mixed/explicit broad or missing/nonregular support retains conservative coverage. This component supplies no complete source/device/Future/native custody, normal activation, real training/accuracy, installed-host or parent qualification.
+
+
+## Multimodal input lifetime checks
+
+The exact eight-path multimodal-input-lifetime cohort runs five focused worker modules: input lifetime, existing multimodal, driver, output and pipeline. Tiny installed image/array/Parquet fixtures use inert model interfaces. Exact controller/docs/agent/architecture remain. Complete regular prerequisites are required; partial/mixed/explicit broad or missing/nonregular support retains conservative coverage. No models, training/accuracy, installed-host, whole-software or parent qualification is selected.

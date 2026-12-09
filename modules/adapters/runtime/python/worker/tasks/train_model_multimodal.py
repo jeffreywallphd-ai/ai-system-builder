@@ -4,10 +4,11 @@ import csv
 import json
 import math
 import shutil
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 from urllib.parse import unquote, urlparse
 
 from ..models import TrainModelDatasetInput, TrainModelTaskRequest, TrainModelTaskResult
@@ -146,7 +147,37 @@ def _read_rows(path: Path, fmt: str) -> list[dict[str, Any]]:
     except Exception as error:  # pragma: no cover - optional dependency failure
         raise RuntimeError("pyarrow is required for parquet multimodal dataset loading.") from error
 
-    return [row for row in parquet.read_table(path).to_pylist() if isinstance(row, dict)]
+    # Preserve existing dataset-directory and path-based partition discovery.
+    # Those legacy SDK reads supply no stronger file/native ownership fact.
+    if path.is_dir() or any("=" in unquote(part) for part in path.parent.parts):
+        return [row for row in parquet.read_table(path).to_pylist() if isinstance(row, dict)]
+    with path.open("rb") as handle:
+        return [row for row in parquet.read_table(handle).to_pylist() if isinstance(row, dict)]
+
+
+@contextmanager
+def _open_training_image(path: Path, *, rgb: bool = True, size: tuple[int, int] | None = None) -> Iterator[Any]:
+    """Own this read and every distinct decoder/copy through eager conversion.
+
+    ExitStack attempts remaining closes even after another close fails. No
+    source identity, access or whole-native completion proof is supplied here.
+    """
+    from PIL import Image
+
+    with ExitStack() as owned:
+        stream = owned.enter_context(path.open("rb"))
+        identities: set[int] = set()
+        def retain(image):
+            if id(image) not in identities:
+                identities.add(id(image))
+                owned.callback(image.close)
+            return image
+        image = retain(Image.open(stream))
+        if rgb:
+            image = retain(image.convert("RGB"))
+        if size is not None:
+            image = retain(image.resize(size))
+        yield image
 
 
 def _selected_training_datasets(payload: TrainModelTaskRequest) -> list[TrainModelDatasetInput]:
@@ -418,7 +449,6 @@ class _ClassificationImageDataset:
 
     def __getitem__(self, index: int) -> dict[str, Any]:
         import torch
-        from PIL import Image
 
         row = self.rows[index]
         dataset_path = Path(str(row["_datasetPath"]))
@@ -426,11 +456,11 @@ class _ClassificationImageDataset:
         label = str(_purpose_row_value(row, self.purpose_paths, "label", "label", "class", "category") or "").strip()
         if not label:
             raise ValueError("Vision classification rows must include a label.")
-        image = Image.open(image_path).convert("RGB")
-        encoded = self.processor(images=image, return_tensors="pt")
-        item = {key: value.squeeze(0) for key, value in encoded.items()}
-        item["labels"] = torch.tensor(self.label_to_id[label], dtype=torch.long)
-        return item
+        with _open_training_image(image_path) as image:
+            encoded = self.processor(images=image, return_tensors="pt")
+            item = {key: value.squeeze(0) for key, value in encoded.items()}
+            item["labels"] = torch.tensor(self.label_to_id[label], dtype=torch.long)
+            return item
 
 
 class _DetectionImageDataset:
@@ -445,27 +475,25 @@ class _DetectionImageDataset:
         return len(self.rows)
 
     def __getitem__(self, index: int) -> dict[str, Any]:
-        from PIL import Image
-
         row = self.rows[index]
         dataset_path = Path(str(row["_datasetPath"]))
         image_path = resolve_manifest_asset_path(_row_value(row, "image", "imagePath", "imageArtifactId", "file", "path"), dataset_path, self.source_paths)
-        image = Image.open(image_path).convert("RGB")
-        boxes = _normalize_detection_boxes(row, self.purpose_paths)
-        annotations = {
-            "image_id": index,
-            "annotations": [
-                {
-                    "bbox": box["bbox"],
-                    "category_id": self.label_to_id[box["label"]],
-                    "area": max(float(box["bbox"][2]) * float(box["bbox"][3]), 1.0),
-                    "iscrowd": 0,
-                }
-                for box in boxes
-            ],
-        }
-        encoded = self.processor(images=image, annotations=annotations, return_tensors="pt")
-        return {key: (value.squeeze(0) if key != "labels" else value[0]) for key, value in encoded.items()}
+        with _open_training_image(image_path) as image:
+            boxes = _normalize_detection_boxes(row, self.purpose_paths)
+            annotations = {
+                "image_id": index,
+                "annotations": [
+                    {
+                        "bbox": box["bbox"],
+                        "category_id": self.label_to_id[box["label"]],
+                        "area": max(float(box["bbox"][2]) * float(box["bbox"][3]), 1.0),
+                        "iscrowd": 0,
+                    }
+                    for box in boxes
+                ],
+            }
+            encoded = self.processor(images=image, annotations=annotations, return_tensors="pt")
+            return {key: (value.squeeze(0) if key != "labels" else value[0]) for key, value in encoded.items()}
 
 
 class _SegmentationImageDataset:
@@ -479,16 +507,13 @@ class _SegmentationImageDataset:
         return len(self.rows)
 
     def __getitem__(self, index: int) -> dict[str, Any]:
-        from PIL import Image
-
         row = self.rows[index]
         dataset_path = Path(str(row["_datasetPath"]))
         image_path = resolve_manifest_asset_path(_row_value(row, "image", "imagePath", "imageArtifactId", "file", "path"), dataset_path, self.source_paths)
         mask_path = resolve_manifest_asset_path(_row_value(row, "mask", "maskPath", "maskArtifactId"), dataset_path, self.source_paths)
-        image = Image.open(image_path).convert("RGB")
-        mask = Image.open(mask_path)
-        encoded = self.processor(images=image, segmentation_maps=mask, return_tensors="pt")
-        return {key: value.squeeze(0) for key, value in encoded.items()}
+        with _open_training_image(image_path) as image, _open_training_image(mask_path, rgb=False) as mask:
+            encoded = self.processor(images=image, segmentation_maps=mask, return_tensors="pt")
+            return {key: value.squeeze(0) for key, value in encoded.items()}
 
 
 def _collect_classification_labels(rows: list[dict[str, Any]], purpose_paths: dict[str, tuple[str, ...]] | None = None) -> list[str]:
@@ -1003,7 +1028,6 @@ class _DiffusionLoraDataset:
     def __getitem__(self, index: int) -> dict[str, Any]:
         import numpy as np
         import torch
-        from PIL import Image
 
         row = self.rows[index]
         dataset_path = Path(str(row["_datasetPath"]))
@@ -1011,17 +1035,17 @@ class _DiffusionLoraDataset:
         caption = str(_purpose_row_value(row, self.purpose_paths, "caption", "caption", "prompt", "description", "text") or "").strip()
         if not caption:
             raise ValueError("Diffusion LoRA rows must include a caption or prompt.")
-        image = Image.open(image_path).convert("RGB").resize((self.resolution, self.resolution))
-        array = np.asarray(image).astype("float32") / 127.5 - 1.0
-        pixel_values = torch.from_numpy(array).permute(2, 0, 1)
-        tokenized = self.tokenizer(
-            caption,
-            padding="max_length",
-            truncation=True,
-            max_length=self.tokenizer.model_max_length,
-            return_tensors="pt",
-        )
-        return {"pixel_values": pixel_values, "input_ids": tokenized.input_ids.squeeze(0)}
+        with _open_training_image(image_path, size=(self.resolution, self.resolution)) as image:
+            array = np.asarray(image).astype("float32") / 127.5 - 1.0
+            pixel_values = torch.from_numpy(array).permute(2, 0, 1)
+            tokenized = self.tokenizer(
+                caption,
+                padding="max_length",
+                truncation=True,
+                max_length=self.tokenizer.model_max_length,
+                return_tensors="pt",
+            )
+            return {"pixel_values": pixel_values, "input_ids": tokenized.input_ids.squeeze(0)}
 
 
 def _save_diffusion_lora_weights(output_path: Path, unet: Any, lora_config: dict[str, Any]) -> dict[str, Any]:
