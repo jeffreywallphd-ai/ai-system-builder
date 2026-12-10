@@ -41,6 +41,50 @@ class RoadmapStorageConsumerTests(unittest.TestCase):
         self.path = path
         self.raw = fixtures.roadmap.storage_codec().encode_record(self.state).encode("ascii")
 
+
+    def test_companion_state_keeps_authority_and_live_projection_and_revalidates_parts(self):
+        codec = fixtures.roadmap.storage_codec()
+        bundle = codec.encode_parts(json.loads(self.raw), 1048576)
+        self.path.write_bytes(self.raw)
+        baseline = candidate.roadmap_authority(self.root, {"state_path": STATE, "increment_id": "increment-1"})
+        directory = self.path.parent / "record-parts"; directory.mkdir()
+        for key, content in bundle["parts"].items(): (directory / (key + ".json")).write_bytes(content.encode("ascii"))
+        self.path.write_bytes(bundle["content"].encode("ascii"))
+        self.assertEqual(read_roadmap_state(self.root, STATE), self.state)
+        self.assertEqual(candidate.roadmap_authority(self.root, {"state_path": STATE, "increment_id": "increment-1"}), baseline)
+        view = projection.review_content(self.root)
+        self.assertEqual(len(view["roadmaps"]), 1)
+        self.assertNotIn("projection.roadmap-unavailable", str(view["diagnostics"]))
+        with self.assertRaises(ControlError): decode_roadmap_bytes(self.root, bundle["content"].encode("ascii"))
+        key = next(iter(bundle["parts"])); selected = directory / (key + ".json"); original = selected.read_bytes()
+        for cause in ("missing", "changed"):
+            if cause == "missing": selected.unlink()
+            else: selected.write_bytes(b"changed")
+            with self.subTest(cause=cause), self.assertRaises(ControlError): read_roadmap_state(self.root, STATE)
+            selected.write_bytes(original)
+        self.assertEqual(read_roadmap_state(self.root, STATE), self.state)
+
+
+    def test_companion_parent_junction_inside_the_repository_does_not_supply_origin(self):
+        codec = fixtures.roadmap.storage_codec()
+        bundle = codec.encode_parts(json.loads(self.raw), 1048576)
+        directory = self.path.parent / "record-parts"; directory.mkdir()
+        for key, content in bundle["parts"].items(): (directory / (key + ".json")).write_bytes(content.encode("ascii"))
+        self.path.write_bytes(bundle["content"].encode("ascii"))
+        held = directory.with_name("record-parts-held"); directory.rename(held); linked = False
+        try:
+            subprocess.run(["node", "-e",
+                "require('node:fs').symlinkSync(process.argv[1],process.argv[2],process.platform==='win32'?'junction':'dir')",
+                str(held), str(directory)], check=True, capture_output=True, timeout=10, **_background_process_options())
+            linked = True
+            with self.assertRaises(ControlError): read_roadmap_state(self.root, STATE)
+        finally:
+            if linked:
+                subprocess.run(["node", "-e", "require('node:fs').unlinkSync(process.argv[1])", str(directory)],
+                    check=True, capture_output=True, timeout=10, **_background_process_options())
+            held.rename(directory)
+        self.assertEqual(read_roadmap_state(self.root, STATE), self.state)
+
     def test_legacy_encoded_authority_projection_and_user_source_are_equivalent(self):
         observations = []
         codec = fixtures.roadmap.storage_codec()

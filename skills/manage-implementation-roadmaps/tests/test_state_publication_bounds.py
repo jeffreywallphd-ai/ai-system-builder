@@ -68,10 +68,152 @@ class PublicationSizeTests(unittest.TestCase):
             for dry_run in (True, False):
                 with self.subTest(cap=cap, dry_run=dry_run):
                     before = self.snapshot(); args = copy.copy(self.args); args.dry_run = dry_run
-                    with mock.patch.object(roadmap, "MAX_JSON_BYTES", cap), self.assertRaises(roadmap.RoadmapError):
+                    with mock.patch.object(roadmap, "MAX_JSON_BYTES", cap), mock.patch.object(roadmap, "MAX_PUBLICATION_BYTES", cap), self.assertRaises(roadmap.RoadmapError):
                         roadmap.command_apply(args)
                     self.assertEqual(self.snapshot(), before)
                     self.assertFalse(self.journal().exists())
+
+
+    def parts_cap(self):
+        return len((roadmap.canonical_json(self.updated) + "\n").encode("utf8")) - 1
+
+    def test_companion_publication_and_both_original_readers_keep_complete_history(self):
+        before = copy.deepcopy(self.state)
+        with mock.patch.object(roadmap, "MAX_JSON_BYTES", self.parts_cap()):
+            result = roadmap.command_apply(self.args)
+            _, actual = roadmap.load_state(self.repo, self.args.state)
+            self.assertEqual(actual, self.updated)
+            self.assertEqual(roadmap.fingerprint(actual), roadmap.fingerprint(self.updated))
+            roadmap.ensure_documents_match(self.repo, actual)
+            index = json.loads((self.repo / self.args.state).read_text(encoding="utf8"))
+            self.assertEqual(index["storageVersion"], roadmap.storage_codec().PARTS_VERSION)
+            for part in index["parts"]:
+                raw = roadmap.read_record_part(self.repo, self.args.state, part["sha256"])
+                self.assertEqual(len(raw), part["contentBytes"])
+                self.assertLessEqual(len(raw), roadmap.MAX_JSON_BYTES)
+            self.assertFalse(self.journal().exists())
+            self.assertFalse(result["dryRun"])
+        self.assertEqual(before, self.state)
+
+    def test_all_actual_record_sets_preflight_before_any_part_or_index_write(self):
+        before = self.snapshot()
+        with mock.patch.object(roadmap, "MAX_JSON_BYTES", self.parts_cap()):
+            invalid = {"content": "{}", "parts": {"f" * 64: "unreferenced"}}
+            with mock.patch.object(roadmap, "publication_journal_files", return_value=invalid), \
+                 mock.patch.object(roadmap, "atomic_write") as writes, self.assertRaises(roadmap.RoadmapError):
+                roadmap.command_apply(self.args)
+            writes.assert_not_called()
+        self.assertEqual(self.snapshot(), before)
+        self.assertFalse((self.repo / Path(self.args.state).parent / "record-parts").exists())
+
+    def test_companion_parts_precede_journal_and_original_recovery_repairs_both_index_positions(self):
+        for stage in ("journal", "state", "roadmap"):
+            with self.subTest(stage=stage):
+                # A fresh independent fixture for each crash boundary.
+                self.setUp()
+                original = roadmap.atomic_write
+                journal = self.journal()
+                target = journal if stage == "journal" else self.repo / self.state["paths"]["state" if stage == "state" else "roadmap"]
+                before = self.snapshot()
+                def interrupted(path, content):
+                    if path == target: raise OSError("synthetic publication interruption")
+                    original(path, content)
+                with mock.patch.object(roadmap, "MAX_JSON_BYTES", self.parts_cap()):
+                    with mock.patch.object(roadmap, "atomic_write", side_effect=interrupted), self.assertRaises(OSError):
+                        roadmap.command_apply(self.args)
+                    directory = self.repo / Path(self.args.state).parent / "record-parts"
+                    preserved = {p.name: roadmap.read_record_part(self.repo, self.args.state, p.stem) for p in directory.iterdir() if p.suffix == ".json"}
+                    self.assertTrue(preserved)
+                    self.assertFalse(any(name.endswith(".tmp") for name in preserved))
+                    if stage == "journal":
+                        self.assertEqual(self.snapshot(), before); self.assertFalse(journal.exists())
+                        roadmap.command_apply(self.args)
+                    else:
+                        self.assertTrue(journal.exists())
+                        recovered = roadmap.read_json(journal, "journal", stored=True,
+                            read_part=lambda key: roadmap.read_record_part(self.repo, self.args.state, key))
+                        self.assertEqual(recovered["successor"], self.updated)
+                        roadmap.command_render(self.args)
+                    _, actual = roadmap.load_state(self.repo, self.args.state)
+                    self.assertEqual(actual, self.updated)
+                    roadmap.ensure_documents_match(self.repo, actual)
+                    self.assertFalse(journal.exists())
+                    for name, content in preserved.items(): self.assertEqual(roadmap.read_record_part(self.repo, self.args.state, name[:-5]), content)
+
+
+    def test_recovery_admits_the_actual_journal_and_successor_before_any_write(self):
+        with mock.patch.object(roadmap, "MAX_JSON_BYTES", self.parts_cap()):
+            files = roadmap.state_publication_files(self.updated)
+            recovery = roadmap.publication_journal_files(roadmap.fingerprint(self.state), self.updated, self.state["paths"]["report"])
+            parts = roadmap.preflight_record_parts(files, recovery)
+            state_cost = len(files["content"]) + files["content"].count("\n") + sum(map(len, files["parts"].values()))
+            union_cost = sum(len(row["content"]) + row["content"].count("\n") for row in (files, recovery)) + sum(map(len, parts.values()))
+            self.assertGreater(union_cost, state_cost)
+            roadmap.prepare_record_parts(self.repo, self.args.state, files, recovery)
+            journal = self.journal(); roadmap.atomic_write(journal, recovery["content"])
+            before, original = self.snapshot(), journal.read_bytes()
+            with mock.patch.object(roadmap, "MAX_PUBLICATION_BYTES", state_cost), self.assertRaises(roadmap.RoadmapError):
+                roadmap.recover_publication(self.repo, journal, self.args.state)
+            self.assertEqual(self.snapshot(), before); self.assertEqual(journal.read_bytes(), original)
+            # The original intact envelope can recover under its actual valid budget.
+            roadmap.recover_publication(self.repo, journal, self.args.state)
+            self.assertEqual(roadmap.load_state(self.repo, self.args.state)[1], self.updated)
+            self.assertFalse(journal.exists())
+
+    def test_occupied_bad_parts_are_not_replaced_or_used_as_recovery_proof(self):
+        with mock.patch.object(roadmap, "MAX_JSON_BYTES", self.parts_cap()):
+            files = roadmap.state_publication_files(self.updated)
+            key = next(iter(files["parts"]))
+            selected = roadmap.record_part_path(self.repo, self.args.state, key, create=True)
+            selected.write_bytes(b"foreign occupied bytes")
+            before = self.snapshot()
+            with self.assertRaises(roadmap.RoadmapError): roadmap.command_apply(self.args)
+            self.assertEqual(selected.read_bytes(), b"foreign occupied bytes")
+            self.assertEqual(self.snapshot(), before)
+            self.assertFalse(self.journal().exists())
+
+    def test_part_identity_occupied_during_publish_is_never_overwritten(self):
+        with mock.patch.object(roadmap, "MAX_JSON_BYTES", self.parts_cap()):
+            files = roadmap.state_publication_files(self.updated)
+            key, content = next(iter(files["parts"].items()))
+            target = roadmap.record_part_path(self.repo, self.args.state, key, create=True)
+            method = "rename" if roadmap.os.name == "nt" else "link"
+            original = getattr(roadmap.os, method)
+            before = self.snapshot()
+
+            def race(source, destination, *args, **kwargs):
+                if Path(destination) == target:
+                    target.write_bytes(b"independently occupied identity")
+                return original(source, destination, *args, **kwargs)
+
+            with mock.patch.object(roadmap.os, method, side_effect=race), self.assertRaises(roadmap.RoadmapError):
+                roadmap.prepare_record_parts(self.repo, self.args.state, files)
+            self.assertEqual(target.read_bytes(), b"independently occupied identity")
+            self.assertNotEqual(target.read_bytes(), content.encode("ascii"))
+            self.assertEqual(self.snapshot(), before)
+            self.assertFalse(any(target.parent.glob(".record-part-*.tmp")))
+
+    def test_missing_or_changed_recovery_part_preserves_journal_and_managed_state(self):
+        with mock.patch.object(roadmap, "MAX_JSON_BYTES", self.parts_cap()):
+            files = roadmap.state_publication_files(self.updated)
+            recovery = roadmap.publication_journal_files(roadmap.fingerprint(self.state), self.updated,
+                                                       self.state["paths"]["report"])
+            roadmap.prepare_record_parts(self.repo, self.args.state, files, recovery)
+            journal = self.journal(); roadmap.atomic_write(journal, recovery["content"])
+            key = next(iter(recovery["parts"]))
+            target = roadmap.record_part_path(self.repo, self.args.state, key)
+            original, saved_journal, before = target.read_bytes(), journal.read_bytes(), self.snapshot()
+            for content in (None, b"corrupt recovery part"):
+                if content is None: target.unlink()
+                else: target.write_bytes(content)
+                with self.assertRaises(roadmap.RoadmapError):
+                    roadmap.recover_publication(self.repo, journal, self.args.state)
+                self.assertEqual(self.snapshot(), before)
+                self.assertEqual(journal.read_bytes(), saved_journal)
+                target.write_bytes(original)
+            roadmap.recover_publication(self.repo, journal, self.args.state)
+            self.assertEqual(roadmap.load_state(self.repo, self.args.state)[1], self.updated)
+            self.assertFalse(journal.exists())
 
     def test_small_state_keeps_pretty_json_and_crlf_boundary_uses_complete_compact_json(self):
         self.assertEqual((self.repo / self.args.state).read_text(encoding="utf8"),

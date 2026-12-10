@@ -301,6 +301,21 @@ legacy-only handoff separate and require actual fresh review after scope changes
 
 ## Primary references
 
+### Companion-record installation
+
+Install the engine and its fixed sibling `roadmap_storage.py` together. Upgrade
+repository adapters and JavaScript qualification readers before using
+`roadmap-record-parts-v1`. Restart long-running readers, including the local review
+server. A current engine may read older plain, v1 and v2 records without migration.
+
+Copy an index together with every referenced `record-parts/<sha256>.json` file.
+Parts are canonical ASCII JSON without a final newline; preserve their exact
+bytes. An index contains hashes and counts, never a supplied base path. Only the
+trusted original state path selects the store. Test Python and JavaScript reads,
+missing or changed parts, parent links, complete publication limits and interrupted
+recovery. An unsupported reader must refuse the format rather than guess paths,
+drop history or expand a file beyond its bound. Do not downgrade stored readers.
+
 The one-time Asset Experience contextual Form alignment is portable state
 handling. Run the roadmap engine tests for the exact approval and plan pins,
 archive integrity, denied substitutions and preservation of open qualification.

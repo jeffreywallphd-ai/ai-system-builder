@@ -635,3 +635,19 @@ and JavaScript readers, including the running review-server reader, before a v2
 write. Test actual successor and whole journal admission, interrupted recovery
 and malformed-input denial. A version mismatch needs a compatible reader, never
 manual expansion beyond the existing file bound or history removal.
+
+For larger records, `roadmap-record-parts-v1` keeps the original node graph in
+at most eight immutable, hash-named JSON files beside the original state. Each
+file remains within one MiB; a record and the complete publication/recovery set
+remain within eight MiB. The expanded logical limit and all workflow authority
+checks remain unchanged. Install every reader and restart the review server
+before publishing the index. Use canonical readers for inspection.
+
+Prepare and validate the complete successor and actual recovery journal before
+any write. Publish immutable parts before indexes. Never replace an occupied part
+unless it already contains the exact expected bytes. Recovery uses the original
+state's part store, verifies the actual saved journal and admits the whole set
+before replacing managed files. A failure preserves the original managed state
+and recovery evidence. Newly written orphan parts remain available; deleting or
+collecting them requires separate authority. Storage success never supplies an
+acceptance pass, new approval or permission to discard history.

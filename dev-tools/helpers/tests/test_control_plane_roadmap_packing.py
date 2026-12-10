@@ -1,4 +1,4 @@
-"""Packing-only verification must preserve generic fallback and support bounds."""
+"""Complete bounded-record verification retains conservative routing fallbacks."""
 from pathlib import Path
 import shutil
 import sys
@@ -27,11 +27,18 @@ class RoadmapPackingRoutingTests(unittest.TestCase):
         self.assertIn(CONTROLLER, checks["control-plane"]["argv"])
         self.assertIn("dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs", checks["roadmap-storage-node"]["argv"])
         self.assertIn("dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs", catalog.ROADMAP_RECORD_PACKING_SCOPE)
-        self.assertEqual(set(catalog.ROADMAP_RECORD_PACKING_GUARDS), {catalog.ROADMAP_RECORD_PACKING_SCOPE[0]})
+        self.assertEqual(set(catalog.ROADMAP_RECORD_PACKING_GUARDS), {
+            "skills/manage-implementation-roadmaps/scripts/roadmap_storage.py",
+            "skills/manage-implementation-roadmaps/scripts/roadmap.py",
+            "dev-tools/helpers/control_plane/roadmap_state.py",
+            "dev-tools/scripts/qualification/roadmap-record-storage.mjs",
+            "dev-tools/scripts/qualification/functionality-qualification-core.mjs"})
+        self.assertIn("skills/manage-implementation-roadmaps/tests/test_state_publication_bounds.py", catalog.ROADMAP_RECORD_PACKING_REQUIRED)
+        self.assertIn("dev-tools/helpers/control_plane/roadmap_state.py", catalog.ROADMAP_RECORD_PACKING_SCOPE)
 
     def test_partial_mixed_or_explicit_generic_work_cannot_narrow(self):
         scope = list(catalog.ROADMAP_RECORD_PACKING_SCOPE)
-        for paths, required in ((scope[:-1], GATES), (scope + ["skills/manage-implementation-roadmaps/scripts/roadmap.py"], GATES),
+        for paths, required in ((scope[:-1], GATES), (scope + ["README.md"], GATES),
                                 (scope, GATES + ["control-plane"]), (scope, GATES + ["focused-tests"])):
             self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected(paths=paths, required=required)["control-plane"]["argv"])
 
@@ -42,10 +49,12 @@ class RoadmapPackingRoutingTests(unittest.TestCase):
             for name in catalog.ROADMAP_RECORD_PACKING_REQUIRED:
                 path = root / name; path.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(ROOT / name, path)
             self.assertIn(CONTROLLER, selected(root=root)["control-plane"]["argv"])
-            path = root / catalog.ROADMAP_RECORD_PACKING_SCOPE[0]; original = path.read_bytes()
-            path.write_bytes(original + b"\n# unrelated encoder change\n")
-            self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected(root=root)["control-plane"]["argv"])
-            path.write_bytes(original)
+            for name in catalog.ROADMAP_RECORD_PACKING_GUARDS:
+                path = root / name; original = path.read_bytes()
+                try:
+                    path.write_bytes(original + b"\n# unrelated reader change\n")
+                    self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected(root=root)["control-plane"]["argv"], name)
+                finally: path.write_bytes(original)
             for name in catalog.ROADMAP_RECORD_PACKING_REQUIRED:
                 path = root / name; original = path.read_bytes(); path.unlink()
                 try:

@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 import time
@@ -22,6 +23,7 @@ from urllib.parse import urlsplit
 
 SCHEMA_VERSION = 1
 MAX_JSON_BYTES = 1024 * 1024
+MAX_PUBLICATION_BYTES = 8 * 1024 * 1024
 HEADLESS_SYSTEM_SCOPE_ALIGNMENT_PROFILE = "headless-i9-existing-rag-capability-scope"
 HEADLESS_SYSTEM_SCOPE_CRITERION_DIGEST = "5195e550241d521330e8d72fbcded6a225660f99eac9f65c3309444280b8a5b7"
 IDENTIFIER = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -150,7 +152,7 @@ def storage_codec():
         raise RoadmapError("The portable roadmap storage codec is unavailable.") from None
 
 
-def read_json(path: Path, label: str, *, stored: bool = False) -> dict[str, Any]:
+def read_json(path: Path, label: str, *, stored: bool = False, read_part=None) -> dict[str, Any]:
     try:
         raw = path.read_bytes()
     except OSError as error:
@@ -161,7 +163,7 @@ def read_json(path: Path, label: str, *, stored: bool = False) -> dict[str, Any]
         value = require_object(json.loads(raw.decode("utf-8")), label)
         if stored and "storageVersion" in value:
             try:
-                return storage_codec().read_record_bytes(raw, maximum=MAX_JSON_BYTES)
+                return storage_codec().read_record_bytes(raw, maximum=MAX_JSON_BYTES, read_part=read_part)
             except ValueError:
                 raise RoadmapError(f"{label} has invalid bounded roadmap storage; original bytes were preserved.") from None
         return value
@@ -202,6 +204,204 @@ def publication_journal_content(before: str, successor: dict[str, Any], previous
         return storage_codec().encode_record(envelope, maximum=MAX_JSON_BYTES)
     except ValueError:
         raise RoadmapError("Publication journal exceeds the supported bounded JSON storage; no journal was published.") from None
+
+
+def state_publication_files(state: dict[str, Any]) -> dict:
+    """Prepare the entire approved representation without publishing anything."""
+    try:
+        return {"content": state_publication_content(state), "parts": {}}
+    except RoadmapError:
+        try:
+            return storage_codec().encode_record_files(state, maximum=MAX_JSON_BYTES)
+        except ValueError:
+            raise RoadmapError("State publication exceeds bounded JSON record storage; no records were discarded.") from None
+
+
+def publication_journal_files(before: str, successor: dict[str, Any], previous_report: str | None,
+                              *, metadata_work: dict[str, str] | None = None) -> dict:
+    state_publication_files(successor)
+    envelope = {"before": before, "successor": successor, "previousReport": previous_report}
+    if metadata_work is not None:
+        envelope["metadataWork"] = metadata_work_reference(metadata_work)
+    content = canonical_json(envelope)
+    if len(content.encode("utf-8")) <= MAX_JSON_BYTES:
+        return {"content": content, "parts": {}}
+    try:
+        return storage_codec().encode_record_files(envelope, maximum=MAX_JSON_BYTES)
+    except ValueError:
+        raise RoadmapError("Publication journal exceeds bounded JSON record storage; no journal was published.") from None
+
+
+def record_part_path(repo: Path, state_path: str, digest: str, *, create: bool = False) -> Path:
+    """Only this original state's fixed store; no index-controlled path or base."""
+    if type(digest) is not str or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+        raise RoadmapError("Invalid companion record identity.")
+    parts = Path(state_path).parent.parts + ("record-parts",)
+    if Path(state_path).is_absolute() or any(part in {"..", ""} for part in parts):
+        raise RoadmapError("Companion records must stay in their original roadmap store.")
+    cursor = repo
+    if os.name == "nt" and not str(cursor).startswith("\\\\?\\"):
+        absolute = str(cursor.resolve())
+        cursor = Path("\\\\?\\UNC\\" + absolute[2:] if absolute.startswith("\\\\") else "\\\\?\\" + absolute)
+    try:
+        for part in parts:
+            if part == ".":
+                continue
+            cursor = cursor / part
+            if create:
+                try:
+                    cursor.mkdir()
+                except FileExistsError:
+                    pass
+            info = cursor.lstat()
+            if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+                raise ValueError("unsafe store")
+        return cursor / (digest + ".json")
+    except (OSError, ValueError):
+        raise RoadmapError("The original companion record store is unavailable; files were preserved.") from None
+
+
+def read_record_part(repo: Path, state_path: str, digest: str) -> bytes:
+    try:
+        path = record_part_path(repo, state_path, digest)
+        before = path.lstat()
+        if not stat.S_ISREG(before.st_mode) or stat.S_ISLNK(before.st_mode) or getattr(before, "st_file_attributes", 0) & 0x400:
+            raise ValueError("unsafe part")
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(descriptor, "rb") as stream:
+            opened = os.fstat(stream.fileno())
+            raw = stream.read(MAX_JSON_BYTES + 1)
+            after_open = os.fstat(stream.fileno())
+        after = record_part_path(repo, state_path, digest).lstat()
+        identity = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns)
+        if (not stat.S_ISREG(opened.st_mode) or len(raw) > MAX_JSON_BYTES or
+                identity(before) != identity(opened) or identity(opened) != identity(after_open) or identity(opened) != identity(after)):
+            raise ValueError("changed part")
+        return raw
+    except (OSError, ValueError):
+        raise RoadmapError("A bounded companion record is unavailable; files were preserved.") from None
+
+
+def validate_publication_files(files: dict) -> None:
+    try:
+        if type(files) is not dict or set(files) != {"content", "parts"} or type(files["content"]) is not str or type(files["parts"]) is not dict:
+            raise ValueError("record set")
+        raw = files["content"].encode("utf-8")
+        index = json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("number")))
+        if type(index) is not dict or len(raw) > MAX_JSON_BYTES:
+            raise ValueError("bounded record")
+        if not files["parts"] and "storageVersion" not in index:
+            return  # Portable legacy records still need no installed codec.
+        codec = storage_codec()
+        expected = {part["sha256"] for part in index["parts"]} if index.get("storageVersion") == codec.PARTS_VERSION else set()
+        if set(files["parts"]) != expected:
+            raise ValueError("unused or missing part")
+        codec.read_record_bytes(raw, maximum=MAX_JSON_BYTES, read_part=lambda key: files["parts"][key].encode("ascii"))
+    except (ValueError, KeyError, TypeError, AttributeError, UnicodeError):
+        raise RoadmapError("The complete bounded publication set is invalid; nothing was published.") from None
+
+
+def read_publication_record(repo: Path, state_path: str, path: Path) -> tuple[dict, dict]:
+    """Capture the actual recovery envelope and its original confined parts.
+
+    Admission uses these bytes, not a freshly encoded smaller substitute.
+    """
+    try:
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_JSON_BYTES + 1)
+        if len(raw) > MAX_JSON_BYTES:
+            raise ValueError("bounded index")
+
+        def unique(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError("duplicate field")
+                result[key] = value
+            return result
+
+        text = raw.decode("utf-8")
+        value = json.loads(text, object_pairs_hook=unique,
+                           parse_constant=lambda _: (_ for _ in ()).throw(ValueError("number")))
+        if type(value) is not dict:
+            raise ValueError("record object")
+        parts = {}
+
+        def read_part(key):
+            content = read_record_part(repo, state_path, key)
+            parts[key] = content.decode("ascii")
+            return content
+
+        if "storageVersion" in value:
+            value = storage_codec().read_record_bytes(raw, maximum=MAX_JSON_BYTES, read_part=read_part)
+        files = {"content": text, "parts": parts}
+        validate_publication_files(files)
+        return value, files
+    except (OSError, ValueError, TypeError, UnicodeError, RecursionError):
+        raise RoadmapError("The original bounded recovery record is unavailable; files were preserved.") from None
+
+
+def preflight_record_parts(*records: dict) -> dict[str, str]:
+    """Pure complete-set admission, including the actual journal and framing."""
+    parts, total = {}, 0
+    for files in records:
+        validate_publication_files(files)
+        total += len(files["content"].encode("utf-8")) + files["content"].count("\n")
+        for key, content in files["parts"].items():
+            if key in parts and parts[key] != content:
+                raise RoadmapError("Conflicting companion record identity; nothing was published.")
+            parts[key] = content
+    if total + sum(len(value) for value in parts.values()) > MAX_PUBLICATION_BYTES:
+        raise RoadmapError("The complete publication exceeds its aggregate bound; nothing was published.")
+    return parts
+
+
+def prepare_record_parts(repo: Path, state_path: str, *records: dict) -> None:
+    """Admit all complete records first, then publish immutable exact-hash files.
+
+    Occupied identities are never replaced. New orphan parts remain on failure;
+    rollback cannot delete a part that another valid record may already share.
+    """
+    parts = preflight_record_parts(*records)
+    for digest, content in parts.items():
+        path = record_part_path(repo, state_path, digest, create=True)
+        raw = content.encode("ascii")
+        if path.exists() or path.is_symlink():
+            if read_record_part(repo, state_path, digest) != raw:
+                raise RoadmapError("An occupied companion record conflicts; original bytes were preserved.")
+            continue
+        temporary = None
+        owned_identity = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="wb", prefix=".record-part-", suffix=".tmp", dir=path.parent, delete=False) as stream:
+                temporary = Path(stream.name)
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+                info = os.fstat(stream.fileno())
+                owned_identity = (info.st_dev, info.st_ino)
+            target = record_part_path(repo, state_path, digest)
+            try:
+                if os.name == "nt":
+                    # Windows rename is atomic and refuses an occupied target.
+                    os.rename(temporary, target)
+                else:
+                    # POSIX rename replaces targets, so use a no-replace link.
+                    os.link(temporary, target, follow_symlinks=False)
+            except FileExistsError:
+                pass
+            if read_record_part(repo, state_path, digest) != raw:
+                raise ValueError("publication conflict")
+        except (OSError, ValueError):
+            raise RoadmapError("Immutable companion publication failed; original records were preserved.") from None
+        finally:
+            if temporary is not None:
+                try:
+                    info = temporary.lstat()
+                    if stat.S_ISREG(info.st_mode) and (info.st_dev, info.st_ino) == owned_identity:
+                        temporary.unlink()
+                except FileNotFoundError:
+                    pass
 
 
 def safe_relative_path(repo: Path, value: Any, label: str) -> str:
@@ -469,7 +669,7 @@ def publication_lock(repo: Path, state_path: str):
 def recover_publication(repo: Path, journal: Path, state_path: str, *, metadata_work=None) -> None:
     if not journal.exists():
         return
-    value = read_json(journal, "publication journal", stored=True)
+    value, original_files = read_publication_record(repo, state_path, journal)
     reject_unknown(value, {"before", "successor", "previousReport", "metadataWork"}, "journal")
     saved_metadata = metadata_work_reference(value["metadataWork"]) if "metadataWork" in value else None
     successor = value["successor"]
@@ -481,7 +681,8 @@ def recover_publication(repo: Path, journal: Path, state_path: str, *, metadata_
         safe_relative_path(repo, previous_report, "previous report")
         if not previous_report.startswith("docs/") or not previous_report.endswith(".md"):
             raise RoadmapError("Publication recovery has an invalid previous report.")
-    current = read_json(repo / state_path, "state", stored=True) if (repo / state_path).exists() else None
+    current = read_json(repo / state_path, "state", stored=True,
+                                 read_part=lambda key: read_record_part(repo, state_path, key)) if (repo / state_path).exists() else None
     if fingerprint(current) not in {value["before"], fingerprint(successor)}:
         raise RoadmapError("Publication recovery conflicts with an external state change.")
     # Recovery cannot bypass task-ownership admission. An already-published
@@ -493,6 +694,12 @@ def recover_publication(repo: Path, journal: Path, state_path: str, *, metadata_
                 raise RoadmapError("Ownership recovery cannot remove adopted story/task history.")
             target = successor["storyTaskTracking"]["revisions"][-1]["incrementId"]
             guards.enter_context(story_publication_guard(repo, current, metadata_work or saved_metadata, target))
+        # Revalidate the actual original envelope after authority checks. Never
+        # replace it with a smaller reconstructed journal for size admission.
+        current_value, current_files = read_publication_record(repo, state_path, journal)
+        if current_files != original_files or fingerprint(current_value) != fingerprint(value):
+            raise RoadmapError("The original recovery record changed; files were preserved.")
+        preflight_record_parts(state_publication_files(successor), current_files)
         # Only validated generated outputs are written, never arbitrary journal paths.
         write_project_files(repo, successor, previous_report_path=value.get("previousReport"))
         journal.unlink()
@@ -3751,8 +3958,9 @@ def write_project_files(
     *,
     previous_report_path: str | None = None,
 ) -> None:
-    state_content = state_publication_content(state)
-    atomic_write(repo / state["paths"]["state"], state_content)
+    files = state_publication_files(state)
+    prepare_record_parts(repo, state["paths"]["state"], files)
+    atomic_write(repo / state["paths"]["state"], files["content"])
     for relative, content in document_contents(state).items():
         atomic_write(repo / relative, content)
     if previous_report_path and previous_report_path != state["paths"]["report"]:
@@ -3857,7 +4065,7 @@ def resolve_repo(value: str) -> Path:
 def load_state(repo: Path, value: str) -> tuple[Path, dict[str, Any]]:
     relative = safe_relative_path(repo, value, "--state")
     path = repo / relative
-    state = read_json(path, "state", stored=True)
+    state = read_json(path, "state", stored=True, read_part=lambda key: read_record_part(repo, relative, key))
     validate_state_shape(repo, state)
     if state["paths"]["state"] != relative:
         raise RoadmapError("--state does not match state.paths.state.")
@@ -3890,8 +4098,10 @@ def command_init(args: argparse.Namespace) -> dict[str, Any]:
     with publication_lock(repo, state_path) as journal:
         recover_publication(repo, journal, state_path)
         state = initial_state(repo, config)
-        content = publication_journal_content(fingerprint(None), state, None)
-        atomic_write(journal, content)
+        files = state_publication_files(state)
+        recovery = publication_journal_files(fingerprint(None), state, None)
+        prepare_record_parts(repo, state_path, files, recovery)
+        atomic_write(journal, recovery["content"])
         write_project_files(repo, state)
         journal.unlink()
     return result_payload(repo, state)
@@ -3928,12 +4138,16 @@ def command_apply(args: argparse.Namespace) -> dict[str, Any]:
             require_control_completion(repo, state, overall=True)
         updated = apply_event(state, event)
         validate_state_shape(repo, updated)
-        content = publication_journal_content(before, updated, state["paths"]["report"],
-                                              metadata_work=event.get("metadataWork"))
+        files = state_publication_files(updated)
+        recovery = publication_journal_files(before, updated, state["paths"]["report"],
+                                             metadata_work=event.get("metadataWork"))
+        preflight_record_parts(files, recovery)
         if not args.dry_run:
-            if fingerprint(read_json(repo / state_path, "state", stored=True)) != before:
+            if fingerprint(read_json(repo / state_path, "state", stored=True,
+                                 read_part=lambda key: read_record_part(repo, state_path, key))) != before:
                 raise RoadmapError("State revision changed before publication; reconcile first.")
-            atomic_write(journal, content)
+            prepare_record_parts(repo, state_path, files, recovery)
+            atomic_write(journal, recovery["content"])
             write_project_files(repo, updated, previous_report_path=state["paths"]["report"])
             journal.unlink()
     result = result_payload(repo, updated)
@@ -3964,7 +4178,7 @@ def command_render(args: argparse.Namespace) -> dict[str, Any]:
         if not args.dry_run:
             recover_publication(repo, journal, state_path, metadata_work=metadata_work)
         _, state = load_state(repo, args.state)
-        state_publication_content(state)
+        preflight_record_parts(state_publication_files(state))
         if not args.dry_run:
             write_project_files(repo, state)
     result = result_payload(repo, state)

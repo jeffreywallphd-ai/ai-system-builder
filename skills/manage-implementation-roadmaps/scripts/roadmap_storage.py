@@ -11,8 +11,12 @@ import struct
 
 VERSION = "roadmap-record-tree-v1"
 STRING_VERSION = "roadmap-record-tree-v2"
+PARTS_VERSION = "roadmap-record-parts-v1"
+PART_VERSION = "roadmap-record-nodes-v1"
 MAX_PHYSICAL_BYTES = 1024 * 1024
 MAX_EXPANDED_BYTES = 8 * 1024 * 1024
+MAX_PARTS = 8
+MAX_RECORD_BYTES = MAX_EXPANDED_BYTES
 MAX_POOL_NODES = 65536
 MAX_CONTAINERS = 262144
 MAX_DEPTH = 64
@@ -196,7 +200,7 @@ def reconstruct(envelope):
         emit = None
 
 
-def read_record_bytes(raw, *, maximum=MAX_PHYSICAL_BYTES):
+def read_record_bytes(raw, *, maximum=MAX_PHYSICAL_BYTES, read_part=None):
     if type(raw) is not bytes or type(maximum) is not int or not 0 < maximum <= MAX_PHYSICAL_BYTES or len(raw) > maximum:
         fail("physical-bound")
 
@@ -215,6 +219,11 @@ def read_record_bytes(raw, *, maximum=MAX_PHYSICAL_BYTES):
             fail("root")
         if "storageVersion" not in value:
             return value
+        if value["storageVersion"] == PARTS_VERSION:
+            content = text[:-2] if text.endswith("\r\n") else text[:-1] if text.endswith("\n") else text
+            if content != canonical(value):
+                fail("canonical-bytes")
+            return read_parts(value, len(raw), maximum, read_part)
         preflight(value)
         content = text[:-2] if text.endswith("\r\n") else text[:-1] if text.endswith("\n") else text
         if content != canonical(value):
@@ -227,6 +236,17 @@ def read_record_bytes(raw, *, maximum=MAX_PHYSICAL_BYTES):
 
 
 def encode_record(value, *, maximum=MAX_PHYSICAL_BYTES):
+    """Keep the original single-file API and every successful legacy byte."""
+    return _encode_record(value, maximum=maximum, with_parts=False)
+
+
+def encode_record_files(value, *, maximum=MAX_PHYSICAL_BYTES):
+    """Pure complete publication set. This never writes or follows a path."""
+    result = _encode_record(value, maximum=maximum, with_parts=True)
+    return result if type(result) is dict else {"content": result, "parts": {}}
+
+
+def _encode_record(value, *, maximum, with_parts):
     if type(value) is not dict or type(maximum) is not int or not 0 < maximum <= MAX_PHYSICAL_BYTES:
         fail("root")
     nodes, interned, active, stats, identities = [], {}, set(), [], {}
@@ -284,6 +304,7 @@ def encode_record(value, *, maximum=MAX_PHYSICAL_BYTES):
     root = visit(value, 1)
     body = {"nodes": nodes, "root": root}
     envelope = {"storageVersion": VERSION, "contentSha256": hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), **body}
+    original_envelope = envelope
     preflight(envelope)
     content = canonical(envelope) + "\n"
     if len(content.encode("ascii")) + 1 > maximum:
@@ -311,6 +332,8 @@ def encode_record(value, *, maximum=MAX_PHYSICAL_BYTES):
                 break
         else:
             if smallest is None:
+                if with_parts:
+                    return encode_parts(original_envelope, maximum)
                 fail("physical-bound")
             # One compatible graph reorder, only after both old encodings fail.
             # Shared containers can precede rarely referenced text leaves.
@@ -321,11 +344,124 @@ def encode_record(value, *, maximum=MAX_PHYSICAL_BYTES):
             preflight(envelope)
             content = canonical(envelope) + "\n"
             if len(content) + 1 > maximum:
+                if with_parts:
+                    return encode_parts(envelope, maximum)
                 fail("physical-bound")
     # This checks representation correctness before a caller can publish bytes.
     if canonical(read_record_bytes(content.encode("ascii"), maximum=maximum)) != canonical(value):
         fail("roundtrip")
     return content
+
+
+def encode_parts(envelope, maximum):
+    """Original validated graph, split into at most eight immutable JSON files.
+
+    Parts have no line ending: their content hash is also stable in a CRLF Git
+    checkout. The small index keeps the original one-byte CRLF allowance.
+    """
+    if type(maximum) is not int or not 0 < maximum <= MAX_PHYSICAL_BYTES:
+        fail("physical-bound")
+    preflight(envelope)
+    prefix = '{"nodes":['
+    suffix = '],"partVersion":' + canonical(PART_VERSION) + '}'
+    parts, descriptors, tokens = {}, [], []
+    size = len(prefix) + len(suffix)
+
+    def finish():
+        nonlocal tokens, size
+        if not tokens:
+            return
+        content = prefix + ",".join(tokens) + suffix
+        if len(content) > maximum or len(descriptors) >= MAX_PARTS:
+            fail("physical-bound")
+        key = hashlib.sha256(content.encode("ascii")).hexdigest()
+        if key in parts:
+            fail("duplicate-part")
+        parts[key] = content
+        descriptors.append({"sha256": key, "contentBytes": len(content), "nodeCount": len(tokens)})
+        tokens, size = [], len(prefix) + len(suffix)
+
+    for node in envelope["nodes"]:
+        token = canonical(node)
+        if len(token) + len(prefix) + len(suffix) > maximum:
+            fail("physical-bound")
+        if size + len(token) + bool(tokens) > maximum:
+            finish()
+        size += len(token) + bool(tokens)
+        tokens.append(token)
+    finish()
+    index = {"storageVersion": PARTS_VERSION, "treeVersion": envelope["storageVersion"],
+             "contentSha256": envelope["contentSha256"], "root": envelope["root"],
+             "nodeCount": len(envelope["nodes"]), "parts": descriptors}
+    content = canonical(index) + "\n"
+    if len(content) + 1 > maximum or len(content) + 1 + sum(map(len, parts.values())) > MAX_RECORD_BYTES:
+        fail("physical-bound")
+    result = read_record_bytes(content.encode("ascii"), maximum=maximum,
+                               read_part=lambda key: parts[key].encode("ascii"))
+    if canonical(result) != canonical(reconstruct(envelope)):
+        fail("roundtrip")
+    return {"content": content, "parts": parts}
+
+
+def read_parts(index, index_bytes, maximum, read_part):
+    """A trusted caller supplies confinement; serialized records supply no paths.
+
+    Validate the complete declaration before any callback and every actual part
+    before interpreting the existing graph. A byte-only reader refuses parts.
+    """
+    if type(maximum) is not int or not 0 < maximum <= MAX_PHYSICAL_BYTES:
+        fail("physical-bound")
+    keys = {"storageVersion", "treeVersion", "contentSha256", "root", "nodeCount", "parts"}
+    if (set(index) != keys or index["treeVersion"] not in (VERSION, STRING_VERSION) or
+            type(index["contentSha256"]) is not str or not re.fullmatch(r"[0-9a-f]{64}", index["contentSha256"]) or
+            type(index["nodeCount"]) is not int or not 1 <= index["nodeCount"] <= MAX_POOL_NODES or
+            not reference(index["root"], index["nodeCount"]) or index["root"][1] != index["nodeCount"] - 1 or
+            type(index["parts"]) is not list or not 1 <= len(index["parts"]) <= MAX_PARTS or not callable(read_part)):
+        fail("parts-index")
+    seen, declared_bytes, declared_nodes = set(), index_bytes, 0
+    for part in index["parts"]:
+        if (type(part) is not dict or set(part) != {"sha256", "contentBytes", "nodeCount"} or
+                type(part["sha256"]) is not str or not re.fullmatch(r"[0-9a-f]{64}", part["sha256"]) or
+                part["sha256"] in seen or type(part["contentBytes"]) is not int or not 1 <= part["contentBytes"] <= maximum or
+                type(part["nodeCount"]) is not int or not 1 <= part["nodeCount"] <= MAX_POOL_NODES):
+            fail("parts-index")
+        seen.add(part["sha256"])
+        declared_bytes += part["contentBytes"]
+        declared_nodes += part["nodeCount"]
+    if declared_bytes > MAX_RECORD_BYTES or declared_nodes != index["nodeCount"]:
+        fail("expansion-bound")
+    nodes, parsed = [], []
+    for part in index["parts"]:
+        try:
+            raw = read_part(part["sha256"])
+        except Exception:
+            raise StorageError("Roadmap storage is unavailable (part-unavailable).") from None
+        if (type(raw) is not bytes or len(raw) != part["contentBytes"] or len(raw) > maximum or
+                hashlib.sha256(raw).hexdigest() != part["sha256"]):
+            fail("part-integrity")
+
+        def unique(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    fail("duplicate-key")
+                result[key] = value
+            return result
+
+        value = json.loads(raw.decode("ascii"), object_pairs_hook=unique,
+                           parse_constant=lambda _: fail("number"))
+        if (type(value) is not dict or set(value) != {"partVersion", "nodes"} or value["partVersion"] != PART_VERSION or
+                type(value["nodes"]) is not list or len(value["nodes"]) != part["nodeCount"]):
+            fail("part-schema")
+        nodes.extend(value["nodes"])
+        parsed.append((raw, value))
+    envelope = {"storageVersion": index["treeVersion"], "contentSha256": index["contentSha256"],
+                "root": index["root"], "nodes": nodes}
+    preflight(envelope)
+    for raw, value in parsed:
+        if canonical(value).encode("ascii") != raw:
+            fail("canonical-bytes")
+    return reconstruct(envelope)
 
 
 def pool_string_values(nodes, root, *, bounded_leaves=False):

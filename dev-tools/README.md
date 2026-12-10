@@ -1,5 +1,23 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Bounded roadmap companion records
+
+The roadmap engine, control-plane state reader and Node qualification reader
+support the same `roadmap-record-parts-v1` index and digest-named JSON parts.
+Use the canonical state readers; raw JSON parsing reads only the index. Install
+all readers and restart the review server before publishing this format. Each
+file remains within one MiB and the complete record/publication set within eight
+MiB. Preserve every referenced part and interrupted-publication evidence. Missing,
+changed or linked files refuse the read. See
+[ADR-0050](../docs/adr/ADR-0050-bounded-roadmap-record-parts.md).
+
+The exact storage cohort runs the complete portable roadmap engine tests,
+Python adapter and packing-routing tests, Node storage/qualification reader tests,
+and documentation/agent checks. It narrows only with its complete known scope,
+regular support and pinned readers. Partial or unknown edits and explicit generic
+requests retain conservative coverage. Storage evidence cannot qualify a product
+feature or parent roadmap.
+
 The exact `NORMAL_DOWNLOAD_INVOCATION_SCOPE` runs new queued/direct invocation
 cases and existing ordinary/imperative/default application and Desktop download
 fixtures. Strict changed/original/Desktop related types accompany runtime

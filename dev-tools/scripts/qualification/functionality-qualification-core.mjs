@@ -75,7 +75,23 @@ export function readQualificationJson(root, relative) {
   const target = repositoryFile(root, relative);
   const bytes = readBounded(target, 1024 * 1024);
   return { value: /^\.implementation-roadmaps\/[a-z0-9]+(?:-[a-z0-9]+)*\/state\.json$/u.test(relative)
-    ? decodeRoadmapRecordBytes(bytes) : JSON.parse(bytes.toString("utf8")), digest: sha256(bytes) };
+    ? decodeRoadmapRecordBytes(bytes, digest => {
+      if (typeof digest !== "string" || !hex.test(digest)) fail();
+      const part = path.posix.join(path.posix.dirname(relative), "record-parts", digest + ".json");
+      const parents = () => {
+        let cursor = root; const identities = [];
+        for (const segment of part.split("/").slice(0, -1)) {
+          cursor = path.join(cursor, segment);
+          const info = lstatSync(cursor);
+          if (!info.isDirectory() || info.isSymbolicLink()) fail();
+          identities.push([info.dev, info.ino]);
+        }
+        return identities;
+      };
+      const before = parents(), content = readBounded(repositoryFile(root, part), 1024 * 1024), after = parents();
+      if (before.length !== after.length || before.some((identity, index) => identity[0] !== after[index][0] || identity[1] !== after[index][1])) fail();
+      return content;
+    }) : JSON.parse(bytes.toString("utf8")), digest: sha256(bytes) };
 }
 
 export function readFunctionalitySourceIdentity(root) {

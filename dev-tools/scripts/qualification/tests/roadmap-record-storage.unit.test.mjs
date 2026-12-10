@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, lstatSync, realpathSync, rmSync} from "node:fs";
+import {readFileSync, writeFileSync, mkdirSync, mkdtempSync, lstatSync, realpathSync, rmSync, renameSync, symlinkSync, unlinkSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -143,4 +143,98 @@ test("qualification reader keeps the raw file digest and legacy-equivalent value
   const legacy = readQualificationJson(root, relative);
   assert.deepEqual(legacy.value, observed.value); assert.notEqual(legacy.digest, observed.digest);
   writeFileSync(target, " " + vector.encoded_ascii); assert.throws(() => readQualificationJson(root, relative));
+});
+
+function companionFixture() {
+  const text = "Synthetic bounded source " + "x".repeat(70000);
+  const nodes = [{kind: "string", value: text}, {kind: "array", value: [["ref", 0]]},
+    {kind: "object", value: [["first", ["ref", 1]], ["second", ["ref", 1]]]}], root = ["ref", 2];
+  const parts = new Map(), descriptors = [];
+  for (const chunk of [nodes.slice(0, 1), nodes.slice(1)]) {
+    const raw = Buffer.from(canonical({partVersion: "roadmap-record-nodes-v1", nodes: chunk}), "ascii"), digest = sha(raw);
+    parts.set(digest, raw); descriptors.push({sha256: digest, contentBytes: raw.byteLength, nodeCount: chunk.length});
+  }
+  const index = {storageVersion: "roadmap-record-parts-v1", treeVersion: "roadmap-record-tree-v2",
+    contentSha256: sha(canonical({nodes, root})), nodeCount: nodes.length, root, parts: descriptors};
+  return {index, parts, encoded: Buffer.from(canonical(index) + "\n"), text};
+}
+
+test("companion indexes keep large byte counts, legacy values and independent aliases", () => {
+  const f = companionFixture(), calls = [];
+  assert.ok(f.index.parts[0].contentBytes > 65536);
+  const value = decodeRoadmapRecordBytes(f.encoded, key => {calls.push(key); return f.parts.get(key);});
+  assert.deepEqual(value, {first: [f.text], second: [f.text]}); assert.equal(calls.length, 2);
+  value.first.push("local"); assert.deepEqual(value.second, [f.text]);
+  const crlf = Buffer.from(f.encoded.toString("ascii").replace("\n", "\r\n"));
+  assert.deepEqual(decodeRoadmapRecordBytes(crlf, key => f.parts.get(key)), {first: [f.text], second: [f.text]});
+  assert.throws(() => decodeRoadmapRecordBytes(f.encoded));
+});
+
+test("invalid declarations and noncanonical indexes cause zero file reads", () => {
+  const f = companionFixture();
+  for (const reason of ["field", "version", "path", "duplicate", "bytes", "nodes", "boolean", "root", "aggregate"]) {
+    const index = structuredClone(f.index); let calls = 0;
+    if (reason === "field") index.path = "../outside";
+    else if (reason === "version") index.treeVersion = index.storageVersion;
+    else if (reason === "path") index.parts[0].sha256 = "../outside";
+    else if (reason === "duplicate") index.parts.push(index.parts[0]);
+    else if (reason === "bytes") index.parts[0].contentBytes = 1048577;
+    else if (reason === "nodes") index.nodeCount++;
+    else if (reason === "boolean") index.parts[0].nodeCount = true;
+    else if (reason === "root") index.root = ["ref", index.nodeCount];
+    else {
+      index.parts = Array.from({length: 8}, (_, n) => ({sha256: String(n).repeat(64), contentBytes: 1048576, nodeCount: 1}));
+      index.nodeCount = 8; index.root = ["ref", 7];
+    }
+    assert.throws(() => decodeRoadmapRecordBytes(Buffer.from(canonical(index)), () => {calls++; throw new Error("No file lookup");}), reason);
+    assert.equal(calls, 0, reason);
+  }
+  let calls = 0;
+  assert.throws(() => decodeRoadmapRecordBytes(Buffer.from(" " + f.encoded), () => {calls++; return Buffer.alloc(0);}));
+  assert.equal(calls, 0);
+});
+
+test("missing, corrupted and noncanonical parts return only the fixed failure", () => {
+  const f = companionFixture(), first = f.index.parts[0].sha256;
+  for (const reason of ["missing", "hash", "type", "newline"]) {
+    assert.throws(() => decodeRoadmapRecordBytes(f.encoded, key => {
+      if (key !== first) return f.parts.get(key);
+      if (reason === "missing") throw new Error("private path or source text");
+      if (reason === "hash") return Buffer.from("corrupt");
+      if (reason === "type") return new Uint8Array(f.parts.get(key));
+      return Buffer.concat([f.parts.get(key), Buffer.from("\n")]);
+    }), error => !String(error).includes("private path") && String(error).includes("bounded roadmap"), reason);
+  }
+  const original = f.parts.get(first).toString("ascii"), value = JSON.parse(original);
+  const raw = Buffer.from('{"nodes":' + canonical(value.nodes) + ',"nodes":' + canonical(value.nodes) + ',"partVersion":"roadmap-record-nodes-v1"}');
+  const index = structuredClone(f.index), replacement = sha(raw);
+  index.parts[0] = {...index.parts[0], sha256: replacement, contentBytes: raw.byteLength};
+  assert.throws(() => decodeRoadmapRecordBytes(Buffer.from(canonical(index)), key => key === replacement ? raw : f.parts.get(key)));
+});
+
+test("qualification reader binds fixed parts to the selected roadmap and revalidates every read", t => {
+  const parent = realpathSync(tmpdir()), root = realpathSync(mkdtempSync(path.join(parent, "roadmap-parts-"))), identity = lstatSync(root);
+  t.after(() => {
+    const current = lstatSync(root); assert.ok(current.isDirectory() && !current.isSymbolicLink());
+    assert.equal(current.dev, identity.dev); assert.equal(current.ino, identity.ino); assert.equal(realpathSync(root), root);
+    assert.equal(path.dirname(root), parent); rmSync(root, {recursive: true});
+  });
+  const f = companionFixture(), relative = ".implementation-roadmaps/example/state.json", target = path.join(root, relative),
+    directory = path.join(path.dirname(target), "record-parts");
+  mkdirSync(directory, {recursive: true}); writeFileSync(target, f.encoded);
+  for (const [key, raw] of f.parts) writeFileSync(path.join(directory, key + ".json"), raw);
+  const observed = readQualificationJson(root, relative);
+  assert.deepEqual(observed.value, {first: [f.text], second: [f.text]}); assert.equal(observed.digest, sha(f.encoded));
+  const first = f.index.parts[0].sha256; writeFileSync(path.join(directory, first + ".json"), "changed");
+  assert.throws(() => readQualificationJson(root, relative));
+  writeFileSync(path.join(directory, first + ".json"), f.parts.get(first));
+  const held = directory + "-held"; renameSync(directory, held); let linked = false;
+  try {
+    symlinkSync(held, directory, process.platform === "win32" ? "junction" : "dir"); linked = true;
+    assert.throws(() => readQualificationJson(root, relative));
+  } finally {
+    if (linked) unlinkSync(directory);
+    renameSync(held, directory);
+  }
+  assert.equal(readQualificationJson(root, relative).digest, observed.digest);
 });

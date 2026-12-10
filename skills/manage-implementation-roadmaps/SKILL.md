@@ -477,7 +477,7 @@ For every approved increment, repeat this loop:
 
 ## Use the state engine
 
-State and recovery journals must fit the same one-MiB read limit. The engine keeps
+Every state, recovery journal and companion file must fit the same one-MiB read limit. The engine keeps
 small state files indented and uses complete compact JSON for larger records,
 including LF/CRLF byte accounting. When repeated full plans exceed that encoding,
 the fixed sibling `scripts/roadmap_storage.py` can store the same logical record
@@ -493,6 +493,17 @@ perform; an oversized state or whole recovery envelope is refused before
 persistent publication. This format adds no workflow step or approval. Do not raise
 the cap, trim history or manually adopt an oversized record to bypass refusal.
 Preserve the failed output and use a separately reviewed bounded recovery.
+
+When the complete record outgrows v2, compatible readers can use
+`roadmap-record-parts-v1`: a small index and at most eight digest-named JSON
+files in the original state's sibling `record-parts/` directory. The complete
+record and complete publication/recovery set retain their eight-MiB bounds.
+All history and logical fingerprints remain intact. A byte-only decoder cannot
+resolve parts; use the canonical state reader with its original repository path.
+Install all readers and restart the review server before publishing this format.
+Missing, changed or unsafe parts must refuse the read, not omit records. Preserve
+referenced and interrupted-publication parts; this format grants no cleanup or
+history-removal authority. See the installation and workflow references.
 
 The standard-library Python engine does not execute commands. It validates workflow
 events and renders deterministic repository artifacts.

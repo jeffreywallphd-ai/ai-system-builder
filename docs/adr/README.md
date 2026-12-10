@@ -35,3 +35,7 @@ Use one of: `proposed`, `accepted`, `superseded`, `deprecated`.
 Treat the ADR files in this directory as the inventory source. Do not maintain a partial hand-written ADR list unless it is generated or checked as part of documentation review.
 
 ADRs may preserve decision history, but they should not become phase diaries, prompt transcripts, or later scope trackers. Historical context belongs in rationale only when it explains the decision.
+
+Contributor roadmap storage uses the compatible bounded JSON representation in
+[ADR-0050](ADR-0050-bounded-roadmap-record-parts.md), within the existing local
+control-plane trust boundary.

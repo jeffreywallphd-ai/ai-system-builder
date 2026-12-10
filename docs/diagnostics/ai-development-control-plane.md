@@ -1,5 +1,20 @@
 ## Complete controller qualification
 
+### Bounded companion roadmap data
+
+Large roadmap records can use `roadmap-record-parts-v1`: one small index and
+at most eight fixed, digest-named JSON files in that state's `record-parts/`
+directory. Every file keeps its one-MiB bound. The complete record, expanded
+logical state and complete publication/recovery set keep eight-MiB bounds.
+Existing history, fingerprints, approvals and qualification checks are unchanged.
+
+Install compatible Python and Node readers and restart this review server before
+publishing the first index. Use canonical state readers and include every linked
+part in commits or copies. Missing, corrupt, changed or linked files must refuse
+the record. Do not remove history, orphan parts or recovery evidence to recover
+capacity. Storage recovery is agent work; no user action is needed unless a new
+decision is required. See [ADR-0050](../adr/ADR-0050-bounded-roadmap-record-parts.md).
+
 The fixed Managed System qualifier writes two bounded JSON progress slots in its
 fresh test profile. Use `decodeManagedSystemProgress` to validate each complete
 frame and its checksum, then read the highest valid sequence after a forced stop.

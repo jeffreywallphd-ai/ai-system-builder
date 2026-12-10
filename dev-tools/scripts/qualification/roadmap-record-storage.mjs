@@ -4,6 +4,7 @@ import {TextDecoder} from "node:util";
 
 const VERSION = "roadmap-record-tree-v1";
 const STRING_VERSION = "roadmap-record-tree-v2";
+const PARTS_VERSION = "roadmap-record-parts-v1", PART_VERSION = "roadmap-record-nodes-v1", MAX_PARTS = 8;
 const PHYSICAL = 1048576, EXPANDED = 8388608, POOL = 65536, CONTAINERS = 262144, DEPTH = 64;
 const fail = () => {throw new Error("The bounded roadmap storage is missing, malformed or unsupported.");};
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -12,16 +13,16 @@ const fields = (value, expected) => object(value) && Object.keys(value).length =
 const sha = text => createHash("sha256").update(text, "ascii").digest("hex");
 const quote = value => JSON.stringify(value).replace(/[\u007f-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
 // No raw numeric payloads occur in this envelope: only small integer indices.
-function canonical(value) {
+function canonical(value, maximum = POOL) {
   if (value === null || typeof value === "boolean") return JSON.stringify(value);
   if (typeof value === "string") return quote(value);
   if (typeof value === "number") {
-    if (!Number.isInteger(value) || value < 0 || value >= POOL || Object.is(value, -0)) fail();
+    if (!Number.isInteger(value) || value < 0 || value >= maximum || Object.is(value, -0)) fail();
     return String(value);
   }
-  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (Array.isArray(value)) return "[" + value.map(item => canonical(item, maximum)).join(",") + "]";
   if (!object(value)) fail();
-  return "{" + Object.keys(value).sort().map(key => quote(key) + ":" + canonical(value[key])).join(",") + "}";
+  return "{" + Object.keys(value).sort().map(key => quote(key) + ":" + canonical(value[key], maximum)).join(",") + "}";
 }
 function compareCodePoints(a, b) {
   const left = Array.from(a), right = Array.from(b);
@@ -96,16 +97,56 @@ function preflight(envelope) {
   if (reachable.size !== nodes.length || sha(canonical({nodes, root})) !== envelope.contentSha256) fail();
 }
 
-export function decodeRoadmapRecordBytes(raw) {
+function readParts(index, indexBytes, readPart) {
+  if (!fields(index, ["storageVersion", "treeVersion", "contentSha256", "root", "nodeCount", "parts"]) ||
+      ![VERSION, STRING_VERSION].includes(index.treeVersion) || typeof index.contentSha256 !== "string" || !/^[0-9a-f]{64}$/u.test(index.contentSha256) ||
+      !Number.isSafeInteger(index.nodeCount) || Object.is(index.nodeCount, -0) || index.nodeCount < 1 || index.nodeCount > POOL ||
+      !reference(index.root, index.nodeCount) || index.root[1] !== index.nodeCount - 1 ||
+      !Array.isArray(index.parts) || index.parts.length < 1 || index.parts.length > MAX_PARTS || typeof readPart !== "function") fail();
+  const seen = new Set(); let bytes = indexBytes, count = 0;
+  for (const part of index.parts) {
+    if (!fields(part, ["sha256", "contentBytes", "nodeCount"]) || typeof part.sha256 !== "string" || !/^[0-9a-f]{64}$/u.test(part.sha256) || seen.has(part.sha256) ||
+        !Number.isSafeInteger(part.contentBytes) || part.contentBytes < 1 || part.contentBytes > PHYSICAL ||
+        !Number.isSafeInteger(part.nodeCount) || part.nodeCount < 1 || part.nodeCount > POOL) fail();
+    seen.add(part.sha256); bytes += part.contentBytes; count += part.nodeCount;
+  }
+  if (bytes > EXPANDED || count !== index.nodeCount) fail();
+  const nodes = [], parsed = [];
+  for (const part of index.parts) {
+    const raw = readPart(part.sha256);
+    if (!Buffer.isBuffer(raw) || raw.byteLength !== part.contentBytes || raw.byteLength > PHYSICAL ||
+        createHash("sha256").update(raw).digest("hex") !== part.sha256) fail();
+    const text = new TextDecoder("utf-8", {fatal: true}).decode(raw), value = JSON.parse(text);
+    if (!fields(value, ["partVersion", "nodes"]) || value.partVersion !== PART_VERSION || !Array.isArray(value.nodes) || value.nodes.length !== part.nodeCount) fail();
+    for (const node of value.nodes) nodes.push(node);
+    parsed.push({text, value});
+  }
+  const envelope = {storageVersion: index.treeVersion, contentSha256: index.contentSha256, root: index.root, nodes};
+  preflight(envelope);
+  for (const {text, value} of parsed) if (text !== canonical(value)) fail();
+  return envelope;
+}
+
+export function decodeRoadmapRecordBytes(raw, readPart) {
   try {
     if (!Buffer.isBuffer(raw) || raw.byteLength > PHYSICAL || raw[0] === 0xef && raw[1] === 0xbb && raw[2] === 0xbf) fail();
-    const text = new TextDecoder("utf-8", {fatal: true}).decode(raw), value = JSON.parse(text);
+    const text = new TextDecoder("utf-8", {fatal: true}).decode(raw); let value = JSON.parse(text);
     if (!object(value)) fail();
     if (!own(value, "storageVersion")) return value;
-    preflight(value);
     const content = text.endsWith("\r\n") ? text.slice(0, -2) : text.endsWith("\n") ? text.slice(0, -1) : text;
     // Exact canonical comparison also detects duplicate keys hidden by JSON.parse.
-    if (content !== canonical(value)) fail();
+    if (value.storageVersion === PARTS_VERSION) {
+      if (typeof readPart !== "function") fail();
+      // Declaration shape is validated before canonical recursion or callbacks.
+      const index = value;
+      value = readParts(index, raw.byteLength, key => {
+        if (content !== canonical(index, PHYSICAL + 1)) fail();
+        return readPart(key);
+      });
+    } else {
+      preflight(value);
+      if (content !== canonical(value)) fail();
+    }
     const parts = [], nodes = value.nodes;
     function emit(atom) {
       if (reference(atom, nodes.length)) {

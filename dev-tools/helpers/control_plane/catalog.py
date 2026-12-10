@@ -39067,216 +39067,55 @@ HEADLESS_ORIGINAL_CONTEXT_QUERY_GUARDS = {'modules/adapters/runtime/python/conte
                                                                          'sourceDigest)) return unconfirmed;\n')))}
 
 ROADMAP_RECORD_PACKING_SCOPE = ('skills/manage-implementation-roadmaps/scripts/roadmap_storage.py',
- 'skills/manage-implementation-roadmaps/tests/test_roadmap_storage.py',
- 'dev-tools/helpers/control_plane/catalog.py',
- 'dev-tools/helpers/tests/test_control_plane_roadmap_packing.py',
- 'dev-tools/README.md',
- 'dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs')
-ROADMAP_RECORD_PACKING_REQUIRED = ('skills/manage-implementation-roadmaps/scripts/roadmap_storage.py',
- 'skills/manage-implementation-roadmaps/tests/test_roadmap_storage.py',
- 'dev-tools/helpers/control_plane/catalog.py',
- 'dev-tools/helpers/tests/test_control_plane_roadmap_packing.py',
- 'dev-tools/README.md',
  'skills/manage-implementation-roadmaps/scripts/roadmap.py',
- 'skills/manage-implementation-roadmaps/tests/test_roadmap.py',
- 'skills/manage-implementation-roadmaps/tests/fixtures/roadmap-storage-vectors.json',
+ 'skills/manage-implementation-roadmaps/tests/test_roadmap_storage.py',
+ 'skills/manage-implementation-roadmaps/tests/test_state_publication_bounds.py',
+ 'skills/manage-implementation-roadmaps/SKILL.md',
+ 'skills/manage-implementation-roadmaps/references/installation.md',
+ 'skills/manage-implementation-roadmaps/references/workflow.md',
+ 'dev-tools/helpers/control_plane/roadmap_state.py',
  'dev-tools/helpers/tests/test_control_plane_roadmap_storage.py',
+ 'dev-tools/helpers/tests/test_control_plane_roadmap_packing.py',
+ 'dev-tools/helpers/control_plane/catalog.py',
  'dev-tools/scripts/qualification/roadmap-record-storage.mjs',
  'dev-tools/scripts/qualification/functionality-qualification-core.mjs',
- 'dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs')
-ROADMAP_RECORD_PACKING_GUARDS = {'skills/manage-implementation-roadmaps/scripts/roadmap_storage.py': ('36a2273d42fbc35354858ab3fa26116ac5ad0e607d07c41c04c3b74b0819fcf4',
-                                                                      (('from __future__ import annotations\n'
-                                                                        '\n'
-                                                                        'import hashlib\n'
-                                                                        'import heapq\n'
-                                                                        'from collections import Counter\n'
-                                                                        'import json\n'
-                                                                        'import math\n',
-                                                                        'from __future__ import annotations\n'
-                                                                        '\n'
-                                                                        'import hashlib\n'
-                                                                        'from collections import Counter\n'
-                                                                        'import json\n'
-                                                                        'import math\n'),
-                                                                       ('        # literals in unique containers, '
-                                                                        'not their expanded historical aliases.\n'
-                                                                        '        # Keep every previously '
-                                                                        'successful encoding unchanged. Only '
-                                                                        'physical\n'
-                                                                        '        # overflow may try one tighter '
-                                                                        'estimate, in the same v2 wire format.\n'
-                                                                        '        smallest = None\n'
-                                                                        '        for bounded_leaves in (False, '
-                                                                        'True):\n'
-                                                                        '            try:\n'
-                                                                        '                pooled_nodes, '
-                                                                        'pooled_root = pool_string_values(nodes, '
-                                                                        'root, bounded_leaves=bounded_leaves)\n',
-                                                                        '        # literals in unique containers, '
-                                                                        'not their expanded historical aliases.\n'
-                                                                        '        # Keep every previously '
-                                                                        'successful encoding unchanged. Only '
-                                                                        'physical\n'
-                                                                        '        # overflow may try one tighter '
-                                                                        'estimate, in the same v2 wire format.\n'
-                                                                        '        for bounded_leaves in (False, '
-                                                                        'True):\n'
-                                                                        '            try:\n'
-                                                                        '                pooled_nodes, '
-                                                                        'pooled_root = pool_string_values(nodes, '
-                                                                        'root, bounded_leaves=bounded_leaves)\n'),
-                                                                       ('                        "contentSha256": '
-                                                                        'hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), '
-                                                                        '**body}\n'
-                                                                        '            preflight(envelope)\n'
-                                                                        '            pooled_content = '
-                                                                        'canonical(envelope) + "\\n"\n'
-                                                                        '            if smallest is None or '
-                                                                        'len(pooled_content) < smallest[0]:\n'
-                                                                        '                smallest = '
-                                                                        '(len(pooled_content), pooled_nodes, '
-                                                                        'pooled_root)\n'
-                                                                        '            if len(pooled_content) < '
-                                                                        'len(content) and len(pooled_content) + 1 '
-                                                                        '<= maximum:\n'
-                                                                        '                content = '
-                                                                        'pooled_content\n'
-                                                                        '                break\n'
-                                                                        '        else:\n'
-                                                                        '            if smallest is None:\n'
-                                                                        '                fail("physical-bound")\n'
-                                                                        '            # One compatible graph '
-                                                                        'reorder, only after both old encodings '
-                                                                        'fail.\n'
-                                                                        '            # Shared containers can '
-                                                                        'precede rarely referenced text leaves.\n'
-                                                                        '            packed_nodes, packed_root = '
-                                                                        'pack_reference_order(smallest[1], '
-                                                                        'smallest[2])\n'
-                                                                        '            body = {"nodes": '
-                                                                        'packed_nodes, "root": packed_root}\n'
-                                                                        '            envelope = '
-                                                                        '{"storageVersion": STRING_VERSION,\n'
-                                                                        '                        "contentSha256": '
-                                                                        'hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), '
-                                                                        '**body}\n'
-                                                                        '            preflight(envelope)\n'
-                                                                        '            content = '
-                                                                        'canonical(envelope) + "\\n"\n'
-                                                                        '            if len(content) + 1 > '
-                                                                        'maximum:\n'
-                                                                        '                fail("physical-bound")\n'
-                                                                        '    # This checks representation '
-                                                                        'correctness before a caller can publish '
-                                                                        'bytes.\n'
-                                                                        '    if '
-                                                                        'canonical(read_record_bytes(content.encode("ascii"), '
-                                                                        'maximum=maximum)) != canonical(value):\n'
-                                                                        '        fail("roundtrip")\n',
-                                                                        '                        "contentSha256": '
-                                                                        'hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), '
-                                                                        '**body}\n'
-                                                                        '            preflight(envelope)\n'
-                                                                        '            pooled_content = '
-                                                                        'canonical(envelope) + "\\n"\n'
-                                                                        '            if len(pooled_content) < '
-                                                                        'len(content) and len(pooled_content) + 1 '
-                                                                        '<= maximum:\n'
-                                                                        '                content = '
-                                                                        'pooled_content\n'
-                                                                        '                break\n'
-                                                                        '        else:\n'
-                                                                        '            fail("physical-bound")\n'
-                                                                        '    # This checks representation '
-                                                                        'correctness before a caller can publish '
-                                                                        'bytes.\n'
-                                                                        '    if '
-                                                                        'canonical(read_record_bytes(content.encode("ascii"), '
-                                                                        'maximum=maximum)) != canonical(value):\n'
-                                                                        '        fail("roundtrip")\n'),
-                                                                       ('                  else [replace(atom) '
-                                                                        'for atom in node["value"]])\n'
-                                                                        '        result.append({"kind": '
-                                                                        'node["kind"], "value": values})\n'
-                                                                        '    return result, ["ref", root[1] + '
-                                                                        'offset]\n'
-                                                                        '\n'
-                                                                        '\n'
-                                                                        'def pack_reference_order(nodes, root):\n'
-                                                                        '    """Private: one topological reorder '
-                                                                        'of a fully preflighted v2 graph.\n'
-                                                                        '\n'
-                                                                        '    Count stored edges, not expanded '
-                                                                        'aliases. Emit frequently referenced '
-                                                                        'ready\n'
-                                                                        '    nodes first, with original index as '
-                                                                        'the stable tie breaker. Dependencies\n'
-                                                                        '    always precede their parents; the '
-                                                                        'reachable object root remains last.\n'
-                                                                        '    """\n'
-                                                                        '    incoming, remaining, parents = [0] * '
-                                                                        'len(nodes), [], [[] for _ in nodes]\n'
-                                                                        '    for index, node in '
-                                                                        'enumerate(nodes):\n'
-                                                                        '        atoms = ([] if node["kind"] == '
-                                                                        '"string" else\n'
-                                                                        '                 (item[1] for item in '
-                                                                        'node["value"]) if node["kind"] == '
-                                                                        '"object" else node["value"])\n'
-                                                                        '        dependencies = set()\n'
-                                                                        '        for atom in atoms:\n'
-                                                                        '            if reference(atom, '
-                                                                        'len(nodes)):\n'
-                                                                        '                incoming[atom[1]] += 1\n'
-                                                                        '                '
-                                                                        'dependencies.add(atom[1])\n'
-                                                                        '        '
-                                                                        'remaining.append(len(dependencies))\n'
-                                                                        '        for child in dependencies:\n'
-                                                                        '            '
-                                                                        'parents[child].append(index)\n'
-                                                                        '    ready = [(-incoming[index], index) '
-                                                                        'for index, count in enumerate(remaining) '
-                                                                        'if not count]\n'
-                                                                        '    heapq.heapify(ready)\n'
-                                                                        '    order = []\n'
-                                                                        '    while ready:\n'
-                                                                        '        _, index = heapq.heappop(ready)\n'
-                                                                        '        order.append(index)\n'
-                                                                        '        for parent in parents[index]:\n'
-                                                                        '            remaining[parent] -= 1\n'
-                                                                        '            if not remaining[parent]:\n'
-                                                                        '                heapq.heappush(ready, '
-                                                                        '(-incoming[parent], parent))\n'
-                                                                        '    if len(order) != len(nodes):\n'
-                                                                        '        fail("graph")\n'
-                                                                        '    positions = {old: new for new, old '
-                                                                        'in enumerate(order)}\n'
-                                                                        '\n'
-                                                                        '    def replace(atom):\n'
-                                                                        '        return ["ref", '
-                                                                        'positions[atom[1]]] if reference(atom, '
-                                                                        'len(nodes)) else atom\n'
-                                                                        '\n'
-                                                                        '    result = []\n'
-                                                                        '    for index in order:\n'
-                                                                        '        node = nodes[index]\n'
-                                                                        '        values = (node["value"] if '
-                                                                        'node["kind"] == "string" else\n'
-                                                                        '                  [[key, replace(atom)] '
-                                                                        'for key, atom in node["value"]] if '
-                                                                        'node["kind"] == "object" else\n'
-                                                                        '                  [replace(atom) for '
-                                                                        'atom in node["value"]])\n'
-                                                                        '        result.append({"kind": '
-                                                                        'node["kind"], "value": values})\n'
-                                                                        '    return result, replace(root)\n',
-                                                                        '                  else [replace(atom) '
-                                                                        'for atom in node["value"]])\n'
-                                                                        '        result.append({"kind": '
-                                                                        'node["kind"], "value": values})\n'
-                                                                        '    return result, ["ref", root[1] + '
-                                                                        'offset]\n')))}
+ 'dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/adr/ADR-0050-bounded-roadmap-record-parts.md',
+ 'docs/adr/README.md',
+ 'docs/context/prompt-routing.md')
+ROADMAP_RECORD_PACKING_REQUIRED = ('skills/manage-implementation-roadmaps/scripts/roadmap_storage.py',
+ 'skills/manage-implementation-roadmaps/scripts/roadmap.py',
+ 'skills/manage-implementation-roadmaps/tests/test_roadmap_storage.py',
+ 'skills/manage-implementation-roadmaps/tests/test_state_publication_bounds.py',
+ 'skills/manage-implementation-roadmaps/SKILL.md',
+ 'skills/manage-implementation-roadmaps/references/installation.md',
+ 'skills/manage-implementation-roadmaps/references/workflow.md',
+ 'dev-tools/helpers/control_plane/roadmap_state.py',
+ 'dev-tools/helpers/tests/test_control_plane_roadmap_storage.py',
+ 'dev-tools/helpers/tests/test_control_plane_roadmap_packing.py',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/scripts/qualification/roadmap-record-storage.mjs',
+ 'dev-tools/scripts/qualification/functionality-qualification-core.mjs',
+ 'dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/adr/ADR-0050-bounded-roadmap-record-parts.md',
+ 'docs/adr/README.md',
+ 'docs/context/prompt-routing.md',
+ 'skills/manage-implementation-roadmaps/tests/test_roadmap.py',
+ 'skills/manage-implementation-roadmaps/tests/fixtures/roadmap-storage-vectors.json')
+ROADMAP_RECORD_PACKING_GUARDS = {'skills/manage-implementation-roadmaps/scripts/roadmap_storage.py': ('9c37cdde910a0711e92a3cb14c91095fa8c9a1312ef1049eae1a105a34cff13c',
+                                                                      ()),
+ 'skills/manage-implementation-roadmaps/scripts/roadmap.py': ('233b5df0e9dc9b642974b3309d8c7b669141328fa76f4de564baaa6c222c8490',
+                                                              ()),
+ 'dev-tools/helpers/control_plane/roadmap_state.py': ('b0c89d5ad1611096867b5174a055acc19f0a28ce0705d14f1cc378bf34e41f07',
+                                                      ()),
+ 'dev-tools/scripts/qualification/roadmap-record-storage.mjs': ('5ebc6cff2bb839752eb3d83619ec3c9aad807432b1d7b2a37d4541273869a73a',
+                                                                ()),
+ 'dev-tools/scripts/qualification/functionality-qualification-core.mjs': ('f082d895b6fcf286731657675657f7e601b0f836743c556ee833cc5788ef004a',
+                                                                          ())}
 
 HEADLESS_ORIGINAL_PROVIDED_DATASET_SCOPE = ('modules/application/use-cases/prepare-training-dataset-from-artifacts.use-case.ts',
  'modules/application/use-cases/original-admitted-dataset-preparation.ts',

@@ -1,5 +1,12 @@
 # Prompt Routing
 
+Roadmap companion-record storage routes to the implementation-roadmap skill,
+its installation/publication references and
+[ADR-0050](../adr/ADR-0050-bounded-roadmap-record-parts.md). Inspect all Python
+and JavaScript readers together. Restart persistent readers before publishing
+an index. Preserve current history, bounds and qualification authority; missing
+parts are not permission to drop records or claim completion.
+
 Requests to expose progress hidden under broad tasks route to the implementation-roadmap skill and its outcome-sizing guidance. Inspect actual support and unfinished feature obligations; refine peer family outcomes under fixed stories. The status sizing cues are advisory, with no quotas, automatic completion or new approval loop.
 
 Roadmap storage-capacity recovery uses the implementation-roadmap skill,

@@ -312,4 +312,97 @@ class StorageCodecTests(unittest.TestCase):
                 with self.assertRaisesRegex(codec.StorageError, "expansion-bound"): codec.read_record_bytes(rehash(value))
 
 
+
+class CompanionRecordTests(unittest.TestCase):
+    def value(self):
+        shared = {"empty": [], "options": {}, "minus": -0.0}
+        return {"history": [{"id": index, "label": str(index) + ":" + "x" * 160, "shared": shared}
+                            for index in range(90)], "right": shared}
+
+    def bundle(self):
+        value = self.value()
+        with self.assertRaisesRegex(codec.StorageError, "physical-bound"):
+            codec.encode_record(value, maximum=8192)
+        files = codec.encode_record_files(value, maximum=8192)
+        self.assertGreater(len(files["parts"]), 1)
+        return value, files, json.loads(files["content"])
+
+    def read(self, files, maximum=8192):
+        return codec.read_record_bytes(files["content"].encode("ascii"), maximum=maximum,
+                                       read_part=lambda key: files["parts"][key].encode("ascii"))
+
+    def test_bounded_companions_keep_every_value_hash_and_independent_alias(self):
+        value, files, index = self.bundle()
+        self.assertEqual(index["storageVersion"], codec.PARTS_VERSION)
+        self.assertEqual(codec.encode_record_files(value, maximum=8192), files)
+        self.assertEqual(codec.canonical(self.read(files)), codec.canonical(value))
+        self.assertLessEqual(sum(len(v) for v in files["parts"].values()) + len(files["content"]), codec.MAX_RECORD_BYTES)
+        for part in index["parts"]:
+            raw = files["parts"][part["sha256"]].encode("ascii")
+            self.assertLessEqual(len(raw), 8192)
+            self.assertEqual(len(raw), part["contentBytes"])
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), part["sha256"])
+            self.assertNotIn(b"\n", raw)
+        restored = self.read(files)
+        restored["history"][0]["shared"]["empty"].append("local")
+        self.assertEqual(restored["history"][1]["shared"]["empty"], [])
+        self.assertEqual(restored["right"]["empty"], [])
+        self.assertEqual(struct.pack(">d", restored["right"]["minus"]), bytes.fromhex("8000000000000000"))
+        raw = files["content"].replace("\n", "\r\n").encode("ascii")
+        self.assertEqual(codec.canonical(codec.read_record_bytes(raw, maximum=8192,
+            read_part=lambda key: files["parts"][key].encode("ascii"))), codec.canonical(value))
+
+    def test_successful_single_file_bytes_and_no_resolver_behavior_stay_unchanged(self):
+        value = {"plain": [1, "two"]}
+        files = codec.encode_record_files(value)
+        self.assertEqual(files, {"content": codec.encode_record(value), "parts": {}})
+        self.assertEqual(codec.read_record_bytes(files["content"].encode("ascii"),
+            read_part=lambda _: self.fail("No part read for a legacy record")), value)
+        _, files, _ = self.bundle()
+        with self.assertRaisesRegex(codec.StorageError, "parts-index"):
+            codec.read_record_bytes(files["content"].encode("ascii"), maximum=8192)
+
+    def test_malformed_declarations_refuse_before_part_access(self):
+        _, files, index = self.bundle()
+        for cause in ("field", "version", "path", "duplicate", "bytes", "nodes", "boolean", "root", "parts"):
+            mutated = copy.deepcopy(index)
+            if cause == "field": mutated["path"] = "../other.json"
+            elif cause == "version": mutated["treeVersion"] = codec.PARTS_VERSION
+            elif cause == "path": mutated["parts"][0]["sha256"] = "../other"
+            elif cause == "duplicate": mutated["parts"].append(mutated["parts"][0])
+            elif cause == "bytes": mutated["parts"][0]["contentBytes"] = 8193
+            elif cause == "nodes": mutated["nodeCount"] += 1
+            elif cause == "boolean": mutated["parts"][0]["nodeCount"] = True
+            elif cause == "root": mutated["root"] = ["ref", mutated["nodeCount"]]
+            else: mutated["parts"] *= 9
+            with self.subTest(cause=cause), self.assertRaises(codec.StorageError):
+                codec.read_record_bytes(codec.canonical(mutated).encode("ascii"), maximum=8192,
+                    read_part=lambda _: self.fail("Invalid declaration must not read a part"))
+
+    def test_missing_corrupt_and_noncanonical_parts_cannot_return_partial_state(self):
+        _, files, index = self.bundle()
+        key = index["parts"][0]["sha256"]
+        for cause in ("missing", "corrupt", "nonbytes", "newline"):
+            def read(actual):
+                if actual != key: return files["parts"][actual].encode("ascii")
+                if cause == "missing": raise OSError("private path must not escape")
+                if cause == "corrupt": return b"corrupt"
+                if cause == "nonbytes": return files["parts"][actual]
+                return (files["parts"][actual] + "\n").encode("ascii")
+            with self.subTest(cause=cause), self.assertRaises(codec.StorageError) as raised:
+                codec.read_record_bytes(files["content"].encode("ascii"), maximum=8192, read_part=read)
+            self.assertNotIn("private path", str(raised.exception))
+
+    def test_existing_limits_remain_enforced_across_parts(self):
+        _, files, _ = self.bundle()
+        total = len(files["content"]) + sum(map(len, files["parts"].values()))
+        with mock.patch.object(codec, "MAX_RECORD_BYTES", total - 1):
+            with self.assertRaisesRegex(codec.StorageError, "expansion-bound"):
+                self.read(files)
+        with self.assertRaisesRegex(codec.StorageError, "physical-bound"):
+            codec.encode_record_files({"single": "x" * 10000}, maximum=8192)
+        huge = {"values": ["x" * 10000 + str(index) for index in range(30)]}
+        with self.assertRaisesRegex(codec.StorageError, "physical-bound"):
+            codec.encode_record_files(huge, maximum=8192)
+
 if __name__ == "__main__": unittest.main()
