@@ -789,3 +789,21 @@ or task owner still holds the same invocation open. Unsupported returns, own
 Promise hooks, reentry and missing or changed registration fail closed. Absent
 selection returns the original handler unchanged. This private source connection
 does not qualify the remaining shared chat broker or public activation work.
+
+The assembly's private `createExternalClient` binds trusted host lineage to the
+same finite broker, original source scope and admission used by the in-app
+controller. It accepts no model-selected ports. Each call keeps its synchronous
+reentry fence through original retirement and final output checks. Unknown or
+background work retains its exact private lease; `stop` only closes new calls.
+`observeOriginalSettlement` can retire that client's original custody after it
+physically closes, including after stop. It is not aggregate host readiness or a
+business-control permission. Public activation, shared closed-chat sweeping and
+same-owner status/cancel/review controls remain separate pending work.
+
+Explicit host/workspace routing in tool arguments must match the trusted client
+owner. The fixed finite adapter also tracks whether it actually entered the
+original forwarder. Validation failure or refusal before entry is private
+nonentry evidence; public replies and annotations supply none. Nested broker
+calls share that entry marker. Once any original forwarder entered, the existing
+source/native witnesses remain mandatory. Opaque target authorization stays in
+the original handlers.

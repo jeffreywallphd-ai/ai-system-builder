@@ -1,4 +1,5 @@
 import {types} from "node:util";
+import {AsyncLocalStorage} from "node:async_hooks";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import type {HeadlessToolBrokerPort, HeadlessToolCallContext} from "../../../application/ports/headless-tools";
 import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
@@ -10,6 +11,7 @@ import {composeOriginalModelInvocationScope, registerOriginalHeadlessHostAssembl
   type OriginalHeadlessRootRetirementObserver} from "./originalModelInvocationScope";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import {composeFrontierAssistantController} from "./composeFrontierAssistantController";
+import {composeHeadlessAutomationClient} from "./composeHeadlessAutomationClient";
 
 type Catalog = Parameters<typeof createHeadlessToolBroker>[0];
 type Assistant = Omit<Parameters<typeof composeFrontierAssistantController>[0], "documents" | "broker" | "tools" | "admission">;
@@ -127,9 +129,12 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     }
     guides = Object.freeze({...rows}) as Catalog["guides"];
   }
+  const dispatches = new AsyncLocalStorage<{forwarded: boolean}>();
   const finite = createHeadlessToolBroker({...catalogFields, guides,
     ...(forward ? {forward: (...args) => {
       if (!fixed() || !physicalCurrent()) return Promise.resolve({ok: false as const, code: "headless.unavailable" as const});
+      const dispatch = dispatches.getStore();
+      if (dispatch) dispatch.forwarded = true;
       return Reflect.apply(forward, catalog, args);
     }} : {})} as Catalog);
   const captureCaller = (control: HeadlessToolCallContext) => {
@@ -151,10 +156,21 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
   };
   const broker = Object.freeze<HeadlessToolBrokerPort>({
     listTools: () => finite.listTools(), describe: selection => finite.describe(selection),
-    call(request, control) {
-      const active = captureCaller(control);
-      if (!active?.isCurrent()) return Promise.resolve({kind: "not-dispatched" as const, code: "headless.unavailable" as const});
-      return finite.call(request, active);
+    async call(request, control) {
+      const parent = dispatches.getStore(), dispatch = parent ?? {forwarded: false};
+      // Install before any liveness callback: it can reenter this same broker.
+      // All nested entry must belong to the same original nonentry observation.
+      return dispatches.run(dispatch, async () => {
+        const active = captureCaller(control);
+        try {
+          if (!active?.isCurrent()) return {kind: "not-dispatched" as const, code: "headless.unavailable" as const};
+          return await finite.call(request, active);
+        } finally {
+          // Actual forward entry, never a tool hint, reply or task status.
+          // Nested calls share this marker even before finite validation.
+          if (!parent && !dispatch.forwarded) originals.fenceBackgroundWork();
+        }
+      });
     },
   });
   const originals = composeOriginalModelInvocationScope(broker);
@@ -174,6 +190,13 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
   });
   const assembly = Object.freeze({hostIncarnationId: host.hostIncarnationId, admission,
     broker, originals, tools: originals.tools,
+    createExternalClient(owner: HeadlessAutomationOwner) {
+      try {
+        const fields = readStrictPassiveRecord(owner, [...ownerKeys, "isCurrent"]);
+        if (!admissionReady() || fields.hostIncarnationId !== host.hostIncarnationId) return;
+        return composeHeadlessAutomationClient({owner, broker, tools: originals.tools, admission, isCurrent: admissionReady});
+      } catch {return;}
+    },
     controller: Object.freeze({prepare(...args: Parameters<typeof controller.prepare>) {
       try {
         const configuration = readStrictPassiveRecord(args[0], ["owner", "selection", "definition", "limits"]);

@@ -4367,3 +4367,18 @@ No new supplier, resource, identity, secret, recovery or permission policy is ad
 The same shared admission must observe the Root's retained original normal owners before chat or normal acquisition. Bind that observer once at construction; a selected Root with missing or changed support stays unavailable. A false observation can include the currently acquiring normal Start. Therefore only the original durable coordinator decides whether the slot is free; neither a Boolean nor a task reply releases it.
 
 The shared facade must pin original owner identity and current method/receiver before its added retirement await, then pass a fixed pinned owner to the original coordinator. The registry supplies its exact connected-selector fence, and the Root binds its original current guard with the retirement observer. Recheck these before and after waiting. Keep these new-work guards out of the original physical-retirement fence; restoration or replacement never adopts an old reservation.
+
+The private external-client owner uses the same finite broker, original source
+scope and durable admission as the in-app controller. Trusted host construction
+supplies lineage; no request supplies an owner callback or selects a port. Keep
+accepted background custody after early replies and stop. Only the exact retained
+original lease can prove that client's physical retirement. Unknown acknowledgements
+grant no automatic retry, task adoption or business control. This component does
+not activate a public connector or qualify closed-chat sweeping, same-owner
+controls, global/restart/provider or final outcomes.
+
+Reject explicit host/workspace routing that differs from the trusted client
+owner. Private finite-adapter entry tracking may prove that validation or an
+availability guard never entered an app source. Share the marker through nested
+broker calls, and retain original source/native proof after any forward entry.
+Neither a public tool result nor descriptor hints can select that nonentry fence.

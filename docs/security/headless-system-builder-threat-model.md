@@ -9215,3 +9215,33 @@ validation stay in the original read handlers. Rollback omits private selection;
 selected missing registration must not restore an untracked read path. Focused
 source evidence does not qualify public two-chat admission, installed hosts,
 native recovery, providers or the parent roadmap.
+
+An external-client owner pins trusted host/client/organization/principal/workspace
+lineage, original methods and caller controls before admission waits. It invokes
+only the existing finite broker through the original source scope. Reentrant
+callbacks cannot issue another call during acquisition, I/O, retirement or final
+output checks. A known unused reservation can retire through its acknowledged
+original; an unsupported call Promise cannot be treated as unused. Background
+work and uncertain acknowledgements retain original custody and close new calls.
+Retirement observers perform no task discovery, cancellation, replay or permission
+grant, and concurrent/reentrant observation cannot join its own pending callback.
+The actual in-app controller must receive busy before any provider call while an
+external native owner is held. Public activation, same-owner business controls
+and whole-host recovery remain separate qualification boundaries.
+
+The bound client copies bounded tool input before liveness callbacks can change
+it, and rejects explicit host/workspace values outside its trusted owner. The
+fixed shared finite adapter records actual forward entry in a private async
+context. Only an original call that never entered a source can use its nonentry
+fence. Install that context before liveness callbacks, which can reenter the
+broker. Nested calls share the marker, so neither pre-validation reentry nor a
+nested validation failure can hide an original source. Entered sources without
+original witnesses stay unknown.
+Existing handlers still authorize opaque target records and all business effects.
+
+Private external-client admission, call and retirement observations box fulfilled
+data before another Promise resolves. Validate the original value only after that
+fixed private handoff; a late own `then` accessor on already fulfilled malformed
+data must not run. Unsupported results remain uncertain. These negative checks
+exercise injected internal protocol records, not an externally writable result
+channel in the current frozen producers.

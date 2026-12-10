@@ -4346,3 +4346,14 @@ regressions. It tests closed read I/O independently from held native ownership,
 strict registration failures, unsupported Promise hooks and reentry. Changed
 source/tests and both Root builds receive type checks. This is component evidence
 for shared chat admission; it starts no model and grants no integrated task pass.
+
+The private external-client cohort uses the actual finite broker, original read
+handler and in-app controller with synthetic credentials and inert native owners.
+It checks shared admission, late owner/control/port changes, original retirement,
+unknown acknowledgements, passive malformed records and reentry through final
+reply checks. No provider request, model or installed host is started. Component
+receipts do not qualify shared business controls or public/global/restart work.
+
+This cohort also checks explicit routing scope, original finite-adapter nonentry,
+schema refusal without a stuck reservation, and nested validation that cannot
+conceal native ownership. Actual forward entry still requires original witnesses.

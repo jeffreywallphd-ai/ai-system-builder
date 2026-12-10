@@ -50982,6 +50982,396 @@ PUBLISHED_FORM_CHECKS.update({'headless-read-lifetime-node': {'automatic_coverag
                                   'timeout': 180}})
 # END ORIGINAL HEADLESS READ LIFETIME PROFILE
 
+# BEGIN ORIGINAL HEADLESS EXTERNAL CLIENT PROFILE
+HEADLESS_EXTERNAL_CLIENT_SCOPE = ('modules/hosts/shared/composition/composeHeadlessAutomationClient.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_external_client.py',
+ 'dev-tools/README.md')
+HEADLESS_EXTERNAL_CLIENT_CODE = ('modules/hosts/shared/composition/composeHeadlessAutomationClient.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts')
+HEADLESS_EXTERNAL_CLIENT_REQUIRED = ('modules/hosts/shared/composition/composeHeadlessAutomationClient.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_external_client.py',
+ 'dev-tools/README.md',
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/exclusive-automation-admission.service.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_host_assembly.py',
+ 'docs/architecture/controlled-conversational-system-execution.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/server/composition/README.md',
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-model-admission.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-catalog-forwarding.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-system-task-registration.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-host-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-public.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-public.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-host.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-approved-system-operations.fixture.ts',
+ 'modules/application/use-cases/tests/fixtures/original-admitted-dataset.fixture.ts',
+ 'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts',
+ 'modules/hosts/shared/composition/composeHostAutomationAdmission.ts',
+ 'modules/application/use-cases/model/original-model-task-support.ts',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'apps/desktop/tsconfig.desktop.json',
+ 'apps/server/tsconfig.json',
+ 'modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+ 'modules/hosts/server/composition/composeManagedAgentReads.ts',
+ 'modules/hosts/shared/composition/originalHeadlessPromise.ts')
+HEADLESS_EXTERNAL_CLIENT_GUARDS = {'modules/hosts/shared/composition/composeHeadlessAutomationClient.ts': ('ae4caaed305adbe2b3179f278f5e9fc13b0b6138f983582e449992fc62d419de',
+                                                                         ()),
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts': ('b816b70c3829ce635ab6b23ac3896de5e1c6eddb9164f927fc67ab2a2620ef2a',
+                                                                       (('import {types} from "node:util";\n'
+                                                                         'import {AsyncLocalStorage} from '
+                                                                         '"node:async_hooks";\n'
+                                                                         'import {readStrictPassiveRecord} '
+                                                                         'from "../../../contracts/shared";\n'
+                                                                         'import type '
+                                                                         '{HeadlessToolBrokerPort, '
+                                                                         'HeadlessToolCallContext} from '
+                                                                         '"../../../application/ports/headless-tools";\n'
+                                                                         'import type '
+                                                                         '{DurableAutomationAdmissionPort, '
+                                                                         'HeadlessAutomationOwner} from '
+                                                                         '"../../../application/ports/headless-automation";\n',
+                                                                         'import {types} from "node:util";\n'
+                                                                         'import {readStrictPassiveRecord} '
+                                                                         'from "../../../contracts/shared";\n'
+                                                                         'import type '
+                                                                         '{HeadlessToolBrokerPort, '
+                                                                         'HeadlessToolCallContext} from '
+                                                                         '"../../../application/ports/headless-tools";\n'
+                                                                         'import type '
+                                                                         '{DurableAutomationAdmissionPort, '
+                                                                         'HeadlessAutomationOwner} from '
+                                                                         '"../../../application/ports/headless-automation";\n'),
+                                                                        ('  type '
+                                                                         'OriginalHeadlessRootRetirementObserver} '
+                                                                         'from '
+                                                                         '"./originalModelInvocationScope";\n'
+                                                                         'import '
+                                                                         '{observeOriginalHeadlessPromise} '
+                                                                         'from "./originalHeadlessPromise";\n'
+                                                                         'import '
+                                                                         '{composeFrontierAssistantController} '
+                                                                         'from '
+                                                                         '"./composeFrontierAssistantController";\n'
+                                                                         'import '
+                                                                         '{composeHeadlessAutomationClient} '
+                                                                         'from '
+                                                                         '"./composeHeadlessAutomationClient";\n'
+                                                                         '\n'
+                                                                         'type Catalog = Parameters<typeof '
+                                                                         'createHeadlessToolBroker>[0];\n'
+                                                                         'type Assistant = '
+                                                                         'Omit<Parameters<typeof '
+                                                                         'composeFrontierAssistantController>[0], '
+                                                                         '"documents" | "broker" | "tools" | '
+                                                                         '"admission">;\n',
+                                                                         '  type '
+                                                                         'OriginalHeadlessRootRetirementObserver} '
+                                                                         'from '
+                                                                         '"./originalModelInvocationScope";\n'
+                                                                         'import '
+                                                                         '{observeOriginalHeadlessPromise} '
+                                                                         'from "./originalHeadlessPromise";\n'
+                                                                         'import '
+                                                                         '{composeFrontierAssistantController} '
+                                                                         'from '
+                                                                         '"./composeFrontierAssistantController";\n'
+                                                                         '\n'
+                                                                         'type Catalog = Parameters<typeof '
+                                                                         'createHeadlessToolBroker>[0];\n'
+                                                                         'type Assistant = '
+                                                                         'Omit<Parameters<typeof '
+                                                                         'composeFrontierAssistantController>[0], '
+                                                                         '"documents" | "broker" | "tools" | '
+                                                                         '"admission">;\n'),
+                                                                        ('    }\n'
+                                                                         '    guides = '
+                                                                         'Object.freeze({...rows}) as '
+                                                                         'Catalog["guides"];\n'
+                                                                         '  }\n'
+                                                                         '  const dispatches = new '
+                                                                         'AsyncLocalStorage<{forwarded: '
+                                                                         'boolean}>();\n'
+                                                                         '  const finite = '
+                                                                         'createHeadlessToolBroker({...catalogFields, '
+                                                                         'guides,\n'
+                                                                         '    ...(forward ? {forward: '
+                                                                         '(...args) => {\n'
+                                                                         '      if (!fixed() || '
+                                                                         '!physicalCurrent()) return '
+                                                                         'Promise.resolve({ok: false as '
+                                                                         'const, code: '
+                                                                         '"headless.unavailable" as '
+                                                                         'const});\n'
+                                                                         '      const dispatch = '
+                                                                         'dispatches.getStore();\n'
+                                                                         '      if (dispatch) '
+                                                                         'dispatch.forwarded = true;\n'
+                                                                         '      return '
+                                                                         'Reflect.apply(forward, catalog, '
+                                                                         'args);\n'
+                                                                         '    }} : {})} as Catalog);\n'
+                                                                         '  const captureCaller = (control: '
+                                                                         'HeadlessToolCallContext) => {\n',
+                                                                         '    }\n'
+                                                                         '    guides = '
+                                                                         'Object.freeze({...rows}) as '
+                                                                         'Catalog["guides"];\n'
+                                                                         '  }\n'
+                                                                         '  const finite = '
+                                                                         'createHeadlessToolBroker({...catalogFields, '
+                                                                         'guides,\n'
+                                                                         '    ...(forward ? {forward: '
+                                                                         '(...args) => {\n'
+                                                                         '      if (!fixed() || '
+                                                                         '!physicalCurrent()) return '
+                                                                         'Promise.resolve({ok: false as '
+                                                                         'const, code: '
+                                                                         '"headless.unavailable" as '
+                                                                         'const});\n'
+                                                                         '      return '
+                                                                         'Reflect.apply(forward, catalog, '
+                                                                         'args);\n'
+                                                                         '    }} : {})} as Catalog);\n'
+                                                                         '  const captureCaller = (control: '
+                                                                         'HeadlessToolCallContext) => {\n'),
+                                                                        ('  };\n'
+                                                                         '  const broker = '
+                                                                         'Object.freeze<HeadlessToolBrokerPort>({\n'
+                                                                         '    listTools: () => '
+                                                                         'finite.listTools(), describe: '
+                                                                         'selection => '
+                                                                         'finite.describe(selection),\n'
+                                                                         '    async call(request, control) '
+                                                                         '{\n'
+                                                                         '      const parent = '
+                                                                         'dispatches.getStore(), dispatch = '
+                                                                         'parent ?? {forwarded: false};\n'
+                                                                         '      // Install before any '
+                                                                         'liveness callback: it can reenter '
+                                                                         'this same broker.\n'
+                                                                         '      // All nested entry must '
+                                                                         'belong to the same original '
+                                                                         'nonentry observation.\n'
+                                                                         '      return '
+                                                                         'dispatches.run(dispatch, async () '
+                                                                         '=> {\n'
+                                                                         '        const active = '
+                                                                         'captureCaller(control);\n'
+                                                                         '        try {\n'
+                                                                         '          if '
+                                                                         '(!active?.isCurrent()) return '
+                                                                         '{kind: "not-dispatched" as const, '
+                                                                         'code: "headless.unavailable" as '
+                                                                         'const};\n'
+                                                                         '          return await '
+                                                                         'finite.call(request, active);\n'
+                                                                         '        } finally {\n'
+                                                                         '          // Actual forward entry, '
+                                                                         'never a tool hint, reply or task '
+                                                                         'status.\n'
+                                                                         '          // Nested calls share '
+                                                                         'this marker even before finite '
+                                                                         'validation.\n'
+                                                                         '          if (!parent && '
+                                                                         '!dispatch.forwarded) '
+                                                                         'originals.fenceBackgroundWork();\n'
+                                                                         '        }\n'
+                                                                         '      });\n'
+                                                                         '    },\n'
+                                                                         '  });\n'
+                                                                         '  const originals = '
+                                                                         'composeOriginalModelInvocationScope(broker);\n',
+                                                                         '  };\n'
+                                                                         '  const broker = '
+                                                                         'Object.freeze<HeadlessToolBrokerPort>({\n'
+                                                                         '    listTools: () => '
+                                                                         'finite.listTools(), describe: '
+                                                                         'selection => '
+                                                                         'finite.describe(selection),\n'
+                                                                         '    call(request, control) {\n'
+                                                                         '      const active = '
+                                                                         'captureCaller(control);\n'
+                                                                         '      if (!active?.isCurrent()) '
+                                                                         'return Promise.resolve({kind: '
+                                                                         '"not-dispatched" as const, code: '
+                                                                         '"headless.unavailable" as '
+                                                                         'const});\n'
+                                                                         '      return finite.call(request, '
+                                                                         'active);\n'
+                                                                         '    },\n'
+                                                                         '  });\n'
+                                                                         '  const originals = '
+                                                                         'composeOriginalModelInvocationScope(broker);\n'),
+                                                                        ('  });\n'
+                                                                         '  const assembly = '
+                                                                         'Object.freeze({hostIncarnationId: '
+                                                                         'host.hostIncarnationId, '
+                                                                         'admission,\n'
+                                                                         '    broker, originals, tools: '
+                                                                         'originals.tools,\n'
+                                                                         '    createExternalClient(owner: '
+                                                                         'HeadlessAutomationOwner) {\n'
+                                                                         '      try {\n'
+                                                                         '        const fields = '
+                                                                         'readStrictPassiveRecord(owner, '
+                                                                         '[...ownerKeys, "isCurrent"]);\n'
+                                                                         '        if (!admissionReady() || '
+                                                                         'fields.hostIncarnationId !== '
+                                                                         'host.hostIncarnationId) return;\n'
+                                                                         '        return '
+                                                                         'composeHeadlessAutomationClient({owner, '
+                                                                         'broker, tools: originals.tools, '
+                                                                         'admission, isCurrent: '
+                                                                         'admissionReady});\n'
+                                                                         '      } catch {return;}\n'
+                                                                         '    },\n'
+                                                                         '    controller: '
+                                                                         'Object.freeze({prepare(...args: '
+                                                                         'Parameters<typeof '
+                                                                         'controller.prepare>) {\n'
+                                                                         '      try {\n'
+                                                                         '        const configuration = '
+                                                                         'readStrictPassiveRecord(args[0], '
+                                                                         '["owner", "selection", '
+                                                                         '"definition", "limits"]);\n',
+                                                                         '  });\n'
+                                                                         '  const assembly = '
+                                                                         'Object.freeze({hostIncarnationId: '
+                                                                         'host.hostIncarnationId, '
+                                                                         'admission,\n'
+                                                                         '    broker, originals, tools: '
+                                                                         'originals.tools,\n'
+                                                                         '    controller: '
+                                                                         'Object.freeze({prepare(...args: '
+                                                                         'Parameters<typeof '
+                                                                         'controller.prepare>) {\n'
+                                                                         '      try {\n'
+                                                                         '        const configuration = '
+                                                                         'readStrictPassiveRecord(args[0], '
+                                                                         '["owner", "selection", '
+                                                                         '"definition", "limits"]);\n'))),
+ 'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts': ('baf5b19d394bdac77b2859ac5351212e899987855ca481e4e81c5f920a06eebb',
+                                                                                    ())}
+HEADLESS_EXTERNAL_CLIENT_PEERS = ('headless-host-assembly-roots-node',
+ 'headless-host-assembly-managed',
+ 'headless-host-assembly-desktop-types',
+ 'headless-host-assembly-server-build')
+PUBLISHED_FORM_CHECKS.update({'headless-external-client-node': {'automatic_coverage_sources': ('modules/hosts/shared/composition/composeHeadlessAutomationClient.ts',
+                                                                  'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                                                  'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts'),
+                                   'automatic_required_files': ('modules/hosts/shared/composition/composeHeadlessAutomationClient.ts',
+                                                                'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                                                'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts',
+                                                                'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+                                                                'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                                                'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+                                                                'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+                                                                'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+                                                                'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+                                                                'modules/application/services/headless-automation/tests/exclusive-automation-admission.service.unit.test.ts',
+                                                                'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts'),
+                                   'automatic_sources': ('modules/hosts/shared/composition/composeHeadlessAutomationClient.ts',
+                                                         'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts'),
+                                   'command': ('--import',
+                                               'tsx',
+                                               '--test',
+                                               '--test-reporter=tap',
+                                               '--test-concurrency=1',
+                                               '--',
+                                               'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts',
+                                               'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+                                               'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                               'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+                                               'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+                                               'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+                                               'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+                                               'modules/application/services/headless-automation/tests/exclusive-automation-admission.service.unit.test.ts',
+                                               'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts'),
+                                   'sources': ('modules/hosts/shared/composition/composeHeadlessAutomationClient.ts',
+                                               'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                               'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts',
+                                               'modules/hosts/shared/composition/README.md',
+                                               'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                               'docs/security/headless-system-builder-threat-model.md',
+                                               'dev-tools/helpers/control_plane/catalog.py',
+                                               'dev-tools/helpers/tests/test_control_plane_headless_external_client.py',
+                                               'dev-tools/README.md'),
+                                   'timeout': 300},
+ 'headless-external-client-types': {'command': ('node_modules/typescript/bin/tsc',
+                                                '--noEmit',
+                                                '--strict',
+                                                '--skipLibCheck',
+                                                '--target',
+                                                'ES2022',
+                                                '--module',
+                                                'commonjs',
+                                                '--moduleResolution',
+                                                'node',
+                                                '--esModuleInterop',
+                                                '--lib',
+                                                'ES2024,DOM',
+                                                'modules/hosts/shared/composition/composeHeadlessAutomationClient.ts',
+                                                'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                                'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts'),
+                                    'companion_to': 'headless-external-client-node',
+                                    'sources': ('modules/hosts/shared/composition/composeHeadlessAutomationClient.ts',
+                                                'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                                'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts',
+                                                'modules/hosts/shared/composition/README.md',
+                                                'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                                'docs/security/headless-system-builder-threat-model.md',
+                                                'dev-tools/helpers/control_plane/catalog.py',
+                                                'dev-tools/helpers/tests/test_control_plane_headless_external_client.py',
+                                                'dev-tools/README.md'),
+                                    'timeout': 180}})
+# END ORIGINAL HEADLESS EXTERNAL CLIENT PROFILE
+
 def definitions(root: Path) -> list[dict]:
     node = "node"
     py = sys.executable
@@ -57014,6 +57404,10 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     # Include its existing stylesheet contracts only for the explicit Form slice.
     required = set(required)
     explicit_required = set(required)
+    # ORIGINAL HEADLESS EXTERNAL CLIENT ADMISSION
+    if (set(paths).intersection(HEADLESS_EXTERNAL_CLIENT_CODE)
+            and _DeferredSupport(root, HEADLESS_EXTERNAL_CLIENT_REQUIRED)):
+        required.update({"headless-external-client-node", "headless-external-client-types", *HEADLESS_EXTERNAL_CLIENT_PEERS})
     # ORIGINAL HEADLESS READ LIFETIME ADMISSION
     if (set(paths).intersection(HEADLESS_READ_LIFETIME_CODE)
             and _DeferredSupport(root, HEADLESS_READ_LIFETIME_REQUIRED)):
@@ -60802,6 +61196,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_original_provided_dataset", "dev-tools.helpers.tests.test_control_plane_focused"]
     # Narrow only exact source-bound private host assembly work.
+    # ORIGINAL HEADLESS EXTERNAL CLIENT ROUTING
+    if (set(paths) == set(HEADLESS_EXTERNAL_CLIENT_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "headless-external-client-node", "headless-external-client-types", *HEADLESS_EXTERNAL_CLIENT_PEERS}
+            and {"headless-external-client-node", "headless-external-client-types", *HEADLESS_EXTERNAL_CLIENT_PEERS} <= selected_ids
+            and _DeferredSupport(root, HEADLESS_EXTERNAL_CLIENT_REQUIRED)
+            and _asset_bridge_only(root, paths, HEADLESS_EXTERNAL_CLIENT_GUARDS)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "headless-external-client-node", "headless-external-client-types", *HEADLESS_EXTERNAL_CLIENT_PEERS}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-external-client-node", "headless-external-client-types"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_external_client", "dev-tools.helpers.tests.test_control_plane_focused"]
     # ORIGINAL HEADLESS READ LIFETIME ROUTING
     if (set(paths) == set(HEADLESS_READ_LIFETIME_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "headless-read-lifetime-node", "headless-read-lifetime-types", *HEADLESS_READ_LIFETIME_PEERS}
