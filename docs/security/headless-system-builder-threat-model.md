@@ -9302,3 +9302,28 @@ private output. A control ACK never supplies independent task/native completion.
 Existing source parsers and exact resource/business checks remain mandatory;
 this scheduling component does not activate their pending host/chat adapters.
 Rollback disables the optional continuation while preserving occupied custody.
+
+### Finite task-control dispatch and IO
+
+A public tool may multiplex source previews, new starts and existing-task reads.
+The constructor-bound actual forward therefore gates parsed operations, not tool
+names or hints. Bind only the original dispatched approved step and require its
+host/workspace/fingerprint/step (and exact cancellation revision). Task-ID-only
+lookup is not admitted on this continuation. Existing Root current client/actor,
+resource ownership, permission and result-disclosure checks remain authoritative.
+No request/reply or forwarding wrapper grants native completion or permission.
+
+The separate control-only frame can account for actual original read IO but
+cannot register another model. Attach it before business callbacks and retain it
+if IO outlives the reply. Another control and physical settlement must wait for
+that original IO proof. Known pre-entry malformed input refuses without corrupting
+task custody; unknown source/IO retains it. No transient query is retained in the
+binding. Rollback disables controls while preserving occupied original work.
+Actual client activation and source/host/provider qualification remain pending.
+
+The restricted lineage spans the whole control continuation, including caller
+preflight and pending-IO observation. Its private preparation is one-use; nested
+preparation is refused before argument hooks or effects. The installed forward
+gate requires the exact primary control frame and consumes its one dispatch
+before Root callbacks. Direct broker reentry cannot start work, repeat a control
+or create an untracked read frame. Original read IO still needs its own proof.

@@ -829,3 +829,31 @@ observation survives old key/business/presentation revocation; new actions still
 require their original current authority. Unknown source/callback or retirement
 acknowledgements remain occupied. Public activation, same-owner controls and
 whole-host/provider qualification remain separate.
+
+## Original task controls through the finite broker
+
+The shared scope binds its original forward wrapper once before preparation.
+The assembly installs that wrapper in the same finite broker. Only actual first
+forward entry for a canonical approved plan step selects a task binding; retain
+no transient query or reply-derived task ID. Standalone unbound scopes preserve
+their original two-method invocation and expose no control continuation.
+
+A retained original can use a separate control frame through that same broker.
+Gate each parsed operation before Root: permit only supported task status/review
+plan aliases or exact System cancel step/revision. Tool names and read-only hints
+cannot admit starts, provider previews, saves, another task or another workspace.
+Root still checks original client, actor, task and current business permission.
+The control frame can register original read IO, but cannot register new model
+work. Preserve pending read/outer-disclosure proof under the original reservation;
+a reply or native completion alone cannot omit it. Serialize controls and deny
+another while prior read IO remains pending. Malformed input with no entry is
+refused without poisoning original custody. Unknown source/IO remains occupied.
+These private compositions do not activate external-client or in-app controls,
+public routes, another executor, provider/model calls or parent qualification.
+
+The restricted lineage spans the whole control continuation, including caller
+preflight and pending-IO observation. Its private preparation is one-use; nested
+preparation is refused before argument hooks or effects. The installed forward
+gate requires the exact primary control frame and consumes its one dispatch
+before Root callbacks. Direct broker reentry cannot start work, repeat a control
+or create an untracked read frame. Original read IO still needs its own proof.

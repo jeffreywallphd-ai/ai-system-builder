@@ -7,6 +7,9 @@ import type {StructuredDocumentStore} from "../../../adapters/persistence/shared
 import type {FrontierAssistantToolInvocationPort} from "../../../application/ports/frontier-assistant";
 import {OriginalModelSettlementGroupService} from "../../../application/services/headless-automation/original-model-settlement-group.service";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
+import type {HeadlessCatalogForward} from "../../../adapters/transport/headless-mcp/registerHeadlessToolCatalog";
+import {HEADLESS_TOOL_INPUT_BYTES} from "../../../adapters/transport/headless-mcp/headlessToolCatalogLimits";
+import {captureOriginalHeadlessTaskStep, matchesOriginalHeadlessTaskControl} from "./originalHeadlessTaskControlSelection";
 
 const maximumOriginals = 256; // Existing original-group/owned-task ceiling.
 const unavailable = () => new Error("Original model invocation custody is unavailable.");
@@ -115,6 +118,13 @@ interface Frame {
   backgroundFenced: boolean; fault: boolean; confirmed: boolean;
   observation?: Promise<boolean>;
   waitingOn?: Map<Frame, number>;
+  readonly controlFor?: Frame;
+  forwardBinding?: ReturnType<typeof captureOriginalHeadlessTaskStep> | false;
+  controlling: boolean;
+  preparingControl: boolean;
+  controlForwarded: boolean;
+  controlFrame?: Frame;
+  pendingControl?: HeadlessAutomationInvocation<HeadlessToolCallOutcome>;
 }
 // Shared observation context carries no business authority. Separate scope
 // instances can still depend on each other's original completion checks.
@@ -148,12 +158,17 @@ export interface OriginalModelInvocationCapture {
 }
 export interface OriginalModelInvocationScope extends OriginalModelInvocationCapture {
   readonly tools: FrontierAssistantToolInvocationPort;
+  /** Constructor-only wrapper around the same actual Root forward. The host
+   * must install the returned function in its original finite broker. */
+  bindOriginalForward(forward: HeadlessCatalogForward): HeadlessCatalogForward;
 }
 
 /** Per-original-call accounting only. It grants no permission, executes only
  * the same broker and never acquires/releases capacity or discovers task IDs. */
 export function composeOriginalModelInvocationScope(broker: HeadlessToolBrokerPort): OriginalModelInvocationScope {
   const call = originalMethod(broker, "call"), frames = new AsyncLocalStorage<Frame>();
+  const controlParents = new AsyncLocalStorage<Frame>();
+  let forwardBound = false, prepared = false;
   const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")?.get;
   if (!aborted) throw unavailable();
   const registering = () => {
@@ -163,8 +178,30 @@ export function composeOriginalModelInvocationScope(broker: HeadlessToolBrokerPo
   const originalsCurrent = (frame: Frame) => [...frame.async.values()].every(source =>
     sameMethod(source.receiver, "invoke", source.invoke) && sameMethod(source.receiver, "isSettled", source.observe));
   const scope: OriginalModelInvocationScope = {
+    bindOriginalForward(forward) {
+      if (forwardBound || prepared || typeof forward !== "function" || types.isProxy(forward)) throw unavailable();
+      forwardBound = true;
+      return function(this: unknown, request, signal) {
+        const frame = frames.getStore(), original = controlParents.getStore() ?? frame?.controlFor;
+        if (original) {
+          if (!frame || frame.controlFor !== original || original.controlFrame !== frame || frame.controlForwarded ||
+              !original.forwardBinding || original.fault || !original.controlling ||
+              !matchesOriginalHeadlessTaskControl(original.forwardBinding, request))
+            return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
+          // Consume before entering Root or any of its callbacks. Direct
+          // reentry cannot create a second or untracked control dispatch.
+          frame.controlForwarded = true;
+        } else if (frame) {
+          // Only the first actual original dispatch can select the plan step.
+          // A compound/nested original dispatch cannot invent a task binding.
+          frame.forwardBinding = frame.forwardBinding === undefined ? captureOriginalHeadlessTaskStep(request) ?? false : false;
+        }
+        return Reflect.apply(forward, this, [request, signal]);
+      };
+    },
     retainOriginalModel(witness) {
       const frame = registering(); if (!frame) return false;
+      if (frame.controlFor) {frame.fault = true; return false;}
       try {
         if (types.isAsyncFunction(originalMethod(witness, "isSettled")) ||
             !frame.native.has(witness) && frame.native.size + frame.async.size >= maximumOriginals) throw unavailable();
@@ -191,6 +228,12 @@ export function composeOriginalModelInvocationScope(broker: HeadlessToolBrokerPo
       frame.backgroundFenced = true; return true;
     },
     tools: Object.freeze({prepare(rawRequest: Readonly<{name: string; argumentsJson: string}>, rawControl: HeadlessToolCallContext) {
+      prepared = true;
+      const controlFor = controlParents.getStore() ?? frames.getStore()?.controlFor;
+      if (controlFor) {
+        if (!controlFor.preparingControl) return;
+        controlFor.preparingControl = false;
+      }
       try {
         if (types.isProxy(rawRequest) || types.isProxy(rawControl)) return;
         const request = readStrictPassiveRecord(rawRequest, ["name", "argumentsJson"]);
@@ -210,9 +253,56 @@ export function composeOriginalModelInvocationScope(broker: HeadlessToolBrokerPo
           } catch {return false;}
         };
         const fixedControl = Object.freeze({signal, isCurrent: currentControl});
-        const frame: Frame = {group: new OriginalModelSettlementGroupService(), native: new Set(), async: new Map(),
-          entered: false, invoking: false, closed: false, unused: false, backgroundFenced: false, fault: false, confirmed: false};
+        const frame: Frame = {group: new OriginalModelSettlementGroupService(), native: new Set(), async: new Map(), controlFor,
+          entered: false, invoking: false, closed: false, unused: false, backgroundFenced: false, fault: false, confirmed: false,
+          controlling: false, preparingControl: false, controlForwarded: false};
+        if (controlFor) controlFor.controlFrame = frame;
         return Object.freeze({
+          ...(forwardBound && !controlFor ? {async controlTask(raw: unknown, control: HeadlessToolCallContext): Promise<HeadlessToolCallOutcome> {
+            if (!frame.entered || !frame.closed || frame.invoking || frame.confirmed || frame.fault || frame.controlling ||
+                frame.observation || !frame.forwardBinding || !frame.native.size && !frame.async.size) return notDispatched;
+            frame.controlling = true;
+            try {
+              return await controlParents.run(frame, async () => {
+                let request: Record<string, unknown>;
+                try {
+                  request = readStrictPassiveRecord(raw, ["name", "argumentsJson"]);
+                  if (Object.keys(request).length !== 2 || typeof request.name !== "string" || typeof request.argumentsJson !== "string" ||
+                      request.argumentsJson.length > HEADLESS_TOOL_INPUT_BYTES || Buffer.byteLength(request.argumentsJson, "utf8") > HEADLESS_TOOL_INPUT_BYTES)
+                    return notDispatched;
+                } catch {return notDispatched;}
+                if (!originalsCurrent(frame)) return unconfirmed;
+                if (frame.pendingControl) {
+                  const previous = frame.pendingControl, fact = originalOutcome(previous.isSettled());
+                  if (!fact.supported) {frame.fault = true; return unconfirmed;}
+                  const result = await fact.outcome;
+                  if (!result.ok || typeof result.value !== "boolean") {frame.fault = true; return unconfirmed;}
+                  if (!result.value) return unconfirmed;
+                  frame.async.delete(previous); frame.pendingControl = undefined;
+                }
+                if (frame.native.size + frame.async.size >= maximumOriginals) return notDispatched;
+                let child: HeadlessAutomationInvocation<HeadlessToolCallOutcome> | undefined;
+                frame.preparingControl = true;
+                try {child = scope.tools.prepare(Object.freeze({name: request.name as string,
+                  argumentsJson: request.argumentsJson as string}), control);}
+                finally {frame.preparingControl = false;}
+                if (!child) return notDispatched;
+                const invoke = originalMethod(child, "invoke"), observe = originalMethod(child, "isSettled");
+                // Attach the actual new read/outer-disclosure frame before any
+                // permission callback or Root effect. It creates no reservation.
+                frame.async.set(child, {receiver: child, invoke, observe}); frame.pendingControl = child;
+                const result = await child.invoke();
+                const observed = originalOutcome(child.isSettled());
+                if (!observed.supported) {frame.fault = true; return unconfirmed;}
+                const fact = await observed.outcome;
+                if (!fact.ok || typeof fact.value !== "boolean") {frame.fault = true; return unconfirmed;}
+                if (!fact.value) return unconfirmed;
+                frame.async.delete(child); frame.pendingControl = undefined;
+                return result;
+              });
+            } catch {frame.fault = true; return unconfirmed;}
+            finally {frame.controlling = false;}
+          }} : {}),
           async invoke(): Promise<HeadlessToolCallOutcome> {
             if (frame.entered) throw unavailable();
             frame.entered = frame.invoking = true; let brokerEntered = false;
@@ -231,6 +321,7 @@ export function composeOriginalModelInvocationScope(broker: HeadlessToolBrokerPo
             finally {frame.invoking = false; frame.closed = true; frame.group.seal();}
           },
           async isSettled(): Promise<boolean> {
+            if (frame.controlling) return false;
             if (frame.confirmed) return true;
             if (!frame.entered || frame.invoking || !frame.closed || frame.fault) return false;
             if (frame.observation) return awaitOriginalFrame(frame, frame.observation);

@@ -134,13 +134,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     guides = Object.freeze({...rows}) as Catalog["guides"];
   }
   const dispatches = new AsyncLocalStorage<{forwarded: boolean}>();
-  const finite = createHeadlessToolBroker({...catalogFields, guides,
-    ...(forward ? {forward: (...args) => {
-      if (!fixed() || !physicalCurrent()) return Promise.resolve({ok: false as const, code: "headless.unavailable" as const});
-      const dispatch = dispatches.getStore();
-      if (dispatch) dispatch.forwarded = true;
-      return Reflect.apply(forward, catalog, args);
-    }} : {})} as Catalog);
+  let finite: HeadlessToolBrokerPort;
   const captureCaller = (control: HeadlessToolCallContext) => {
     try {
       const fields = readStrictPassiveRecord(control, ["signal", "isCurrent"]);
@@ -178,6 +172,13 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     },
   });
   const originals = composeOriginalModelInvocationScope(broker);
+  finite = createHeadlessToolBroker({...catalogFields, guides,
+    ...(forward ? {forward: originals.bindOriginalForward((...args) => {
+      if (!fixed() || !physicalCurrent()) return Promise.resolve({ok: false as const, code: "headless.unavailable" as const});
+      const dispatch = dispatches.getStore();
+      if (dispatch) dispatch.forwarded = true;
+      return Reflect.apply(forward, catalog, args);
+    })} : {})} as Catalog);
   const controller = composeFrontierAssistantController({documents: host.documents, credentials: assistant.credentials,
     broker, tools: originals.tools, admission,
     retainOriginal: original => retained.retainOriginal(original),

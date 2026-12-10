@@ -32,12 +32,12 @@ class HeadlessExternalClientRoutingTests(unittest.TestCase):
         self.assertEqual(argv[argv.index("-s") + 1], "dev-tools/helpers/tests")
         self.assertEqual(argv[argv.index("-p") + 1], "test_control_plane*.py")
         patterns = [argv[at + 1] for at, value in enumerate(argv) if value == "-k"]
-        self.assertEqual(set(patterns), {CONTROLLER, "test_control_plane_focused.", *catalog.SUPPORT_REGISTRY_TESTS})
-        self.assertEqual(len(patterns), 9)
+        self.assertEqual(set(patterns), {CONTROLLER, "test_control_plane_focused."})
+        self.assertEqual(len(patterns), 2)
         node = checks["headless-external-client-node"]["argv"]
         for name in ("headless-automation-client.unit.test.ts", "retained-headless-automation.unit.test.ts", "original-headless-read-lifetime.unit.test.ts",
                      "frontier-assistant-controller.unit.test.ts", "bounded-frontier-assistant.service.unit.test.ts",
-                     "original-model-invocation-scope.unit.test.ts"):
+                     "original-model-invocation-scope.unit.test.ts", "original-headless-task-control-selection.unit.test.ts"):
             self.assertTrue(any(value.endswith(name) for value in node))
         self.assertTrue(set(catalog.HEADLESS_EXTERNAL_CLIENT_CODE).issubset(checks["headless-external-client-types"]["argv"]))
         self.assertEqual(set(catalog.HEADLESS_EXTERNAL_CLIENT_GUARDS), set(catalog.HEADLESS_EXTERNAL_CLIENT_CODE))
@@ -48,7 +48,7 @@ class HeadlessExternalClientRoutingTests(unittest.TestCase):
 
     def test_partial_mixed_and_explicit_generic_requests_keep_generic_controller(self):
         scope = list(catalog.HEADLESS_EXTERNAL_CLIENT_SCOPE)
-        for paths, required in ((scope[:-1], GATES), (scope + ["modules/hosts/shared/composition/originalModelInvocationScope.ts"], GATES),
+        for paths, required in ((scope[:-1], GATES), (scope + ["modules/hosts/shared/composition/ordinaryTrainingAutomation.ts"], GATES),
                                 (scope, GATES + ["control-plane"]), (scope, GATES + ["focused-tests"])):
             self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected(paths=paths, required=required)["control-plane"]["argv"])
 

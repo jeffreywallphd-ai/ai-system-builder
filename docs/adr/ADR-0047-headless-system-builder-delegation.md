@@ -4423,3 +4423,24 @@ start/presentation authority. Control completion is not task/native settlement.
 Missing support refuses controls; original calls remain compatible. Closed
 source-family selection, actual host/chat activation and parent qualification
 remain separate requirements.
+
+### Finite broker task-control routing
+
+The original scope supplies the constructor-bound wrapper installed on its same
+finite broker's actual Root forward. It selects only the canonical first approved
+step at actual dispatch, without retaining transient queries. Its optional
+continuation uses a new control-only IO frame under the same original lease.
+Use existing closed operation parsers and exact original plan aliases or cancel
+step/revision; never authorize an entire multiplexed tool by name or annotation.
+Root business authority stays unchanged. Register original read IO separately,
+refuse new model registration and preserve pending control IO in original
+settlement. Replies, cancellation ACKs and completed native work alone cannot
+omit that IO. Unbound defaults remain unchanged. Client activation, actual
+source-family integrated proof and parent qualification remain separate.
+
+The restricted lineage spans the whole control continuation, including caller
+preflight and pending-IO observation. Its private preparation is one-use; nested
+preparation is refused before argument hooks or effects. The installed forward
+gate requires the exact primary control frame and consumes its one dispatch
+before Root callbacks. Direct broker reentry cannot start work, repeat a control
+or create an untracked read frame. Original read IO still needs its own proof.

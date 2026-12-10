@@ -6,8 +6,139 @@ import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persis
 import {captureOriginalHeadlessHostAssembly} from "../originalModelInvocationScope";
 import {hostAutomationFixture} from "./headless-host-automation.fixture";
 import {OrdinaryTrainingAutomation} from "../ordinaryTrainingAutomation";
+import {composeOriginalHeadlessReadLifetime} from "../composeOriginalHeadlessReadLifetime";
 
 const fixture = hostAutomationFixture;
+
+for (const mode of ["forward-prepare", "forward-broker-start", "forward-second-read", "preflight-prepare",
+  "preflight-broker-start", "observation-prepare", "pending-observation-prepare"] as const)
+test(`control mode contains ${mode} reentry`, {timeout: 5000}, async () => {
+  const f = fixture(); let assembly!: ReturnType<typeof composeHeadlessHostAutomation>;
+  let starts = 0, controls = 0, nativeDone = false, ioDone = mode !== "pending-observation-prepare", attacked = false;
+  let nestedPrepared = false;
+  const pending: Promise<unknown>[] = [], base = {signal: new AbortController().signal, isCurrent: () => true};
+  const input = {hostIncarnationId: f.owner.hostIncarnationId, workspaceId: f.owner.workspaceId,
+    fingerprint: "a".repeat(64), approvalRevision: 2, step: 1};
+  const start = {name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify(input)};
+  const query = {name: "aisb_model_workflow", argumentsJson: JSON.stringify({hostIncarnationId: input.hostIncarnationId,
+    workspaceId: input.workspaceId, selection: {kind: "plan-step", fingerprint: input.fingerprint, step: input.step}})};
+  const forbidden = {ok: false as const, code: "headless.forbidden" as const};
+  const attempt = async () => {
+    if (attacked) return; attacked = true;
+    if (mode.endsWith("prepare")) {
+      const nested = assembly.tools.prepare(start, base); nestedPrepared = !!nested;
+      if (nested) await nested.invoke();
+    } else await assembly.broker.call(mode === "forward-second-read" ? query : start, base);
+  };
+  assembly = composeHeadlessHostAutomation({...f.options, catalog: {enablePlanReview: true, async forward(request: {operation: string}) {
+    if (request.operation === "plan.run-step") {
+      assert.equal(assembly.originals.retainOriginalModel({isSettled: () => nativeDone}), true); starts++; return forbidden;
+    }
+    controls++;
+    if (mode.startsWith("forward")) await attempt();
+    const read = {async invoke() {return forbidden;}, async isSettled() {
+      if (mode === "observation-prepare" || mode === "pending-observation-prepare" && ioDone) await attempt();
+      return ioDone;
+    }};
+    assert.equal(assembly.originals.retainOriginalInvocation(read), true); return read.invoke();
+  }}});
+  const original = assembly.tools.prepare(start, base); assert.ok(original?.controlTask);
+  const admitted = await assembly.admission.acquire(f.owner); assert.equal(admitted.kind, "admitted"); if (admitted.kind !== "admitted") assert.fail();
+  await admitted.lease.call(original, base.signal);
+  if (mode.startsWith("preflight")) {
+    // Test the original source's own preflight without the separate durable
+    // caller check. Its callbacks must already carry the restricted lineage.
+    await original.controlTask!(query, {signal: base.signal, isCurrent() {if (!attacked) pending.push(attempt()); return true;}});
+  } else await admitted.lease.controlTask!(query, base);
+  if (!ioDone) {ioDone = true; await admitted.lease.controlTask!(query, base);}
+  await Promise.all(pending);
+  assert.equal(attacked, true); assert.equal(nestedPrepared, false);
+  assert.equal(starts, 1, "A control cannot create another normal start frame.");
+  assert.equal(controls, mode === "pending-observation-prepare" ? 2 : 1, "Each control owns one original Root dispatch.");
+  nativeDone = true; assert.equal(await admitted.lease.retire(), "retired");
+});
+
+test("a control reply cannot omit pending original read IO or admit another control", {timeout: 5000}, async () => {
+  const f = fixture(); let assembly!: ReturnType<typeof composeHeadlessHostAutomation>;
+  let nativeDone = false, ioDone = false, starts = 0, controls = 0;
+  const options = {...f.options, catalog: {enablePlanReview: true, async forward(request: {operation: string}) {
+    if (request.operation === "plan.run-step") {
+      starts++; assert.equal(assembly.originals.retainOriginalModel({isSettled: () => nativeDone}), true);
+    } else {
+      controls++;
+      const originalRead = {async invoke() {return {ok: false as const, code: "headless.forbidden" as const};},
+        async isSettled() {return ioDone;}};
+      assert.equal(assembly.originals.retainOriginalInvocation(originalRead), true);
+      return originalRead.invoke();
+    }
+    return {ok: false as const, code: "headless.forbidden" as const};
+  }}};
+  assembly = composeHeadlessHostAutomation(options);
+  const input = {hostIncarnationId: f.owner.hostIncarnationId, workspaceId: f.owner.workspaceId,
+    fingerprint: "a".repeat(64), approvalRevision: 2, step: 1};
+  const context = {signal: new AbortController().signal, isCurrent: () => true};
+  const invocation = assembly.tools.prepare({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify(input)}, context); assert.ok(invocation);
+  const admitted = await assembly.admission.acquire(f.owner); assert.equal(admitted.kind, "admitted"); if (admitted.kind !== "admitted") assert.fail();
+  assert.deepEqual(await admitted.lease.call(invocation, context.signal), {kind: "unconfirmed"});
+  const query = {name: "aisb_model_workflow", argumentsJson: JSON.stringify({hostIncarnationId: input.hostIncarnationId,
+    workspaceId: input.workspaceId, selection: {kind: "plan-step", fingerprint: input.fingerprint, step: input.step}})};
+  const first = await admitted.lease.controlTask!(query, context);
+  assert.equal(first.kind, "settled"); assert("value" in first);
+  assert.deepEqual(first.value, {kind: "unconfirmed", code: "headless.unavailable"});
+  await admitted.lease.controlTask!(query, context); assert.equal(controls, 1, "No overlapping read while original IO stays pending.");
+  nativeDone = true; assert.equal(await admitted.lease.retire(), "unconfirmed", "Native completion alone omits the read IO.");
+  assert.equal((await assembly.admission.acquire({...f.owner, automationId: randomUUID()})).kind, "busy");
+  ioDone = true;
+  const next = await admitted.lease.controlTask!(query, context); assert.equal(next.kind, "settled"); assert("value" in next);
+  assert.equal((next.value as {kind: string}).kind, "reply"); assert.equal(controls, 2); assert.equal(starts, 1);
+  assert.equal(await admitted.lease.retire(), "retired");
+});
+
+test("original plan task controls reuse the actual finite forward and retain their original read IO", {timeout: 5000}, async () => {
+  const f = fixture(); let assembly!: ReturnType<typeof composeHeadlessHostAutomation>;
+  let nativeDone = false, starts = 0, controls = 0, release!: () => void, entered!: () => void;
+  const held = new Promise<void>(resolve => {release = resolve;}), started = new Promise<void>(resolve => {entered = resolve;});
+  let read!: () => Promise<{readonly ok: false; readonly code: "headless.forbidden"}>;
+  const options = {...f.options, catalog: {enablePlanReview: true, async forward(request: {operation: string}) {
+    if (request.operation === "plan.run-step") {
+      starts++; assert.equal(assembly.originals.retainOriginalModel({isSettled: () => nativeDone}), true);
+      return {ok: false as const, code: "headless.forbidden" as const};
+    }
+    controls++; return read();
+  }}};
+  assembly = composeHeadlessHostAutomation(options);
+  read = composeOriginalHeadlessReadLifetime({originalModelInvocationCapture: assembly.originals}, async () => {
+    entered(); await held; return {ok: false as const, code: "headless.forbidden" as const};
+  }) as typeof read;
+  const input = {hostIncarnationId: f.owner.hostIncarnationId, workspaceId: f.owner.workspaceId,
+    fingerprint: "a".repeat(64), approvalRevision: 2, step: 1};
+  const context = {signal: new AbortController().signal, isCurrent: () => true};
+  const invocation = assembly.tools.prepare({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify(input)}, context); assert.ok(invocation);
+  assert.equal(typeof invocation.controlTask, "function", "Selected original frame must support the gated continuation.");
+  const admitted = await assembly.admission.acquire(f.owner); assert.equal(admitted.kind, "admitted"); if (admitted.kind !== "admitted") assert.fail();
+  assert.deepEqual(await admitted.lease.call(invocation, context.signal), {kind: "unconfirmed"});
+  let hooks = 0;
+  const malformed = {name: "aisb_model_workflow", get argumentsJson() {hooks++; return "{}";}};
+  assert.deepEqual(await admitted.lease.controlTask!(malformed, context),
+    {kind: "settled", value: {kind: "not-dispatched", code: "headless.unavailable"}}, "Known input denial must not poison original custody.");
+  assert.equal(hooks, 0); assert.equal(controls, 0);
+  const query = {name: "aisb_model_workflow", argumentsJson: JSON.stringify({hostIncarnationId: input.hostIncarnationId,
+    workspaceId: input.workspaceId, selection: {kind: "plan-step", fingerprint: input.fingerprint, step: input.step}})};
+  const pending = admitted.lease.controlTask!(query, context); await started;
+  assert.equal(await admitted.lease.retire(), "denied"); assert.equal(await invocation.isSettled(), false);
+  assert.equal((await assembly.admission.acquire({...f.owner, automationId: randomUUID()})).kind, "busy");
+  release(); const outcome = await pending; assert.equal(outcome.kind, "settled");
+  assert.equal(starts, 1); assert.equal(controls, 1); assert.equal(await admitted.lease.retire(), "unconfirmed");
+  // The same tool can start a new task or cancel one. A tool-name allowlist must not admit its start form.
+  await admitted.lease.controlTask!({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify(input)}, context);
+  await admitted.lease.controlTask!({...query, argumentsJson: JSON.stringify({hostIncarnationId: input.hostIncarnationId,
+    workspaceId: input.workspaceId, selection: {kind: "source", modelId: "synthetic/model"}})}, context);
+  await admitted.lease.controlTask!({...query, argumentsJson: JSON.stringify({hostIncarnationId: input.hostIncarnationId,
+    workspaceId: input.workspaceId, selection: {kind: "plan-step", fingerprint: input.fingerprint, step: 2}})}, context);
+  assert.equal(starts, 1); assert.equal(controls, 1);
+  nativeDone = true; assert.equal(await admitted.lease.retire(), "retired");
+  assert.equal((await assembly.inspect()).phase, "idle"); assert.equal(f.state.reads, 0);
+});
 
 test("shared chat assembly constructs inertly and supplies one original host admission",async()=>{
   const f=fixture(),assembly=composeHeadlessHostAutomation(f.options);

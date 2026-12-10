@@ -4392,3 +4392,15 @@ complete known scope, all regular support files and exact normalized source
 hashes. Partial, mixed, changed-source and explicit generic requests retain
 normal coverage. These checks start no model/provider or installed host and do
 not qualify source-family activation, a complete task or the parent roadmap.
+
+### Original finite task-control checks
+
+The existing external-client cohort covers canonical original task-control
+selection, whole original scope/shared assembly and existing broker/controller,
+read-lifetime/admission tests, plus actual both-host Root peers. Strict types cover
+all six changed TypeScript files. Complete regular support and exact normalized
+source hashes are required before focused controller selection. Only its routing
+and core focused controllers run for this source-only slice; unchanged supporting
+record parsers are not rerun. No support metadata is edited. Unknown/mixed/missing
+source, drift or explicit generic requests keep their normal coverage. These are
+component checks, with no model/provider/native or parent qualification credit.

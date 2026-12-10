@@ -23,6 +23,21 @@ function setup(forward: (scope: Scope) => Promise<void> = async () => {}) {
   return {scope, broker, calls: () => calls};
 }
 
+test("original task-control forwarding binds once, inertly, before any preparation", async () => {
+  const f = setup(); let forwarded = 0;
+  const wrapped = f.scope.bindOriginalForward(async () => {forwarded++; return forbidden;});
+  assert.equal(forwarded, 0); assert.equal(f.calls(), 0);
+  await wrapped({version: "aisb-headless-v1", operation: "host.describe", input: {}});
+  assert.equal(forwarded, 1);
+  assert.throws(() => f.scope.bindOriginalForward(async () => forbidden));
+  const legacy = setup(), original = legacy.scope.tools.prepare(request, control()); assert.ok(original);
+  assert.equal(original.controlTask, undefined, "No unbound standalone broker control fallback.");
+  assert.throws(() => legacy.scope.bindOriginalForward(async () => forbidden));
+  const invalid = setup(); let hooks = 0;
+  assert.throws(() => invalid.scope.bindOriginalForward(new Proxy(async () => forbidden, {apply() {hooks++; return Promise.resolve(forbidden);}})));
+  assert.equal(hooks, 0);
+});
+
 test("transitive observation cycles deny without awaiting their own pending frame", async () => {
   for (const count of [2, 3]) for (const concurrent of [false, true]) {
     const originals: HeadlessAutomationInvocation<unknown>[] = []; let calls = 0;
