@@ -21,3 +21,10 @@ authenticated workspace context and the application use case remains responsible
 for task ownership and one-time approval semantics.
 
 The in-app assistant uses `POST /api/assistant` with the shared `assistant.execute` envelope. It carries bounded commands and correlated display facts, including original review permissions. It accepts no owner, key, provider override or executor. Host document authentication and current business authorization remain mandatory; an identifier is not permission.
+
+## Assistant document header
+
+The finite assistant API keeps the private document proof in the
+x-aisb-assistant-document transport header. Its closed JSON request and response
+bodies never include that proof or provider credentials. IDs remain correlation
+data; original host authorization and decision records grant authority.

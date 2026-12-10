@@ -926,3 +926,9 @@ role is combined and no request can approve a change. Source tests include real
 SQLite, actual Root Settings and Windows protected synthetic-key storage.
 These passes do not qualify default activation, Managed chat, the drawer,
 installed-host/provider workflows or the parent roadmap task.
+
+## Shared assistant document implementation
+
+The Desktop assistant document owner delegates to shared host composition.
+Its identity, entry-page IPC, focused decision and original physical-custody
+rules stay unchanged. This reuse does not add a new renderer permission.

@@ -2,11 +2,21 @@ import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../../contracts/shared";
 import {raw, type Application, type Request, type Response} from "express";
 import type {WorkspaceId} from "../../../../contracts/workspace";
-import {FRONTIER_ASSISTANT_API_PATH as path, readFrontierAssistantApiRequest, readFrontierAssistantApiResponse} from "../../../../contracts/api";
+import {FRONTIER_ASSISTANT_API_PATH as path, FRONTIER_ASSISTANT_DOCUMENT_HEADER as documentHeader,
+  readFrontierAssistantApiRequest, readFrontierAssistantApiResponse} from "../../../../contracts/api";
 import {FRONTIER_ASSISTANT_WIRE_LIMITS as C, createFrontierAssistantFailure} from "../../../../contracts/frontier-assistant";
 import type {InAppAssistantCaller, InAppAssistantHostPort} from "../../../../application/ports/frontier-assistant";
 import {getExpressAuthContext} from "../security/expressAuthContext";
 import {getExpressOrganizationContext} from "../security/expressOrganizationContext";
+
+/** Private adapter-to-Root delivery context. Only the Root mints/validates an
+ * original document. A supplied header or operation kind grants no permission. */
+export interface FrontierAssistantApiDocumentControl {
+  readonly kind: "open" | "read" | "submit" | "stop" | "decide";
+  readonly proof: string | undefined;
+  readonly isCurrent: () => boolean;
+  readonly publishProof: (proof: string) => boolean;
+}
 
 const callerFields = ["key", "hostIncarnationId", "organizationId", "principalId", "workspaceId", "registeredClientId", "isCurrent", "authorize"] as const;
 /** Snapshot passive original identity before execution; a current callback alone
@@ -34,7 +44,8 @@ function captureCaller(caller: InAppAssistantCaller) {
  * token, organization header or workspace selection alone is not that document. */
 export function registerFrontierAssistantApiRoutes(app: Pick<Application, "post">, options: {
   readonly getService: () => InAppAssistantHostPort | undefined;
-  readonly resolveCaller: (request: Request, workspaceId: WorkspaceId) => Promise<InAppAssistantCaller | undefined>;
+  readonly resolveCaller: (request: Request, workspaceId: WorkspaceId,
+    document: FrontierAssistantApiDocumentControl) => Promise<InAppAssistantCaller | undefined>;
 }) {
   const {getService, resolveCaller} = options;
   const parse = raw({limit: C.requestBytes, inflate: false, type: () => true});
@@ -66,7 +77,17 @@ export function registerFrontierAssistantApiRoutes(app: Pick<Application, "post"
         let value: unknown;
         try {value = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(request.body));} catch {return fail(400);}
         const input = readFrontierAssistantApiRequest(value); if (!input) return fail(400);
-        const caller = await resolveCaller(request, input.payload.workspaceId);
+        const proof = request.headers[documentHeader];
+        if (proof !== undefined && (typeof proof !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(proof))) return fail(403);
+        let issuedProof: string | undefined;
+        const document = Object.freeze<FrontierAssistantApiDocumentControl>({kind: input.payload.kind, proof,
+          isCurrent: current,
+          publishProof(selected) {
+            if (!current() || input.payload.kind !== "open" || proof !== undefined || issuedProof !== undefined ||
+                typeof selected !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(selected)) return false;
+            issuedProof = selected; return true;
+          }});
+        const caller = await resolveCaller(request, input.payload.workspaceId, document);
         const captured = caller ? captureCaller(caller) : undefined;
         const owned = () => current() && captured?.current() === true &&
           captured.identity.organizationId === organization.organizationId && captured.identity.principalId === organization.principalId &&
@@ -76,6 +97,10 @@ export function registerFrontierAssistantApiRoutes(app: Pick<Application, "post"
         if (!owned() || await captured!.authorize() !== true || !owned()) return fail(403);
         const copied = readFrontierAssistantApiResponse(result, input);
         if (!copied || Buffer.byteLength(JSON.stringify(copied), "utf8") > C.responseBytes || !owned()) return fail(503);
+        if (issuedProof !== undefined) {
+          response.set(documentHeader, issuedProof);
+          response.append("Access-Control-Expose-Headers", documentHeader);
+        }
         response.json(copied);
       })().catch(() => fail(503)).finally(cleanup);
     });

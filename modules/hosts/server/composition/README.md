@@ -789,3 +789,24 @@ I/O registration. It runs before context, authorization, record or provider read
 Existing authenticated actor and current permission checks remain authoritative.
 The original read Promise proves only that read closed; separately retained native
 work remains held. Absent selection keeps the existing read path.
+
+## Managed in-app assistant ownership
+
+The optional original shared automation profile can bind the server chat to the
+same protected organization Settings owner and original read, plan, task and file
+handlers. The verified browser identity comes from the original issuer/client
+policy. A bounded private document proof is transport-only and never appears in
+chat, tools, logs or persistent records. Every operation still requires current
+stored workspace and provider-use permission.
+
+A request-local decision frame stays bound across permission and commit waits.
+Another live request cannot revive a withdrawn decision. Background work has a
+separate business lifetime. Stop and shutdown retain original unsettled work
+until its original closure proof is available. The single original approval
+owner discovers only configured external clients and current private app owners;
+opening another review replaces the current view for that document/channel.
+
+Base chat uses original owned transactions. Capabilities that require stable
+reads retain their own existing gates. The current protected-key profile is
+Windows-specific. Unsupported profiles retain conservative unavailable behavior.
+This connection does not enable the drawer or qualify real provider execution.

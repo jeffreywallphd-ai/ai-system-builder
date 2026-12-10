@@ -7,11 +7,61 @@ import {createOrganizationId} from "../../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../../contracts/workspace";
 import type {HeadlessHostIncarnationId} from "../../../../../contracts/headless";
 import {FRONTIER_ASSISTANT_VERSION as version, createFrontierAssistantSuccess, FRONTIER_ASSISTANT_WIRE_LIMITS} from "../../../../../contracts/frontier-assistant";
-import {FRONTIER_ASSISTANT_API_PATH as path, createFrontierAssistantApiRequest, readFrontierAssistantApiResponse} from "../../../../../contracts/api";
+import {FRONTIER_ASSISTANT_API_PATH as path, FRONTIER_ASSISTANT_DOCUMENT_HEADER as documentHeader,
+  createFrontierAssistantApiRequest, readFrontierAssistantApiResponse} from "../../../../../contracts/api";
 import type {InAppAssistantHostPort, InAppAssistantCaller} from "../../../../../application/ports/frontier-assistant";
 import {setExpressAuthContext} from "../../security/expressAuthContext";
 import {setExpressOrganizationContext} from "../../security/expressOrganizationContext";
 import {registerFrontierAssistantApiRoutes} from "../registerFrontierAssistantApiRoutes";
+
+test("document proof publishes only through current authenticated transport, never a chat/tool body", {timeout: 15000}, async t => {
+  const app = express(), workspaceId = createWorkspaceId("api-private-document"), organizationId = createOrganizationId("api-private-document"),
+    hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, sessionId = randomUUID(), proof = "s".repeat(43);
+  const state = {allowed: true, malformed: false, calls: 0, resolves: 0, withdraw: false};
+  app.use((request, _response, next) => {
+    setExpressAuthContext(request, {authenticated: true, authMethod: "external", principal: {principalId: "synthetic-operator",
+      kind: "user", roles: [], scopes: ["workspace:read", "provider-credential:use"]}});
+    setExpressOrganizationContext(request, {organizationId, principalId: "synthetic-operator"}); next();
+  });
+  const caller: InAppAssistantCaller = Object.freeze({key: {}, hostIncarnationId, organizationId, principalId: "synthetic-operator",
+    workspaceId, registeredClientId: randomUUID(), isCurrent: () => true, authorize: async () => state.allowed});
+  const source: InAppAssistantHostPort = {async execute(request) {
+    state.calls++; if (state.withdraw) state.allowed = false;
+    if (state.malformed) return {} as never;
+    return createFrontierAssistantSuccess(request, {version, hostIncarnationId, workspaceId, sessionId,
+      provider: "openai", modelId: "synthetic-model", revision: 1, phase: "idle"});
+  }, stopAdmission() {}, close() {}, async observeOriginalSettlement() {return true;}};
+  const retire = registerFrontierAssistantApiRoutes(app, {getService: () => source,
+    async resolveCaller(_request, actualWorkspace, document) {
+      state.resolves++; assert.equal(actualWorkspace, workspaceId); assert.equal(Object.isFrozen(document), true);
+      if (document.proof === undefined) {assert.equal(document.kind, "open"); assert.equal(document.publishProof(proof), true);
+        assert.equal(document.publishProof(proof), false);}
+      else {assert.equal(document.proof, proof); assert.equal(document.publishProof(proof), false);}
+      return caller;
+    }});
+  const server = app.listen(0, "127.0.0.1"); await once(server, "listening");
+  t.after(async () => {retire(); server.closeAllConnections(); await new Promise<void>((done, reject) => server.close(error => error ? reject(error) : done()));});
+  const address = server.address(); assert.ok(address && typeof address !== "string");
+  const post = (request: unknown, selected?: string) => fetch(`http://127.0.0.1:${address.port}${path}`, {method: "POST",
+    headers: {"content-type": "application/json", "x-organization-id": organizationId, ...(selected === undefined ? {} : {[documentHeader]: selected})}, body: JSON.stringify(request)});
+  const open = createFrontierAssistantApiRequest({version, kind: "open", workspaceId}, randomUUID());
+  const first = await post(open); assert.equal(first.status, 200); assert.equal(first.headers.get(documentHeader), proof);
+  assert.equal(first.headers.get("access-control-expose-headers"), documentHeader); assert.doesNotMatch(await first.text(), new RegExp(proof));
+  const read = createFrontierAssistantApiRequest({version, kind: "read", workspaceId, sessionId}, randomUUID());
+  const again = await post(read, proof); assert.equal(again.status, 200); assert.equal(again.headers.get(documentHeader), null); await again.text();
+  const before = state.resolves;
+  for (const invalid of ["short", proof + "," + proof, " ".repeat(43)]) {
+    const denied = await post(open, invalid); assert.equal(denied.status, 403); assert.equal(denied.headers.get(documentHeader), null); await denied.text();
+  }
+  const embedded = await post({...open, payload: {...open.payload, documentProof: proof}});
+  assert.equal(embedded.status, 400); assert.equal(embedded.headers.get(documentHeader), null); await embedded.text();
+  assert.equal(state.resolves, before);
+  for (const failure of ["malformed", "withdraw"] as const) {
+    state[failure] = true; const denied = await post(open);
+    assert.equal(denied.status, failure === "malformed" ? 503 : 403); assert.equal(denied.headers.get(documentHeader), null);
+    assert.doesNotMatch(await denied.text(), new RegExp(proof)); state[failure] = false; state.allowed = true;
+  }
+});
 
 test("HTTP requires original authentication and current scoped document, and preserves correlated bounded replies", {timeout: 15000}, async t => {
   const app = express(), workspaceId = createWorkspaceId("api-assistant"), organizationId = createOrganizationId("api-assistant");

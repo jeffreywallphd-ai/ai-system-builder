@@ -4461,3 +4461,14 @@ complete known scope and pinned regular sources permit focused controller routin
 unknown/partial work, missing support, source drift and explicit generic checks
 keep conservative coverage. Existing time limits remain unchanged. This is
 partial Desktop support, not task, parent or actual-host/provider qualification.
+
+### Managed assistant feature cohort
+
+The source-bound Managed assistant cohort includes the complete original app,
+admission, restart, Desktop and Root checks plus authenticated browser document,
+request-local decision, original action/approval owner, bootstrap parser and
+shutdown tests. It covers adopted unqualified shared source explicitly. Strict
+types include the same source. Existing Root peer commands and time limits stay
+in place. Unknown, partial, missing, nonregular, drifting or explicitly generic
+requests retain ordinary coverage. This routing supplies no permission, model
+quality result, real-provider qualification or parent-roadmap completion.

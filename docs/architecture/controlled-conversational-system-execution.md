@@ -403,3 +403,13 @@ publication hooks. It cannot turn a returned task status into physical settlemen
 or bypass a plan review with direct authoring. No private source, key, grant or
 executor crosses preload. Managed binding, default app activation, drawer UX,
 actual provider workflows and aggregate qualification remain separate pending work.
+
+## Managed in-app source binding
+
+The server bootstrap binds assistant delivery to its original verified browser
+policy and exact configured Origin before general JSON parsing. Shared document
+composition retains the original business caller; a request-local facade binds
+only the current decision delivery. The original Root Settings credential owner,
+default preference, transaction-owned policy, broker and action handlers remain
+authoritative. External-client registration is not fabricated for in-app chat.
+The original shared admission lane and retirement owner remain unchanged.

@@ -29,6 +29,7 @@ import { MANAGED_HEADLESS_AGENT_PATHS } from "../../../modules/adapters/transpor
 import { createSecurityApiFailure } from "../../../modules/adapters/transport/api-express/security/createSecurityApiFailure";
 import { getExpressAuthContext } from "../../../modules/adapters/transport/api-express/security/expressAuthContext";
 import { registerManagedBrowserConsentRoute } from "../../../modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute";
+import {registerFrontierAssistantRoutes} from "./registerFrontierAssistantRoutes";
 import { resolveManagedHeadlessClientPolicy, type ManagedPlanReviewRegistration } from "../../../modules/hosts/server/security/resolveManagedHeadlessClientPolicy";
 import type { ManagedHeadlessAuthoringRegistration } from "../../../modules/hosts/server/composition/composeManagedHeadlessAuthoring";
 import { resolveServerOidcBearerConfig } from "../../../modules/hosts/server/security/resolveServerOidcBearerConfig";
@@ -562,6 +563,8 @@ export async function createServer(
         isCurrent: admitted => admitted.isCurrent(),
       } : undefined;
     });
+    const retireFrontierAssistant = registerFrontierAssistantRoutes(app, {browserOrigin, policy: clientPolicy,
+      getAssistant: serverHost.getFrontierAssistant});
     app.use(express.json({ limit: "5mb" }));
     app.use(createExpressJsonBodyErrorMiddleware());
     registerSecurityRoutes(app, {
@@ -620,6 +623,7 @@ export async function createServer(
       config,
       loggingPort: serverHost.loggingPort,
       shutdownBackgroundTasks: () => {
+        retireFrontierAssistant();
         retireManagedSavedState();
         retireManagedHeadlessAgent();
         retireManagedBrowserConsent();
@@ -627,6 +631,7 @@ export async function createServer(
       },
       async closePersistence() {
         if (persistenceClosed) return;
+        retireFrontierAssistant();
         retireManagedSavedState();
         retireManagedHeadlessAgent();
         retireManagedBrowserConsent();

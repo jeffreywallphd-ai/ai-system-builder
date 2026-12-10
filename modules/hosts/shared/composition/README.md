@@ -959,3 +959,12 @@ wrapped results require the original publication callback, including current-tas
 publication. Stale authority, lost delivery, missing proof or a repeated callback
 withhold the result without retrying the action. This adapter creates no direct
 write, conversation or presentation role. Those existing roles stay separate.
+
+## Shared in-app document owner
+
+composeInAppAssistantDocuments owns the bounded original ledger shared by the
+Desktop and Managed compositions. Desktop keeps its existing public alias.
+Managed supplies a verified actor and private document; decisions use a
+request-local delivery frame. One original source cannot be adopted by another
+document. Releasing a display or HTTP response does not establish native cleanup.
+Current permissions and the original action publication hooks remain mandatory.

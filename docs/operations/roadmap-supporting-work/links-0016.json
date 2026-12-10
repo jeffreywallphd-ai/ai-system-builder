@@ -1470,6 +1470,36 @@
       "limitations": [
         "Historical private-component support only. This Work does not qualify the in-app source handoff, same-owner business controls, public transports/drawer, all normal-entry/restart, actual provider/host/native behavior or parent completion. No models, downloads, accuracy or full suite ran."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-app-request-foundation-20261210-r285",
+      "work_criteria": [
+        "app-request-components-qualified"
+      ],
+      "receipt_digest": "fbb2520efc43b03154516b58d51b673970f8681e62d2fa3e7e39cf6df0691681",
+      "review_digest": "721d952dba1cf93054c5d6ac64de6d2a58b25c28806efe277fdcfebb380dcf41",
+      "scope": "Reviewed finite in-app command contracts, private caller-bound request ledger, IPC/HTTP adapters and shared original source bridge preserve current permission, captured-key protection, original action publication and pending native custody.",
+      "limitations": [
+        "Partial shared-component support only. Desktop/Managed Root selection, default activation, drawer/recovery, actual-host/provider and parent qualification are not supplied by this Work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-desktop-assistant-ownership-20261210-r286",
+      "work_criteria": [
+        "desktop-assistant-owner-binding"
+      ],
+      "receipt_digest": "7a8b02544584816e603413afc419db0cecef2b5faa8d46228a8e5e821911b653",
+      "review_digest": "72a464bf02f94f8acad4be521b4313cb158af31d6cba8d1dc38aa346fa2b33c1",
+      "scope": "Reviewed Desktop Root app-document ownership uses its original protected Settings/key owner, original authorized action handlers and same shared broker/controller/admission; trusted entry-page IPC and preload preserve document identity, publication, pending originals and shutdown.",
+      "limitations": [
+        "Partial Desktop support only. Managed integration, default activation, drawer/recovery, actual-host/provider and task/increment/roadmap qualification remain pending. No provider/model, download, accuracy or full-suite run occurred."
+      ]
     }
   ]
 }

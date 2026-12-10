@@ -9422,3 +9422,17 @@ policy withhold output without replaying a mutation. Actual Root tests use origi
 SQLite and protected synthetic keys, reach the original sharing review without
 approving provider transfer, and preserve legacy separate roles. Default/global
 activation, installed hosts, actual providers and remaining UI qualify separately.
+
+## Managed app assistant document and decision boundary
+
+Protected assets include provider keys, private chat document proof, organization
+data, approval records and unsettled original operations. Only original verified
+browser credentials and fresh stored policy can bind a document. Reject foreign
+Origin, malformed or oversized raw input, body-supplied authority, other
+credentials/workspaces, stale method owners and withdrawn decision delivery.
+Keep document proof out of model-visible content through the original protected
+content screens. A sibling request cannot repair a withdrawn decision.
+App approval discovery uses stable original callbacks and current private owners;
+it never creates an external grant. Focused controlled tests cover these paths,
+the original server composition and closure. Real provider and full host journeys
+remain separate pending qualification; these local checks grant no publication.

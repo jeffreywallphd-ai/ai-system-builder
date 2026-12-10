@@ -25,6 +25,16 @@ import { createStructuredAssetDefinitionPublication } from "../../../adapters/pe
 import { createOwnedTaskReconciler } from "../../shared/createOwnedTaskReconciler";
 import { createSystemFoundationInitializationError } from "../../../application/services/asset-packs";
 import { shutdownOwnedTasks } from "../../shared/shutdownOwnedTasks";
+import {composeManagedFrontierAssistant} from "./composeManagedFrontierAssistant";
+import {composeManagedFrontierAssistantForward} from "./composeManagedFrontierAssistantForward";
+import type {RootInAppFrontierAssistantOptions} from "../../shared/composition/composeInAppFrontierAssistant";
+import type {InAppAssistantCaller} from "../../../application/ports/frontier-assistant";
+import type {OrganizationRequestContext} from "../../../contracts/organization";
+import type {WorkspaceId} from "../../../contracts/workspace";
+import {HEADLESS_READ_OPERATIONS} from "../../../contracts/headless";
+import {ASSISTANT_DEFAULT_MODEL_SETTING, normalizeAssistantModelSelection} from "../../../contracts/settings";
+import {createLocalWorkspaceRepository} from "../../../adapters/persistence/workspace";
+import {createOrganizationAuthorizationPolicy} from "../../../application/services/security";
 import { ImageGenerationTaskAuthorityService } from "../../../application/services/image/image-generation-task-authority.service";
 import { WorkspaceAssetAccessService } from "../../../application/services/asset/workspace-asset-access.service";
 import { composeWorkspaceSummary } from "../../shared/composition/composeWorkspaceSummary";
@@ -696,6 +706,7 @@ export interface ServerHostComposition {
   waitForAssetFoundation: () => Promise<void>;
   getManagedSavedState: () => ReturnType<typeof composeManagedSavedState> | undefined;
   getManagedBrowserConsent: () => (ReturnType<typeof composeManagedBrowserConsent> & {readonly hostIncarnationId: HeadlessHostIncarnationId}) | undefined;
+  getFrontierAssistant: () => ReturnType<typeof composeManagedFrontierAssistant> | undefined;
   getManagedHeadlessAgent: () => {
     readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly workflowReads?: true;
@@ -814,6 +825,7 @@ export function composeServerHost(
   let assetFoundationReady: Promise<void> = Promise.resolve();
   let managedSavedState: ReturnType<typeof composeManagedSavedState> | undefined;
   let managedBrowserConsent: ReturnType<ServerHostComposition["getManagedBrowserConsent"]>;
+  let frontierAssistant: ReturnType<typeof composeManagedFrontierAssistant> | undefined;
   let managedHeadlessAgent: ReturnType<ServerHostComposition["getManagedHeadlessAgent"]>;
   let headlessSystemBuildOptions: ComposeSystemBuildOptions | undefined;
   let headlessSystemOperationNativePorts: HeadlessSystemOperationNativePorts | undefined;
@@ -833,6 +845,8 @@ export function composeServerHost(
   const headlessSystemOperationPorts = composeDeferredSystemOperationNativePorts(() => headlessSystemOperationNativePorts, () => !hostRetired);
   let retireBackgroundAdmission: (() => void) | undefined;
   function retireHost() {
+    frontierAssistant?.port.stopAdmission();
+    frontierAssistant?.port.close();
     sharedHeadlessAutomation?.stopAdmission();
     for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
     // Retirement is monotonic and precedes every asynchronous startup/cleanup
@@ -863,6 +877,7 @@ export function composeServerHost(
     },
     getManagedSavedState: () => managedSavedState,
     getManagedBrowserConsent: () => managedBrowserConsent,
+    getFrontierAssistant: () => frontierAssistant,
     getManagedHeadlessAgent: () => managedHeadlessAgent,
     async closeRuntimeDatabases() {
       retireHost();
@@ -2055,6 +2070,62 @@ export function composeServerHost(
             options.managedHeadlessAgent.modelSourceRead === true ? {allowModelDownload: true as const, allowModelReferenceSave: true as const} : {},
             headlessTrainingResources ? {allowModelTraining: true as const, allowModelTrainingSave: true as const} : {})} : {}),
         };
+        const assistantCurrent = () => !hostRetired && sharedHeadlessAutomation?.isCurrent() === true;
+        const originalAppCaller = (caller: InAppAssistantCaller) => frontierAssistant?.captureOwners(caller.workspaceId)
+          .find(entry => entry.caller === caller);
+        const authorizeAppCaller = async (owner: StructuredDocumentStore, caller: InAppAssistantCaller, deciding = false) => {
+          const entry = originalAppCaller(caller), active = () => {
+            const context = contexts.getCurrentOrganizationContext();
+            return assistantCurrent() && entry?.caller.isCurrent() === true && (!deciding || entry.canDecide()) &&
+              context?.organizationId === caller.organizationId && context.principalId === caller.principalId;
+          };
+          if (!active() || owner.organizationId !== undefined || caller.hostIncarnationId !== hostIncarnationId) return false;
+          const workspace = await createLocalWorkspaceRepository({documents: owner.forOrganization(caller.organizationId),
+            rootDirectory: registerOptions.storageRootDirectory}).readWorkspace(caller.workspaceId);
+          if (!active() || workspace?.workspaceId !== caller.workspaceId || workspace.organizationId !== caller.organizationId || workspace.status !== "active") return false;
+          const policy = createOrganizationAuthorizationPolicy({...createStructuredOrganizationRepositories(owner),
+            tenantPlacement: options.managedHeadlessAgent!.placement});
+          await new AuthorizeWorkspaceOperationService({organizationContext: contexts, authorizer: {async execute(input) {
+            if (!(await policy.authorize(input)).allowed) throw new Error("App assistant permission is unavailable.");
+          }}}).authorizeWorkspaceOperation({workspace, operation: deciding ? "assistant.transfer.decide" : "assistant.transfer.read",
+            requiredScopes: ["workspace:read", "provider-credential:use"]});
+          return active();
+        };
+        if (sharedHeadlessAutomation && assistantSettings) {
+          const forward = composeManagedFrontierAssistantForward({getHandlers: () => managedHeadlessAgent, isCurrent: assistantCurrent,
+            async resolveGrant(caller) {
+              const entry = originalAppCaller(caller), context = contexts.getCurrentOrganizationContext();
+              if (!entry || context?.organizationId !== caller.organizationId || context.principalId !== caller.principalId ||
+                  !await caller.authorize("submit") || !assistantCurrent() || !caller.isCurrent()) return;
+              return Object.freeze({registeredClientId: caller.registeredClientId, principalId: caller.principalId,
+                organizationId: caller.organizationId, workspaceIds: Object.freeze([caller.workspaceId] as const),
+                operations: HEADLESS_READ_OPERATIONS, planReview: true as const,
+                ...(options.managedHeadlessAgent!.modelSourceRead === true ? {modelSourceRead: true as const} : {}),
+                isCurrent: caller.isCurrent});
+            }});
+          if (forward) {
+            const factory = sharedHeadlessAutomation.createRootInAppSource(Object.freeze<RootInAppFrontierAssistantOptions>({
+              credentials: assistantSettings.secrets,
+              containsProtectedContent: (text: string) => frontierAssistant?.containsProtectedContent(text) ?? false,
+              async getDefaultSelection(caller) {
+                if (!originalAppCaller(caller) || !await caller.authorize("open")) return;
+                const values = await applicationSettings.readValues({keys: [ASSISTANT_DEFAULT_MODEL_SETTING]});
+                return assistantCurrent() && originalAppCaller(caller) && caller.isCurrent()
+                  ? normalizeAssistantModelSelection(values.find(value => value.key === ASSISTANT_DEFAULT_MODEL_SETTING)?.value) : undefined;
+              },
+              forward,
+              async policy(owner, target, action) {
+                const caller = frontierAssistant?.captureOwners(target.scope.workspaceId).find(entry =>
+                  entry.caller.registeredClientId === target.scope.registeredClientId)?.caller;
+                if (!caller || target.hostIncarnationId !== hostIncarnationId || target.scope.organizationId !== caller.organizationId ||
+                    target.scope.principalId !== caller.principalId) return false;
+                return authorizeAppCaller(owner, caller, action === "decide");
+              },
+            }));
+            if (factory) frontierAssistant = composeManagedFrontierAssistant({hostIncarnationId, workspaces,
+              authorization: workspaceAuthorization, factory, isOpen: assistantCurrent});
+          }
+        }
         if (options.managedHeadlessAgent.browserObservationAuthorizer) {
           const observation = new AuthorizeWorkspaceOperationService({organizationContext: contexts,
             authorizer: options.managedHeadlessAgent.browserObservationAuthorizer});
@@ -2075,8 +2146,17 @@ export function composeServerHost(
           const presentation = composeManagedBrowserPresentationResources({systems:systemBuilder.repository,
             artifacts:artifactCatalog, runs:runs.executionRunRepository});
           const planReviewClientId = options.managedHeadlessAgent.planReviewClientId;
-          const planApprovals = planReviewClientId ? composeManagedHeadlessPlanApprovals({hostIncarnationId,
+          const planApprovals = planReviewClientId || frontierAssistant ? composeManagedHeadlessPlanApprovals({hostIncarnationId,
             planClientId:planReviewClientId, platform:managedDocuments, rootDirectory:registerOptions.storageRootDirectory,
+            ...(frontierAssistant ? {async captureAppClients(owner: StructuredDocumentStore,
+              identity: {organizationId: OrganizationRequestContext["organizationId"]; principalId: string}, workspaceId: WorkspaceId) {
+              const clients: {registeredClientId: string; isCurrent: () => boolean}[] = [];
+              for (const {caller} of frontierAssistant?.captureOwners(workspaceId) ?? []) {
+                if (caller.organizationId === identity.organizationId && caller.principalId === identity.principalId &&
+                    await authorizeAppCaller(owner, caller)) clients.push({registeredClientId: caller.registeredClientId, isCurrent: caller.isCurrent});
+              }
+              return clients;
+            }} : {}),
             allowSystemReleases: originalPlanReview?.allowSystemReleases === true, getSystemReleasePreparation: originalPlanReview?.getSystemReleasePreparation,
             allowSystemOperations: originalPlanReview?.allowSystemOperations === true, getSystemOperationPreparation: originalPlanReview?.getSystemOperationPreparation,
             contexts, placement:options.managedHeadlessAgent.placement, localIngestion: ingestionTasks,
@@ -2558,6 +2638,8 @@ export function composeServerHost(
           stopImage: async () => { await comfyUiSupervisor?.stop(); await imageRuntimeTaskRegistry.settleAfterRuntimeStop(); },
         }); } finally {
           await managedConversations?.drain();
+          if (frontierAssistant && !await frontierAssistant.port.observeOriginalSettlement())
+            throw new Error("Original server assistant retirement is unavailable.");
           if (normalModelOwners && !await normalModelOwners.observe())
             throw new Error("Original server model retirement is unavailable.");
         }

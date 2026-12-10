@@ -4506,3 +4506,15 @@ never combines legacy direct-authoring, conversation and presentation grants.
 Main-frame document ownership is separate from focused human decision authority.
 Stop and document retirement cannot prove original physical closure. This is
 Desktop implementation support, not default activation or actual-provider proof.
+
+## Managed in-app connection clarification
+
+The approved shared-broker option reuses the original server credential owner and
+authorized handlers. The bootstrap registers bounded assistant parsing before
+general JSON parsing while retaining original authentication and organization
+middleware. An ephemeral document proof is private transport state. It cannot
+replace issuer-verified identity or fresh stored permission. Original caller
+custody survives response withdrawal; decision delivery is request-local.
+No new persistent credential store, automatic approval or public executor is
+introduced. Default product activation and real-provider qualification remain
+separate from this local implementation checkpoint.

@@ -8418,6 +8418,52 @@
           "The parent roadmap needs its own qualification."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4acdc2ea989c78c15ccf83e5b97a1f2ecee833f7abd9f843366da9f318196784",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The shared chat request and response components passed their focused checks.",
+          "The components use the existing permissions, protected keys, and action results."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b8805e3dc1ea5595c81c64da92a31563131d4fabee747fcfa5be2048f4d112d7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This completes part of the implementation.",
+          "The remaining chat features and roadmap checks are still pending.",
+          "No action is needed from you for this implementation work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "1814d9be85aa3f26d3f95447653b8ea073f58bd268ff56d0b34b4614172e9537",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The desktop chat connection passed its focused checks and independent review.",
+          "It uses the existing app settings, permissions, and actions."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "6527bdbf51e83eda248ffd6489ac9ab6b8a41425dc3486f99dfbc64e636015f9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This completes part of the implementation.",
+          "The remaining chat features and roadmap checks are still pending.",
+          "No action is needed from you for this implementation work."
+        ]
+      }
     }
   ]
 }

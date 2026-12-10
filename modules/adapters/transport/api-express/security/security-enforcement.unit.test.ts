@@ -590,7 +590,7 @@ describe("security middleware", () => {
       headers: { authorization: "Bearer signed" },
     };
     let nextCalled = false;
-    await middleware(defaulted, response(), () => {
+    await middleware(defaulted, response() as unknown as Parameters<typeof middleware>[1], () => {
       nextCalled = true;
     });
     expect(nextCalled).toBe(true);
@@ -608,7 +608,7 @@ describe("security middleware", () => {
         "x-organization-id": "org-other",
       },
     };
-    await middleware(other, rejectedResponse, () => {});
+    await middleware(other, rejectedResponse as unknown as Parameters<typeof middleware>[1], () => {});
     expect(rejectedResponse.statusCode).toBe(403);
   });
 });

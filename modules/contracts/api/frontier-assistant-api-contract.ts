@@ -3,6 +3,9 @@ import {FRONTIER_ASSISTANT_OPERATION, readFrontierAssistantRequest, readFrontier
 import {createApiRequest} from "./api-request";
 
 export const FRONTIER_ASSISTANT_API_PATH = "/api/assistant";
+/** Private app-document proof stays in authenticated transport headers. It is
+ * never a chat/tool field, provider credential or permission grant. */
+export const FRONTIER_ASSISTANT_DOCUMENT_HEADER = "x-aisb-assistant-document";
 export const FRONTIER_ASSISTANT_API_METHOD = "POST" as const;
 export type FrontierAssistantApiRequest = FrontierAssistantRequest;
 export type FrontierAssistantApiResponse = FrontierAssistantResponse;

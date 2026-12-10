@@ -1,4 +1,5 @@
 import type { OrganizationRole } from "../../../../contracts/organization";
+import {FRONTIER_ASSISTANT_API_PATH} from "../../../../contracts/api";
 import { MANAGED_BROWSER_CONSENT_PATH, MANAGED_BROWSER_OBSERVE_PATH } from "../../../../contracts/headless";
 import { MANAGED_BROWSER_PLAN_APPROVAL_PATH, MANAGED_BROWSER_PLAN_CHAT_PATH } from "../../../../contracts/headless";
 import { MANAGED_BROWSER_ACKNOWLEDGE_PATH, MANAGED_BROWSER_CONTEXT_PATH, MANAGED_BROWSER_DELIVERY_PATH,
@@ -44,6 +45,7 @@ export const API_ROUTE_POLICIES: ReadonlyMap<string, ApiRoutePolicy> = new Map<
   string,
   ApiRoutePolicy
 >([
+  [`POST ${FRONTIER_ASSISTANT_API_PATH}`, {public: false, scopes: ["workspace:read", "provider-credential:use"]}],
   [`POST ${MANAGED_BROWSER_CONSENT_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   [`POST ${MANAGED_BROWSER_OBSERVE_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   [`POST ${MANAGED_BROWSER_PLAN_APPROVAL_PATH}`, { public: false, scopes: ["workspace:read", "asset:read", "asset:write"] }],

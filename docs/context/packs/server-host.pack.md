@@ -139,3 +139,12 @@ pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.
   approval and host withdrawal still apply. Shutdown retires admission first.
 - See the Server composition README, ADR47 and headless threat model. Synthetic
   source/Root/SDK checks do not provide physical host or model-quality evidence.
+
+## Managed app chat
+
+The optional original shared automation profile connects app chat to original
+Settings, policy and handlers. Consult the server composition README and the
+controlled conversational execution architecture for the private document-header
+and request-local decision boundary. The bootstrap registers strict assistant
+parsing before general JSON parsing. Local focused evidence is not full provider
+or parent-roadmap qualification.

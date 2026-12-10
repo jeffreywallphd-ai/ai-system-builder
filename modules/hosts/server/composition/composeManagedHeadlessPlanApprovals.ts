@@ -1,3 +1,7 @@
+import {types} from "node:util";
+import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {observeOriginalHeadlessPromise} from "../../shared/composition/originalHeadlessPromise";
 import {captureHeadlessSystemOperationConfiguration, createOwnedSystemOperationReviewValidation, type ResolveSystemOperationPreparation} from "../../shared/composition/headlessSystemOperationPlans";
 import {readStructuredHeadlessSystemOperationReview} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
 import {HEADLESS_SYSTEM_OPERATION_SCOPES, type HeadlessSystemOperationScope} from "../../../contracts/headless";
@@ -72,7 +76,10 @@ const ragScopes = [...filePlanScopes, "model:read"] as const;
 
 export function composeManagedHeadlessPlanApprovals(options: {
   readonly hostIncarnationId: HeadlessHostIncarnationId;
-  readonly planClientId: string;
+  readonly planClientId?: string;
+  /** Original Root app owners only; never a public registration or ID grant. */
+  readonly captureAppClients?: (owner: StructuredDocumentStore, identity: Identity, workspaceId: WorkspaceId) =>
+    Promise<readonly {readonly registeredClientId: string; readonly isCurrent: () => boolean}[]>;
   readonly platform: StructuredDocumentStore;
   readonly rootDirectory: string;
   readonly contexts: OrganizationRequestContextProviderPort;
@@ -108,8 +115,9 @@ export function composeManagedHeadlessPlanApprovals(options: {
   readonly reviewTrainingSaveCandidate?: HeadlessTrainingSaveOriginalReviewer;
   readonly now?: () => number;
 }) {
+  const captureAppClients = originalModelMethod(options, "captureAppClients");
   const {hostIncarnationId, planClientId, platform, rootDirectory, contexts: configuredContexts, placement: configuredPlacement, now = Date.now} = options;
-  if (platform.organizationId !== undefined || !platform.runInOwnedTransaction || !isDesktopHeadlessClientId(planClientId))
+  if (platform.organizationId !== undefined || !platform.runInOwnedTransaction || (planClientId !== undefined && !isDesktopHeadlessClientId(planClientId)) || !planClientId && !captureAppClients)
     throw new Error("Managed approval needs the current client and transaction owner.");
   const trainingResourcePolicy = captureHeadlessTrainingPolicyOption(options, "trainingResourcePolicy");
   const transaction = platform.runInOwnedTransaction.bind(platform);
@@ -127,7 +135,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
   const allowSystemReleases = Boolean(captureHeadlessSystemReleaseConfiguration(options));
   const systemOperationConfiguration = captureHeadlessSystemOperationConfiguration(options);
   const allowSystemOperations = Boolean(systemOperationConfiguration && stableReads && originalTrainingContext);
-  const allowTrainingSave = reviewTrainingSaveCandidate !== undefined, strictCapture = allowModelTraining || allowTrainingSave || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations;
+  const allowTrainingSave = reviewTrainingSaveCandidate !== undefined, strictCapture = allowModelTraining || allowTrainingSave || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations || captureAppClients !== undefined;
   const contexts = strictCapture ? Object.freeze({getCurrentOrganizationContext: originalTrainingContext!}) : configuredContexts;
   const placement = strictCapture ? Object.freeze(copyHeadlessTrainingPlanInput(configuredPlacement)) : configuredPlacement;
   const allowLocalFileSave = options.allowLocalFileSave === true && stableReads !== undefined;
@@ -169,6 +177,7 @@ export function composeManagedHeadlessPlanApprovals(options: {
     } catch {return false;}
   }
 
+  const authorizeStored = authorize, verifyStoredAccess = verifyAccess;
   return async function execute(incoming: ManagedBrowserPlanApprovalRequest, incomingIdentity: Identity,
     documentCurrent: () => boolean, responseCurrent: () => boolean, channel: HeadlessPlanReviewChannel = "app-popup") {
     let capturedRequest = incoming;
@@ -177,10 +186,14 @@ export function composeManagedHeadlessPlanApprovals(options: {
     const identity = strictCapture ? Object.freeze({...incomingIdentity}) : incomingIdentity;
     const documentKey = `${request.document.windowId}:${channel}`;
     const {workspaceId} = request.document;
+    const requestedClient = "file" in request ? request.file.registeredClientId : "selection" in request ? request.selection.registeredClientId
+      : "decision" in request ? request.decision.selection.registeredClientId : undefined;
+    let requesterCurrent: (() => boolean) | undefined;
+    let clientSources = new Map<string, () => boolean>();
     const current = () => {
       const context = contexts.getCurrentOrganizationContext();
       return (strictCapture ? isHeadlessReadCurrent(responseCurrent) && isHeadlessReadCurrent(documentCurrent) : responseCurrent() && documentCurrent()) && context?.organizationId === identity.organizationId &&
-        context.principalId === identity.principalId;
+        context.principalId === identity.principalId && (requesterCurrent?.() ?? true);
     };
     if (!current() || request.document.hostIncarnationId !== hostIncarnationId) return forbidden;
     for (const [key, view] of views) {
@@ -188,6 +201,52 @@ export function composeManagedHeadlessPlanApprovals(options: {
     }
     const {organizationId, principalId} = identity;
     const baseScope = {organizationId, principalId, workspaceId};
+    async function refreshClients(owner: StructuredDocumentStore) {
+      if (!current()) return false;
+      const selected = new Map<string, () => boolean>();
+      if (planClientId) selected.set(planClientId, () => true);
+      if (captureAppClients) {
+        if (originalModelMethod(options, "captureAppClients") !== captureAppClients) return false;
+        const pending = Reflect.apply(captureAppClients, options, [owner, identity, workspaceId]);
+        const observed = observeOriginalHeadlessPromise(pending, value => Object.freeze({value}), () => {throw new Error("App approval clients are unavailable.");});
+        if (!observed) return false;
+        if (Object.getOwnPropertyDescriptor(pending, "then")) {void Reflect.apply(Promise.prototype.then, observed, [undefined, () => {}]); return false;}
+        const box = await observed as {value: unknown}, rows = box.value;
+        if (!current() || originalModelMethod(options, "captureAppClients") !== captureAppClients || types.isProxy(rows) ||
+            !Array.isArray(rows) || rows.length > 8 || Object.getPrototypeOf(rows) !== Array.prototype) return false;
+        for (let index = 0; index < rows.length; index++) {
+          const field = Object.getOwnPropertyDescriptor(rows, String(index));
+          if (!field || !("value" in field) || types.isProxy(field.value)) return false;
+          const row = field.value, data = readStrictPassiveRecord(row, ["registeredClientId", "isCurrent"]);
+          const id = data.registeredClientId, method = originalModelMethod(row, "isCurrent");
+          if (Object.keys(data).length !== 2 || !isDesktopHeadlessClientId(id) || !method || selected.has(id)) return false;
+          const sourceCurrent = () => {
+            try {
+              if (originalModelMethod(row, "isCurrent") !== method ||
+                  readStrictPassiveRecord(row, ["registeredClientId", "isCurrent"]).registeredClientId !== id) return false;
+              const value: unknown = Reflect.apply(method, row, []);
+              if (types.isPromise(value)) {void Reflect.apply(Promise.prototype.then, value, [undefined, () => {}]); return false;}
+              return value === true && originalModelMethod(row, "isCurrent") === method;
+            } catch {return false;}
+          };
+          if (sourceCurrent()) selected.set(id, sourceCurrent);
+        }
+      }
+      clientSources = selected;
+      if (requestedClient !== undefined) {
+        const source = selected.get(requestedClient); if (!source) return false;
+        requesterCurrent = source;
+      }
+      return current();
+    }
+    async function authorize(owner: StructuredDocumentStore, actor: Identity, id: WorkspaceId, active: () => boolean,
+      scopes: readonly SecurityScope[] = planScopes, operation = "headless.plan-approval") {
+      return await authorizeStored(owner, actor, id, active, scopes, operation) && await refreshClients(owner);
+    }
+    async function verifyAccess(actor: Identity, id: WorkspaceId, active: () => boolean,
+      scopes: readonly SecurityScope[] = planScopes, validate?: (owner: StructuredDocumentStore) => Promise<boolean>) {
+      return verifyStoredAccess(actor, id, active, scopes, async owner => await refreshClients(owner) && (!validate || await validate(owner)));
+    }
     function publishFilePlanReply(isFresh: () => boolean, requiredScopes: readonly SecurityScope[] = filePlanScopes,
       validate?: (owner: StructuredDocumentStore) => Promise<boolean>) {
       return async (publish: () => boolean) => {
@@ -212,18 +271,18 @@ export function composeManagedHeadlessPlanApprovals(options: {
       const stillAllowed = () => transaction(authorizeFile, requireCurrent).catch(() => false);
       if (!await stillAllowed() || !current()) return forbidden;
       if (!isSelect) return {
-        ok: true, value: [planClientId], canPublish: current,
+        ok: true, value: [...clientSources.keys()], canPublish: () => current() && [...clientSources.values()].every(source => source()),
         publishIfCurrent: (publish: () => boolean) => stableReads(authorizeFile, () => current() && publish()),
       } as const;
 
       const { registeredClientId, expectedSelectionRevision, ...selectedFile } = request.file;
-      if (registeredClientId !== planClientId || selectedFile.workspaceId !== workspaceId) return forbidden;
+      if (!clientSources.has(registeredClientId) || selectedFile.workspaceId !== workspaceId) return forbidden;
       const target = { hostIncarnationId, ...selectedFile };
       const selection = { organizationId, principalId, registeredClientId, target };
       const writePolicy = {
         platform, async allows(owner: StructuredDocumentStore, item: HeadlessLocalFileSelection) {
           return item.organizationId === organizationId && item.principalId === principalId &&
-            item.registeredClientId === planClientId && item.target.workspaceId === workspaceId &&
+            item.registeredClientId === registeredClientId && item.target.workspaceId === workspaceId &&
             item.target.hostIncarnationId === hostIncarnationId && item.target.taskId === target.taskId &&
             item.target.fileId === target.fileId && item.target.taskRevision === target.taskRevision && await authorizeFile(owner);
         },
@@ -259,11 +318,11 @@ export function composeManagedHeadlessPlanApprovals(options: {
       const result = await listStructuredHeadlessPlanReviews(platform, {target:{hostIncarnationId, scope:baseScope}, isCurrent:current},
         owner => authorize(owner, identity, workspaceId, current), now);
       if (!result.ok || !current()) return forbidden;
-      const entries = result.requests.filter(item => item.registeredClientId === planClientId)
+      const entries = result.requests.filter(item => clientSources.get(item.registeredClientId)?.() === true)
         .map(item => ({...item, workspaceId}));
       return {ok:true, value:entries, canPublish:() => {
         const observedAt = now();
-        return current() && entries.every(entry => entry.expiresAt > observedAt);
+        return current() && entries.every(entry => entry.expiresAt > observedAt && clientSources.get(entry.registeredClientId)?.() === true);
       }} as const;
     }
     if (request.operation === "dismiss") {
@@ -271,13 +330,14 @@ export function composeManagedHeadlessPlanApprovals(options: {
       return {ok:true, value:true} as const;
     }
     const selection = request.operation === "open" ? request.selection : request.decision.selection;
-    if (selection.workspaceId !== workspaceId || selection.registeredClientId !== planClientId) return forbidden;
-    const scope = { ...baseScope, registeredClientId:planClientId };
+        if (selection.workspaceId !== workspaceId || !isDesktopHeadlessClientId(selection.registeredClientId)) return forbidden;
+    const selectedClientId = selection.registeredClientId;
+    const scope = { ...baseScope, registeredClientId: selectedClientId };
     const target = { hostIncarnationId, fingerprint:selection.fingerprint, scope };
     function exact(other: HeadlessPlanReviewTarget) {
       return other.hostIncarnationId === hostIncarnationId && other.fingerprint === selection.fingerprint &&
         other.scope.workspaceId === workspaceId && other.scope.organizationId === identity.organizationId &&
-        other.scope.principalId === identity.principalId && other.scope.registeredClientId === planClientId;
+        other.scope.principalId === identity.principalId && other.scope.registeredClientId === selectedClientId;
     }
 
     let saveProof: Awaited<ReturnType<typeof prepareStoredHeadlessModelTrainingSaveReviews>>;
