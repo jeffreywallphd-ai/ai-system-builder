@@ -20,6 +20,7 @@ import {
   readLocalIdentityProfile,
 } from "../../../../modules/adapters/security/local-identity";
 import { isTrustedIpcSender } from "./trustedIpcSender";
+import {registerDesktopFrontierAssistantIpc, isDesktopAssistantAppDocument} from "./desktopFrontierAssistantIpc";
 import { DESKTOP_UI_CONTROL_RETIRED_EVENT } from "../../../../modules/contracts/headless";
 import { captureDesktopHeadlessPairingWindow, registerDesktopHeadlessPairingIpc } from "./desktopHeadlessPairingIpc";
 import { registerDesktopHeadlessPlanApprovalIpc } from "./desktopHeadlessPlanApprovalIpc";
@@ -41,6 +42,7 @@ recordDesktopMemorySnapshot({
 
 const openWindows = new Set<BrowserWindow>();
 let retireUiControlWindow: ((window: BrowserWindow) => void) | undefined;
+let retireAssistantWindow: ((window: BrowserWindow) => void) | undefined;
 
 async function createMainWindow(): Promise<void> {
   return createDesktopWindow();
@@ -70,13 +72,15 @@ async function createDesktopWindow(startupFailure?: DesktopStartupFailure): Prom
   });
   openWindows.add(mainWindow);
   mainWindow.on("closed", () => {
+    retireAssistantWindow?.(mainWindow);
     retireUiControlWindow?.(mainWindow);
     openWindows.delete(mainWindow);
   });
   mainWindow.webContents.on("did-start-navigation", (event) => {
+    if (event.isMainFrame && !event.isSameDocument) retireAssistantWindow?.(mainWindow);
     if (event.isMainFrame && !event.isSameDocument) retireUiControlWindow?.(mainWindow);
   });
-  mainWindow.webContents.on("render-process-gone", () => retireUiControlWindow?.(mainWindow));
+  mainWindow.webContents.on("render-process-gone", () => {retireUiControlWindow?.(mainWindow); retireAssistantWindow?.(mainWindow);});
   // Native visibility can change while renderer events or timers are delayed.
   mainWindow.on("hide", () => retireUiControlWindow?.(mainWindow));
   mainWindow.on("minimize", () => retireUiControlWindow?.(mainWindow));
@@ -360,6 +364,23 @@ app.whenReady().then(async () => {
     const frame = window.webContents.mainFrame;
     return { key: frame, isUsable: () => isUsable() && window.webContents.mainFrame === frame };
   };
+  retireAssistantWindow = registerDesktopFrontierAssistantIpc({ipcMain,
+    getAssistant: desktopHost.getFrontierAssistant,
+    resolve(event) {
+      for (const window of openWindows) {
+        const entry = MAIN_WINDOW_VITE_DEV_SERVER_URL ??
+          pathToFileURL(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`)).href;
+        const current = () => openWindows.has(window) && !window.isDestroyed() && !window.webContents.isDestroyed() &&
+          isTrustedIpcSender(event, [window]) && !window.webContents.isLoadingMainFrame() &&
+          isDesktopAssistantAppDocument(window.webContents.getURL(), entry);
+        if (!current()) continue;
+        const frame = window.webContents.mainFrame;
+        const isCurrent = () => current() && window.webContents.mainFrame === frame;
+        return {window, frame, isCurrent, canDecide: () => isCurrent() && BrowserWindow.getFocusedWindow() === window &&
+          window.isVisible() && !window.isMinimized()};
+      }
+    },
+  }).retire;
   registerDesktopHeadlessPlanApprovalIpc({
     ipcMain,
     getApprovals: desktopHost.getHeadlessPlanApprovals,

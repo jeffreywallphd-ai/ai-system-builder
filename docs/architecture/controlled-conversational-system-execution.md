@@ -390,3 +390,16 @@ checks do not activate the public assistant or qualify real providers, installed
 hosts, global cross-client behavior, restart recovery or final roadmap closure.
 
 The in-app request foundation exposes finite open/read/submit/stop/decide commands over one shared contract. Its private ledger binds original host/caller/workspace and source identities, rejects turn-ID conflicts and never adopts another source or old-host session. The shared original controller still owns provider keys, outbound decisions, broker dispatch and settlement. Private app invocation context carries current trusted authority to existing Root handlers. Read/Stop/repeated delivery cannot authorize another call. API and IPC adapters bound and guard delivery; they do not create host identity or default activation. Actual Root frame/document/action wiring, drawer controls and installed/provider qualification remain pending.
+
+The optional original Desktop Root now binds finite app chat to its actual
+protected key Settings, saved model and stored actor/workspace policy. The main
+process supplies the trusted current document; request IDs are correlation only.
+Focus is required for decisions, not background business lifetime. Navigation,
+renderer loss and destruction rotate document authority. Original pending work
+remains retained, bounded and observed after Stop or shutdown.
+
+The private app forwarder reuses original authorized handlers and transactional
+publication hooks. It cannot turn a returned task status into physical settlement
+or bypass a plan review with direct authoring. No private source, key, grant or
+executor crosses preload. Managed binding, default app activation, drawer UX,
+actual provider workflows and aggregate qualification remain separate pending work.

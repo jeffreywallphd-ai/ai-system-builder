@@ -942,3 +942,20 @@ host, actual provider/model and overall qualification remain separate.
 The private in-app source bridge wraps the same original controller, broker, credential capture and outbound review store. A private async-local invocation carries the trusted app caller to the Root's original authorized forwarder and correct app review wait. It creates no external registration, token or grant. A committed original decision is required before the wait resumes. Host-selected limits are disclosed with that review. Production refuses controlled-test fetch overrides. Missing original forwarding or admission remains unavailable; legacy behavior stays intact. Only private original assembly capture exposes the bridge to its Root.
 
 The controller supplies a final-text guard for the captured key and protected content, without another key lookup. New app publication requires it; existing private consumers remain compatible. Contract, service and adapter components alone do not activate app chat. Main-frame/browser-document, stored business policy, original action/approval bindings and actual host/provider workflows still require implementation and qualification.
+
+### Root-owned app chat
+
+The private original assembly can bind one Root-owned app source. It uses the
+same controller implementation, broker, coordinator, retained originals and
+outbound review store with the Root's actual credential owner and stored policy.
+The original assembly's protected-content screen remains active. App context
+selects the original Root forwarder and original app decision wait. A different
+Root configuration or a production test-fetch override cannot replace it.
+
+`composeInAppHeadlessForward` reuses the original authorized read, reviewed-plan,
+step, cancellation and file-preview handlers. It projects parsed plans through
+the existing wire format and decodes against actual Root capabilities. Successful
+wrapped results require the original publication callback, including current-task
+publication. Stale authority, lost delivery, missing proof or a repeated callback
+withhold the result without retrying the action. This adapter creates no direct
+write, conversation or presentation role. Those existing roles stay separate.

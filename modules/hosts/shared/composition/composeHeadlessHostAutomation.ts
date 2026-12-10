@@ -13,7 +13,8 @@ import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import {composeFrontierAssistantController} from "./composeFrontierAssistantController";
 import {composeHeadlessAutomationClient} from "./composeHeadlessAutomationClient";
 import {composeRetainedHeadlessAutomation} from "./composeRetainedHeadlessAutomation";
-import {composeInAppFrontierAssistant, type InAppFrontierAssistantOptions, type InAppFrontierInvocation} from "./composeInAppFrontierAssistant";
+import {composeInAppFrontierAssistant, type InAppFrontierAssistantOptions, type RootInAppFrontierAssistantOptions, type InAppFrontierInvocation} from "./composeInAppFrontierAssistant";
+import type {InAppAssistantSourceFactory} from "../../../application/ports/frontier-assistant";
 
 type Catalog = Parameters<typeof createHeadlessToolBroker>[0];
 type Assistant = Omit<Parameters<typeof composeFrontierAssistantController>[0], "documents" | "broker" | "tools" | "admission">;
@@ -235,8 +236,58 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       tools, options, isCurrent: admissionReady, run: (invocation, action) => appInvocations.run(invocation, action),
       ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {})});
   };
+  let appRoot: {readonly options: RootInAppFrontierAssistantOptions; readonly mode: string;
+    readonly current: () => boolean; readonly factory: InAppAssistantSourceFactory} | undefined;
+  const createRootInAppSource = (options: RootInAppFrontierAssistantOptions,
+    mode: "production" | "controlled-qualification" = "production"): InAppAssistantSourceFactory | undefined => {
+    try {
+      if (appRoot) return appRoot.options === options && appRoot.mode === mode && appRoot.current() ? appRoot.factory : undefined;
+      if (!forward || !admissionReady() || mode !== "production" && mode !== "controlled-qualification" ||
+          mode === "production" && fetch !== undefined || types.isProxy(options)) return;
+      const keys = ["credentials", "containsProtectedContent", "policy", "getDefaultSelection", "forward"] as const;
+      const captured = readStrictPassiveRecord(options, keys);
+      const rootProtect = originalModelMethod(options, "containsProtectedContent", unavailable),
+        rootPolicy = originalModelMethod(options, "policy", unavailable);
+      if (Object.keys(captured).length !== keys.length || !captured.credentials || !rootProtect || !rootPolicy ||
+          !originalModelMethod(options, "getDefaultSelection", unavailable) || !originalModelMethod(options, "forward", unavailable)) return;
+      const current = () => {
+        try {return admissionReady() && unchanged(options, keys, captured);} catch {return false;}
+      };
+      const tools = broker.listTools(); if (!tools || !current()) return;
+      // This is the same controller implementation and original broker, lane
+      // and custody registry. Its key/policy owner is the actual connected Root,
+      // not another Settings wrapper or an external client registration.
+      const rootController = composeFrontierAssistantController({documents: host.documents,
+        credentials: captured.credentials as RootInAppFrontierAssistantOptions["credentials"], broker, tools: originals.tools, admission,
+        retainOriginal: original => retained.retainOriginal(original),
+        containsProtectedContent(text) {
+          if (!current()) return true;
+          try {
+            for (const [method, receiver] of [[protect, assistant], [rootProtect, options]] as const) {
+              const value: unknown = Reflect.apply(method, receiver, [text]);
+              if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
+              if (value !== false || !current()) return true;
+            }
+            return !current();
+          } catch {return true;}
+        },
+        policy: async (...args) => current() && await Reflect.apply(rootPolicy, options, args) === true && current(),
+        requestReview: async (view) => {
+          const app = appInvocations.getStore(); if (!current() || !app) throw unavailable();
+          await app.requestReview(view); if (!current()) throw unavailable();
+        },
+        ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {}),
+        ...(fetch ? {fetch: ((...args) => Reflect.apply(fetch, assistant, args)) as typeof globalThis.fetch} : {}),
+      });
+      const factory = composeInAppFrontierAssistant({hostIncarnationId: host.hostIncarnationId, controller: rootController,
+        tools, options, isCurrent: current, run: (invocation, action) => appInvocations.run(invocation, action),
+        ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {})});
+      if (!current()) return;
+      appRoot = Object.freeze({options, mode, current, factory}); return factory;
+    } catch {return;}
+  };
   registerOriginalHeadlessHostAssembly(assembly, {documents: host.documents, hostIncarnationId: host.hostIncarnationId,
-    admission, originals, createInAppSource, isCurrent: () => fixed() && physicalCurrent(), stopAdmission: assembly.stopAdmission,
+    admission, originals, createInAppSource, createRootInAppSource, isCurrent: () => fixed() && physicalCurrent(), stopAdmission: assembly.stopAdmission,
     connectRoot(current) {
       if (rootConnected || typeof current !== "function" || types.isProxy(current)) throw unavailable();
       rootCurrent = current; rootConnected = true;

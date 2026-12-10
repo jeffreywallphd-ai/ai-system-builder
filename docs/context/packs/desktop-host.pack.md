@@ -145,3 +145,17 @@ organization/workspace permissions, exact resource fields and browser/chat
 consent fence every stage. Result saving is a separate exact approved step.
 Actual PostgreSQL/worker/resource/cleanup and paired-host qualification remains
 pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.
+
+## In-app assistant ownership
+
+- `composeDesktopFrontierAssistant` binds only an explicitly selected original
+  shared Root. Main resolves the actual trusted document. Background lifetime
+  ignores focus/visibility; human decisions require the active visible window.
+- Root uses original protected app keys/default Settings, stored workspace policy,
+  shared broker/admission and authorized handlers. Wrapped successes retain the
+  original publication hook. No renderer/source ID or fake external credential
+  provides authority. Eight current/retained owners preserve native uncertainty.
+- Main/preload feature checks include actual Root SQLite/protected synthetic-key
+  proof. These checks do not qualify default activation, Managed chat, drawer UX,
+  installed hosts, providers or final roadmap completion. See ADR-0047 and the
+  Headless threat model before changing these boundaries.

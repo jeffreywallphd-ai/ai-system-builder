@@ -9400,3 +9400,25 @@ close. No unknown process/file adoption, recovery policy, model loading or
 installed-host/provider qualification is supplied by these feature tests.
 
 In-app request components treat IDs and display state as correlation, never authority. Host-derived original frame/document, actor/organization/workspace and current stored permission must precede source entry and publication. Keys, raw provider bodies, protected source and exceptions stay private. A shared prepared source cannot serve a second caller. Conflicting turn IDs, stale decisions, unsupported outcomes and changed owners refuse without repeat effects. App approval display cannot replace the original review commit. Async-local routing keeps app and external caller paths distinct while preserving the original coordinator/broker. Production refuses test fetch overrides. Adapter closure ends delivery only; original Stop and physical/IO proof remain separate. These component checks do not qualify default Root activation or actual providers.
+
+### Desktop app-chat document and Root binding
+
+Protected assets include app provider keys, private workspace results, stored
+approval records and accepted native work. The untrusted boundary is the
+renderer/model request. Only main resolves the original owned trusted frame and
+document; the private Root supplies the actor, organization, workspace policy,
+protected key owner and original handlers. Public identifiers mint no authority.
+
+Blur, hide and minimize do not cancel accepted work. Focused/visible current
+window checks still fence human decisions. Navigation, destruction and renderer
+loss retire document authority; a new document cannot adopt prior sessions.
+Eight bounded original child ledgers retain uncertain work. Stop cannot free a
+slot until its original observer confirms settlement. Shutdown reports unknown
+closure rather than reopening admission.
+
+Private forwarding rechecks authority around awaits and retains original result
+publication. Missing or repeated publication callbacks, lost delivery and revoked
+policy withhold output without replaying a mutation. Actual Root tests use original
+SQLite and protected synthetic keys, reach the original sharing review without
+approving provider transfer, and preserve legacy separate roles. Default/global
+activation, installed hosts, actual providers and remaining UI qualify separately.

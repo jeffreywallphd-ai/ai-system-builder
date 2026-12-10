@@ -1,5 +1,10 @@
 import {captureOriginalHeadlessHostAssembly, type OriginalHeadlessHostAssemblySelection,
   type CapturedOriginalHeadlessHostAssembly} from "../../shared/composition/originalModelInvocationScope";
+import {composeDesktopFrontierAssistant} from "./composeDesktopFrontierAssistant";
+import {composeInAppHeadlessForward} from "../../shared/composition/composeInAppHeadlessForward";
+import type {RootInAppFrontierAssistantOptions} from "../../shared/composition/composeInAppFrontierAssistant";
+import {HEADLESS_READ_OPERATIONS} from "../../../contracts/headless";
+import {ASSISTANT_DEFAULT_MODEL_SETTING, normalizeAssistantModelSelection} from "../../../contracts/settings";
 import {composeLazyOriginalConversationPort} from "../../shared/composition/composeLazyOriginalConversationPort";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
@@ -387,6 +392,7 @@ export interface DesktopHostComposition {
   ) => void;
   /** Main-process use only; the future connector must authenticate every request. */
   getHeadlessReadHandler: () => DesktopHeadlessReadHandler | undefined;
+  getFrontierAssistant: () => ReturnType<typeof composeDesktopFrontierAssistant> | undefined;
   /** Interactive main-process entry point. Never expose the object to a renderer. */
   getHeadlessConnection: () => DesktopHeadlessConnection | undefined;
   getHeadlessPlanApprovals: () => ReturnType<typeof composeDesktopHeadlessPlanApprovals> | undefined;
@@ -836,6 +842,7 @@ export function composeDesktopHost(
 
   const taskReconciler = createOwnedTaskReconciler();
   let headlessReadHandler: DesktopHeadlessReadHandler | undefined;
+  let frontierAssistant: ReturnType<typeof composeDesktopFrontierAssistant> | undefined;
   let headlessConnection: DesktopHeadlessConnection | undefined;
   let headlessPlanApprovals: ReturnType<typeof composeDesktopHeadlessPlanApprovals> | undefined;
   let headlessLocalFileSelection: ReturnType<typeof composeDesktopHeadlessLocalFileSelection> | undefined;
@@ -865,6 +872,8 @@ export function composeDesktopHost(
     },
     async shutdownBackgroundTasks() {
       headlessReadAdmissionClosed = true;
+      frontierAssistant?.port.stopAdmission();
+      frontierAssistant?.port.close();
       sharedHeadlessAutomation?.stopAdmission();
       for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
       headlessPlanApprovals = undefined;
@@ -886,6 +895,9 @@ export function composeDesktopHost(
       try {await headlessConversation?.drain(); headlessConversation = undefined;} catch (error) {failures.push(error);}
       if (ordinaryModelAutomationAdmission) {
         try {if (!await observeOriginalModelOwners()) throw observerFailure();} catch (error) {failures.push(error);}
+      }
+      if (frontierAssistant) {
+        try {if (!await frontierAssistant.port.observeOriginalSettlement()) throw observerFailure();} catch (error) {failures.push(error);}
       }
       try {await headlessAudit?.close(); headlessAudit = undefined;} catch (error) {failures.push(error);}
       if (failures.length) throw new AggregateError(failures, "Desktop background task shutdown remains unconfirmed.");
@@ -936,6 +948,7 @@ export function composeDesktopHost(
     },
     getFeatureLifecycleState: featureLifecycle.getFeatureLifecycleState,
     getHeadlessReadHandler: () => headlessReadHandler,
+    getFrontierAssistant: () => frontierAssistant,
     getHeadlessConnection: () => headlessConnection,
     getHeadlessPlanApprovals: () => headlessPlanApprovals,
     getHeadlessLocalFileSelection: () => headlessLocalFileSelection,
@@ -2894,6 +2907,17 @@ export function composeDesktopHost(
                 return (await getReview()).cancelModelDownload?.(...args) ?? {ok: false as const, code: "headless.unavailable" as const};
               },
             } : undefined;
+            const assistantModelControl: Parameters<typeof composeInAppHeadlessForward>[0]["modelTaskControl"] = headlessPlanReview ? {
+              hostIncarnationId, execute: headlessPlanReview.cancelModelDownload,
+              async executeTraining(...args) {
+                return (await getReview()).cancelTrainingTask?.(...args) ?? {ok: false as const, code: "headless.unavailable" as const};
+              },
+            } : undefined;
+            const assistantDataPreview: Parameters<typeof composeInAppHeadlessForward>[0]["dataPreview"] = planReviewOwner ? {
+              hostIncarnationId,
+              execute: async (request, grant) => headlessLocalFileSelection?.preview(request, grant) ?? {result: {ok: false, code: "headless.unavailable"}},
+              executeProvider: async (request, grant) => headlessLocalFileSelection?.previewProvider(request, grant) ?? {result: {ok: false, code: "headless.unavailable"}},
+            } : undefined;
             headlessConnection = composeDesktopHeadlessConnection({
               documents: organizationDocuments,
               identity,
@@ -2904,32 +2928,67 @@ export function composeDesktopHost(
               conversation: headlessConversation,
               presentation: uiControlOwner,
               planReview: headlessPlanReview,
-              modelTaskControl: headlessPlanReview?.cancelModelDownload ? {
-                hostIncarnationId, execute: headlessPlanReview.cancelModelDownload,
-                async executeTraining(...args) {
-                  return (await getReview()).cancelTrainingTask?.(...args) ?? {ok: false as const, code: "headless.unavailable" as const};
-                },
-              } : undefined,
-              dataPreview: planReviewOwner ? {
-                hostIncarnationId,
-                execute: async (request, grant) => headlessLocalFileSelection?.preview(request, grant) ??
-                  { result: { ok: false, code: "headless.unavailable" } },
-                executeProvider: async (request, grant) => headlessLocalFileSelection?.previewProvider(request, grant) ??
-                  { result: { ok: false, code: "headless.unavailable" } },
-              } : undefined,
+              modelTaskControl: assistantModelControl,
+              dataPreview: assistantDataPreview,
               authoring: options.persistence?.documents ? composeDesktopHeadlessAuthoring({
                 hostIncarnationId, identity, platformDocuments: options.persistence.documents, rootDirectory: registerOptions.storageRootDirectory,
                 workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
                 systems: systemBuilder, isOpen: () => !headlessReadAdmissionClosed, audit: headlessAudit,
               }) : undefined,
             });
+            if (sharedHeadlessAutomation && platformDocuments) {
+              const forward = composeInAppHeadlessForward({read: headlessReadHandler, planReview: headlessPlanReview,
+                modelTaskControl: assistantModelControl, dataPreview: assistantDataPreview,
+                async resolveGrant(caller) {
+                  const original = frontierAssistant?.captureOwners(caller.workspaceId).find(entry => entry.caller === caller);
+                  if (!original || !await caller.authorize("submit") || !caller.isCurrent()) return;
+                  return Object.freeze({registeredClientId: caller.registeredClientId, principalId: identity.principalId,
+                    organizationId: identity.organizationId, workspaceIds: Object.freeze([caller.workspaceId] as const),
+                    operations: HEADLESS_READ_OPERATIONS, planReview: true as const, modelSourceRead: true as const,
+                    isCurrent: caller.isCurrent});
+                }});
+              const factory = sharedHeadlessAutomation.createRootInAppSource(Object.freeze<RootInAppFrontierAssistantOptions>({credentials: applicationSecrets,
+                // The shared assembly retains its original protected-source
+                // screen. The controller also screens its captured Root key.
+                containsProtectedContent: (_text: string) => false,
+                async getDefaultSelection(caller) {
+                  if (!await caller.authorize("open")) return;
+                  const values = await applicationSettings.readValues({keys: [ASSISTANT_DEFAULT_MODEL_SETTING]});
+                  return caller.isCurrent() ? normalizeAssistantModelSelection(values.find(value => value.key === ASSISTANT_DEFAULT_MODEL_SETTING)?.value) : undefined;
+                },
+                forward,
+                async policy(owner, target, action) {
+                  if (headlessReadAdmissionClosed || owner.organizationId !== undefined || target.hostIncarnationId !== hostIncarnationId ||
+                      target.scope.organizationId !== identity.organizationId || target.scope.principalId !== identity.principalId) return false;
+                  const entry = frontierAssistant?.captureOwners(target.scope.workspaceId).find(row => row.caller.registeredClientId === target.scope.registeredClientId);
+                  const current = () => !headlessReadAdmissionClosed && entry?.caller.isCurrent() === true && (action !== "decide" || entry.canDecide());
+                  if (!current()) return false;
+                  const workspace = await createLocalWorkspaceRepository({rootDirectory: registerOptions.storageRootDirectory,
+                    documents: owner.forOrganization(identity.organizationId)}).readWorkspace(target.scope.workspaceId);
+                  if (!current() || workspace?.organizationId !== identity.organizationId || workspace.status !== "active") return false;
+                  await composeDesktopWorkspaceAuthorization({documents: owner, localIdentity: identity}).authorizeWorkspaceOperation({
+                    workspace, operation: `assistant.transfer.${action}`, requiredScopes: ["workspace:read", "provider-credential:use"]});
+                  return current();
+                },
+              }));
+              if (factory) frontierAssistant = composeDesktopFrontierAssistant({hostIncarnationId, identity,
+                workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization, factory,
+                isOpen: () => !headlessReadAdmissionClosed && sharedHeadlessAutomation.isCurrent()});
+            }
+            const capturePlanReviewClients: NonNullable<typeof headlessConnection>["capturePlanReviewClients"] = async (owner, workspaceId) => {
+              const clients = await headlessConnection?.capturePlanReviewClients(owner, workspaceId) ?? [];
+              if (headlessReadAdmissionClosed || owner.organizationId !== identity.organizationId) return clients;
+              const appClients = frontierAssistant?.captureOwners(workspaceId).map(({caller}) =>
+                ({registeredClientId: caller.registeredClientId, isCurrent: caller.isCurrent})) ?? [];
+              return [...clients, ...appClients];
+            };
             if (planReviewOwner) {
               let approvals: Promise<ReturnType<typeof composeDesktopHeadlessPlanApprovals>> | undefined;
               const getApprovals = () => approvals ??= (async () => {
                 const original = await getReview(), resources = await getHeadlessTrainingResources?.();
                 if (headlessReadAdmissionClosed || !headlessConnection) throw new Error("Headless approval host is unavailable.");
                 return composeDesktopHeadlessPlanApprovals({...planReviewOwner,
-                  capturePlanReviewClients: headlessConnection.capturePlanReviewClients,
+                  capturePlanReviewClients,
                   allowAssetPlanChanges: original.allowAssetPlanChanges === true,
                   allowAssetDraftChanges: original.allowAssetDraftChanges === true, allowAssetDraftTransitions: original.allowAssetDraftTransitions === true,
                   allowSystemDesignChanges: original.allowSystemDesignChanges === true, systemDesignDefinitionScope: "organization",
@@ -2953,7 +3012,7 @@ export function composeDesktopHost(
             }
             if (planReviewOwner) headlessLocalFileSelection = composeDesktopHeadlessLocalFileSelection({
               ...planReviewOwner,
-              capturePlanReviewClients: headlessConnection.capturePlanReviewClients,
+              capturePlanReviewClients,
               getIngestionTasks: async () => (await getIngestionFeatures()).ingestionTasks,
               now: () => options.now ? Date.parse(options.now()) : Date.now(),
             });

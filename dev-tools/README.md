@@ -4450,3 +4450,14 @@ unknown paths, missing/nonregular support, source drift or explicit generic
 checks retain generic coverage. Commands and existing time limits remain fixed.
 This cohort grants no default app activation, task/parent completion, actual
 provider, installed-host, model or whole-roadmap qualification.
+
+The `desktop-frontier-owner-node` and `desktop-frontier-owner-types` cohort adds
+Desktop current-document ownership, actual Root Settings/protected synthetic-key
+and stored-sharing-policy proof, main/preload wiring and original-handler result
+publication checks. It retains complete related app/controller/admission suites,
+original Root peers and the unchanged whole preload regression file. No provider
+request, model process, accuracy check or full-system run is included. Only the
+complete known scope and pinned regular sources permit focused controller routing;
+unknown/partial work, missing support, source drift and explicit generic checks
+keep conservative coverage. Existing time limits remain unchanged. This is
+partial Desktop support, not task, parent or actual-host/provider qualification.

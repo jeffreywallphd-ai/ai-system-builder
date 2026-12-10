@@ -902,3 +902,27 @@ I/O lifetime. Registration precedes grant, policy and source I/O. The existing r
 handler keeps its identity, workspace, grant and output checks. A closed read does
 not settle a separately retained model task. Unconfigured reads are unchanged;
 the configured read path requires its original active invocation capture.
+
+### Private in-app assistant owner
+
+When the original shared automation profile is selected, Desktop binds app chat
+ to its original protected Settings/key owner, local actor and stored workspace
+ policy. The construction-only profile is still optional; omission exposes no
+ assistant owner. No renderer, model or session ID can select the source.
+
+The main process binds the actual trusted main frame and document generation.
+Background chat stays current across blur, hide and minimize. Navigation,
+renderer loss and destruction retire that document; approval decisions still
+require the original focused, visible app window. Eight current/retained child
+ledgers bound the host. Stop keeps the original pending ledger readable until
+its original settlement proof permits a fresh session; a new document cannot
+adopt it. Shutdown closes admission and reports unconfirmed original work.
+
+The private Root forwarder calls the existing authorized read and reviewed-plan
+handlers. Their original publication hooks remain required. App clients are
+listed privately alongside external plan clients only inside original approval
+and file-selection checks. No external credential is invented, no legacy
+role is combined and no request can approve a change. Source tests include real
+SQLite, actual Root Settings and Windows protected synthetic-key storage.
+These passes do not qualify default activation, Managed chat, the drawer,
+installed-host/provider workflows or the parent roadmap task.

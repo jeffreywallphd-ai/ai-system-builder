@@ -4495,3 +4495,14 @@ owned writer that exits before cleanup. No recovery policy, storage boundary or
 runtime adoption is added; installed host/provider qualification stays separate.
 
 The in-app request foundation reuses one versioned neutral transport operation, private session ledger and original shared controller. Private async-local app context selects the owning Root's authorized forwarding and original review channel; request data selects neither. The original review commit, key/content guards and physical retirement remain authoritative. Production rejects controlled fetch overrides. Components do not activate default host chat: trusted frame/document and stored business/action policy composition plus actual-host/provider qualification remain separate pending work.
+
+Desktop app chat now has a private Root binding when the original shared
+assembly is explicitly selected. It uses the Root's protected key owner and
+saved default model, original stored resource policy, same controller code and
+shared broker/admission. It creates no external registration. Original authorized
+handlers and their publication guards remain authoritative; parsed plan proposals
+use the existing wire projection and actual Root capability decoder. The app
+never combines legacy direct-authoring, conversation and presentation grants.
+Main-frame document ownership is separate from focused human decision authority.
+Stop and document retirement cannot prove original physical closure. This is
+Desktop implementation support, not default activation or actual-provider proof.

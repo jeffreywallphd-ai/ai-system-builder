@@ -8,12 +8,20 @@ import {HeadlessBuildPlanReviewUseCase} from "../../../application/use-cases/sys
 import type {HeadlessCatalogForward} from "../../../adapters/transport/headless-mcp/registerHeadlessToolCatalog";
 import type {FrontierOutboundReviewView} from "../../../adapters/persistence/frontier-assistant/createStructuredFrontierOutboundApproval";
 import type {composeFrontierAssistantController, PreparedFrontierAssistant} from "./composeFrontierAssistantController";
+import type {AssistantCredentialOwner} from "./composeAssistantCredentialOwner";
 
 /** Trusted Root composition only. Neither a request nor a model can provide
  * these functions. forward must call the Root's existing authorized handlers. */
 export interface InAppFrontierAssistantOptions {
   readonly getDefaultSelection: (caller: InAppAssistantCaller) => Promise<AssistantModelSelection | undefined>;
   readonly forward: (caller: InAppAssistantCaller, ...args: Parameters<HeadlessCatalogForward>) => ReturnType<HeadlessCatalogForward>;
+}
+/** The owning Root supplies its actual protected Settings owner and current
+ * stored policy. No renderer/request can supply this private composition. */
+export interface RootInAppFrontierAssistantOptions extends InAppFrontierAssistantOptions {
+  readonly credentials: AssistantCredentialOwner;
+  readonly containsProtectedContent: Parameters<typeof composeFrontierAssistantController>[0]["containsProtectedContent"];
+  readonly policy: Parameters<typeof composeFrontierAssistantController>[0]["policy"];
 }
 export interface InAppFrontierInvocation {
   readonly caller: InAppAssistantCaller;

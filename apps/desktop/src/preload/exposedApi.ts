@@ -4,6 +4,9 @@ import { DESKTOP_HEADLESS_CHAT_TASKS_CHANNEL, DESKTOP_HEADLESS_CHAT_TASKS_UNAVAI
   readDesktopHeadlessChatTaskRequest, readDesktopHeadlessChatTasks, type DesktopHeadlessChatTasks,
 } from "../../../../modules/contracts/headless";
 import { DESKTOP_HEADLESS_PAIRING_CHANNELS, DESKTOP_SYSTEM_CHANGE_POLL_CHANNEL, readDesktopHeadlessPairingStatus, readDesktopSystemChangePoll, readDesktopSystemChangeWatermark, type DesktopHeadlessClientAccess, type DesktopHeadlessPairingResult, type DesktopHeadlessPairingStatus, type DesktopHeadlessRevokeResult, type DesktopHeadlessStartResult, type DesktopSystemChangeWatermark } from "../../../../modules/contracts/headless";
+import {createDesktopFrontierAssistantRequest, readDesktopFrontierAssistantResponse, DESKTOP_FRONTIER_ASSISTANT_CHANNELS} from "../../../../modules/contracts/ipc/desktop-frontier-assistant-contract";
+import {readFrontierAssistantRequest, createFrontierAssistantFailure, type FrontierAssistantRequest,
+  type FrontierAssistantResponse} from "../../../../modules/contracts/frontier-assistant";
 import {
   DESKTOP_UI_CONTROL_CHANNELS, readUiControlAttempt, readUiControlLeaseTarget, readUiControlObservation,
   readUiControlRevoke, readUiControlTimedGrant, type UiControlAttempt, type UiControlObservation, type UiControlTimedGrant,
@@ -777,6 +780,7 @@ type DesktopSystemDeploymentContextInput = {
 };
 
 export interface DesktopPreloadApi {
+  executeAssistant: (request: FrontierAssistantRequest) => Promise<FrontierAssistantResponse>;
   memoryDiagnosticsEnabled: boolean;
   readWindowTakeover: (workspaceId: string | null) => Promise<UiControlObservation>;
   onWindowTakeoverRetired: (listener: (target: UiControlAttempt) => void) => () => void;
@@ -2193,6 +2197,15 @@ export function createDesktopPreloadApi(
 
   return {
     memoryDiagnosticsEnabled: dependencies.memoryDiagnosticsEnabled === true,
+    async executeAssistant(raw) {
+      const request = readFrontierAssistantRequest(raw);
+      if (!request) return createFrontierAssistantFailure("assistant.invalid-request");
+      try {
+        const wire = createDesktopFrontierAssistantRequest(request.payload, request.requestId!, request.correlationId);
+        return readDesktopFrontierAssistantResponse(await dependencies.ipcRenderer.invoke(DESKTOP_FRONTIER_ASSISTANT_CHANNELS.request.value, wire), request) ??
+          createFrontierAssistantFailure("assistant.unavailable", request);
+      } catch {return createFrontierAssistantFailure("assistant.unavailable", request);}
+    },
     onWindowTakeoverRetired(listener) {
       return typeof listener === "function" && dependencies.listenForWindowRetirement
         ? dependencies.listenForWindowRetirement(listener) : () => {};

@@ -30,12 +30,12 @@ const tick = () => new Promise<void>(done => setImmediate(done));
 function fixture() {
   const f = hostAutomationFixture();
   const state = {current: true, allowed: true, keyReads: 0, providerCalls: 0, appCalls: 0, externalCalls: 0, reviews: 0,
-    text: "Synthetic public answer.", useTool: true};
+    text: "Synthetic public answer.", useTool: true, externalPolicyAllowed: true};
   const credentials = composeAssistantCredentialOwner({async getSecret() {state.keyReads++; return "synthetic-openai-key";},
     async hasSecret() {return true;}, async setSecret() {}, async clearSecret() {}}, {currentScope: () => f.owner.organizationId});
   const assembly = composeHeadlessHostAutomation({...f.options,
     catalog: {async forward() {state.externalCalls++; return {ok: false, code: "headless.forbidden"};}},
-    assistant: {credentials, containsProtectedContent: text => text.includes("synthetic-private-source"), policy: async () => state.allowed,
+    assistant: {credentials, containsProtectedContent: text => text.includes("synthetic-private-source"), policy: async () => state.allowed && state.externalPolicyAllowed,
       async requestReview() {state.reviews++; assert.fail("App approval must not use the external channel.");},
       fetch: async () => {state.providerCalls++; return stream(state.useTool && state.providerCalls === 1, state.text, state.providerCalls);}}});
   const original = captureOriginalHeadlessHostAssembly({headlessHostAutomation: {assembly, registeredClientId: randomUUID()}}, f.options.host.documents)!;
@@ -97,4 +97,53 @@ test("missing or stale approval never sends, and protected final text is never p
   assert.equal((await f.decide(pending)).ok, true);
   const denied = await f.readUntil(sessionId, "unconfirmed"); assert.equal(denied.turn?.text, undefined);
   assert.equal(JSON.stringify(denied).includes("synthetic-openai-key"), false);
+});
+
+test("the original connected Root selects its actual key and stored policy without inheriting an external client", {timeout: 10000}, async t => {
+  const f = fixture(); t.after(() => f.service.close()); f.state.useTool = false; f.state.externalPolicyAllowed = false;
+  let keyReads = 0, policyChecks = 0;
+  const credentials = composeAssistantCredentialOwner({async getSecret() {keyReads++; return "synthetic-root-original-key";},
+    async hasSecret() {return true;}, async setSecret() {}, async clearSecret() {}}, {currentScope: () => f.caller.organizationId});
+  const options = {...f.options, credentials, containsProtectedContent: (text: string) => text.includes("root-private-source"),
+    async policy(_owner: unknown, target: {scope: {organizationId: string; principalId: string; workspaceId: string}}) {
+      policyChecks++; return target.scope.organizationId === f.caller.organizationId && target.scope.principalId === f.caller.principalId && target.scope.workspaceId === f.caller.workspaceId;
+    }};
+  assert.equal(f.original.createRootInAppSource(options), undefined);
+  const factory = f.original.createRootInAppSource(options, "controlled-qualification"); assert.ok(factory);
+  assert.equal(f.original.createRootInAppSource(options, "controlled-qualification"), factory);
+  assert.equal(f.original.createRootInAppSource({...options}, "controlled-qualification"), undefined);
+  const service = createInAppAssistantService({hostIncarnationId: f.caller.hostIncarnationId, factory, issueId: randomUUID});
+  t.after(() => service.close());
+  const execute = (command: Record<string, unknown>) => service.execute(createFrontierAssistantRequest(
+    {version, workspaceId: f.caller.workspaceId, ...command} as FrontierAssistantCommand, randomUUID()), f.caller);
+  const opened = await execute({kind: "open"}); assert.ok(opened.ok); const sessionId = opened.value.sessionId;
+  assert.equal(keyReads, 1); assert.equal(f.state.keyReads, 0); assert.equal(f.state.providerCalls, 0);
+  await execute({kind: "submit", sessionId, turnId: randomUUID(), text: "A public Root request."});
+  let pending: FrontierAssistantView | undefined;
+  for (let n = 0; n < 100; n++) {const read = await execute({kind: "read", sessionId});
+    if (read.ok && read.value.approval) {pending = read.value; break;} await tick();}
+  assert.ok(pending?.approval); assert.equal(f.state.providerCalls, 0);
+  assert.equal((await execute({kind: "decide", sessionId, fingerprint: pending.approval.fingerprint,
+    expectedRevision: pending.approval.revision, decision: {kind: "approve", mode: "whole-plan"}})).ok, true);
+  let completed = false;
+  for (let n = 0; n < 100; n++) {const read = await execute({kind: "read", sessionId});
+    if (read.ok && read.value.phase === "idle") {completed = true; assert.equal(read.value.turn?.text, "Synthetic public answer."); break;} await tick();}
+  assert.equal(completed, true); assert.ok(policyChecks > 0); assert.equal(f.state.providerCalls, 1);
+  assert.equal(f.state.keyReads, 0); assert.equal(f.state.externalCalls, 0); assert.equal(f.state.reviews, 0);
+});
+
+test("Root configuration is fixed, closed and screened before any public open", async t => {
+  for (const value of ["synthetic-root-original-key", "root-private-source", "synthetic-private-source"]) {
+    const f = fixture(); t.after(() => f.service.close()); let reads = 0;
+    const credentials = composeAssistantCredentialOwner({async getSecret() {reads++; return "synthetic-root-original-key";},
+      async hasSecret() {return true;}, async setSecret() {}, async clearSecret() {}}, {currentScope: () => f.caller.organizationId});
+    const options = {...f.options, credentials, async getDefaultSelection() {return {provider: "openai" as const, modelId: value};},
+      containsProtectedContent: (text: string) => text.includes("root-private-source"), policy: async () => true};
+    assert.equal(f.original.createRootInAppSource({...options, endpoint: "https://example.invalid"} as any, "controlled-qualification"), undefined);
+    const factory = f.original.createRootInAppSource(options, "controlled-qualification"); assert.ok(factory);
+    const service = createInAppAssistantService({hostIncarnationId: f.caller.hostIncarnationId, factory, issueId: randomUUID}); t.after(() => service.close());
+    const reply = await service.execute(createFrontierAssistantRequest({version, kind: "open", workspaceId: f.caller.workspaceId}, randomUUID()), f.caller);
+    assert.equal(reply.ok, false); assert.doesNotMatch(JSON.stringify(reply), new RegExp(value));
+    assert.equal(reads, 1); assert.equal(f.state.keyReads, 0); assert.equal(f.state.providerCalls, 0); assert.equal(f.state.appCalls, 0);
+  }
 });
