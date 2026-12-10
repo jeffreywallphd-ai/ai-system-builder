@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-10T02:24:32Z`
+- Updated: `2026-12-10T05:00:18Z`
 
 ## Objective
 
@@ -738,7 +738,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Approve exact plans and manage pending work in the drawer (`trusted-drawer-approval-and-recovery`): planned
   - Test the complete assistant workflow in the real Desktop app (`desktop-assistant-workflow`): planned
   - Test the assistant workflow in the server-based app (`managed-assistant-workflow`): planned
-- **Run one automation at a time**: 20 of 24 tasks complete
+- **Run one automation at a time**: 21 of 24 tasks complete
   - Connect normal Desktop model work to one host reservation (`desktop-normal-host-admission`): complete
   - Connect normal server model work to one host reservation (`managed-normal-host-admission`): complete
   - Keep approved chat downloads reserved through original completion (`headless-original-download-registration`): complete
@@ -747,7 +747,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Keep chat provided-row dataset preparation reserved through completion (`headless-original-provided-dataset-registration`): complete
   - Keep chat-started conversations reserved through original completion (`headless-original-conversation-registration`): complete
   - Keep chat-started system work owned until its original task finishes (`headless-original-system-task-registration`): complete
-  - Connect both chat interfaces to one original host owner (`shared-broker-host-assembly`): planned
+  - Connect both chat interfaces to one original host owner (`shared-broker-host-assembly`): complete
   - Verify shared chat admission after original producers are connected (`shared-broker-automation-admission`): planned
   - Verify one owner and one call across the integrated host (`exclusive-host-automation-admission`): planned
   - Keep shared model ownership until original work settles (`trusted-background-model-settlement`): complete
