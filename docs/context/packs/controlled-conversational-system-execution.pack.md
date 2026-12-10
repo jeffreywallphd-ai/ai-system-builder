@@ -144,3 +144,7 @@ The protected context request carries the approved execution-plan, composition-p
   generated revision, validates local containment and the adapter-declared base
   association, and attaches the exact adapter with PEFT. Ambiguous, missing, or
   mismatched associations block before generation; warm reuse matches revision.
+
+## Original delegated Submit support
+
+Use the original private Submit factory and lower conversation capability for chat lifetime tracking. Register before effects, retain application/native/control work after an admitted reply, observe only cached closure, refuse unknown selected fallback and keep existing approval/disclosure fences. Root/shared broker activation, native/restart and parent qualification remain separate; follow ADR-0047 and the canonical Headless threat model.

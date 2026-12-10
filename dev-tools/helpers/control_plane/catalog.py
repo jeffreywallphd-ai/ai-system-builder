@@ -41012,6 +41012,963 @@ HEADLESS_ORIGINAL_PROVIDED_DATASET_GUARDS = {'modules/application/use-cases/orig
                                                               '      // Persist the issued business outcome even '
                                                               'if the caller has since lost access.\n')))}
 
+HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_SCOPE = ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+ 'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+ 'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+ 'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+ 'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+ 'modules/application/services/README.md',
+ 'modules/application/use-cases/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/architecture/controlled-conversational-system-execution.md',
+ 'docs/context/packs/controlled-conversational-system-execution.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_original_conversation_registration.py',
+ 'dev-tools/README.md')
+HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_NODE = ('modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+ 'modules/application/use-cases/conversations/tests/conversation-turn-phase13-prompt7.unit.test.ts',
+ 'modules/application/use-cases/conversations/tests/conversation-turn-controls-phase13-prompt7.unit.test.ts',
+ 'modules/application/use-cases/conversations/tests/conversation-session-phase13-prompt4.unit.test.ts',
+ 'modules/application/services/conversational-execution/tests/conversational-execution-services.unit.test.ts',
+ 'modules/application/use-cases/system-run-workflow/tests/headless-workflow-metadata.unit.test.ts',
+ 'modules/application/use-cases/system-run-workflow/tests/headless-conversation-status.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-turn-reservation.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-conversation-settlement-hosts.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/lazy-original-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/adapters/runtime/conversational-text-generation/tests/python-conversational-text-generation.adapter.unit.test.ts',
+ 'modules/adapters/runtime/conversational-text-generation/tests/original-conversation-invocation.unit.test.ts',
+ 'modules/adapters/runtime/conversational-text-generation/tests/original-conversation-retention.unit.test.ts',
+ 'modules/adapters/runtime/python/tests/original-conversation-foundation.unit.test.ts',
+ 'modules/adapters/runtime/python/tests/original-conversation-task-session.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/original-model-settlement-group.service.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts')
+HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_TYPES = ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+ 'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+ 'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+ 'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+ 'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts')
+HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_REQUIRED = ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+ 'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+ 'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+ 'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+ 'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+ 'modules/application/services/README.md',
+ 'modules/application/use-cases/README.md',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/architecture/controlled-conversational-system-execution.md',
+ 'docs/context/packs/controlled-conversational-system-execution.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_original_conversation_registration.py',
+ 'dev-tools/README.md',
+ 'modules/application/use-cases/conversations/tests/conversation-turn-phase13-prompt7.unit.test.ts',
+ 'modules/application/use-cases/conversations/tests/conversation-turn-controls-phase13-prompt7.unit.test.ts',
+ 'modules/application/use-cases/conversations/tests/conversation-session-phase13-prompt4.unit.test.ts',
+ 'modules/application/services/conversational-execution/tests/conversational-execution-services.unit.test.ts',
+ 'modules/application/use-cases/system-run-workflow/tests/headless-workflow-metadata.unit.test.ts',
+ 'modules/application/use-cases/system-run-workflow/tests/headless-conversation-status.unit.test.ts',
+ 'modules/adapters/persistence/system-builder/tests/structured-headless-turn-reservation.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-conversation-settlement-hosts.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/lazy-original-conversation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/adapters/runtime/conversational-text-generation/tests/python-conversational-text-generation.adapter.unit.test.ts',
+ 'modules/adapters/runtime/conversational-text-generation/tests/original-conversation-invocation.unit.test.ts',
+ 'modules/adapters/runtime/conversational-text-generation/tests/original-conversation-retention.unit.test.ts',
+ 'modules/adapters/runtime/python/tests/original-conversation-foundation.unit.test.ts',
+ 'modules/adapters/runtime/python/tests/original-conversation-task-session.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/original-model-settlement-group.service.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-conversation-public.unit.test.ts',
+ 'modules/application/use-cases/model/original-model-task-support.ts',
+ 'modules/application/ports/conversational-execution/conversation-turn-invocation.port.ts',
+ 'modules/application/ports/headless-automation/automation-admission.port.ts',
+ 'modules/hosts/shared/composition/composeConversationExecutionServices.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+ 'modules/hosts/shared/composition/composeLazyOriginalConversationPort.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/originalHeadlessPromise.ts',
+ 'modules/adapters/runtime/conversational-text-generation/python-conversational-text-generation.adapter.ts',
+ 'modules/adapters/runtime/conversational-text-generation/original-conversation-input.ts',
+ 'modules/application/services/conversational-execution/conversational-invocation-context-validation.service.ts',
+ 'modules/adapters/persistence/system-builder/createStructuredHeadlessTurnReservation.ts',
+ 'modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-conversation-public.fixture.ts',
+ 'dev-tools/helpers/run_vitest_checks.mjs',
+ 'apps/desktop/tsconfig.desktop.json',
+ 'apps/server/tsconfig.json',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py')
+HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_GUARDS = {'modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts': ('7692a47b3f55a1936476a1db5d14afe2e7c0dfe129cd8fbe7d8f30b045be1d1c',
+                                                                                                                (('  '
+                                                                                                                  'ConversationInvocationOrchestrationFailureStatus,\n'
+                                                                                                                  '  '
+                                                                                                                  'ConversationInvocationOrchestrationResult,\n'
+                                                                                                                  '  '
+                                                                                                                  'ConversationTurnInvocationPort,\n'
+                                                                                                                  '  '
+                                                                                                                  'ConversationTurnInvocationRequest,\n'
+                                                                                                                  '  '
+                                                                                                                  'OriginalConversationInvocation,\n'
+                                                                                                                  '  '
+                                                                                                                  'ConversationalInvocationContextPort,\n'
+                                                                                                                  '  '
+                                                                                                                  'ConversationalInvocationRuntimeReference,\n'
+                                                                                                                  '} '
+                                                                                                                  'from '
+                                                                                                                  '"../../ports/conversational-execution";\n',
+                                                                                                                  '  '
+                                                                                                                  'ConversationInvocationOrchestrationFailureStatus,\n'
+                                                                                                                  '  '
+                                                                                                                  'ConversationInvocationOrchestrationResult,\n'
+                                                                                                                  '  '
+                                                                                                                  'ConversationTurnInvocationPort,\n'
+                                                                                                                  '  '
+                                                                                                                  'ConversationalInvocationContextPort,\n'
+                                                                                                                  '  '
+                                                                                                                  'ConversationalInvocationRuntimeReference,\n'
+                                                                                                                  '} '
+                                                                                                                  'from '
+                                                                                                                  '"../../ports/conversational-execution";\n'),
+                                                                                                                 ('import '
+                                                                                                                  '{ '
+                                                                                                                  'ConversationalInvocationContextValidationService '
+                                                                                                                  '} '
+                                                                                                                  'from '
+                                                                                                                  '"./conversational-invocation-context-validation.service";\n'
+                                                                                                                  'import '
+                                                                                                                  '{ '
+                                                                                                                  'ConversationalRuntimeAdapterSelectionService '
+                                                                                                                  '} '
+                                                                                                                  'from '
+                                                                                                                  '"./conversational-runtime-adapter-selection.service";\n'
+                                                                                                                  'import '
+                                                                                                                  '{ '
+                                                                                                                  'ConversationalRuntimeGuardService '
+                                                                                                                  '} '
+                                                                                                                  'from '
+                                                                                                                  '"./conversational-runtime-guard.service";\n'
+                                                                                                                  '\n'
+                                                                                                                  '/** '
+                                                                                                                  'Private '
+                                                                                                                  'original '
+                                                                                                                  'application '
+                                                                                                                  'continuation, '
+                                                                                                                  'never '
+                                                                                                                  'a '
+                                                                                                                  'transport '
+                                                                                                                  'option. '
+                                                                                                                  '*/\n'
+                                                                                                                  'export '
+                                                                                                                  'interface '
+                                                                                                                  'OriginalConversationInvocationPreparation '
+                                                                                                                  '{\n'
+                                                                                                                  '  '
+                                                                                                                  'prepare(request: '
+                                                                                                                  'ConversationTurnInvocationRequest): '
+                                                                                                                  'OriginalConversationInvocation '
+                                                                                                                  '| '
+                                                                                                                  'undefined;\n'
+                                                                                                                  '}\n'
+                                                                                                                  '\n'
+                                                                                                                  'export '
+                                                                                                                  'type '
+                                                                                                                  'ConversationTurnInvocationOrchestratorDependencies '
+                                                                                                                  '= '
+                                                                                                                  'Readonly<{\n'
+                                                                                                                  '  '
+                                                                                                                  'approvalValidityService: '
+                                                                                                                  'Pick<\n',
+                                                                                                                  'import '
+                                                                                                                  '{ '
+                                                                                                                  'ConversationalInvocationContextValidationService '
+                                                                                                                  '} '
+                                                                                                                  'from '
+                                                                                                                  '"./conversational-invocation-context-validation.service";\n'
+                                                                                                                  'import '
+                                                                                                                  '{ '
+                                                                                                                  'ConversationalRuntimeAdapterSelectionService '
+                                                                                                                  '} '
+                                                                                                                  'from '
+                                                                                                                  '"./conversational-runtime-adapter-selection.service";\n'
+                                                                                                                  'import '
+                                                                                                                  '{ '
+                                                                                                                  'ConversationalRuntimeGuardService '
+                                                                                                                  '} '
+                                                                                                                  'from '
+                                                                                                                  '"./conversational-runtime-guard.service";\n'
+                                                                                                                  '\n'
+                                                                                                                  'export '
+                                                                                                                  'type '
+                                                                                                                  'ConversationTurnInvocationOrchestratorDependencies '
+                                                                                                                  '= '
+                                                                                                                  'Readonly<{\n'
+                                                                                                                  '  '
+                                                                                                                  'approvalValidityService: '
+                                                                                                                  'Pick<\n'),
+                                                                                                                 ('\n'
+                                                                                                                  '  '
+                                                                                                                  'public '
+                                                                                                                  'async '
+                                                                                                                  'invoke(\n'
+                                                                                                                  '    '
+                                                                                                                  'input: '
+                                                                                                                  'ConversationTurnInvocationOrchestratorInput,\n'
+                                                                                                                  '    '
+                                                                                                                  'originalPreparation?: '
+                                                                                                                  'OriginalConversationInvocationPreparation,\n'
+                                                                                                                  '  '
+                                                                                                                  '): '
+                                                                                                                  'Promise<ConversationInvocationOrchestrationResult> '
+                                                                                                                  '{\n'
+                                                                                                                  '    '
+                                                                                                                  'if '
+                                                                                                                  '(!hasRequiredSessionAssociations(input)) '
+                                                                                                                  '{\n'
+                                                                                                                  '      '
+                                                                                                                  'return '
+                                                                                                                  '{ '
+                                                                                                                  'status: '
+                                                                                                                  '"invalid-request" '
+                                                                                                                  '};\n',
+                                                                                                                  '\n'
+                                                                                                                  '  '
+                                                                                                                  'public '
+                                                                                                                  'async '
+                                                                                                                  'invoke(\n'
+                                                                                                                  '    '
+                                                                                                                  'input: '
+                                                                                                                  'ConversationTurnInvocationOrchestratorInput,\n'
+                                                                                                                  '  '
+                                                                                                                  '): '
+                                                                                                                  'Promise<ConversationInvocationOrchestrationResult> '
+                                                                                                                  '{\n'
+                                                                                                                  '    '
+                                                                                                                  'if '
+                                                                                                                  '(!hasRequiredSessionAssociations(input)) '
+                                                                                                                  '{\n'
+                                                                                                                  '      '
+                                                                                                                  'return '
+                                                                                                                  '{ '
+                                                                                                                  'status: '
+                                                                                                                  '"invalid-request" '
+                                                                                                                  '};\n'),
+                                                                                                                 ('      '
+                                                                                                                  'const '
+                                                                                                                  '{ '
+                                                                                                                  'beforeInvoke, '
+                                                                                                                  'isInvocationCurrent '
+                                                                                                                  '} '
+                                                                                                                  '= '
+                                                                                                                  'input;\n'
+                                                                                                                  '      '
+                                                                                                                  'if '
+                                                                                                                  '(beforeInvoke '
+                                                                                                                  '&& '
+                                                                                                                  '(!isInvocationCurrent '
+                                                                                                                  '|| '
+                                                                                                                  '!await '
+                                                                                                                  'beforeInvoke() '
+                                                                                                                  '|| '
+                                                                                                                  '!isInvocationCurrent()))\n'
+                                                                                                                  '        '
+                                                                                                                  'return '
+                                                                                                                  '{ '
+                                                                                                                  'status: '
+                                                                                                                  '"approval-invalidated" '
+                                                                                                                  '};\n'
+                                                                                                                  '      '
+                                                                                                                  'const '
+                                                                                                                  'request: '
+                                                                                                                  'ConversationTurnInvocationRequest '
+                                                                                                                  '= '
+                                                                                                                  '{\n'
+                                                                                                                  '        '
+                                                                                                                  'source,\n'
+                                                                                                                  '        '
+                                                                                                                  'runtime: '
+                                                                                                                  'input.runtime,\n'
+                                                                                                                  '        '
+                                                                                                                  'context: '
+                                                                                                                  'preparation.context,\n',
+                                                                                                                  '      '
+                                                                                                                  'const '
+                                                                                                                  '{ '
+                                                                                                                  'beforeInvoke, '
+                                                                                                                  'isInvocationCurrent '
+                                                                                                                  '} '
+                                                                                                                  '= '
+                                                                                                                  'input;\n'
+                                                                                                                  '      '
+                                                                                                                  'if '
+                                                                                                                  '(beforeInvoke '
+                                                                                                                  '&& '
+                                                                                                                  '(!isInvocationCurrent '
+                                                                                                                  '|| '
+                                                                                                                  '!await '
+                                                                                                                  'beforeInvoke() '
+                                                                                                                  '|| '
+                                                                                                                  '!isInvocationCurrent()))\n'
+                                                                                                                  '        '
+                                                                                                                  'return '
+                                                                                                                  '{ '
+                                                                                                                  'status: '
+                                                                                                                  '"approval-invalidated" '
+                                                                                                                  '};\n'
+                                                                                                                  '      '
+                                                                                                                  'outcome '
+                                                                                                                  '= '
+                                                                                                                  'await '
+                                                                                                                  'this.dependencies.invocationPort.invokeConversationTurn({\n'
+                                                                                                                  '        '
+                                                                                                                  'source,\n'
+                                                                                                                  '        '
+                                                                                                                  'runtime: '
+                                                                                                                  'input.runtime,\n'
+                                                                                                                  '        '
+                                                                                                                  'context: '
+                                                                                                                  'preparation.context,\n'),
+                                                                                                                 ('        '
+                                                                                                                  'executionAttemptId: '
+                                                                                                                  'input.executionAttemptId,\n'
+                                                                                                                  '        '
+                                                                                                                  'operationId: '
+                                                                                                                  'input.operationId,\n'
+                                                                                                                  '        '
+                                                                                                                  '...(beforeInvoke '
+                                                                                                                  '&& '
+                                                                                                                  'isInvocationCurrent '
+                                                                                                                  '? '
+                                                                                                                  '{ '
+                                                                                                                  'dispatchFence: '
+                                                                                                                  '{ '
+                                                                                                                  'check: '
+                                                                                                                  'beforeInvoke, '
+                                                                                                                  'isCurrent: '
+                                                                                                                  'isInvocationCurrent '
+                                                                                                                  '} '
+                                                                                                                  '} '
+                                                                                                                  ': '
+                                                                                                                  '{}),\n'
+                                                                                                                  '      '
+                                                                                                                  '};\n'
+                                                                                                                  '      '
+                                                                                                                  'if '
+                                                                                                                  '(originalPreparation) '
+                                                                                                                  '{\n'
+                                                                                                                  '        '
+                                                                                                                  'const '
+                                                                                                                  'original '
+                                                                                                                  '= '
+                                                                                                                  'originalPreparation.prepare(request);\n'
+                                                                                                                  '        '
+                                                                                                                  'if '
+                                                                                                                  '(!original) '
+                                                                                                                  'return '
+                                                                                                                  '{status: '
+                                                                                                                  '"unavailable"};\n'
+                                                                                                                  '        '
+                                                                                                                  'outcome '
+                                                                                                                  '= '
+                                                                                                                  'await '
+                                                                                                                  'original.invoke();\n'
+                                                                                                                  '      '
+                                                                                                                  '} '
+                                                                                                                  'else '
+                                                                                                                  'outcome '
+                                                                                                                  '= '
+                                                                                                                  'await '
+                                                                                                                  'this.dependencies.invocationPort.invokeConversationTurn(request);\n'
+                                                                                                                  '    '
+                                                                                                                  '} '
+                                                                                                                  'catch '
+                                                                                                                  '{\n'
+                                                                                                                  '      '
+                                                                                                                  'return '
+                                                                                                                  '{ '
+                                                                                                                  'status: '
+                                                                                                                  '"internal-unavailable" '
+                                                                                                                  '};\n'
+                                                                                                                  '    '
+                                                                                                                  '}\n',
+                                                                                                                  '        '
+                                                                                                                  'executionAttemptId: '
+                                                                                                                  'input.executionAttemptId,\n'
+                                                                                                                  '        '
+                                                                                                                  'operationId: '
+                                                                                                                  'input.operationId,\n'
+                                                                                                                  '        '
+                                                                                                                  '...(beforeInvoke '
+                                                                                                                  '&& '
+                                                                                                                  'isInvocationCurrent '
+                                                                                                                  '? '
+                                                                                                                  '{ '
+                                                                                                                  'dispatchFence: '
+                                                                                                                  '{ '
+                                                                                                                  'check: '
+                                                                                                                  'beforeInvoke, '
+                                                                                                                  'isCurrent: '
+                                                                                                                  'isInvocationCurrent '
+                                                                                                                  '} '
+                                                                                                                  '} '
+                                                                                                                  ': '
+                                                                                                                  '{}),\n'
+                                                                                                                  '      '
+                                                                                                                  '});\n'
+                                                                                                                  '    '
+                                                                                                                  '} '
+                                                                                                                  'catch '
+                                                                                                                  '{\n'
+                                                                                                                  '      '
+                                                                                                                  'return '
+                                                                                                                  '{ '
+                                                                                                                  'status: '
+                                                                                                                  '"internal-unavailable" '
+                                                                                                                  '};\n'
+                                                                                                                  '    '
+                                                                                                                  '}\n'))),
+ 'modules/application/use-cases/conversations/original-delegated-conversation.ts': ('c3d6a8e9b9e2ad9662c281ae6bdeb3d31fcf0952b3a424e178ba37d1d2da87fb',
+                                                                                    ()),
+ 'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts': ('c2e1adac4f427a9bf790b3d76104643ba3dbb60e7f8c4495c62f616735c91a26',
+                                                                                      (('import '
+                                                                                        '{prepareOriginalDelegatedConversation} '
+                                                                                        'from '
+                                                                                        '"./original-delegated-conversation";\n'
+                                                                                        'import type '
+                                                                                        '{OriginalConversationInvocationPreparation} '
+                                                                                        'from '
+                                                                                        '"../../services/conversational-execution/conversation-turn-invocation-orchestrator.service";\n'
+                                                                                        'import {\n'
+                                                                                        '  '
+                                                                                        'normalizeConversationMessageId,\n'
+                                                                                        '  '
+                                                                                        'normalizeConversationTurnId,\n',
+                                                                                        'import {\n'
+                                                                                        '  '
+                                                                                        'normalizeConversationMessageId,\n'
+                                                                                        '  '
+                                                                                        'normalizeConversationTurnId,\n'),
+                                                                                       ('  public async execute(\n'
+                                                                                        '    command: '
+                                                                                        'SubmitConversationTurnCommand,\n'
+                                                                                        '    delegation?: '
+                                                                                        'DelegatedConversationTurnFence,\n'
+                                                                                        '  ): '
+                                                                                        'Promise<SubmitConversationTurnResult> '
+                                                                                        '{\n'
+                                                                                        '    return '
+                                                                                        'this.executeOriginalDelegatedOwned(command, '
+                                                                                        'delegation);\n'
+                                                                                        '  }\n'
+                                                                                        '\n'
+                                                                                        '  /** Prepare only the '
+                                                                                        'same original '
+                                                                                        'application and lower '
+                                                                                        'runtime owner. */\n'
+                                                                                        '  public '
+                                                                                        'prepareOriginalDelegatedConversationInvocation(command: '
+                                                                                        'SubmitConversationTurnCommand, '
+                                                                                        'delegation: '
+                                                                                        'DelegatedConversationTurnFence) '
+                                                                                        '{\n'
+                                                                                        '    return '
+                                                                                        'prepareOriginalDelegatedConversation(this, '
+                                                                                        'command, delegation);\n'
+                                                                                        '  }\n'
+                                                                                        '\n'
+                                                                                        '  private async '
+                                                                                        'executeOriginalDelegatedOwned(\n'
+                                                                                        '    command: '
+                                                                                        'SubmitConversationTurnCommand,\n'
+                                                                                        '    delegation?: '
+                                                                                        'DelegatedConversationTurnFence,\n'
+                                                                                        '    '
+                                                                                        'originalPreparation?: '
+                                                                                        'OriginalConversationInvocationPreparation,\n'
+                                                                                        '  ): '
+                                                                                        'Promise<SubmitConversationTurnResult> '
+                                                                                        '{\n'
+                                                                                        '    const now = '
+                                                                                        '(this.d.now ?? (() => '
+                                                                                        'new '
+                                                                                        'Date().toISOString()))();\n'
+                                                                                        '    const delegated = '
+                                                                                        'delegation && '
+                                                                                        'Object.freeze({ '
+                                                                                        '...delegation });\n',
+                                                                                        '  public async execute(\n'
+                                                                                        '    command: '
+                                                                                        'SubmitConversationTurnCommand,\n'
+                                                                                        '    delegation?: '
+                                                                                        'DelegatedConversationTurnFence,\n'
+                                                                                        '  ): '
+                                                                                        'Promise<SubmitConversationTurnResult> '
+                                                                                        '{\n'
+                                                                                        '    const now = '
+                                                                                        '(this.d.now ?? (() => '
+                                                                                        'new '
+                                                                                        'Date().toISOString()))();\n'
+                                                                                        '    const delegated = '
+                                                                                        'delegation && '
+                                                                                        'Object.freeze({ '
+                                                                                        '...delegation });\n'),
+                                                                                       ('      '
+                                                                                        'executionAttemptId: '
+                                                                                        'attemptId,\n'
+                                                                                        '      operationId: '
+                                                                                        'command.operationId,\n'
+                                                                                        '      ...(delegated ? { '
+                                                                                        'beforeInvoke: () => '
+                                                                                        'validateDelegated("before-runtime", '
+                                                                                        'turnId), '
+                                                                                        'isInvocationCurrent: '
+                                                                                        'delegationCurrent } : '
+                                                                                        '{}),\n'
+                                                                                        '    }, '
+                                                                                        'originalPreparation);\n'
+                                                                                        '    if '
+                                                                                        '(orchestration.status '
+                                                                                        '!== "completed") {\n'
+                                                                                        '      await '
+                                                                                        'this.d.turnRepository.updateConversationTurn({\n'
+                                                                                        '        ...(await '
+                                                                                        'this.d.turnRepository.getConversationTurnById(\n',
+                                                                                        '      '
+                                                                                        'executionAttemptId: '
+                                                                                        'attemptId,\n'
+                                                                                        '      operationId: '
+                                                                                        'command.operationId,\n'
+                                                                                        '      ...(delegated ? { '
+                                                                                        'beforeInvoke: () => '
+                                                                                        'validateDelegated("before-runtime", '
+                                                                                        'turnId), '
+                                                                                        'isInvocationCurrent: '
+                                                                                        'delegationCurrent } : '
+                                                                                        '{}),\n'
+                                                                                        '    });\n'
+                                                                                        '    if '
+                                                                                        '(orchestration.status '
+                                                                                        '!== "completed") {\n'
+                                                                                        '      await '
+                                                                                        'this.d.turnRepository.updateConversationTurn({\n'
+                                                                                        '        ...(await '
+                                                                                        'this.d.turnRepository.getConversationTurnById(\n'))),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts': ('762a5700f4f1dddc338e8904cbd636fcf4338f2081c3d6ed2ea2179561b513f6',
+                                                                             (('import '
+                                                                               '{composeHeadlessConversationRegistration, '
+                                                                               'type '
+                                                                               'OriginalHeadlessConversationRegistration,\n'
+                                                                               '  type '
+                                                                               'OriginalHeadlessConversationSubmit} '
+                                                                               'from '
+                                                                               '"../../shared/composition/headlessConversationInvocation";\n'
+                                                                               'import { '
+                                                                               'createStructuredHeadlessTurnReservation '
+                                                                               '} from '
+                                                                               '"../../../adapters/persistence/system-builder/createStructuredHeadlessTurnReservation";\n'
+                                                                               'import { '
+                                                                               'createLocalWorkspaceRepository } '
+                                                                               'from '
+                                                                               '"../../../adapters/persistence/workspace";\n'
+                                                                               'import type { '
+                                                                               'StructuredDocumentStore } from '
+                                                                               '"../../../adapters/persistence/shared";\n'
+                                                                               'import type { '
+                                                                               'DesktopHeadlessAuthoringWireGrant '
+                                                                               '} from '
+                                                                               '"../../../adapters/transport/headless-loopback";\n'
+                                                                               'import type { '
+                                                                               'WorkspaceOperationAuthorizationPort '
+                                                                               '} from '
+                                                                               '"../../../application/ports/security";\n'
+                                                                               'import type { WorkspaceRepository '
+                                                                               '} from '
+                                                                               '"../../../application/ports/workspace";\n'
+                                                                               'import type { '
+                                                                               'DelegatedConversationTurnFence } '
+                                                                               'from '
+                                                                               '"../../../application/use-cases/conversations/submit-conversation-turn.use-case";\n'
+                                                                               'import { '
+                                                                               'HeadlessApprovedConversationDispatchUseCase '
+                                                                               '} from '
+                                                                               '"../../../application/use-cases/system-run-workflow/headless-approved-conversation-dispatch.use-case";\n'
+                                                                               'import type { '
+                                                                               'HeadlessWorkflowMetadataUseCase } '
+                                                                               'from '
+                                                                               '"../../../application/use-cases/system-run-workflow/headless-workflow-metadata.use-case";\n'
+                                                                               'import { '
+                                                                               'normalizeConversationSessionId } '
+                                                                               'from '
+                                                                               '"../../../contracts/conversations";\n',
+                                                                               'import { '
+                                                                               'createStructuredHeadlessTurnReservation '
+                                                                               '} from '
+                                                                               '"../../../adapters/persistence/system-builder/createStructuredHeadlessTurnReservation";\n'
+                                                                               'import { '
+                                                                               'createLocalWorkspaceRepository } '
+                                                                               'from '
+                                                                               '"../../../adapters/persistence/workspace";\n'
+                                                                               'import type { '
+                                                                               'StructuredDocumentStore } from '
+                                                                               '"../../../adapters/persistence/shared";\n'
+                                                                               'import type { '
+                                                                               'DesktopHeadlessAuthoringWireGrant '
+                                                                               '} from '
+                                                                               '"../../../adapters/transport/headless-loopback";\n'
+                                                                               'import type { '
+                                                                               'WorkspaceOperationAuthorizationPort '
+                                                                               '} from '
+                                                                               '"../../../application/ports/security";\n'
+                                                                               'import type { WorkspaceRepository '
+                                                                               '} from '
+                                                                               '"../../../application/ports/workspace";\n'
+                                                                               'import type { '
+                                                                               'DelegatedConversationTurnFence, '
+                                                                               'SubmitConversationTurnUseCase } '
+                                                                               'from '
+                                                                               '"../../../application/use-cases/conversations/submit-conversation-turn.use-case";\n'
+                                                                               'import { '
+                                                                               'HeadlessApprovedConversationDispatchUseCase '
+                                                                               '} from '
+                                                                               '"../../../application/use-cases/system-run-workflow/headless-approved-conversation-dispatch.use-case";\n'
+                                                                               'import type { '
+                                                                               'HeadlessWorkflowMetadataUseCase } '
+                                                                               'from '
+                                                                               '"../../../application/use-cases/system-run-workflow/headless-workflow-metadata.use-case";\n'
+                                                                               'import { '
+                                                                               'normalizeConversationSessionId } '
+                                                                               'from '
+                                                                               '"../../../contracts/conversations";\n'),
+                                                                              ('  readonly authorization: '
+                                                                               'WorkspaceOperationAuthorizationPort;\n'
+                                                                               '  readonly workflows: '
+                                                                               'Pick<HeadlessWorkflowMetadataUseCase, '
+                                                                               '"prepare">;\n'
+                                                                               '  readonly sessions: '
+                                                                               'Pick<ConversationSessionRepositoryPort, '
+                                                                               '"getConversationSessionById">;\n'
+                                                                               '  readonly submit: '
+                                                                               'OriginalHeadlessConversationSubmit;\n'
+                                                                               '  readonly '
+                                                                               'retainOriginalInvocation?: '
+                                                                               'OriginalHeadlessConversationRegistration["retainOriginalInvocation"];\n'
+                                                                               '  readonly readRole: () => '
+                                                                               'Promise<OrganizationRole | '
+                                                                               'undefined>;\n'
+                                                                               '  readonly isOpen: () => '
+                                                                               'boolean;\n'
+                                                                               '  readonly audit?: '
+                                                                               'DesktopHeadlessAudit;\n'
+                                                                               '}) {\n'
+                                                                               '  const { hostIncarnationId, '
+                                                                               'identity, platformDocuments, '
+                                                                               'rootDirectory, workspaces, '
+                                                                               'authorization, workflows,\n'
+                                                                               '    sessions, submit, readRole, '
+                                                                               'isOpen } = dependencies;\n'
+                                                                               '  const originalSubmit = '
+                                                                               'composeHeadlessConversationRegistration(dependencies)(submit);\n'
+                                                                               '  const tasks = new Map<string, '
+                                                                               'Promise<void>>();\n'
+                                                                               '  let open = true;\n'
+                                                                               '  const isAccepting = () => open '
+                                                                               '&& isOpen();\n',
+                                                                               '  readonly authorization: '
+                                                                               'WorkspaceOperationAuthorizationPort;\n'
+                                                                               '  readonly workflows: '
+                                                                               'Pick<HeadlessWorkflowMetadataUseCase, '
+                                                                               '"prepare">;\n'
+                                                                               '  readonly sessions: '
+                                                                               'Pick<ConversationSessionRepositoryPort, '
+                                                                               '"getConversationSessionById">;\n'
+                                                                               '  readonly submit: '
+                                                                               'Pick<SubmitConversationTurnUseCase, '
+                                                                               '"execute">;\n'
+                                                                               '  readonly readRole: () => '
+                                                                               'Promise<OrganizationRole | '
+                                                                               'undefined>;\n'
+                                                                               '  readonly isOpen: () => '
+                                                                               'boolean;\n'
+                                                                               '  readonly audit?: '
+                                                                               'DesktopHeadlessAudit;\n'
+                                                                               '}) {\n'
+                                                                               '  const { hostIncarnationId, '
+                                                                               'identity, platformDocuments, '
+                                                                               'rootDirectory, workspaces, '
+                                                                               'authorization, workflows,\n'
+                                                                               '    sessions, submit, readRole, '
+                                                                               'isOpen } = dependencies;\n'
+                                                                               '  const tasks = new Map<string, '
+                                                                               'Promise<void>>();\n'
+                                                                               '  let open = true;\n'
+                                                                               '  const isAccepting = () => open '
+                                                                               '&& isOpen();\n'),
+                                                                              ('      try {\n'
+                                                                               '        const dispatch = new '
+                                                                               'HeadlessApprovedConversationDispatchUseCase({\n'
+                                                                               '          reservations, '
+                                                                               'fingerprint,\n'
+                                                                               '          submit: (command, '
+                                                                               'delegated) => '
+                                                                               'originalSubmit(command, {\n'
+                                                                               '            planId, planRevision, '
+                                                                               'snapshotRevision, validate, '
+                                                                               'isCurrent: delegated.isCurrent, '
+                                                                               'onAdmitted: '
+                                                                               'delegated.onAdmitted,\n'
+                                                                               '          }),\n'
+                                                                               '          runOwned(work) {\n',
+                                                                               '      try {\n'
+                                                                               '        const dispatch = new '
+                                                                               'HeadlessApprovedConversationDispatchUseCase({\n'
+                                                                               '          reservations, '
+                                                                               'fingerprint,\n'
+                                                                               '          submit: (command, '
+                                                                               'delegated) => '
+                                                                               'submit.execute(command, {\n'
+                                                                               '            planId, planRevision, '
+                                                                               'snapshotRevision, validate, '
+                                                                               'isCurrent: delegated.isCurrent, '
+                                                                               'onAdmitted: '
+                                                                               'delegated.onAdmitted,\n'
+                                                                               '          }),\n'
+                                                                               '          runOwned(work) {\n'))),
+ 'modules/hosts/server/composition/composeManagedHeadlessConversation.ts': ('10e7f6cad291a6f2b68e6350f74932a75e8634bfd523224bff936b101dd4d391',
+                                                                            (('import '
+                                                                              '{composeHeadlessConversationRegistration, '
+                                                                              'type '
+                                                                              'OriginalHeadlessConversationRegistration,\n'
+                                                                              '  type '
+                                                                              'OriginalHeadlessConversationSubmit} '
+                                                                              'from '
+                                                                              '"../../shared/composition/headlessConversationInvocation";\n'
+                                                                              'import type { PythonRuntimePort } '
+                                                                              'from '
+                                                                              '"../../../application/ports/runtime";\n'
+                                                                              'import {types} from "node:util";\n'
+                                                                              'import '
+                                                                              '{captureOriginalConversationTaskRequest} '
+                                                                              'from '
+                                                                              '"../../../adapters/runtime/python/client/originalConversationTaskSession";\n',
+                                                                              'import type { PythonRuntimePort } '
+                                                                              'from '
+                                                                              '"../../../application/ports/runtime";\n'
+                                                                              'import {types} from "node:util";\n'
+                                                                              'import '
+                                                                              '{captureOriginalConversationTaskRequest} '
+                                                                              'from '
+                                                                              '"../../../adapters/runtime/python/client/originalConversationTaskSession";\n'),
+                                                                             ('import type { '
+                                                                              'OrganizationRequestContextProviderPort '
+                                                                              '} from '
+                                                                              '"../../../application/ports/organization";\n'
+                                                                              'import type { '
+                                                                              'HeadlessMessageKeyStorePort } from '
+                                                                              '"../../../application/ports/security";\n'
+                                                                              'import { '
+                                                                              'AuthorizeWorkspaceOperationService, '
+                                                                              'createOrganizationAuthorizationPolicy '
+                                                                              '} from '
+                                                                              '"../../../application/services/security";\n'
+                                                                              'import type { '
+                                                                              'DelegatedConversationTurnFence } '
+                                                                              'from '
+                                                                              '"../../../application/use-cases/conversations/submit-conversation-turn.use-case";\n'
+                                                                              'import { '
+                                                                              'HeadlessApprovedConversationDispatchUseCase '
+                                                                              '} from '
+                                                                              '"../../../application/use-cases/system-run-workflow/headless-approved-conversation-dispatch.use-case";\n'
+                                                                              'import type { '
+                                                                              'HeadlessWorkflowMetadataUseCase } '
+                                                                              'from '
+                                                                              '"../../../application/use-cases/system-run-workflow/headless-workflow-metadata.use-case";\n'
+                                                                              'import type { '
+                                                                              'TenantPlacementConfig } from '
+                                                                              '"../../../contracts/config";\n',
+                                                                              'import type { '
+                                                                              'OrganizationRequestContextProviderPort '
+                                                                              '} from '
+                                                                              '"../../../application/ports/organization";\n'
+                                                                              'import type { '
+                                                                              'HeadlessMessageKeyStorePort } from '
+                                                                              '"../../../application/ports/security";\n'
+                                                                              'import { '
+                                                                              'AuthorizeWorkspaceOperationService, '
+                                                                              'createOrganizationAuthorizationPolicy '
+                                                                              '} from '
+                                                                              '"../../../application/services/security";\n'
+                                                                              'import type { '
+                                                                              'DelegatedConversationTurnFence, '
+                                                                              'SubmitConversationTurnUseCase } '
+                                                                              'from '
+                                                                              '"../../../application/use-cases/conversations/submit-conversation-turn.use-case";\n'
+                                                                              'import { '
+                                                                              'HeadlessApprovedConversationDispatchUseCase '
+                                                                              '} from '
+                                                                              '"../../../application/use-cases/system-run-workflow/headless-approved-conversation-dispatch.use-case";\n'
+                                                                              'import type { '
+                                                                              'HeadlessWorkflowMetadataUseCase } '
+                                                                              'from '
+                                                                              '"../../../application/use-cases/system-run-workflow/headless-workflow-metadata.use-case";\n'
+                                                                              'import type { '
+                                                                              'TenantPlacementConfig } from '
+                                                                              '"../../../contracts/config";\n'),
+                                                                             ('type Actor = { readonly '
+                                                                              'organizationId: OrganizationId; '
+                                                                              'readonly principalId: string; '
+                                                                              'readonly registeredClientId: '
+                                                                              'string };\n'
+                                                                              'type OriginalConversation = {\n'
+                                                                              '  readonly sessions: '
+                                                                              'Pick<ConversationSessionRepositoryPort, '
+                                                                              '"getConversationSessionById">;\n'
+                                                                              '  readonly submit: '
+                                                                              'OriginalHeadlessConversationSubmit;\n'
+                                                                              '};\n'
+                                                                              '\n'
+                                                                              '/** Trusted deployment opt-in; '
+                                                                              'existing client registrations '
+                                                                              'alone grant no send capability. '
+                                                                              '*/\n',
+                                                                              'type Actor = { readonly '
+                                                                              'organizationId: OrganizationId; '
+                                                                              'readonly principalId: string; '
+                                                                              'readonly registeredClientId: '
+                                                                              'string };\n'
+                                                                              'type OriginalConversation = {\n'
+                                                                              '  readonly sessions: '
+                                                                              'Pick<ConversationSessionRepositoryPort, '
+                                                                              '"getConversationSessionById">;\n'
+                                                                              '  readonly submit: '
+                                                                              'Pick<SubmitConversationTurnUseCase, '
+                                                                              '"execute">;\n'
+                                                                              '};\n'
+                                                                              '\n'
+                                                                              '/** Trusted deployment opt-in; '
+                                                                              'existing client registrations '
+                                                                              'alone grant no send capability. '
+                                                                              '*/\n'),
+                                                                             ('    readonly stillAllowed: () => '
+                                                                              'Promise<boolean>;\n'
+                                                                              '  }) => OriginalConversation;\n'
+                                                                              '  readonly isHostCurrent: () => '
+                                                                              'boolean;\n'
+                                                                              '  readonly '
+                                                                              'retainOriginalInvocation?: '
+                                                                              'OriginalHeadlessConversationRegistration["retainOriginalInvocation"];\n'
+                                                                              '}) {\n'
+                                                                              '  const { hostIncarnationId, '
+                                                                              'platform, rootDirectory, placement '
+                                                                              '} = dependencies;\n'
+                                                                              '  if (platform.organizationId !== '
+                                                                              'undefined || '
+                                                                              '!platform.runInOwnedTransaction)\n',
+                                                                              '    readonly stillAllowed: () => '
+                                                                              'Promise<boolean>;\n'
+                                                                              '  }) => OriginalConversation;\n'
+                                                                              '  readonly isHostCurrent: () => '
+                                                                              'boolean;\n'
+                                                                              '}) {\n'
+                                                                              '  const { hostIncarnationId, '
+                                                                              'platform, rootDirectory, placement '
+                                                                              '} = dependencies;\n'
+                                                                              '  if (platform.organizationId !== '
+                                                                              'undefined || '
+                                                                              '!platform.runInOwnedTransaction)\n'),
+                                                                             ('  const readRole = '
+                                                                              'dependencies.readRole.bind(dependencies);\n'
+                                                                              '  const openOriginalServices = '
+                                                                              'dependencies.openOriginalServices.bind(dependencies);\n'
+                                                                              '  const isHostCurrent = '
+                                                                              'dependencies.isHostCurrent.bind(dependencies);\n'
+                                                                              '  const bindOriginalSubmit = '
+                                                                              'composeHeadlessConversationRegistration(dependencies);\n'
+                                                                              '  const tasks = new '
+                                                                              'Set<Promise<void>>();\n'
+                                                                              '  let open = true;\n'
+                                                                              '  const accepting = () => open && '
+                                                                              'isHeadlessReadCurrent(isHostCurrent);\n',
+                                                                              '  const readRole = '
+                                                                              'dependencies.readRole.bind(dependencies);\n'
+                                                                              '  const openOriginalServices = '
+                                                                              'dependencies.openOriginalServices.bind(dependencies);\n'
+                                                                              '  const isHostCurrent = '
+                                                                              'dependencies.isHostCurrent.bind(dependencies);\n'
+                                                                              '  const tasks = new '
+                                                                              'Set<Promise<void>>();\n'
+                                                                              '  let open = true;\n'
+                                                                              '  const accepting = () => open && '
+                                                                              'isHeadlessReadCurrent(isHostCurrent);\n'),
+                                                                             ('          target: Object.freeze({ '
+                                                                              'workspaceId, planId, planRevision, '
+                                                                              'snapshotRevision, sessionId }),\n'
+                                                                              '          isCurrent: current, '
+                                                                              'stillAllowed: () => '
+                                                                              'live("dispatch") }));\n'
+                                                                              '        const readSessionMethod = '
+                                                                              'original.sessions.getConversationSessionById.bind(original.sessions);\n'
+                                                                              '        const submit = '
+                                                                              'bindOriginalSubmit(original.submit);\n'
+                                                                              '        const readSession = async '
+                                                                              '() => {\n'
+                                                                              '          const value = await '
+                                                                              'readSessionMethod(workspaceId, '
+                                                                              'normalizeConversationSessionId(sessionId));\n'
+                                                                              '          return '
+                                                                              'value?.workspaceId === workspaceId '
+                                                                              '&& value.id === sessionId && '
+                                                                              'value.sourceExecutionPlanId === '
+                                                                              'planId ? value : undefined;\n',
+                                                                              '          target: Object.freeze({ '
+                                                                              'workspaceId, planId, planRevision, '
+                                                                              'snapshotRevision, sessionId }),\n'
+                                                                              '          isCurrent: current, '
+                                                                              'stillAllowed: () => '
+                                                                              'live("dispatch") }));\n'
+                                                                              '        const readSessionMethod = '
+                                                                              'original.sessions.getConversationSessionById.bind(original.sessions);\n'
+                                                                              '        const submit = '
+                                                                              'original.submit.execute.bind(original.submit);\n'
+                                                                              '        const readSession = async '
+                                                                              '() => {\n'
+                                                                              '          const value = await '
+                                                                              'readSessionMethod(workspaceId, '
+                                                                              'normalizeConversationSessionId(sessionId));\n'
+                                                                              '          return '
+                                                                              'value?.workspaceId === workspaceId '
+                                                                              '&& value.id === sessionId && '
+                                                                              'value.sourceExecutionPlanId === '
+                                                                              'planId ? value : undefined;\n'))),
+ 'modules/hosts/shared/composition/headlessConversationInvocation.ts': ('0014af4e3200c397890df8e85559888c104a4bb288f868985b90b6ac4ecd67c1',
+                                                                        ())}
+
 DESKTOP_MODEL_ROOT_ADMISSION_SCOPE = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
  'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
  'modules/hosts/desktop/composition/README.md',
@@ -41473,6 +42430,220 @@ ORIGINAL_DATASET_CLIENT_TYPES = ('modules/adapters/runtime/datasetTaskData.ts', 
 ORIGINAL_DATASET_CLIENT_REQUIRED = tuple(dict.fromkeys(ORIGINAL_DATASET_CLIENT_SCOPE + ORIGINAL_DATASET_CLIENT_TESTS + ORIGINAL_DATASET_CLIENT_TYPES + ('modules/adapters/runtime/contextTaskData.ts', 'modules/adapters/runtime/modelTaskData.ts', 'modules/adapters/runtime/python/client/modelSourceIdentity.ts', 'modules/adapters/runtime/python/protocol/pythonRuntimeHttpProtocol.ts', 'modules/contracts/runtime/prepare-training-dataset-request.ts', 'modules/contracts/runtime/dataset-preparation.ts', 'modules/contracts/runtime/dataset-preparation-output-shape.ts', 'modules/contracts/shared/passive-record-schema.ts', 'dev-tools/helpers/tests/test_control_plane_focused.py', 'dev-tools/config/contributor-check-profiles.json')))
 
 PUBLISHED_FORM_CHECKS = {
+    'headless-original-conversation-node': {'automatic_coverage_sources': ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+                                'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+                                'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+                                'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+                                'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+                                'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+                                'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+                                'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+                                'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+                                'modules/application/services/README.md',
+                                'modules/application/use-cases/README.md',
+                                'modules/hosts/shared/composition/README.md',
+                                'modules/hosts/desktop/composition/README.md',
+                                'modules/hosts/server/composition/README.md',
+                                'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                'docs/security/headless-system-builder-threat-model.md',
+                                'docs/architecture/controlled-conversational-system-execution.md',
+                                'docs/context/packs/controlled-conversational-system-execution.pack.md',
+                                'dev-tools/helpers/control_plane/catalog.py',
+                                'dev-tools/helpers/tests/test_control_plane_headless_original_conversation_registration.py',
+                                'dev-tools/README.md'),
+ 'automatic_required_files': ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+                              'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+                              'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+                              'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+                              'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+                              'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+                              'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+                              'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+                              'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+                              'modules/application/services/README.md',
+                              'modules/application/use-cases/README.md',
+                              'modules/hosts/shared/composition/README.md',
+                              'modules/hosts/desktop/composition/README.md',
+                              'modules/hosts/server/composition/README.md',
+                              'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                              'docs/security/headless-system-builder-threat-model.md',
+                              'docs/architecture/controlled-conversational-system-execution.md',
+                              'docs/context/packs/controlled-conversational-system-execution.pack.md',
+                              'dev-tools/helpers/control_plane/catalog.py',
+                              'dev-tools/helpers/tests/test_control_plane_headless_original_conversation_registration.py',
+                              'dev-tools/README.md'),
+ 'automatic_sources': ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+                       'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts'),
+ 'command': ('--import',
+             'tsx',
+             '--test',
+             '--test-reporter=tap',
+             '--test-concurrency=1',
+             '--',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+             'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+             'modules/application/use-cases/conversations/tests/conversation-turn-phase13-prompt7.unit.test.ts',
+             'modules/application/use-cases/conversations/tests/conversation-turn-controls-phase13-prompt7.unit.test.ts',
+             'modules/application/use-cases/conversations/tests/conversation-session-phase13-prompt4.unit.test.ts',
+             'modules/application/services/conversational-execution/tests/conversational-execution-services.unit.test.ts',
+             'modules/application/use-cases/system-run-workflow/tests/headless-workflow-metadata.unit.test.ts',
+             'modules/application/use-cases/system-run-workflow/tests/headless-conversation-status.unit.test.ts',
+             'modules/adapters/persistence/system-builder/tests/structured-headless-turn-reservation.unit.test.ts',
+             'modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts',
+             'modules/hosts/server/composition/tests/managed-headless-conversation.unit.test.ts',
+             'modules/hosts/shared/composition/tests/original-conversation-settlement-hosts.unit.test.ts',
+             'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+             'modules/hosts/shared/composition/tests/lazy-original-conversation.unit.test.ts',
+             'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+             'modules/adapters/runtime/conversational-text-generation/tests/python-conversational-text-generation.adapter.unit.test.ts',
+             'modules/adapters/runtime/conversational-text-generation/tests/original-conversation-invocation.unit.test.ts',
+             'modules/adapters/runtime/conversational-text-generation/tests/original-conversation-retention.unit.test.ts',
+             'modules/adapters/runtime/python/tests/original-conversation-foundation.unit.test.ts',
+             'modules/adapters/runtime/python/tests/original-conversation-task-session.unit.test.ts',
+             'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+             'modules/application/services/headless-automation/tests/original-model-settlement-group.service.unit.test.ts',
+             'modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts'),
+ 'sources': ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+             'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+             'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+             'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+             'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+             'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+             'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+             'modules/application/services/README.md',
+             'modules/application/use-cases/README.md',
+             'modules/hosts/shared/composition/README.md',
+             'modules/hosts/desktop/composition/README.md',
+             'modules/hosts/server/composition/README.md',
+             'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+             'docs/security/headless-system-builder-threat-model.md',
+             'docs/architecture/controlled-conversational-system-execution.md',
+             'docs/context/packs/controlled-conversational-system-execution.pack.md',
+             'dev-tools/helpers/control_plane/catalog.py',
+             'dev-tools/helpers/tests/test_control_plane_headless_original_conversation_registration.py',
+             'dev-tools/README.md'),
+ 'timeout': 240} ,
+    'headless-original-conversation-types': {'command': ('node_modules/typescript/bin/tsc',
+             '--noEmit',
+             '--strict',
+             '--skipLibCheck',
+             '--target',
+             'ES2022',
+             '--module',
+             'commonjs',
+             '--moduleResolution',
+             'node',
+             '--esModuleInterop',
+             '--lib',
+             'ES2024,DOM',
+             'modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+             'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+             'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+             'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+             'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+             'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+             'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts'),
+ 'companion_to': 'headless-original-conversation-node',
+ 'sources': ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+             'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+             'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+             'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+             'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+             'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+             'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+             'modules/application/services/README.md',
+             'modules/application/use-cases/README.md',
+             'modules/hosts/shared/composition/README.md',
+             'modules/hosts/desktop/composition/README.md',
+             'modules/hosts/server/composition/README.md',
+             'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+             'docs/security/headless-system-builder-threat-model.md',
+             'docs/architecture/controlled-conversational-system-execution.md',
+             'docs/context/packs/controlled-conversational-system-execution.pack.md',
+             'dev-tools/helpers/control_plane/catalog.py',
+             'dev-tools/helpers/tests/test_control_plane_headless_original_conversation_registration.py',
+             'dev-tools/README.md'),
+ 'timeout': 180} ,
+    'headless-original-conversation-desktop-types': {'command': ('node_modules/typescript/bin/tsc', '-p', 'apps/desktop/tsconfig.desktop.json', '--noEmit'),
+ 'companion_to': 'headless-original-conversation-node',
+ 'sources': ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+             'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+             'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+             'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+             'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+             'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+             'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+             'modules/application/services/README.md',
+             'modules/application/use-cases/README.md',
+             'modules/hosts/shared/composition/README.md',
+             'modules/hosts/desktop/composition/README.md',
+             'modules/hosts/server/composition/README.md',
+             'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+             'docs/security/headless-system-builder-threat-model.md',
+             'docs/architecture/controlled-conversational-system-execution.md',
+             'docs/context/packs/controlled-conversational-system-execution.pack.md',
+             'dev-tools/helpers/control_plane/catalog.py',
+             'dev-tools/helpers/tests/test_control_plane_headless_original_conversation_registration.py',
+             'dev-tools/README.md'),
+ 'timeout': 180} ,
+    'headless-original-conversation-server-build': {'command': ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'),
+ 'companion_to': 'headless-original-conversation-node',
+ 'sources': ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+             'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+             'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+             'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+             'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+             'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+             'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+             'modules/application/services/README.md',
+             'modules/application/use-cases/README.md',
+             'modules/hosts/shared/composition/README.md',
+             'modules/hosts/desktop/composition/README.md',
+             'modules/hosts/server/composition/README.md',
+             'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+             'docs/security/headless-system-builder-threat-model.md',
+             'docs/architecture/controlled-conversational-system-execution.md',
+             'docs/context/packs/controlled-conversational-system-execution.pack.md',
+             'dev-tools/helpers/control_plane/catalog.py',
+             'dev-tools/helpers/tests/test_control_plane_headless_original_conversation_registration.py',
+             'dev-tools/README.md'),
+ 'timeout': 180} ,
+    'headless-original-conversation-public': {'command': ('dev-tools/helpers/run_vitest_checks.mjs',
+             '--',
+             'modules/hosts/server/composition/tests/managed-headless-conversation-public.unit.test.ts'),
+ 'companion_to': 'headless-original-conversation-node',
+ 'sources': ('modules/application/services/conversational-execution/conversation-turn-invocation-orchestrator.service.ts',
+             'modules/application/use-cases/conversations/submit-conversation-turn.use-case.ts',
+             'modules/application/use-cases/conversations/original-delegated-conversation.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+             'modules/application/use-cases/conversations/tests/original-delegated-conversation.unit.test.ts',
+             'modules/hosts/shared/composition/headlessConversationInvocation.ts',
+             'modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts',
+             'modules/hosts/server/composition/composeManagedHeadlessConversation.ts',
+             'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+             'modules/application/services/README.md',
+             'modules/application/use-cases/README.md',
+             'modules/hosts/shared/composition/README.md',
+             'modules/hosts/desktop/composition/README.md',
+             'modules/hosts/server/composition/README.md',
+             'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+             'docs/security/headless-system-builder-threat-model.md',
+             'docs/architecture/controlled-conversational-system-execution.md',
+             'docs/context/packs/controlled-conversational-system-execution.pack.md',
+             'dev-tools/helpers/control_plane/catalog.py',
+             'dev-tools/helpers/tests/test_control_plane_headless_original_conversation_registration.py',
+             'dev-tools/README.md'),
+ 'timeout': 180} ,
     "headless-original-provided-dataset-server-build": {
         "companion_to": "headless-original-provided-dataset-node", "sources": HEADLESS_ORIGINAL_PROVIDED_DATASET_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"), "timeout": 180,
@@ -49665,6 +50836,10 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if (set(paths).intersection(HEADLESS_ORIGINAL_PROVIDED_DATASET_SCOPE[:2])
             and _DeferredSupport(root, HEADLESS_ORIGINAL_PROVIDED_DATASET_REQUIRED)):
         required.add("headless-original-provided-dataset-node")
+    # The complete conversation family uses the existing bounded support batches.
+    if (set(paths).intersection(HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_SCOPE[:2])
+            and _DeferredSupport(root, HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_REQUIRED)):
+        required.add("headless-original-conversation-node")
     resource_approval_available = _DeferredSupport(root, TRAINING_RESOURCE_APPROVAL_REQUIRED)
     if (set(paths).intersection(set(TRAINING_RESOURCE_APPROVAL_CODE) - {"modules/contracts/headless/index.ts"})
             and resource_approval_available):
@@ -53272,6 +54447,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_original_provided_dataset", "dev-tools.helpers.tests.test_control_plane_focused"]
+    if (set(paths) == set(HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_SCOPE)
+            and explicit_required <= {'headless-original-conversation-server-build', 'headless-original-conversation-desktop-types', 'agent-support', 'architecture', 'headless-original-conversation-types', 'headless-original-conversation-public', 'documentation', 'headless-original-conversation-node'}
+            and {'headless-original-conversation-server-build', 'headless-original-conversation-desktop-types', 'headless-original-conversation-types', 'headless-original-conversation-public', 'headless-original-conversation-node'} <= selected_ids
+            and _DeferredSupport(root, HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_REQUIRED)
+            and _asset_bridge_only(root, paths, HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_GUARDS)):
+        reference_checks = set(explicit_required) | {'architecture', 'headless-original-conversation-types', 'headless-original-conversation-public', 'agent-support', 'headless-original-conversation-node', 'documentation', 'headless-original-conversation-server-build', 'control-plane', 'headless-original-conversation-desktop-types'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-original-conversation-node", "headless-original-conversation-types"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_original_conversation_registration", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(DESKTOP_MODEL_ROOT_ADMISSION_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", "desktop-model-root-admission-node", "desktop-model-root-admission-types", "desktop-model-root-admission-desktop-types"}
             and {"desktop-model-root-admission-node", "desktop-model-root-admission-types", "desktop-model-root-admission-desktop-types"} <= selected_ids

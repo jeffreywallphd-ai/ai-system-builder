@@ -372,3 +372,7 @@ are rejected in public free text and nested metadata; a length-only encoded-data
 check cannot establish non-disclosure. Typed identities retain their own schemas.
 
 Headless design can explicitly select an existing Model and connect the original message composer to its original saved history through the scoped design workflow. Only the existing `conversation-turn` / `persisted-only` interaction metadata is constructed. The typed Model selection uses the original Model binding and ModelRead authority; generic resource edits remain unavailable. This is saved design data. It neither starts a conversation turn nor expands the accepted execution, retrieval, memory, tool or adapter boundaries. Legacy direct-authoring owners and schemas keep these typed actions unavailable.
+
+## Original chat-requested conversation lifetime
+
+The original delegated Submit owner exposes private inert one-use preparation for shared headless lifetime tracking. It executes the existing application/orchestrator path and binds its existing original runtime capability before dispatch. Cached settlement combines closed application work with original physical/control completion; persistence of a reply alone is insufficient. Both configured headless host producers register that exact invocation before effects. Existing approved source, Model, actor/workspace/session and disclosure controls remain. Ordinary wrappers must preserve this private capability during the separate Root/broker assembly work; component support does not activate the global path or qualify installed hosts.

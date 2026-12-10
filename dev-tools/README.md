@@ -4316,3 +4316,7 @@ When the original v2 packing exceeds its physical budget, the encoder may try on
 ## Original provided-row focused checks
 
 The fixed original-provided-Dataset cohort covers the actual retained application and both selected plan owners with synthetic local sources, inert native capabilities and real metadata fixtures. Include default local admission, original Dataset lifecycle/normal-host, source/quality/version, shared broker and related host regressions, strict affected types, Desktop types/server build and repository gates. Exact scope, original source guards and every confined support file are required; unrelated/mixed/partial or explicitly generic work retains broad fallback. No model, accuracy, installed worker, external provider or full-system qualification is inferred.
+
+## Original headless conversation feature checks
+
+The fixed `headless-original-conversation-*` cohort keeps whole related application, original/lazy/ordinary adapter, reservation, both host and public transport modules. The Managed public module runs through the proper Vitest helper; strict changed roots, Desktop types, server build, docs/agent/controller/architecture accompany it. Narrow routing requires the complete known scope, every regular bounded support file and exact reversible original source guards. Partial, missing, nonregular, unknown or explicit generic work retains conservative checks. No model, accuracy, installed-host or full-software qualification follows from these feature checks.

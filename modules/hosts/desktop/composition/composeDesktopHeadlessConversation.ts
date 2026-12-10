@@ -1,10 +1,12 @@
+import {composeHeadlessConversationRegistration, type OriginalHeadlessConversationRegistration,
+  type OriginalHeadlessConversationSubmit} from "../../shared/composition/headlessConversationInvocation";
 import { createStructuredHeadlessTurnReservation } from "../../../adapters/persistence/system-builder/createStructuredHeadlessTurnReservation";
 import { createLocalWorkspaceRepository } from "../../../adapters/persistence/workspace";
 import type { StructuredDocumentStore } from "../../../adapters/persistence/shared";
 import type { DesktopHeadlessAuthoringWireGrant } from "../../../adapters/transport/headless-loopback";
 import type { WorkspaceOperationAuthorizationPort } from "../../../application/ports/security";
 import type { WorkspaceRepository } from "../../../application/ports/workspace";
-import type { DelegatedConversationTurnFence, SubmitConversationTurnUseCase } from "../../../application/use-cases/conversations/submit-conversation-turn.use-case";
+import type { DelegatedConversationTurnFence } from "../../../application/use-cases/conversations/submit-conversation-turn.use-case";
 import { HeadlessApprovedConversationDispatchUseCase } from "../../../application/use-cases/system-run-workflow/headless-approved-conversation-dispatch.use-case";
 import type { HeadlessWorkflowMetadataUseCase } from "../../../application/use-cases/system-run-workflow/headless-workflow-metadata.use-case";
 import { normalizeConversationSessionId } from "../../../contracts/conversations";
@@ -39,13 +41,15 @@ export function composeDesktopHeadlessConversation(dependencies: {
   readonly authorization: WorkspaceOperationAuthorizationPort;
   readonly workflows: Pick<HeadlessWorkflowMetadataUseCase, "prepare">;
   readonly sessions: Pick<ConversationSessionRepositoryPort, "getConversationSessionById">;
-  readonly submit: Pick<SubmitConversationTurnUseCase, "execute">;
+  readonly submit: OriginalHeadlessConversationSubmit;
+  readonly retainOriginalInvocation?: OriginalHeadlessConversationRegistration["retainOriginalInvocation"];
   readonly readRole: () => Promise<OrganizationRole | undefined>;
   readonly isOpen: () => boolean;
   readonly audit?: DesktopHeadlessAudit;
 }) {
   const { hostIncarnationId, identity, platformDocuments, rootDirectory, workspaces, authorization, workflows,
     sessions, submit, readRole, isOpen } = dependencies;
+  const originalSubmit = composeHeadlessConversationRegistration(dependencies)(submit);
   const tasks = new Map<string, Promise<void>>();
   let open = true;
   const isAccepting = () => open && isOpen();
@@ -125,7 +129,7 @@ export function composeDesktopHeadlessConversation(dependencies: {
       try {
         const dispatch = new HeadlessApprovedConversationDispatchUseCase({
           reservations, fingerprint,
-          submit: (command, delegated) => submit.execute(command, {
+          submit: (command, delegated) => originalSubmit(command, {
             planId, planRevision, snapshotRevision, validate, isCurrent: delegated.isCurrent, onAdmitted: delegated.onAdmitted,
           }),
           runOwned(work) {

@@ -1,3 +1,5 @@
+import {prepareOriginalDelegatedConversation} from "./original-delegated-conversation";
+import type {OriginalConversationInvocationPreparation} from "../../services/conversational-execution/conversation-turn-invocation-orchestrator.service";
 import {
   normalizeConversationMessageId,
   normalizeConversationTurnId,
@@ -94,6 +96,19 @@ export class SubmitConversationTurnUseCase {
   public async execute(
     command: SubmitConversationTurnCommand,
     delegation?: DelegatedConversationTurnFence,
+  ): Promise<SubmitConversationTurnResult> {
+    return this.executeOriginalDelegatedOwned(command, delegation);
+  }
+
+  /** Prepare only the same original application and lower runtime owner. */
+  public prepareOriginalDelegatedConversationInvocation(command: SubmitConversationTurnCommand, delegation: DelegatedConversationTurnFence) {
+    return prepareOriginalDelegatedConversation(this, command, delegation);
+  }
+
+  private async executeOriginalDelegatedOwned(
+    command: SubmitConversationTurnCommand,
+    delegation?: DelegatedConversationTurnFence,
+    originalPreparation?: OriginalConversationInvocationPreparation,
   ): Promise<SubmitConversationTurnResult> {
     const now = (this.d.now ?? (() => new Date().toISOString()))();
     const delegated = delegation && Object.freeze({ ...delegation });
@@ -560,7 +575,7 @@ export class SubmitConversationTurnUseCase {
       executionAttemptId: attemptId,
       operationId: command.operationId,
       ...(delegated ? { beforeInvoke: () => validateDelegated("before-runtime", turnId), isInvocationCurrent: delegationCurrent } : {}),
-    });
+    }, originalPreparation);
     if (orchestration.status !== "completed") {
       await this.d.turnRepository.updateConversationTurn({
         ...(await this.d.turnRepository.getConversationTurnById(

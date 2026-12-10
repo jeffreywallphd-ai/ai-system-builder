@@ -9,6 +9,8 @@ import type {
   ConversationInvocationOrchestrationFailureStatus,
   ConversationInvocationOrchestrationResult,
   ConversationTurnInvocationPort,
+  ConversationTurnInvocationRequest,
+  OriginalConversationInvocation,
   ConversationalInvocationContextPort,
   ConversationalInvocationRuntimeReference,
 } from "../../ports/conversational-execution";
@@ -16,6 +18,11 @@ import type { ConversationSessionApprovalValidityService } from "../../use-cases
 import { ConversationalInvocationContextValidationService } from "./conversational-invocation-context-validation.service";
 import { ConversationalRuntimeAdapterSelectionService } from "./conversational-runtime-adapter-selection.service";
 import { ConversationalRuntimeGuardService } from "./conversational-runtime-guard.service";
+
+/** Private original application continuation, never a transport option. */
+export interface OriginalConversationInvocationPreparation {
+  prepare(request: ConversationTurnInvocationRequest): OriginalConversationInvocation | undefined;
+}
 
 export type ConversationTurnInvocationOrchestratorDependencies = Readonly<{
   approvalValidityService: Pick<
@@ -110,6 +117,7 @@ export class ConversationTurnInvocationOrchestratorService {
 
   public async invoke(
     input: ConversationTurnInvocationOrchestratorInput,
+    originalPreparation?: OriginalConversationInvocationPreparation,
   ): Promise<ConversationInvocationOrchestrationResult> {
     if (!hasRequiredSessionAssociations(input)) {
       return { status: "invalid-request" };
@@ -216,7 +224,7 @@ export class ConversationTurnInvocationOrchestratorService {
       const { beforeInvoke, isInvocationCurrent } = input;
       if (beforeInvoke && (!isInvocationCurrent || !await beforeInvoke() || !isInvocationCurrent()))
         return { status: "approval-invalidated" };
-      outcome = await this.dependencies.invocationPort.invokeConversationTurn({
+      const request: ConversationTurnInvocationRequest = {
         source,
         runtime: input.runtime,
         context: preparation.context,
@@ -225,7 +233,12 @@ export class ConversationTurnInvocationOrchestratorService {
         executionAttemptId: input.executionAttemptId,
         operationId: input.operationId,
         ...(beforeInvoke && isInvocationCurrent ? { dispatchFence: { check: beforeInvoke, isCurrent: isInvocationCurrent } } : {}),
-      });
+      };
+      if (originalPreparation) {
+        const original = originalPreparation.prepare(request);
+        if (!original) return {status: "unavailable"};
+        outcome = await original.invoke();
+      } else outcome = await this.dependencies.invocationPort.invokeConversationTurn(request);
     } catch {
       return { status: "internal-unavailable" };
     }

@@ -110,3 +110,7 @@ dispatch remains unconfirmed. No timer, queue, automatic retry, public reset or
 new permission exists. This private component is not production host selection.
 Original background owners, durable restart custody and actual entry-point wiring
 must qualify before the required readiness callback can admit work.
+
+## Original delegated conversation orchestration
+
+The conversation orchestrator accepts a private original preparation continuation from the original delegated application owner. It performs the same approval, adapter, runtime, protected-context and invocation-fence checks, then prepares and enters the original lower conversation capability. Selected absence or uncertainty cannot use the ordinary invocation path. This argument is not a wire field or an approval; absent callers keep the existing behavior. Component checks do not qualify Root, installed runtimes or the parent roadmap.

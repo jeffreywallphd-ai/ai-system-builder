@@ -758,3 +758,7 @@ The Managed plan-review composer captures optional `getOriginalContextQueryStart
 ## Original provided-row chat producer
 
 Selected Dataset execution captures `getOriginalDatasetStart` and its own `isDatasetHostCurrent`, separately from model settings and request/token lifetime. The existing retainer must accept the original application capability before effects. Fresh owned ArtifactRead/Write and exact source/recipe checks continue after acknowledged issuance; no model permission is acquired. Missing or changed selected support refuses without a raw start. Default configuration remains compatible; Root activation, PostgreSQL/native/restart and full host qualification remain separate.
+
+## Original Managed conversation submit
+
+Managed conversation composition captures the optional private `retainOriginalInvocation` retainer once and binds each organization-pinned original Submit owner. Register that exact invocation before application/model effects; retain original foreground/native/control lifetime independently of the admitted reply. Existing linked job custody, original actor/workspace/session/Model/plan policy and outward request/client/key checks remain separate. Missing or uncertain selected registration has no ordinary fallback. Absent configuration remains compatible. Actual Root/broker, PostgreSQL/installed host, native and parent qualification remain separate.

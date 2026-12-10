@@ -871,3 +871,7 @@ The plan-review composer captures optional `getOriginalContextQueryStart` with t
 ## Original provided-row chat producer
 
 The plan owner captures optional `getOriginalDatasetStart` with the existing original invocation retainer. It uses the desktop host lifetime and a fresh owned actor/source policy after one acknowledged issue, without ModelRead or a new generation recipe. Selected support must retain before effects and cannot use raw fallback; omission retains the current path. Caller closure withholds disclosure but does not erase the accepted job. Root/private ordinary-actor forwarding and actual host/native qualification remain separate.
+
+## Original headless conversation submit
+
+The private `retainOriginalInvocation` option registers an original delegated Submit invocation before application/model effects. It captures selection at composition and retains the same original foreground/native/control lifetime after the early admitted reply or caller closure. Existing current grant, workspace/session/Model and approval fences, durable replay and outward disclosure checks remain. Unknown or declined selection refuses ordinary fallback; absence preserves default behavior. Synthetic original-owner component checks grant no Root activation, installed Desktop or parent qualification.

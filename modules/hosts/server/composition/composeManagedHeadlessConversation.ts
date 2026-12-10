@@ -1,3 +1,5 @@
+import {composeHeadlessConversationRegistration, type OriginalHeadlessConversationRegistration,
+  type OriginalHeadlessConversationSubmit} from "../../shared/composition/headlessConversationInvocation";
 import type { PythonRuntimePort } from "../../../application/ports/runtime";
 import {types} from "node:util";
 import {captureOriginalConversationTaskRequest} from "../../../adapters/runtime/python/client/originalConversationTaskSession";
@@ -12,7 +14,7 @@ import type { DelegatedConversationTurnAdmissionPort } from "../../../applicatio
 import type { OrganizationRequestContextProviderPort } from "../../../application/ports/organization";
 import type { HeadlessMessageKeyStorePort } from "../../../application/ports/security";
 import { AuthorizeWorkspaceOperationService, createOrganizationAuthorizationPolicy } from "../../../application/services/security";
-import type { DelegatedConversationTurnFence, SubmitConversationTurnUseCase } from "../../../application/use-cases/conversations/submit-conversation-turn.use-case";
+import type { DelegatedConversationTurnFence } from "../../../application/use-cases/conversations/submit-conversation-turn.use-case";
 import { HeadlessApprovedConversationDispatchUseCase } from "../../../application/use-cases/system-run-workflow/headless-approved-conversation-dispatch.use-case";
 import type { HeadlessWorkflowMetadataUseCase } from "../../../application/use-cases/system-run-workflow/headless-workflow-metadata.use-case";
 import type { TenantPlacementConfig } from "../../../contracts/config";
@@ -37,7 +39,7 @@ const unconfirmed = { ok: false, code: "headless.operation-unconfirmed" } as con
 type Actor = { readonly organizationId: OrganizationId; readonly principalId: string; readonly registeredClientId: string };
 type OriginalConversation = {
   readonly sessions: Pick<ConversationSessionRepositoryPort, "getConversationSessionById">;
-  readonly submit: Pick<SubmitConversationTurnUseCase, "execute">;
+  readonly submit: OriginalHeadlessConversationSubmit;
 };
 
 /** Trusted deployment opt-in; existing client registrations alone grant no send capability. */
@@ -66,6 +68,7 @@ export function composeManagedHeadlessConversation(dependencies: {
     readonly stillAllowed: () => Promise<boolean>;
   }) => OriginalConversation;
   readonly isHostCurrent: () => boolean;
+  readonly retainOriginalInvocation?: OriginalHeadlessConversationRegistration["retainOriginalInvocation"];
 }) {
   const { hostIncarnationId, platform, rootDirectory, placement } = dependencies;
   if (platform.organizationId !== undefined || !platform.runInOwnedTransaction)
@@ -76,6 +79,7 @@ export function composeManagedHeadlessConversation(dependencies: {
   const readRole = dependencies.readRole.bind(dependencies);
   const openOriginalServices = dependencies.openOriginalServices.bind(dependencies);
   const isHostCurrent = dependencies.isHostCurrent.bind(dependencies);
+  const bindOriginalSubmit = composeHeadlessConversationRegistration(dependencies);
   const tasks = new Set<Promise<void>>();
   let open = true;
   const accepting = () => open && isHeadlessReadCurrent(isHostCurrent);
@@ -183,7 +187,7 @@ export function composeManagedHeadlessConversation(dependencies: {
           target: Object.freeze({ workspaceId, planId, planRevision, snapshotRevision, sessionId }),
           isCurrent: current, stillAllowed: () => live("dispatch") }));
         const readSessionMethod = original.sessions.getConversationSessionById.bind(original.sessions);
-        const submit = original.submit.execute.bind(original.submit);
+        const submit = bindOriginalSubmit(original.submit);
         const readSession = async () => {
           const value = await readSessionMethod(workspaceId, normalizeConversationSessionId(sessionId));
           return value?.workspaceId === workspaceId && value.id === sessionId && value.sourceExecutionPlanId === planId ? value : undefined;
