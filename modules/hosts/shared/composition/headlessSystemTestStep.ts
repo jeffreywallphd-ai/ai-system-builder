@@ -12,6 +12,8 @@ import {readHeadlessPlanStepRequest, readHeadlessPlanStepResult, readHeadlessSys
 import {composeHeadlessSystemTestExecution} from "./headlessSystemTestExecution";
 import {isHeadlessReadCurrent} from "./headlessReadCurrent";
 
+import {invokeOriginalSystemTask, type OriginalSystemTaskCapture, type RetainOriginalSystemTask} from "./originalSystemTaskInvocation";
+
 const forbidden = {ok: false, code: "headless.forbidden"} as const;
 const unconfirmed = {ok: false, code: "headless.operation-unconfirmed"} as const;
 const unavailable = {ok: false, code: "headless.unavailable"} as const;
@@ -28,9 +30,9 @@ type ExecutionOptions = Parameters<typeof composeHeadlessSystemTestExecution>[0]
 /** Shared response boundary only. Actual Roots/transports must opt in and bind
  * their original business policies and channel grants. One execution owner keeps
  * accepted custody across separate requests; no recorded intent is adopted. */
-export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {readonly publication: "serialized-owner" | "stable-reads"}) {
+export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {readonly publication: "serialized-owner" | "stable-reads"; readonly retainOriginalInvocation?: RetainOriginalSystemTask}) {
   if (types.isProxy(options)) throw Error("System-test publication is unavailable.");
-  const raw = readStrictPassiveRecord(options, ["documents", "rootDirectory", "hostIncarnationId", "authorize", "validate", "authorizeTask", "getBuild", "now", "publication"]);
+  const raw = readStrictPassiveRecord(options, ["documents", "rootDirectory", "hostIncarnationId", "authorize", "validate", "authorizeTask", "getBuild", "now", "publication", "retainOriginalInvocation"]);
   const documents = raw.documents as StructuredDocumentStore,
     transaction = capture<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(documents, "runInOwnedTransaction"),
     stable = capture<NonNullable<StructuredDocumentStore["publishWithStableReads"]>>(documents, "publishWithStableReads"),
@@ -40,6 +42,8 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
   if (!transaction || !authorize || !validate || !authorizeTask || !getBuild || documents.organizationId !== undefined ||
       raw.now !== undefined && !configuredClock || raw.publication !== "serialized-owner" && raw.publication !== "stable-reads" ||
       raw.publication === "stable-reads" && !stable) throw Error("Original System-test publication ownership is unavailable.");
+  const retain = capture<RetainOriginalSystemTask>(options, "retainOriginalInvocation");
+  if (raw.retainOriginalInvocation !== undefined && !retain) throw Error("Original System registration is unavailable.");
   const host = raw.hostIncarnationId as ExecutionOptions["hostIncarnationId"], clock = configuredClock ?? Date.now, publication = raw.publication;
   const execution = composeHeadlessSystemTestExecution({documents, rootDirectory: raw.rootDirectory as string, hostIncarnationId: host,
     authorize, validate, authorizeTask, getBuild, ...(configuredClock ? {now: configuredClock} : {})});
@@ -109,8 +113,7 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
       })};
     } catch {return {result: mutationAttempted ? unconfirmed : unavailable};}
   }
-  return Object.freeze({
-    async run(request: HeadlessPlanStepRequest, incoming: unknown, check: () => boolean, canUse: SystemTestDisclosurePermission, onSelected?: () => void): Promise<SystemTestStepReply> {
+  async function run(request: HeadlessPlanStepRequest, incoming: unknown, check: () => boolean, canUse: SystemTestDisclosurePermission, onSelected?: () => void, originalCapture?: OriginalSystemTaskCapture): Promise<SystemTestStepReply> {
       const life = lifetime(check, canUse);
       try {
         const query = captureStructuredHeadlessSystemBuildStepQuery(incoming), parsed = readHeadlessPlanStepRequest(copy(request), host);
@@ -118,7 +121,7 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
           workspaceId: query.target.scope.workspaceId, fingerprint: query.target.fingerprint, approvalRevision: query.approvalRevision, step: query.step})) return {result: forbidden};
         if (parsed.request.transient) return {kind: "other"};
         if (!await life.allowed()) return {result: forbidden};
-        const outcome = await execution.runApproved(query, life.current, onSelected);
+        const outcome = await execution.runApproved(query, life.current, onSelected, originalCapture);
         if (!life.current()) return {result: forbidden};
         if (outcome.kind === "other") return {kind: "other"};
         if (outcome.kind === "denied") return {result: forbidden};
@@ -137,10 +140,17 @@ export function composeHeadlessSystemTestSteps(options: ExecutionOptions & {read
           return Boolean(actual && actual.expiresAt === accepted.expiresAt && isDeepStrictEqual(actual.effect, accepted.effect) && life.current());
         })};
       } catch {return {result: life.current() ? unconfirmed : forbidden};}
+    }
+  return Object.freeze({
+    async run(request: HeadlessPlanStepRequest, incoming: unknown, check: () => boolean,
+      canUse: SystemTestDisclosurePermission, onSelected?: () => void): Promise<SystemTestStepReply> {
+      try {return await invokeOriginalSystemTask(retain, {isCurrent: () => !closed,
+        invoke: capture => run(request, incoming, check, canUse, onSelected, capture)});}
+      catch {return {result: unconfirmed};}
     },
     readTaskOwned: execution.readTaskOwned,
-    readTask: (request: unknown, scope: unknown, current: () => boolean, canUse: SystemTestDisclosurePermission) => task(request, scope, current, canUse, "read"),
-    cancelTask: (request: unknown, scope: unknown, current: () => boolean, canUse: SystemTestDisclosurePermission) => task(request, scope, current, canUse, "cancel"),
+    readTask: (request: unknown, scope: unknown, current: () => boolean, canUse: SystemTestDisclosurePermission) => execution.runTaskControl(request, scope, () => task(request, scope, current, canUse, "read")),
+    cancelTask: (request: unknown, scope: unknown, current: () => boolean, canUse: SystemTestDisclosurePermission) => execution.runTaskControl(request, scope, () => task(request, scope, current, canUse, "cancel")),
     closeAdmission() {closed = true; execution.closeAdmission();},
     waitForIdle: execution.waitForIdle,
   });

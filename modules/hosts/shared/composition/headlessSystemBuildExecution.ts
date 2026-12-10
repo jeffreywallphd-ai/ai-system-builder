@@ -6,6 +6,7 @@ import {captureHeadlessSystemBuildProfile} from "../../../application/use-cases/
 import {createStructuredSystemBuildRepository} from "../../../adapters/persistence/system-build";
 import {createStructuredHeadlessSystemBuildAttemptStore, captureStructuredHeadlessSystemBuildAttemptEffect} from "../../../adapters/persistence/system-builder/createStructuredHeadlessSystemBuildAttemptStore";
 import {composeSystemBuildWithRepository, type ComposeSystemBuildOptions} from "./composeSystemBuild";
+import type {OriginalSystemTaskCapture} from "./originalSystemTaskInvocation";
 
 type AttemptOptions = Parameters<typeof createStructuredHeadlessSystemBuildAttemptStore>[0];
 type BuildReply = {readonly kind: "started" | "replayed" | "unconfirmed"; readonly reference: {readonly workspaceId: string; readonly buildId: string}}
@@ -40,7 +41,7 @@ export function composeHeadlessSystemBuildExecution(options: {
   /** Host shutdown closes admission first, then waits for owned independent
    * work. Waiting grants no start or cancellation capability. */
   async waitForIdle() {await Promise.allSettled([...jobs]);},
-  async runApproved(raw: unknown, isCurrent: () => boolean): Promise<BuildReply> {
+  async runApproved(raw: unknown, isCurrent: () => boolean, originalCapture?: OriginalSystemTaskCapture): Promise<BuildReply> {
     let live = true;
     const current = () => {try {if (!live || typeof isCurrent !== "function" || types.isProxy(isCurrent)) return live = false;
       const result: unknown = isCurrent(); if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
@@ -77,6 +78,9 @@ export function composeHeadlessSystemBuildExecution(options: {
           buildId: admitted.buildId, actorId: effect.target.scope.principalId}).then(finishedWithoutAcceptance, finishedWithoutAcceptance);
       } catch {completion = finishedWithoutAcceptance();}
       jobs.add(completion);
+      // This is the exact original continuation, including artifact/evidence
+      // writes. A queued acknowledgment is never its completion witness.
+      if (originalCapture && !originalCapture.track(completion)) originalCapture.uncertain();
       void completion.then(() => {jobs.delete(completion);}, () => {jobs.delete(completion);});
       // Both callbacks observe completion/rejection. Once accepted, independent
       // backend work follows the original owner even if outward consent ends.

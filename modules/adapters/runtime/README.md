@@ -278,3 +278,12 @@ application/Root activation. Source/loading profiles, staged cleanup, host/globa
 selection, restart, actual native and parent qualification remain pending.
 It grants no file, artifact, approval, review/Save or publication rights. Tests use
 inert process/HTTP/producer fixtures. Rollback removes optional preparation only.
+
+The trusted System deployment reference adapter exposes a private original-call
+capability for its six existing awaited metadata operations. Its reference session
+DTO can say `running` without executing a model in that method. Completion follows
+the exact original awaited callbacks, not the DTO. Captured options/arguments and
+original receiver/method fences prevent replacement from borrowing that proof.
+Unknown callback/protocol failure stays unconfirmed. Other adapters must supply
+their actual native and cleanup lifetime; this source-specific proof is not generic
+native-runtime qualification.

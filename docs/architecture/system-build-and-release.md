@@ -751,3 +751,19 @@ The existing main/preload and browser review readers accept the original v23
 published-System operation preview. These are passive display codecs; the trusted
 current window, original decision service, exact fingerprint and operation owner
 still control approval and execution. Popup and chat use the same readers.
+
+### Original background work and runtime accounting
+
+Configured headless producer accounting follows the same original build and fixed
+reference-test owners. Queued responses retain their original background work
+through artifact/evidence and cleanup completion. Private uncertainty cannot be
+cleared by a stored status or task identifier. Original controls and disclosure
+policies remain separate from cached completion observation.
+
+The deployment runtime port optionally prepares one-use original method
+invocations. Wrappers preserve the original capability and receiver, and selected
+execution refuses untracked fallback. The current trusted reference runtime
+implements awaited session metadata; a running DTO does not execute a model in
+those methods. Only that concrete implementation proves its method closure.
+Future native adapters must retain their actual process/control/cleanup lifetime.
+Root/shared broker activation and actual-host/global qualification remain separate.

@@ -4320,3 +4320,22 @@ The fixed `provided-instruction-rows-v1` plan may register its retained applicat
 ## Original delegated conversation ownership
 
 The approved original-producer design includes a private inert factory on the original delegated Submit use case. The same application and orchestrator bind the original lower conversation capability before runtime entry; both configured host producers register the application invocation before effects. Shared observation reads cached application/native/control closure only. Known own nonentry differs from uncertain work; neither a saved reply nor a closed caller grants retirement or disclosure. Default entry points and approvals remain. Global Root/broker assembly and actual-host/native/restart qualification are separate pending work.
+
+### Original System producer lifetime
+
+The existing private original-invocation architecture includes System builds, fixed
+reference tests and lifecycle operations. Register before original effects; attach
+the exact build/test background continuation inside its owning frame before an
+early acknowledgment returns. Preserve private cleanup uncertainty independently
+of persisted status, task ID, caller lifetime and historical records. Cached
+settlement may observe only original foreground/background/native/control/cleanup
+facts and grants no read, cancel, renewal, adoption or restart authority.
+
+The existing runtime port has an optional inert original-call capability. Internal
+wrappers retain its original receiver and method identity. The current concrete
+reference adapter implements awaited session metadata, with model execution in a
+separate conversation path. Its own implementation can prove method completion;
+a `running` result or caller-supplied label cannot prove native closure for another
+adapter. Selected missing/changed/malformed accounting refuses ordinary fallback.
+Absent selection preserves existing behavior. Shared Root/broker activation, global
+admission/restart and actual installed/native/provider qualification remain separate.

@@ -5,6 +5,10 @@ import {createStructuredSystemBuilderRepository} from "../../../adapters/persist
 import {createStructuredHeadlessSystemOperationAttemptStore, type HeadlessSystemOperationEffect} from "../../../adapters/persistence/system-builder/createStructuredHeadlessSystemOperationAttemptStore";
 import {captureStructuredHeadlessSystemBuildStepQuery} from "../../../adapters/persistence/system-builder/createStructuredHeadlessSystemBuildAttemptStore";
 import type {SystemBuildArtifactPort} from "../../../application/ports/system-build";
+import type {SystemDeploymentRuntimeOperation} from "../../../application/ports/system-deployment";
+import {captureOriginalSystemRuntime, type OriginalSystemTaskCapture} from "./originalSystemTaskInvocation";
+import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import type {SystemDeploymentRuntimePort, SystemDeploymentRevocationPort, SystemRuntimeDatabaseLifecyclePort} from "../../../application/ports/system-deployment";
 import {SystemDeploymentCompatibilityService, SystemDeploymentPolicyService, type SystemDeploymentReleaseBindingResolution} from "../../../application/services/system-deployment";
 import {ActivateSystemDeploymentUseCase, CancelSystemDeploymentRunUseCase, DeactivateSystemDeploymentUseCase, InstallSystemDeploymentUseCase,
@@ -78,7 +82,7 @@ export function composeHeadlessSystemOperationExecution(options: HeadlessSystemO
     readVerified = method<SystemBuildArtifactPort["readVerified"]>(value.artifacts, "readVerified"),
     revocations = method<SystemDeploymentRevocationPort["listRevokedImplementationReleaseIds"]>(value.revocations, "listRevokedImplementationReleaseIds"),
     bindings = value.resolveReleaseBindings === undefined ? undefined : method<NonNullable<HeadlessSystemOperationExecutionOptions["resolveReleaseBindings"]>>(options, "resolveReleaseBindings");
-  const runtime = Object.fromEntries(["inspect", "activate", "deactivate", "health", "start", "cancel", "supportsRuntimeProfile"].map(name => [name, method(value.runtime, name)])) as unknown as SystemDeploymentRuntimePort;
+  const runtime = captureOriginalSystemRuntime(value.runtime);
   const database = Object.fromEntries(["provision", "open", "migrate", "close", "retain"].map(name => [name, method(value.databases, name)])) as unknown as HeadlessSystemOperationExecutionOptions["databases"];
   if (documents.organizationId !== undefined) fail();
   const authorize: Attempts["authorize"] = async (owner, e) => {
@@ -98,7 +102,7 @@ export function composeHeadlessSystemOperationExecution(options: HeadlessSystemO
     async readOriginalResult(owner, actual, id, current) {const original = await readHeadlessOriginalSystemOperationResult(owner, actual, id); return current() ? original?.witness : undefined;}});
   const jobs = new Set<Promise<Outcome>>();
   return Object.freeze({async waitForIdle() {await Promise.allSettled([...jobs]);},
-    async runApproved(raw: unknown, check: () => boolean): Promise<Outcome> {
+    async runApproved(raw: unknown, check: () => boolean, originalCapture?: OriginalSystemTaskCapture): Promise<Outcome> {
       let live = true, admissionStarted = false;
       const current = () => {try {
         if (!live || typeof check !== "function" || types.isProxy(check)) return live = false;
@@ -224,13 +228,29 @@ export function composeHeadlessSystemOperationExecution(options: HeadlessSystemO
           })};
           const systems = {...originalSystems, readRecord: (...args: Parameters<typeof originalSystems.readRecord>) => custody.read(owner =>
             createStructuredSystemBuilderRepository(owner.forOrganization(scope.organizationId)).readRecord(...args))};
+          const originalRuntime = async <K extends SystemDeploymentRuntimeOperation>(operation: K,
+            ...args: Parameters<SystemDeploymentRuntimePort[K]>): Promise<Awaited<ReturnType<SystemDeploymentRuntimePort[K]>>> => {
+            if (!originalCapture) return Reflect.apply(runtime[operation], runtime, args);
+            const invocation = runtime.prepareOriginalSystemRuntimeInvocation?.(operation, ...args);
+            if (!invocation || !originalCapture.retain(invocation)) {originalCapture.uncertain(); fail();}
+            try {
+              const invoke = originalModelMethod(invocation, "invoke"); if (!invoke) fail();
+              const pending: unknown = Reflect.apply(invoke, invocation, []);
+              if (Object.getOwnPropertyDescriptor(pending, "then")) fail();
+              const observed = observeOriginalHeadlessPromise(pending,
+                value => ({ok: true as const, value: copy(value)}), () => ({ok: false as const}));
+              if (!observed) fail();
+              const result = await observed as {ok: true; value: Awaited<ReturnType<SystemDeploymentRuntimePort[K]>>} | {ok: false};
+              if (!result.ok) fail(); return result.value;
+            } catch {originalCapture.uncertain(); fail();}
+          };
           const guardedRuntime: SystemDeploymentRuntimePort = {
-            inspect: value => custody.effect("runtime.inspect", () => runtime.inspect(value)),
-            activate: value => custody.effect("runtime.activate", () => runtime.activate(value)),
-            deactivate: value => custody.effect("runtime.deactivate", () => runtime.deactivate(value)),
-            health: value => custody.effect("runtime.health", () => runtime.health(value)),
-            start: (deployment, run) => custody.effect("runtime.start", () => runtime.start(deployment, run)),
-            cancel: (deployment, run) => custody.effect("runtime.cancel", () => runtime.cancel(deployment, run)),
+            inspect: value => custody.effect("runtime.inspect", () => originalRuntime("inspect", value)),
+            activate: value => custody.effect("runtime.activate", () => originalRuntime("activate", value)),
+            deactivate: value => custody.effect("runtime.deactivate", () => originalRuntime("deactivate", value)),
+            health: value => custody.effect("runtime.health", () => originalRuntime("health", value)),
+            start: (deployment, run) => custody.effect("runtime.start", () => originalRuntime("start", deployment, run)),
+            cancel: (deployment, run) => custody.effect("runtime.cancel", () => originalRuntime("cancel", deployment, run)),
             supportsRuntimeProfile: value => {
               const answer: unknown = runtime.supportsRuntimeProfile(value);
               if (types.isPromise(answer)) void Promise.prototype.then.call(answer, undefined, () => {});

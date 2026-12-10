@@ -9159,3 +9159,20 @@ Capture bounded passive command/actor/source proof and original callback/depende
 ## Original delegated conversation registration boundary
 
 Protect prompts, private replies, original Model/session/plan authority and occupied automation capacity. Only the trusted host composition can select original registration. Copy passive bounded command/delegation/reply data, preserve original callback receivers and method identities, validate Boolean/native Promise contracts, and register before application effects and original runtime entry. The owning application foreground and exact original lower native/control facts must close before cached retirement. Unknown source, malformed callbacks or changed completion facts stay held; selected refusal cannot dispatch ordinarily. Admission, accepted business custody and outward request/key/client disclosure remain independent. Observation performs no status/read/cancel/cleanup or authorization renewal. Root assembly must retain private sources through ordinary wrappers; synthetic component evidence is not a global, installed-host, native or parent pass.
+
+### Original System task accounting
+
+Threat: a queued build/test reply, withdrawn caller or runtime status releases the
+automation slot while the original work or uncertain cleanup remains. Configured
+producers register a one-use original invocation before effects, attach actual
+background continuations, retain original runtime capabilities before invocation
+and keep unknown cleanup/protocol facts sticky. Original source/method/receiver
+fences and strict passive data/native Promise checks refuse replacement and
+untracked selected fallback. Caches read completion facts only and never perform
+permission reads, task lookup, cleanup, cancellation or historical adoption.
+
+Existing exact approvals, actor/client/workspace policies, native custody, limits,
+publication and same-owner controls remain authoritative. The current reference
+runtime's awaited metadata method completion is not model/native completion from
+a status label. Focused synthetic original-owner and both-host checks do not grant
+Root/global admission/restart, installed-host/native/provider or parent qualification.

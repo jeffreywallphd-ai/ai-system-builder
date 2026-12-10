@@ -875,3 +875,10 @@ The plan owner captures optional `getOriginalDatasetStart` with the existing ori
 ## Original headless conversation submit
 
 The private `retainOriginalInvocation` option registers an original delegated Submit invocation before application/model effects. It captures selection at composition and retains the same original foreground/native/control lifetime after the early admitted reply or caller closure. Existing current grant, workspace/session/Model and approval fences, durable replay and outward disclosure checks remain. Unknown or declined selection refuses ordinary fallback; absence preserves default behavior. Synthetic original-owner component checks grant no Root activation, installed Desktop or parent qualification.
+
+The configured private original-invocation capture also registers original System
+build/test/lifecycle work before effects. Original background jobs outlive their
+queued reply and caller withdrawal; existing publication and same-owner controls
+retain their original authorization. Missing selected accounting never falls back
+to an untracked runtime. Actual Root/global assembly and installed-host qualification
+remain separate from producer registration.

@@ -335,3 +335,10 @@ and cancellation, and retain uncertain ownership; a result grants no new effect
 or retry. The adapter reuses the existing tool schemas, parsers and action owners.
 Provider admission, disclosure, background settlement and actual host wiring are
 separate obligations.
+
+The System deployment runtime port optionally prepares an inert, one-use private
+original invocation for each existing runtime operation. Preparation grants no
+transport operation or permission. A runtime adapter must retain its own native
+work and cleanup facts when those exist; status DTOs are not completion evidence.
+Hosts preserve the capability through internal wrappers and refuse selected
+execution without it. Ordinary callers retain the existing optional-free path.

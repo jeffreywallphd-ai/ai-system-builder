@@ -210,16 +210,17 @@ export function composeManagedHeadlessPlanReview(options: {
       !Object.prototype.hasOwnProperty.call(options, "getSystemOperationPreparation") && operationNativeConfiguration ?
       Object.freeze({getPreparation: composeOwnedHeadlessSystemOperationPreparation({rootDirectory, ...operationNativeConfiguration,
         policy: (owner, _request, scope, scopes) => testBusinessPolicy(owner, scope, "systems.prepare-operation", scopes)})}) : undefined);
-  const operationSteps = composeHeadlessSystemOperationDispatch();
+  const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
+  const operationSteps = composeHeadlessSystemOperationDispatch(retainTrainingInvocation);
   const allowSystemOperations = Boolean(systemOperationConfiguration && platform.publishWithStableReads && readTrainingContext);
   const buildSteps = allowSystemBuilds && getSystemBuild ? composeHeadlessSystemBuildSteps({documents: platform, rootDirectory,
-    getBuild: getSystemBuild, publication: "stable-reads", systemTests: allowSystemTests ? ORIGINAL_SYSTEM_TEST_PLAN_STEPS : undefined}) : undefined;
+    retainOriginalInvocation: retainTrainingInvocation, getBuild: getSystemBuild, publication: "stable-reads", systemTests: allowSystemTests ? ORIGINAL_SYSTEM_TEST_PLAN_STEPS : undefined}) : undefined;
   const strictPlans = Boolean(getModelTrainingInputs) || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations;
   const contexts = strictPlans ? Object.freeze({getCurrentOrganizationContext: readTrainingContext!}) : configuredContexts;
   const placement = strictPlans ? Object.freeze(copyHeadlessTrainingPlanInput(configuredPlacement)) : configuredPlacement;
   const trainingPlacement = placement;
   const testSteps: ReturnType<typeof composeHeadlessSystemTestSteps> | undefined = allowSystemTests && systemTestConfiguration ? composeHeadlessSystemTestSteps({documents: platform, rootDirectory,
-    hostIncarnationId, publication: "stable-reads", getBuild: systemTestConfiguration.getBuild,
+    retainOriginalInvocation: retainTrainingInvocation, hostIncarnationId, publication: "stable-reads", getBuild: systemTestConfiguration.getBuild,
     async authorize(owner, target, request) {
       return target.hostIncarnationId === hostIncarnationId && (!request || request.input.hostIncarnationId === hostIncarnationId &&
         request.input.workspaceId === target.scope.workspaceId) &&
@@ -233,7 +234,6 @@ export function composeManagedHeadlessPlanReview(options: {
   const trainingHostCurrent = captureHeadlessTrainingMethod<() => boolean>(options, "isModelHostCurrent");
   const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders && trainingHostCurrent
     ? createOriginalHeadlessTrainingTaskOwner() : undefined;
-  const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
   const getOriginalDatasetStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessDataset | undefined>>(options, "getOriginalDatasetStart");
   const datasetHostCurrent = captureHeadlessTrainingMethod<() => boolean>(options, "isDatasetHostCurrent");
   const getOriginalContextStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContext | undefined>>(options, "getOriginalContextStart");

@@ -762,3 +762,10 @@ Selected Dataset execution captures `getOriginalDatasetStart` and its own `isDat
 ## Original Managed conversation submit
 
 Managed conversation composition captures the optional private `retainOriginalInvocation` retainer once and binds each organization-pinned original Submit owner. Register that exact invocation before application/model effects; retain original foreground/native/control lifetime independently of the admitted reply. Existing linked job custody, original actor/workspace/session/Model/plan policy and outward request/client/key checks remain separate. Missing or uncertain selected registration has no ordinary fallback. Absent configuration remains compatible. Actual Root/broker, PostgreSQL/installed host, native and parent qualification remain separate.
+
+The configured private original-invocation capture also registers original System
+build/test/lifecycle work before effects. Original background jobs outlive their
+queued reply and caller withdrawal. Stable-read publication, client/actor/workspace
+checks and existing controls remain with their original owner. Missing selected
+accounting never falls back to an untracked runtime. Producer checks do not qualify
+Root/global assembly, PostgreSQL or installed-host behavior.

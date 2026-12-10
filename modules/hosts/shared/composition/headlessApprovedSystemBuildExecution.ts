@@ -11,6 +11,7 @@ import {captureHeadlessSystemBuildExecutionOptions, composeHeadlessSystemBuildEx
   type HeadlessSystemBuildExecutionResult} from "./headlessSystemBuildExecution";
 import type {ComposeSystemBuildOptions} from "./composeSystemBuild";
 import type {OwnedSystemTestPlanSteps} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
+import type {OriginalSystemTaskCapture} from "./originalSystemTaskInvocation";
 
 export type ResolveApprovedSystemBuildOptions = (effect: HeadlessSystemBuildAttemptEffect,
   isCurrent: () => boolean) => Promise<ComposeSystemBuildOptions | undefined>;
@@ -41,7 +42,7 @@ export function composeApprovedSystemBuildExecution(options: {
     authorize, prepare, now, systemTests});
   const requests = new Set<Promise<DispatchResult>>(), jobs = new Set<ReturnType<typeof composeHeadlessSystemBuildExecution>>();
   let closed = false;
-  async function dispatch(raw: unknown, check: () => boolean): Promise<DispatchResult> {
+  async function dispatch(raw: unknown, check: () => boolean, originalCapture?: OriginalSystemTaskCapture): Promise<DispatchResult> {
     let live = true, deadline: number | undefined;
     function time() {
       const value: unknown = now(); if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
@@ -78,7 +79,7 @@ export function composeApprovedSystemBuildExecution(options: {
         }, prepare: (owned, actual, stillCurrent) => owner.prepare(owned, actual, () => current() && stillCurrent()),
       }});
       jobs.add(execution);
-      try {const result = await execution.runApproved(effect, current);
+      try {const result = await execution.runApproved(effect, current, originalCapture);
         const detached = copy(result) as typeof result; freeze(detached); return current() ? detached : {kind: "denied"};
       } finally {
         // Acceptance returns before backend completion. Keep this owner alive
@@ -88,8 +89,8 @@ export function composeApprovedSystemBuildExecution(options: {
     } catch {return {kind: "denied"};}
   }
   return Object.freeze({
-    runApproved(raw: unknown, isCurrent: () => boolean): Promise<DispatchResult> {
-      const operation = dispatch(raw, isCurrent); requests.add(operation);
+    runApproved(raw: unknown, isCurrent: () => boolean, originalCapture?: OriginalSystemTaskCapture): Promise<DispatchResult> {
+      const operation = dispatch(raw, isCurrent, originalCapture); requests.add(operation);
       void operation.then(() => {requests.delete(operation);}, () => {requests.delete(operation);}); return operation;
     },
     closeAdmission() {closed = true;},

@@ -740,3 +740,20 @@ restart, provider and parent qualification remain separate.
 ## Original headless conversation registration
 
 `composeHeadlessConversationRegistration` captures the optional private retainer at host construction and binds each original Submit source without effects. Selected execution prepares and registers the exact one-use application invocation before its effects, then invokes only that capability. Missing, active, inherited, async, changed or declined selected registration cannot fall back. Observe only original cached completion after application closure; no status, read, cancel, cleanup or permission renewal is added. Absent selection preserves ordinary Submit. Actual Root/shared broker assembly, global admission/restart and installed-host qualification remain separate.
+
+### Original System task completion
+
+Configured original-invocation capture registers the same System build, reference-test
+and lifecycle owner before effects. An early queued reply retains the actual original
+background Promise through artifact, case, evidence and cleanup completion. The test
+owner records uncertain cleanup privately; persisted status and task IDs cannot clear it.
+Matching status, Stop and owned-view requests retain their original control Promise
+before permission/disclosure awaits and join the selected host drain. Only a live
+in-memory lease with the exact original scope/selection supplies that retention;
+all existing read/Cancel authorization still runs in the original operation.
+Runtime wrappers preserve an optional inert original-call capability and its original
+receiver. Selected missing or malformed capabilities refuse ordinary fallback. Cache
+observation reads original completion facts only; it does not poll storage, renew
+permission, cancel work or adopt historical tasks. Existing controls, authorizations
+and defaults remain. Root/broker assembly, global admission/restart and actual native
+or installed-host qualification remain separate from these focused component checks.

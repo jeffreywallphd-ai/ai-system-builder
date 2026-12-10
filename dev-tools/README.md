@@ -4320,3 +4320,11 @@ The fixed original-provided-Dataset cohort covers the actual retained applicatio
 ## Original headless conversation feature checks
 
 The fixed `headless-original-conversation-*` cohort keeps whole related application, original/lazy/ordinary adapter, reservation, both host and public transport modules. The Managed public module runs through the proper Vitest helper; strict changed roots, Desktop types, server build, docs/agent/controller/architecture accompany it. Narrow routing requires the complete known scope, every regular bounded support file and exact reversible original source guards. Partial, missing, nonregular, unknown or explicit generic work retains conservative checks. No model, accuracy, installed-host or full-software qualification follows from these feature checks.
+
+The focused original System-task cohort checks actual original build/reference-test
+owners, both configured host producers, concrete reference-runtime capabilities and
+related controls. It uses synthetic systems and inert native contracts, without
+model/accuracy/download or full-system jobs. Its complete guarded scope is needed
+to narrow controller routing; explicit generic checks and missing, nonregular,
+unknown or broader source retain ordinary coverage. Parent and actual-host
+qualification remain separate.

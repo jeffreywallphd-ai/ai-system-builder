@@ -15,6 +15,8 @@ import {composeHeadlessSystemLifecycleInputs} from "./headlessSystemLifecycleInp
 import {captureHeadlessSystemBuildConfiguration} from "./headlessSystemBuildPlans";
 import {isHeadlessReadCurrent} from "./headlessReadCurrent";
 
+import {captureOriginalSystemRuntime} from "./originalSystemTaskInvocation";
+
 type Execution = Omit<HeadlessSystemOperationExecutionOptions, "documents" | "authorize" | "prepare">;
 /** Trusted original effect primitives only. The host supplies metadata and
  * current business authorization; a configuration cannot replace those. */
@@ -34,8 +36,7 @@ export function captureHeadlessSystemOperationNativePorts(options: unknown): Hea
     if (!flag || !("value" in flag) || flag.value !== true || !field || !("value" in field) || types.isProxy(field.value)) return;
     const original = field.value, value = readStrictPassiveRecord(original,
       ["getHostPolicy", "artifacts", "runtime", "databases", "revocations", "resolveReleaseBindings"]);
-    const runtime = Object.fromEntries(["inspect", "activate", "deactivate", "health", "start", "cancel", "supportsRuntimeProfile"]
-      .map(name => [name, method(value.runtime, name)])) as unknown as Execution["runtime"];
+    const runtime = captureOriginalSystemRuntime(value.runtime);
     const databases = Object.fromEntries(["provision", "open", "migrate", "close", "retain"]
       .map(name => [name, method(value.databases, name)])) as unknown as Execution["databases"];
     const readPolicy = method<Execution["getHostPolicy"]>(original, "getHostPolicy");

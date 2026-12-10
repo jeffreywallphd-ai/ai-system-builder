@@ -7,6 +7,9 @@ import type {
   SystemDeploymentRuntimeKind,
   SystemRuntimeProfileId,
 } from "../../../contracts/system-deployment";
+import type {HeadlessAutomationInvocation} from "../headless-automation";
+
+export type SystemDeploymentRuntimeOperation = "inspect" | "activate" | "deactivate" | "health" | "start" | "cancel";
 
 export interface SystemDeploymentRuntimeReadiness {
   readonly ready: boolean;
@@ -23,6 +26,11 @@ export interface SystemDeploymentRuntimeRunResult {
 }
 
 export interface SystemDeploymentRuntimePort {
+  /** Private inert original ownership only. A running DTO is not completion.
+   * Each adapter must retain its own native/cleanup lifetime, if it has one. */
+  prepareOriginalSystemRuntimeInvocation?<Operation extends SystemDeploymentRuntimeOperation>(operation: Operation,
+    ...args: Parameters<SystemDeploymentRuntimePort[Operation]>):
+    HeadlessAutomationInvocation<Awaited<ReturnType<SystemDeploymentRuntimePort[Operation]>>> | undefined;
   inspect(
     deployment: Pick<
       SystemDeployment,

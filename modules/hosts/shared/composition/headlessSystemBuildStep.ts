@@ -11,6 +11,8 @@ import {readHeadlessPlanStepRequest, readHeadlessPlanStepResult, type HeadlessPl
 import {composeApprovedSystemBuildExecution, type ResolveApprovedSystemBuildOptions} from "./headlessApprovedSystemBuildExecution";
 import {isHeadlessReadCurrent} from "./headlessReadCurrent";
 
+import {invokeOriginalSystemTask, type OriginalSystemTaskCapture, type RetainOriginalSystemTask} from "./originalSystemTaskInvocation";
+
 const forbidden = {ok: false, code: "headless.forbidden"} as const;
 const unconfirmed = {ok: false, code: "headless.operation-unconfirmed"} as const;
 export type PublicSystemBuildStep = {readonly kind: "other"} | {readonly result: HeadlessPlanStepResult;
@@ -20,9 +22,10 @@ export type PublicSystemBuildStep = {readonly kind: "other"} | {readonly result:
  * retry, storage or runtime authority. Publication uses original accepted proof. */
 export function composeHeadlessSystemBuildSteps(options: {readonly documents: StructuredDocumentStore;
   readonly rootDirectory: string; readonly getBuild: ResolveApprovedSystemBuildOptions;
-  readonly publication: "serialized-owner" | "stable-reads"; readonly systemTests?: OwnedSystemTestPlanSteps}) {
+  readonly publication: "serialized-owner" | "stable-reads"; readonly systemTests?: OwnedSystemTestPlanSteps;
+  readonly retainOriginalInvocation?: RetainOriginalSystemTask}) {
   if (types.isProxy(options)) throw Error("Original public System build ownership is unavailable.");
-  const raw = readStrictPassiveRecord(options, ["documents", "rootDirectory", "getBuild", "publication", "systemTests"]),
+  const raw = readStrictPassiveRecord(options, ["documents", "rootDirectory", "getBuild", "publication", "systemTests", "retainOriginalInvocation"]),
     documents = raw.documents as StructuredDocumentStore, rootDirectory = raw.rootDirectory as string, publication = raw.publication;
   const getBuild = capture<ResolveApprovedSystemBuildOptions>(options, "getBuild"),
     transaction = capture<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(documents, "runInOwnedTransaction"),
@@ -32,11 +35,13 @@ export function composeHeadlessSystemBuildSteps(options: {readonly documents: St
       publication !== "serialized-owner" && publication !== "stable-reads" || publication === "stable-reads" && !stableReads ||
       raw.systemTests !== undefined && !readOutcome)
     throw Error("Original public System build ownership is unavailable.");
+  const retain = capture<RetainOriginalSystemTask>(options, "retainOriginalInvocation");
+  if (raw.retainOriginalInvocation !== undefined && !retain) throw Error("Original System registration is unavailable.");
   const systemTests = readOutcome ? Object.freeze({readOutcome}) : undefined;
+  const resolveBuild = getBuild;
   const active = new Set<ReturnType<typeof composeApprovedSystemBuildExecution>>(); let closed = false;
-  return Object.freeze({
-    async run(request: HeadlessPlanStepRequest, raw: unknown, authorize: ApprovedSystemBuildPolicy,
-      prepare: ApprovedSystemBuildPreparation, isCurrent: () => boolean, canUse: () => Promise<boolean>): Promise<PublicSystemBuildStep> {
+  async function run(request: HeadlessPlanStepRequest, raw: unknown, authorize: ApprovedSystemBuildPolicy,
+      prepare: ApprovedSystemBuildPreparation, isCurrent: () => boolean, canUse: () => Promise<boolean>, originalCapture?: OriginalSystemTaskCapture): Promise<PublicSystemBuildStep> {
       let live = true, deadline: number | undefined;
       const current = () => live = live && !closed && isHeadlessReadCurrent(isCurrent) && (deadline === undefined || Date.now() < deadline);
       try {
@@ -48,10 +53,10 @@ export function composeHeadlessSystemBuildSteps(options: {readonly documents: St
         if (parsed.request.transient) return {kind: "other"};
         if (!current() || !await canUse() || !current()) return {result: forbidden};
         const witness = createStructuredApprovedSystemBuildStep({documents, rootDirectory, authorize, prepare, systemTests});
-        const execution = composeApprovedSystemBuildExecution({documents, rootDirectory, authorize, prepare, getBuild, systemTests});
+        const execution = composeApprovedSystemBuildExecution({documents, rootDirectory, authorize, prepare, getBuild: resolveBuild, systemTests});
         active.add(execution);
         let outcome: Awaited<ReturnType<typeof execution.runApproved>>;
-        try {outcome = await execution.runApproved(query, current);} finally {
+        try {outcome = await execution.runApproved(query, current, originalCapture);} finally {
           // Accepted jobs keep original custody after this tool/consent ends.
           void execution.waitForIdle().then(() => {active.delete(execution);}, () => {active.delete(execution);});
         }
@@ -87,6 +92,13 @@ export function composeHeadlessSystemBuildSteps(options: {readonly documents: St
           } catch {return false;}
         }};
       } catch {return {result: current() ? unconfirmed : forbidden};}
+    }
+  return Object.freeze({
+    async run(request: HeadlessPlanStepRequest, raw: unknown, authorize: ApprovedSystemBuildPolicy,
+      prepare: ApprovedSystemBuildPreparation, current: () => boolean, canUse: () => Promise<boolean>): Promise<PublicSystemBuildStep> {
+      try {return await invokeOriginalSystemTask(retain, {isCurrent: () => !closed,
+        invoke: capture => run(request, raw, authorize, prepare, current, canUse, capture)});}
+      catch {return {result: unconfirmed};}
     },
     closeAdmission() {closed = true; for (const owner of active) owner.closeAdmission();},
     async waitForIdle() {await Promise.allSettled([...active].map(owner => owner.waitForIdle()));},

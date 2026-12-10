@@ -19,6 +19,7 @@ import type {ComposeSystemBuildOptions} from "./composeSystemBuild";
 import {captureHeadlessSystemBuildExecutionOptions} from "./headlessSystemBuildExecution";
 import {composeHeadlessSystemReferenceBuild} from "./headlessSystemReferenceBuild";
 import {isHeadlessReadCurrent} from "./headlessReadCurrent";
+import type {OriginalSystemTaskCapture} from "./originalSystemTaskInvocation";
 
 type Reference = {readonly workspaceId: string; readonly taskId: string};
 export type SystemTestExecutionReply = {readonly kind: "started" | "replayed"; readonly reference: Reference} | {readonly kind: "unconfirmed"; readonly reference?: Reference} |
@@ -27,7 +28,7 @@ export type SystemTestTaskPolicy = (owner: StructuredDocumentStore, scope: Headl
 export type ResolveSystemTestBuild = (effect: SystemTestTaskEffect, isCurrent: () => boolean) => Promise<ComposeSystemBuildOptions | undefined>;
 type Lease = {effect: SystemTestTaskEffect; taskId: string; runner: ReturnType<typeof composeHeadlessSystemReferenceBuild>;
   put: SystemBuildArtifactPort["putImmutable"]; read: SystemBuildArtifactPort["readVerified"];
-  cancelled: boolean; progressFailed: boolean; completedCases: number};
+  cancelled: boolean; progressFailed: boolean; completedCases: number; originalCapture?: OriginalSystemTaskCapture};
 const sha = (bytes: Uint8Array) => "sha256:" + createHash("sha256").update(bytes).digest("hex");
 const nativeArray = Object.getPrototypeOf(Uint8Array.prototype), nativeLength = Object.getOwnPropertyDescriptor(nativeArray, "byteLength")!.get!,
   nativeBuffer = Object.getOwnPropertyDescriptor(nativeArray, "buffer")!.get!;
@@ -112,7 +113,7 @@ export function composeHeadlessSystemTestExecution(options: {
           diagnostic = result.kind === "unavailable" ? result.stage : "ownership";}
       }
     } catch {diagnostic = lease.progressFailed ? "ownership" : saving ? "evidence" : "ownership"; state = "failed";}
-    if (entered && !settled || cleanup === "pending") {state = "unconfirmed"; report = null; evidence = null; diagnostic = "cleanup"; cleanup = "pending";}
+    if (entered && !settled || cleanup === "pending") {lease.originalCapture?.uncertain(); state = "unconfirmed"; report = null; evidence = null; diagnostic = "cleanup"; cleanup = "pending";}
     try {
       await mutate(lease, record => {
         let finalState: Task["state"] = state, finalDiagnostic = diagnostic;
@@ -128,7 +129,7 @@ export function composeHeadlessSystemTestExecution(options: {
       });
     } catch {/* Preserve uncertain persistence; historical reads cannot adopt it. */}
   }
-  async function dispatch(rawQuery: unknown, check: () => boolean, onSelected?: () => void): Promise<SystemTestExecutionReply> {
+  async function dispatch(rawQuery: unknown, check: () => boolean, onSelected?: () => void, originalCapture?: OriginalSystemTaskCapture): Promise<SystemTestExecutionReply> {
     const current = lifetime(check, true); let held = false, committed: RecordedSystemTestTask | undefined;
     try {
       if (!current() || onSelected !== undefined && (typeof onSelected !== "function" || types.isProxy(onSelected))) return {kind: "denied"};
@@ -163,9 +164,10 @@ export function composeHeadlessSystemTestExecution(options: {
       }
       committed = intent.record;
       const lease: Lease = {effect: intent.record.effect, taskId: intent.record.task.taskId, runner, put, read,
-        cancelled: false, progressFailed: false, completedCases: 0};
+        cancelled: false, progressFailed: false, completedCases: 0, originalCapture};
       jobs.set(lease.taskId, lease); held = false;
       const job = run(lease).finally(() => {jobs.delete(lease.taskId); occupied = false; active.delete(job);}); active.add(job);
+      if (originalCapture && !originalCapture.track(job)) originalCapture.uncertain();
       return {kind: "started", reference: {workspaceId: lease.effect.target.scope.workspaceId, taskId: lease.taskId}};
     } catch {return committed ? {kind: "unconfirmed", reference: {workspaceId: committed.effect.target.scope.workspaceId, taskId: committed.task.taskId}} : {kind: "denied"};}
     finally {if (held) occupied = false;}
@@ -194,21 +196,16 @@ export function composeHeadlessSystemTestExecution(options: {
       return record && await taskPolicy(original, scope, action) === true && current() ? project(record, request.request) : undefined;
     } catch {return undefined;}
   }
-  return Object.freeze({
-    runApproved(rawQuery: unknown, check: () => boolean, onSelected?: () => void) {
-      const request = dispatch(rawQuery, check, onSelected); active.add(request); void request.finally(() => active.delete(request)); return request;
-    },
-    closeAdmission() {closed = true;},
-    async waitForIdle() {while (active.size) await Promise.allSettled([...active]);},
-    async readTask(rawRequest: unknown, incomingScope: unknown, check: () => boolean) {
+  async function readTask(rawRequest: unknown, incomingScope: unknown, check: () => boolean) {
       const current = lifetime(check);
       try {
         const request = readHeadlessSystemTestTaskRequest(copy(rawRequest), host), scope = captureSystemTestTaskScope(incomingScope);
         if (!request.ok || request.request.input.workspaceId !== scope.workspaceId || !current()) return;
-        return await transact(original => readTaskOwned(original, request.request, scope, current), () => {if (!current()) throw unavailable();});
+        const result = await transact(original => readTaskOwned(original, request.request, scope, current), () => {if (!current()) throw unavailable();});
+        return current() ? result : undefined;
       } catch {return undefined;}
-    },
-    async cancelTask(rawRequest: unknown, incomingScope: unknown, check: () => boolean) {
+    }
+  async function cancelTask(rawRequest: unknown, incomingScope: unknown, check: () => boolean) {
       const current = lifetime(check);
       try {
         const request = readHeadlessSystemTestCancellationRequest(copy(rawRequest), host), scope = captureSystemTestTaskScope(incomingScope);
@@ -217,24 +214,63 @@ export function composeHeadlessSystemTestExecution(options: {
           input: {hostIncarnationId: host, workspaceId: scope.workspaceId, selection: {kind: "task", taskId: input.taskId}}};
         const result = await transact(async original => {
           const forOrganization = capture<StructuredDocumentStore["forOrganization"]>(original, "forOrganization");
-          if (!forOrganization || await authorizeTask(original, scope, "cancel") !== true || !current()) return;
+          if (!forOrganization || await taskPolicy(original, scope, "cancel") !== true || !current()) return;
           const partition = forOrganization(scope.organizationId), record = await readStructuredOwnedSystemTestTask(partition, scope, input.taskId);
           if (!record || record.task.fingerprint !== input.fingerprint || record.task.approvalRevision !== input.approvalRevision || record.task.step !== input.step) return;
           const lease = jobs.get(input.taskId);
           if (!pending(record.task) || !lease || !isDeepStrictEqual(lease.effect, record.effect)) {
-            return await authorizeTask(original, scope, "cancel") === true && current() ? {record} : undefined;
+            return await taskPolicy(original, scope, "cancel") === true && current() ? {record} : undefined;
           }
           const changed = await updateStructuredSystemTestTask(partition, record.effect, input.taskId, record.revision, {cancellationRequested: true}, time());
-          if (!changed || await authorizeTask(original, scope, "cancel") !== true || !current()) throw unavailable();
+          if (!changed || await taskPolicy(original, scope, "cancel") !== true || !current()) throw unavailable();
           return {record: changed, lease};
         }, () => {if (!current()) throw unavailable();});
         if (result?.lease) result.lease.cancelled = true;
         return result && current() ? project(result.record, query) : undefined;
       } catch {return undefined;}
+    }
+  // Capture only an actual live in-memory owner. This holds a control frame;
+  // it grants no read/Cancel permission and never adopts a saved task.
+  function runTaskControl<T>(rawRequest: unknown, incomingScope: unknown, operation: () => Promise<T>): Promise<T> {
+    let selected: OriginalSystemTaskCapture | undefined;
+    try {
+      const raw = copy(rawRequest), scope = captureSystemTestTaskScope(incomingScope),
+        read = readHeadlessSystemTestTaskRequest(raw, host), cancel = readHeadlessSystemTestCancellationRequest(raw, host);
+      for (const lease of jobs.values()) {
+        if (!isDeepStrictEqual(lease.effect.target.scope, scope)) continue;
+        const matchesRead = read.ok && read.request.input.workspaceId === scope.workspaceId &&
+          (read.request.input.selection.kind === "task" ? read.request.input.selection.taskId === lease.taskId :
+            read.request.input.selection.fingerprint === lease.effect.target.fingerprint && read.request.input.selection.step === lease.effect.step);
+        const matchesCancel = cancel.ok && cancel.request.input.workspaceId === scope.workspaceId &&
+          cancel.request.input.taskId === lease.taskId && cancel.request.input.fingerprint === lease.effect.target.fingerprint &&
+          cancel.request.input.approvalRevision === lease.effect.approvalRevision && cancel.request.input.step === lease.effect.step;
+        if (matchesRead || matchesCancel) {selected = lease.originalCapture; break;}
+      }
+    } catch { /* Existing operation owns malformed-input denial. No historical lookup. */ }
+    // Attach before entering even the original permission/disclosure continuation.
+    const control = Promise.resolve().then(operation);
+    if (selected) {
+      if (!selected.track(control)) selected.uncertain();
+      active.add(control); void control.then(() => {active.delete(control);}, () => {active.delete(control);});
+    }
+    return control;
+  }
+  return Object.freeze({
+    runApproved(rawQuery: unknown, check: () => boolean, onSelected?: () => void, originalCapture?: OriginalSystemTaskCapture) {
+      const request = dispatch(rawQuery, check, onSelected, originalCapture); active.add(request); void request.finally(() => active.delete(request)); return request;
     },
+    closeAdmission() {closed = true;},
+    async waitForIdle() {while (active.size) await Promise.allSettled([...active]);},
+    readTask: (request: unknown, scope: unknown, check: () => boolean) =>
+      runTaskControl(request, scope, () => readTask(request, scope, check)),
+    cancelTask: (request: unknown, scope: unknown, check: () => boolean) =>
+      runTaskControl(request, scope, () => cancelTask(request, scope, check)),
+    runTaskControl,
     readRecorded: owner.readRecorded,
     // Trusted callers must supply their actual owned/stable view. This reads
     // original facts and current action policy without starting a transaction.
-    readTaskOwned,
+    readTaskOwned: (owner: StructuredDocumentStore, request: unknown, scope: unknown,
+      check: () => boolean, action: "read" | "cancel" = "read") =>
+      runTaskControl(request, scope, () => readTaskOwned(owner, request, scope, check, action)),
   });
 }

@@ -10,6 +10,8 @@ import type {HeadlessSystemOperationEffect} from "../../../adapters/persistence/
 import {composeHeadlessSystemOperationExecution, type HeadlessSystemOperationExecutionOptions} from "./headlessSystemOperationExecution";
 import {readHeadlessOriginalSystemOperationResult, systemOperationDigest} from "./headlessSystemOperationCustody";
 
+import {captureOriginalSystemRuntime, type OriginalSystemTaskCapture} from "./originalSystemTaskInvocation";
+
 type Native = Omit<HeadlessSystemOperationExecutionOptions, "documents" | "authorize" | "prepare">;
 type Outcome = Awaited<ReturnType<ReturnType<typeof composeHeadlessSystemOperationExecution>["runApproved"]>>;
 function fail(): never {throw Error("Approved System operation owner is unavailable.");}
@@ -17,7 +19,7 @@ function method<T extends (...args: any[]) => any>(owner: unknown, key: string):
 function ports(raw: unknown): Native {
   if (types.isProxy(raw)) fail();
   const value = readStrictPassiveRecord(raw, ["getInputs", "getHostPolicy", "resourceAccess", "artifacts", "runtime", "databases", "revocations", "resolveReleaseBindings"]);
-  const runtime = Object.fromEntries(["inspect", "activate", "deactivate", "health", "start", "cancel", "supportsRuntimeProfile"].map(name => [name, method(value.runtime, name)])) as unknown as Native["runtime"],
+  const runtime = captureOriginalSystemRuntime(value.runtime),
     databases = Object.fromEntries(["provision", "open", "migrate", "close", "retain"].map(name => [name, method(value.databases, name)])) as unknown as Native["databases"];
   return Object.freeze({getInputs: method<Native["getInputs"]>(raw, "getInputs"), getHostPolicy: method<Native["getHostPolicy"]>(raw, "getHostPolicy"),
     resourceAccess: Object.freeze({authorize: method<Native["resourceAccess"]["authorize"]>(value.resourceAccess, "authorize")}),
@@ -51,7 +53,7 @@ export function composeApprovedHeadlessSystemOperations(options: {
   function time() {const value: unknown = clock(); if (types.isPromise(value)) void Promise.prototype.then.call(value, undefined, () => {});
     if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) fail(); return value;}
   return Object.freeze({closeAdmission() {open = false;}, async waitForIdle() {await Promise.allSettled([...jobs]);},
-    async run(raw: unknown, isCurrent: () => boolean): Promise<{readonly result: Outcome; readonly expiresAt?: number; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>}> {
+    async run(raw: unknown, isCurrent: () => boolean, originalCapture?: OriginalSystemTaskCapture): Promise<{readonly result: Outcome; readonly expiresAt?: number; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>}> {
       let live = true, deadline: number | undefined;
       const current = () => {try {
         if (!open || !live || typeof isCurrent !== "function" || types.isProxy(isCurrent)) return live = false;
@@ -67,7 +69,7 @@ export function composeApprovedHeadlessSystemOperations(options: {
           const backend = composeHeadlessSystemOperationExecution({...native, documents,
             authorize: (owner, actual) => steps.authorize(owner, actual, current),
             prepare: (owner, actual, issued) => steps.prepare(owner, actual, () => current() && issued())});
-          const result = await backend.runApproved(effect, current); await backend.waitForIdle();
+          const result = await backend.runApproved(effect, current, originalCapture); await backend.waitForIdle();
           if (!current()) return {result: {kind: "denied"} as const};
           if (result.kind !== "completed" && result.kind !== "replayed") return {result};
           const exact = copy(result) as typeof result; freeze(exact);

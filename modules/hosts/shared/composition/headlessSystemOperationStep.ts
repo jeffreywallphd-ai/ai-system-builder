@@ -5,6 +5,8 @@ import {readHeadlessPlanStepRequest, readHeadlessPlanStepResult, type HeadlessPl
 import {composeApprovedHeadlessSystemOperations} from "./headlessApprovedSystemOperations";
 import {isHeadlessReadCurrent} from "./headlessReadCurrent";
 
+import type {OriginalSystemTaskCapture} from "./originalSystemTaskInvocation";
+
 type Options = Parameters<typeof composeApprovedHeadlessSystemOperations>[0];
 type Reply = {readonly result: HeadlessPlanStepResult; readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>};
 const forbidden = {ok: false, code: "headless.forbidden"} as const;
@@ -17,7 +19,7 @@ export function composeHeadlessSystemOperationSteps(options: Options) {
   const operations = composeApprovedHeadlessSystemOperations(options);
   let closed = false;
   return Object.freeze({
-    async run(rawRequest: unknown, rawQuery: unknown, check: () => boolean): Promise<Reply> {
+    async run(rawRequest: unknown, rawQuery: unknown, check: () => boolean, originalCapture?: OriginalSystemTaskCapture): Promise<Reply> {
       let live = true, dispatched = false;
       const current = () => live = live && !closed && isHeadlessReadCurrent(check);
       try {
@@ -28,7 +30,7 @@ export function composeHeadlessSystemOperationSteps(options: Options) {
             parsed.request.input.fingerprint !== query.target.fingerprint || parsed.request.input.approvalRevision !== query.approvalRevision ||
             parsed.request.input.step !== query.step || !current()) return {result: forbidden};
         dispatched = true;
-        const completed = await operations.run(query, current);
+        const completed = await operations.run(query, current, originalCapture);
         if (!current()) return {result: forbidden};
         const outcome = completed.result;
         if (outcome.kind === "denied") return {result: forbidden};
