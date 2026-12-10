@@ -5,7 +5,8 @@ import {normalizeAssistantModelSelection} from "../../../contracts/settings";
 import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
 import {isOrganizationId} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
-import type {HeadlessAutomationOwner, DurableAutomationAdmissionPort, DurableAutomationLease} from "../../ports/headless-automation";
+import type {HeadlessAutomationOwner, HeadlessAutomationInvocation, HeadlessAutomationCallOutcome,
+  DurableAutomationAdmissionPort, DurableAutomationLease} from "../../ports/headless-automation";
 import type {HeadlessToolBrokerPort, HeadlessToolDescription, HeadlessToolCallContext, HeadlessToolCallOutcome} from "../../ports/headless-tools";
 import type {FrontierAssistantProviderPort, FrontierAssistantConversationDefinition, FrontierAssistantInput,
   FrontierAssistantReplyControl, FrontierAssistantSessionLimits, FrontierAssistantOutboundContext,
@@ -42,6 +43,19 @@ function originalControl(source: object, key = "controlTask"): Function | undefi
   if (field && (!("value" in field) || field.value !== undefined &&
       (typeof field.value !== "function" || types.isProxy(field.value))) || !field && key in source) throw invalid();
   return field?.value;
+}
+/** Required original methods can be class methods. Inspect descriptors without
+ * executing accessors or consulting a function's possibly replaced bind. */
+function originalLeaseMethod(source: unknown, key: "call" | "retire"): Function {
+  if (!source || typeof source !== "object") throw invalid();
+  for (let at: object | null = source, depth = 0; at; at = Object.getPrototypeOf(at), depth++) {
+    if (depth >= 8 || types.isProxy(at)) throw invalid();
+    const field = Object.getOwnPropertyDescriptor(at, key);
+    if (!field) continue;
+    if (!("value" in field) || typeof field.value !== "function" || types.isProxy(field.value)) throw invalid();
+    return field.value;
+  }
+  throw invalid();
 }
 function synchronousTrue(read: () => unknown) {
   try {const result = read(); if (types.isPromise(result)) {void Promise.prototype.then.call(result, undefined, () => {}); return false;}
@@ -88,7 +102,7 @@ function copiedControlOutcome(raw: unknown): HeadlessToolCallOutcome {
     JSON.parse(value.resultJson); return Object.freeze({kind: "reply", resultJson: value.resultJson, isError: value.isError});
   }
   if (value.kind === "not-dispatched" && Object.keys(value).length === 2 &&
-      (value.code === "headless.unavailable" || value.code === "headless.invalid-request")) return Object.freeze({kind: value.kind, code: value.code});
+      (value.code === "headless.unavailable" || value.code === "headless.invalid-request" || value.code === "headless.busy")) return Object.freeze({kind: value.kind, code: value.code});
   if (value.kind === "unconfirmed" && Object.keys(value).length === 2 && value.code === "headless.unavailable") return unknownControl;
   throw invalid();
 }
@@ -240,20 +254,49 @@ export function createBoundedFrontierAssistantSession(options: {
           try {
             const capturedOwner = Object.freeze({...identity, isCurrent: live});
             unsafe = true;
-            const admitted = await acquire(capturedOwner);
+            const observedAdmission = await originalControlResult(() => acquire(capturedOwner));
+            if (!observedAdmission.ok) throw invalid();
+            const admitted = passive(observedAdmission.value, ["kind", "lease"]);
             if (admitted.kind !== "admitted") {
+              if (Object.keys(admitted).length !== 1 || !["busy", "unavailable", "unconfirmed"].includes(admitted.kind as string)) throw invalid();
               unsafe = admitted.kind === "unconfirmed";
               result = failure(unsafe ? "unconfirmed" : "not-dispatched", admitted.kind === "busy" ? "assistant.busy" : "assistant.unavailable");
             } else {
+              if (Object.keys(admitted).length !== 2) throw invalid();
               const originalLease = admitted.lease;
-              unsafe = true;
-              lease = Object.freeze({call: originalLease.call.bind(originalLease), retire: originalLease.retire.bind(originalLease)});
+              const originalCall = originalLeaseMethod(originalLease, "call"), originalRetire = originalLeaseMethod(originalLease, "retire");
+              const fixed = () => originalLeaseMethod(originalLease, "call") === originalCall && originalLeaseMethod(originalLease, "retire") === originalRetire;
+              const unsupported = (): never => {if (custody) custody.unbound = true; throw invalid();};
+              lease = Object.freeze({
+                async call<T>(invocation: HeadlessAutomationInvocation<T>, signal: AbortSignal): Promise<HeadlessAutomationCallOutcome<T>> {
+                  try {
+                    if (!fixed()) return unsupported();
+                    const observed = await originalControlResult(() => Reflect.apply(originalCall, originalLease, [invocation, signal]));
+                    if (!observed.ok || !fixed()) return unsupported();
+                    const result = passive(observed.value, ["kind", "value"]);
+                    if (result.kind === "settled" && Object.keys(result).length === 2) return Object.freeze({kind: "settled", value: result.value as T});
+                    if (Object.keys(result).length === 1 && (result.kind === "not-dispatched" || result.kind === "busy" || result.kind === "unconfirmed"))
+                      return Object.freeze({kind: result.kind});
+                    return unsupported();
+                  } catch {return unsupported();}
+                },
+                async retire(): ReturnType<DurableAutomationLease["retire"]> {
+                  try {
+                    if (!fixed()) return unsupported();
+                    const observed = await originalControlResult(() => Reflect.apply(originalRetire, originalLease, []));
+                    if (!observed.ok || !fixed() || observed.value !== "retired" && observed.value !== "denied" && observed.value !== "unconfirmed") return unsupported();
+                    return observed.value;
+                  } catch {return unsupported();}
+                },
+              });
               custody = {retire: lease.retire, retired: false, unbound: false, notified: false}; originalLeaseCustody = custody;
-              const originalCall = originalLease.call, originalRetire = originalLease.retire, controlTask = originalControl(originalLease);
+              preparing = true;
+              const controlTask = originalControl(originalLease as object);
               if (controlTask) {
-                custody.controlFixed = () => originalControl(originalLease, "call") === originalCall && originalControl(originalLease, "retire") === originalRetire && originalControl(originalLease) === controlTask;
+                custody.controlFixed = () => fixed() && originalControl(originalLease as object) === controlTask;
                 custody.control = (request, context) => Reflect.apply(controlTask, originalLease, [request, context]);
               }
+              preparing = false;
               unsafe = false;
               while (live()) {
                 const projected = await project(context, input, {signal, isCurrent: live}, origin); if (!live()) break;

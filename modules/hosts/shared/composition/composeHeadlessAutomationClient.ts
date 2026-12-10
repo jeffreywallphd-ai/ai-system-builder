@@ -12,6 +12,7 @@ import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import {HEADLESS_TOOL_INPUT_BYTES, HEADLESS_TOOL_RESULT_BYTES} from "../../../adapters/transport/headless-mcp/headlessToolCatalogLimits";
 
 const refused = Object.freeze({kind: "not-dispatched", code: "headless.unavailable"} as const);
+const busy = Object.freeze({kind: "not-dispatched", code: "headless.busy"} as const);
 const unknown = Object.freeze({kind: "unconfirmed", code: "headless.unavailable"} as const);
 const unavailable = () => new Error("Original chat ownership is unavailable.");
 const ownerKeys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "automationId"] as const;
@@ -26,7 +27,7 @@ function copiedOutcome(raw: unknown): HeadlessToolCallOutcome | undefined {
       Buffer.byteLength(fields.resultJson, "utf8") <= HEADLESS_TOOL_RESULT_BYTES && typeof fields.isError === "boolean")
     return Object.freeze({kind: "reply", resultJson: fields.resultJson, isError: fields.isError});
   if (fields.kind === "not-dispatched" && Object.keys(fields).length === 2 &&
-      (fields.code === "headless.unavailable" || fields.code === "headless.invalid-request"))
+      (fields.code === "headless.unavailable" || fields.code === "headless.invalid-request" || fields.code === "headless.busy"))
     return Object.freeze({kind: "not-dispatched", code: fields.code});
   if (fields.kind === "unconfirmed" && Object.keys(fields).length === 2 && fields.code === "headless.unavailable") return unknown;
 }
@@ -181,7 +182,9 @@ export function composeHeadlessAutomationClient(options: {
         const result = readStrictPassiveRecord((await pending).value, ["kind", "lease"]);
         if (result.kind !== "admitted") {
           if (Object.keys(result).length !== 1 || !["busy", "unavailable"].includes(result.kind as string)) {lost = true; return unknown;}
-          return refused;
+          // Only this exact acknowledged admission can supply a busy fact.
+          // Withdrawal, malformed/unknown state and local reentry stay opaque.
+          return result.kind === "busy" && active() ? busy : refused;
         }
         if (Object.keys(result).length !== 2) {lost = true; return unknown;}
         const original = result.lease as DurableAutomationLease,

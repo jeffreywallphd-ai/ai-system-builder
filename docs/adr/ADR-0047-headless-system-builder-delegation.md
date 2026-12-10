@@ -4475,3 +4475,12 @@ proof. Compound/nested dispatch, replay-only ACKs, missing/substituted originals
 and unknown/active returns cannot establish or restore that binding. Require the
 exact host/workspace/session/turn and all current Root read/resource checks;
 retain foreground, other source IO and physical task proof independently.
+
+Ordinary model work and both chat paths use the same trusted host admission.
+Only the original current coordinator's exact busy acknowledgement supplies a
+known non-entry busy result. It discloses no owner or resource details. Clients
+wait for completion or request Stop through the original task controls; neither
+the result nor Stop proves physical closure. Unknown admission and withdrawal
+remain opaque. A prepared assistant protocol still ends after a refused turn;
+only a fresh user request with fresh current checks may prepare another after
+known non-entry. Never apply that path to uncertain effects.

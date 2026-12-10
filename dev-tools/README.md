@@ -4423,3 +4423,11 @@ delta routing must not omit carried source from verification or independent
 review. Preserve earlier failed receipts and advisory findings. Synthetic
 provider/runtime ports and approved saved-Context test bytes do not qualify
 installed models, provider access, public activation or the parent roadmap.
+
+Integrated host-exclusion checks also cover the complete normal-entry producer
+cohort and the new cross-family normal/approved-training journeys. Keep current
+source guards and strict types for the tool outcome, both consumers and their
+original source tests, plus the existing both-host Root/build peers. Busy is
+known non-entry, never a substitute for unknown cleanup or current authority.
+These feature checks use inert native/provider ports and do not repeat accuracy,
+download, installed-host, provider or whole-system qualification.

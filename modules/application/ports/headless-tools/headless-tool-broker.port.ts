@@ -16,7 +16,7 @@ export interface HeadlessToolContext {
 
 export type HeadlessToolCallOutcome =
   | {readonly kind: "reply"; readonly resultJson: string; readonly isError: boolean}
-  | {readonly kind: "not-dispatched"; readonly code: "headless.invalid-request" | "headless.unavailable"}
+  | {readonly kind: "not-dispatched"; readonly code: "headless.invalid-request" | "headless.unavailable" | "headless.busy"}
   | {readonly kind: "unconfirmed"; readonly code: "headless.unavailable"};
 
 /** Application-owned context, never model-supplied permission or retry authority. */

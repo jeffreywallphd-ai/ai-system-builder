@@ -41,11 +41,16 @@ class HeadlessExternalClientRoutingTests(unittest.TestCase):
                      "headless-chat-task-controls.unit.test.ts", "headless-context-execution.unit.test.ts",
                      "headless-context-result-execution.unit.test.ts", "headless-model-download-host-review.unit.test.ts",
                      "headless-model-training-host-review.unit.test.ts", "headless-provided-dataset-execution.unit.test.ts",
-                     "original-admitted-dataset-preparation.unit.test.ts", "original-dataset-preparation-application.unit.test.ts"):
+                     "original-admitted-dataset-preparation.unit.test.ts", "original-dataset-preparation-application.unit.test.ts",
+                     "ordinary-training-automation.unit.test.ts", "ordinary-model-validation-automation.unit.test.ts",
+                     "ordinary-model-download-automation.unit.test.ts", "ordinary-model-direct-download-automation.unit.test.ts",
+                     "ordinary-conversation-admission.unit.test.ts", "ordinary-context-generation-admission.unit.test.ts",
+                     "ordinary-context-operation-admission.unit.test.ts", "ordinary-image-generation-admission.unit.test.ts",
+                     "ordinary-dataset-preparation-admission.unit.test.ts"):
             self.assertTrue(any(value.endswith(name) for value in node))
         # An explicitly carried unfinished baseline is still verified in full.
-        self.assertEqual(len(catalog.HEADLESS_EXTERNAL_CLIENT_CODE), 12)
-        self.assertEqual(len([value for value in node if value.endswith(".test.ts")]), 20)
+        self.assertEqual(len(catalog.HEADLESS_EXTERNAL_CLIENT_CODE), 14)
+        self.assertEqual(len([value for value in node if value.endswith(".test.ts")]), 29)
         self.assertTrue(set(catalog.HEADLESS_EXTERNAL_CLIENT_CODE).issubset(checks["headless-external-client-types"]["argv"]))
         self.assertEqual(set(catalog.HEADLESS_EXTERNAL_CLIENT_GUARDS), set(catalog.HEADLESS_EXTERNAL_CLIENT_CODE))
         for name, (expected, replacements) in catalog.HEADLESS_EXTERNAL_CLIENT_GUARDS.items():

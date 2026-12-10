@@ -15,6 +15,13 @@ no retry or permission to release model/automation ownership. The caller must ke
 that custody until its original owner settles it. `not-dispatched` describes only
 this invocation; it says nothing about earlier uncertain work.
 
+`headless.busy` is a known non-entry result from the original host admission.
+It does not identify another owner or disclose their work. The client must wait
+for the current automation to finish, or use that automation's original controls
+to request Stop. Stop acknowledgement alone does not prove cleanup. Unknown
+admission, lost replies, withdrawal and malformed records remain unavailable or
+unconfirmed; they must not be described as known busy or automatically retried.
+
 Public guides use fixed identifiers and host-provided public text. The broker
 cannot load a model-selected file or resource. Provider disclosure, host admission,
 background-task settlement and approval UI remain separate application concerns.

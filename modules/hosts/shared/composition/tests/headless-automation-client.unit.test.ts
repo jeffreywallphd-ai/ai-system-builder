@@ -15,6 +15,25 @@ import {composeOriginalHeadlessReadLifetime} from "../composeOriginalHeadlessRea
 const control = () => ({signal: new AbortController().signal, isCurrent: () => true});
 const request = {name: "aisb_host_describe", argumentsJson: "{}"};
 const refused = {kind: "not-dispatched", code: "headless.unavailable"};
+const busy = {kind: "not-dispatched", code: "headless.busy"};
+
+test("only an acknowledged current busy admission gives the external client a safe busy result", async () => {
+  for (const mode of ["busy", "unavailable", "unknown", "malformed", "withdrawn"] as const) {
+    const f = fixture(); let current = true, acquisitions = 0;
+    const owner = {...f.f.owner, isCurrent: () => current};
+    const admission: DurableAutomationAdmissionPort = {async acquire() {
+      acquisitions++;
+      if (mode === "withdrawn") current = false;
+      return (mode === "unavailable" ? {kind: "unavailable"} : mode === "unknown" ? {kind: "unconfirmed"} :
+        mode === "malformed" ? {kind: "busy", unexpected: true} : {kind: "busy"}) as Awaited<ReturnType<DurableAutomationAdmissionPort["acquire"]>>;
+    }};
+    const client = composeHeadlessAutomationClient({owner, broker: f.assembly.broker, tools: f.assembly.tools, admission, isCurrent: () => true});
+    const result = await client.call(request, control());
+    assert.deepEqual(result, mode === "busy" ? {kind: "not-dispatched", code: "headless.busy"} :
+      mode === "unknown" || mode === "malformed" ? {kind: "unconfirmed", code: "headless.unavailable"} : refused, mode);
+    assert.equal(acquisitions, 1); assert.equal(f.state.calls, 0); assert.equal(f.state.credentials, 0);
+  }
+});
 
 function taskControlFixture() {
   const f = hostAutomationFixture(), state = {starts: 0, controls: 0, done: false, current: true, beforeRead: async () => {}};
@@ -52,7 +71,7 @@ test("the original external owner can inspect its running task without a new res
   f.client.stop(); assert.equal((await f.client.call(f.query, control())).kind, "reply", "Stopping starts does not erase current owned controls.");
   await f.client.call(f.start, control()); assert.equal(f.state.starts, 1); assert.equal(f.state.controls, 2);
   const other = f.assembly.createExternalClient({...f.owner, registeredClientId: randomUUID(), automationId: randomUUID()}); assert.ok(other);
-  assert.deepEqual(await other.call(f.query, control()), refused); assert.equal(f.state.controls, 2);
+  assert.deepEqual(await other.call(f.query, control()), busy); assert.equal(f.state.controls, 2);
   f.state.done = true; assert.equal(await f.client.observeOriginalSettlement(), true);
   assert.deepEqual(await f.client.call(f.start, control()), refused, "A retired uncertain protocol never reopens its old start path.");
   assert.equal(f.f.state.reads, 0);
@@ -113,7 +132,7 @@ test("the same host rejects a competing external owner until the original read c
   f.state.beforeRead = async () => {entered(); await wait;};
   const pending = first.call(request, control()); await start;
   assert.equal(await first.observeOriginalSettlement(), false);
-  assert.deepEqual(await second.call(request, control()), refused);
+  assert.deepEqual(await second.call(request, control()), busy);
   assert.equal(f.state.calls, 1);
   release(); assert.equal((await pending).kind, "reply");
   f.state.beforeRead = async () => {};
@@ -388,7 +407,7 @@ test("later chat retires the exact completed original without polling from the s
   const f = fixture(), first = f.create(), second = f.create({...f.f.owner, automationId: randomUUID(), registeredClientId: randomUUID()});
   f.state.native = true;
   assert.equal((await first.call(request, control())).kind, "unconfirmed"); first.stop();
-  assert.deepEqual(await second.call(request, control()), refused);
+  assert.deepEqual(await second.call(request, control()), busy);
   assert.equal(f.state.calls, 1);
   f.state.settled = true;
   assert.equal((await second.call(request, control())).kind, "reply");
@@ -410,7 +429,7 @@ test("closed chat handoff preserves the normal owner's complete outer delivery f
     async outcome => {if (outcome.kind !== "started") assert.fail(); enter(); await wait; return outcome.acknowledgement;});
   try {
     await Promise.race([entered, running.then(() => assert.fail("Delivery should still be open."))]);
-    assert.deepEqual(await second.call(request, control()), refused);
+    assert.deepEqual(await second.call(request, control()), busy);
     assert.equal(starts, 1); assert.equal(f.state.calls, 1);
   } finally {finish(); await running;}
   assert.equal((await second.call(request, control())).kind, "reply");

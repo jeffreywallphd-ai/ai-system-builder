@@ -11,14 +11,14 @@ import {composeManagedDatasetPreparationFeature} from "../../../server/compositi
 import {OwnedTaskReconcilerService} from "../../../../application/services/runtime/owned-task-reconciler.service";
 import {DurableAutomationAdmissionService} from "../../../../application/services/headless-automation/durable-automation-admission.service";
 import {createStructuredAutomationAdmissionStateAdapter} from "../../../../adapters/persistence/headless-automation";
-import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
+import {createInMemoryStructuredDocumentStore, type StructuredDocumentStore} from "../../../../adapters/persistence/shared";
 import {createSqliteStructuredDocumentStore, migrateLocalSqliteDatabase} from "../../../../adapters/persistence/sqlite/sqlite-database";
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
-import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
+import {isHeadlessHostIncarnationId, type HeadlessHostIncarnationId} from "../../../../contracts/headless";
 import {TaskType, type StartRuntimeTaskRequest, type RuntimeTaskRecord} from "../../../../contracts/runtime";
 import type {ApplicationRequestContext} from "../../../../application/ports";
-import type {HeadlessAutomationOwner} from "../../../../application/ports/headless-automation";
+import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../../application/ports/headless-automation";
 import type {PreparedRuntimeDatasetTask, RuntimeTaskRegistryPort} from "../../../../application/ports/runtime";
 import type {ArtifactObjectStoragePort} from "../../../../application/ports/storage";
 import type {PrepareTrainingDatasetFromArtifactsCommand} from "../../../../application/use-cases/prepare-training-dataset-from-artifacts.use-case";
@@ -27,6 +27,14 @@ import {createDesktopPrepareTrainingDatasetStartIpcHandler} from "../../../../ad
 import {registerDatasetPreparationApiRoutes} from "../../../../adapters/transport/api-express/dataset-preparation/registerDatasetPreparationApiRoutes";
 import {setExpressAuthContext} from "../../../../adapters/transport/api-express/security/expressAuthContext";
 import {setExpressOrganizationContext} from "../../../../adapters/transport/api-express/security/expressOrganizationContext";
+import {composeHeadlessHostAutomation} from "../composeHeadlessHostAutomation";
+import {composeAssistantCredentialOwner} from "../composeAssistantCredentialOwner";
+import {composeOriginalHeadlessReadLifetime} from "../composeOriginalHeadlessReadLifetime";
+import {createOriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions} from "../headlessModelTrainingTasks";
+import {fixture as trainingFixture} from "./headless-model-training-fixture";
+import type {PreparedFrontierAssistant} from "../composeFrontierAssistantController";
+import {captureOriginalHeadlessHostAssembly} from "../originalModelInvocationScope";
+import {HeadlessBuildPlanReviewUseCase} from "../../../../application/use-cases/system-builder/headless-build-plan-review.use-case";
 
 const test = (name: string, run: (t: TestContext) => Promise<void>) => nodeTest(name, {timeout: 10000}, run);
 const command = (): PrepareTrainingDatasetFromArtifactsCommand => ({sourceArtifactIds: ["source.one"], recipe: {
@@ -36,17 +44,23 @@ const command = (): PrepareTrainingDatasetFromArtifactsCommand => ({sourceArtifa
 const row = '{"instruction":"When does the library close?","output":"At 6 PM.","sourceArtifactId":"source.one"}\n';
 const deferred = () => {let release!: () => void; const promise = new Promise<void>(r => {release = r;}); return {promise, release};};
 type Host = "shared" | "desktop" | "managed";
+interface SharedFixtureAdmission {
+  readonly host?: HeadlessHostIncarnationId;
+  readonly documents?: StructuredDocumentStore;
+  compose(input: {readonly host: HeadlessHostIncarnationId; readonly documents: StructuredDocumentStore; readonly isCurrent: () => boolean}): DurableAutomationAdmissionPort;
+}
 
-async function fixture(t: TestContext, mode: Host = "shared", sqlite = false, configured = true, missingCapability = false) {
+async function fixture(t: TestContext, mode: Host = "shared", sqlite = false, configured = true, missingCapability = false, shared?: SharedFixtureAdmission) {
   const parent = resolve(".local-codex/t"); await mkdir(parent, {recursive: true}); const directory = await mkdtemp(join(parent, "normal-dataset-"));
   const canonical = await realpath(directory), identity = await stat(directory), prior = {TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR};
   process.env.TEMP = process.env.TMP = process.env.TMPDIR = directory;
   const contexts = new AsyncLocalStorage<ApplicationRequestContext>(), initial = {organizationId: createOrganizationId("org.normal-dataset"),
     principalId: "synthetic.operator", workspaceId: createWorkspaceId("workspace.normal-dataset")};
   const actor = () => contexts.getStore() ?? initial;
-  const host = randomUUID(); assert(isHeadlessHostIncarnationId(host));
+  const host = shared?.host ?? randomUUID(); assert(isHeadlessHostIncarnationId(host));
   const db = sqlite ? new DatabaseSync(":memory:") : undefined; if (db) migrateLocalSqliteDatabase(db);
-  const documents = db ? createSqliteStructuredDocumentStore(db) : createInMemoryStructuredDocumentStore();
+  assert.ok(!sqlite || !shared?.documents, "An injected original store cannot replace a requested SQLite fixture.");
+  const documents = shared?.documents ?? (db ? createSqliteStructuredDocumentStore(db) : createInMemoryStructuredDocumentStore());
   const reconciler = new OwnedTaskReconcilerService(); reconciler.stopObservation();
   let open = true, permitted = true, native = false, terminal: RuntimeTaskRecord["status"] = "running";
   let request: StartRuntimeTaskRequest | undefined, taskId = "", warming = 0, starts = 0, prepares = 0, sources = 0, genericStarts = 0, workerUnavailable = false;
@@ -62,7 +76,7 @@ async function fixture(t: TestContext, mode: Host = "shared", sqlite = false, co
     assert.equal(await realpath(directory), canonical); const now = await stat(directory); assert.equal(now.dev, identity.dev); assert.equal(now.ino, identity.ino);
     await rm(directory, {recursive: true, force: true}); db?.close();
   });
-  const admission = new DurableAutomationAdmissionService({hostIncarnationId: host, isAdmissionReady: () => open,
+  const admission = shared?.compose({host, documents, isCurrent: () => open}) ?? new DurableAutomationAdmissionService({hostIncarnationId: host, isAdmissionReady: () => open,
     state: createStructuredAutomationAdmissionStateAdapter({documents, hostIncarnationId: host, isHostCurrent: () => open})});
   const configuration = {admission, hostIncarnationId: host, registeredClientId: "ordinary.dataset", getAuthoritativeContext: actor, isHostCurrent: () => open};
   const stage = async (value: StartRuntimeTaskRequest) => {request = value; taskId = value.requestId ?? randomUUID();
@@ -129,6 +143,140 @@ async function fixture(t: TestContext, mode: Host = "shared", sqlite = false, co
     useStructuredSource() {structuredSource = true;},
     gate() {const gate = deferred(); gates.push(gate); return gate;}, counts: () => ({warming, starts, prepares, sources, genericStarts})};
 }
+
+for (const chat of ["external", "in-app"] as const) for (const order of ["normal-first", "chat-first", "unknown-normal"] as const)
+nodeTest(`integrated ${chat}/${order}: actual normal Dataset and approved training share one original host`, {timeout: 30_000}, async t => {
+  const training = await trainingFixture(t, "Core"), book = createOriginalHeadlessTrainingTaskOwner();
+  const {retainTask: _ownedByBook, ...options} = await training.makeOptions();
+  const originalStart = await options.resolveStart(); assert.ok(originalStart);
+  let physical = false, providerCalls = 0, approvalCalls = 0;
+  const run: OriginalTrainingRunOptions = {...options, resolveStart: async () => async (...args) => {
+    const accepted = await originalStart(...args); if (accepted.kind !== "accepted") return accepted;
+    const original = accepted.task; assert.equal(typeof original.isSettled, "function");
+    return {...accepted, task: {...original, async isSettled() {return physical && await original.isSettled!();}}};
+  }};
+  const control = () => ({signal: new AbortController().signal, isCurrent: () => true});
+  const start = {name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify(run.request.input)};
+  let assembly!: ReturnType<typeof composeHeadlessHostAutomation>, app: PreparedFrontierAssistant | undefined;
+  const normal = await fixture(t, chat === "external" ? "desktop" : "managed", false, true, false, {
+    host: training.host, documents: training.root, compose({host, documents, isCurrent}) {
+      assert.equal(documents, training.root); assert.equal(host, training.host);
+      const credentials = composeAssistantCredentialOwner({async getSecret() {return "synthetic-openai-key";}, async hasSecret() {return true;},
+        async setSecret() {assert.fail();}, async clearSecret() {assert.fail();}}, {currentScope: () => training.scope.organizationId});
+      assembly = composeHeadlessHostAutomation({host: {documents, hostIncarnationId: host, isHostCurrent: isCurrent, isAdmissionReady: isCurrent},
+        catalog: {enablePlanReview: true, enableModelTaskControl: true, async forward(request) {
+          if (request.operation === "plan.run-step") {
+            assert.deepEqual(request, run.request); const invocation = book.prepareInvocation(run); assert.ok(invocation);
+            assert.equal(assembly.originals.retainOriginalInvocation(invocation), true);
+            const result = await invocation.invoke();
+            if ("publishIfCurrent" in result && result.publishIfCurrent && !await result.publishIfCurrent(isCurrent)) return {ok: false as const, code: "headless.forbidden" as const};
+            return result.result;
+          }
+          if (request.operation === "host.describe") return composeOriginalHeadlessReadLifetime({originalModelInvocationCapture: assembly.originals},
+            async () => ({ok: false as const, code: "headless.forbidden" as const}))();
+          const query = {documents, hostIncarnationId: host, scope: training.scope, request, isCurrent,
+            authorize: async () => training.state.allowed && training.state.business};
+          return request.operation === "models.training-task" ? book.read(query) : request.operation === "models.cancel-training" ? book.cancel(query) :
+            {ok: false as const, code: "headless.forbidden" as const};
+        }}, assistant: {credentials, containsProtectedContent: () => false, policy: async () => true,
+          async requestReview(view) {
+            approvalCalls++; assert.ok(app);
+            const decision = await new HeadlessBuildPlanReviewUseCase(app.reviews, Date.now).decide({fingerprint: view.target.fingerprint,
+              expectedRevision: view.state.revision, decision: {kind: "approve", mode: "whole-plan"}}, host, view.target.scope,
+              {organizationId: training.scope.organizationId, principalId: training.scope.principalId, channel: "app-popup", isCurrent, canDecide: async () => true});
+            assert.ok(decision.ok);
+          }, fetch: async () => {
+            providerCalls++;
+            const item = {id: "function-fixture", type: "function_call", name: start.name, call_id: "call-fixture", arguments: start.argumentsJson, status: "completed"};
+            const events = [{type: "response.created", response: {id: "response-fixture"}},
+              {type: "response.output_item.added", output_index: 0, item: {...item, status: "in_progress", arguments: ""}},
+              {type: "response.function_call_arguments.delta", output_index: 0, item_id: item.id, delta: start.argumentsJson},
+              {type: "response.function_call_arguments.done", output_index: 0, item_id: item.id, arguments: start.argumentsJson},
+              {type: "response.output_item.done", output_index: 0, item},
+              {type: "response.completed", response: {id: "response-fixture", status: "completed", output: [item]}}];
+            return new Response(events.map((event, sequence_number) => `data: ${JSON.stringify({...event, sequence_number})}\n\n`).join(""), {headers: {"content-type": "text/event-stream"}});
+          }}});
+      return assembly.admission;
+    }});
+  const originalRoot = captureOriginalHeadlessHostAssembly({headlessHostAutomation: {assembly, registeredClientId: "ordinary.dataset"}}, training.root); assert.ok(originalRoot);
+  originalRoot.bindOriginalOwners({observeOriginalSettlement: () => normal.feature.observeOriginalDatasetSettlement!(), isCurrent: normal.configuration.isHostCurrent});
+  const owner: HeadlessAutomationOwner = {...training.scope, hostIncarnationId: training.host, automationId: randomUUID(), isCurrent: () => training.state.current};
+  const client = assembly.createExternalClient(owner); assert.ok(client);
+  const prepareApp = async () => {
+    app = await assembly.controller.prepare({owner: {...owner, automationId: randomUUID()}, selection: {provider: "openai", modelId: "fixture-model"},
+      definition: {modelId: "fixture-model", instructions: "Use approved app tools.", tools: assembly.broker.listTools()!, maxOutputTokens: 64, timeoutMs: 1000},
+      limits: {maximumProviderCalls: 3, maximumToolSteps: 2, maximumAllocatedOutputTokens: 192, maximumTurnDurationMs: 10_000}}, control()); assert.ok(app?.session.controlTask);
+  };
+  let lastBusy = false;
+  const startChat = async () => {
+    if (chat === "external") return client.call(start, control());
+    if (app) {
+      // Known non-entry closes this prepared app protocol. Only its exact busy
+      // refusal and original closure permit a new user-requested preparation.
+      assert.equal(lastBusy, true); assert.equal(await app.session.isSettled(), true);
+    }
+    await prepareApp(); const result = await app!.session.submit("Run the approved synthetic training.", control());
+    lastBusy = result.kind === "not-dispatched" && result.code === "assistant.busy"; return result;
+  };
+  const controls = (...args: Parameters<NonNullable<PreparedFrontierAssistant["session"]["controlTask"]>>) =>
+    app ? app.session.controlTask!(...args) : client.call(...args);
+  const settled = () => app ? app.session.isSettled() : client.observeOriginalSettlement();
+  const target = {hostIncarnationId: training.host, workspaceId: training.scope.workspaceId}, selection = {kind: "plan-step", fingerprint: run.request.input.fingerprint, step: 1};
+  const stopTraining = async () => {
+    const result = await controls({name: "aisb_cancel_model_training", argumentsJson: JSON.stringify({...target, selection})}, control());
+    assert.equal(result.kind, "reply"); if (result.kind !== "reply") assert.fail(); assert.equal(JSON.parse(result.resultJson).ok, true);
+  };
+  try {
+    if (order === "unknown-normal") {
+      normal.hook(phase => {if (phase === "start") throw new Error("Synthetic lost acknowledgement.");});
+      assert.equal((await normal.start()).ok, false); assert.equal(normal.counts().starts, 1);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        assert.deepEqual(await startChat(), {kind: "not-dispatched", code: app ? "assistant.busy" : "headless.busy"});
+        assert.equal((await normal.start()).ok, false); assert.equal(normal.counts().starts, 1);
+      }
+      assert.equal(training.state.starts, 0); assert.equal(providerCalls + approvalCalls, 0);
+      assert.notEqual((await assembly.inspect()).phase, "idle", "Unknown original Start cannot be adopted, repeated or erased by another family.");
+      return;
+    }
+    if (order === "normal-first") {
+      const started = await normal.start(); assert.ok(started.ok, JSON.stringify(started)); normal.reconciler.stopObservation();
+      assert.deepEqual(await startChat(), {kind: "not-dispatched", code: app ? "assistant.busy" : "headless.busy"});
+      assert.equal(training.state.starts, 0); assert.equal(providerCalls + approvalCalls, 0);
+      const observed = await normal.run(() => normal.feature.normalPreparation.readPrepareTrainingDataset(started.value.requestId, normal.initial)); assert.ok(observed.ok);
+      assert.ok((await normal.run(() => normal.feature.normalPreparation.cancelPrepareTrainingDataset(started.value.requestId, normal.initial))).ok);
+      assert.equal(await normal.feature.observeOriginalDatasetSettlement!(), false);
+      assert.deepEqual(await startChat(), {kind: "not-dispatched", code: app ? "assistant.busy" : "headless.busy"});
+      if (chat === "external") {
+        const entered = normal.gate(), held = normal.gate();
+        normal.hook(async phase => {if (phase === "read") {entered.release(); await held.promise;}});
+        const pending = normal.run(() => normal.feature.normalPreparation.readPrepareTrainingDataset(started.value.requestId, normal.initial));
+        await entered.promise; normal.finish();
+        assert.equal(await normal.feature.observeOriginalDatasetSettlement!(), false);
+        assert.deepEqual(await startChat(), {kind: "not-dispatched", code: "headless.busy"}, "Closed native work cannot omit pending normal UI read IO.");
+        held.release(); assert.ok((await pending).ok); normal.hook(undefined);
+      } else normal.finish();
+      await normal.reconciler.reconcileNow();
+      assert.equal((await startChat()).kind, "unconfirmed", "Original Root retirement permits the later different-family start.");
+      assert.equal(normal.counts().starts, 1); assert.equal(training.state.starts, 1);
+    } else {
+      assert.equal((await startChat()).kind, "unconfirmed"); assert.equal(training.state.starts, 1, JSON.stringify({providerCalls, approvalCalls, gets: training.state.gets, prepares: training.state.prepares}));
+      assert.equal((await normal.start()).ok, false);
+      assert.deepEqual(normal.counts(), {warming: 0, starts: 0, prepares: 0, sources: 0, genericStarts: 0});
+    }
+    app?.session.close(); client.stop();
+    const status = await controls({name: "aisb_model_workflow", argumentsJson: JSON.stringify({...target, selection: {kind: "training-task", task: selection}})}, control());
+    assert.equal(status.kind, "reply"); await stopTraining(); assert.equal(await settled(), false);
+    assert.equal((await normal.start()).ok, false, "A cancellation reply cannot release the original physical training task.");
+    physical = true; assert.equal(await settled(), true);
+    if (order === "chat-first") {
+      const later = await normal.start(); assert.ok(later.ok, JSON.stringify(later)); normal.finish(); await normal.reconciler.reconcileNow();
+      assert.equal(await normal.feature.observeOriginalDatasetSettlement!(), true);
+    }
+    assert.equal(training.state.starts, 1); assert.equal(training.state.creates, 1);
+    assert.equal(normal.counts().starts, 1); assert.equal(normal.counts().genericStarts, 0);
+    assert.equal(providerCalls, app ? 1 : 0); assert.equal(approvalCalls, app ? 1 : 0); assert.equal((await assembly.inspect()).phase, "idle");
+  } finally {physical = true; training.state.status = "cancelled"; normal.terminate(); await settled(); app?.session.close();}
+});
 
 for (const mode of ["shared", "desktop", "managed"] as const) for (const sqlite of [false, true]) {
   test(`${mode}/${sqlite ? "SQLite" : "memory"}: Dataset queued/Stop replies cannot free the shared lane before execution and staging cleanup`, async t => {

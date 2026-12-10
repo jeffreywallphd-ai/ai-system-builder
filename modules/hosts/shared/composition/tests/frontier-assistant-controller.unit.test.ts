@@ -103,10 +103,11 @@ function fixture(provider: AssistantProvider = "openai", mode: "whole-plan" | "e
 }
 
 test("the actual controller permits original task controls after key closure without another HTTP request", async () => {
-  const f = fixture(); let controls = 0;
+  const f = fixture(); let controls = 0, reportBusy = false;
   const prepare = f.options.tools.prepare.bind(f.options.tools);
   f.options.tools.prepare = (request, active) => ({...prepare(request, active)!, async controlTask(_request, caller) {
     controls++; assert.equal(caller.isCurrent(), true);
+    if (reportBusy) return {kind: "not-dispatched", code: "headless.busy"};
     return {kind: "reply", resultJson: '{"state":"running"}', isError: false};
   }});
   f.recompose(); f.state.backendSettled = false;
@@ -117,9 +118,12 @@ test("the actual controller permits original task controls after key closure wit
   assert.equal((await prepared.session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "reply");
   assert.equal(controls, 1); assert.equal(f.state.reads, reads); assert.equal(f.state.requests, 1); assert.equal(f.state.forwards, 1);
   assert.deepEqual(await f.admissionState.inspect(), before);
+  reportBusy = true;
+  assert.deepEqual(await prepared.session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control()), {kind: "not-dispatched", code: "headless.busy"});
+  assert.equal(await prepared.session.isSettled(), false); assert.equal(f.state.reads, reads); assert.equal(f.state.requests, 1);
   f.state.current = false;
   assert.equal((await prepared.session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "not-dispatched");
-  assert.equal(controls, 1); f.state.backendSettled = true; assert.equal(await prepared.session.isSettled(), true);
+  assert.equal(controls, 2); f.state.backendSettled = true; assert.equal(await prepared.session.isSettled(), true);
 });
 
 test("task boundary holds the whole control frame independently of the stopped provider lifetime", async () => {

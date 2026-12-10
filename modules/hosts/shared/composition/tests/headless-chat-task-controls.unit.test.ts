@@ -46,7 +46,7 @@ import {createOriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions
 import {composeOriginalHeadlessReadLifetime} from "../composeOriginalHeadlessReadLifetime";
 
 const control = () => ({signal: new AbortController().signal, isCurrent: () => true});
-const refused = {kind: "not-dispatched", code: "headless.unavailable"};
+const busy = {kind: "not-dispatched", code: "headless.busy"};
 type Base = Awaited<ReturnType<typeof publicSystemDesignFixture>>;
 
 test("actual approved training shares external admission and original controls without another model call", {timeout: 20_000}, async t => {
@@ -352,7 +352,7 @@ test(`${kind} ${chat} uses the actual original approved System task for status, 
     assert.equal(typeof status.taskId, "string"); assert.equal(f.state.starts, 1); assert.equal(f.state.http, app ? 1 : 0);
     assert.deepEqual(await f.assembly.inspect(), before); assert.equal(await original.settled(), false);
     const other = f.assembly.createExternalClient({...f.owner, registeredClientId: randomUUID(), automationId: randomUUID()}); assert.ok(other);
-    assert.deepEqual(await other.call(f.start, control()), refused); assert.equal(f.state.starts, 1);
+    assert.deepEqual(await other.call(f.start, control()), busy); assert.equal(f.state.starts, 1);
     const cancel = reply(await original.call(f.cancel(status.taskId), control())); assert.equal(cancel.taskId, status.taskId);
     assert.equal(f.state.starts, 1); assert.equal(f.state.http, app ? 1 : 0);
     await f.finish(); assert.equal(await original.settled(), true);
@@ -367,7 +367,7 @@ test("a distinct trusted client receives its own read authority after original c
   const other = f.bindOtherClient();
   try {
     assert.equal((await original.call(f.start, control())).kind, "unconfirmed"); await f.f.atManifest;
-    assert.deepEqual(await other.call({name: "aisb_host_describe", argumentsJson: "{}"}), refused);
+    assert.deepEqual(await other.call({name: "aisb_host_describe", argumentsJson: "{}"}), busy);
     await f.finish(); assert.equal(await original.observeOriginalSettlement(), true);
     const denied = await other.call(f.metadata); assert.equal(denied.kind, "reply");
     if (denied.kind !== "reply") assert.fail();
@@ -394,7 +394,7 @@ test(`${kind} ${chat} retains actual control IO after background completion and 
     pending = original.call(f.query, control()); await entered.promise;
     await f.finish(); assert.equal(await original.settled(), false, "Actual background completion cannot close this pending control return.");
     const competitor = f.assembly.createExternalClient({...f.owner, automationId: randomUUID(), registeredClientId: randomUUID()}); assert.ok(competitor);
-    assert.deepEqual(await competitor.call(f.metadata, control()), refused); assert.equal(f.state.metadata, 0);
+    assert.deepEqual(await competitor.call(f.metadata, control()), busy); assert.equal(f.state.metadata, 0);
     f.state.business = false; release.resolve();
     assert.deepEqual(await pending, {kind: "unconfirmed", code: "headless.unavailable"});
     assert.equal(await original.settled(), true, "Physical cleanup remains observable after business authority is withdrawn.");
@@ -533,7 +533,7 @@ test("actual approved download uses in-app original controls and excludes anothe
       selection: {kind: "plan-step", fingerprint, step: 1}})};
     const status = reply(await app.session.controlTask(query, control())); assert.equal(status.state, "running");
     const other = assembly.createExternalClient({...owner, automationId: randomUUID(), registeredClientId: randomUUID()}); assert.ok(other);
-    assert.deepEqual(await other.call(start, control()), refused); assert.equal(state.starts, 1);
+    assert.deepEqual(await other.call(start, control()), busy); assert.equal(state.starts, 1);
     reply(await app.session.controlTask({name: "aisb_cancel_model_download", argumentsJson: query.argumentsJson}, control()));
     assert.equal(state.cancels, 1); assert.equal(await app.session.isSettled(), false);
     for (const record of records.values()) record.status = "failed";
@@ -693,7 +693,7 @@ test("actual admitted Context generation shares in-app admission and original st
       selection: {kind: "plan-step", fingerprint, step: 1}})};
     assert.equal(reply(await app.session.controlTask(query, control())).state, "running");
     const other = assembly.createExternalClient({...owner, automationId: randomUUID(), registeredClientId: randomUUID()}); assert.ok(other);
-    assert.deepEqual(await other.call(start, control()), refused); assert.equal(state.starts, 1); assert.equal(await app.session.isSettled(), false);
+    assert.deepEqual(await other.call(start, control()), busy); assert.equal(state.starts, 1); assert.equal(await app.session.isSettled(), false);
     state.physical = state.terminal = true; await reconciler.reconcileNow(); assert.equal(await app.session.isSettled(), true);
     const next = assembly.createExternalClient({...owner, automationId: randomUUID()}); assert.ok(next);
     assert.equal((await next.call({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "reply");

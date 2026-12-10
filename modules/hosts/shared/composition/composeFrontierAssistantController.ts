@@ -187,7 +187,7 @@ export function composeFrontierAssistantSessionBoundary(original: FrontierAssist
           JSON.parse(value.resultJson); return Object.freeze({kind: "reply" as const, resultJson: value.resultJson, isError: value.isError});
         }
         if (value.kind === "not-dispatched" && Object.keys(value).length === 2 &&
-            (value.code === "headless.unavailable" || value.code === "headless.invalid-request")) return Object.freeze({kind: "not-dispatched" as const, code: value.code});
+            (value.code === "headless.unavailable" || value.code === "headless.invalid-request" || value.code === "headless.busy")) return Object.freeze({kind: "not-dispatched" as const, code: value.code});
         if (value.kind === "unconfirmed" && Object.keys(value).length === 2 && value.code === "headless.unavailable") return unknown;
         throw unavailable();
       } catch {if (invoked) {closeFault = true; return unknown;} return refused;}

@@ -9366,3 +9366,24 @@ serialization hooks cannot run through the raw original result. Exact original
 Dataset status and cached completion reads repeat their business fence and use
 the original task reader, never generic lookup by public task ID. Permission loss
 suppresses disclosure without pretending that pending IO or native work stopped.
+
+Cross-family exclusion includes ordinary app model work and both chat clients on
+the original host coordinator. A busy diagnostic requires its exact closed,
+acknowledged busy record and current caller authority after the wait. It carries
+no owner, organization, task or model details. Malformed, lost, uncertain and
+withdrawn results cannot be relabeled busy. Known non-entry grants no task
+control, permission renewal, native closure or automatic retry. Existing prepared
+app sessions still close after refusal; a fresh preparation repeats all checks.
+Retain unknown original Start and pending manual read IO even when another family
+is ready or the original native work has closed. Restart and installed-host proof
+remain separate; controlled fixtures do not supply them.
+
+The in-app admission consumer validates the complete passive record before
+interpreting non-entry. Capture required original lease methods without running
+accessors or function properties, pin them across waits, and require supported
+native-Promise call and retirement results. Reject extra/active fields and
+unknown return kinds. Unsupported original protocol leaves custody unbound and
+cannot become safe non-entry, physical closure or permission to prepare again.
+Focused regressions include valid class adapters, changed methods and malformed
+admission, call and retirement returns. This keeps the existing policy and limits;
+it does not qualify restart, installed-host or actual provider behavior.

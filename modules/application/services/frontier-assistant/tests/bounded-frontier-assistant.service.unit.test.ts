@@ -58,13 +58,69 @@ function fixture(config: {provider?: "openai" | "anthropic" | "gemini"; authorin
     counts: () => ({closed, prepares, forwards, providerPending, toolPending})};
 }
 
+test("only closed original admission replies establish known non-entry", async () => {
+  for (const mode of ["known", "extra", "getter", "inherited", "unknown", "sync", "thenable", "rejected"] as const) {
+    const f = fixture(); let hooks = 0, acquisitions = 0;
+    const raw = mode === "extra" ? {kind: "busy", unexpected: true} : mode === "inherited" ? Object.create({kind: "busy"}) :
+      mode === "unknown" ? {kind: "unexpected"} : mode === "getter" ? Object.defineProperty({}, "kind", {
+        enumerable: true, get() {hooks++; return "busy";}}) : {kind: "busy"};
+    Object.defineProperty(f.options, "admission", {value: {acquire() {
+      acquisitions++;
+      if (mode === "sync") return raw;
+      if (mode === "thenable") return Object.defineProperty({}, "then", {get() {hooks++; return undefined;}});
+      if (mode === "rejected") return Promise.reject(new Error("Synthetic admission refusal."));
+      return Promise.resolve(raw);
+    }}});
+    const session = f.create(); assert.ok(session);
+    assert.deepEqual(await session.submit("Describe.", control()), mode === "known" ?
+      {kind: "not-dispatched", code: "assistant.busy"} : {kind: "unconfirmed", code: "assistant.unavailable"}, mode);
+    assert.equal(await session.isSettled(), mode === "known", mode);
+    assert.equal(hooks, 0, mode); assert.equal(acquisitions, 1, mode);
+    assert.equal(f.inputs.length + f.contexts.length + f.counts().prepares + f.counts().forwards, 0, mode);
+    session.close();
+  }
+});
+
+test("original lease methods and closure replies remain passive, fixed and native", async () => {
+  for (const mode of ["known", "prototype", "function-bind", "call-getter", "retire-getter", "call-sync", "retire-sync",
+    "result-getter", "result-extra", "result-then", "changed-method", "unknown-retirement"] as const) {
+    const f = fixture(); let hooks = 0, calls = 0, retires = 0;
+    const call = () => {
+      calls++;
+      const raw = mode === "result-getter" ? Object.defineProperty({}, "kind", {enumerable: true, get() {hooks++; return "not-dispatched";}}) :
+        mode === "result-extra" ? {kind: "not-dispatched", unexpected: true} : {kind: "not-dispatched"};
+      const pending = Promise.resolve(raw);
+      if (mode === "result-then") Object.defineProperty(raw, "then", {enumerable: true, get() {hooks++; return undefined;}});
+      if (mode === "changed-method") lease.retire = async () => {hooks++; return "retired";};
+      return mode === "call-sync" ? raw : pending;
+    };
+    const retire = () => {retires++; const result = mode === "unknown-retirement" ? "unexpected" : "retired";
+      return mode === "retire-sync" ? result : Promise.resolve(result);};
+    const lease = mode === "prototype" ? Object.create({call, retire}) as {call: typeof call; retire: typeof retire} : {call, retire};
+    if (mode === "call-getter") Object.defineProperty(lease, "call", {get() {hooks++; return call;}});
+    if (mode === "retire-getter") Object.defineProperty(lease, "retire", {get() {hooks++; return retire;}});
+    if (mode === "function-bind") Object.defineProperty(call, "bind", {get() {hooks++; throw new Error("Do not consult function properties.");}});
+    Object.defineProperty(f.options, "admission", {value: {acquire: () => Promise.resolve({kind: "admitted", lease})}});
+    const session = f.create(); assert.ok(session);
+    const supported = mode === "known" || mode === "prototype" || mode === "function-bind";
+    assert.deepEqual(await session.submit("Describe.", control()), supported ?
+      {kind: "not-dispatched", code: "assistant.unavailable"} : {kind: "unconfirmed", code: "assistant.unavailable"}, mode);
+    assert.equal(await session.isSettled(), supported, mode); assert.equal(await session.isSettled(), supported, mode);
+    assert.equal(hooks, 0, mode); assert.equal(f.inputs.length + f.counts().forwards, 0, mode);
+    assert.equal(calls, mode === "call-getter" || mode === "retire-getter" ? 0 : 1, mode);
+    assert.equal(retires, supported || mode === "retire-sync" || mode === "unknown-retirement" ? 1 : 0, mode);
+    session.close();
+  }
+});
+
 test("same-job controls survive provider Stop without another provider turn or reservation", async () => {
-  const f = fixture(); let controls = 0;
+  const f = fixture(); let controls = 0, reportBusy = false;
   Object.defineProperty(f.options, "isTaskControlCurrent", {value: () => f.owner.isCurrent()});
   const prepare = f.tools.prepare.bind(f.tools);
   f.tools.prepare = (request, context) => ({...prepare(request, context)!,
     async controlTask(_request, active) {
       controls++; assert.equal(active.isCurrent(), true);
+      if (reportBusy) return {kind: "not-dispatched", code: "headless.busy"};
       return {kind: "reply", resultJson: '{"state":"running"}', isError: false};
     }});
   f.respond(async () => toolCall()); f.toolSettled(false);
@@ -76,9 +132,12 @@ test("same-job controls survive provider Stop without another provider turn or r
   assert.deepEqual(status, {kind: "reply", resultJson: '{"state":"running"}', isError: false});
   assert.equal(controls, 1); assert.equal(f.inputs.length, providerCalls); assert.equal(f.counts().prepares, 1);
   assert.deepEqual(await f.state.inspect(), before); assert.equal(await session.isSettled(), false);
+  reportBusy = true;
+  assert.deepEqual(await session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control()), {kind: "not-dispatched", code: "headless.busy"});
+  assert.equal(await session.isSettled(), false); assert.equal(f.inputs.length, providerCalls); assert.deepEqual(await f.state.inspect(), before);
   assert.equal((await session.submit("Do not restart.", control())).kind, "not-dispatched");
   f.invalidate(); assert.equal((await session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "not-dispatched");
-  assert.equal(controls, 1); f.toolSettled(true); assert.equal(await session.isSettled(), true);
+  assert.equal(controls, 2); f.toolSettled(true); assert.equal(await session.isSettled(), true);
 });
 
 test("same-job controls hold the whole return frame and suppress withdrawn private output", async () => {

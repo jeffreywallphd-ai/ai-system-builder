@@ -902,3 +902,30 @@ uses real approved generation/Save metadata and synthetic bytes. A distinct
 client uses its own host-selected grant after cleanup and cannot borrow the
 original client's approval. Dataset status uses its exact original task reader,
 including cached results; withdrawal suppresses output while read IO stays owned.
+
+## Integrated normal and chat admission
+
+The host selects one original coordinator for ordinary model work and both chat
+consumers. An exact current acknowledged busy result can return `headless.busy`
+to the external client; unknown state and withdrawn authority remain opaque.
+The action is to wait for original completion or request Stop through the
+original task controls. This code supplies no permission, task identity or proof
+of cleanup. A refused prepared in-app session still closes its key. A fresh user
+request after known non-entry needs a new preparation and all current checks;
+uncertain work must never enter that path.
+
+Focused cross-family journeys use the real normal Desktop IPC and Managed route,
+original Dataset application, saved training approval/application, shared broker
+and both chat clients. They exercise both start orders, unknown original Start,
+manual status/Stop while busy, held read IO after native completion, and handoff
+only through original closure. Native/provider ports are inert; these checks do
+not qualify installed hosts, providers, models or restart recovery.
+
+The in-app consumer observes the original admission and lease through supported
+native Promises. It checks the complete passive admission/call records before
+interpreting their kind. Required lease methods are captured by descriptor,
+including bounded class prototypes, and pinned across waits. Accessors,
+substituted methods, extra fields and unsupported call or retirement returns
+cannot establish non-entry or closure. Keep that custody unconfirmed; do not
+prepare another turn from an unsupported result. Valid original retirement can
+still complete after presentation or business authority ends.
