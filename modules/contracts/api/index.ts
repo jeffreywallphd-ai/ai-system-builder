@@ -42,3 +42,4 @@ export * from "./system-data-api-contract";
 export * from "./system-review-api-contract";
 export * from "./system-deployment-api-contract";
 export * from "./system-run-workflow-api-contract";
+export * from "./frontier-assistant-api-contract";

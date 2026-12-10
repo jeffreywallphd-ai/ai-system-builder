@@ -9398,3 +9398,5 @@ refuse repeat/adoption. Corrupt and closed stores refuse without repair or priva
 diagnostic disclosure. Only new test-owned profiles are removed after handles
 close. No unknown process/file adoption, recovery policy, model loading or
 installed-host/provider qualification is supplied by these feature tests.
+
+In-app request components treat IDs and display state as correlation, never authority. Host-derived original frame/document, actor/organization/workspace and current stored permission must precede source entry and publication. Keys, raw provider bodies, protected source and exceptions stay private. A shared prepared source cannot serve a second caller. Conflicting turn IDs, stale decisions, unsupported outcomes and changed owners refuse without repeat effects. App approval display cannot replace the original review commit. Async-local routing keeps app and external caller paths distinct while preserving the original coordinator/broker. Production refuses test fetch overrides. Adapter closure ends delivery only; original Stop and physical/IO proof remain separate. These component checks do not qualify default Root activation or actual providers.

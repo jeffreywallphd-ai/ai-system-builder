@@ -19,3 +19,5 @@ report/quarantine descriptors while final dataset descriptors remain absent.
 Approval carries the task id and report fingerprint. The Express adapter derives
 authenticated workspace context and the application use case remains responsible
 for task ownership and one-time approval semantics.
+
+The in-app assistant uses `POST /api/assistant` with the shared `assistant.execute` envelope. It carries bounded commands and correlated display facts, including original review permissions. It accepts no owner, key, provider override or executor. Host document authentication and current business authorization remain mandatory; an identifier is not permission.

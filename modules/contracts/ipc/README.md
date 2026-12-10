@@ -30,3 +30,5 @@ an actual non-empty `Uint8Array`, and the shared 64 MiB upload maximum. Artifact
 publication requires an explicit workspace id and preserves explicit repository
 creation approval/visibility. These constraints prevent preload or renderer
 callers from bypassing application context through structurally similar objects.
+
+The assistant specializes the neutral `assistant.execute` envelope with derived request/response channels. Both outer and failure channels are checked. No frame identity, credential, source capability or original settlement witness comes from a command. The main process derives current caller authority and guards publication after waits.

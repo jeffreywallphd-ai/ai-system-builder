@@ -938,3 +938,7 @@ host over the reopened store cannot adopt the old owner or repeat its effect.
 Corrupt or closed storage fails without repair. Tests remove only their fresh
 owned database profiles after handles close. These are feature checks; installed
 host, actual provider/model and overall qualification remain separate.
+
+The private in-app source bridge wraps the same original controller, broker, credential capture and outbound review store. A private async-local invocation carries the trusted app caller to the Root's original authorized forwarder and correct app review wait. It creates no external registration, token or grant. A committed original decision is required before the wait resumes. Host-selected limits are disclosed with that review. Production refuses controlled-test fetch overrides. Missing original forwarding or admission remains unavailable; legacy behavior stays intact. Only private original assembly capture exposes the bridge to its Root.
+
+The controller supplies a final-text guard for the captured key and protected content, without another key lookup. New app publication requires it; existing private consumers remain compatible. Contract, service and adapter components alone do not activate app chat. Main-frame/browser-document, stored business policy, original action/approval bindings and actual host/provider workflows still require implementation and qualification.

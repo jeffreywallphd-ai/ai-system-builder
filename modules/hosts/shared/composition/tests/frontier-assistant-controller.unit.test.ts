@@ -102,6 +102,17 @@ function fixture(provider: AssistantProvider = "openai", mode: "whole-plan" | "e
     async submit(text = "Describe this host.") {assert(prepared); return prepared.session.submit(text, {...control(), onText: value => {shown.push(value);}});}};
 }
 
+test("the app publication guard uses original key and instruction protection without another lookup", async () => {
+  const f = fixture(), original = await f.prepare(); assert.ok(original?.isPublicText);
+  const before = {reads: f.state.reads, requests: f.state.requests, forwards: f.state.forwards};
+  assert.equal(original.isPublicText("A public answer."), true);
+  assert.equal(original.isPublicText("Do not expose synthetic-openai-key."), false);
+  assert.equal(original.isPublicText("Do not expose synthetic-system-private."), false);
+  assert.equal(original.isPublicText("x".repeat(65537)), false);
+  assert.deepEqual({reads: f.state.reads, requests: f.state.requests, forwards: f.state.forwards}, before);
+  f.state.current = false; assert.equal(original.isPublicText("Still private after withdrawal."), false); original.session.close();
+});
+
 test("the actual controller permits original task controls after key closure without another HTTP request", async () => {
   const f = fixture(); let controls = 0, reportBusy = false;
   const prepare = f.options.tools.prepare.bind(f.options.tools);

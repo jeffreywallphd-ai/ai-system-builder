@@ -10,6 +10,8 @@ import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import type {HeadlessCatalogForward} from "../../../adapters/transport/headless-mcp/registerHeadlessToolCatalog";
 import {HEADLESS_TOOL_INPUT_BYTES} from "../../../adapters/transport/headless-mcp/headlessToolCatalogLimits";
 import {captureOriginalHeadlessTaskStep, matchesOriginalHeadlessTaskControl} from "./originalHeadlessTaskControlSelection";
+import type {InAppFrontierAssistantOptions} from "./composeInAppFrontierAssistant";
+import type {InAppAssistantSourceFactory} from "../../../application/ports/frontier-assistant";
 import {HEADLESS_APPROVED_TURN_OPERATION, parseHeadlessApprovedTurnRequest, parseHeadlessReadRequest,
   readHeadlessApprovedTurnResult} from "../../../contracts/headless";
 
@@ -32,6 +34,7 @@ interface OriginalHeadlessHostAssembly {
   readonly admission: DurableAutomationAdmissionPort;
   readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"];
   readonly originals: OriginalModelInvocationCapture;
+  createInAppSource(options: InAppFrontierAssistantOptions, mode?: "production" | "controlled-qualification"): InAppAssistantSourceFactory | undefined;
   isCurrent(): boolean;
   stopAdmission(): void;
   connectRoot(isCurrent: () => boolean): void;
@@ -77,7 +80,7 @@ export function captureOriginalHeadlessHostAssembly(options: {
   return Object.freeze({admission: binding.admission, hostIncarnationId: binding.hostIncarnationId,
     registeredClientId: fields.registeredClientId, originals: binding.originals,
     isCurrent: () => same() && binding.isCurrent() === true && same(), stopAdmission: binding.stopAdmission,
-    bindOriginalOwners: binding.bindOriginalOwners});
+    bindOriginalOwners: binding.bindOriginalOwners, createInAppSource: binding.createInAppSource});
 }
 export type CapturedOriginalHeadlessHostAssembly = NonNullable<ReturnType<typeof captureOriginalHeadlessHostAssembly>>;
 type Method = (...args: any[]) => any;

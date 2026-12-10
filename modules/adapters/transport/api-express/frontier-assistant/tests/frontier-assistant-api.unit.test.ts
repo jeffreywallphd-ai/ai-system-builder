@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {once} from "node:events";
+import {test} from "node:test";
+import express from "express";
+import {createOrganizationId} from "../../../../../contracts/organization";
+import {createWorkspaceId} from "../../../../../contracts/workspace";
+import type {HeadlessHostIncarnationId} from "../../../../../contracts/headless";
+import {FRONTIER_ASSISTANT_VERSION as version, createFrontierAssistantSuccess, FRONTIER_ASSISTANT_WIRE_LIMITS} from "../../../../../contracts/frontier-assistant";
+import {FRONTIER_ASSISTANT_API_PATH as path, createFrontierAssistantApiRequest, readFrontierAssistantApiResponse} from "../../../../../contracts/api";
+import type {InAppAssistantHostPort, InAppAssistantCaller} from "../../../../../application/ports/frontier-assistant";
+import {setExpressAuthContext} from "../../security/expressAuthContext";
+import {setExpressOrganizationContext} from "../../security/expressOrganizationContext";
+import {registerFrontierAssistantApiRoutes} from "../registerFrontierAssistantApiRoutes";
+
+test("HTTP requires original authentication and current scoped document, and preserves correlated bounded replies", {timeout: 15000}, async t => {
+  const app = express(), workspaceId = createWorkspaceId("api-assistant"), organizationId = createOrganizationId("api-assistant");
+  const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
+  const state = {auth: true, document: true, current: true, allowed: true, calls: 0, closes: 0,
+    throwGetter: false, onCall: async () => {}, onAuthorize: async () => {}};
+  app.use((request, _response, next) => {
+    if (state.auth) {setExpressAuthContext(request, {authenticated: true, authMethod: "external", principal: {
+      principalId: "synthetic-operator", kind: "user", roles: [], scopes: ["workspace:read", "provider-credential:use"]}});
+    setExpressOrganizationContext(request, {organizationId, principalId: "synthetic-operator"});} next();
+  });
+  const caller: InAppAssistantCaller = {key: {}, hostIncarnationId, organizationId, workspaceId,
+    principalId: "synthetic-operator", registeredClientId: randomUUID(), isCurrent: () => state.current,
+    authorize: async () => {await state.onAuthorize(); return state.allowed;}};
+  const source: InAppAssistantHostPort = {async execute(input, actual) {state.calls++; assert.equal(actual, caller); await state.onCall();
+    return createFrontierAssistantSuccess(input, {version, hostIncarnationId, workspaceId, sessionId: randomUUID(),
+      provider: "openai", modelId: "fixture-model", revision: 1, phase: "idle"});},
+    stopAdmission() {}, close() {state.closes++;}, async observeOriginalSettlement() {return true;}};
+  const retire = registerFrontierAssistantApiRoutes(app, {getService: () => {if (state.throwGetter) throw new Error("synthetic-private-service-error"); return source;},
+    async resolveCaller(_request, actualWorkspace) {return state.document && actualWorkspace === workspaceId ? caller : undefined;}});
+  const server = app.listen(0, "127.0.0.1"); await once(server, "listening");
+  t.after(async () => {retire(); server.closeAllConnections(); await new Promise<void>((done, reject) => server.close(error => error ? reject(error) : done()));});
+  const address = server.address(); assert.ok(address && typeof address !== "string"); const url = `http://127.0.0.1:${address.port}${path}`;
+  const request = createFrontierAssistantApiRequest({version, kind: "open", workspaceId}, randomUUID(), randomUUID());
+  const post = (body = JSON.stringify(request), headers: Record<string, string> = {}, suffix = "") => fetch(url + suffix,
+    {method: "POST", headers: {"content-type": "application/json", "x-organization-id": organizationId, ...headers}, body});
+  const first = await post(); assert.equal(first.status, 200); assert.equal(readFrontierAssistantApiResponse(await first.json(), request)?.ok, true);
+  assert.equal(first.headers.get("cache-control"), "no-store");
+  for (const change of ["auth", "document", "organization"] as const) {
+    state.auth = change !== "auth"; state.document = change !== "document";
+    const result = await post(undefined, change === "organization" ? {"x-organization-id": "wrong"} : {}); assert.equal(result.status, 403); await result.text();
+  }
+  state.auth = state.document = true; assert.equal(state.calls, 1);
+  for (const [body, headers, status, suffix] of [["{}", {}, 400, ""], [JSON.stringify(request), {"content-type": "text/plain"}, 415, ""],
+    [JSON.stringify(request), {}, 403, "?different=true"], ["x".repeat(FRONTIER_ASSISTANT_WIRE_LIMITS.requestBytes + 1), {}, 413, ""]] as const) {
+    const result = await post(body, headers, suffix); assert.equal(result.status, status); await result.text();
+  }
+  assert.equal(state.calls, 1);
+  state.onCall = async () => {state.allowed = false;};
+  const withdrawn = await post(); assert.equal(withdrawn.status, 403); await withdrawn.text();
+  state.allowed = true; state.onCall = async () => {throw new Error("synthetic-private-provider-body");};
+  const failed = await post(); assert.equal(failed.status, 503); assert.doesNotMatch(await failed.text(), /synthetic-private-provider-body/);
+  state.onCall = async () => {};
+  for (const [key, value] of Object.entries({key: {}, hostIncarnationId: randomUUID(), organizationId: createOrganizationId("different"),
+    principalId: "different-operator", workspaceId: createWorkspaceId("different"), registeredClientId: randomUUID(),
+    isCurrent: () => true, authorize: async () => true})) {
+    const original = Object.getOwnPropertyDescriptor(caller, key)!;
+    state.onAuthorize = async () => {Object.assign(caller, {[key]: value});};
+    const changed = await post(); assert.equal(changed.status, 403, key); await changed.text(); Object.defineProperty(caller, key, original);
+  }
+  for (const key of ["key", "hostIncarnationId", "organizationId", "principalId", "workspaceId", "registeredClientId", "isCurrent", "authorize"] as const) {
+    const original = Object.getOwnPropertyDescriptor(caller, key)!; let hooks = 0;
+    state.onAuthorize = async () => {Object.defineProperty(caller, key, {configurable: true, enumerable: true, get() {
+      hooks++; Object.defineProperty(caller, key, original); return original.value;
+    }});};
+    const changed = await post(); assert.equal(changed.status, 403, key); await changed.text(); assert.equal(hooks, 0, key);
+    Object.defineProperty(caller, key, original);
+  }
+  state.onAuthorize = async () => {}; state.throwGetter = true;
+  const unavailable = await post(); assert.equal(unavailable.status, 503); assert.doesNotMatch(await unavailable.text(), /synthetic-private-service-error/);
+  retire(); assert.equal(state.closes, 0);
+});

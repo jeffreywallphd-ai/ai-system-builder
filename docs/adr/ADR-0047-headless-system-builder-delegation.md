@@ -4493,3 +4493,5 @@ same original physical and delivery proof may settle or preserve its record.
 Combined feature tests use both consumers, actual SQLite reopen and a fixed
 owned writer that exits before cleanup. No recovery policy, storage boundary or
 runtime adoption is added; installed host/provider qualification stays separate.
+
+The in-app request foundation reuses one versioned neutral transport operation, private session ledger and original shared controller. Private async-local app context selects the owning Root's authorized forwarding and original review channel; request data selects neither. The original review commit, key/content guards and physical retirement remain authoritative. Production rejects controlled fetch overrides. Components do not activate default host chat: trusted frame/document and stored business/action policy composition plus actual-host/provider qualification remain separate pending work.

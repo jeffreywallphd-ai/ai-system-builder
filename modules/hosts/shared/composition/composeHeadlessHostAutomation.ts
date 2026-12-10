@@ -13,6 +13,7 @@ import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import {composeFrontierAssistantController} from "./composeFrontierAssistantController";
 import {composeHeadlessAutomationClient} from "./composeHeadlessAutomationClient";
 import {composeRetainedHeadlessAutomation} from "./composeRetainedHeadlessAutomation";
+import {composeInAppFrontierAssistant, type InAppFrontierAssistantOptions, type InAppFrontierInvocation} from "./composeInAppFrontierAssistant";
 
 type Catalog = Parameters<typeof createHeadlessToolBroker>[0];
 type Assistant = Omit<Parameters<typeof composeFrontierAssistantController>[0], "documents" | "broker" | "tools" | "admission">;
@@ -134,6 +135,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     guides = Object.freeze({...rows}) as Catalog["guides"];
   }
   const dispatches = new AsyncLocalStorage<{forwarded: boolean}>();
+  const appInvocations = new AsyncLocalStorage<InAppFrontierInvocation>();
   let finite: HeadlessToolBrokerPort;
   const captureCaller = (control: HeadlessToolCallContext) => {
     try {
@@ -177,6 +179,8 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       if (!fixed() || !physicalCurrent()) return Promise.resolve({ok: false as const, code: "headless.unavailable" as const});
       const dispatch = dispatches.getStore();
       if (dispatch) dispatch.forwarded = true;
+      const app = appInvocations.getStore();
+      if (app) return app.forward(...args);
       return Reflect.apply(forward, catalog, args);
     })} : {})} as Catalog);
   const controller = composeFrontierAssistantController({documents: host.documents, credentials: assistant.credentials,
@@ -190,7 +194,10 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
         return result !== false || !fixed();
       } catch {return true;}
     },
-    policy: (...args) => Reflect.apply(policy, assistant, args), requestReview: (...args) => Reflect.apply(review, assistant, args),
+    policy: (...args) => Reflect.apply(policy, assistant, args), requestReview: (...args) => {
+      const app = appInvocations.getStore();
+      return app ? app.requestReview(args[0]) : Reflect.apply(review, assistant, args);
+    },
     ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {}),
     ...(fetch ? {fetch: ((...args) => Reflect.apply(fetch, assistant, args)) as typeof globalThis.fetch} : {}),
   });
@@ -218,8 +225,18 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     inspect: hostOwner.inspect,
     stopAdmission() {accepting = false; hostOwner.stopAdmission();},
   });
+  const createInAppSource = (options: InAppFrontierAssistantOptions, mode: "production" | "controlled-qualification" = "production") => {
+    // The public Roots always use production. Controlled injection is an
+    // explicit private composition choice and is never read from app data.
+    if (!forward || !admissionReady() || mode !== "production" && mode !== "controlled-qualification" ||
+        mode === "production" && fetch !== undefined) return;
+    const tools = broker.listTools(); if (!tools) return;
+    return composeInAppFrontierAssistant({hostIncarnationId: host.hostIncarnationId, controller: assembly.controller,
+      tools, options, isCurrent: admissionReady, run: (invocation, action) => appInvocations.run(invocation, action),
+      ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {})});
+  };
   registerOriginalHeadlessHostAssembly(assembly, {documents: host.documents, hostIncarnationId: host.hostIncarnationId,
-    admission, originals, isCurrent: () => fixed() && physicalCurrent(), stopAdmission: assembly.stopAdmission,
+    admission, originals, createInAppSource, isCurrent: () => fixed() && physicalCurrent(), stopAdmission: assembly.stopAdmission,
     connectRoot(current) {
       if (rootConnected || typeof current !== "function" || types.isProxy(current)) throw unavailable();
       rootCurrent = current; rootConnected = true;

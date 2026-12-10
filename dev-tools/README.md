@@ -4438,3 +4438,15 @@ exits before cleanup. Keep whole related unit modules, strict source types and
 both-host composition peers. Exact source guards and required-file checks may
 narrow the controller; partial scope, unexpected bytes or an explicit generic
 request retains its normal checks. No model, accuracy or full-system test runs.
+
+
+The source-bound `frontier-app-request-node` and `frontier-app-request-types`
+cohort checks bounded app requests, the private ledger, actual original shared
+controller and IPC/HTTP delivery. It runs 16 complete feature/ownership test
+modules, strict checks for 37 pinned TypeScript sources and four existing Root
+peers. The exact controller tests cover this profile and both affected prior
+routing profiles. Explicit complete checks can cover adopted predecessor source;
+unknown paths, missing/nonregular support, source drift or explicit generic
+checks retain generic coverage. Commands and existing time limits remain fixed.
+This cohort grants no default app activation, task/parent completion, actual
+provider, installed-host, model or whole-roadmap qualification.

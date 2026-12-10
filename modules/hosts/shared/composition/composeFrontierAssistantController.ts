@@ -99,6 +99,10 @@ export interface FrontierAssistantPreparation {
 }
 export interface PreparedFrontierAssistant {
   readonly session: FrontierAssistantSession;
+  /** Optional compatibility seam for new app transports. It checks final text
+   * through the original captured key/protection owner without another lookup.
+   * Absence cannot authorize public text; it changes no legacy stream consumer. */
+  readonly isPublicText?: (text: string) => boolean;
   /** Host-private original review owner; never serialize these capabilities. */
   readonly target: NonNullable<ReturnType<typeof createStructuredFrontierOutboundApproval>>["target"];
   readonly reviews: NonNullable<ReturnType<typeof createStructuredFrontierOutboundApproval>>["reviews"];
@@ -309,7 +313,11 @@ export function composeFrontierAssistantController(options: {
         const wrapped = composeFrontierAssistantSessionBoundary(session, {isCurrent: current, stop, hasCloseFault: () => closeFault});
         originalObserver = Object.freeze({observeOriginalSettlement: () => wrapped.isSettled()});
         published = true;
-        return Object.freeze({session: wrapped, target: approval.target, reviews: approval.reviews});
+        return Object.freeze({session: wrapped, target: approval.target, reviews: approval.reviews,
+          isPublicText(text: string) {
+            return typeof text === "string" && text.length <= C.textBytes && Buffer.byteLength(text, "utf8") <= C.textBytes &&
+              current() && syncBoolean(() => keyProtect(text), false) && syncBoolean(() => protect(text), false) && current();
+          }});
       } catch {return;}
       finally {if (!published) stop(); preparing = false;}
     },
