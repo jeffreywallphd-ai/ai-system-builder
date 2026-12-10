@@ -15,7 +15,8 @@ const refused = Object.freeze({kind: "not-dispatched", code: "headless.unavailab
 const unknown = Object.freeze({kind: "unconfirmed", code: "headless.unavailable"} as const);
 const unavailable = () => new Error("Original chat ownership is unavailable.");
 const ownerKeys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "automationId"] as const;
-const optionKeys = ["owner", "broker", "tools", "admission", "isCurrent"] as const;
+const requiredOptionKeys = ["owner", "broker", "tools", "admission", "isCurrent"] as const;
+const optionKeys = [...requiredOptionKeys, "retainClosedOriginal"] as const;
 const id = (value: unknown) => typeof value === "string" && value.length > 0 && value.length <= 512 &&
   value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value);
 
@@ -46,10 +47,15 @@ export function composeHeadlessAutomationClient(options: {
   readonly tools: FrontierAssistantToolInvocationPort;
   readonly admission: DurableAutomationAdmissionPort;
   readonly isCurrent: () => boolean;
+  /** Private host handoff only. No permission or native completion evidence. */
+  readonly retainClosedOriginal?: (original: OriginalHeadlessAutomationClient) => boolean;
 }): OriginalHeadlessAutomationClient {
   if (types.isProxy(options)) throw unavailable();
   const captured = readStrictPassiveRecord(options, optionKeys);
-  if (Object.keys(captured).length !== optionKeys.length) throw unavailable();
+  if (!requiredOptionKeys.every(key => Object.prototype.hasOwnProperty.call(captured, key))) throw unavailable();
+  const retainClosed = Object.prototype.hasOwnProperty.call(captured, "retainClosedOriginal")
+    ? originalModelMethod(options, "retainClosedOriginal", unavailable) : undefined;
+  if (Object.prototype.hasOwnProperty.call(captured, "retainClosedOriginal") && !retainClosed) throw unavailable();
   const {owner, broker, tools, admission} = options;
   const fields = readStrictPassiveRecord(owner, [...ownerKeys, "isCurrent"]);
   if (Object.keys(fields).length !== ownerKeys.length + 1 || !isHeadlessHostIncarnationId(fields.hostIncarnationId) ||
@@ -63,13 +69,13 @@ export function composeHeadlessAutomationClient(options: {
   const fixed = () => {
     try {
       const latest = readStrictPassiveRecord(options, optionKeys), actor = readStrictPassiveRecord(owner, [...ownerKeys, "isCurrent"]);
-      return Object.keys(latest).length === optionKeys.length && optionKeys.every(key => latest[key] === captured[key]) &&
+      return Object.keys(latest).length === Object.keys(captured).length && optionKeys.every(key => latest[key] === captured[key]) &&
         Object.keys(actor).length === ownerKeys.length + 1 && actor.isCurrent === current && ownerKeys.every(key => actor[key] === identity[key]) &&
         originalModelMethod(admission, "acquire", unavailable) === acquire && originalModelMethod(tools, "prepare", unavailable) === prepare &&
         originalModelMethod(broker, "listTools", unavailable) === list && originalModelMethod(broker, "describe", unavailable) === describe;
     } catch {return false;}
   };
-  let accepting = true, calling = false, lost = false;
+  let accepting = true, calling = false, lost = false, retained = false;
   let held: {readonly original: DurableAutomationLease; readonly call: Function; readonly retire: Function} | undefined;
   let retirement: Promise<boolean> | undefined;
   const live = () => accepting && !lost && fixed() &&
@@ -174,7 +180,23 @@ export function composeHeadlessAutomationClient(options: {
         if (value!.kind === "unconfirmed") accepting = false;
         return value!;
       } catch {if (acquisitionEntered) {lost = !held; accepting = false; return unknown;} return refused;}
-      finally {calling = false;}
+      finally {
+        // Retain the actual original client only after its entire asynchronous
+        // call/retirement frame has closed. Keep the calling fence through the
+        // synchronous handoff so a callback cannot observe/reenter early.
+        if (held && retainClosed) {
+          accepting = false;
+          if (!retained) {
+            retained = true;
+            try {
+              if (originalModelMethod(options, "retainClosedOriginal", unavailable) !== retainClosed ||
+                  !originalModelPositive(() => Reflect.apply(retainClosed, options, [client])) ||
+                  originalModelMethod(options, "retainClosedOriginal", unavailable) !== retainClosed) lost = true;
+            } catch {lost = true;}
+          }
+        }
+        calling = false;
+      }
     },
     observeOriginalSettlement: () => retireOriginal(),
     stop() {accepting = false;},

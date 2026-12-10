@@ -8360,6 +8360,40 @@
           "This record does not complete a task, increment or roadmap."
         ]
       }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "cb34d47e273d98cf66c23755ab3c17270b51a038a321710e857cf13f305356b9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These results cover internal components.",
+          "The agent still needs to finish shared task controls, app connections and the remaining host and provider checks.",
+          "The parent task and roadmap remain open."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "f484b261795a3ac8d28d03031dc06afc2f3663674c7ea59dd4cade7ce1bf0476",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app tracks when its own read operations finish.",
+          "Related tests passed for both host read pipelines while background work stayed reserved."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "bac333fadd7a19e4d4edfd2cda62e3e3e095b0a1e451d168af694657d301b7cb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The private external-chat path uses the same work reservation as the in-app assistant.",
+          "The focused tests passed for competing actions, original completion and invalid internal replies."
+        ]
+      }
     }
   ]
 }

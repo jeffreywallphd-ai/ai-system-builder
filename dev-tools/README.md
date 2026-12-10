@@ -4357,3 +4357,12 @@ receipts do not qualify shared business controls or public/global/restart work.
 This cohort also checks explicit routing scope, original finite-adapter nonentry,
 schema refusal without a stuck reservation, and nested validation that cannot
 conceal native ownership. Actual forward entry still requires original witnesses.
+
+The focused external-chat ownership cohort also covers the private retained-client
+observer and closed-chat handoff. Keep original finite broker/controller, normal
+outer-delivery and both-host Root checks plus strict changed types. Its complete
+known scope includes exact historical support references and plain copy, with the
+related registry/projection tests. Original source guards and every regular support
+file remain required; mixed, missing, changed or explicit generic requests retain
+conservative coverage. These component checks run no model or full-system suite
+and grant no task or parent pass.

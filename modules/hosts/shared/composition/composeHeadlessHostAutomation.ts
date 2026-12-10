@@ -12,6 +12,7 @@ import {composeOriginalModelInvocationScope, registerOriginalHeadlessHostAssembl
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import {composeFrontierAssistantController} from "./composeFrontierAssistantController";
 import {composeHeadlessAutomationClient} from "./composeHeadlessAutomationClient";
+import {composeRetainedHeadlessAutomation} from "./composeRetainedHeadlessAutomation";
 
 type Catalog = Parameters<typeof createHeadlessToolBroker>[0];
 type Assistant = Omit<Parameters<typeof composeFrontierAssistantController>[0], "documents" | "broker" | "tools" | "admission">;
@@ -76,7 +77,8 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
         originalModelPositive(() => Reflect.apply(rootRetirement!.current, rootRetirement!.receiver, [])) && same() && originalModelPositive(rootCurrent);
     } catch {return false;}
   };
-  const admissionReady = () => accepting && fixed() && physicalCurrent() &&
+  const retained = composeRetainedHeadlessAutomation();
+  const admissionReady = () => accepting && retained.isCurrent() && fixed() && physicalCurrent() &&
     originalRoot() && originalModelPositive(() => Reflect.apply(ready, host, [])) && accepting && fixed() && physicalCurrent() && originalRoot();
   const hostOwner = composeHostAutomationAdmission({documents: host.documents, hostIncarnationId: host.hostIncarnationId,
     isHostCurrent: physicalCurrent, isAdmissionReady: admissionReady});
@@ -115,6 +117,8 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
         if (rootRetirement !== observer || !originalRoot()) return {kind: "unavailable"};
       } catch {return {kind: "unavailable"};}
     }
+    if (!owned.isCurrent() || !admissionReady()) return {kind: "unavailable"};
+    if (!await retained.observeOriginalSettlement()) return {kind: retained.isCurrent() ? "busy" : "unavailable"};
     if (!owned.isCurrent() || !admissionReady()) return {kind: "unavailable"};
     return hostOwner.admission.acquire(owned);
   }});
@@ -194,7 +198,8 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       try {
         const fields = readStrictPassiveRecord(owner, [...ownerKeys, "isCurrent"]);
         if (!admissionReady() || fields.hostIncarnationId !== host.hostIncarnationId) return;
-        return composeHeadlessAutomationClient({owner, broker, tools: originals.tools, admission, isCurrent: admissionReady});
+        return composeHeadlessAutomationClient({owner, broker, tools: originals.tools, admission, isCurrent: admissionReady,
+          retainClosedOriginal: original => retained.retainOriginal(original)});
       } catch {return;}
     },
     controller: Object.freeze({prepare(...args: Parameters<typeof controller.prepare>) {

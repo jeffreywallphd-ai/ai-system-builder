@@ -1335,6 +1335,96 @@
       "limitations": [
         "Partial historical software support only. Normal-host composition, Root-wide lane selection, installed/native execution, restart and parent qualification require separate exact evidence. These checks ran no model, provider, download, accuracy or full suite."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-original-read-lifetime-20261210-r273",
+      "work_criteria": [
+        "original-headless-read-lifetime"
+      ],
+      "receipt_digest": "58493c9f68bb80a022c9a40b7c8fc135a8257d218c07e3f40e9d65c0255903de",
+      "review_digest": "b1b4294214ea5b288cd742faafb705d53736163ca928cc771bb144b7568094c5",
+      "scope": "Original fixed Desktop and Managed read producers register their foreground I/O before permission and record access. Exact original read completion can close only that participant; separately retained native work and unsupported sources stay occupied.",
+      "limitations": [
+        "Historical component support only. Shared closed-turn and same-owner controls, public activation, whole normal-entry/restart, installed/native/provider and parent qualification remain pending. These checks ran no model, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-original-read-lifetime-20261210-r273",
+      "work_criteria": [
+        "original-headless-read-lifetime"
+      ],
+      "receipt_digest": "58493c9f68bb80a022c9a40b7c8fc135a8257d218c07e3f40e9d65c0255903de",
+      "review_digest": "b1b4294214ea5b288cd742faafb705d53736163ca928cc771bb144b7568094c5",
+      "scope": "Original fixed Desktop and Managed read producers register their foreground I/O before permission and record access. Exact original read completion can close only that participant; separately retained native work and unsupported sources stay occupied.",
+      "limitations": [
+        "Historical component support only. Shared closed-turn and same-owner controls, public activation, whole normal-entry/restart, installed/native/provider and parent qualification remain pending. These checks ran no model, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-original-read-lifetime-20261210-r273",
+      "work_criteria": [
+        "original-headless-read-lifetime"
+      ],
+      "receipt_digest": "58493c9f68bb80a022c9a40b7c8fc135a8257d218c07e3f40e9d65c0255903de",
+      "review_digest": "b1b4294214ea5b288cd742faafb705d53736163ca928cc771bb144b7568094c5",
+      "scope": "Original fixed Desktop and Managed read producers register their foreground I/O before permission and record access. Exact original read completion can close only that participant; separately retained native work and unsupported sources stay occupied.",
+      "limitations": [
+        "Historical component support only. Shared closed-turn and same-owner controls, public activation, whole normal-entry/restart, installed/native/provider and parent qualification remain pending. These checks ran no model, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-external-client-ownership-20261210-r275",
+      "work_criteria": [
+        "original-external-client-ownership"
+      ],
+      "receipt_digest": "79fde52e7e100399608e3e5507263f882433714466c6d083e027b3dd99560a15",
+      "review_digest": "cfbc6b02a20b283abe8aa828dab819fe1a2ac88c7b530652a408e44cb32a4b67",
+      "scope": "A private trusted external client uses the original finite broker, source scope and same host admission as the in-app controller. Exact original lease custody, liveness reentry, finite nonentry and malformed fulfilled-result cases passed focused checks and independent review.",
+      "limitations": [
+        "Historical component support only. Shared closed-turn and same-owner controls, public activation, whole normal-entry/restart, installed/native/provider and parent qualification remain pending. These checks ran no model, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-external-client-ownership-20261210-r275",
+      "work_criteria": [
+        "original-external-client-ownership"
+      ],
+      "receipt_digest": "79fde52e7e100399608e3e5507263f882433714466c6d083e027b3dd99560a15",
+      "review_digest": "cfbc6b02a20b283abe8aa828dab819fe1a2ac88c7b530652a408e44cb32a4b67",
+      "scope": "A private trusted external client uses the original finite broker, source scope and same host admission as the in-app controller. Exact original lease custody, liveness reentry, finite nonentry and malformed fulfilled-result cases passed focused checks and independent review.",
+      "limitations": [
+        "Historical component support only. Shared closed-turn and same-owner controls, public activation, whole normal-entry/restart, installed/native/provider and parent qualification remain pending. These checks ran no model, download, accuracy or full suite."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-external-client-ownership-20261210-r275",
+      "work_criteria": [
+        "original-external-client-ownership"
+      ],
+      "receipt_digest": "79fde52e7e100399608e3e5507263f882433714466c6d083e027b3dd99560a15",
+      "review_digest": "cfbc6b02a20b283abe8aa828dab819fe1a2ac88c7b530652a408e44cb32a4b67",
+      "scope": "A private trusted external client uses the original finite broker, source scope and same host admission as the in-app controller. Exact original lease custody, liveness reentry, finite nonentry and malformed fulfilled-result cases passed focused checks and independent review.",
+      "limitations": [
+        "Historical component support only. Shared closed-turn and same-owner controls, public activation, whole normal-entry/restart, installed/native/provider and parent qualification remain pending. These checks ran no model, download, accuracy or full suite."
+      ]
     }
   ]
 }

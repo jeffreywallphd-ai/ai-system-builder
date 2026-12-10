@@ -11,7 +11,7 @@ from control_plane.contracts import ControlError
 
 ROOT = Path(__file__).resolve().parents[3]
 GATES = ["documentation", "agent-support", "architecture"]
-CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_external_client"
+CONTROLLER = "test_control_plane_headless_external_client."
 
 
 def selected(root=ROOT, paths=None, required=GATES):
@@ -26,8 +26,15 @@ class HeadlessExternalClientRoutingTests(unittest.TestCase):
         features = {"headless-external-client-node", "headless-external-client-types", *catalog.HEADLESS_EXTERNAL_CLIENT_PEERS}
         self.assertEqual(set(checks), {*GATES, "control-plane", *features})
         self.assertIn(CONTROLLER, checks["control-plane"]["argv"])
+        argv = checks["control-plane"]["argv"]
+        self.assertIn("discover", argv)
+        self.assertEqual(argv[argv.index("-s") + 1], "dev-tools/helpers/tests")
+        self.assertEqual(argv[argv.index("-p") + 1], "test_control_plane*.py")
+        patterns = [argv[at + 1] for at, value in enumerate(argv) if value == "-k"]
+        self.assertEqual(set(patterns), {CONTROLLER, "test_control_plane_focused.", *catalog.SUPPORT_REGISTRY_TESTS})
+        self.assertEqual(len(patterns), 9)
         node = checks["headless-external-client-node"]["argv"]
-        for name in ("headless-automation-client.unit.test.ts", "original-headless-read-lifetime.unit.test.ts",
+        for name in ("headless-automation-client.unit.test.ts", "retained-headless-automation.unit.test.ts", "original-headless-read-lifetime.unit.test.ts",
                      "frontier-assistant-controller.unit.test.ts", "original-model-invocation-scope.unit.test.ts"):
             self.assertTrue(any(value.endswith(name) for value in node))
         self.assertTrue(set(catalog.HEADLESS_EXTERNAL_CLIENT_CODE).issubset(checks["headless-external-client-types"]["argv"]))

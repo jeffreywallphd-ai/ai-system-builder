@@ -9245,3 +9245,24 @@ fixed private handoff; a late own `then` accessor on already fulfilled malformed
 data must not run. Unsupported results remain uncertain. These negative checks
 exercise injected internal protocol records, not an externally writable result
 channel in the current frozen producers.
+
+### Closed external-client handoff
+
+Security-relevant: a closed chat can retain the shared host lane after background
+work. Its fixed private notification retains only that actual original client's
+observer, with one reference for the existing single lane. Keep the call fence
+through notification. Another client, changed method, active accessor, unsupported
+Promise or non-Boolean result cannot replace or discard that original. Concurrent
+and self-reentrant observations return false without joining their own callback.
+Validate fulfilled values before returning through Promise resolution.
+
+The registry never writes capacity, invents completion, reads task status, adopts
+rows or grants permission. Only the same original client and durable owner can
+retire the reservation; the prospective caller's pinned authority is checked
+again after observation. Unknown work stays occupied. Normal UI outer delivery
+remains with its existing Root owner, even after its inner lease call ends.
+Focused stopped-chat and normal-delivery tests use the actual finite broker,
+read producers and original admission with inert native witnesses. Historical
+support references retain all earlier records and never qualify current source
+or the parent task. In-app closed-turn handoff and other task/host/provider
+qualification remain pending.

@@ -807,3 +807,14 @@ nonentry evidence; public replies and annotations supply none. Nested broker
 calls share that entry marker. Once any original forwarder entered, the existing
 source/native witnesses remain mandatory. Opaque target authorization stays in
 the original handlers.
+
+The shared assembly retains one original closed external-client observer when a
+background or uncertain call still owns the host lane. A later acquisition asks
+that same client to observe its exact original retirement, so the old chat need
+not keep polling. Its synchronous notification stays inside the client call
+fence; changed or unsupported handoffs remain uncertain. The registry writes no
+capacity and supplies no native witness. The original durable coordinator still
+decides admission. Do not sweep raw lease returns: normal UI delivery remains
+active after its inner call, and its existing Root owner controls retirement.
+In-app closed-turn registration, same-owner controls and public/host qualification
+remain separate. Related support records name completed historical Work only.

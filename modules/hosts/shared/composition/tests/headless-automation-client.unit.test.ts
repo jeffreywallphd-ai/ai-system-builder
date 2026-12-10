@@ -8,6 +8,8 @@ import {HEADLESS_READ_OPERATIONS} from "../../../../contracts/headless";
 import {composeAssistantCredentialOwner} from "../composeAssistantCredentialOwner";
 import {composeHeadlessAutomationClient} from "../composeHeadlessAutomationClient";
 import type {DurableAutomationAdmissionPort, DurableAutomationLease} from "../../../../application/ports/headless-automation";
+import {OrdinaryTrainingAutomation} from "../ordinaryTrainingAutomation";
+import {captureOriginalHeadlessHostAssembly} from "../originalModelInvocationScope";
 
 const control = () => ({signal: new AbortController().signal, isCurrent: () => true});
 const request = {name: "aisb_host_describe", argumentsJson: "{}"};
@@ -324,4 +326,72 @@ test(`fulfilled ${stage} data is rejected without executing its late then getter
     assert.equal(await client.observeOriginalSettlement(), false);
     assert.equal(retirements, 1, "An invalid original retirement acknowledgement is not retried.");
   }
+});
+
+test("later chat retires the exact completed original without polling from the stopped chat", async () => {
+  const f = fixture(), first = f.create(), second = f.create({...f.f.owner, automationId: randomUUID(), registeredClientId: randomUUID()});
+  f.state.native = true;
+  assert.equal((await first.call(request, control())).kind, "unconfirmed"); first.stop();
+  assert.deepEqual(await second.call(request, control()), refused);
+  assert.equal(f.state.calls, 1);
+  f.state.settled = true;
+  assert.equal((await second.call(request, control())).kind, "reply");
+  assert.equal(f.state.calls, 2); assert.equal((await f.assembly.inspect()).phase, "idle");
+  assert.equal(await first.observeOriginalSettlement(), true, "The original client retains its own cached retirement.");
+});
+
+test("closed chat handoff preserves the normal owner's complete outer delivery frame", async () => {
+  const f = fixture(), normal = new OrdinaryTrainingAutomation(f.assembly.admission);
+  const selected = captureOriginalHeadlessHostAssembly({headlessHostAutomation: {assembly: f.assembly, registeredClientId: "normal-root"}}, f.f.documents);
+  assert.ok(selected); selected.bindOriginalOwners({observeOriginalSettlement: () => normal.observeOriginalSettlement(), isCurrent: () => true});
+  const first = f.create(), second = f.create({...f.f.owner, automationId: randomUUID(), registeredClientId: randomUUID()});
+  f.state.native = true;
+  assert.equal((await first.call(request, control())).kind, "unconfirmed"); first.stop(); f.state.settled = true;
+  let finish!: () => void, enter!: () => void, starts = 0;
+  const wait = new Promise<void>(resolve => {finish = resolve;}), entered = new Promise<void>(resolve => {enter = resolve;});
+  const running = normal.start({...f.f.owner, automationId: randomUUID(), registeredClientId: "normal-root"},
+    {async invoke() {starts++; return {runId: "synthetic-run", status: "queued" as const};}, async isSettled() {return true;}},
+    async outcome => {if (outcome.kind !== "started") assert.fail(); enter(); await wait; return outcome.acknowledgement;});
+  try {
+    await Promise.race([entered, running.then(() => assert.fail("Delivery should still be open."))]);
+    assert.deepEqual(await second.call(request, control()), refused);
+    assert.equal(starts, 1); assert.equal(f.state.calls, 1);
+  } finally {finish(); await running;}
+  assert.equal((await second.call(request, control())).kind, "reply");
+  assert.equal(starts, 1); assert.equal(f.state.calls, 2);
+});
+
+test("the closed-client handoff remains fenced through its synchronous notification", async () => {
+  const f = fixture(); let notifications = 0, retirements = 0, reentry: Promise<boolean> | undefined;
+  const client = composeHeadlessAutomationClient({owner: f.f.owner, broker: f.assembly.broker, tools: f.assembly.tools,
+    admission: {async acquire() {return {kind: "admitted", lease: {async call() {return {kind: "unconfirmed"};},
+      async retire() {retirements++; return "unconfirmed";}}};}}, isCurrent: () => true,
+    retainClosedOriginal(original) {
+      notifications++; assert.equal(original, client); reentry = original.observeOriginalSettlement(); return true;
+    }});
+  assert.equal((await client.call(request, control())).kind, "unconfirmed");
+  assert.equal(await reentry, false); assert.equal(notifications, 1); assert.equal(retirements, 0);
+  assert.deepEqual(await client.call(request, control()), refused); assert.equal(notifications, 1);
+});
+
+test("a changed or asynchronous handoff cannot substitute a new retirement observer", async () => {
+  for (const mode of ["changed", "async", "declined"] as const) {
+    const f = fixture(); let substitutes = 0, retirements = 0;
+    const options = {owner: f.f.owner, broker: f.assembly.broker, tools: f.assembly.tools, isCurrent: () => true,
+      retainClosedOriginal: () => mode === "async" ? Promise.reject(new Error("Synthetic unsupported handoff.")) as never : false,
+      admission: {async acquire() {return {kind: "admitted" as const, lease: {async call() {
+        if (mode === "changed") options.retainClosedOriginal = () => {substitutes++; return true;};
+        return {kind: "unconfirmed" as const};
+      }, async retire() {retirements++; return "retired" as const;}}};}}};
+    const client = composeHeadlessAutomationClient(options);
+    assert.equal((await client.call(request, control())).kind, "unconfirmed");
+    assert.equal(await client.observeOriginalSettlement(), false);
+    assert.equal(substitutes + retirements + f.state.calls, 0);
+  }
+  const f = fixture(); let hooks = 0;
+  assert.throws(() => composeHeadlessAutomationClient(Object.defineProperty({owner: f.f.owner, broker: f.assembly.broker,
+    tools: f.assembly.tools, admission: f.assembly.admission, isCurrent: () => true}, "retainClosedOriginal", {
+      enumerable: true, get() {hooks++; return () => true;},
+    }) as never));
+  assert.equal(hooks, 0);
 });

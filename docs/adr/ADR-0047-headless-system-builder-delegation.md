@@ -4382,3 +4382,17 @@ owner. Private finite-adapter entry tracking may prove that validation or an
 availability guard never entered an app source. Share the marker through nested
 broker calls, and retain original source/native proof after any forward entry.
 Neither a public tool result nor descriptor hints can select that nonentry fence.
+
+### Closed external-chat retirement
+
+Retain at most one exact original external-client observer at the shared host
+admission. The client notifies the fixed private host callback only after a
+closed uncertain result, while its call fence still prevents reentry. A later
+request can observe that client's original physical retirement without the old
+chat polling. Observation never grants business authority or clears capacity;
+the same durable coordinator remains authoritative. Keep original method and
+receiver identity, strict native Promise/Boolean handling and uncertain outcomes.
+Do not generalize this to raw leases: normal UI Start retains an outer delivery
+frame after its inner call. Existing Root normal-owner retirement is unchanged.
+This component does not activate public chat or qualify in-app closed-turn,
+same-owner controls, restart, native, installed-host or provider behavior.
