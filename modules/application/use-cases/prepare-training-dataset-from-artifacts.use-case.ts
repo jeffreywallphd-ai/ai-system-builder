@@ -2554,20 +2554,34 @@ export class PrepareTrainingDatasetFromArtifactsUseCase {
     readonly taskId: string;
     readonly state: "queued" | "running" | "processing-result" | "review-required" | "succeeded" | "failed" | "cancelled";
   } | undefined> {
-    const scope = this.taskScopeByRequestId.get(requestId);
-    if (!this.admittedLocalDatasetTaskIds.has(requestId) || !scope || !context.organizationId || !context.principalId ||
-        scope.workspaceId !== context.workspaceId || scope.organizationId !== context.organizationId ||
-        scope.principalId !== context.principalId) return;
-    const terminal = this.admittedLocalDatasetTerminal.get(requestId);
-    if (terminal) return {taskId: requestId, state: terminal};
-    if (this.pendingQualityReviewsByRequestId.has(requestId)) return {taskId: requestId, state: "review-required"};
-    if (this.materializedResultsByRequestId.has(requestId)) return {taskId: requestId, state: "succeeded"};
-    const status = await this.runtimeTaskRegistry.getTaskStatus(requestId);
-    if ("recordType" in status || status.requestId !== requestId || status.taskType !== TaskType.DATASET_PREPARATION) return;
-    switch (status.status) {
-      case "queued": case "running": case "failed": case "cancelled": return {taskId: requestId, state: status.status};
-      case "succeeded": return {taskId: requestId, state: "processing-result"};
-      default: return;
+    const original = this.originalDatasetOwners.get(requestId), admitted = this.localDatasetStartsByTask.get(requestId);
+    // A missing/substituted original cannot fall through to an ID-based runtime
+    // lookup. Normal legacy tasks retain their existing path below.
+    if (admitted?.original && admitted.original !== original) return;
+    try {
+      if (original) {context = captureOriginalDatasetData(context); if (!original.matches(context)) return;}
+      const read = async (): Promise<Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["readAdmittedLocalDatasetStatus"]>>> => {
+        const scope = this.taskScopeByRequestId.get(requestId);
+        if (!this.admittedLocalDatasetTaskIds.has(requestId) || !scope || !context.organizationId || !context.principalId ||
+            scope.workspaceId !== context.workspaceId || scope.organizationId !== context.organizationId ||
+            scope.principalId !== context.principalId) return;
+        const terminal = this.admittedLocalDatasetTerminal.get(requestId);
+        if (terminal) return {taskId: requestId, state: terminal};
+        if (this.pendingQualityReviewsByRequestId.has(requestId)) return {taskId: requestId, state: "review-required"};
+        if (this.materializedResultsByRequestId.has(requestId)) return {taskId: requestId, state: "succeeded"};
+        const status = original ? await original.read() : await this.runtimeTaskRegistry.getTaskStatus(requestId);
+        if ("recordType" in status || status.requestId !== requestId || status.taskType !== TaskType.DATASET_PREPARATION) return;
+        switch (status.status) {
+          case "queued": case "running": case "failed": case "cancelled": return {taskId: requestId, state: status.status};
+          case "succeeded": return {taskId: requestId, state: "processing-result"};
+          default: return;
+        }
+      };
+      return original ? await original.business(read) : await read();
+    } catch (error) {
+      // Original business withdrawal or unknown native IO discloses no status.
+      if (!original) throw error;
+      return;
     }
   }
 

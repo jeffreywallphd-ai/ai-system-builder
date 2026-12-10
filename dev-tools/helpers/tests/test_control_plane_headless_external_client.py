@@ -37,8 +37,15 @@ class HeadlessExternalClientRoutingTests(unittest.TestCase):
         node = checks["headless-external-client-node"]["argv"]
         for name in ("headless-automation-client.unit.test.ts", "retained-headless-automation.unit.test.ts", "original-headless-read-lifetime.unit.test.ts",
                      "frontier-assistant-controller.unit.test.ts", "bounded-frontier-assistant.service.unit.test.ts",
-                     "original-model-invocation-scope.unit.test.ts", "original-headless-task-control-selection.unit.test.ts"):
+                     "original-model-invocation-scope.unit.test.ts", "original-headless-task-control-selection.unit.test.ts",
+                     "headless-chat-task-controls.unit.test.ts", "headless-context-execution.unit.test.ts",
+                     "headless-context-result-execution.unit.test.ts", "headless-model-download-host-review.unit.test.ts",
+                     "headless-model-training-host-review.unit.test.ts", "headless-provided-dataset-execution.unit.test.ts",
+                     "original-admitted-dataset-preparation.unit.test.ts", "original-dataset-preparation-application.unit.test.ts"):
             self.assertTrue(any(value.endswith(name) for value in node))
+        # An explicitly carried unfinished baseline is still verified in full.
+        self.assertEqual(len(catalog.HEADLESS_EXTERNAL_CLIENT_CODE), 12)
+        self.assertEqual(len([value for value in node if value.endswith(".test.ts")]), 20)
         self.assertTrue(set(catalog.HEADLESS_EXTERNAL_CLIENT_CODE).issubset(checks["headless-external-client-types"]["argv"]))
         self.assertEqual(set(catalog.HEADLESS_EXTERNAL_CLIENT_GUARDS), set(catalog.HEADLESS_EXTERNAL_CLIENT_CODE))
         for name, (expected, replacements) in catalog.HEADLESS_EXTERNAL_CLIENT_GUARDS.items():

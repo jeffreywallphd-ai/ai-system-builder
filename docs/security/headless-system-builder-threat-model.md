@@ -9327,3 +9327,42 @@ preparation is refused before argument hooks or effects. The installed forward
 gate requires the exact primary control frame and consumes its one dispatch
 before Root callbacks. Direct broker reentry cannot start work, repeat a control
 or create an untracked read frame. Original read IO still needs its own proof.
+
+### Shared chat control consumers
+
+Security-relevant: task controls can disclose job data or request cancellation.
+Preserve the exact acknowledged original lease/source method and receiver through
+both clients. Keep original host/actor/client/organization/workspace lineage and
+fresh caller checks. In-app current task authority is independent of the old
+provider credential/transfer/presentation lifetime; it cannot renew those grants.
+No new preparation, acquire/issue, provider/key call, replay or task-ID adoption
+is allowed. Original Root business/resource and publication checks remain in
+force. Retired uncertain clients/sessions cannot reopen their start protocol.
+
+Attach the actual Root foreground return before entry as a private original IO
+participant. Only supported native-Promise closure can satisfy it, independently
+of every registered control IO and original native/background task. Never treat
+a status, cancellation ACK or this foreground fact as native completion. Whole
+consumer/boundary/durable fences prevent reentry and retirement during control.
+Use passive bounded result copies and boxed fulfilled data; refuse active or
+substituted methods and suppress withdrawn output. Unsupported original control
+returns remain occupied. Rollback removes optional control selection without
+freeing uncertain work. Controlled two-host System fixtures prove this source
+composition only; installed/public/provider/native and parent gaps stay separate.
+
+Conversation status uses only the exact original saved turn. Its descriptive
+routing restriction comes from the first canonical approved-turn request and
+that exact Root's supported raw Promise/closed passive ACK, with fresh unchanged
+original async registration before the ACK. Never select a turn from caller data,
+a later status, replay-only response or an unrelated preexisting participant.
+Compound/nested dispatch invalidates the selection permanently; a late outer ACK
+cannot restore it. Unknown, active or substituted returns leave controls denied.
+The ACK grants no authority or settlement: original current resource/business
+checks, whole read IO and independent original physical completion still govern.
+
+Decode that ACK before returning it to catalog serialization, including on
+refusal. Only copied closed contract fields may escape; getters, proxies and
+serialization hooks cannot run through the raw original result. Exact original
+Dataset status and cached completion reads repeat their business fence and use
+the original task reader, never generic lookup by public task ID. Permission loss
+suppresses disclosure without pretending that pending IO or native work stopped.

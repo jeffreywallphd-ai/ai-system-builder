@@ -9,7 +9,7 @@ import type {HeadlessToolBrokerPort, HeadlessToolCallOutcome, HeadlessToolCallCo
 import type {FrontierAssistantToolInvocationPort} from "../../../application/ports/frontier-assistant";
 import {originalModelMethod, originalModelPositive} from "../../../application/use-cases/model/original-model-task-support";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
-import {HEADLESS_TOOL_INPUT_BYTES} from "../../../adapters/transport/headless-mcp/headlessToolCatalogLimits";
+import {HEADLESS_TOOL_INPUT_BYTES, HEADLESS_TOOL_RESULT_BYTES} from "../../../adapters/transport/headless-mcp/headlessToolCatalogLimits";
 
 const refused = Object.freeze({kind: "not-dispatched", code: "headless.unavailable"} as const);
 const unknown = Object.freeze({kind: "unconfirmed", code: "headless.unavailable"} as const);
@@ -19,6 +19,17 @@ const requiredOptionKeys = ["owner", "broker", "tools", "admission", "isCurrent"
 const optionKeys = [...requiredOptionKeys, "retainClosedOriginal"] as const;
 const id = (value: unknown) => typeof value === "string" && value.length > 0 && value.length <= 512 &&
   value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value);
+
+function copiedOutcome(raw: unknown): HeadlessToolCallOutcome | undefined {
+  const fields = readStrictPassiveRecord(raw, ["kind", "resultJson", "isError", "code"]);
+  if (fields.kind === "reply" && Object.keys(fields).length === 3 && typeof fields.resultJson === "string" &&
+      Buffer.byteLength(fields.resultJson, "utf8") <= HEADLESS_TOOL_RESULT_BYTES && typeof fields.isError === "boolean")
+    return Object.freeze({kind: "reply", resultJson: fields.resultJson, isError: fields.isError});
+  if (fields.kind === "not-dispatched" && Object.keys(fields).length === 2 &&
+      (fields.code === "headless.unavailable" || fields.code === "headless.invalid-request"))
+    return Object.freeze({kind: "not-dispatched", code: fields.code});
+  if (fields.kind === "unconfirmed" && Object.keys(fields).length === 2 && fields.code === "headless.unavailable") return unknown;
+}
 
 function observe<T>(pending: unknown): Promise<Readonly<{value: T}>> | undefined {
   // Never return unvalidated fulfilled data through another Promise resolution:
@@ -76,10 +87,16 @@ export function composeHeadlessAutomationClient(options: {
     } catch {return false;}
   };
   let accepting = true, calling = false, lost = false, retained = false;
-  let held: {readonly original: DurableAutomationLease; readonly call: Function; readonly retire: Function} | undefined;
+  let held: {readonly original: DurableAutomationLease; readonly call: Function; readonly retire: Function;
+    readonly controlTask: DurableAutomationLease["controlTask"]} | undefined;
   let retirement: Promise<boolean> | undefined;
-  const live = () => accepting && !lost && fixed() &&
+  const ownerLive = () => !lost && fixed() &&
     originalModelPositive(() => Reflect.apply(hostCurrent, options, [])) && originalModelPositive(() => Reflect.apply(current, owner, [])) && fixed();
+  const live = () => accepting && ownerLive();
+  const heldCurrent = (original: NonNullable<typeof held>) => held === original &&
+    originalModelMethod(original.original, "call", unavailable) === original.call &&
+    originalModelMethod(original.original, "retire", unavailable) === original.retire &&
+    originalModelMethod(original.original, "controlTask", unavailable) === original.controlTask;
   const retireOriginal = async (fromOriginalCall = false): Promise<boolean> => {
     if ((calling && !fromOriginalCall) || lost || !held) return (!calling || fromOriginalCall) && !lost && !held;
     // A concurrent or reentrant observation cannot join a callback that might
@@ -88,13 +105,11 @@ export function composeHeadlessAutomationClient(options: {
     const captured = held;
     retirement = Promise.resolve().then(async () => {
       try {
-        if (originalModelMethod(captured.original, "call", unavailable) !== captured.call ||
-            originalModelMethod(captured.original, "retire", unavailable) !== captured.retire) {lost = true; return false;}
+        if (!heldCurrent(captured)) {lost = true; return false;}
         const pending = observe<unknown>(Reflect.apply(captured.retire, captured.original, []));
         if (!pending) {lost = true; return false;}
         const result = (await pending).value;
-        if (held !== captured || originalModelMethod(captured.original, "call", unavailable) !== captured.call ||
-            originalModelMethod(captured.original, "retire", unavailable) !== captured.retire) {lost = true; return false;}
+        if (!heldCurrent(captured)) {lost = true; return false;}
         if (result === "retired") {held = undefined; return true;}
         if (result !== "denied" && result !== "unconfirmed") lost = true;
         return false;
@@ -106,9 +121,10 @@ export function composeHeadlessAutomationClient(options: {
     listTools() {try {return live() ? Reflect.apply(list, broker, []) : undefined;} catch {return;}},
     describe(selection) {try {return live() ? Reflect.apply(describe, broker, [selection]) : undefined;} catch {return;}},
     async call(request, control: HeadlessToolCallContext): Promise<HeadlessToolCallOutcome> {
-      if (calling || held || retirement || !accepting || lost) return refused;
+      if (calling || retirement || lost || !held && !accepting) return refused;
       calling = true;
       let acquisitionEntered = false;
+      const originalControl = held;
       try {
         const input = readStrictPassiveRecord(request, ["name", "argumentsJson"]);
         if (Object.keys(input).length !== 2 || typeof input.name !== "string" || typeof input.argumentsJson !== "string" ||
@@ -131,12 +147,31 @@ export function composeHeadlessAutomationClient(options: {
         };
         const active = () => {
           try {
-            return live() && sameCaller() && Reflect.apply(aborted, signal, []) === false &&
-              originalModelPositive(() => Reflect.apply(callerCurrent, control, [])) && sameCaller() && live() &&
+            const current = () => originalControl ? ownerLive() && heldCurrent(originalControl) : live();
+            return current() && sameCaller() && Reflect.apply(aborted, signal, []) === false &&
+              originalModelPositive(() => Reflect.apply(callerCurrent, control, [])) && sameCaller() && current() &&
               sameCaller() && Reflect.apply(aborted, signal, []) === false;
           } catch {return false;}
         };
         if (!active()) return refused;
+        if (originalControl) {
+          // Only the acknowledged lease can select its original task. No new
+          // preparation, issuance, provider call or admission occurs here.
+          if (!originalControl.controlTask) return refused;
+          const observed = observe<HeadlessAutomationCallOutcome<unknown>>(Reflect.apply(originalControl.controlTask,
+            originalControl.original, [copied, Object.freeze({signal, isCurrent: active})]));
+          if (!observed) {lost = true; return unknown;}
+          const result = readStrictPassiveRecord((await observed).value, ["kind", "value"]);
+          if (!heldCurrent(originalControl)) {lost = true; return unknown;}
+          if (result.kind === "not-dispatched" && Object.keys(result).length === 1) return active() ? refused : unknown;
+          if (result.kind === "unconfirmed" && Object.keys(result).length === 1) return unknown;
+          if (result.kind !== "settled" || Object.keys(result).length !== 2) {lost = true; return unknown;}
+          const value = copiedOutcome(result.value);
+          if (!value) {lost = true; return unknown;}
+          // Control foreground completion is not original job retirement.
+          // Keep the old protocol closed even when this status can be shown.
+          return active() ? value : unknown;
+        }
         const invocation = Reflect.apply(prepare, tools, [copied, Object.freeze({signal, isCurrent: active})]);
         if (!invocation || !active()) return refused;
         acquisitionEntered = true;
@@ -150,9 +185,10 @@ export function composeHeadlessAutomationClient(options: {
         }
         if (Object.keys(result).length !== 2) {lost = true; return unknown;}
         const original = result.lease as DurableAutomationLease,
-          call = originalModelMethod(original, "call", unavailable), retire = originalModelMethod(original, "retire", unavailable);
+          call = originalModelMethod(original, "call", unavailable), retire = originalModelMethod(original, "retire", unavailable),
+          controlTask = originalModelMethod(original, "controlTask", unavailable);
         if (!call || !retire) {lost = true; return unknown;}
-        held = Object.freeze({original, call, retire});
+        held = Object.freeze({original, call, retire, controlTask});
         if (!active()) {
           // This acknowledged reservation has not been handed to the source.
           return await retireOriginal(true) ? refused : unknown;
@@ -165,13 +201,7 @@ export function composeHeadlessAutomationClient(options: {
         if (called.kind !== "settled" && called.kind !== "not-dispatched") {accepting = false; return unknown;}
         let value: HeadlessToolCallOutcome | undefined;
         if (called.kind === "settled") {
-          const fields = readStrictPassiveRecord(called.value, ["kind", "resultJson", "isError", "code"]);
-          if (fields.kind === "reply" && Object.keys(fields).length === 3 && typeof fields.resultJson === "string" && typeof fields.isError === "boolean")
-            value = Object.freeze({kind: "reply", resultJson: fields.resultJson, isError: fields.isError});
-          else if (fields.kind === "not-dispatched" && Object.keys(fields).length === 2 &&
-                   (fields.code === "headless.unavailable" || fields.code === "headless.invalid-request"))
-            value = Object.freeze({kind: "not-dispatched", code: fields.code});
-          else if (fields.kind === "unconfirmed" && Object.keys(fields).length === 2 && fields.code === "headless.unavailable") value = unknown;
+          value = copiedOutcome(called.value);
           if (!value) {accepting = false; return unknown;}
         }
         if (!await retireOriginal(true)) {accepting = false; return unknown;}
@@ -179,7 +209,8 @@ export function composeHeadlessAutomationClient(options: {
         if (called.kind === "not-dispatched") return refused;
         if (value!.kind === "unconfirmed") accepting = false;
         return value!;
-      } catch {if (acquisitionEntered) {lost = !held; accepting = false; return unknown;} return refused;}
+      } catch {if (originalControl) {lost = true; return unknown;}
+        if (acquisitionEntered) {lost = !held; accepting = false; return unknown;} return refused;}
       finally {
         // Retain the actual original client only after its entire asynchronous
         // call/retirement frame has closed. Keep the calling fence through the

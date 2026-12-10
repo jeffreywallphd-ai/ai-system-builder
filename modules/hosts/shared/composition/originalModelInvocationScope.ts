@@ -10,6 +10,8 @@ import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import type {HeadlessCatalogForward} from "../../../adapters/transport/headless-mcp/registerHeadlessToolCatalog";
 import {HEADLESS_TOOL_INPUT_BYTES} from "../../../adapters/transport/headless-mcp/headlessToolCatalogLimits";
 import {captureOriginalHeadlessTaskStep, matchesOriginalHeadlessTaskControl} from "./originalHeadlessTaskControlSelection";
+import {HEADLESS_APPROVED_TURN_OPERATION, parseHeadlessApprovedTurnRequest, parseHeadlessReadRequest,
+  readHeadlessApprovedTurnResult} from "../../../contracts/headless";
 
 const maximumOriginals = 256; // Existing original-group/owned-task ceiling.
 const unavailable = () => new Error("Original model invocation custody is unavailable.");
@@ -120,11 +122,20 @@ interface Frame {
   waitingOn?: Map<Frame, number>;
   readonly controlFor?: Frame;
   forwardBinding?: ReturnType<typeof captureOriginalHeadlessTaskStep> | false;
+  conversationBinding?: {readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"];
+    readonly workspaceId: HeadlessAutomationOwner["workspaceId"]; readonly sessionId: string; turnId?: string} | false;
   controlling: boolean;
   preparingControl: boolean;
   controlForwarded: boolean;
   controlFrame?: Frame;
   pendingControl?: HeadlessAutomationInvocation<HeadlessToolCallOutcome>;
+}
+function matchesConversationControl(binding: Frame["conversationBinding"], request: unknown): boolean {
+  if (!binding || !binding.turnId) return false;
+  const parsed = parseHeadlessReadRequest(request, binding.hostIncarnationId);
+  return parsed.ok && parsed.request.operation === "conversation-tasks.read" &&
+    parsed.request.input.hostIncarnationId === binding.hostIncarnationId && parsed.request.input.workspaceId === binding.workspaceId &&
+    parsed.request.input.sessionId === binding.sessionId && parsed.request.input.turnId === binding.turnId;
 }
 // Shared observation context carries no business authority. Separate scope
 // instances can still depend on each other's original completion checks.
@@ -185,18 +196,73 @@ export function composeOriginalModelInvocationScope(broker: HeadlessToolBrokerPo
         const frame = frames.getStore(), original = controlParents.getStore() ?? frame?.controlFor;
         if (original) {
           if (!frame || frame.controlFor !== original || original.controlFrame !== frame || frame.controlForwarded ||
-              !original.forwardBinding || original.fault || !original.controlling ||
-              !matchesOriginalHeadlessTaskControl(original.forwardBinding, request))
+              original.fault || !original.controlling ||
+              !(original.forwardBinding ? matchesOriginalHeadlessTaskControl(original.forwardBinding, request) : matchesConversationControl(original.conversationBinding, request)))
             return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
           // Consume before entering Root or any of its callbacks. Direct
           // reentry cannot create a second or untracked control dispatch.
           frame.controlForwarded = true;
+          // Existing task owners retain their own background/control IO. Also
+          // retain this exact Root control return before entering it: a closed
+          // foreground Promise proves only this read/cancel frame, never the
+          // original native task. Every other registered participant remains
+          // independently mandatory. Empty ordinary frames stay unqualified.
+          let closed = false, fault = false;
+          const foreground = Object.freeze({invoke() {throw unavailable();}, async isSettled() {return closed && !fault;}});
+          if (!scope.retainOriginalInvocation(foreground)) return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
+          try {
+            const pending: unknown = Reflect.apply(forward, this, [request, signal]);
+            const observed = observeOriginalHeadlessPromise(pending, () => {closed = true;}, () => {closed = fault = true;});
+            if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+              fault = frame.fault = true;
+              return Promise.resolve({ok: false as const, code: "headless.unavailable" as const});
+            }
+            return pending as ReturnType<HeadlessCatalogForward>;
+          } catch {fault = frame.fault = true; throw unavailable();}
         } else if (frame) {
           // Only the first actual original dispatch can select the plan step.
           // A compound/nested original dispatch cannot invent a task binding.
-          frame.forwardBinding = frame.forwardBinding === undefined ? captureOriginalHeadlessTaskStep(request) ?? false : false;
+          if (frame.forwardBinding !== undefined) {frame.forwardBinding = false; frame.conversationBinding = false;}
+          else {
+            frame.forwardBinding = captureOriginalHeadlessTaskStep(request) ?? false;
+            if (request.operation === HEADLESS_APPROVED_TURN_OPERATION) {
+              const parsed = parseHeadlessApprovedTurnRequest(request);
+              if (parsed.ok) {
+                const {hostIncarnationId, workspaceId, sessionId} = parsed.request.input;
+                frame.conversationBinding = {hostIncarnationId, workspaceId, sessionId};
+              }
+            }
+          }
         }
-        return Reflect.apply(forward, this, [request, signal]);
+        const beforeAsync = frame?.async.size ?? 0;
+        const pending: unknown = Reflect.apply(forward, this, [request, signal]), conversation = frame?.conversationBinding;
+        if (frame && conversation) {
+          // Descriptive identity comes only from this original Root return after
+          // registration, never a caller-supplied handle/status. It grants no
+          // permission or native completion and cannot restore a compound call.
+          let complete!: (result: ReturnType<typeof readHeadlessApprovedTurnResult>) => void;
+          const safe = new Promise<ReturnType<typeof readHeadlessApprovedTurnResult>>(resolve => {complete = resolve;});
+          const failure = {ok: false, code: "headless.operation-unconfirmed"} as const;
+          const observed = observeOriginalHeadlessPromise(pending, raw => {
+            try {
+              const envelope = readStrictPassiveRecord(raw, ["ok", "value", "code"]);
+              const parsed = envelope.ok === true
+                ? readHeadlessApprovedTurnResult({...envelope, value: readStrictPassiveRecord(envelope.value, ["turnId", "runId"])})
+                : readHeadlessApprovedTurnResult(envelope);
+              if (parsed.ok && Object.keys(envelope).length === 2 && frame.conversationBinding === conversation &&
+                  !frame.fault && frame.invoking && !frame.closed && frame.async.size > beforeAsync && originalsCurrent(frame))
+                conversation.turnId = parsed.value.turnId;
+              // Only the copied closed contract reaches catalog serialization.
+              // Even a refused ACK must not expose active fields or toJSON hooks.
+              complete(frame.fault ? failure : parsed);
+            } catch {frame.fault = true; complete(failure);}
+          }, () => {frame.fault = true; complete(failure);});
+          if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+            frame.fault = true; complete(failure);
+          }
+          return safe;
+        }
+        return pending as ReturnType<HeadlessCatalogForward>;
       };
     },
     retainOriginalModel(witness) {
@@ -260,7 +326,8 @@ export function composeOriginalModelInvocationScope(broker: HeadlessToolBrokerPo
         return Object.freeze({
           ...(forwardBound && !controlFor ? {async controlTask(raw: unknown, control: HeadlessToolCallContext): Promise<HeadlessToolCallOutcome> {
             if (!frame.entered || !frame.closed || frame.invoking || frame.confirmed || frame.fault || frame.controlling ||
-                frame.observation || !frame.forwardBinding || !frame.native.size && !frame.async.size) return notDispatched;
+                frame.observation || (!frame.forwardBinding && !(frame.conversationBinding && frame.conversationBinding.turnId)) ||
+                !frame.native.size && !frame.async.size) return notDispatched;
             frame.controlling = true;
             try {
               return await controlParents.run(frame, async () => {

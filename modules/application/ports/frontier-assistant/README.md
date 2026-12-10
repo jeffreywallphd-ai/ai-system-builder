@@ -46,6 +46,15 @@ signatures. Synthetic protocol evidence does not qualify actual provider service
 
 ## Private application sessions
 
+The optional private session `controlTask` continues only its acknowledged
+original task through the same lease/source. Hosts supply fixed current task
+authority separately from the expired provider key/turn and fresh caller
+authority for each control. Stop does not restart the provider protocol.
+No new lease, provider request, outbound transfer or task-ID adoption occurs.
+Absent support refuses controls and preserves ordinary session calls. The whole
+control return stays fenced against settlement; original job/native completion
+and every registered IO participant remain independently necessary.
+
 The session port adds bounded written-request orchestration without provider or
 transport types. The outbound binding holds original lineage, provider/model and
 opaque credential/grant revisions. Its mandatory host-owned projector sees the

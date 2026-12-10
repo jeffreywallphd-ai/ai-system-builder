@@ -12,7 +12,8 @@ and old results are never replayed. Business revocation does not erase physical
 completion. Missing ownership, malformed provider proof, unbound/illegal
 preparation, thrown retirement acknowledgement and unknown metadata stay pending.
 There is no polling, reset, adoption, new cleanup or execution authority. Root,
-global/all-producer/native/restart and `shared-broker-automation-admission` and parent qualification remain pending.
+global/all-producer/native/restart and parent qualification require their own
+exact current evidence; a session component alone cannot qualify them.
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
@@ -85,3 +86,15 @@ without this selected callback keep their original behavior. The host binds the
 signal to its actual prepared boundary observer, not a model-supplied executor.
 Only the original provider/durable custody can settle it; the signal grants no
 business, transfer, spending, cleanup or retry authority.
+
+The optional fixed own `isTaskControlCurrent` callback supplies original current
+task authority without resolving the old credential or renewing its transfer
+grant. Capture the exact optional original source and lease `controlTask`
+methods before use. Preserve their receivers and method identities through the
+tool wrapper. A control uses only that retained acknowledged lease: no prepare,
+acquire, provider/projector round or limit-counter reset occurs. Refuse unknown,
+retired or unbound custody and absent authority. Keep pending and settlement
+fences through the whole control result, with passive bounded result copying and
+native-Promise boxing. Withdrawal suppresses output but does not erase original
+physical cleanup. Unknown control returns or substituted sources remain occupied.
+Stopped/uncertain sessions cannot submit again even after successful controls.

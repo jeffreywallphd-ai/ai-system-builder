@@ -1,5 +1,13 @@
 # Application Use Cases
 
+Admitted Dataset status reads use the exact retained original task handle when
+one exists. Keep copied current actor/workspace scope, the whole original
+business/read IO frame and final permission checks even for cached terminal or
+review metadata. Missing/substituted original ownership never falls through to a
+generic task-ID lookup. Ordinary legacy tasks keep their existing runtime path
+and error behavior. Withdrawal suppresses original status without granting
+cleanup; the established trusted runtime-stop path remains separate.
+
 `PrepareTrainingDatasetFromArtifactsUseCase` has an optional original Dataset
 admission for model-backed preparation. Its private session detaches bounded
 command/context data before waits, binds the original actor and fixed prepared

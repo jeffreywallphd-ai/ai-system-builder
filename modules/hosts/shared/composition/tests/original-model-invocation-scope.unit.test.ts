@@ -9,6 +9,7 @@ import {composeOriginalModelInvocationScope, captureOriginalTrainingInvocationRe
 import {createOriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions} from "../headlessModelTrainingTasks";
 import type {ApprovedLocalTrainingTask} from "../../../../application/ports/model";
 import {fixture as trainingFixture} from "./headless-model-training-fixture";
+import {HEADLESS_APPROVED_TURN_OPERATION} from "../../../../contracts/headless";
 
 const request = {name: "aisb_host_describe", argumentsJson: "{}"};
 const forbidden = {ok: false, code: "headless.forbidden"} as const;
@@ -36,6 +37,70 @@ test("original task-control forwarding binds once, inertly, before any preparati
   const invalid = setup(); let hooks = 0;
   assert.throws(() => invalid.scope.bindOriginalForward(new Proxy(async () => forbidden, {apply() {hooks++; return Promise.resolve(forbidden);}})));
   assert.equal(hooks, 0);
+});
+
+test("original control foreground proof neither releases native work nor hides other registered IO", async () => {
+  for (const extraIO of [false, true]) {
+    let scope!: Scope, forward!: Parameters<Scope["bindOriginalForward"]>[0], nativeDone = false, ioDone = false;
+    const broker = createHeadlessToolBroker({enablePlanReview: true, forward: (...args) => forward(...args)});
+    scope = composeOriginalModelInvocationScope(broker);
+    forward = scope.bindOriginalForward(async request => {
+      if (request.operation === "plan.run-step") assert.equal(scope.retainOriginalModel({isSettled: () => nativeDone}), true);
+      else if (extraIO) assert.equal(scope.retainOriginalInvocation({async invoke() {assert.fail();}, async isSettled() {return ioDone;}}), true);
+      return forbidden;
+    });
+    const host = randomUUID(), workspaceId = "workspace.scope-foreground", fingerprint = "a".repeat(64);
+    const original = scope.tools.prepare({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify({hostIncarnationId: host,
+      workspaceId, fingerprint, approvalRevision: 2, step: 1})}, control()); assert.ok(original?.controlTask);
+    await original.invoke(); assert.equal(await original.isSettled(), false);
+    const outcome = await original.controlTask({name: "aisb_model_workflow", argumentsJson: JSON.stringify({hostIncarnationId: host,
+      workspaceId, selection: {kind: "plan-step", fingerprint, step: 1}})}, control());
+    assert.equal((outcome as {kind: string}).kind, extraIO ? "unconfirmed" : "reply");
+    assert.equal(await original.isSettled(), false, "Foreground completion cannot qualify the original native job.");
+    nativeDone = true;
+    assert.equal(await original.isSettled(), !extraIO, "Pending explicit source IO remains independently mandatory.");
+    ioDone = true; assert.equal(await original.isSettled(), true);
+  }
+});
+
+test("conversation routing requires fresh original registration and cannot regain a compound or unknown ACK", async () => {
+  for (const mode of ["registered", "empty", "preexisting", "compound", "unknown", "substituted", "getter", "toJSON", "contradictory"] as const) {
+    let scope!: Scope, forward!: Parameters<Scope["bindOriginalForward"]>[0], done = false, reads = 0, hooks = 0;
+    const source = {async invoke() {assert.fail();}, async isSettled() {return done;}};
+    const finite = createHeadlessToolBroker({enableConversation: true, forward: (...args) => forward(...args)});
+    const broker: HeadlessToolBrokerPort = {listTools: finite.listTools, describe: finite.describe, call(request, control) {
+      if (mode === "preexisting") assert.equal(scope.retainOriginalInvocation(source), true);
+      return finite.call(request, control);
+    }};
+    scope = composeOriginalModelInvocationScope(broker);
+    forward = scope.bindOriginalForward(async request => {
+      if (request.operation !== HEADLESS_APPROVED_TURN_OPERATION) {reads++; return forbidden;}
+      if (mode !== "empty" && mode !== "preexisting") assert.equal(scope.retainOriginalInvocation(source), true);
+      if (mode === "compound") await forward({version: "aisb-headless-v1", operation: "host.describe", input: {}});
+      if (mode === "substituted") source.isSettled = async () => true;
+      const value = {turnId: "turn.original", runId: "run.original"};
+      if (mode === "getter") Object.defineProperty(value, "turnId", {enumerable: true, get() {hooks++; return "turn.original";}});
+      if (mode === "toJSON") Object.defineProperty(value, "toJSON", {value() {hooks++; return {turnId: "turn.original", runId: "run.original"};}});
+      const result = {ok: true as const, value};
+      if (mode === "contradictory") Object.defineProperty(result, "code", {enumerable: true, value: "headless.operation-unconfirmed"});
+      return mode === "unknown" ? {ok: false as const, code: "headless.operation-unconfirmed" as const} : result;
+    });
+    const host = randomUUID(), workspaceId = "workspace.original-conversation";
+    const invocation = scope.tools.prepare({name: "aisb_send_approved_turn", argumentsJson: JSON.stringify({hostIncarnationId: host,
+      workspaceId, planId: "plan.original", planRevision: "revision.original", sessionId: "session.original", snapshotRevision: "snapshot.original",
+      key: randomUUID(), text: "Synthetic question"})}, control()); assert.ok(invocation?.controlTask);
+    const ack = await invocation.invoke(); assert.equal(await invocation.isSettled(), false);
+    if (mode === "contradictory") {
+      assert.equal(ack.kind, "reply"); if (ack.kind !== "reply") assert.fail();
+      assert.deepEqual(JSON.parse(ack.resultJson), {ok: false, code: "headless.operation-unconfirmed"});
+    }
+    const prior = reads, result = await invocation.controlTask({name: "aisb_read_conversation_task", argumentsJson: JSON.stringify({hostIncarnationId: host,
+      workspaceId, sessionId: "session.original", turnId: "turn.original"})}, control());
+    assert.equal((result as {kind: string}).kind, mode === "registered" ? "reply" : "not-dispatched", mode);
+    assert.equal(reads - prior, mode === "registered" ? 1 : 0, "A known-looking ACK without its original source cannot select a task.");
+    assert.equal(hooks, 0, "Unsupported ACK fields must never reach JSON serialization.");
+    done = true; assert.equal(await invocation.isSettled(), !["empty", "substituted", "getter", "toJSON"].includes(mode));
+  }
 });
 
 test("transitive observation cycles deny without awaiting their own pending frame", async () => {

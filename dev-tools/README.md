@@ -487,6 +487,15 @@ Production execution, accounting, fencing and recovery remain pending.
 
 # Developer tools
 
+The exact `headless-external-client` control-plane cohort covers both original
+chat task-control consumers, the finite broker/scope and actual Desktop/Managed
+System task fixtures. It includes relevant producer-registration and Root peers,
+strict checking of every affected TypeScript source/test, and focused routing
+denial tests. Exact normalized source guards and regular support files are
+mandatory; partial/mixed/drifting or explicitly generic selections retain the
+generic controller. It is feature evidence, not installed/native/provider,
+model-quality or whole-roadmap qualification.
+
 The existing `scripts/qualification/run_trained_context_qualification.py` has a
 separate `--approved-query --chunks 1000 --samples 8` profile. It reuses the
 verified pinned MiniLM acquisition and fixed corpus to exercise the production
@@ -4404,3 +4413,13 @@ and core focused controllers run for this source-only slice; unchanged supportin
 record parsers are not rerun. No support metadata is edited. Unknown/mixed/missing
 source, drift or explicit generic requests keep their normal coverage. These are
 component checks, with no model/provider/native or parent qualification credit.
+
+The shared-chat source-integration cohort also covers actual original producer
+transitions through both chat consumers and the original Dataset status fix.
+Its successor Work can carry explicitly owned unfinished source in its baseline.
+Keep all twelve affected TypeScript files under current source guards and strict
+checks, and rerun the complete producer/controller/Root cohort. Exact baseline
+delta routing must not omit carried source from verification or independent
+review. Preserve earlier failed receipts and advisory findings. Synthetic
+provider/runtime ports and approved saved-Context test bytes do not qualify
+installed models, provider access, public activation or the parent roadmap.

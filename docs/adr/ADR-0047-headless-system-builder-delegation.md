@@ -4444,3 +4444,34 @@ preparation is refused before argument hooks or effects. The installed forward
 gate requires the exact primary control frame and consumes its one dispatch
 before Root callbacks. Direct broker reentry cannot start work, repeat a control
 or create an untracked read frame. Original read IO still needs its own proof.
+
+### Original controls in both chat consumers
+
+Preserve the optional original task continuation through the external client's
+held lease and the in-app source/tool/lease/boundary wrappers. Controls use only
+that acknowledged original and fresh current owner/caller authority. They do
+not prepare another invocation, acquire/issue capacity or call a provider/key.
+Keep in-app task authority separate from the expired provider key, transfer grant
+and presentation turn. Stop does not resume the old provider protocol. Existing
+Root business permissions and guarded result publication remain authoritative.
+
+Register the exact original typed Root control foreground Promise before entry.
+Its supported closure proves only that request's IO. Every separately registered
+IO and original native/background owner remains independently mandatory; this
+does not qualify an ordinary empty frame. Keep whole consumer/boundary control
+fences against concurrent calls and retirement, box passive bounded results,
+suppress output after withdrawal and retain unsupported original custody.
+Controlled Desktop/Managed Core fixtures use actual approvals, System task
+execution/status/cancellation and publication through the same finite broker.
+They do not qualify installed hosts, actual providers/native models, public chat
+routes, normal-entry/restart or the complete roadmap.
+
+For an existing approved conversation, select only its original saved-turn read.
+The constructor-pinned first canonical approved-turn dispatch captures descriptive
+host/workspace/session metadata. Only its own supported raw Root return, a passive
+closed ACK and fresh unchanged original async source registration can select the
+returned turn. This grants no approval, business authority, capacity or native
+proof. Compound/nested dispatch, replay-only ACKs, missing/substituted originals
+and unknown/active returns cannot establish or restore that binding. Require the
+exact host/workspace/session/turn and all current Root read/resource checks;
+retain foreground, other source IO and physical task proof independently.

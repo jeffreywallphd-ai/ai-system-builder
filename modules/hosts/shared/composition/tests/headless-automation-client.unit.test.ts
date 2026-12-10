@@ -10,10 +10,66 @@ import {composeHeadlessAutomationClient} from "../composeHeadlessAutomationClien
 import type {DurableAutomationAdmissionPort, DurableAutomationLease} from "../../../../application/ports/headless-automation";
 import {OrdinaryTrainingAutomation} from "../ordinaryTrainingAutomation";
 import {captureOriginalHeadlessHostAssembly} from "../originalModelInvocationScope";
+import {composeOriginalHeadlessReadLifetime} from "../composeOriginalHeadlessReadLifetime";
 
 const control = () => ({signal: new AbortController().signal, isCurrent: () => true});
 const request = {name: "aisb_host_describe", argumentsJson: "{}"};
 const refused = {kind: "not-dispatched", code: "headless.unavailable"};
+
+function taskControlFixture() {
+  const f = hostAutomationFixture(), state = {starts: 0, controls: 0, done: false, current: true, beforeRead: async () => {}};
+  const owner = {...f.owner, isCurrent: () => state.current};
+  const input = {hostIncarnationId: owner.hostIncarnationId, workspaceId: owner.workspaceId,
+    fingerprint: "a".repeat(64), approvalRevision: 2, step: 1}, taskId = randomUUID();
+  let assembly!: ReturnType<typeof composeHeadlessHostAutomation>;
+  const read = () => composeOriginalHeadlessReadLifetime({originalModelInvocationCapture: assembly.originals}, async () => {
+    await state.beforeRead();
+    return {ok: true as const, operation: "models.task" as const, value: {workspaceId: owner.workspaceId, taskId,
+      plan: {fingerprint: input.fingerprint, step: input.step}, state: state.done ? "succeeded" as const : "running" as const,
+      percent: state.done ? 100 : 25, registration: "requires-separate-approval" as const, runtimeReadiness: "not-checked" as const}};
+  })();
+  assembly = composeHeadlessHostAutomation({...f.options, catalog: {enablePlanReview: true, async forward(request) {
+    if (request.operation === "plan.run-step") {
+      state.starts++; assert.equal(assembly.originals.retainOriginalModel({isSettled: () => state.done}), true);
+      return {ok: false as const, code: "headless.forbidden" as const};
+    }
+    state.controls++; return read();
+  }}});
+  const client = assembly.createExternalClient(owner); assert.ok(client);
+  return {f, owner, state, assembly, client,
+    start: {name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify(input)},
+    query: {name: "aisb_model_workflow", argumentsJson: JSON.stringify({hostIncarnationId: input.hostIncarnationId,
+      workspaceId: input.workspaceId, selection: {kind: "plan-step", fingerprint: input.fingerprint, step: input.step}})}};
+}
+
+test("the original external owner can inspect its running task without a new reservation or model call", async () => {
+  const f = taskControlFixture();
+  assert.equal((await f.client.call(f.start, control())).kind, "unconfirmed");
+  const before = await f.assembly.inspect(), status = await f.client.call(f.query, control());
+  assert.equal(status.kind, "reply"); if (status.kind !== "reply") assert.fail();
+  const result = JSON.parse(status.resultJson); assert.equal(result.ok, true); assert.equal(result.value.state, "running");
+  assert.deepEqual(await f.assembly.inspect(), before); assert.equal(f.state.starts, 1); assert.equal(f.state.controls, 1);
+  f.client.stop(); assert.equal((await f.client.call(f.query, control())).kind, "reply", "Stopping starts does not erase current owned controls.");
+  await f.client.call(f.start, control()); assert.equal(f.state.starts, 1); assert.equal(f.state.controls, 2);
+  const other = f.assembly.createExternalClient({...f.owner, registeredClientId: randomUUID(), automationId: randomUUID()}); assert.ok(other);
+  assert.deepEqual(await other.call(f.query, control()), refused); assert.equal(f.state.controls, 2);
+  f.state.done = true; assert.equal(await f.client.observeOriginalSettlement(), true);
+  assert.deepEqual(await f.client.call(f.start, control()), refused, "A retired uncertain protocol never reopens its old start path.");
+  assert.equal(f.f.state.reads, 0);
+});
+
+test("original external task controls retain whole-call custody and suppress output after withdrawal", {timeout: 5000}, async () => {
+  const f = taskControlFixture(); await f.client.call(f.start, control());
+  let entered!: () => void, release!: () => void;
+  const started = new Promise<void>(resolve => {entered = resolve;}), held = new Promise<void>(resolve => {release = resolve;});
+  f.state.beforeRead = async () => {entered(); await held;};
+  const pending = f.client.call(f.query, control()); await started;
+  assert.deepEqual(await f.client.call(f.query, control()), refused); assert.equal(await f.client.observeOriginalSettlement(), false);
+  assert.equal(f.state.controls, 1); f.state.current = false; release();
+  assert.equal((await pending).kind, "unconfirmed");
+  assert.deepEqual(await f.client.call(f.query, control()), refused); assert.equal(f.state.controls, 1);
+  f.state.done = true; assert.equal(await f.client.observeOriginalSettlement(), true, "Physical retirement does not renew business permission.");
+});
 
 function fixture() {
   const f = hostAutomationFixture();

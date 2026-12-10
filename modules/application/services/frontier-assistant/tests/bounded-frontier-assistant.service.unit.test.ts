@@ -58,6 +58,90 @@ function fixture(config: {provider?: "openai" | "anthropic" | "gemini"; authorin
     counts: () => ({closed, prepares, forwards, providerPending, toolPending})};
 }
 
+test("same-job controls survive provider Stop without another provider turn or reservation", async () => {
+  const f = fixture(); let controls = 0;
+  Object.defineProperty(f.options, "isTaskControlCurrent", {value: () => f.owner.isCurrent()});
+  const prepare = f.tools.prepare.bind(f.tools);
+  f.tools.prepare = (request, context) => ({...prepare(request, context)!,
+    async controlTask(_request, active) {
+      controls++; assert.equal(active.isCurrent(), true);
+      return {kind: "reply", resultJson: '{"state":"running"}', isError: false};
+    }});
+  f.respond(async () => toolCall()); f.toolSettled(false);
+  const session = f.create(); assert.ok(session.controlTask);
+  assert.equal((await session.submit("Start.", control())).kind, "unconfirmed");
+  const before = await f.state.inspect(), providerCalls = f.inputs.length;
+  session.close(); f.revoke();
+  const status = await session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control());
+  assert.deepEqual(status, {kind: "reply", resultJson: '{"state":"running"}', isError: false});
+  assert.equal(controls, 1); assert.equal(f.inputs.length, providerCalls); assert.equal(f.counts().prepares, 1);
+  assert.deepEqual(await f.state.inspect(), before); assert.equal(await session.isSettled(), false);
+  assert.equal((await session.submit("Do not restart.", control())).kind, "not-dispatched");
+  f.invalidate(); assert.equal((await session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "not-dispatched");
+  assert.equal(controls, 1); f.toolSettled(true); assert.equal(await session.isSettled(), true);
+});
+
+test("same-job controls hold the whole return frame and suppress withdrawn private output", async () => {
+  const f = fixture(), entered = deferred<void>(), release = deferred<void>(); let live = true, controls = 0;
+  Object.defineProperty(f.options, "isTaskControlCurrent", {value: () => live});
+  const prepare = f.tools.prepare.bind(f.tools);
+  f.tools.prepare = (request, context) => ({...prepare(request, context)!, async controlTask() {
+    controls++; entered.resolve(); await release.promise;
+    return {kind: "reply", resultJson: '{"private":"fixture-only"}', isError: false};
+  }});
+  f.respond(async () => toolCall()); f.toolSettled(false);
+  const session = f.create(); assert.ok(session.controlTask);
+  await session.submit("Start.", control());
+  const pending = session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control());
+  try {
+    await entered.promise; f.toolSettled(true);
+    assert.equal(await session.isSettled(), false);
+    assert.equal((await session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "not-dispatched");
+    assert.equal((await session.submit("No overlap.", control())).kind, "unconfirmed");
+    live = false;
+  } finally {release.resolve();}
+  assert.deepEqual(await pending, {kind: "unconfirmed", code: "headless.unavailable"});
+  assert.equal(controls, 1); assert.equal(f.inputs.length, 1); assert.equal(await session.isSettled(), true);
+});
+
+test("task controls require their fixed own authority and never adopt an active or asynchronous selection", () => {
+  for (const mode of ["getter", "inherited", "async", "value"] as const) {
+    const f = fixture(); let hooks = 0;
+    if (mode === "getter") Object.defineProperty(f.options, "isTaskControlCurrent", {get() {hooks++; return () => true;}});
+    else if (mode === "inherited") Object.setPrototypeOf(f.options, {isTaskControlCurrent() {hooks++; return true;}});
+    else Object.defineProperty(f.options, "isTaskControlCurrent", {value: mode === "async" ? async () => true : true});
+    assert.equal(f.create(), undefined); assert.equal(hooks + f.inputs.length + f.counts().forwards, 0);
+  }
+});
+
+test("changed or unsupported original task controls cannot turn uncertain work into retirement", async () => {
+  for (const mode of ["absent", "changed", "getter", "thenable", "late-result"] as const) {
+    const f = fixture(); let hooks = 0, effects = 0;
+    Object.defineProperty(f.options, "isTaskControlCurrent", {value: () => true});
+    const prepare = f.tools.prepare.bind(f.tools);
+    let source: ReturnType<typeof prepare>;
+    f.tools.prepare = (request, active) => {
+      source = {...prepare(request, active)!};
+      if (mode !== "absent") source.controlTask = (() => {
+        effects++;
+        if (mode === "thenable") return Object.defineProperty({}, "then", {get() {hooks++; return () => {};}});
+        const value = {kind: "reply", resultJson: "{}", isError: false}, pending = Promise.resolve(value);
+        Object.defineProperty(value, "then", {enumerable: true, get() {hooks++; return undefined;}}); return pending;
+      }) as never;
+      return source;
+    };
+    f.respond(async () => toolCall()); f.toolSettled(false);
+    const session = f.create(); await session.submit("Start.", control());
+    if (mode === "changed") source!.controlTask = async () => {hooks++; return true;};
+    if (mode === "getter") Object.defineProperty(source, "invoke", {get() {hooks++; return async () => {};}});
+    const outcome = await session.controlTask!({name: "aisb_host_describe", argumentsJson: "{}"}, control());
+    assert.equal(outcome.kind, mode === "absent" ? "not-dispatched" : "unconfirmed"); assert.equal(hooks, 0);
+    assert.equal(effects, mode === "thenable" || mode === "late-result" ? 1 : 0);
+    f.toolSettled(true); assert.equal(await session.isSettled(), mode === "absent");
+    assert.equal(f.inputs.length, 1);
+  }
+});
+
 test("only an acknowledged unretired original signals retained custody", async () => {
   const f = fixture(); let signals = 0, during: Promise<boolean> | undefined;
   Object.defineProperty(f.options, "retainUnconfirmedOriginal", {value: function (this: typeof f.options) {

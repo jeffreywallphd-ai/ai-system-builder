@@ -54,6 +54,10 @@ export interface FrontierAssistantToolInvocationPort {
 export type FrontierAssistantSessionOutcome = Exclude<FrontierAssistantTurnOutcome, {kind: "tool-call"}>;
 export interface FrontierAssistantSession {
   submit(text: string, control: FrontierAssistantReplyControl): Promise<FrontierAssistantSessionOutcome>;
+  /** Private same-job control only. No provider/key use, new lease or protocol
+   * restart. Hosts must supply current owner authority separately from the old
+   * provider turn. Absent support refuses controls without changing legacy calls. */
+  controlTask?(request: Readonly<{name: string; argumentsJson: string}>, control: HeadlessToolCallContext): Promise<HeadlessToolCallOutcome>;
   /** Observe original completion only; this grants no recovery or fresh call. */
   isSettled(): Promise<boolean>;
   /** Explicit protocol Stop/closure: fence and request original cancellation,

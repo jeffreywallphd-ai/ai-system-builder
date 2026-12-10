@@ -6,7 +6,7 @@ import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
 import {isOrganizationId} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import type {HeadlessAutomationOwner, DurableAutomationAdmissionPort, DurableAutomationLease} from "../../ports/headless-automation";
-import type {HeadlessToolBrokerPort, HeadlessToolDescription, HeadlessToolCallContext} from "../../ports/headless-tools";
+import type {HeadlessToolBrokerPort, HeadlessToolDescription, HeadlessToolCallContext, HeadlessToolCallOutcome} from "../../ports/headless-tools";
 import type {FrontierAssistantProviderPort, FrontierAssistantConversationDefinition, FrontierAssistantInput,
   FrontierAssistantReplyControl, FrontierAssistantSessionLimits, FrontierAssistantOutboundContext,
   FrontierAssistantOutboundProjectionPort, FrontierAssistantToolInvocationPort, FrontierAssistantSession,
@@ -26,15 +26,22 @@ function passive(value: unknown, fields: readonly string[]) {
   if (types.isProxy(value)) throw invalid(); return readStrictPassiveRecord(value, fields);
 }
 /** Optional private source signal, never a request or native-completion proof. */
-function retainedSourceHook(options: object): (() => boolean) | undefined {
+function retainedSourceHook(options: object, key = "retainUnconfirmedOriginal"): (() => boolean) | undefined {
   for (let at: object | null = options, depth = 0; at; at = Object.getPrototypeOf(at), depth++) {
     if (depth >= 8 || types.isProxy(at)) throw invalid();
-    const field = Object.getOwnPropertyDescriptor(at, "retainUnconfirmedOriginal");
+    const field = Object.getOwnPropertyDescriptor(at, key);
     if (!field) continue;
     if (at !== options || !("value" in field) || typeof field.value !== "function" ||
         types.isProxy(field.value) || types.isAsyncFunction(field.value)) throw invalid();
     return field.value;
   }
+}
+function originalControl(source: object, key = "controlTask"): Function | undefined {
+  if (types.isProxy(source)) throw invalid();
+  const field = Object.getOwnPropertyDescriptor(source, key);
+  if (field && (!("value" in field) || field.value !== undefined &&
+      (typeof field.value !== "function" || types.isProxy(field.value))) || !field && key in source) throw invalid();
+  return field?.value;
 }
 function synchronousTrue(read: () => unknown) {
   try {const result = read(); if (types.isPromise(result)) {void Promise.prototype.then.call(result, undefined, () => {}); return false;}
@@ -56,6 +63,34 @@ function originalCompletion(read: () => unknown): Promise<boolean> {
       if (Object.getOwnPropertyDescriptor(value, "then")) resolve(false);
     } catch {resolve(false);}
   });
+}
+/** Box private results before Promise resolution; never assimilate result data. */
+function originalControlResult(read: () => unknown): Promise<{ok: true; value: unknown} | {ok: false}> {
+  return new NativePromise(resolve => {
+    try {
+      const value = read();
+      if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== NativePromise.prototype) return resolve({ok: false});
+      const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(NativePromise.prototype, "constructor"),
+        species = Object.getOwnPropertyDescriptor(NativePromise, Symbol.species);
+      if (own && (!("value" in own) || own.value !== undefined && own.value !== NativePromise) ||
+          !inherited || !("value" in inherited) || inherited.value !== NativePromise || !species ||
+          species.get !== nativeSpecies?.get || species.set !== nativeSpecies?.set || species.value !== nativeSpecies?.value) return resolve({ok: false});
+      Reflect.apply(nativeThen, value, [(result: unknown) => resolve({ok: true, value: result}), () => resolve({ok: false})]);
+      if (Object.getOwnPropertyDescriptor(value, "then")) resolve({ok: false});
+    } catch {resolve({ok: false});}
+  });
+}
+const refusedControl = Object.freeze({kind: "not-dispatched", code: "headless.unavailable"} as const);
+const unknownControl = Object.freeze({kind: "unconfirmed", code: "headless.unavailable"} as const);
+function copiedControlOutcome(raw: unknown): HeadlessToolCallOutcome {
+  const value = passive(raw, ["kind", "code", "resultJson", "isError"]);
+  if (value.kind === "reply" && Object.keys(value).length === 3 && text(value.resultJson, ASSISTANT_LOOP_CEILINGS.resultBytes) && typeof value.isError === "boolean") {
+    JSON.parse(value.resultJson); return Object.freeze({kind: "reply", resultJson: value.resultJson, isError: value.isError});
+  }
+  if (value.kind === "not-dispatched" && Object.keys(value).length === 2 &&
+      (value.code === "headless.unavailable" || value.code === "headless.invalid-request")) return Object.freeze({kind: value.kind, code: value.code});
+  if (value.kind === "unconfirmed" && Object.keys(value).length === 2 && value.code === "headless.unavailable") return unknownControl;
+  throw invalid();
 }
 const failure = (kind: "not-dispatched" | "failed" | "unconfirmed", code: FrontierAssistantFailureCode = "assistant.unavailable"):
   FrontierAssistantSessionOutcome => Object.freeze({kind, code});
@@ -99,9 +134,12 @@ export function createBoundedFrontierAssistantSession(options: {
   readonly admission: DurableAutomationAdmissionPort; readonly limits: FrontierAssistantSessionLimits;
   /** Host-private notification of this source's acknowledged unretired custody. */
   readonly retainUnconfirmedOriginal?: () => boolean;
+  /** Original owner business authority, separate from provider/key/turn lifetime.
+   * Absence denies task controls; it never restores a provider protocol. */
+  readonly isTaskControlCurrent?: () => boolean;
 }): FrontierAssistantSession | undefined {
   try {
-    const retainOriginal = retainedSourceHook(options);
+    const retainOriginal = retainedSourceHook(options), taskCurrent = retainedSourceHook(options, "isTaskControlCurrent");
     const Controller = AbortController, combine = AbortSignal.any?.bind(AbortSignal);
     const signalAborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")?.get;
     if (!combine || !signalAborted) return;
@@ -136,18 +174,24 @@ export function createBoundedFrontierAssistantSession(options: {
     let phase: "idle" | "busy" | "closed" | "uncertain" = "idle", uncertain = false, pending = 0, calls = 0, steps = 0, allocated = 0, generation = 0;
     const closed = () => phase === "closed";
     let active: AbortController | undefined;
-    type OriginalLease = {readonly retire: DurableAutomationLease["retire"]; retired: boolean; unbound: boolean; notified: boolean};
+    type OriginalLease = {readonly retire: DurableAutomationLease["retire"]; retired: boolean; unbound: boolean; notified: boolean;
+      control?: (request: unknown, context: HeadlessToolCallContext) => unknown; controlFixed?: () => boolean};
     let originalLeaseCustody: OriginalLease | undefined, settlementObservation: Promise<boolean> | undefined, settlementFault = false;
     const observingSettlement = new AsyncLocalStorage<boolean>();
-    const current = () => {
-      try {const same = () => phase !== "closed" && phase !== "uncertain" && owner.isCurrent === ownerCurrentMethod &&
+    const sourcesFixed = () => {
+      try {return options.owner === owner && options.provider === provider && options.broker === broker && options.tools === tools && options.admission === admission &&
+        owner.isCurrent === ownerCurrentMethod &&
         identityKeys.every(key => owner[key] === identity[key] && originalBindingOwner[key] === identity[key]) &&
         provider.provider === selected.provider && provider.createConversation === createMethod && broker.listTools === listMethod &&
         outbound.binding === binding && binding.owner === originalBindingOwner && binding.provider === context.provider && binding.modelId === context.modelId &&
         binding.credentialRevision === context.credentialRevision && binding.grantRevision === context.grantRevision &&
         outbound.isCurrent === grantCurrentMethod && outbound.projectInput === projectMethod && tools.prepare === prepareMethod && admission.acquire === acquireMethod &&
-        retainedSourceHook(options) === retainOriginal;
-        return same() && synchronousTrue(ownerCurrent) && synchronousTrue(grantCurrent) && same(); } catch {return false;}
+        retainedSourceHook(options) === retainOriginal && retainedSourceHook(options, "isTaskControlCurrent") === taskCurrent;
+      } catch {return false;}
+    };
+    const current = () => {
+      const same = () => phase !== "closed" && phase !== "uncertain" && sourcesFixed();
+      return same() && synchronousTrue(ownerCurrent) && synchronousTrue(grantCurrent) && same();
     };
     if (!current()) return;
     const conversation = create(definition, current); if (!conversation || !current()) return;
@@ -205,6 +249,11 @@ export function createBoundedFrontierAssistantSession(options: {
               unsafe = true;
               lease = Object.freeze({call: originalLease.call.bind(originalLease), retire: originalLease.retire.bind(originalLease)});
               custody = {retire: lease.retire, retired: false, unbound: false, notified: false}; originalLeaseCustody = custody;
+              const originalCall = originalLease.call, originalRetire = originalLease.retire, controlTask = originalControl(originalLease);
+              if (controlTask) {
+                custody.controlFixed = () => originalControl(originalLease, "call") === originalCall && originalControl(originalLease, "retire") === originalRetire && originalControl(originalLease) === controlTask;
+                custody.control = (request, context) => Reflect.apply(controlTask, originalLease, [request, context]);
+              }
               unsafe = false;
               while (live()) {
                 const projected = await project(context, input, {signal, isCurrent: live}, origin); if (!live()) break;
@@ -234,7 +283,12 @@ export function createBoundedFrontierAssistantSession(options: {
                 const invocation = prepare(request, toolControl);
                 if (types.isPromise(invocation)) {void Promise.prototype.then.call(invocation, undefined, () => {}); unsafe = true; throw invalid();}
                 if (!invocation || !live()) {preparing = false; break;}
-                const originalTool = Object.freeze({invoke: invocation.invoke.bind(invocation), isSettled: invocation.isSettled.bind(invocation)});
+                const invokeMethod = invocation.invoke, observeMethod = invocation.isSettled, controlMethod = originalControl(invocation);
+                const originalTool = Object.freeze({invoke: invokeMethod.bind(invocation), isSettled: observeMethod.bind(invocation),
+                  ...(controlMethod ? {controlTask(request: unknown, active: HeadlessToolCallContext) {
+                    if (originalControl(invocation, "invoke") !== invokeMethod || originalControl(invocation, "isSettled") !== observeMethod || originalControl(invocation) !== controlMethod) throw invalid();
+                    return Reflect.apply(controlMethod, invocation, [request, active]);
+                  }} : {})});
                 preparing = false;
                 effectPending = true;
                 const called = await lease.call(originalTool, signal);
@@ -282,6 +336,40 @@ export function createBoundedFrontierAssistantSession(options: {
         if (!live()) {stop(); return failure("not-dispatched");}
         if (result.kind === "message" && text(result.text, ASSISTANT_LOOP_CEILINGS.textBytes, true)) {phase = "idle"; return Object.freeze({kind: "message", text: result.text});}
         stop(); return result.kind === "message" ? failure("failed", "assistant.invalid-response") : result;
+      },
+      async controlTask(request: Readonly<{name: string; argumentsJson: string}>, control: HeadlessToolCallContext): Promise<HeadlessToolCallOutcome> {
+        const custody = originalLeaseCustody;
+        if (pending || settlementObservation || settlementFault || !taskCurrent || !custody || custody.retired || custody.unbound || !custody.control) return refusedControl;
+        pending++;
+        let entered = false;
+        try {
+          const input = passive(request, ["name", "argumentsJson"]), caller = passive(control, ["signal", "isCurrent"]);
+          if (Object.keys(input).length !== 2 || !text(input.name, 70) || !text(input.argumentsJson, ASSISTANT_LOOP_CEILINGS.argumentBytes) ||
+              Object.keys(caller).length !== 2 || typeof caller.isCurrent !== "function" || types.isProxy(caller.isCurrent)) return refusedControl;
+          JSON.parse(input.argumentsJson);
+          const signal = caller.signal as AbortSignal, method = caller.isCurrent;
+          const live = () => {
+            try {
+              const same = () => originalLeaseCustody === custody && !custody.retired && !custody.unbound && custody.controlFixed?.() === true && sourcesFixed() &&
+                passive(control, ["signal", "isCurrent"]).signal === signal && passive(control, ["signal", "isCurrent"]).isCurrent === method &&
+                Reflect.apply(signalAborted, signal, []) === false;
+              return same() && synchronousTrue(() => Reflect.apply(taskCurrent, options, [])) &&
+                synchronousTrue(() => Reflect.apply(method, control, [])) && same();
+            } catch {return false;}
+          };
+          if (!live()) return refusedControl;
+          entered = true;
+          const result = await originalControlResult(() => custody.control!(Object.freeze({name: input.name, argumentsJson: input.argumentsJson}),
+            Object.freeze({signal, isCurrent: live})));
+          if (!result.ok || custody.controlFixed?.() !== true) throw invalid();
+          const outcome = passive(result.value, ["kind", "value"]);
+          if (outcome.kind === "not-dispatched" && Object.keys(outcome).length === 1) return live() ? refusedControl : unknownControl;
+          if (outcome.kind === "unconfirmed" && Object.keys(outcome).length === 1) return unknownControl;
+          if (outcome.kind !== "settled" || Object.keys(outcome).length !== 2) throw invalid();
+          const copied = copiedControlOutcome(outcome.value);
+          return live() ? copied : unknownControl;
+        } catch {if (entered) {custody.unbound = true; return unknownControl;} return refusedControl;}
+        finally {pending--;}
       },
       async isSettled() {
         if (settlementFault || pending !== 0 || originalLeaseCustody?.unbound || uncertain && !originalLeaseCustody) return false;

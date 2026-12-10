@@ -19,6 +19,51 @@ test("original provided-row preparation is inert, detached and one-use; Start is
   assert.equal(await invocation.isSettled(), true); assert.deepEqual(f.calls, before, "Observation is cache-only after access withdrawal.");
 });
 
+test("admitted Dataset status uses only its exact original task and current owner", async t => {
+  const f = await originalAdmittedDatasetFixture(t);
+  const original = f.useCase.prepareOriginalAdmittedLocalProvidedDatasetInvocation(f.command(), f.context, f.admission); assert.ok(original);
+  assert.equal((await original.invoke()).ok, true); f.reconciler.stopObservation();
+  const read = () => f.useCase.readAdmittedLocalDatasetStatus(f.admission.taskId, f.context);
+  assert.deepEqual(await read(), {taskId: f.admission.taskId, state: "running"}); assert.equal(f.calls.read, 1);
+  assert.equal(await f.useCase.readAdmittedLocalDatasetStatus(f.admission.taskId, {...f.context, principalId: "other.operator"}), undefined);
+  assert.equal(f.calls.read, 1); assert.equal(await original.isSettled(), false);
+  await f.finish(); assert.deepEqual(await read(), {taskId: f.admission.taskId, state: "failed"});
+  const reads = f.calls.read; f.state.allowed = false;
+  assert.equal(await read(), undefined, "Cached terminal data cannot bypass current original permission.");
+  assert.equal(f.calls.read, reads); assert.equal(await original.isSettled(), true);
+});
+
+test("admitted Dataset status retains original read IO and suppresses withdrawn data", async t => {
+  const f = await originalAdmittedDatasetFixture(t);
+  const original = f.useCase.prepareOriginalAdmittedLocalProvidedDatasetInvocation(f.command(), f.context, f.admission); assert.ok(original);
+  assert.equal((await original.invoke()).ok, true); f.reconciler.stopObservation();
+  f.state.readWait = deferredDataset();
+  const pending = f.useCase.readAdmittedLocalDatasetStatus(f.admission.taskId, f.context);
+  void pending.catch(() => {});
+  try {
+    for (let n = 0; n < 100 && !f.calls.read; n++) await new Promise<void>(resolve => setImmediate(resolve));
+    assert.equal(f.calls.read, 1); f.state.physical = true; f.state.terminal = true;
+    const reconciliation = f.reconciler.reconcileNow();
+    await new Promise<void>(resolve => setImmediate(resolve)); assert.equal(await original.isSettled(), false);
+    f.state.allowed = false; f.state.readWait.release();
+    assert.equal(await pending, undefined); await reconciliation; await f.reconciler.reconcileNow();
+    assert.equal(await original.isSettled(), false, "Business withdrawal does not grant staging cleanup.");
+    await f.reconciler.settleAfterRuntimeStop(["python"]);
+    assert.equal(await original.isSettled(), true);
+  } finally {f.state.readWait.release(); await pending;}
+});
+
+test("ordinary admitted Dataset status preserves its existing legacy runtime path", async t => {
+  const f = await originalAdmittedDatasetFixture(t, {allowLegacy: true});
+  const admission = {...f.admission, isCurrent: () => f.admission.isCurrent(),
+    stillAllowed: () => f.admission.stillAllowed(), issue: () => f.admission.issue()};
+  const started = await f.useCase.startAdmittedLocalProvidedDataset(f.command(), f.context, admission);
+  assert.equal(started.ok, true, JSON.stringify(started));
+  f.reconciler.stopObservation();
+  assert.deepEqual(await f.useCase.readAdmittedLocalDatasetStatus(f.admission.taskId, f.context), {taskId: f.admission.taskId, state: "running"});
+  assert.equal(f.calls.prepare, 0); assert.equal(f.calls.read, 1); await f.finish();
+});
+
 test("original provided-row validation refuses generation, missing original support and passive input hooks before effects", async t => {
   const f = await originalAdmittedDatasetFixture(t); let hooks = 0;
   const generated = f.command(); generated.recipe!.task = {...generated.recipe!.task!, textInputMode: "generate"};

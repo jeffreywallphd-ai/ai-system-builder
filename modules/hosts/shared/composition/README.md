@@ -1,5 +1,35 @@
 # Shared host composition
 
+## Original chat task controls
+
+An external client's held call routes only to its captured original lease
+continuation. It does not prepare another invocation or acquire/issue capacity.
+Stop closes new calls while current owner/host and fresh caller checks still
+gate original task controls. A retired uncertain client cannot reopen its old
+protocol. In-app sessions preserve the same optional source method through the
+application wrapper and actual prepared boundary. Their current task owner is
+separate from the stopped provider turn/key; Root actor/client/resource and
+publication checks remain mandatory. No credential or provider call is used.
+
+Before the exact typed control enters Root, its private frame registers the
+actual original foreground Promise. Only supported original Promise closure
+can satisfy that participant. This is request IO evidence, never native job
+completion. Retain every additional registered IO and original background/native
+witness independently; ordinary empty frames stay unqualified. Whole consumer,
+boundary and durable fences prevent overlap and suppress withdrawn private
+output. Actual stored approvals, System task/status/cancel and publication paths
+are exercised in controlled Desktop/Managed Core fixtures through this broker.
+These fixtures do not establish installed hosts, native training, provider
+service, public chat routes, normal-entry/restart or whole-roadmap qualification.
+
+An approved conversation uses its existing saved-turn read contract. For this
+route only, the exact first canonical Root dispatch can bind host/workspace/session
+and the turn named by its own passive validated ACK, after fresh original async
+source registration. Require unchanged sources; compound, replay-only, missing,
+unknown or substituted originals cannot select a turn. This descriptive restriction
+grants no permission, native proof or caller-ID adoption. Current original Root
+checks still authorize each exact same-turn read. Other starts/turns stay denied.
+
 ## Shared host admission assembly
 
 `composeHostAutomationAdmission` creates one durable coordinator over the existing
@@ -857,3 +887,18 @@ preparation is refused before argument hooks or effects. The installed forward
 gate requires the exact primary control frame and consumes its one dispatch
 before Root callbacks. Direct broker reentry cannot start work, repeat a control
 or create an untracked read frame. Original read IO still needs its own proof.
+
+Both chat consumers preserve that exact continuation after presentation Stop.
+Controls do not use an expired provider key or start a new provider request.
+Current original business and resource checks remain mandatory. Conversation
+acknowledgements are decoded into copied closed records before serialization;
+malformed fields and serialization hooks never reach the finite catalog.
+
+Focused shared-client journeys cover actual conversation, download, provided
+Dataset, Context generation and saved Context query producers, plus original
+training and both-host System programs. Synthetic native/provider ports grant
+no model, installed-host or paid-provider qualification. The saved query setup
+uses real approved generation/Save metadata and synthetic bytes. A distinct
+client uses its own host-selected grant after cleanup and cannot borrow the
+original client's approval. Dataset status uses its exact original task reader,
+including cached results; withdrawal suppresses output while read IO stays owned.

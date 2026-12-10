@@ -102,6 +102,66 @@ function fixture(provider: AssistantProvider = "openai", mode: "whole-plan" | "e
     async submit(text = "Describe this host.") {assert(prepared); return prepared.session.submit(text, {...control(), onText: value => {shown.push(value);}});}};
 }
 
+test("the actual controller permits original task controls after key closure without another HTTP request", async () => {
+  const f = fixture(); let controls = 0;
+  const prepare = f.options.tools.prepare.bind(f.options.tools);
+  f.options.tools.prepare = (request, active) => ({...prepare(request, active)!, async controlTask(_request, caller) {
+    controls++; assert.equal(caller.isCurrent(), true);
+    return {kind: "reply", resultJson: '{"state":"running"}', isError: false};
+  }});
+  f.recompose(); f.state.backendSettled = false;
+  const prepared = await f.prepare(); assert.ok(prepared?.session.controlTask);
+  assert.equal((await f.submit()).kind, "unconfirmed");
+  prepared.session.close(); f.lifetime.abort(); f.values.clear();
+  const before = await f.admissionState.inspect(), reads = f.state.reads;
+  assert.equal((await prepared.session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "reply");
+  assert.equal(controls, 1); assert.equal(f.state.reads, reads); assert.equal(f.state.requests, 1); assert.equal(f.state.forwards, 1);
+  assert.deepEqual(await f.admissionState.inspect(), before);
+  f.state.current = false;
+  assert.equal((await prepared.session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "not-dispatched");
+  assert.equal(controls, 1); f.state.backendSettled = true; assert.equal(await prepared.session.isSettled(), true);
+});
+
+test("task boundary holds the whole control frame independently of the stopped provider lifetime", async () => {
+  const entered = deferred<void>(), release = deferred<void>(); let live = true, controls = 0, starts = 0;
+  const original: FrontierAssistantSession = {async submit() {starts++; return {kind: "message", text: "Fixture."};},
+    async isSettled() {return true;}, close() {}, async controlTask() {
+      controls++; entered.resolve(); await release.promise; return {kind: "reply", resultJson: '{"private":"fixture-only"}', isError: false};
+    }};
+  const session = composeFrontierAssistantSessionBoundary(original, {isCurrent: () => false, stop() {}, hasCloseFault: () => false});
+  assert.ok(session.controlTask); session.close();
+  const pending = session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, {signal: control().signal, isCurrent: () => live});
+  try {
+    await entered.promise; assert.equal(await session.isSettled(), false);
+    assert.equal((await session.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "not-dispatched");
+    assert.equal((await session.submit("No new provider.", control())).kind, "not-dispatched"); live = false;
+  } finally {release.resolve();}
+  assert.deepEqual(await pending, {kind: "unconfirmed", code: "headless.unavailable"});
+  assert.equal(starts, 0); assert.equal(controls, 1); assert.equal(await session.isSettled(), true);
+});
+
+test("task boundary rejects late active result properties without executing their hooks", async () => {
+  let hooks = 0;
+  const source: FrontierAssistantSession = {async submit() {assert.fail();}, async isSettled() {return true;}, close() {}, controlTask() {
+    const value = {kind: "reply", resultJson: "{}", isError: false}, pending = Promise.resolve(value);
+    Object.defineProperty(value, "then", {enumerable: true, get() {hooks++; return undefined;}});
+    return pending as never;
+  }};
+  const session = composeFrontierAssistantSessionBoundary(source, {isCurrent: () => true, stop() {}, hasCloseFault: () => false});
+  assert.equal((await session.controlTask!({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "unconfirmed");
+  assert.equal(hooks, 0); assert.equal(await session.isSettled(), false);
+});
+
+test("task boundary method substitution cannot execute an active source getter", async () => {
+  let hooks = 0, calls = 0;
+  const source: FrontierAssistantSession = {async submit() {assert.fail();}, async isSettled() {return true;}, close() {},
+    async controlTask() {calls++; return {kind: "reply", resultJson: "{}", isError: false};}};
+  const session = composeFrontierAssistantSessionBoundary(source, {isCurrent: () => true, stop() {}, hasCloseFault: () => false});
+  Object.defineProperty(source, "submit", {get() {hooks++; return async () => {};}});
+  assert.equal((await session.controlTask!({name: "aisb_host_describe", argumentsJson: "{}"}, control())).kind, "not-dispatched");
+  assert.equal(await session.isSettled(), false); assert.equal(hooks + calls, 0);
+});
+
 test("the actual controller retains only its original unretired session observer", async () => {
   const f = fixture(); let retained: {observeOriginalSettlement(): Promise<boolean>} | undefined, signals = 0;
   Object.defineProperty(f.options, "retainOriginal", {value(observer: typeof retained) {retained = observer; signals++; return true;}});

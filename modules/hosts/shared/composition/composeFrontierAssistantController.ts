@@ -36,6 +36,23 @@ function passive(value: unknown, fields: readonly string[]) {
   if (types.isProxy(value)) throw unavailable();
   return readStrictPassiveRecord(value, fields);
 }
+function originalTaskMethod(source: FrontierAssistantSession): FrontierAssistantSession["controlTask"] {
+  if (types.isProxy(source)) throw unavailable();
+  const field = Object.getOwnPropertyDescriptor(source, "controlTask");
+  if (field && (!("value" in field) || field.value !== undefined &&
+      (typeof field.value !== "function" || types.isProxy(field.value))) || !field && "controlTask" in source) throw unavailable();
+  return field?.value;
+}
+function originalSessionMethod<K extends "submit" | "isSettled" | "close">(source: FrontierAssistantSession, key: K): FrontierAssistantSession[K] {
+  for (let at: object | null = source, depth = 0; at && at !== Object.prototype && depth < 8; at = Object.getPrototypeOf(at), depth++) {
+    if (types.isProxy(at)) throw unavailable();
+    const field = Object.getOwnPropertyDescriptor(at, key);
+    if (!field) continue;
+    if (!("value" in field) || typeof field.value !== "function" || types.isProxy(field.value)) throw unavailable();
+    return field.value;
+  }
+  throw unavailable();
+}
 function syncBoolean(run: () => unknown, expected: boolean) {
   try {const value = run();
     if (types.isPromise(value)) {void Promise.prototype.then.call(value, undefined, () => {}); return false;}
@@ -94,17 +111,19 @@ export function composeFrontierAssistantSessionBoundary(original: FrontierAssist
   readonly stop: () => void;
   readonly hasCloseFault: () => boolean;
 }): FrontierAssistantSession {
-  const submitMethod = original.submit, settledMethod = original.isSettled, closeMethod = original.close,
+  const submitMethod = originalSessionMethod(original, "submit"), settledMethod = originalSessionMethod(original, "isSettled"), closeMethod = originalSessionMethod(original, "close"),
     currentMethod = lifetime.isCurrent, stopMethod = lifetime.stop, faultMethod = lifetime.hasCloseFault;
+  const taskMethod = originalTaskMethod(original);
   const submit = submitMethod.bind(original), settled = settledMethod.bind(original),
     current = currentMethod.bind(lifetime), retire = stopMethod.bind(lifetime), fault = faultMethod.bind(lifetime);
   const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")?.get;
-  const originalMethods = () => original.submit === submitMethod && original.isSettled === settledMethod && original.close === closeMethod;
-  let submitting = false, stopped = false, closeFault = false;
+  const originalMethods = () => originalSessionMethod(original, "submit") === submitMethod && originalSessionMethod(original, "isSettled") === settledMethod &&
+    originalSessionMethod(original, "close") === closeMethod && originalTaskMethod(original) === taskMethod;
+  let submitting = false, observing = false, stopped = false, closeFault = false;
   const stop = () => {if (stopped) return; stopped = true; try {retire();} catch {closeFault = true;}};
   return Object.freeze({
     async submit(text: string, active: FrontierAssistantReplyControl) {
-      if (submitting) return Object.freeze({kind: "not-dispatched", code: "assistant.busy"} as const);
+      if (submitting || observing) return Object.freeze({kind: "not-dispatched", code: "assistant.busy"} as const);
       submitting = true;
       let invoked = false;
       try {
@@ -137,10 +156,50 @@ export function composeFrontierAssistantSessionBoundary(original: FrontierAssist
       }
       finally {submitting = false;}
     },
+    ...(taskMethod ? {async controlTask(request: Readonly<{name: string; argumentsJson: string}>, active: HeadlessToolCallContext) {
+      const refused = Object.freeze({kind: "not-dispatched", code: "headless.unavailable"} as const),
+        unknown = Object.freeze({kind: "unconfirmed", code: "headless.unavailable"} as const);
+      if (submitting || observing || closeFault) return refused;
+      submitting = true; let invoked = false;
+      try {
+        const fields = passive(active, ["signal", "isCurrent"]), signal = fields.signal as AbortSignal, method = fields.isCurrent;
+        if (!aborted || Object.keys(fields).length !== 2 || typeof method !== "function" || types.isProxy(method)) return refused;
+        const live = () => {
+          try {
+            const fixed = () => !closeFault && originalMethods() && lifetime.isCurrent === currentMethod && lifetime.stop === stopMethod &&
+              lifetime.hasCloseFault === faultMethod && passive(active, ["signal", "isCurrent"]).signal === signal &&
+              passive(active, ["signal", "isCurrent"]).isCurrent === method && !aborted.call(signal);
+            // The source checks current task ownership. The expired key/old
+            // provider turn and drawer Stop cannot authorize or erase that job.
+            return fixed() && syncBoolean(() => Reflect.apply(method, active, []), true) && fixed();
+          } catch {return false;}
+        };
+        if (!live()) return refused;
+        invoked = true;
+        const pending: unknown = Reflect.apply(taskMethod, original, [request, Object.freeze({signal, isCurrent: live})]);
+        const observed = observeOriginalHeadlessPromise(pending, value => Object.freeze({value}), () => {throw unavailable();});
+        if (!observed) throw unavailable();
+        if (Object.getOwnPropertyDescriptor(pending, "then")) {void Promise.prototype.then.call(observed, undefined, () => {}); throw unavailable();}
+        const boxed = await observed as {value: unknown}, value = passive(boxed.value, ["kind", "code", "resultJson", "isError"]);
+        if (!live()) return unknown;
+        if (value.kind === "reply" && Object.keys(value).length === 3 && typeof value.resultJson === "string" &&
+            Buffer.byteLength(value.resultJson, "utf8") <= C.resultBytes && typeof value.isError === "boolean") {
+          JSON.parse(value.resultJson); return Object.freeze({kind: "reply" as const, resultJson: value.resultJson, isError: value.isError});
+        }
+        if (value.kind === "not-dispatched" && Object.keys(value).length === 2 &&
+            (value.code === "headless.unavailable" || value.code === "headless.invalid-request")) return Object.freeze({kind: "not-dispatched" as const, code: value.code});
+        if (value.kind === "unconfirmed" && Object.keys(value).length === 2 && value.code === "headless.unavailable") return unknown;
+        throw unavailable();
+      } catch {if (invoked) {closeFault = true; return unknown;} return refused;}
+      finally {submitting = false;}
+    }} : {}),
     async isSettled() {
+      if (submitting || observing) return false;
+      observing = true;
       const fixed = () => !submitting && !closeFault && originalMethods() && lifetime.hasCloseFault === faultMethod;
       try {return fixed() && syncBoolean(fault, false) && fixed() && await settled() === true &&
         fixed() && syncBoolean(fault, false) && fixed();} catch {return false;}
+      finally {observing = false;}
     }, close: stop,
   });
 }
@@ -208,6 +267,12 @@ export function composeFrontierAssistantController(options: {
         const originalCurrent = () => {
           try {return fixed() && syncBoolean(ownerCurrent, true) && syncBoolean(callerCurrent, true) && fixed() && !aborted.call(signal);} catch {return false;}
         };
+        const taskCurrent = () => {
+          try {
+            const fixed = () => same() && originalOwner.isCurrent === ownerMethod && identityKeys.every(name => originalOwner[name] === identity[name]);
+            return fixed() && syncBoolean(ownerCurrent, true) && fixed();
+          } catch {return false;}
+        };
         if (!originalCurrent()) return;
         key = await captureKey(selection.provider, Object.freeze({signal, isCurrent: originalCurrent}));
         if (!key || key.provider !== selection.provider || !originalCurrent() || !syncBoolean(key.isCurrent.bind(key), true)) return;
@@ -229,6 +294,7 @@ export function composeFrontierAssistantController(options: {
         }, fetch: http});
         session = createBoundedFrontierAssistantSession({owner: Object.freeze({...identity, isCurrent: current}), provider,
           definition: approval.context.definition, limits: approval.context.limits, broker, tools, admission, outbound: approval.projection,
+          isTaskControlCurrent: taskCurrent,
           ...(retainMethod ? {retainUnconfirmedOriginal: () => {
             // Physical custody survives old business/key/presentation revocation.
             // Only this same fixed host callback receives the original boundary.
