@@ -4328,3 +4328,14 @@ model/accuracy/download or full-system jobs. Its complete guarded scope is neede
 to narrow controller routing; explicit generic checks and missing, nonregular,
 unknown or broader source retain ordinary coverage. Parent and actual-host
 qualification remain separate.
+
+
+The private shared-host assistant cohort covers inert original assembly, actual
+configured Desktop/Managed Roots, original Dataset/conversation and deferred System
+bridges, and the existing broker/controller/normal admission regressions. Strict
+changed source/tests, Desktop types and server build accompany it. Only a complete
+known source scope with exact reversible changes and all regular support files
+may narrow the controller plan. Explicit generic checks, partial/mixed scope,
+source drift or missing/nonregular support retain the broad plan. This cohort
+starts no models, downloads, installed host, paid provider or full-system suite;
+its receipts do not qualify public activation or parent outcomes.

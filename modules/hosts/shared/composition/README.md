@@ -757,3 +757,27 @@ observation reads original completion facts only; it does not poll storage, rene
 permission, cancel work or adopt historical tasks. Existing controls, authorizations
 and defaults remain. Root/broker assembly, global admission/restart and actual native
 or installed-host qualification remain separate from these focused component checks.
+
+## Private shared chat assembly
+
+`composeHeadlessHostAutomation` composes one original host admission, finite tool
+broker, original invocation scope and frontier assistant controller. Construction
+reads no key or policy and starts no provider or runtime. A trusted Root can select
+its exact in-memory assembly with the same platform document store and one normal
+client identity. Copies, foreign stores, duplicate Root connections, conflicting
+normal-only selection and later selection changes refuse. No request or setting
+can create this connection. Roots import only the SDK-free original registry.
+
+Configured Roots supply the same original capture to PlanReview and conversation
+owners, with the backing Dataset, Context/query and download factories. Dataset
+and conversation preserve their original actor/permission frames without taking
+a second normal lane. Deferred System preparation retains the actual original
+runtime owner; observation does not poll the deferred source. Root shutdown stops
+new admission while preserving original physical retirement. Absent selection
+keeps existing behavior. This private assembly does not activate the public drawer
+or external connector, grant permissions, recover historical work, or qualify
+cross-client/restart, installed/native/provider or parent outcomes.
+
+The single shared admission also runs the Root's pinned original normal-owner retirement sweep before either chat or normal acquisition. A connected Root remains unavailable until that observer is bound. The sweep reads original caches only; the original coordinator still decides whether held or unknown work permits admission.
+
+Shared acquisition snapshots the original owner fields and current callback before the retirement await. It rechecks that owner, the exact connected Root selection and the original Root current guard before acquisition. These new-work fences do not revoke original physical retirement.

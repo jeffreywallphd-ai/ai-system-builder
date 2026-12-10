@@ -2,7 +2,8 @@ import {AsyncLocalStorage} from "node:async_hooks";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import type {HeadlessToolBrokerPort, HeadlessToolCallContext, HeadlessToolCallOutcome} from "../../../application/ports/headless-tools";
-import type {HeadlessAutomationInvocation, OriginalModelSettlementWitness} from "../../../application/ports/headless-automation";
+import type {HeadlessAutomationInvocation, OriginalModelSettlementWitness, DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
+import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import type {FrontierAssistantToolInvocationPort} from "../../../application/ports/frontier-assistant";
 import {OriginalModelSettlementGroupService} from "../../../application/services/headless-automation/original-model-settlement-group.service";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
@@ -11,6 +12,69 @@ const maximumOriginals = 256; // Existing original-group/owned-task ceiling.
 const unavailable = () => new Error("Original model invocation custody is unavailable.");
 const notDispatched = Object.freeze({kind: "not-dispatched", code: "headless.unavailable"} as const);
 const unconfirmed = Object.freeze({kind: "unconfirmed", code: "headless.unavailable"} as const);
+
+/** Private composition identity, not a serializable selection or permission. */
+export interface OriginalHeadlessHostAssemblySelection {
+  readonly assembly: object;
+  readonly registeredClientId: string;
+}
+export interface OriginalHeadlessRootRetirementObserver {
+  observeOriginalSettlement(): Promise<boolean>;
+  isCurrent(): boolean;
+}
+interface OriginalHeadlessHostAssembly {
+  readonly documents: StructuredDocumentStore;
+  readonly admission: DurableAutomationAdmissionPort;
+  readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"];
+  readonly originals: OriginalModelInvocationCapture;
+  isCurrent(): boolean;
+  stopAdmission(): void;
+  connectRoot(isCurrent: () => boolean): void;
+  bindOriginalOwners(observer: OriginalHeadlessRootRetirementObserver): void;
+}
+const hostAssemblies = new WeakMap<object, Readonly<OriginalHeadlessHostAssembly>>();
+const connectedHostAssemblies = new WeakSet<object>();
+/** Called only by the shared assembly constructor. Model data cannot recreate
+ * an in-memory original, and importing this module never loads the MCP SDK. */
+export function registerOriginalHeadlessHostAssembly(assembly: object, binding: OriginalHeadlessHostAssembly): void {
+  if (hostAssemblies.has(assembly)) throw unavailable();
+  hostAssemblies.set(assembly, Object.freeze({...binding}));
+}
+export function captureOriginalHeadlessHostAssembly(options: {
+  readonly headlessHostAutomation?: OriginalHeadlessHostAssemblySelection;
+  readonly ordinaryModelAutomationAdmission?: unknown;
+}, documents: StructuredDocumentStore | undefined) {
+  if (types.isProxy(options)) throw unavailable();
+  const property = Object.getOwnPropertyDescriptor(options, "headlessHostAutomation");
+  if (!property) {if ("headlessHostAutomation" in options) throw unavailable(); return;}
+  if (!("value" in property)) throw unavailable();
+  if (property.value === undefined) return;
+  const selection = property.value;
+  const fields = readStrictPassiveRecord(selection, ["assembly", "registeredClientId"]);
+  const binding = fields.assembly && typeof fields.assembly === "object" ? hostAssemblies.get(fields.assembly) : undefined;
+  if (!binding || Object.keys(fields).length !== 2 || binding.documents !== documents ||
+      typeof fields.registeredClientId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(fields.registeredClientId)) throw unavailable();
+  const ordinary = Object.getOwnPropertyDescriptor(options, "ordinaryModelAutomationAdmission");
+  if (ordinary ? !("value" in ordinary) || ordinary.value !== undefined : "ordinaryModelAutomationAdmission" in options) throw unavailable();
+  if (connectedHostAssemblies.has(fields.assembly as object)) throw unavailable();
+  connectedHostAssemblies.add(fields.assembly as object);
+  const same = () => {
+    try {
+      const property = Object.getOwnPropertyDescriptor(options, "headlessHostAutomation");
+      if (!property || !("value" in property) || property.value !== selection) return false;
+      const ordinary = Object.getOwnPropertyDescriptor(options, "ordinaryModelAutomationAdmission");
+      if (ordinary ? !("value" in ordinary) || ordinary.value !== undefined : "ordinaryModelAutomationAdmission" in options) return false;
+      const latest = readStrictPassiveRecord(selection, ["assembly", "registeredClientId"]);
+      return Object.keys(latest).length === 2 && latest.assembly === fields.assembly && latest.registeredClientId === fields.registeredClientId;
+    } catch {return false;}
+  };
+  binding.connectRoot(same);
+  return Object.freeze({admission: binding.admission, hostIncarnationId: binding.hostIncarnationId,
+    registeredClientId: fields.registeredClientId, originals: binding.originals,
+    isCurrent: () => same() && binding.isCurrent() === true && same(), stopAdmission: binding.stopAdmission,
+    bindOriginalOwners: binding.bindOriginalOwners});
+}
+export type CapturedOriginalHeadlessHostAssembly = NonNullable<ReturnType<typeof captureOriginalHeadlessHostAssembly>>;
 type Method = (...args: any[]) => any;
 function originalMethod(owner: unknown, key: string): Method {
   if (!owner || typeof owner !== "object" || types.isProxy(owner)) throw unavailable();

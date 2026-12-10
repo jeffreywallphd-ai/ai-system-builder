@@ -769,3 +769,17 @@ queued reply and caller withdrawal. Stable-read publication, client/actor/worksp
 checks and existing controls remain with their original owner. Missing selected
 accounting never falls back to an untracked runtime. Producer checks do not qualify
 Root/global assembly, PostgreSQL or installed-host behavior.
+
+### Private shared assistant assembly
+
+The trusted `headlessHostAutomation` Root selection binds an exact original shared
+assembly to the same platform store and host incarnation. Normal entry retains
+the current authenticated organization/principal context and original placement
+and workspace/Model checks. PlanReview receives original source factories and the
+same capture; conversation receives its original retainer. This selection is
+exclusive with the older normal-only profile. Copies, foreign stores and changed
+selection refuse; shutdown stops new admission without adopting or releasing
+uncertain history. Omission preserves compatibility. Public browser/transport
+activation, actual providers and complete host/restart qualification stay separate.
+
+The Root binds its original normal-owner retirement observer before shared acquisition can proceed. Both chat and normal entry reach that same cache-only sweep; the original coordinator retains every held or unknown reservation.

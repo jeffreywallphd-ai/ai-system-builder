@@ -4339,3 +4339,31 @@ a `running` result or caller-supplied label cannot prove native closure for anot
 adapter. Selected missing/changed/malformed accounting refuses ordinary fallback.
 Absent selection preserves existing behavior. Shared Root/broker activation, global
 admission/restart and actual installed/native/provider qualification remain separate.
+
+### Configured original shared host assembly
+
+The approved shared assembly reuses one original durable host admission, finite
+broker, original invocation scope and assistant controller. An in-memory original
+registry connects it once to a trusted Desktop or Managed Root with the same
+platform store, host incarnation and configured normal client. This constructor
+capability is not a wire field, setting, permission or historical recovery token.
+Roots need not import the MCP SDK to capture it. Conflicting normal-only
+selection, copied/foreign assemblies and later configuration changes refuse.
+
+Configured PlanReview and conversation producers receive the original capture and
+backing application factories. Dataset and conversation wrappers preserve original
+actor/permission frames and bypass only recursive normal acquisition beneath the
+already reserved chat lane. Admitted Context factories retain their installed-only
+path. Deferred System preparation preserves the exact original runtime capability.
+Cached completion reads no readiness, permission, business records or task status.
+Root shutdown stops new work while original known completion can still retire.
+
+This supersedes earlier pending-Root statements only for this private configured
+composition and its focused synthetic Root/source checks. Default public drawer
+and external connector activation, broad cross-client/global/restart, actual
+installed/native/provider and parent qualification remain separate pending tasks.
+No new supplier, resource, identity, secret, recovery or permission policy is added.
+
+The same shared admission must observe the Root's retained original normal owners before chat or normal acquisition. Bind that observer once at construction; a selected Root with missing or changed support stays unavailable. A false observation can include the currently acquiring normal Start. Therefore only the original durable coordinator decides whether the slot is free; neither a Boolean nor a task reply releases it.
+
+The shared facade must pin original owner identity and current method/receiver before its added retirement await, then pass a fixed pinned owner to the original coordinator. The registry supplies its exact connected-selector fence, and the Root binds its original current guard with the retirement observer. Recheck these before and after waiting. Keep these new-work guards out of the original physical-retirement fence; restoration or replacement never adopts an old reservation.

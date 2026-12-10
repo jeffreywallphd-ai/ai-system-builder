@@ -119,5 +119,30 @@ export function composeOrdinaryConversationInvocation(input: {readonly source: C
       });
     } catch {return {status: "unavailable"};}
   }};
+  // Delegated Submit has already reserved its original chat lane. Preserve its
+  // inert source factory without recursively entering normal admission. The
+  // same original current actor, Model and dispatch permissions still apply.
+  Object.defineProperty(port, "prepareOriginalConversationInvocation", {value(raw: ConversationTurnInvocationRequest) {
+    try {
+      const request = captureOriginalConversationRequest(raw), authoritative = actor(), permission = request.dispatchFence;
+      if (!prepare || !isWorkspaceId(request.source.workspaceId) ||
+          authoritative.workspaceId !== undefined && authoritative.workspaceId !== request.source.workspaceId) return;
+      const scope = Object.freeze({source: request.source, runtime: request.runtime});
+      const fence = Object.freeze({isCurrent: AsyncResource.bind(() => {
+        try {sameActor(authoritative); return !permission || permission.isCurrent() === true;} catch {return false;}
+      }), check: AsyncResource.bind(async () => {
+        try {
+          sameActor(authoritative);
+          const returned: unknown = Reflect.apply(checkAllowed, configuration, [scope]);
+          const checked = observeOriginalHeadlessPromise(returned, value => value === true, () => false);
+          if (!checked || Object.getOwnPropertyDescriptor(returned, "then") || await checked !== true) return false;
+          sameActor(authoritative);
+          if (permission && (permission.isCurrent() !== true || await permission.check() !== true || permission.isCurrent() !== true)) return false;
+          sameActor(authoritative); return true;
+        } catch {return false;}
+      })});
+      return originalSource.prepareOriginalConversationInvocation!(Object.freeze({...request, dispatchFence: fence}));
+    } catch {return;}
+  }});
   return {port, selected: true, observeOriginalSettlement: automation.observeOriginalSettlement.bind(automation)};
 }

@@ -1,3 +1,5 @@
+import {captureOriginalHeadlessHostAssembly, type OriginalHeadlessHostAssemblySelection,
+  type CapturedOriginalHeadlessHostAssembly} from "../../shared/composition/originalModelInvocationScope";
 import {composeLazyOriginalConversationPort} from "../../shared/composition/composeLazyOriginalConversationPort";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
@@ -317,6 +319,9 @@ type DesktopRootModelAdmission = DesktopModelAutomationAdmission &
   Pick<OrdinaryConversationAdmission, "getAuthoritativeContext" | "isHostCurrent">;
 
 export interface ComposeDesktopHostOptions {
+  /** Private original shared assembly; mutually exclusive with the older
+   * normal-only selection. No renderer or environment can supply it. */
+  headlessHostAutomation?: OriginalHeadlessHostAssemblySelection;
   /** Trusted construction only. No renderer/settings/environment selection or
    * global activation. The caller retains original admission/host ownership. */
   ordinaryModelAutomationAdmission?: DesktopModelAutomationAdmission;
@@ -407,10 +412,12 @@ export interface DesktopHostComposition {
 }
 
 function captureDesktopModelAutomationAdmission(options: ComposeDesktopHostOptions,
-  observeOriginals: () => Promise<boolean>, isOpen: () => boolean): DesktopRootModelAdmission | undefined {
+  observeOriginals: () => Promise<boolean>, isOpen: () => boolean,
+  shared?: CapturedOriginalHeadlessHostAssembly): DesktopRootModelAdmission | undefined {
   const failure = () => new Error("Desktop Model automation admission is unavailable.");
   if (types.isProxy(options)) throw failure();
-  const property = Object.getOwnPropertyDescriptor(options, "ordinaryModelAutomationAdmission");
+  const property = shared ? {value: {admission: shared.admission, hostIncarnationId: shared.hostIncarnationId,
+    registeredClientId: shared.registeredClientId}} : Object.getOwnPropertyDescriptor(options, "ordinaryModelAutomationAdmission");
   if (!property) {
     if ("ordinaryModelAutomationAdmission" in options) throw failure();
     return;
@@ -429,7 +436,7 @@ function captureDesktopModelAutomationAdmission(options: ComposeDesktopHostOptio
   const admission = selection.admission as DesktopModelAutomationAdmission["admission"];
   const acquire = originalModelServiceMethod(admission, "acquire", failure);
   const actor = Object.freeze({organizationId: identity.organizationId, principalId: identity.principalId});
-  const current = () => isOpen() && options.localIdentity === identity && identity.organizationId === actor.organizationId &&
+  const current = () => isOpen() && (!shared || shared.isCurrent()) && options.localIdentity === identity && identity.organizationId === actor.organizationId &&
     identity.principalId === actor.principalId && options.persistence?.documents === platform &&
     options.persistence?.organizationDocuments === organizationDocuments && organizationDocuments?.organizationId === actor.organizationId;
   // Construction inputs are snapshots. Later caller mutation cannot redirect
@@ -440,7 +447,7 @@ function captureDesktopModelAutomationAdmission(options: ComposeDesktopHostOptio
     admission: Object.freeze({async acquire(owner: Parameters<typeof admission.acquire>[0]) {
       // The shared original service still arbitrates busy/unknown work. This
       // observes only retained normal owners; it starts no task or cleanup.
-      await observeOriginals();
+      if (!shared) await observeOriginals();
       // No original acquisition has been called. Return a known refusal rather
       // than making the caller retain uncertainty about an unissued request.
       if (!current()) return {kind: "unavailable" as const};
@@ -488,8 +495,12 @@ export function composeDesktopHost(
     if (!current()) throw observerFailure();
     return complete;
   };
+  const sharedHeadlessAutomation = captureOriginalHeadlessHostAssembly(options, options.persistence?.documents);
   const ordinaryModelAutomationAdmission = captureDesktopModelAutomationAdmission(options, observeOriginalModelOwners,
-    () => !headlessReadAdmissionClosed);
+    () => !headlessReadAdmissionClosed, sharedHeadlessAutomation);
+  if (sharedHeadlessAutomation && ordinaryModelAutomationAdmission) sharedHeadlessAutomation.bindOriginalOwners(Object.freeze({
+    observeOriginalSettlement: observeOriginalModelOwners,
+    isCurrent: ordinaryModelAutomationAdmission.isHostCurrent.bind(ordinaryModelAutomationAdmission)}));
   const recordHostMemorySnapshot = (
     milestone: string,
     detail?: Record<string, unknown>,
@@ -854,6 +865,7 @@ export function composeDesktopHost(
     },
     async shutdownBackgroundTasks() {
       headlessReadAdmissionClosed = true;
+      sharedHeadlessAutomation?.stopAdmission();
       for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
       headlessPlanApprovals = undefined;
       uiControlOwner?.close();
@@ -2446,7 +2458,7 @@ export function composeDesktopHost(
       );
       const identity = options.localIdentity;
       if (!headlessReadAdmissionClosed && !headlessReadHandler && identity && workspaceAuthorization && systemBuilder) {
-        const hostIncarnationId = randomUUID();
+        const hostIncarnationId = sharedHeadlessAutomation?.hostIncarnationId ?? randomUUID();
         if (isHeadlessHostIncarnationId(hostIncarnationId)) {
           const workflows = new HeadlessWorkflowMetadataUseCase(systemRunWorkflow.useCases);
           let getReleaseTestReader: (() => Promise<OwnedSystemReleaseTestReader | undefined>) | undefined;
@@ -2714,10 +2726,11 @@ export function composeDesktopHost(
             });
             if (platformDocuments && delegatedTurnAdmission) {
               headlessConversation = composeDesktopHeadlessConversation({
+                ...(sharedHeadlessAutomation ? {retainOriginalInvocation: sharedHeadlessAutomation.originals.retainOriginalInvocation.bind(sharedHeadlessAutomation.originals)} : {}),
                 hostIncarnationId, identity, platformDocuments, rootDirectory: registerOptions.storageRootDirectory,
                 workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
                 workflows, readRole: readWorkflowRole, sessions: conversationRepositories.conversationSessionRepository,
-                submit: conversationExecutionServices.submitTurn, isOpen: () => !headlessReadAdmissionClosed,
+                submit: conversationExecutionServices.submitTurn, isOpen: () => !headlessReadAdmissionClosed && (!sharedHeadlessAutomation || sharedHeadlessAutomation.isCurrent()),
                 audit: headlessAudit,
               });
             }
@@ -2736,7 +2749,7 @@ export function composeDesktopHost(
             });
             const planReviewOwner = platformDocuments?.organizationId === undefined && platformDocuments?.runInOwnedTransaction
               ? { hostIncarnationId, identity, platform: platformDocuments, rootDirectory: registerOptions.storageRootDirectory,
-                  isOpen: () => !headlessReadAdmissionClosed }
+                  isOpen: () => !headlessReadAdmissionClosed && (!sharedHeadlessAutomation || sharedHeadlessAutomation.isCurrent()) }
               : undefined;
             let trainingStart: Promise<Awaited<ReturnType<import("../../shared/composition/headlessModelTrainingTasks").OriginalTrainingRunOptions["resolveStart"]>>> | undefined;
             const resolveTrainingStart = () => trainingStart ??= (async () => {
@@ -2781,6 +2794,22 @@ export function composeDesktopHost(
               const {composeDesktopHeadlessAssetDraftArtifacts, composeDesktopHeadlessSystemReleaseArtifacts} = await import("./composeDesktopHeadlessAssetDraftArtifacts");
               if (headlessReadAdmissionClosed) throw new Error("Headless asset draft host is unavailable.");
               const review = composeDesktopHeadlessPlanReview({
+                ...(sharedHeadlessAutomation ? {
+                  originalModelInvocationCapture: sharedHeadlessAutomation.originals,
+                  getOriginalModelDownloadStart: async () => {
+                    const owner = (await getModelFeatures()).modelDownloadTasksUseCase;
+                    return owner.prepareOriginalApprovedSourceInvocation.bind(owner);
+                  },
+                  getOriginalDatasetStart: async () => (await getDatasetPreparationFeatures()).prepareOriginalHeadlessDataset,
+                  getOriginalContextStart: async () => {
+                    const owner = (await getContextManagementFeatures()).generation;
+                    return owner.prepareOriginalAdmittedContextInvocation.bind(owner);
+                  },
+                  getOriginalContextQueryStart: async () => {
+                    const owner = (await getContextManagementFeatures()).browser;
+                    return owner.prepareOriginalAdmittedContextQueryInvocation.bind(owner);
+                  },
+                } : {}),
                 ...planReviewOwner, workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
                 allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftDefinitionScope: "organization",
                 allowSystemDesignChanges: true, systemDesignDefinitionScope: "organization",

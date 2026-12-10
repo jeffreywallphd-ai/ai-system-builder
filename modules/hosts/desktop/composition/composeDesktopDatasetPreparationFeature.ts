@@ -159,6 +159,7 @@ export function composeDesktopDatasetPreparationFeature(
       readOrdinaryAdmission: () => options.ordinaryDatasetPreparationAdmission});
   return {
     prepareTrainingDatasetUseCase: preparation.normalPreparation,
+    prepareOriginalHeadlessDataset: preparation.prepareOriginalHeadlessDataset,
     observeOriginalDatasetSettlement: preparation.observeOriginalDatasetSettlement,
     ...datasetVersionUseCases,
   };

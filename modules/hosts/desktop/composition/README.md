@@ -882,3 +882,17 @@ queued reply and caller withdrawal; existing publication and same-owner controls
 retain their original authorization. Missing selected accounting never falls back
 to an untracked runtime. Actual Root/global assembly and installed-host qualification
 remain separate from producer registration.
+
+### Private shared assistant assembly
+
+`headlessHostAutomation` is a trusted construction-only selection of the original
+shared assembly and normal client identity. It cannot coexist with the older
+normal-only admission selection. The Root binds its platform store and the same
+host incarnation, normal Model families, PlanReview original source factories and
+conversation retainer. Dataset preparation keeps the original actor frame. Root
+shutdown closes new admission; original completion can still retire. Copies,
+foreign stores and changed selection refuse. Omission preserves existing behavior.
+This is not a renderer/settings switch, public assistant activation, permission,
+restart recovery or installed-host qualification.
+
+The Root binds its original normal-owner retirement observer to common admission before exposing the host. Chat can then follow completed normal work without another manual Start. The shared path owns that sweep; the older normal-only profile keeps its existing sweep.

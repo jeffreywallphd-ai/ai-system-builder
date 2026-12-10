@@ -1,0 +1,205 @@
+import {types} from "node:util";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import type {HeadlessToolBrokerPort, HeadlessToolCallContext} from "../../../application/ports/headless-tools";
+import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
+import {originalModelMethod, originalModelPositive} from "../../../application/use-cases/model/original-model-task-support";
+import {createHeadlessToolBroker} from "../../../adapters/transport/headless-mcp/createHeadlessToolBroker";
+import {HEADLESS_TOOL_DISCOVERY_BYTES} from "../../../adapters/transport/headless-mcp/headlessToolCatalogLimits";
+import {composeHostAutomationAdmission, type HostAutomationAdmissionOptions} from "./composeHostAutomationAdmission";
+import {composeOriginalModelInvocationScope, registerOriginalHeadlessHostAssembly,
+  type OriginalHeadlessRootRetirementObserver} from "./originalModelInvocationScope";
+import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
+import {composeFrontierAssistantController} from "./composeFrontierAssistantController";
+
+type Catalog = Parameters<typeof createHeadlessToolBroker>[0];
+type Assistant = Omit<Parameters<typeof composeFrontierAssistantController>[0], "documents" | "broker" | "tools" | "admission">;
+export interface HeadlessHostAutomationOptions {
+  readonly host: HostAutomationAdmissionOptions;
+  readonly catalog: Catalog;
+  readonly assistant: Assistant;
+}
+const hostKeys = ["documents", "hostIncarnationId", "isHostCurrent", "isAdmissionReady"] as const;
+const catalogFlags = ["managed", "enablePlanReview", "enableModelTaskControl", "enableAuthoring", "enableConversation",
+  "enableManagedConsent", "enableManagedDelivery", "enablePresentation"] as const;
+const catalogKeys = [...catalogFlags, "forward", "guides"] as const;
+const assistantKeys = ["credentials", "containsProtectedContent", "policy", "requestReview", "now", "fetch"] as const;
+const ownerKeys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "automationId"] as const;
+const unavailable = () => new Error("Shared host automation is unavailable.");
+
+/** Private host composition, never a request DTO. One original host coordinator
+ * serves normal entry and both chat paths. Construction reads no credentials,
+ * policy, readiness, storage, model or provider. It grants no permission and
+ * supplies no historical recovery, public activation or new source executor. */
+export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOptions) {
+  if (types.isProxy(options)) throw unavailable();
+  const fields = readStrictPassiveRecord(options, ["host", "catalog", "assistant"]);
+  if (Object.keys(fields).length !== 3) throw unavailable();
+  const host = fields.host as HostAutomationAdmissionOptions, catalog = fields.catalog as Catalog, assistant = fields.assistant as Assistant;
+  const hostFields = readStrictPassiveRecord(host, hostKeys), catalogFields = readStrictPassiveRecord(catalog, catalogKeys),
+    assistantFields = readStrictPassiveRecord(assistant, assistantKeys);
+  if (Object.keys(hostFields).length !== hostKeys.length) throw unavailable();
+  const physical = originalModelMethod(host, "isHostCurrent", unavailable), ready = originalModelMethod(host, "isAdmissionReady", unavailable),
+    forward = originalModelMethod(catalog, "forward", unavailable), protect = originalModelMethod(assistant, "containsProtectedContent", unavailable),
+    policy = originalModelMethod(assistant, "policy", unavailable), review = originalModelMethod(assistant, "requestReview", unavailable),
+    now = originalModelMethod(assistant, "now", unavailable), fetch = originalModelMethod(assistant, "fetch", unavailable);
+  if (!physical || !ready || !protect || !policy || !review || !assistantFields.credentials ||
+      catalogFlags.some(key => catalogFields[key] !== undefined && typeof catalogFields[key] !== "boolean")) throw unavailable();
+  const unchanged = (owner: unknown, keys: readonly string[], captured: Record<string, unknown>) => {
+    const current = readStrictPassiveRecord(owner, keys);
+    return Object.keys(current).length === Object.keys(captured).length && keys.every(key => current[key] === captured[key]);
+  };
+  const sameHost = () => {
+    try {return unchanged(host, hostKeys, hostFields);} catch {return false;}
+  };
+  const fixed = () => {
+    try {return unchanged(options, ["host", "catalog", "assistant"], fields) && sameHost() &&
+      unchanged(catalog, catalogKeys, catalogFields) && unchanged(assistant, assistantKeys, assistantFields);} catch {return false;}
+  };
+  const physicalCurrent = () => sameHost() && originalModelPositive(() => Reflect.apply(physical, host, [])) && sameHost();
+  let accepting = true;
+  let rootConnected = false;
+  let rootCurrent: (() => boolean) | undefined;
+  let rootRetirement: {readonly receiver: OriginalHeadlessRootRetirementObserver; readonly method: Function; readonly current: Function} | undefined;
+  const originalRoot = () => {
+    if (!rootConnected) return true;
+    if (!rootRetirement || !rootCurrent) return false;
+    try {
+      const fields = readStrictPassiveRecord(rootRetirement.receiver, ["observeOriginalSettlement", "isCurrent"]);
+      const same = () => {
+        const latest = readStrictPassiveRecord(rootRetirement!.receiver, ["observeOriginalSettlement", "isCurrent"]);
+        return Object.keys(latest).length === 2 && latest.observeOriginalSettlement === rootRetirement!.method && latest.isCurrent === rootRetirement!.current;
+      };
+      return Object.keys(fields).length === 2 && fields.observeOriginalSettlement === rootRetirement.method &&
+        fields.isCurrent === rootRetirement.current && originalModelPositive(rootCurrent) &&
+        originalModelPositive(() => Reflect.apply(rootRetirement!.current, rootRetirement!.receiver, [])) && same() && originalModelPositive(rootCurrent);
+    } catch {return false;}
+  };
+  const admissionReady = () => accepting && fixed() && physicalCurrent() &&
+    originalRoot() && originalModelPositive(() => Reflect.apply(ready, host, [])) && accepting && fixed() && physicalCurrent() && originalRoot();
+  const hostOwner = composeHostAutomationAdmission({documents: host.documents, hostIncarnationId: host.hostIncarnationId,
+    isHostCurrent: physicalCurrent, isAdmissionReady: admissionReady});
+  const admission = Object.freeze<DurableAutomationAdmissionPort>({async acquire(owner) {
+    let owned: HeadlessAutomationOwner;
+    try {
+      const fields = readStrictPassiveRecord(owner, [...ownerKeys, "isCurrent"]);
+      const current = originalModelMethod(owner, "isCurrent", unavailable);
+      if (Object.keys(fields).length !== ownerKeys.length + 1 || !current || fields.hostIncarnationId !== host.hostIncarnationId) return {kind: "unavailable"};
+      const identity = Object.freeze(Object.fromEntries(ownerKeys.map(key => [key, fields[key]]))) as unknown as Omit<HeadlessAutomationOwner, "isCurrent">;
+      const same = () => {
+        const latest = readStrictPassiveRecord(owner, [...ownerKeys, "isCurrent"]);
+        return Object.keys(latest).length === ownerKeys.length + 1 && latest.isCurrent === current &&
+          ownerKeys.every(key => latest[key] === identity[key]);
+      };
+      owned = Object.freeze({...identity, isCurrent() {
+        try {return same() && originalModelPositive(() => Reflect.apply(current, owner, [])) && same();} catch {return false;}
+      }});
+    } catch {return {kind: "unavailable"};}
+    if (!owned.isCurrent() || !admissionReady()) return {kind: "unavailable"};
+    const observer = rootRetirement;
+    if (observer) {
+      try {
+        const pending: unknown = Reflect.apply(observer.method, observer.receiver, []);
+        const observed = observeOriginalHeadlessPromise(pending, value => {
+          if (typeof value !== "boolean") throw unavailable(); return value;
+        }, () => {throw unavailable();});
+        if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
+          if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
+          return {kind: "unavailable"};
+        }
+        await observed;
+        // False can include the normal Start currently acquiring this lane.
+        // Only the original coordinator decides whether held work permits
+        // admission; a Boolean or public task status never grants retirement.
+        if (rootRetirement !== observer || !originalRoot()) return {kind: "unavailable"};
+      } catch {return {kind: "unavailable"};}
+    }
+    if (!owned.isCurrent() || !admissionReady()) return {kind: "unavailable"};
+    return hostOwner.admission.acquire(owned);
+  }});
+
+  let guides: Catalog["guides"];
+  if (catalogFields.guides !== undefined) {
+    const rows = readStrictPassiveRecord(catalogFields.guides, ["overview", "build-plans", "assets", "models", "context-inputs"]);
+    let bytes = 0;
+    for (const value of Object.values(rows)) {
+      if (typeof value !== "string" || value.length > HEADLESS_TOOL_DISCOVERY_BYTES ||
+          (bytes += Buffer.byteLength(value, "utf8")) > HEADLESS_TOOL_DISCOVERY_BYTES) throw unavailable();
+    }
+    guides = Object.freeze({...rows}) as Catalog["guides"];
+  }
+  const finite = createHeadlessToolBroker({...catalogFields, guides,
+    ...(forward ? {forward: (...args) => {
+      if (!fixed() || !physicalCurrent()) return Promise.resolve({ok: false as const, code: "headless.unavailable" as const});
+      return Reflect.apply(forward, catalog, args);
+    }} : {})} as Catalog);
+  const captureCaller = (control: HeadlessToolCallContext) => {
+    try {
+      const fields = readStrictPassiveRecord(control, ["signal", "isCurrent"]);
+      const signal = fields.signal as AbortSignal, current = originalModelMethod(control, "isCurrent", unavailable);
+      const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")?.get;
+      if (Object.keys(fields).length !== 2 || !current || !aborted) return;
+      const same = () => {
+        const latest = readStrictPassiveRecord(control, ["signal", "isCurrent"]);
+        return Object.keys(latest).length === 2 && latest.signal === signal && latest.isCurrent === current;
+      };
+      return Object.freeze({signal, isCurrent() {
+        try {return fixed() && physicalCurrent() && same() && Reflect.apply(aborted, signal, []) === false &&
+          originalModelPositive(() => Reflect.apply(current, control, [])) && same() && fixed() && physicalCurrent();}
+        catch {return false;}
+      }});
+    } catch {return;}
+  };
+  const broker = Object.freeze<HeadlessToolBrokerPort>({
+    listTools: () => finite.listTools(), describe: selection => finite.describe(selection),
+    call(request, control) {
+      const active = captureCaller(control);
+      if (!active?.isCurrent()) return Promise.resolve({kind: "not-dispatched" as const, code: "headless.unavailable" as const});
+      return finite.call(request, active);
+    },
+  });
+  const originals = composeOriginalModelInvocationScope(broker);
+  const controller = composeFrontierAssistantController({documents: host.documents, credentials: assistant.credentials,
+    broker, tools: originals.tools, admission,
+    containsProtectedContent: text => {
+      if (!fixed()) return true;
+      try {
+        const result: unknown = Reflect.apply(protect, assistant, [text]);
+        if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+        return result !== false || !fixed();
+      } catch {return true;}
+    },
+    policy: (...args) => Reflect.apply(policy, assistant, args), requestReview: (...args) => Reflect.apply(review, assistant, args),
+    ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {}),
+    ...(fetch ? {fetch: ((...args) => Reflect.apply(fetch, assistant, args)) as typeof globalThis.fetch} : {}),
+  });
+  const assembly = Object.freeze({hostIncarnationId: host.hostIncarnationId, admission,
+    broker, originals, tools: originals.tools,
+    controller: Object.freeze({prepare(...args: Parameters<typeof controller.prepare>) {
+      try {
+        const configuration = readStrictPassiveRecord(args[0], ["owner", "selection", "definition", "limits"]);
+        const owner = readStrictPassiveRecord(configuration.owner, ["hostIncarnationId", "organizationId", "workspaceId", "principalId",
+          "registeredClientId", "automationId", "isCurrent"]);
+        if (!admissionReady() || owner.hostIncarnationId !== host.hostIncarnationId) return Promise.resolve(undefined);
+        const control = captureCaller(args[1]);
+        if (!control?.isCurrent()) return Promise.resolve(undefined);
+        return controller.prepare(args[0], {signal: control.signal, isCurrent: () => admissionReady() && control.isCurrent()});
+      } catch {return Promise.resolve(undefined);}
+    }}),
+    inspect: hostOwner.inspect,
+    stopAdmission() {accepting = false; hostOwner.stopAdmission();},
+  });
+  registerOriginalHeadlessHostAssembly(assembly, {documents: host.documents, hostIncarnationId: host.hostIncarnationId,
+    admission, originals, isCurrent: () => fixed() && physicalCurrent(), stopAdmission: assembly.stopAdmission,
+    connectRoot(current) {
+      if (rootConnected || typeof current !== "function" || types.isProxy(current)) throw unavailable();
+      rootCurrent = current; rootConnected = true;
+    },
+    bindOriginalOwners(receiver) {
+      if (!rootConnected || rootRetirement) throw unavailable();
+      const fields = readStrictPassiveRecord(receiver, ["observeOriginalSettlement", "isCurrent"]);
+      const method = originalModelMethod(receiver, "observeOriginalSettlement", unavailable), current = originalModelMethod(receiver, "isCurrent", unavailable);
+      if (Object.keys(fields).length !== 2 || !method || !current) throw unavailable();
+      rootRetirement = Object.freeze({receiver, method, current});
+    }});
+  return assembly;
+}

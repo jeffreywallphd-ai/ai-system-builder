@@ -1,3 +1,4 @@
+import {captureOriginalHeadlessHostAssembly, type OriginalHeadlessHostAssemblySelection} from "../../shared/composition/originalModelInvocationScope";
 import {composeManagedContextManagementFeature} from "./composeManagedContextManagementFeature";
 import {composeManagedNormalModelAdmission, type ManagedModelAutomationAdmission} from "./composeManagedNormalModelAdmission";
 import type {OrdinaryConversationAdmission} from "../../shared/composition/composeOrdinaryConversationInvocation";
@@ -426,6 +427,8 @@ export interface ComposeServerHostOptions {
   originalModelDownloads?: {readonly placement: TenantPlacementConfig};
   /** Trusted host selection, separate from API/settings and global activation. */
   ordinaryModelAutomationAdmission?: ManagedModelAutomationAdmission;
+  /** Trusted original shared chat/normal assembly, never a public request. */
+  headlessHostAutomation?: OriginalHeadlessHostAssemblySelection;
   ordinaryImageGenerationAdmission?: OrdinaryImageGenerationAdmission;
   ordinaryDatasetPreparationAdmission?: OrdinaryDatasetPreparationAdmission;
   managedHeadlessAgent?: { readonly placement: TenantPlacementConfig; readonly browserObservationAuthorizer?: AuthorizeOperationService;
@@ -815,17 +818,22 @@ export function composeServerHost(
   let headlessSystemBuildOptions: ComposeSystemBuildOptions | undefined;
   let headlessSystemOperationNativePorts: HeadlessSystemOperationNativePorts | undefined;
   let managedConversations: ReturnType<typeof composeManagedHeadlessConversation> | undefined;
-  const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
+  const sharedHeadlessAutomation = captureOriginalHeadlessHostAssembly(options, options.persistence?.documents);
+  const hostIncarnationId = sharedHeadlessAutomation?.hostIncarnationId ?? randomUUID() as HeadlessHostIncarnationId;
   let systemRuntimeDatabases = options.runtimeDatabases;
 
   const headlessBuildOwners = new Set<Pick<ReturnType<typeof composeManagedHeadlessPlanReview>, "closeSystemBuildAdmission" | "waitForSystemBuildIdle">>();
   let shutdownBackgroundTasks: (() => Promise<void>) | undefined;
   let hostRetired = false;
-  const normalModelOwners = composeManagedNormalModelAdmission(options, () => !hostRetired);
+  const normalModelOwners = composeManagedNormalModelAdmission(options, () => !hostRetired, sharedHeadlessAutomation);
+  if (sharedHeadlessAutomation && normalModelOwners) sharedHeadlessAutomation.bindOriginalOwners(
+    Object.freeze({observeOriginalSettlement: normalModelOwners.observe.bind(normalModelOwners),
+      isCurrent: normalModelOwners.profile.isHostCurrent.bind(normalModelOwners.profile)}));
   const ordinaryModelAutomationAdmission = normalModelOwners?.profile;
   const headlessSystemOperationPorts = composeDeferredSystemOperationNativePorts(() => headlessSystemOperationNativePorts, () => !hostRetired);
   let retireBackgroundAdmission: (() => void) | undefined;
   function retireHost() {
+    sharedHeadlessAutomation?.stopAdmission();
     for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
     // Retirement is monotonic and precedes every asynchronous startup/cleanup
     // wait. A late resource observation cannot create a new admitting lifetime.
@@ -1798,7 +1806,7 @@ export function composeServerHost(
             hostIncarnationId, placement: options.managedHeadlessAgent.placement,
             isHostCurrent: () => {try {taskReconciler.assertAccepting(); return true;} catch {return false;}},
             peekOwner: () => modelDownloadTasksUseCase}) : undefined;
-        const trainingHostCurrent = () => {try {if (hostRetired) return false; taskReconciler.assertAccepting(); return true;} catch {return false;}};
+        const trainingHostCurrent = () => {try {if (hostRetired || sharedHeadlessAutomation && !sharedHeadlessAutomation.isCurrent()) return false; taskReconciler.assertAccepting(); return true;} catch {return false;}};
         const trainingRoot = registerOptions.storageRootDirectory;
         const getTrainingInputs = headlessTrainingResources ? async (scope: Parameters<import("../../shared/composition/headlessModelTrainingReview").GetHeadlessModelTrainingInputs>[0]) => {
           if (!trainingHostCurrent()) return;
@@ -1860,6 +1868,14 @@ export function composeServerHost(
           "finalizeApprovedProviderFile" in ingestionTasks && typeof ingestionTasks.finalizeApprovedProviderFile === "function"
           ? ingestionTasks.finalizeApprovedProviderFile.bind(ingestionTasks) : undefined;
         const originalPlanReview = options.managedHeadlessAgent.planReviewClientId ? composeManagedHeadlessPlanReview({
+            ...(sharedHeadlessAutomation ? {
+              originalModelInvocationCapture: sharedHeadlessAutomation.originals,
+              isDatasetHostCurrent: trainingHostCurrent,
+              getOriginalModelDownloadStart: async () => modelDownloadTasksUseCase.prepareOriginalApprovedSourceInvocation.bind(modelDownloadTasksUseCase),
+              getOriginalDatasetStart: async () => datasetPreparation.prepareOriginalHeadlessDataset,
+              getOriginalContextStart: async () => contextGenerationUseCase.prepareOriginalAdmittedContextInvocation.bind(contextGenerationUseCase),
+              getOriginalContextQueryStart: async () => contextBrowserUseCases.prepareOriginalAdmittedContextQueryInvocation.bind(contextBrowserUseCases),
+            } : {}),
             ...scoped, platform: managedDocuments, rootDirectory: registerOptions.storageRootDirectory,
             allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftArtifacts: createAssetImplementationArtifactAdapter(storage), assetDraftDefinitionScope: "platform",
             allowSystemDesignChanges: true, systemDesignDefinitionScope: "platform",
@@ -3068,9 +3084,10 @@ export function composeServerHost(
         const membershipReader = createStructuredOrganizationRepositories(managedDocuments).memberships;
         const readMembership = membershipReader.readMembership.bind(membershipReader);
         managedConversations = composeManagedHeadlessConversation({ hostIncarnationId, platform: managedDocuments,
+          ...(sharedHeadlessAutomation ? {retainOriginalInvocation: sharedHeadlessAutomation.originals.retainOriginalInvocation.bind(sharedHeadlessAutomation.originals)} : {}),
           rootDirectory: registerOptions.storageRootDirectory, placement: options.managedHeadlessAgent.placement,
           contexts, keys: messageKeys, getWorkflowMetadata: () => workflowReadOwners?.metadata,
-          isHostCurrent: () => { try { if (hostRetired) return false; taskReconciler.assertAccepting(); return true; } catch { return false; } },
+          isHostCurrent: () => { try { if (hostRetired || sharedHeadlessAutomation && !sharedHeadlessAutomation.isCurrent()) return false; taskReconciler.assertAccepting(); return true; } catch { return false; } },
           readRole: async actor => {
             const member = await readMembership(actor);
             return member?.status === "active" && member.organizationId === actor.organizationId &&

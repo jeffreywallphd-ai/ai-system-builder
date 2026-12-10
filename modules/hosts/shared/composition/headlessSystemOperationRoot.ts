@@ -1,5 +1,6 @@
 import type {HeadlessSystemOperationNativePorts} from "./headlessSystemOperationHost";
 import {isHeadlessReadCurrent} from "./headlessReadCurrent";
+import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
 
 /** Root-local readiness bridge only. Capture performs no lookup or effect.
  * A missing original owner stays unavailable; retirement is monotonic. */
@@ -26,6 +27,18 @@ export function composeDeferredSystemOperationNativePorts(
       deactivate: (...args) => original().runtime.deactivate(...args), health: (...args) => original().runtime.health(...args),
       start: (...args) => original().runtime.start(...args), cancel: (...args) => original().runtime.cancel(...args),
       supportsRuntimeProfile: (...args) => original().runtime.supportsRuntimeProfile(...args),
+      prepareOriginalSystemRuntimeInvocation(operation, ...args) {
+        // Resolve only at original preparation. The returned owner retains its
+        // own source; settlement never polls this readiness bridge.
+        let runtime: HeadlessSystemOperationNativePorts["runtime"], prepare: Function | undefined;
+        try {
+          runtime = original().runtime;
+          prepare = originalModelMethod(runtime, "prepareOriginalSystemRuntimeInvocation",
+            () => new Error("Original System lifecycle ports are unavailable."));
+        } catch {return;}
+        if (!prepare) return;
+        return Reflect.apply(prepare, runtime, [operation, ...args]);
+      },
     },
     databases: {
       provision: (...args) => original().databases.provision(...args), open: (...args) => original().databases.open(...args),

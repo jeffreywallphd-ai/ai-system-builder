@@ -54617,6 +54617,1806 @@ PUBLISHED_FORM_CHECKS.update({'headless-original-system-owners-node': {'command'
                                            'companion_to': 'headless-original-system-owners-node',
                                            'timeout': 180}})
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+# BEGIN PRIVATE HEADLESS HOST ASSEMBLY PROFILE
+HEADLESS_HOST_ASSEMBLY_SCOPE = ('dev-tools/README.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_host_assembly.py',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/controlled-conversational-system-execution.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/server/composition/README.md',
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts')
+HEADLESS_HOST_ASSEMBLY_NODE = ('modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-model-admission.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-catalog-forwarding.unit.test.ts')
+HEADLESS_HOST_ASSEMBLY_ROOT_NODE = ('modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-system-task-registration.unit.test.ts')
+HEADLESS_HOST_ASSEMBLY_MANAGED = ('modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-host-admission.unit.test.ts')
+HEADLESS_HOST_ASSEMBLY_TYPES = ('modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts')
+HEADLESS_HOST_ASSEMBLY_REQUIRED = ('dev-tools/README.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_host_assembly.py',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/controlled-conversational-system-execution.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/server/composition/README.md',
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-model-admission.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-catalog-forwarding.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-system-task-registration.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-host-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-public.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-public.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-host.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-approved-system-operations.fixture.ts',
+ 'modules/application/use-cases/tests/fixtures/original-admitted-dataset.fixture.ts',
+ 'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts',
+ 'modules/hosts/shared/composition/composeHostAutomationAdmission.ts',
+ 'modules/application/use-cases/model/original-model-task-support.ts',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'apps/desktop/tsconfig.desktop.json',
+ 'apps/server/tsconfig.json')
+HEADLESS_HOST_ASSEMBLY_GUARDS = {'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts': ('898a86955a335c02145638cb9ab84738b6cbf240bb4840b646ac26230f5cdcbf',
+                                                                                  (('      readOrdinaryAdmission: '
+                                                                                    '() => '
+                                                                                    'options.ordinaryDatasetPreparationAdmission});\n'
+                                                                                    '  return {\n'
+                                                                                    '    '
+                                                                                    'prepareTrainingDatasetUseCase: '
+                                                                                    'preparation.normalPreparation,\n'
+                                                                                    '    '
+                                                                                    'prepareOriginalHeadlessDataset: '
+                                                                                    'preparation.prepareOriginalHeadlessDataset,\n'
+                                                                                    '    '
+                                                                                    'observeOriginalDatasetSettlement: '
+                                                                                    'preparation.observeOriginalDatasetSettlement,\n'
+                                                                                    '    '
+                                                                                    '...datasetVersionUseCases,\n'
+                                                                                    '  };\n',
+                                                                                    '      readOrdinaryAdmission: '
+                                                                                    '() => '
+                                                                                    'options.ordinaryDatasetPreparationAdmission});\n'
+                                                                                    '  return {\n'
+                                                                                    '    '
+                                                                                    'prepareTrainingDatasetUseCase: '
+                                                                                    'preparation.normalPreparation,\n'
+                                                                                    '    '
+                                                                                    'observeOriginalDatasetSettlement: '
+                                                                                    'preparation.observeOriginalDatasetSettlement,\n'
+                                                                                    '    '
+                                                                                    '...datasetVersionUseCases,\n'
+                                                                                    '  };\n'),)),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('45244793e542939d236dca1345f58c84fa9713858f208e1b235b412fdcde649f',
+                                                             (('import {captureOriginalHeadlessHostAssembly, type '
+                                                               'OriginalHeadlessHostAssemblySelection,\n'
+                                                               '  type CapturedOriginalHeadlessHostAssembly} from '
+                                                               '"../../shared/composition/originalModelInvocationScope";\n'
+                                                               'import {composeLazyOriginalConversationPort} from '
+                                                               '"../../shared/composition/composeLazyOriginalConversationPort";\n'
+                                                               'import {types} from "node:util";\n'
+                                                               'import {readStrictPassiveRecord} from '
+                                                               '"../../../contracts/shared";\n',
+                                                               'import {composeLazyOriginalConversationPort} from '
+                                                               '"../../shared/composition/composeLazyOriginalConversationPort";\n'
+                                                               'import {types} from "node:util";\n'
+                                                               'import {readStrictPassiveRecord} from '
+                                                               '"../../../contracts/shared";\n'),
+                                                              ('  Pick<OrdinaryConversationAdmission, '
+                                                               '"getAuthoritativeContext" | "isHostCurrent">;\n'
+                                                               '\n'
+                                                               'export interface ComposeDesktopHostOptions {\n'
+                                                               '  /** Private original shared assembly; mutually '
+                                                               'exclusive with the older\n'
+                                                               '   * normal-only selection. No renderer or '
+                                                               'environment can supply it. */\n'
+                                                               '  headlessHostAutomation?: '
+                                                               'OriginalHeadlessHostAssemblySelection;\n'
+                                                               '  /** Trusted construction only. No '
+                                                               'renderer/settings/environment selection or\n'
+                                                               '   * global activation. The caller retains '
+                                                               'original admission/host ownership. */\n'
+                                                               '  ordinaryModelAutomationAdmission?: '
+                                                               'DesktopModelAutomationAdmission;\n',
+                                                               '  Pick<OrdinaryConversationAdmission, '
+                                                               '"getAuthoritativeContext" | "isHostCurrent">;\n'
+                                                               '\n'
+                                                               'export interface ComposeDesktopHostOptions {\n'
+                                                               '  /** Trusted construction only. No '
+                                                               'renderer/settings/environment selection or\n'
+                                                               '   * global activation. The caller retains '
+                                                               'original admission/host ownership. */\n'
+                                                               '  ordinaryModelAutomationAdmission?: '
+                                                               'DesktopModelAutomationAdmission;\n'),
+                                                              ('}\n'
+                                                               '\n'
+                                                               'function '
+                                                               'captureDesktopModelAutomationAdmission(options: '
+                                                               'ComposeDesktopHostOptions,\n'
+                                                               '  observeOriginals: () => Promise<boolean>, '
+                                                               'isOpen: () => boolean,\n'
+                                                               '  shared?: CapturedOriginalHeadlessHostAssembly): '
+                                                               'DesktopRootModelAdmission | undefined {\n'
+                                                               '  const failure = () => new Error("Desktop Model '
+                                                               'automation admission is unavailable.");\n'
+                                                               '  if (types.isProxy(options)) throw failure();\n'
+                                                               '  const property = shared ? {value: {admission: '
+                                                               'shared.admission, hostIncarnationId: '
+                                                               'shared.hostIncarnationId,\n'
+                                                               '    registeredClientId: '
+                                                               'shared.registeredClientId}} : '
+                                                               'Object.getOwnPropertyDescriptor(options, '
+                                                               '"ordinaryModelAutomationAdmission");\n'
+                                                               '  if (!property) {\n'
+                                                               '    if ("ordinaryModelAutomationAdmission" in '
+                                                               'options) throw failure();\n'
+                                                               '    return;\n',
+                                                               '}\n'
+                                                               '\n'
+                                                               'function '
+                                                               'captureDesktopModelAutomationAdmission(options: '
+                                                               'ComposeDesktopHostOptions,\n'
+                                                               '  observeOriginals: () => Promise<boolean>, '
+                                                               'isOpen: () => boolean): DesktopRootModelAdmission '
+                                                               '| undefined {\n'
+                                                               '  const failure = () => new Error("Desktop Model '
+                                                               'automation admission is unavailable.");\n'
+                                                               '  if (types.isProxy(options)) throw failure();\n'
+                                                               '  const property = '
+                                                               'Object.getOwnPropertyDescriptor(options, '
+                                                               '"ordinaryModelAutomationAdmission");\n'
+                                                               '  if (!property) {\n'
+                                                               '    if ("ordinaryModelAutomationAdmission" in '
+                                                               'options) throw failure();\n'
+                                                               '    return;\n'),
+                                                              ('  const admission = selection.admission as '
+                                                               'DesktopModelAutomationAdmission["admission"];\n'
+                                                               '  const acquire = '
+                                                               'originalModelServiceMethod(admission, "acquire", '
+                                                               'failure);\n'
+                                                               '  const actor = Object.freeze({organizationId: '
+                                                               'identity.organizationId, principalId: '
+                                                               'identity.principalId});\n'
+                                                               '  const current = () => isOpen() && (!shared || '
+                                                               'shared.isCurrent()) && options.localIdentity === '
+                                                               'identity && identity.organizationId === '
+                                                               'actor.organizationId &&\n'
+                                                               '    identity.principalId === actor.principalId && '
+                                                               'options.persistence?.documents === platform &&\n'
+                                                               '    options.persistence?.organizationDocuments '
+                                                               '=== organizationDocuments && '
+                                                               'organizationDocuments?.organizationId === '
+                                                               'actor.organizationId;\n'
+                                                               '  // Construction inputs are snapshots. Later '
+                                                               'caller mutation cannot redirect\n',
+                                                               '  const admission = selection.admission as '
+                                                               'DesktopModelAutomationAdmission["admission"];\n'
+                                                               '  const acquire = '
+                                                               'originalModelServiceMethod(admission, "acquire", '
+                                                               'failure);\n'
+                                                               '  const actor = Object.freeze({organizationId: '
+                                                               'identity.organizationId, principalId: '
+                                                               'identity.principalId});\n'
+                                                               '  const current = () => isOpen() && '
+                                                               'options.localIdentity === identity && '
+                                                               'identity.organizationId === actor.organizationId '
+                                                               '&&\n'
+                                                               '    identity.principalId === actor.principalId && '
+                                                               'options.persistence?.documents === platform &&\n'
+                                                               '    options.persistence?.organizationDocuments '
+                                                               '=== organizationDocuments && '
+                                                               'organizationDocuments?.organizationId === '
+                                                               'actor.organizationId;\n'
+                                                               '  // Construction inputs are snapshots. Later '
+                                                               'caller mutation cannot redirect\n'),
+                                                              ('    admission: Object.freeze({async '
+                                                               'acquire(owner: Parameters<typeof '
+                                                               'admission.acquire>[0]) {\n'
+                                                               '      // The shared original service still '
+                                                               'arbitrates busy/unknown work. This\n'
+                                                               '      // observes only retained normal owners; it '
+                                                               'starts no task or cleanup.\n'
+                                                               '      if (!shared) await observeOriginals();\n'
+                                                               '      // No original acquisition has been called. '
+                                                               'Return a known refusal rather\n'
+                                                               '      // than making the caller retain '
+                                                               'uncertainty about an unissued request.\n'
+                                                               '      if (!current()) return {kind: "unavailable" '
+                                                               'as const};\n',
+                                                               '    admission: Object.freeze({async '
+                                                               'acquire(owner: Parameters<typeof '
+                                                               'admission.acquire>[0]) {\n'
+                                                               '      // The shared original service still '
+                                                               'arbitrates busy/unknown work. This\n'
+                                                               '      // observes only retained normal owners; it '
+                                                               'starts no task or cleanup.\n'
+                                                               '      await observeOriginals();\n'
+                                                               '      // No original acquisition has been called. '
+                                                               'Return a known refusal rather\n'
+                                                               '      // than making the caller retain '
+                                                               'uncertainty about an unissued request.\n'
+                                                               '      if (!current()) return {kind: "unavailable" '
+                                                               'as const};\n'),
+                                                              ('    if (!current()) throw observerFailure();\n'
+                                                               '    return complete;\n'
+                                                               '  };\n'
+                                                               '  const sharedHeadlessAutomation = '
+                                                               'captureOriginalHeadlessHostAssembly(options, '
+                                                               'options.persistence?.documents);\n'
+                                                               '  const ordinaryModelAutomationAdmission = '
+                                                               'captureDesktopModelAutomationAdmission(options, '
+                                                               'observeOriginalModelOwners,\n'
+                                                               '    () => !headlessReadAdmissionClosed, '
+                                                               'sharedHeadlessAutomation);\n'
+                                                               '  if (sharedHeadlessAutomation && '
+                                                               'ordinaryModelAutomationAdmission) '
+                                                               'sharedHeadlessAutomation.bindOriginalOwners(Object.freeze({\n'
+                                                               '    observeOriginalSettlement: '
+                                                               'observeOriginalModelOwners,\n'
+                                                               '    isCurrent: '
+                                                               'ordinaryModelAutomationAdmission.isHostCurrent.bind(ordinaryModelAutomationAdmission)}));\n'
+                                                               '  const recordHostMemorySnapshot = (\n'
+                                                               '    milestone: string,\n'
+                                                               '    detail?: Record<string, unknown>,\n',
+                                                               '    if (!current()) throw observerFailure();\n'
+                                                               '    return complete;\n'
+                                                               '  };\n'
+                                                               '  const ordinaryModelAutomationAdmission = '
+                                                               'captureDesktopModelAutomationAdmission(options, '
+                                                               'observeOriginalModelOwners,\n'
+                                                               '    () => !headlessReadAdmissionClosed);\n'
+                                                               '  const recordHostMemorySnapshot = (\n'
+                                                               '    milestone: string,\n'
+                                                               '    detail?: Record<string, unknown>,\n'),
+                                                              ('    },\n'
+                                                               '    async shutdownBackgroundTasks() {\n'
+                                                               '      headlessReadAdmissionClosed = true;\n'
+                                                               '      sharedHeadlessAutomation?.stopAdmission();\n'
+                                                               '      for (const owner of headlessBuildOwners) '
+                                                               'owner.closeSystemBuildAdmission();\n'
+                                                               '      headlessPlanApprovals = undefined;\n'
+                                                               '      uiControlOwner?.close();\n',
+                                                               '    },\n'
+                                                               '    async shutdownBackgroundTasks() {\n'
+                                                               '      headlessReadAdmissionClosed = true;\n'
+                                                               '      for (const owner of headlessBuildOwners) '
+                                                               'owner.closeSystemBuildAdmission();\n'
+                                                               '      headlessPlanApprovals = undefined;\n'
+                                                               '      uiControlOwner?.close();\n'),
+                                                              ('      );\n'
+                                                               '      const identity = options.localIdentity;\n'
+                                                               '      if (!headlessReadAdmissionClosed && '
+                                                               '!headlessReadHandler && identity && '
+                                                               'workspaceAuthorization && systemBuilder) {\n'
+                                                               '        const hostIncarnationId = '
+                                                               'sharedHeadlessAutomation?.hostIncarnationId ?? '
+                                                               'randomUUID();\n'
+                                                               '        if '
+                                                               '(isHeadlessHostIncarnationId(hostIncarnationId)) '
+                                                               '{\n'
+                                                               '          const workflows = new '
+                                                               'HeadlessWorkflowMetadataUseCase(systemRunWorkflow.useCases);\n'
+                                                               '          let getReleaseTestReader: (() => '
+                                                               'Promise<OwnedSystemReleaseTestReader | '
+                                                               'undefined>) | undefined;\n',
+                                                               '      );\n'
+                                                               '      const identity = options.localIdentity;\n'
+                                                               '      if (!headlessReadAdmissionClosed && '
+                                                               '!headlessReadHandler && identity && '
+                                                               'workspaceAuthorization && systemBuilder) {\n'
+                                                               '        const hostIncarnationId = randomUUID();\n'
+                                                               '        if '
+                                                               '(isHeadlessHostIncarnationId(hostIncarnationId)) '
+                                                               '{\n'
+                                                               '          const workflows = new '
+                                                               'HeadlessWorkflowMetadataUseCase(systemRunWorkflow.useCases);\n'
+                                                               '          let getReleaseTestReader: (() => '
+                                                               'Promise<OwnedSystemReleaseTestReader | '
+                                                               'undefined>) | undefined;\n'),
+                                                              ('            });\n'
+                                                               '            if (platformDocuments && '
+                                                               'delegatedTurnAdmission) {\n'
+                                                               '              headlessConversation = '
+                                                               'composeDesktopHeadlessConversation({\n'
+                                                               '                ...(sharedHeadlessAutomation ? '
+                                                               '{retainOriginalInvocation: '
+                                                               'sharedHeadlessAutomation.originals.retainOriginalInvocation.bind(sharedHeadlessAutomation.originals)} '
+                                                               ': {}),\n'
+                                                               '                hostIncarnationId, identity, '
+                                                               'platformDocuments, rootDirectory: '
+                                                               'registerOptions.storageRootDirectory,\n'
+                                                               '                workspaces: '
+                                                               'startupWorkspaceShell.workspaceRepository, '
+                                                               'authorization: workspaceAuthorization,\n'
+                                                               '                workflows, readRole: '
+                                                               'readWorkflowRole, sessions: '
+                                                               'conversationRepositories.conversationSessionRepository,\n'
+                                                               '                submit: '
+                                                               'conversationExecutionServices.submitTurn, isOpen: '
+                                                               '() => !headlessReadAdmissionClosed && '
+                                                               '(!sharedHeadlessAutomation || '
+                                                               'sharedHeadlessAutomation.isCurrent()),\n'
+                                                               '                audit: headlessAudit,\n'
+                                                               '              });\n'
+                                                               '            }\n',
+                                                               '            });\n'
+                                                               '            if (platformDocuments && '
+                                                               'delegatedTurnAdmission) {\n'
+                                                               '              headlessConversation = '
+                                                               'composeDesktopHeadlessConversation({\n'
+                                                               '                hostIncarnationId, identity, '
+                                                               'platformDocuments, rootDirectory: '
+                                                               'registerOptions.storageRootDirectory,\n'
+                                                               '                workspaces: '
+                                                               'startupWorkspaceShell.workspaceRepository, '
+                                                               'authorization: workspaceAuthorization,\n'
+                                                               '                workflows, readRole: '
+                                                               'readWorkflowRole, sessions: '
+                                                               'conversationRepositories.conversationSessionRepository,\n'
+                                                               '                submit: '
+                                                               'conversationExecutionServices.submitTurn, isOpen: '
+                                                               '() => !headlessReadAdmissionClosed,\n'
+                                                               '                audit: headlessAudit,\n'
+                                                               '              });\n'
+                                                               '            }\n'),
+                                                              ('            });\n'
+                                                               '            const planReviewOwner = '
+                                                               'platformDocuments?.organizationId === undefined '
+                                                               '&& platformDocuments?.runInOwnedTransaction\n'
+                                                               '              ? { hostIncarnationId, identity, '
+                                                               'platform: platformDocuments, rootDirectory: '
+                                                               'registerOptions.storageRootDirectory,\n'
+                                                               '                  isOpen: () => '
+                                                               '!headlessReadAdmissionClosed && '
+                                                               '(!sharedHeadlessAutomation || '
+                                                               'sharedHeadlessAutomation.isCurrent()) }\n'
+                                                               '              : undefined;\n'
+                                                               '            let trainingStart: '
+                                                               'Promise<Awaited<ReturnType<import("../../shared/composition/headlessModelTrainingTasks").OriginalTrainingRunOptions["resolveStart"]>>> '
+                                                               '| undefined;\n'
+                                                               '            const resolveTrainingStart = () => '
+                                                               'trainingStart ??= (async () => {\n',
+                                                               '            });\n'
+                                                               '            const planReviewOwner = '
+                                                               'platformDocuments?.organizationId === undefined '
+                                                               '&& platformDocuments?.runInOwnedTransaction\n'
+                                                               '              ? { hostIncarnationId, identity, '
+                                                               'platform: platformDocuments, rootDirectory: '
+                                                               'registerOptions.storageRootDirectory,\n'
+                                                               '                  isOpen: () => '
+                                                               '!headlessReadAdmissionClosed }\n'
+                                                               '              : undefined;\n'
+                                                               '            let trainingStart: '
+                                                               'Promise<Awaited<ReturnType<import("../../shared/composition/headlessModelTrainingTasks").OriginalTrainingRunOptions["resolveStart"]>>> '
+                                                               '| undefined;\n'
+                                                               '            const resolveTrainingStart = () => '
+                                                               'trainingStart ??= (async () => {\n'),
+                                                              ('              const '
+                                                               '{composeDesktopHeadlessAssetDraftArtifacts, '
+                                                               'composeDesktopHeadlessSystemReleaseArtifacts} = '
+                                                               'await '
+                                                               'import("./composeDesktopHeadlessAssetDraftArtifacts");\n'
+                                                               '              if (headlessReadAdmissionClosed) '
+                                                               'throw new Error("Headless asset draft host is '
+                                                               'unavailable.");\n'
+                                                               '              const review = '
+                                                               'composeDesktopHeadlessPlanReview({\n'
+                                                               '                ...(sharedHeadlessAutomation ? {\n'
+                                                               '                  originalModelInvocationCapture: '
+                                                               'sharedHeadlessAutomation.originals,\n'
+                                                               '                  getOriginalModelDownloadStart: '
+                                                               'async () => {\n'
+                                                               '                    const owner = (await '
+                                                               'getModelFeatures()).modelDownloadTasksUseCase;\n'
+                                                               '                    return '
+                                                               'owner.prepareOriginalApprovedSourceInvocation.bind(owner);\n'
+                                                               '                  },\n'
+                                                               '                  getOriginalDatasetStart: async '
+                                                               '() => (await '
+                                                               'getDatasetPreparationFeatures()).prepareOriginalHeadlessDataset,\n'
+                                                               '                  getOriginalContextStart: async '
+                                                               '() => {\n'
+                                                               '                    const owner = (await '
+                                                               'getContextManagementFeatures()).generation;\n'
+                                                               '                    return '
+                                                               'owner.prepareOriginalAdmittedContextInvocation.bind(owner);\n'
+                                                               '                  },\n'
+                                                               '                  getOriginalContextQueryStart: '
+                                                               'async () => {\n'
+                                                               '                    const owner = (await '
+                                                               'getContextManagementFeatures()).browser;\n'
+                                                               '                    return '
+                                                               'owner.prepareOriginalAdmittedContextQueryInvocation.bind(owner);\n'
+                                                               '                  },\n'
+                                                               '                } : {}),\n'
+                                                               '                ...planReviewOwner, workspaces: '
+                                                               'startupWorkspaceShell.workspaceRepository, '
+                                                               'authorization: workspaceAuthorization,\n'
+                                                               '                allowAssetPlanChanges: true, '
+                                                               'allowAssetDraftChanges: true, '
+                                                               'allowAssetDraftTransitions: true, '
+                                                               'assetDraftDefinitionScope: "organization",\n'
+                                                               '                allowSystemDesignChanges: true, '
+                                                               'systemDesignDefinitionScope: "organization",\n',
+                                                               '              const '
+                                                               '{composeDesktopHeadlessAssetDraftArtifacts, '
+                                                               'composeDesktopHeadlessSystemReleaseArtifacts} = '
+                                                               'await '
+                                                               'import("./composeDesktopHeadlessAssetDraftArtifacts");\n'
+                                                               '              if (headlessReadAdmissionClosed) '
+                                                               'throw new Error("Headless asset draft host is '
+                                                               'unavailable.");\n'
+                                                               '              const review = '
+                                                               'composeDesktopHeadlessPlanReview({\n'
+                                                               '                ...planReviewOwner, workspaces: '
+                                                               'startupWorkspaceShell.workspaceRepository, '
+                                                               'authorization: workspaceAuthorization,\n'
+                                                               '                allowAssetPlanChanges: true, '
+                                                               'allowAssetDraftChanges: true, '
+                                                               'allowAssetDraftTransitions: true, '
+                                                               'assetDraftDefinitionScope: "organization",\n'
+                                                               '                allowSystemDesignChanges: true, '
+                                                               'systemDesignDefinitionScope: "organization",\n'))),
+ 'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts': ('1fc0c2a8bc040caab5f1b9121118a6c6344b2fc8db52cf2c2cc8a05624d365ce',
+                                                                                       ()),
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts': ('4dc89dc6e1d6402d8e4fc40cbbf9f2db9286513a546049eeba2f3ba1d96d959e',
+                                                                            (('import '
+                                                                              '{originalModelServiceMethod} from '
+                                                                              '"../../../application/use-cases/model/original-model-task-support";\n'
+                                                                              'import type '
+                                                                              '{StructuredDocumentStore} from '
+                                                                              '"../../../adapters/persistence/shared";\n'
+                                                                              'import '
+                                                                              '{observeOriginalHeadlessPromise} '
+                                                                              'from '
+                                                                              '"../../shared/composition/originalHeadlessPromise";\n'
+                                                                              'import type '
+                                                                              '{CapturedOriginalHeadlessHostAssembly} '
+                                                                              'from '
+                                                                              '"../../shared/composition/originalModelInvocationScope";\n'
+                                                                              '\n'
+                                                                              'export interface '
+                                                                              'ManagedModelAutomationAdmission {\n'
+                                                                              '  readonly admission: '
+                                                                              'DurableAutomationAdmissionPort;\n',
+                                                                              'import '
+                                                                              '{originalModelServiceMethod} from '
+                                                                              '"../../../application/use-cases/model/original-model-task-support";\n'
+                                                                              'import type '
+                                                                              '{StructuredDocumentStore} from '
+                                                                              '"../../../adapters/persistence/shared";\n'
+                                                                              'import '
+                                                                              '{observeOriginalHeadlessPromise} '
+                                                                              'from '
+                                                                              '"../../shared/composition/originalHeadlessPromise";\n'
+                                                                              '\n'
+                                                                              'export interface '
+                                                                              'ManagedModelAutomationAdmission {\n'
+                                                                              '  readonly admission: '
+                                                                              'DurableAutomationAdmissionPort;\n'),
+                                                                             ('\n'
+                                                                              '/** Private Root selection. Actor '
+                                                                              'capture happens inside the '
+                                                                              'original request,\n'
+                                                                              ' * never at host construction or '
+                                                                              'while observing physical '
+                                                                              'retirement. */\n'
+                                                                              'export function '
+                                                                              'composeManagedNormalModelAdmission(options: '
+                                                                              'Options, isOpen: () => boolean, '
+                                                                              'shared?: '
+                                                                              'CapturedOriginalHeadlessHostAssembly) '
+                                                                              '{\n'
+                                                                              '  if (types.isProxy(options)) '
+                                                                              'throw unavailable();\n'
+                                                                              '  const property = shared ? '
+                                                                              '{value: {admission: '
+                                                                              'shared.admission, '
+                                                                              'hostIncarnationId: '
+                                                                              'shared.hostIncarnationId,\n'
+                                                                              '    registeredClientId: '
+                                                                              'shared.registeredClientId}} : '
+                                                                              'Object.getOwnPropertyDescriptor(options, '
+                                                                              '"ordinaryModelAutomationAdmission");\n'
+                                                                              '  if (!property && '
+                                                                              '"ordinaryModelAutomationAdmission" '
+                                                                              'in options || property && '
+                                                                              '!("value" in property)) throw '
+                                                                              'unavailable();\n'
+                                                                              '  if (!property || property.value '
+                                                                              '=== undefined) return;\n'
+                                                                              '  if (!property.value || '
+                                                                              'types.isProxy(property.value)) '
+                                                                              'throw unavailable();\n',
+                                                                              '\n'
+                                                                              '/** Private Root selection. Actor '
+                                                                              'capture happens inside the '
+                                                                              'original request,\n'
+                                                                              ' * never at host construction or '
+                                                                              'while observing physical '
+                                                                              'retirement. */\n'
+                                                                              'export function '
+                                                                              'composeManagedNormalModelAdmission(options: '
+                                                                              'Options, isOpen: () => boolean) {\n'
+                                                                              '  if (types.isProxy(options)) '
+                                                                              'throw unavailable();\n'
+                                                                              '  const property = '
+                                                                              'Object.getOwnPropertyDescriptor(options, '
+                                                                              '"ordinaryModelAutomationAdmission");\n'
+                                                                              '  if (!property && '
+                                                                              '"ordinaryModelAutomationAdmission" '
+                                                                              'in options || property && '
+                                                                              '!("value" in property)) throw '
+                                                                              'unavailable();\n'
+                                                                              '  if (!property || property.value '
+                                                                              '=== undefined) return;\n'
+                                                                              '  if (!property.value || '
+                                                                              'types.isProxy(property.value)) '
+                                                                              'throw unavailable();\n'),
+                                                                             ('    transaction = '
+                                                                              'originalModelServiceMethod(platform, '
+                                                                              '"runInOwnedTransaction", '
+                                                                              'unavailable);\n'
+                                                                              '  const original = '
+                                                                              'selection.admission as '
+                                                                              'DurableAutomationAdmissionPort;\n'
+                                                                              '  const acquire = '
+                                                                              'originalModelServiceMethod(original, '
+                                                                              '"acquire", unavailable);\n'
+                                                                              '  const current = () => {try '
+                                                                              '{return isOpen() && (!shared || '
+                                                                              'shared.isCurrent()) && '
+                                                                              'platform.organizationId === '
+                                                                              'undefined && '
+                                                                              'options.persistence?.documents === '
+                                                                              'platform &&\n'
+                                                                              '    '
+                                                                              'options.persistence?.organizationDocuments '
+                                                                              '=== organizationDocuments && '
+                                                                              'options.organizationContextProvider '
+                                                                              '=== contexts &&\n'
+                                                                              '    options.organizationAuthorizer '
+                                                                              '=== authorizer && '
+                                                                              'originalModelServiceMethod(authorizer, '
+                                                                              '"execute", unavailable) === '
+                                                                              'authorize &&\n'
+                                                                              '    options.originalModelDownloads '
+                                                                              '=== downloads && '
+                                                                              'downloads.placement === placement '
+                                                                              '&&\n',
+                                                                              '    transaction = '
+                                                                              'originalModelServiceMethod(platform, '
+                                                                              '"runInOwnedTransaction", '
+                                                                              'unavailable);\n'
+                                                                              '  const original = '
+                                                                              'selection.admission as '
+                                                                              'DurableAutomationAdmissionPort;\n'
+                                                                              '  const acquire = '
+                                                                              'originalModelServiceMethod(original, '
+                                                                              '"acquire", unavailable);\n'
+                                                                              '  const current = () => {try '
+                                                                              '{return isOpen() && '
+                                                                              'platform.organizationId === '
+                                                                              'undefined && '
+                                                                              'options.persistence?.documents === '
+                                                                              'platform &&\n'
+                                                                              '    '
+                                                                              'options.persistence?.organizationDocuments '
+                                                                              '=== organizationDocuments && '
+                                                                              'options.organizationContextProvider '
+                                                                              '=== contexts &&\n'
+                                                                              '    options.organizationAuthorizer '
+                                                                              '=== authorizer && '
+                                                                              'originalModelServiceMethod(authorizer, '
+                                                                              '"execute", unavailable) === '
+                                                                              'authorize &&\n'
+                                                                              '    options.originalModelDownloads '
+                                                                              '=== downloads && '
+                                                                              'downloads.placement === placement '
+                                                                              '&&\n'),
+                                                                             ('  const profile = '
+                                                                              'Object.freeze({hostIncarnationId: '
+                                                                              'selection.hostIncarnationId, '
+                                                                              'registeredClientId: '
+                                                                              'selection.registeredClientId,\n'
+                                                                              '    getAuthoritativeContext, '
+                                                                              'isHostCurrent: current,\n'
+                                                                              '    admission: '
+                                                                              'Object.freeze({async '
+                                                                              'acquire(owner: '
+                                                                              'Parameters<DurableAutomationAdmissionPort["acquire"]>[0]) '
+                                                                              '{\n'
+                                                                              '      if (!shared) await '
+                                                                              'observe();\n'
+                                                                              '      if (!current()) return '
+                                                                              '{kind: "unavailable" as const};\n'
+                                                                              '      return '
+                                                                              'Reflect.apply(acquire, original, '
+                                                                              '[owner]) as '
+                                                                              'ReturnType<DurableAutomationAdmissionPort["acquire"]>;\n'
+                                                                              '    }})});\n',
+                                                                              '  const profile = '
+                                                                              'Object.freeze({hostIncarnationId: '
+                                                                              'selection.hostIncarnationId, '
+                                                                              'registeredClientId: '
+                                                                              'selection.registeredClientId,\n'
+                                                                              '    getAuthoritativeContext, '
+                                                                              'isHostCurrent: current,\n'
+                                                                              '    admission: '
+                                                                              'Object.freeze({async '
+                                                                              'acquire(owner: '
+                                                                              'Parameters<DurableAutomationAdmissionPort["acquire"]>[0]) '
+                                                                              '{\n'
+                                                                              '      await observe();\n'
+                                                                              '      if (!current()) return '
+                                                                              '{kind: "unavailable" as const};\n'
+                                                                              '      return '
+                                                                              'Reflect.apply(acquire, original, '
+                                                                              '[owner]) as '
+                                                                              'ReturnType<DurableAutomationAdmissionPort["acquire"]>;\n'
+                                                                              '    }})});\n'))),
+ 'modules/hosts/server/composition/composeServerHost.ts': ('2846e52e610eee20a3402d46955bf2ce8d110bc9819403b39c9d22241dedd1cc',
+                                                           (('import {captureOriginalHeadlessHostAssembly, type '
+                                                             'OriginalHeadlessHostAssemblySelection} from '
+                                                             '"../../shared/composition/originalModelInvocationScope";\n'
+                                                             'import {composeManagedContextManagementFeature} '
+                                                             'from "./composeManagedContextManagementFeature";\n'
+                                                             'import {composeManagedNormalModelAdmission, type '
+                                                             'ManagedModelAutomationAdmission} from '
+                                                             '"./composeManagedNormalModelAdmission";\n'
+                                                             'import type {OrdinaryConversationAdmission} from '
+                                                             '"../../shared/composition/composeOrdinaryConversationInvocation";\n',
+                                                             'import {composeManagedContextManagementFeature} '
+                                                             'from "./composeManagedContextManagementFeature";\n'
+                                                             'import {composeManagedNormalModelAdmission, type '
+                                                             'ManagedModelAutomationAdmission} from '
+                                                             '"./composeManagedNormalModelAdmission";\n'
+                                                             'import type {OrdinaryConversationAdmission} from '
+                                                             '"../../shared/composition/composeOrdinaryConversationInvocation";\n'),
+                                                            ('  originalModelDownloads?: {readonly placement: '
+                                                             'TenantPlacementConfig};\n'
+                                                             '  /** Trusted host selection, separate from '
+                                                             'API/settings and global activation. */\n'
+                                                             '  ordinaryModelAutomationAdmission?: '
+                                                             'ManagedModelAutomationAdmission;\n'
+                                                             '  /** Trusted original shared chat/normal assembly, '
+                                                             'never a public request. */\n'
+                                                             '  headlessHostAutomation?: '
+                                                             'OriginalHeadlessHostAssemblySelection;\n'
+                                                             '  ordinaryImageGenerationAdmission?: '
+                                                             'OrdinaryImageGenerationAdmission;\n'
+                                                             '  ordinaryDatasetPreparationAdmission?: '
+                                                             'OrdinaryDatasetPreparationAdmission;\n'
+                                                             '  managedHeadlessAgent?: { readonly placement: '
+                                                             'TenantPlacementConfig; readonly '
+                                                             'browserObservationAuthorizer?: '
+                                                             'AuthorizeOperationService;\n',
+                                                             '  originalModelDownloads?: {readonly placement: '
+                                                             'TenantPlacementConfig};\n'
+                                                             '  /** Trusted host selection, separate from '
+                                                             'API/settings and global activation. */\n'
+                                                             '  ordinaryModelAutomationAdmission?: '
+                                                             'ManagedModelAutomationAdmission;\n'
+                                                             '  ordinaryImageGenerationAdmission?: '
+                                                             'OrdinaryImageGenerationAdmission;\n'
+                                                             '  ordinaryDatasetPreparationAdmission?: '
+                                                             'OrdinaryDatasetPreparationAdmission;\n'
+                                                             '  managedHeadlessAgent?: { readonly placement: '
+                                                             'TenantPlacementConfig; readonly '
+                                                             'browserObservationAuthorizer?: '
+                                                             'AuthorizeOperationService;\n'),
+                                                            ('  let headlessSystemBuildOptions: '
+                                                             'ComposeSystemBuildOptions | undefined;\n'
+                                                             '  let headlessSystemOperationNativePorts: '
+                                                             'HeadlessSystemOperationNativePorts | undefined;\n'
+                                                             '  let managedConversations: ReturnType<typeof '
+                                                             'composeManagedHeadlessConversation> | undefined;\n'
+                                                             '  const sharedHeadlessAutomation = '
+                                                             'captureOriginalHeadlessHostAssembly(options, '
+                                                             'options.persistence?.documents);\n'
+                                                             '  const hostIncarnationId = '
+                                                             'sharedHeadlessAutomation?.hostIncarnationId ?? '
+                                                             'randomUUID() as HeadlessHostIncarnationId;\n'
+                                                             '  let systemRuntimeDatabases = '
+                                                             'options.runtimeDatabases;\n'
+                                                             '\n'
+                                                             '  const headlessBuildOwners = new '
+                                                             'Set<Pick<ReturnType<typeof '
+                                                             'composeManagedHeadlessPlanReview>, '
+                                                             '"closeSystemBuildAdmission" | '
+                                                             '"waitForSystemBuildIdle">>();\n'
+                                                             '  let shutdownBackgroundTasks: (() => '
+                                                             'Promise<void>) | undefined;\n'
+                                                             '  let hostRetired = false;\n'
+                                                             '  const normalModelOwners = '
+                                                             'composeManagedNormalModelAdmission(options, () => '
+                                                             '!hostRetired, sharedHeadlessAutomation);\n'
+                                                             '  if (sharedHeadlessAutomation && '
+                                                             'normalModelOwners) '
+                                                             'sharedHeadlessAutomation.bindOriginalOwners(\n'
+                                                             '    Object.freeze({observeOriginalSettlement: '
+                                                             'normalModelOwners.observe.bind(normalModelOwners),\n'
+                                                             '      isCurrent: '
+                                                             'normalModelOwners.profile.isHostCurrent.bind(normalModelOwners.profile)}));\n'
+                                                             '  const ordinaryModelAutomationAdmission = '
+                                                             'normalModelOwners?.profile;\n'
+                                                             '  const headlessSystemOperationPorts = '
+                                                             'composeDeferredSystemOperationNativePorts(() => '
+                                                             'headlessSystemOperationNativePorts, () => '
+                                                             '!hostRetired);\n'
+                                                             '  let retireBackgroundAdmission: (() => void) | '
+                                                             'undefined;\n'
+                                                             '  function retireHost() {\n'
+                                                             '    sharedHeadlessAutomation?.stopAdmission();\n'
+                                                             '    for (const owner of headlessBuildOwners) '
+                                                             'owner.closeSystemBuildAdmission();\n'
+                                                             '    // Retirement is monotonic and precedes every '
+                                                             'asynchronous startup/cleanup\n'
+                                                             '    // wait. A late resource observation cannot '
+                                                             'create a new admitting lifetime.\n',
+                                                             '  let headlessSystemBuildOptions: '
+                                                             'ComposeSystemBuildOptions | undefined;\n'
+                                                             '  let headlessSystemOperationNativePorts: '
+                                                             'HeadlessSystemOperationNativePorts | undefined;\n'
+                                                             '  let managedConversations: ReturnType<typeof '
+                                                             'composeManagedHeadlessConversation> | undefined;\n'
+                                                             '  const hostIncarnationId = randomUUID() as '
+                                                             'HeadlessHostIncarnationId;\n'
+                                                             '  let systemRuntimeDatabases = '
+                                                             'options.runtimeDatabases;\n'
+                                                             '\n'
+                                                             '  const headlessBuildOwners = new '
+                                                             'Set<Pick<ReturnType<typeof '
+                                                             'composeManagedHeadlessPlanReview>, '
+                                                             '"closeSystemBuildAdmission" | '
+                                                             '"waitForSystemBuildIdle">>();\n'
+                                                             '  let shutdownBackgroundTasks: (() => '
+                                                             'Promise<void>) | undefined;\n'
+                                                             '  let hostRetired = false;\n'
+                                                             '  const normalModelOwners = '
+                                                             'composeManagedNormalModelAdmission(options, () => '
+                                                             '!hostRetired);\n'
+                                                             '  const ordinaryModelAutomationAdmission = '
+                                                             'normalModelOwners?.profile;\n'
+                                                             '  const headlessSystemOperationPorts = '
+                                                             'composeDeferredSystemOperationNativePorts(() => '
+                                                             'headlessSystemOperationNativePorts, () => '
+                                                             '!hostRetired);\n'
+                                                             '  let retireBackgroundAdmission: (() => void) | '
+                                                             'undefined;\n'
+                                                             '  function retireHost() {\n'
+                                                             '    for (const owner of headlessBuildOwners) '
+                                                             'owner.closeSystemBuildAdmission();\n'
+                                                             '    // Retirement is monotonic and precedes every '
+                                                             'asynchronous startup/cleanup\n'
+                                                             '    // wait. A late resource observation cannot '
+                                                             'create a new admitting lifetime.\n'),
+                                                            ('            hostIncarnationId, placement: '
+                                                             'options.managedHeadlessAgent.placement,\n'
+                                                             '            isHostCurrent: () => {try '
+                                                             '{taskReconciler.assertAccepting(); return true;} '
+                                                             'catch {return false;}},\n'
+                                                             '            peekOwner: () => '
+                                                             'modelDownloadTasksUseCase}) : undefined;\n'
+                                                             '        const trainingHostCurrent = () => {try {if '
+                                                             '(hostRetired || sharedHeadlessAutomation && '
+                                                             '!sharedHeadlessAutomation.isCurrent()) return '
+                                                             'false; taskReconciler.assertAccepting(); return '
+                                                             'true;} catch {return false;}};\n'
+                                                             '        const trainingRoot = '
+                                                             'registerOptions.storageRootDirectory;\n'
+                                                             '        const getTrainingInputs = '
+                                                             'headlessTrainingResources ? async (scope: '
+                                                             'Parameters<import("../../shared/composition/headlessModelTrainingReview").GetHeadlessModelTrainingInputs>[0]) '
+                                                             '=> {\n'
+                                                             '          if (!trainingHostCurrent()) return;\n',
+                                                             '            hostIncarnationId, placement: '
+                                                             'options.managedHeadlessAgent.placement,\n'
+                                                             '            isHostCurrent: () => {try '
+                                                             '{taskReconciler.assertAccepting(); return true;} '
+                                                             'catch {return false;}},\n'
+                                                             '            peekOwner: () => '
+                                                             'modelDownloadTasksUseCase}) : undefined;\n'
+                                                             '        const trainingHostCurrent = () => {try {if '
+                                                             '(hostRetired) return false; '
+                                                             'taskReconciler.assertAccepting(); return true;} '
+                                                             'catch {return false;}};\n'
+                                                             '        const trainingRoot = '
+                                                             'registerOptions.storageRootDirectory;\n'
+                                                             '        const getTrainingInputs = '
+                                                             'headlessTrainingResources ? async (scope: '
+                                                             'Parameters<import("../../shared/composition/headlessModelTrainingReview").GetHeadlessModelTrainingInputs>[0]) '
+                                                             '=> {\n'
+                                                             '          if (!trainingHostCurrent()) return;\n'),
+                                                            ('          "finalizeApprovedProviderFile" in '
+                                                             'ingestionTasks && typeof '
+                                                             'ingestionTasks.finalizeApprovedProviderFile === '
+                                                             '"function"\n'
+                                                             '          ? '
+                                                             'ingestionTasks.finalizeApprovedProviderFile.bind(ingestionTasks) '
+                                                             ': undefined;\n'
+                                                             '        const originalPlanReview = '
+                                                             'options.managedHeadlessAgent.planReviewClientId ? '
+                                                             'composeManagedHeadlessPlanReview({\n'
+                                                             '            ...(sharedHeadlessAutomation ? {\n'
+                                                             '              originalModelInvocationCapture: '
+                                                             'sharedHeadlessAutomation.originals,\n'
+                                                             '              isDatasetHostCurrent: '
+                                                             'trainingHostCurrent,\n'
+                                                             '              getOriginalModelDownloadStart: async '
+                                                             '() => '
+                                                             'modelDownloadTasksUseCase.prepareOriginalApprovedSourceInvocation.bind(modelDownloadTasksUseCase),\n'
+                                                             '              getOriginalDatasetStart: async () => '
+                                                             'datasetPreparation.prepareOriginalHeadlessDataset,\n'
+                                                             '              getOriginalContextStart: async () => '
+                                                             'contextGenerationUseCase.prepareOriginalAdmittedContextInvocation.bind(contextGenerationUseCase),\n'
+                                                             '              getOriginalContextQueryStart: async '
+                                                             '() => '
+                                                             'contextBrowserUseCases.prepareOriginalAdmittedContextQueryInvocation.bind(contextBrowserUseCases),\n'
+                                                             '            } : {}),\n'
+                                                             '            ...scoped, platform: managedDocuments, '
+                                                             'rootDirectory: '
+                                                             'registerOptions.storageRootDirectory,\n'
+                                                             '            allowAssetPlanChanges: true, '
+                                                             'allowAssetDraftChanges: true, '
+                                                             'allowAssetDraftTransitions: true, '
+                                                             'assetDraftArtifacts: '
+                                                             'createAssetImplementationArtifactAdapter(storage), '
+                                                             'assetDraftDefinitionScope: "platform",\n'
+                                                             '            allowSystemDesignChanges: true, '
+                                                             'systemDesignDefinitionScope: "platform",\n',
+                                                             '          "finalizeApprovedProviderFile" in '
+                                                             'ingestionTasks && typeof '
+                                                             'ingestionTasks.finalizeApprovedProviderFile === '
+                                                             '"function"\n'
+                                                             '          ? '
+                                                             'ingestionTasks.finalizeApprovedProviderFile.bind(ingestionTasks) '
+                                                             ': undefined;\n'
+                                                             '        const originalPlanReview = '
+                                                             'options.managedHeadlessAgent.planReviewClientId ? '
+                                                             'composeManagedHeadlessPlanReview({\n'
+                                                             '            ...scoped, platform: managedDocuments, '
+                                                             'rootDirectory: '
+                                                             'registerOptions.storageRootDirectory,\n'
+                                                             '            allowAssetPlanChanges: true, '
+                                                             'allowAssetDraftChanges: true, '
+                                                             'allowAssetDraftTransitions: true, '
+                                                             'assetDraftArtifacts: '
+                                                             'createAssetImplementationArtifactAdapter(storage), '
+                                                             'assetDraftDefinitionScope: "platform",\n'
+                                                             '            allowSystemDesignChanges: true, '
+                                                             'systemDesignDefinitionScope: "platform",\n'),
+                                                            ('        const membershipReader = '
+                                                             'createStructuredOrganizationRepositories(managedDocuments).memberships;\n'
+                                                             '        const readMembership = '
+                                                             'membershipReader.readMembership.bind(membershipReader);\n'
+                                                             '        managedConversations = '
+                                                             'composeManagedHeadlessConversation({ '
+                                                             'hostIncarnationId, platform: managedDocuments,\n'
+                                                             '          ...(sharedHeadlessAutomation ? '
+                                                             '{retainOriginalInvocation: '
+                                                             'sharedHeadlessAutomation.originals.retainOriginalInvocation.bind(sharedHeadlessAutomation.originals)} '
+                                                             ': {}),\n'
+                                                             '          rootDirectory: '
+                                                             'registerOptions.storageRootDirectory, placement: '
+                                                             'options.managedHeadlessAgent.placement,\n'
+                                                             '          contexts, keys: messageKeys, '
+                                                             'getWorkflowMetadata: () => '
+                                                             'workflowReadOwners?.metadata,\n'
+                                                             '          isHostCurrent: () => { try { if '
+                                                             '(hostRetired || sharedHeadlessAutomation && '
+                                                             '!sharedHeadlessAutomation.isCurrent()) return '
+                                                             'false; taskReconciler.assertAccepting(); return '
+                                                             'true; } catch { return false; } },\n'
+                                                             '          readRole: async actor => {\n'
+                                                             '            const member = await '
+                                                             'readMembership(actor);\n'
+                                                             '            return member?.status === "active" && '
+                                                             'member.organizationId === actor.organizationId &&\n',
+                                                             '        const membershipReader = '
+                                                             'createStructuredOrganizationRepositories(managedDocuments).memberships;\n'
+                                                             '        const readMembership = '
+                                                             'membershipReader.readMembership.bind(membershipReader);\n'
+                                                             '        managedConversations = '
+                                                             'composeManagedHeadlessConversation({ '
+                                                             'hostIncarnationId, platform: managedDocuments,\n'
+                                                             '          rootDirectory: '
+                                                             'registerOptions.storageRootDirectory, placement: '
+                                                             'options.managedHeadlessAgent.placement,\n'
+                                                             '          contexts, keys: messageKeys, '
+                                                             'getWorkflowMetadata: () => '
+                                                             'workflowReadOwners?.metadata,\n'
+                                                             '          isHostCurrent: () => { try { if '
+                                                             '(hostRetired) return false; '
+                                                             'taskReconciler.assertAccepting(); return true; } '
+                                                             'catch { return false; } },\n'
+                                                             '          readRole: async actor => {\n'
+                                                             '            const member = await '
+                                                             'readMembership(actor);\n'
+                                                             '            return member?.status === "active" && '
+                                                             'member.organizationId === actor.organizationId '
+                                                             '&&\n'))),
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts': ('f67dce0d0db058c24f4e113b22dae0e3f7a8ec12515df65c991c8029266e18d5',
+                                                                                      ()),
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts': ('b816b70c3829ce635ab6b23ac3896de5e1c6eddb9164f927fc67ab2a2620ef2a',
+                                                                       ()),
+ 'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts': ('c85d190e9fced3b8cc6adaa0d5ef870153989cc3b07d1e32d388a9db91380084',
+                                                                               (('      });\n'
+                                                                                 '    } catch {return {status: '
+                                                                                 '"unavailable"};}\n'
+                                                                                 '  }};\n'
+                                                                                 '  // Delegated Submit has '
+                                                                                 'already reserved its original '
+                                                                                 'chat lane. Preserve its\n'
+                                                                                 '  // inert source factory '
+                                                                                 'without recursively entering '
+                                                                                 'normal admission. The\n'
+                                                                                 '  // same original current '
+                                                                                 'actor, Model and dispatch '
+                                                                                 'permissions still apply.\n'
+                                                                                 '  Object.defineProperty(port, '
+                                                                                 '"prepareOriginalConversationInvocation", '
+                                                                                 '{value(raw: '
+                                                                                 'ConversationTurnInvocationRequest) '
+                                                                                 '{\n'
+                                                                                 '    try {\n'
+                                                                                 '      const request = '
+                                                                                 'captureOriginalConversationRequest(raw), '
+                                                                                 'authoritative = actor(), '
+                                                                                 'permission = '
+                                                                                 'request.dispatchFence;\n'
+                                                                                 '      if (!prepare || '
+                                                                                 '!isWorkspaceId(request.source.workspaceId) '
+                                                                                 '||\n'
+                                                                                 '          '
+                                                                                 'authoritative.workspaceId !== '
+                                                                                 'undefined && '
+                                                                                 'authoritative.workspaceId !== '
+                                                                                 'request.source.workspaceId) '
+                                                                                 'return;\n'
+                                                                                 '      const scope = '
+                                                                                 'Object.freeze({source: '
+                                                                                 'request.source, runtime: '
+                                                                                 'request.runtime});\n'
+                                                                                 '      const fence = '
+                                                                                 'Object.freeze({isCurrent: '
+                                                                                 'AsyncResource.bind(() => {\n'
+                                                                                 '        try '
+                                                                                 '{sameActor(authoritative); '
+                                                                                 'return !permission || '
+                                                                                 'permission.isCurrent() === '
+                                                                                 'true;} catch {return false;}\n'
+                                                                                 '      }), check: '
+                                                                                 'AsyncResource.bind(async () => '
+                                                                                 '{\n'
+                                                                                 '        try {\n'
+                                                                                 '          '
+                                                                                 'sameActor(authoritative);\n'
+                                                                                 '          const returned: '
+                                                                                 'unknown = '
+                                                                                 'Reflect.apply(checkAllowed, '
+                                                                                 'configuration, [scope]);\n'
+                                                                                 '          const checked = '
+                                                                                 'observeOriginalHeadlessPromise(returned, '
+                                                                                 'value => value === true, () => '
+                                                                                 'false);\n'
+                                                                                 '          if (!checked || '
+                                                                                 'Object.getOwnPropertyDescriptor(returned, '
+                                                                                 '"then") || await checked !== '
+                                                                                 'true) return false;\n'
+                                                                                 '          '
+                                                                                 'sameActor(authoritative);\n'
+                                                                                 '          if (permission && '
+                                                                                 '(permission.isCurrent() !== '
+                                                                                 'true || await '
+                                                                                 'permission.check() !== true || '
+                                                                                 'permission.isCurrent() !== '
+                                                                                 'true)) return false;\n'
+                                                                                 '          '
+                                                                                 'sameActor(authoritative); '
+                                                                                 'return true;\n'
+                                                                                 '        } catch {return '
+                                                                                 'false;}\n'
+                                                                                 '      })});\n'
+                                                                                 '      return '
+                                                                                 'originalSource.prepareOriginalConversationInvocation!(Object.freeze({...request, '
+                                                                                 'dispatchFence: fence}));\n'
+                                                                                 '    } catch {return;}\n'
+                                                                                 '  }});\n'
+                                                                                 '  return {port, selected: true, '
+                                                                                 'observeOriginalSettlement: '
+                                                                                 'automation.observeOriginalSettlement.bind(automation)};\n'
+                                                                                 '}\n',
+                                                                                 '      });\n'
+                                                                                 '    } catch {return {status: '
+                                                                                 '"unavailable"};}\n'
+                                                                                 '  }};\n'
+                                                                                 '  return {port, selected: true, '
+                                                                                 'observeOriginalSettlement: '
+                                                                                 'automation.observeOriginalSettlement.bind(automation)};\n'
+                                                                                 '}\n'),)),
+ 'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts': ('1d37d5c234b646fbb4bfc3ea1b75090b0ec8342058a1a9f4b9da28f06129a289',
+                                                                           (('  const dependencies = '
+                                                                             'input.preparation, '
+                                                                             'readConfiguration = '
+                                                                             'input.readOrdinaryAdmission, '
+                                                                             'configuration = '
+                                                                             'readConfiguration?.();\n'
+                                                                             '  if (!configuration) {\n'
+                                                                             '    const preparation = new '
+                                                                             'PrepareTrainingDatasetFromArtifactsUseCase(dependencies);\n'
+                                                                             '    return {preparation, '
+                                                                             'normalPreparation: preparation,\n'
+                                                                             '      '
+                                                                             'prepareOriginalHeadlessDataset: '
+                                                                             'preparation.prepareOriginalAdmittedLocalProvidedDatasetInvocation.bind(preparation),\n'
+                                                                             '      '
+                                                                             'observeOriginalDatasetSettlement: '
+                                                                             'undefined};\n'
+                                                                             '  }\n'
+                                                                             '  const runtime = '
+                                                                             'dependencies.runtimeTaskRegistry, '
+                                                                             'workspaces = '
+                                                                             'input.workspaceRepository, '
+                                                                             'authorization = '
+                                                                             'input.workspaceAuthorization,\n'
+                                                                             '    admission = '
+                                                                             'configuration.admission, host = '
+                                                                             'configuration.hostIncarnationId, '
+                                                                             'client = '
+                                                                             'configuration.registeredClientId;\n',
+                                                                             '  const dependencies = '
+                                                                             'input.preparation, '
+                                                                             'readConfiguration = '
+                                                                             'input.readOrdinaryAdmission, '
+                                                                             'configuration = '
+                                                                             'readConfiguration?.();\n'
+                                                                             '  if (!configuration) {\n'
+                                                                             '    const preparation = new '
+                                                                             'PrepareTrainingDatasetFromArtifactsUseCase(dependencies);\n'
+                                                                             '    return {preparation, '
+                                                                             'normalPreparation: preparation, '
+                                                                             'observeOriginalDatasetSettlement: '
+                                                                             'undefined};\n'
+                                                                             '  }\n'
+                                                                             '  const runtime = '
+                                                                             'dependencies.runtimeTaskRegistry, '
+                                                                             'workspaces = '
+                                                                             'input.workspaceRepository, '
+                                                                             'authorization = '
+                                                                             'input.workspaceAuthorization,\n'
+                                                                             '    admission = '
+                                                                             'configuration.admission, host = '
+                                                                             'configuration.hostIncarnationId, '
+                                                                             'client = '
+                                                                             'configuration.registeredClientId;\n'),
+                                                                            ('    peekAdmittedLocalDatasetReview: '
+                                                                             'preparation.peekAdmittedLocalDatasetReview.bind(preparation),\n'
+                                                                             '    '
+                                                                             'saveAdmittedLocalProvidedDataset: '
+                                                                             'preparation.saveAdmittedLocalProvidedDataset.bind(preparation),\n'
+                                                                             '  });\n'
+                                                                             '  const originalHeadless = '
+                                                                             'originalModelServiceMethod(preparation, '
+                                                                             '"prepareOriginalAdmittedLocalProvidedDatasetInvocation", '
+                                                                             'unavailable);\n'
+                                                                             '  const '
+                                                                             'prepareOriginalHeadlessDataset: '
+                                                                             'PrepareTrainingDatasetFromArtifactsUseCase["prepareOriginalAdmittedLocalProvidedDatasetInvocation"] '
+                                                                             '=\n'
+                                                                             '    (command, context, admission) '
+                                                                             '=> {\n'
+                                                                             '      // The private admitted call '
+                                                                             'reuses the original producer but '
+                                                                             'does not\n'
+                                                                             '      // acquire a second normal '
+                                                                             "lane beneath the chat owner's "
+                                                                             'reservation.\n'
+                                                                             '      try {\n'
+                                                                             '        const authoritative = '
+                                                                             'actor(), selected = '
+                                                                             'captureOriginalDatasetData(context);\n'
+                                                                             '        for (const key of '
+                                                                             '["organizationId", "principalId", '
+                                                                             '"workspaceId"] as const)\n'
+                                                                             '          if (authoritative[key] '
+                                                                             '!== undefined && selected[key] !== '
+                                                                             'authoritative[key]) return;\n'
+                                                                             '        if '
+                                                                             '(originalModelServiceMethod(preparation, '
+                                                                             '"prepareOriginalAdmittedLocalProvidedDatasetInvocation", '
+                                                                             'unavailable) !== originalHeadless) '
+                                                                             'return;\n'
+                                                                             '        const original = '
+                                                                             'Reflect.apply(originalHeadless, '
+                                                                             'preparation, [command, selected, '
+                                                                             'admission]) as\n'
+                                                                             '          '
+                                                                             'ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["prepareOriginalAdmittedLocalProvidedDatasetInvocation"]>;\n'
+                                                                             '        if (!original) return;\n'
+                                                                             '        const invoke = '
+                                                                             'originalModelServiceMethod(original, '
+                                                                             '"invoke", unavailable), observe = '
+                                                                             'originalModelServiceMethod(original, '
+                                                                             '"isSettled", unavailable);\n'
+                                                                             '        let used = false, closed = '
+                                                                             'false, entered = false;\n'
+                                                                             '        return '
+                                                                             'Object.freeze({invoke: '
+                                                                             'AsyncResource.bind(() => '
+                                                                             'normalActors.run(authoritative, '
+                                                                             'async () => {\n'
+                                                                             '          if (used) throw '
+                                                                             'unavailable(); used = true;\n'
+                                                                             '          try {\n'
+                                                                             '            '
+                                                                             'sameActor(authoritative);\n'
+                                                                             '            if '
+                                                                             '(originalModelServiceMethod(original, '
+                                                                             '"invoke", unavailable) !== invoke) '
+                                                                             'throw unavailable();\n'
+                                                                             '            entered = true;\n'
+                                                                             '            return await '
+                                                                             'Reflect.apply(invoke, original, '
+                                                                             '[]);\n'
+                                                                             '          } finally {closed = '
+                                                                             'true;}\n'
+                                                                             '        })), async isSettled() {\n'
+                                                                             '          if (!used || !closed) '
+                                                                             'return false;\n'
+                                                                             '          if (!entered) return '
+                                                                             'true; // This known inert app '
+                                                                             'source was never invoked.\n'
+                                                                             '          if '
+                                                                             '(originalModelServiceMethod(original, '
+                                                                             '"isSettled", unavailable) !== '
+                                                                             'observe) return false;\n'
+                                                                             '          return await '
+                                                                             'Reflect.apply(observe, original, '
+                                                                             '[]);\n'
+                                                                             '        }});\n'
+                                                                             '      } catch {return;}\n'
+                                                                             '    };\n'
+                                                                             '  return {preparation, '
+                                                                             'normalPreparation, '
+                                                                             'prepareOriginalHeadlessDataset,\n'
+                                                                             '    '
+                                                                             'observeOriginalDatasetSettlement: '
+                                                                             'automation.observeOriginalSettlement.bind(automation)};\n'
+                                                                             '}\n',
+                                                                             '    peekAdmittedLocalDatasetReview: '
+                                                                             'preparation.peekAdmittedLocalDatasetReview.bind(preparation),\n'
+                                                                             '    '
+                                                                             'saveAdmittedLocalProvidedDataset: '
+                                                                             'preparation.saveAdmittedLocalProvidedDataset.bind(preparation),\n'
+                                                                             '  });\n'
+                                                                             '  return {preparation, '
+                                                                             'normalPreparation, '
+                                                                             'observeOriginalDatasetSettlement: '
+                                                                             'automation.observeOriginalSettlement.bind(automation)};\n'
+                                                                             '}\n'))),
+ 'modules/hosts/shared/composition/headlessSystemOperationRoot.ts': ('f4ca3196a94c5a3424f121094f26eef069a4160c4cbaa749d8c188aa9ca197f2',
+                                                                     (('import type '
+                                                                       '{HeadlessSystemOperationNativePorts} from '
+                                                                       '"./headlessSystemOperationHost";\n'
+                                                                       'import {isHeadlessReadCurrent} from '
+                                                                       '"./headlessReadCurrent";\n'
+                                                                       'import {originalModelMethod} from '
+                                                                       '"../../../application/use-cases/model/original-model-task-support";\n'
+                                                                       '\n'
+                                                                       '/** Root-local readiness bridge only. '
+                                                                       'Capture performs no lookup or effect.\n'
+                                                                       ' * A missing original owner stays '
+                                                                       'unavailable; retirement is monotonic. '
+                                                                       '*/\n',
+                                                                       'import type '
+                                                                       '{HeadlessSystemOperationNativePorts} from '
+                                                                       '"./headlessSystemOperationHost";\n'
+                                                                       'import {isHeadlessReadCurrent} from '
+                                                                       '"./headlessReadCurrent";\n'
+                                                                       '\n'
+                                                                       '/** Root-local readiness bridge only. '
+                                                                       'Capture performs no lookup or effect.\n'
+                                                                       ' * A missing original owner stays '
+                                                                       'unavailable; retirement is monotonic. '
+                                                                       '*/\n'),
+                                                                      ('      deactivate: (...args) => '
+                                                                       'original().runtime.deactivate(...args), '
+                                                                       'health: (...args) => '
+                                                                       'original().runtime.health(...args),\n'
+                                                                       '      start: (...args) => '
+                                                                       'original().runtime.start(...args), '
+                                                                       'cancel: (...args) => '
+                                                                       'original().runtime.cancel(...args),\n'
+                                                                       '      supportsRuntimeProfile: (...args) '
+                                                                       '=> '
+                                                                       'original().runtime.supportsRuntimeProfile(...args),\n'
+                                                                       '      '
+                                                                       'prepareOriginalSystemRuntimeInvocation(operation, '
+                                                                       '...args) {\n'
+                                                                       '        // Resolve only at original '
+                                                                       'preparation. The returned owner retains '
+                                                                       'its\n'
+                                                                       '        // own source; settlement never '
+                                                                       'polls this readiness bridge.\n'
+                                                                       '        let runtime: '
+                                                                       'HeadlessSystemOperationNativePorts["runtime"], '
+                                                                       'prepare: Function | undefined;\n'
+                                                                       '        try {\n'
+                                                                       '          runtime = original().runtime;\n'
+                                                                       '          prepare = '
+                                                                       'originalModelMethod(runtime, '
+                                                                       '"prepareOriginalSystemRuntimeInvocation",\n'
+                                                                       '            () => new Error("Original '
+                                                                       'System lifecycle ports are '
+                                                                       'unavailable."));\n'
+                                                                       '        } catch {return;}\n'
+                                                                       '        if (!prepare) return;\n'
+                                                                       '        return Reflect.apply(prepare, '
+                                                                       'runtime, [operation, ...args]);\n'
+                                                                       '      },\n'
+                                                                       '    },\n'
+                                                                       '    databases: {\n'
+                                                                       '      provision: (...args) => '
+                                                                       'original().databases.provision(...args), '
+                                                                       'open: (...args) => '
+                                                                       'original().databases.open(...args),\n',
+                                                                       '      deactivate: (...args) => '
+                                                                       'original().runtime.deactivate(...args), '
+                                                                       'health: (...args) => '
+                                                                       'original().runtime.health(...args),\n'
+                                                                       '      start: (...args) => '
+                                                                       'original().runtime.start(...args), '
+                                                                       'cancel: (...args) => '
+                                                                       'original().runtime.cancel(...args),\n'
+                                                                       '      supportsRuntimeProfile: (...args) '
+                                                                       '=> '
+                                                                       'original().runtime.supportsRuntimeProfile(...args),\n'
+                                                                       '    },\n'
+                                                                       '    databases: {\n'
+                                                                       '      provision: (...args) => '
+                                                                       'original().databases.provision(...args), '
+                                                                       'open: (...args) => '
+                                                                       'original().databases.open(...args),\n'))),
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts': ('766f84e01a05d826ba92406e1133f5a5f0e1f26e5819d195eeeea338092452c3',
+                                                                      (('import {types} from "node:util";\n'
+                                                                        'import {readStrictPassiveRecord} from '
+                                                                        '"../../../contracts/shared";\n'
+                                                                        'import type {HeadlessToolBrokerPort, '
+                                                                        'HeadlessToolCallContext, '
+                                                                        'HeadlessToolCallOutcome} from '
+                                                                        '"../../../application/ports/headless-tools";\n'
+                                                                        'import type '
+                                                                        '{HeadlessAutomationInvocation, '
+                                                                        'OriginalModelSettlementWitness, '
+                                                                        'DurableAutomationAdmissionPort, '
+                                                                        'HeadlessAutomationOwner} from '
+                                                                        '"../../../application/ports/headless-automation";\n'
+                                                                        'import type {StructuredDocumentStore} '
+                                                                        'from '
+                                                                        '"../../../adapters/persistence/shared";\n'
+                                                                        'import type '
+                                                                        '{FrontierAssistantToolInvocationPort} '
+                                                                        'from '
+                                                                        '"../../../application/ports/frontier-assistant";\n'
+                                                                        'import '
+                                                                        '{OriginalModelSettlementGroupService} '
+                                                                        'from '
+                                                                        '"../../../application/services/headless-automation/original-model-settlement-group.service";\n'
+                                                                        'import {observeOriginalHeadlessPromise} '
+                                                                        'from "./originalHeadlessPromise";\n',
+                                                                        'import {types} from "node:util";\n'
+                                                                        'import {readStrictPassiveRecord} from '
+                                                                        '"../../../contracts/shared";\n'
+                                                                        'import type {HeadlessToolBrokerPort, '
+                                                                        'HeadlessToolCallContext, '
+                                                                        'HeadlessToolCallOutcome} from '
+                                                                        '"../../../application/ports/headless-tools";\n'
+                                                                        'import type '
+                                                                        '{HeadlessAutomationInvocation, '
+                                                                        'OriginalModelSettlementWitness} from '
+                                                                        '"../../../application/ports/headless-automation";\n'
+                                                                        'import type '
+                                                                        '{FrontierAssistantToolInvocationPort} '
+                                                                        'from '
+                                                                        '"../../../application/ports/frontier-assistant";\n'
+                                                                        'import '
+                                                                        '{OriginalModelSettlementGroupService} '
+                                                                        'from '
+                                                                        '"../../../application/services/headless-automation/original-model-settlement-group.service";\n'
+                                                                        'import {observeOriginalHeadlessPromise} '
+                                                                        'from "./originalHeadlessPromise";\n'),
+                                                                       ('const unavailable = () => new '
+                                                                        'Error("Original model invocation custody '
+                                                                        'is unavailable.");\n'
+                                                                        'const notDispatched = '
+                                                                        'Object.freeze({kind: "not-dispatched", '
+                                                                        'code: "headless.unavailable"} as '
+                                                                        'const);\n'
+                                                                        'const unconfirmed = Object.freeze({kind: '
+                                                                        '"unconfirmed", code: '
+                                                                        '"headless.unavailable"} as const);\n'
+                                                                        '\n'
+                                                                        '/** Private composition identity, not a '
+                                                                        'serializable selection or permission. '
+                                                                        '*/\n'
+                                                                        'export interface '
+                                                                        'OriginalHeadlessHostAssemblySelection {\n'
+                                                                        '  readonly assembly: object;\n'
+                                                                        '  readonly registeredClientId: string;\n'
+                                                                        '}\n'
+                                                                        'export interface '
+                                                                        'OriginalHeadlessRootRetirementObserver '
+                                                                        '{\n'
+                                                                        '  observeOriginalSettlement(): '
+                                                                        'Promise<boolean>;\n'
+                                                                        '  isCurrent(): boolean;\n'
+                                                                        '}\n'
+                                                                        'interface OriginalHeadlessHostAssembly '
+                                                                        '{\n'
+                                                                        '  readonly documents: '
+                                                                        'StructuredDocumentStore;\n'
+                                                                        '  readonly admission: '
+                                                                        'DurableAutomationAdmissionPort;\n'
+                                                                        '  readonly hostIncarnationId: '
+                                                                        'HeadlessAutomationOwner["hostIncarnationId"];\n'
+                                                                        '  readonly originals: '
+                                                                        'OriginalModelInvocationCapture;\n'
+                                                                        '  isCurrent(): boolean;\n'
+                                                                        '  stopAdmission(): void;\n'
+                                                                        '  connectRoot(isCurrent: () => boolean): '
+                                                                        'void;\n'
+                                                                        '  bindOriginalOwners(observer: '
+                                                                        'OriginalHeadlessRootRetirementObserver): '
+                                                                        'void;\n'
+                                                                        '}\n'
+                                                                        'const hostAssemblies = new '
+                                                                        'WeakMap<object, '
+                                                                        'Readonly<OriginalHeadlessHostAssembly>>();\n'
+                                                                        'const connectedHostAssemblies = new '
+                                                                        'WeakSet<object>();\n'
+                                                                        '/** Called only by the shared assembly '
+                                                                        'constructor. Model data cannot recreate\n'
+                                                                        ' * an in-memory original, and importing '
+                                                                        'this module never loads the MCP SDK. */\n'
+                                                                        'export function '
+                                                                        'registerOriginalHeadlessHostAssembly(assembly: '
+                                                                        'object, binding: '
+                                                                        'OriginalHeadlessHostAssembly): void {\n'
+                                                                        '  if (hostAssemblies.has(assembly)) '
+                                                                        'throw unavailable();\n'
+                                                                        '  hostAssemblies.set(assembly, '
+                                                                        'Object.freeze({...binding}));\n'
+                                                                        '}\n'
+                                                                        'export function '
+                                                                        'captureOriginalHeadlessHostAssembly(options: '
+                                                                        '{\n'
+                                                                        '  readonly headlessHostAutomation?: '
+                                                                        'OriginalHeadlessHostAssemblySelection;\n'
+                                                                        '  readonly '
+                                                                        'ordinaryModelAutomationAdmission?: '
+                                                                        'unknown;\n'
+                                                                        '}, documents: StructuredDocumentStore | '
+                                                                        'undefined) {\n'
+                                                                        '  if (types.isProxy(options)) throw '
+                                                                        'unavailable();\n'
+                                                                        '  const property = '
+                                                                        'Object.getOwnPropertyDescriptor(options, '
+                                                                        '"headlessHostAutomation");\n'
+                                                                        '  if (!property) {if '
+                                                                        '("headlessHostAutomation" in options) '
+                                                                        'throw unavailable(); return;}\n'
+                                                                        '  if (!("value" in property)) throw '
+                                                                        'unavailable();\n'
+                                                                        '  if (property.value === undefined) '
+                                                                        'return;\n'
+                                                                        '  const selection = property.value;\n'
+                                                                        '  const fields = '
+                                                                        'readStrictPassiveRecord(selection, '
+                                                                        '["assembly", "registeredClientId"]);\n'
+                                                                        '  const binding = fields.assembly && '
+                                                                        'typeof fields.assembly === "object" ? '
+                                                                        'hostAssemblies.get(fields.assembly) : '
+                                                                        'undefined;\n'
+                                                                        '  if (!binding || '
+                                                                        'Object.keys(fields).length !== 2 || '
+                                                                        'binding.documents !== documents ||\n'
+                                                                        '      typeof fields.registeredClientId '
+                                                                        '!== "string" || '
+                                                                        '!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(fields.registeredClientId)) '
+                                                                        'throw unavailable();\n'
+                                                                        '  const ordinary = '
+                                                                        'Object.getOwnPropertyDescriptor(options, '
+                                                                        '"ordinaryModelAutomationAdmission");\n'
+                                                                        '  if (ordinary ? !("value" in ordinary) '
+                                                                        '|| ordinary.value !== undefined : '
+                                                                        '"ordinaryModelAutomationAdmission" in '
+                                                                        'options) throw unavailable();\n'
+                                                                        '  if '
+                                                                        '(connectedHostAssemblies.has(fields.assembly '
+                                                                        'as object)) throw unavailable();\n'
+                                                                        '  '
+                                                                        'connectedHostAssemblies.add(fields.assembly '
+                                                                        'as object);\n'
+                                                                        '  const same = () => {\n'
+                                                                        '    try {\n'
+                                                                        '      const property = '
+                                                                        'Object.getOwnPropertyDescriptor(options, '
+                                                                        '"headlessHostAutomation");\n'
+                                                                        '      if (!property || !("value" in '
+                                                                        'property) || property.value !== '
+                                                                        'selection) return false;\n'
+                                                                        '      const ordinary = '
+                                                                        'Object.getOwnPropertyDescriptor(options, '
+                                                                        '"ordinaryModelAutomationAdmission");\n'
+                                                                        '      if (ordinary ? !("value" in '
+                                                                        'ordinary) || ordinary.value !== '
+                                                                        'undefined : '
+                                                                        '"ordinaryModelAutomationAdmission" in '
+                                                                        'options) return false;\n'
+                                                                        '      const latest = '
+                                                                        'readStrictPassiveRecord(selection, '
+                                                                        '["assembly", "registeredClientId"]);\n'
+                                                                        '      return Object.keys(latest).length '
+                                                                        '=== 2 && latest.assembly === '
+                                                                        'fields.assembly && '
+                                                                        'latest.registeredClientId === '
+                                                                        'fields.registeredClientId;\n'
+                                                                        '    } catch {return false;}\n'
+                                                                        '  };\n'
+                                                                        '  binding.connectRoot(same);\n'
+                                                                        '  return Object.freeze({admission: '
+                                                                        'binding.admission, hostIncarnationId: '
+                                                                        'binding.hostIncarnationId,\n'
+                                                                        '    registeredClientId: '
+                                                                        'fields.registeredClientId, originals: '
+                                                                        'binding.originals,\n'
+                                                                        '    isCurrent: () => same() && '
+                                                                        'binding.isCurrent() === true && same(), '
+                                                                        'stopAdmission: binding.stopAdmission,\n'
+                                                                        '    bindOriginalOwners: '
+                                                                        'binding.bindOriginalOwners});\n'
+                                                                        '}\n'
+                                                                        'export type '
+                                                                        'CapturedOriginalHeadlessHostAssembly = '
+                                                                        'NonNullable<ReturnType<typeof '
+                                                                        'captureOriginalHeadlessHostAssembly>>;\n'
+                                                                        'type Method = (...args: any[]) => any;\n'
+                                                                        'function originalMethod(owner: unknown, '
+                                                                        'key: string): Method {\n'
+                                                                        '  if (!owner || typeof owner !== '
+                                                                        '"object" || types.isProxy(owner)) throw '
+                                                                        'unavailable();\n',
+                                                                        'const unavailable = () => new '
+                                                                        'Error("Original model invocation custody '
+                                                                        'is unavailable.");\n'
+                                                                        'const notDispatched = '
+                                                                        'Object.freeze({kind: "not-dispatched", '
+                                                                        'code: "headless.unavailable"} as '
+                                                                        'const);\n'
+                                                                        'const unconfirmed = Object.freeze({kind: '
+                                                                        '"unconfirmed", code: '
+                                                                        '"headless.unavailable"} as const);\n'
+                                                                        'type Method = (...args: any[]) => any;\n'
+                                                                        'function originalMethod(owner: unknown, '
+                                                                        'key: string): Method {\n'
+                                                                        '  if (!owner || typeof owner !== '
+                                                                        '"object" || types.isProxy(owner)) throw '
+                                                                        'unavailable();\n'))),
+ 'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts': ('88d7fb11fc823228506547a27f6b3c68fddb95055687e40d1ffeb4397f49dee1',
+                                                                                ()),
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts': ('6b132be64037a3b5ec0aeefe5bb0745945af7e143a53d79bcad953f8df35ecfb',
+                                                                                  ()),
+ 'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts': ('90e5977e532007e1ba43da78ef2379164200384cf5040cc1d805f29128681903',
+                                                                                          ())}
+PUBLISHED_FORM_CHECKS.update({'headless-host-assembly-node': {'command': ('--import',
+                                             'tsx',
+                                             '--test',
+                                             '--test-reporter=tap',
+                                             '--test-concurrency=1',
+                                             '--',
+                                             'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+                                             'modules/hosts/server/composition/tests/managed-normal-model-admission.unit.test.ts',
+                                             'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts',
+                                             'modules/adapters/transport/headless-mcp/tests/headless-catalog-forwarding.unit.test.ts'),
+                                 'timeout': 900,
+                                 'sources': ('dev-tools/README.md',
+                                             'dev-tools/helpers/control_plane/catalog.py',
+                                             'dev-tools/helpers/tests/test_control_plane_headless_host_assembly.py',
+                                             'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                             'docs/architecture/controlled-conversational-system-execution.md',
+                                             'docs/context/packs/system-builder.pack.md',
+                                             'docs/security/headless-system-builder-threat-model.md',
+                                             'modules/hosts/desktop/composition/README.md',
+                                             'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+                                             'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                             'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+                                             'modules/hosts/server/composition/README.md',
+                                             'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+                                             'modules/hosts/server/composition/composeServerHost.ts',
+                                             'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+                                             'modules/hosts/shared/composition/README.md',
+                                             'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                             'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+                                             'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+                                             'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+                                             'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+                                             'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+                                             'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts')},
+ 'headless-host-assembly-roots-node': {'command': ('--import',
+                                                   'tsx',
+                                                   '--test',
+                                                   '--test-reporter=tap',
+                                                   '--test-concurrency=1',
+                                                   '--',
+                                                   'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+                                                   'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
+                                                   'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+                                                   'modules/hosts/shared/composition/tests/headless-original-system-task-registration.unit.test.ts'),
+                                       'timeout': 900,
+                                       'sources': ('dev-tools/README.md',
+                                                   'dev-tools/helpers/control_plane/catalog.py',
+                                                   'dev-tools/helpers/tests/test_control_plane_headless_host_assembly.py',
+                                                   'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                                   'docs/architecture/controlled-conversational-system-execution.md',
+                                                   'docs/context/packs/system-builder.pack.md',
+                                                   'docs/security/headless-system-builder-threat-model.md',
+                                                   'modules/hosts/desktop/composition/README.md',
+                                                   'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+                                                   'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                                   'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+                                                   'modules/hosts/server/composition/README.md',
+                                                   'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+                                                   'modules/hosts/server/composition/composeServerHost.ts',
+                                                   'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+                                                   'modules/hosts/shared/composition/README.md',
+                                                   'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                                   'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+                                                   'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+                                                   'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+                                                   'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+                                                   'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+                                                   'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                                   'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts'),
+                                       'companion_to': 'headless-host-assembly-node'},
+ 'headless-host-assembly-managed': {'command': ('dev-tools/helpers/run_vitest_checks.mjs',
+                                                '--',
+                                                'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+                                                'modules/hosts/server/composition/tests/managed-normal-host-admission.unit.test.ts'),
+                                    'timeout': 900,
+                                    'sources': ('dev-tools/README.md',
+                                                'dev-tools/helpers/control_plane/catalog.py',
+                                                'dev-tools/helpers/tests/test_control_plane_headless_host_assembly.py',
+                                                'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                                'docs/architecture/controlled-conversational-system-execution.md',
+                                                'docs/context/packs/system-builder.pack.md',
+                                                'docs/security/headless-system-builder-threat-model.md',
+                                                'modules/hosts/desktop/composition/README.md',
+                                                'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+                                                'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                                'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+                                                'modules/hosts/server/composition/README.md',
+                                                'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+                                                'modules/hosts/server/composition/composeServerHost.ts',
+                                                'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+                                                'modules/hosts/shared/composition/README.md',
+                                                'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                                'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+                                                'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+                                                'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+                                                'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+                                                'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+                                                'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                                'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts'),
+                                    'companion_to': 'headless-host-assembly-node'},
+ 'headless-host-assembly-types': {'command': ('node_modules/typescript/bin/tsc',
+                                              '--noEmit',
+                                              '--strict',
+                                              '--skipLibCheck',
+                                              '--target',
+                                              'ES2022',
+                                              '--module',
+                                              'commonjs',
+                                              '--moduleResolution',
+                                              'node',
+                                              '--esModuleInterop',
+                                              '--lib',
+                                              'ES2024,DOM',
+                                              'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+                                              'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                              'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+                                              'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+                                              'modules/hosts/server/composition/composeServerHost.ts',
+                                              'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+                                              'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                              'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+                                              'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+                                              'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+                                              'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+                                              'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+                                              'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                              'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts'),
+                                  'timeout': 180,
+                                  'sources': ('dev-tools/README.md',
+                                              'dev-tools/helpers/control_plane/catalog.py',
+                                              'dev-tools/helpers/tests/test_control_plane_headless_host_assembly.py',
+                                              'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                              'docs/architecture/controlled-conversational-system-execution.md',
+                                              'docs/context/packs/system-builder.pack.md',
+                                              'docs/security/headless-system-builder-threat-model.md',
+                                              'modules/hosts/desktop/composition/README.md',
+                                              'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+                                              'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                              'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+                                              'modules/hosts/server/composition/README.md',
+                                              'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+                                              'modules/hosts/server/composition/composeServerHost.ts',
+                                              'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+                                              'modules/hosts/shared/composition/README.md',
+                                              'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                              'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+                                              'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+                                              'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+                                              'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+                                              'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+                                              'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                              'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts'),
+                                  'companion_to': 'headless-host-assembly-node'},
+ 'headless-host-assembly-desktop-types': {'command': ('node_modules/typescript/bin/tsc',
+                                                      '-p',
+                                                      'apps/desktop/tsconfig.desktop.json',
+                                                      '--noEmit'),
+                                          'timeout': 180,
+                                          'sources': ('dev-tools/README.md',
+                                                      'dev-tools/helpers/control_plane/catalog.py',
+                                                      'dev-tools/helpers/tests/test_control_plane_headless_host_assembly.py',
+                                                      'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                                      'docs/architecture/controlled-conversational-system-execution.md',
+                                                      'docs/context/packs/system-builder.pack.md',
+                                                      'docs/security/headless-system-builder-threat-model.md',
+                                                      'modules/hosts/desktop/composition/README.md',
+                                                      'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+                                                      'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                                      'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+                                                      'modules/hosts/server/composition/README.md',
+                                                      'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+                                                      'modules/hosts/server/composition/composeServerHost.ts',
+                                                      'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+                                                      'modules/hosts/shared/composition/README.md',
+                                                      'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                                      'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+                                                      'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+                                                      'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+                                                      'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+                                                      'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+                                                      'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                                      'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts'),
+                                          'companion_to': 'headless-host-assembly-node'},
+ 'headless-host-assembly-server-build': {'command': ('node_modules/typescript/bin/tsc',
+                                                     '-p',
+                                                     'apps/server/tsconfig.json'),
+                                         'timeout': 180,
+                                         'sources': ('dev-tools/README.md',
+                                                     'dev-tools/helpers/control_plane/catalog.py',
+                                                     'dev-tools/helpers/tests/test_control_plane_headless_host_assembly.py',
+                                                     'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                                     'docs/architecture/controlled-conversational-system-execution.md',
+                                                     'docs/context/packs/system-builder.pack.md',
+                                                     'docs/security/headless-system-builder-threat-model.md',
+                                                     'modules/hosts/desktop/composition/README.md',
+                                                     'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+                                                     'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                                     'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+                                                     'modules/hosts/server/composition/README.md',
+                                                     'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+                                                     'modules/hosts/server/composition/composeServerHost.ts',
+                                                     'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+                                                     'modules/hosts/shared/composition/README.md',
+                                                     'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                                     'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+                                                     'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+                                                     'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+                                                     'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+                                                     'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+                                                     'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                                     'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts'),
+                                         'companion_to': 'headless-host-assembly-node'}})
+# END PRIVATE HEADLESS HOST ASSEMBLY PROFILE
+
 def _automatic_files_available(root: Path, check: dict) -> bool:
     """An opted-in automatic profile cannot cover files absent from this root.
 
@@ -54880,6 +56680,9 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     if (set(paths).intersection(HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_SCOPE[:2])
             and _DeferredSupport(root, HEADLESS_ORIGINAL_CONVERSATION_REGISTRATION_REQUIRED)):
         required.add("headless-original-conversation-node")
+    # Select only the complete original private shared-host assembly cohort.
+    if set(paths) == set(HEADLESS_HOST_ASSEMBLY_SCOPE) and _DeferredSupport(root, HEADLESS_HOST_ASSEMBLY_REQUIRED):
+        required.add("headless-host-assembly-node")
     if (set(paths).intersection(HEADLESS_ORIGINAL_SYSTEM_TASKS_SCOPE[:2])
             and _DeferredSupport(root, HEADLESS_ORIGINAL_SYSTEM_TASKS_REQUIRED)):
         required.add("headless-original-system-owners-node")
@@ -58490,6 +60293,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_original_provided_dataset", "dev-tools.helpers.tests.test_control_plane_focused"]
+    # Narrow only exact source-bound private host assembly work.
+    if (set(paths) == set(HEADLESS_HOST_ASSEMBLY_SCOPE)
+            and explicit_required <= {'headless-host-assembly-roots-node', 'headless-host-assembly-desktop-types', 'agent-support', 'documentation', 'architecture', 'headless-host-assembly-server-build', 'headless-host-assembly-types', 'headless-host-assembly-node', 'headless-host-assembly-managed'}
+            and {'headless-host-assembly-roots-node', 'headless-host-assembly-desktop-types', 'headless-host-assembly-server-build', 'headless-host-assembly-types', 'headless-host-assembly-node', 'headless-host-assembly-managed'} <= selected_ids
+            and _DeferredSupport(root, HEADLESS_HOST_ASSEMBLY_REQUIRED)
+            and _asset_bridge_only(root, paths, HEADLESS_HOST_ASSEMBLY_GUARDS)):
+        reference_checks = set(explicit_required) | {'headless-host-assembly-roots-node', 'headless-host-assembly-desktop-types', 'control-plane', 'agent-support', 'documentation', 'architecture', 'headless-host-assembly-server-build', 'headless-host-assembly-types', 'headless-host-assembly-node', 'headless-host-assembly-managed'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-host-assembly-node", "headless-host-assembly-types"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_host_assembly", "dev-tools.helpers.tests.test_control_plane_focused"]
+    # End private host assembly narrowing.
     if (set(paths) == set(HEADLESS_ORIGINAL_SYSTEM_TASKS_SCOPE)
             and explicit_required <= {'headless-original-system-owners-node', 'headless-original-system-hosts-node', 'architecture', 'headless-original-system-desktop-types', 'agent-support', 'headless-original-system-types', 'headless-original-system-server-build', 'documentation'}
             and {'headless-original-system-owners-node', 'headless-original-system-hosts-node', 'headless-original-system-desktop-types', 'headless-original-system-types', 'headless-original-system-server-build'} <= selected_ids

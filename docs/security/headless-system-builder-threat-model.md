@@ -9176,3 +9176,30 @@ publication and same-owner controls remain authoritative. The current reference
 runtime's awaited metadata method completion is not model/native completion from
 a status label. Focused synthetic original-owner and both-host checks do not grant
 Root/global admission/restart, installed-host/native/provider or parent qualification.
+
+### Private shared host assembly
+
+Protected assets are the original host reservation, actor/workspace context,
+source bytes and native/background cleanup, approval records and provider keys.
+Only trusted composition can connect the original in-memory assembly to the same
+platform store and one Root. Serialized copies, foreign stores, duplicate Root
+connections, conflicting selection and drift refuse before new admission. The
+assembly constructor reads no credentials or policy and starts no effects.
+
+Roots forward original source factories and registration capabilities. Dataset and
+conversation preserve original actor/permission checks without recursively
+acquiring a second lane. Private metadata/non-entry proof cannot come from reply
+DTOs, tool annotations or model output. Early replies and presentation loss retain
+original background and cleanup; deferred runtime observation never polls a source.
+Stopping admission cannot manufacture physical retirement or recover old records.
+
+Focused tests cover inert construction, same original port and store, competing
+owners, malformed passive inputs, selection/actor replacement, original factory
+failure, no recursive acquisition, original cleanup and shutdown. They use synthetic
+provider/native services. Public activation, installed/native/provider and broad
+cross-client/restart and final qualification remain pending. Rollback omits the
+selection; selected missing support must never restore untracked execution.
+
+Normal-to-chat handoff must use the Root's pinned original cache-only retirement observer on the common admission port. Missing, changed, rejected, synchronous, thenable or non-Boolean support cannot grant new admission. An early reply or false cache cannot clear an occupied original slot. The original coordinator remains authoritative, including while a normal Start is in its own pre-acquisition frame.
+
+Capture the caller's exact passive owner fields and original current method/receiver before the Root sweep can await. A field or callback substitution refuses acquisition. Capture the connected Root selector fence and original Root current guard separately; stale selection, identity or source must deny before and after the wait. Original physical lease retirement remains independent. Focused tests cover all six owner fields, current-method replacement, Root selection changes before/during the wait, actual Desktop identity change and Managed selection change.

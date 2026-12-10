@@ -376,3 +376,15 @@ Headless design can explicitly select an existing Model and connect the original
 ## Original chat-requested conversation lifetime
 
 The original delegated Submit owner exposes private inert one-use preparation for shared headless lifetime tracking. It executes the existing application/orchestrator path and binds its existing original runtime capability before dispatch. Cached settlement combines closed application work with original physical/control completion; persistence of a reply alone is insufficient. Both configured headless host producers register that exact invocation before effects. Existing approved source, Model, actor/workspace/session and disclosure controls remain. Ordinary wrappers must preserve this private capability during the separate Root/broker assembly work; component support does not activate the global path or qualify installed hosts.
+
+
+The configured shared-host assembly now preserves delegated Submit's original
+capability through the normal conversation wrapper. It retains current actor,
+workspace, Model and original dispatch fences while avoiding a second normal
+reservation under the chat owner. The same original finite broker/scope/controller
+and host coordinator are selected by a private in-memory Root connection; a
+request cannot supply that connection. Dataset uses the same actor-bound pattern;
+Context/query reuse their original installed-only factories. New-work shutdown
+remains distinct from original physical retirement. These focused source/Root
+checks do not activate the public assistant or qualify real providers, installed
+hosts, global cross-client behavior, restart recovery or final roadmap closure.

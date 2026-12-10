@@ -8,6 +8,7 @@ import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../.
 import {originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import {observeOriginalHeadlessPromise} from "../../shared/composition/originalHeadlessPromise";
+import type {CapturedOriginalHeadlessHostAssembly} from "../../shared/composition/originalModelInvocationScope";
 
 export interface ManagedModelAutomationAdmission {
   readonly admission: DurableAutomationAdmissionPort;
@@ -27,9 +28,10 @@ const unavailable = () => new Error("Original server model admission is unavaila
 
 /** Private Root selection. Actor capture happens inside the original request,
  * never at host construction or while observing physical retirement. */
-export function composeManagedNormalModelAdmission(options: Options, isOpen: () => boolean) {
+export function composeManagedNormalModelAdmission(options: Options, isOpen: () => boolean, shared?: CapturedOriginalHeadlessHostAssembly) {
   if (types.isProxy(options)) throw unavailable();
-  const property = Object.getOwnPropertyDescriptor(options, "ordinaryModelAutomationAdmission");
+  const property = shared ? {value: {admission: shared.admission, hostIncarnationId: shared.hostIncarnationId,
+    registeredClientId: shared.registeredClientId}} : Object.getOwnPropertyDescriptor(options, "ordinaryModelAutomationAdmission");
   if (!property && "ordinaryModelAutomationAdmission" in options || property && !("value" in property)) throw unavailable();
   if (!property || property.value === undefined) return;
   if (!property.value || types.isProxy(property.value)) throw unavailable();
@@ -52,7 +54,7 @@ export function composeManagedNormalModelAdmission(options: Options, isOpen: () 
     transaction = originalModelServiceMethod(platform, "runInOwnedTransaction", unavailable);
   const original = selection.admission as DurableAutomationAdmissionPort;
   const acquire = originalModelServiceMethod(original, "acquire", unavailable);
-  const current = () => {try {return isOpen() && platform.organizationId === undefined && options.persistence?.documents === platform &&
+  const current = () => {try {return isOpen() && (!shared || shared.isCurrent()) && platform.organizationId === undefined && options.persistence?.documents === platform &&
     options.persistence?.organizationDocuments === organizationDocuments && options.organizationContextProvider === contexts &&
     options.organizationAuthorizer === authorizer && originalModelServiceMethod(authorizer, "execute", unavailable) === authorize &&
     options.originalModelDownloads === downloads && downloads.placement === placement &&
@@ -107,7 +109,7 @@ export function composeManagedNormalModelAdmission(options: Options, isOpen: () 
   const profile = Object.freeze({hostIncarnationId: selection.hostIncarnationId, registeredClientId: selection.registeredClientId,
     getAuthoritativeContext, isHostCurrent: current,
     admission: Object.freeze({async acquire(owner: Parameters<DurableAutomationAdmissionPort["acquire"]>[0]) {
-      await observe();
+      if (!shared) await observe();
       if (!current()) return {kind: "unavailable" as const};
       return Reflect.apply(acquire, original, [owner]) as ReturnType<DurableAutomationAdmissionPort["acquire"]>;
     }})});

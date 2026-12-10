@@ -37,7 +37,9 @@ export function composeOrdinaryDatasetPreparation(input: ComposeOrdinaryDatasetP
   const dependencies = input.preparation, readConfiguration = input.readOrdinaryAdmission, configuration = readConfiguration?.();
   if (!configuration) {
     const preparation = new PrepareTrainingDatasetFromArtifactsUseCase(dependencies);
-    return {preparation, normalPreparation: preparation, observeOriginalDatasetSettlement: undefined};
+    return {preparation, normalPreparation: preparation,
+      prepareOriginalHeadlessDataset: preparation.prepareOriginalAdmittedLocalProvidedDatasetInvocation.bind(preparation),
+      observeOriginalDatasetSettlement: undefined};
   }
   const runtime = dependencies.runtimeTaskRegistry, workspaces = input.workspaceRepository, authorization = input.workspaceAuthorization,
     admission = configuration.admission, host = configuration.hostIncarnationId, client = configuration.registeredClientId;
@@ -140,5 +142,37 @@ export function composeOrdinaryDatasetPreparation(input: ComposeOrdinaryDatasetP
     peekAdmittedLocalDatasetReview: preparation.peekAdmittedLocalDatasetReview.bind(preparation),
     saveAdmittedLocalProvidedDataset: preparation.saveAdmittedLocalProvidedDataset.bind(preparation),
   });
-  return {preparation, normalPreparation, observeOriginalDatasetSettlement: automation.observeOriginalSettlement.bind(automation)};
+  const originalHeadless = originalModelServiceMethod(preparation, "prepareOriginalAdmittedLocalProvidedDatasetInvocation", unavailable);
+  const prepareOriginalHeadlessDataset: PrepareTrainingDatasetFromArtifactsUseCase["prepareOriginalAdmittedLocalProvidedDatasetInvocation"] =
+    (command, context, admission) => {
+      // The private admitted call reuses the original producer but does not
+      // acquire a second normal lane beneath the chat owner's reservation.
+      try {
+        const authoritative = actor(), selected = captureOriginalDatasetData(context);
+        for (const key of ["organizationId", "principalId", "workspaceId"] as const)
+          if (authoritative[key] !== undefined && selected[key] !== authoritative[key]) return;
+        if (originalModelServiceMethod(preparation, "prepareOriginalAdmittedLocalProvidedDatasetInvocation", unavailable) !== originalHeadless) return;
+        const original = Reflect.apply(originalHeadless, preparation, [command, selected, admission]) as
+          ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["prepareOriginalAdmittedLocalProvidedDatasetInvocation"]>;
+        if (!original) return;
+        const invoke = originalModelServiceMethod(original, "invoke", unavailable), observe = originalModelServiceMethod(original, "isSettled", unavailable);
+        let used = false, closed = false, entered = false;
+        return Object.freeze({invoke: AsyncResource.bind(() => normalActors.run(authoritative, async () => {
+          if (used) throw unavailable(); used = true;
+          try {
+            sameActor(authoritative);
+            if (originalModelServiceMethod(original, "invoke", unavailable) !== invoke) throw unavailable();
+            entered = true;
+            return await Reflect.apply(invoke, original, []);
+          } finally {closed = true;}
+        })), async isSettled() {
+          if (!used || !closed) return false;
+          if (!entered) return true; // This known inert app source was never invoked.
+          if (originalModelServiceMethod(original, "isSettled", unavailable) !== observe) return false;
+          return await Reflect.apply(observe, original, []);
+        }});
+      } catch {return;}
+    };
+  return {preparation, normalPreparation, prepareOriginalHeadlessDataset,
+    observeOriginalDatasetSettlement: automation.observeOriginalSettlement.bind(automation)};
 }
