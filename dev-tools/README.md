@@ -4339,3 +4339,10 @@ may narrow the controller plan. Explicit generic checks, partial/mixed scope,
 source drift or missing/nonregular support retain the broad plan. This cohort
 starts no models, downloads, installed host, paid provider or full-system suite;
 its receipts do not qualify public activation or parent outcomes.
+
+The original headless read lifetime cohort runs actual Desktop/Managed read
+handlers through the finite broker, plus source, Root and current-scope
+regressions. It tests closed read I/O independently from held native ownership,
+strict registration failures, unsupported Promise hooks and reentry. Changed
+source/tests and both Root builds receive type checks. This is component evidence
+for shared chat admission; it starts no model and grants no integrated task pass.

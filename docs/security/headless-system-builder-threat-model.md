@@ -9203,3 +9203,15 @@ selection; selected missing support must never restore untracked execution.
 Normal-to-chat handoff must use the Root's pinned original cache-only retirement observer on the common admission port. Missing, changed, rejected, synchronous, thenable or non-Boolean support cannot grant new admission. An early reply or false cache cannot clear an occupied original slot. The original coordinator remains authoritative, including while a normal Start is in its own pre-acquisition frame.
 
 Capture the caller's exact passive owner fields and original current method/receiver before the Root sweep can await. A field or callback substitution refuses acquisition. Capture the connected Root selector fence and original Root current guard separately; stale selection, identity or source must deny before and after the wait. Original physical lease retirement remains independent. Focused tests cover all six owner fields, current-method replacement, Root selection changes before/during the wait, actual Desktop identity change and Managed selection change.
+
+The two fixed headless read producers register their own original I/O lifetime
+before executing the existing read pipeline. Their genuine source Promise closes
+only that participant. It supplies no model/task completion, permission or result
+acceptance; nested original native owners remain conjunctive. Reentry before
+registration, declined or replaced capture, unsupported thenables, own Promise
+hooks and synchronous source throws cannot manufacture closure. Source failures
+use fixed public diagnostics. Existing actor, workspace, role, grant and result
+validation stay in the original read handlers. Rollback omits private selection;
+selected missing registration must not restore an untracked read path. Focused
+source evidence does not qualify public two-chat admission, installed hosts,
+native recovery, providers or the parent roadmap.

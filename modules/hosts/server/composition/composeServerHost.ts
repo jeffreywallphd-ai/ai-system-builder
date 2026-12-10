@@ -1915,6 +1915,7 @@ export function composeServerHost(
             ? managedConversations.execute(input, registration, current)
             : Promise.resolve({ ok: false, code: "headless.unavailable" } as const) } : {}),
           read: composeManagedAgentReads({...scoped, systems: systemBuilder.useCases, ingestionTasks,
+            ...(sharedHeadlessAutomation ? {originalModelInvocationCapture: sharedHeadlessAutomation.originals} : {}),
             canDiscoverApprovedTurns: (workspaceId, identity, current) => managedConversations &&
               identity.purpose === "agent" && identity.registeredClientId
               ? managedConversations.canPrepare(workspaceId, { organizationId: identity.organizationId,

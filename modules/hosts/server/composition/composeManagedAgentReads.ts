@@ -1,3 +1,5 @@
+import {composeOriginalHeadlessReadLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
+import type {OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
 import {isHeadlessSystemOperationReadOperation, HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS} from "../../../contracts/headless";
 import {captureHeadlessSystemOperationReadRequest, composeHeadlessSystemOperationRead, type GetHeadlessSystemOperationReadMetadata} from "../../shared/composition/headlessSystemOperationRead";
 import {isHeadlessSystemReleaseReadOperation} from "../../../contracts/headless";
@@ -69,6 +71,7 @@ function isWorkflowRead(operation: HeadlessReadRequest["operation"]):
 }
 
 export function composeManagedAgentReads(options: {
+  readonly originalModelInvocationCapture?: OriginalModelInvocationCapture;
   readonly hostIncarnationId: HeadlessHostIncarnationId;
   readonly workspaces: Pick<WorkspaceRepository, "readWorkspace">;
   readonly contexts: OrganizationRequestContextProviderPort;
@@ -136,7 +139,7 @@ export function composeManagedAgentReads(options: {
   const readWorkflowRole = options.readWorkflowRole?.bind(options);
   const canDiscoverApprovedTurns = options.canDiscoverApprovedTurns?.bind(options);
   const getConversationStatus = options.getConversationStatus?.bind(options);
-  return async (request: HeadlessReadRequest, suppliedIdentity: Pick<OrganizationRequestContext, "principalId" | "organizationId"> &
+  return composeOriginalHeadlessReadLifetime(options, async (request: HeadlessReadRequest, suppliedIdentity: Pick<OrganizationRequestContext, "principalId" | "organizationId"> &
     { readonly purpose?: "agent" | "plan-review"; readonly registeredClientId?: string; readonly modelSourceRead?: true },
     isCurrent: () => boolean): Promise<HeadlessReadResult> => {
     try {
@@ -711,5 +714,5 @@ export function composeManagedAgentReads(options: {
       const {systemId, name, revision, status, currentRevisionId} = record.value;
       return {ok: true, operation, value: {systemId, name, revision, status, currentRevisionId}};
     } catch { return current() ? unavailable : denied; }
-  };
+  });
 }

@@ -781,3 +781,11 @@ cross-client/restart, installed/native/provider or parent outcomes.
 The single shared admission also runs the Root's pinned original normal-owner retirement sweep before either chat or normal acquisition. A connected Root remains unavailable until that observer is bound. The sweep reads original caches only; the original coordinator still decides whether held or unknown work permits admission.
 
 Shared acquisition snapshots the original owner fields and current callback before the retirement await. It rechecks that owner, the exact connected Root selection and the original Root current guard before acquisition. These new-work fences do not revoke original physical retirement.
+
+`composeOriginalHeadlessReadLifetime` registers the fixed Desktop and Managed
+read pipelines before they read grants, policy, records or providers. Only their
+genuine original Promise can close that read's I/O. A separately retained native
+or task owner still holds the same invocation open. Unsupported returns, own
+Promise hooks, reentry and missing or changed registration fail closed. Absent
+selection returns the original handler unchanged. This private source connection
+does not qualify the remaining shared chat broker or public activation work.

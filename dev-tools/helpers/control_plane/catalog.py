@@ -50505,6 +50505,483 @@ QUALIFICATION_PROFILE_PATTERNS = {
 }
 
 
+# BEGIN ORIGINAL HEADLESS READ LIFETIME PROFILE
+HEADLESS_READ_LIFETIME_SCOPE = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+ 'modules/hosts/server/composition/composeManagedAgentReads.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_read_lifetime.py',
+ 'dev-tools/README.md')
+HEADLESS_READ_LIFETIME_CODE = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+ 'modules/hosts/server/composition/composeManagedAgentReads.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts')
+HEADLESS_READ_LIFETIME_REQUIRED = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+ 'modules/hosts/server/composition/composeManagedAgentReads.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_headless_read_lifetime.py',
+ 'dev-tools/README.md',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_headless_host_assembly.py',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/architecture/controlled-conversational-system-execution.md',
+ 'docs/context/packs/system-builder.pack.md',
+ 'modules/hosts/desktop/composition/composeDesktopDatasetPreparationFeature.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryConversationInvocation.ts',
+ 'modules/hosts/shared/composition/composeOrdinaryDatasetPreparation.ts',
+ 'modules/hosts/shared/composition/headlessSystemOperationRoot.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-source-bridges.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-conversation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-generation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-context-operation-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-model-admission.unit.test.ts',
+ 'modules/adapters/transport/headless-mcp/tests/headless-catalog-forwarding.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-system-task-registration.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-normal-host-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-public.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-public.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-execution.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-operation-host.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-approved-system-operations.fixture.ts',
+ 'modules/application/use-cases/tests/fixtures/original-admitted-dataset.fixture.ts',
+ 'modules/application/use-cases/conversations/tests/original-delegated-conversation.fixture.ts',
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts',
+ 'modules/hosts/shared/composition/composeHostAutomationAdmission.ts',
+ 'modules/application/use-cases/model/original-model-task-support.ts',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'apps/desktop/tsconfig.desktop.json',
+ 'apps/server/tsconfig.json',
+ 'modules/hosts/shared/composition/originalHeadlessPromise.ts')
+HEADLESS_READ_LIFETIME_GUARDS = {'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts': ('34c5d816a79119f72b6e936dec5022c6bb55f4f4dd38e6d3a5a7193872b876cd',
+                                                                      (('import '
+                                                                        '{composeOriginalHeadlessReadLifetime} '
+                                                                        'from '
+                                                                        '"../../shared/composition/composeOriginalHeadlessReadLifetime";\n'
+                                                                        'import type '
+                                                                        '{OriginalModelInvocationCapture} '
+                                                                        'from '
+                                                                        '"../../shared/composition/originalModelInvocationScope";\n'
+                                                                        'import '
+                                                                        '{isHeadlessSystemOperationReadOperation} '
+                                                                        'from '
+                                                                        '"../../../contracts/headless";\n'
+                                                                        'import '
+                                                                        '{captureHeadlessSystemOperationReadRequest, '
+                                                                        'composeHeadlessSystemOperationRead, '
+                                                                        'type '
+                                                                        'GetHeadlessSystemOperationReadMetadata} '
+                                                                        'from '
+                                                                        '"../../shared/composition/headlessSystemOperationRead";\n'
+                                                                        'import '
+                                                                        '{isHeadlessSystemReleaseReadOperation} '
+                                                                        'from '
+                                                                        '"../../../contracts/headless";\n',
+                                                                        'import '
+                                                                        '{isHeadlessSystemOperationReadOperation} '
+                                                                        'from '
+                                                                        '"../../../contracts/headless";\n'
+                                                                        'import '
+                                                                        '{captureHeadlessSystemOperationReadRequest, '
+                                                                        'composeHeadlessSystemOperationRead, '
+                                                                        'type '
+                                                                        'GetHeadlessSystemOperationReadMetadata} '
+                                                                        'from '
+                                                                        '"../../shared/composition/headlessSystemOperationRead";\n'
+                                                                        'import '
+                                                                        '{isHeadlessSystemReleaseReadOperation} '
+                                                                        'from '
+                                                                        '"../../../contracts/headless";\n'),
+                                                                       ('  grant.planReview ? '
+                                                                        'PLAN_REVIEW_ACTIONS : '
+                                                                        'grant.authoring ?? [];\n'
+                                                                        '\n'
+                                                                        'export function '
+                                                                        'composeDesktopHeadlessReads(dependencies: '
+                                                                        '{\n'
+                                                                        '  readonly '
+                                                                        'originalModelInvocationCapture?: '
+                                                                        'OriginalModelInvocationCapture;\n'
+                                                                        '  readonly hostIncarnationId: '
+                                                                        'HeadlessHostIncarnationId;\n'
+                                                                        '  readonly identity: '
+                                                                        'Pick<LocalIdentityProfile, '
+                                                                        '"organizationId" | "principalId">;\n'
+                                                                        '  readonly workspaceRepository: '
+                                                                        'Pick<WorkspaceRepository, '
+                                                                        '"readWorkspace">;\n',
+                                                                        '  grant.planReview ? '
+                                                                        'PLAN_REVIEW_ACTIONS : '
+                                                                        'grant.authoring ?? [];\n'
+                                                                        '\n'
+                                                                        'export function '
+                                                                        'composeDesktopHeadlessReads(dependencies: '
+                                                                        '{\n'
+                                                                        '  readonly hostIncarnationId: '
+                                                                        'HeadlessHostIncarnationId;\n'
+                                                                        '  readonly identity: '
+                                                                        'Pick<LocalIdentityProfile, '
+                                                                        '"organizationId" | "principalId">;\n'
+                                                                        '  readonly workspaceRepository: '
+                                                                        'Pick<WorkspaceRepository, '
+                                                                        '"readWorkspace">;\n'),
+                                                                       ('    }\n'
+                                                                        '  }\n'
+                                                                        '\n'
+                                                                        '  return '
+                                                                        'composeOriginalHeadlessReadLifetime<Parameters<DesktopHeadlessReadHandler>>(dependencies, '
+                                                                        'async (request, getCurrentGrant) => '
+                                                                        '{\n'
+                                                                        '    try {\n'
+                                                                        '      if (types.isProxy(request)) '
+                                                                        'return {ok: false, code: '
+                                                                        '"headless.invalid-request"};\n'
+                                                                        '      const requestedOperation = '
+                                                                        'request && typeof request === '
+                                                                        '"object" ? '
+                                                                        'Object.getOwnPropertyDescriptor(request, '
+                                                                        '"operation")?.value : undefined;\n',
+                                                                        '    }\n'
+                                                                        '  }\n'
+                                                                        '\n'
+                                                                        '  return async (request, '
+                                                                        'getCurrentGrant) => {\n'
+                                                                        '    try {\n'
+                                                                        '      if (types.isProxy(request)) '
+                                                                        'return {ok: false, code: '
+                                                                        '"headless.invalid-request"};\n'
+                                                                        '      const requestedOperation = '
+                                                                        'request && typeof request === '
+                                                                        '"object" ? '
+                                                                        'Object.getOwnPropertyDescriptor(request, '
+                                                                        '"operation")?.value : undefined;\n'),
+                                                                       ('    } catch {\n'
+                                                                        '      return unavailable;\n'
+                                                                        '    }\n'
+                                                                        '  });\n'
+                                                                        '}\n'
+                                                                        '\n'
+                                                                        'function systemSummary(record: '
+                                                                        'SystemBuilderRecord): '
+                                                                        'HeadlessSystemSummary {\n',
+                                                                        '    } catch {\n'
+                                                                        '      return unavailable;\n'
+                                                                        '    }\n'
+                                                                        '  };\n'
+                                                                        '}\n'
+                                                                        '\n'
+                                                                        'function systemSummary(record: '
+                                                                        'SystemBuilderRecord): '
+                                                                        'HeadlessSystemSummary {\n'))),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('f336c1a6a5d854c19c658661c83586d0cd299ce0d3872fab8aca95c5e9751440',
+                                                             (('          const readTrainingReview: '
+                                                               'OwnedHeadlessTrainingCompletionReader = '
+                                                               'async query =>\n'
+                                                               '            (await '
+                                                               'getOriginalTrainingReview?.())?.readOwnedTrainingReview?.(query) '
+                                                               '?? {ok: false, code: '
+                                                               '"headless.unavailable"};\n'
+                                                               '          headlessReadHandler = '
+                                                               'composeDesktopHeadlessReads({\n'
+                                                               '            ...(sharedHeadlessAutomation ? '
+                                                               '{originalModelInvocationCapture: '
+                                                               'sharedHeadlessAutomation.originals} : {}),\n'
+                                                               '            hostIncarnationId,\n'
+                                                               '            identity,\n'
+                                                               '            authorization: '
+                                                               'workspaceAuthorization,\n',
+                                                               '          const readTrainingReview: '
+                                                               'OwnedHeadlessTrainingCompletionReader = '
+                                                               'async query =>\n'
+                                                               '            (await '
+                                                               'getOriginalTrainingReview?.())?.readOwnedTrainingReview?.(query) '
+                                                               '?? {ok: false, code: '
+                                                               '"headless.unavailable"};\n'
+                                                               '          headlessReadHandler = '
+                                                               'composeDesktopHeadlessReads({\n'
+                                                               '            hostIncarnationId,\n'
+                                                               '            identity,\n'
+                                                               '            authorization: '
+                                                               'workspaceAuthorization,\n'),)),
+ 'modules/hosts/server/composition/composeManagedAgentReads.ts': ('ae28d81334540f8a44402995d38123b4cb48b3d6840926e5385388228043ddad',
+                                                                  (('import '
+                                                                    '{composeOriginalHeadlessReadLifetime} '
+                                                                    'from '
+                                                                    '"../../shared/composition/composeOriginalHeadlessReadLifetime";\n'
+                                                                    'import type '
+                                                                    '{OriginalModelInvocationCapture} from '
+                                                                    '"../../shared/composition/originalModelInvocationScope";\n'
+                                                                    'import '
+                                                                    '{isHeadlessSystemOperationReadOperation, '
+                                                                    'HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS} '
+                                                                    'from "../../../contracts/headless";\n'
+                                                                    'import '
+                                                                    '{captureHeadlessSystemOperationReadRequest, '
+                                                                    'composeHeadlessSystemOperationRead, '
+                                                                    'type '
+                                                                    'GetHeadlessSystemOperationReadMetadata} '
+                                                                    'from '
+                                                                    '"../../shared/composition/headlessSystemOperationRead";\n'
+                                                                    'import '
+                                                                    '{isHeadlessSystemReleaseReadOperation} '
+                                                                    'from "../../../contracts/headless";\n',
+                                                                    'import '
+                                                                    '{isHeadlessSystemOperationReadOperation, '
+                                                                    'HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS} '
+                                                                    'from "../../../contracts/headless";\n'
+                                                                    'import '
+                                                                    '{captureHeadlessSystemOperationReadRequest, '
+                                                                    'composeHeadlessSystemOperationRead, '
+                                                                    'type '
+                                                                    'GetHeadlessSystemOperationReadMetadata} '
+                                                                    'from '
+                                                                    '"../../shared/composition/headlessSystemOperationRead";\n'
+                                                                    'import '
+                                                                    '{isHeadlessSystemReleaseReadOperation} '
+                                                                    'from "../../../contracts/headless";\n'),
+                                                                   ('}\n'
+                                                                    '\n'
+                                                                    'export function '
+                                                                    'composeManagedAgentReads(options: {\n'
+                                                                    '  readonly '
+                                                                    'originalModelInvocationCapture?: '
+                                                                    'OriginalModelInvocationCapture;\n'
+                                                                    '  readonly hostIncarnationId: '
+                                                                    'HeadlessHostIncarnationId;\n'
+                                                                    '  readonly workspaces: '
+                                                                    'Pick<WorkspaceRepository, '
+                                                                    '"readWorkspace">;\n'
+                                                                    '  readonly contexts: '
+                                                                    'OrganizationRequestContextProviderPort;\n',
+                                                                    '}\n'
+                                                                    '\n'
+                                                                    'export function '
+                                                                    'composeManagedAgentReads(options: {\n'
+                                                                    '  readonly hostIncarnationId: '
+                                                                    'HeadlessHostIncarnationId;\n'
+                                                                    '  readonly workspaces: '
+                                                                    'Pick<WorkspaceRepository, '
+                                                                    '"readWorkspace">;\n'
+                                                                    '  readonly contexts: '
+                                                                    'OrganizationRequestContextProviderPort;\n'),
+                                                                   ('  const readWorkflowRole = '
+                                                                    'options.readWorkflowRole?.bind(options);\n'
+                                                                    '  const canDiscoverApprovedTurns = '
+                                                                    'options.canDiscoverApprovedTurns?.bind(options);\n'
+                                                                    '  const getConversationStatus = '
+                                                                    'options.getConversationStatus?.bind(options);\n'
+                                                                    '  return '
+                                                                    'composeOriginalHeadlessReadLifetime(options, '
+                                                                    'async (request: HeadlessReadRequest, '
+                                                                    'suppliedIdentity: '
+                                                                    'Pick<OrganizationRequestContext, '
+                                                                    '"principalId" | "organizationId"> &\n'
+                                                                    '    { readonly purpose?: "agent" | '
+                                                                    '"plan-review"; readonly '
+                                                                    'registeredClientId?: string; readonly '
+                                                                    'modelSourceRead?: true },\n'
+                                                                    '    isCurrent: () => boolean): '
+                                                                    'Promise<HeadlessReadResult> => {\n'
+                                                                    '    try {\n',
+                                                                    '  const readWorkflowRole = '
+                                                                    'options.readWorkflowRole?.bind(options);\n'
+                                                                    '  const canDiscoverApprovedTurns = '
+                                                                    'options.canDiscoverApprovedTurns?.bind(options);\n'
+                                                                    '  const getConversationStatus = '
+                                                                    'options.getConversationStatus?.bind(options);\n'
+                                                                    '  return async (request: '
+                                                                    'HeadlessReadRequest, suppliedIdentity: '
+                                                                    'Pick<OrganizationRequestContext, '
+                                                                    '"principalId" | "organizationId"> &\n'
+                                                                    '    { readonly purpose?: "agent" | '
+                                                                    '"plan-review"; readonly '
+                                                                    'registeredClientId?: string; readonly '
+                                                                    'modelSourceRead?: true },\n'
+                                                                    '    isCurrent: () => boolean): '
+                                                                    'Promise<HeadlessReadResult> => {\n'
+                                                                    '    try {\n'),
+                                                                   ('      const {systemId, name, revision, '
+                                                                    'status, currentRevisionId} = '
+                                                                    'record.value;\n'
+                                                                    '      return {ok: true, operation, '
+                                                                    'value: {systemId, name, revision, '
+                                                                    'status, currentRevisionId}};\n'
+                                                                    '    } catch { return current() ? '
+                                                                    'unavailable : denied; }\n'
+                                                                    '  });\n'
+                                                                    '}\n',
+                                                                    '      const {systemId, name, revision, '
+                                                                    'status, currentRevisionId} = '
+                                                                    'record.value;\n'
+                                                                    '      return {ok: true, operation, '
+                                                                    'value: {systemId, name, revision, '
+                                                                    'status, currentRevisionId}};\n'
+                                                                    '    } catch { return current() ? '
+                                                                    'unavailable : denied; }\n'
+                                                                    '  };\n'
+                                                                    '}\n'))),
+ 'modules/hosts/server/composition/composeServerHost.ts': ('65032410b06ae010095931e63c8b519dac2fe07b2c734633258c1aa28c049043',
+                                                           (('            ? '
+                                                             'managedConversations.execute(input, '
+                                                             'registration, current)\n'
+                                                             '            : Promise.resolve({ ok: false, '
+                                                             'code: "headless.unavailable" } as const) } : '
+                                                             '{}),\n'
+                                                             '          read: '
+                                                             'composeManagedAgentReads({...scoped, systems: '
+                                                             'systemBuilder.useCases, ingestionTasks,\n'
+                                                             '            ...(sharedHeadlessAutomation ? '
+                                                             '{originalModelInvocationCapture: '
+                                                             'sharedHeadlessAutomation.originals} : {}),\n'
+                                                             '            canDiscoverApprovedTurns: '
+                                                             '(workspaceId, identity, current) => '
+                                                             'managedConversations &&\n'
+                                                             '              identity.purpose === "agent" && '
+                                                             'identity.registeredClientId\n'
+                                                             '              ? '
+                                                             'managedConversations.canPrepare(workspaceId, { '
+                                                             'organizationId: identity.organizationId,\n',
+                                                             '            ? '
+                                                             'managedConversations.execute(input, '
+                                                             'registration, current)\n'
+                                                             '            : Promise.resolve({ ok: false, '
+                                                             'code: "headless.unavailable" } as const) } : '
+                                                             '{}),\n'
+                                                             '          read: '
+                                                             'composeManagedAgentReads({...scoped, systems: '
+                                                             'systemBuilder.useCases, ingestionTasks,\n'
+                                                             '            canDiscoverApprovedTurns: '
+                                                             '(workspaceId, identity, current) => '
+                                                             'managedConversations &&\n'
+                                                             '              identity.purpose === "agent" && '
+                                                             'identity.registeredClientId\n'
+                                                             '              ? '
+                                                             'managedConversations.canPrepare(workspaceId, { '
+                                                             'organizationId: identity.organizationId,\n'),)),
+ 'modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts': ('dbb728ef1d6ec0319074a9aac6722270cee27bf485ec01b8930f1f9a4a0bcf93',
+                                                                             ()),
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts': ('1dac230f539d02eb6631f4ab517ff90a015b78c2ae46af1998a3bc3ae08d0dd4',
+                                                                                         ())}
+HEADLESS_READ_LIFETIME_PEERS = ('headless-host-assembly-roots-node',
+ 'headless-host-assembly-managed',
+ 'headless-host-assembly-desktop-types',
+ 'headless-host-assembly-server-build')
+PUBLISHED_FORM_CHECKS.update({'headless-read-lifetime-node': {'automatic_coverage_sources': ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+                                                                'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+                                                                'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+                                                                'modules/hosts/server/composition/composeManagedAgentReads.ts',
+                                                                'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                                                'modules/hosts/server/composition/composeServerHost.ts'),
+                                 'automatic_required_files': ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+                                                              'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+                                                              'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+                                                              'modules/hosts/server/composition/composeManagedAgentReads.ts',
+                                                              'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                                              'modules/hosts/server/composition/composeServerHost.ts',
+                                                              'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts',
+                                                              'modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts',
+                                                              'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+                                                              'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                                              'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts'),
+                                 'automatic_sources': ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+                                                       'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts'),
+                                 'command': ('--import',
+                                             'tsx',
+                                             '--test',
+                                             '--test-reporter=tap',
+                                             '--test-concurrency=1',
+                                             '--',
+                                             'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+                                             'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts',
+                                             'modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+                                             'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                             'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts'),
+                                 'sources': ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+                                             'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+                                             'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+                                             'modules/hosts/server/composition/composeManagedAgentReads.ts',
+                                             'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                             'modules/hosts/server/composition/composeServerHost.ts',
+                                             'modules/hosts/shared/composition/README.md',
+                                             'modules/hosts/desktop/composition/README.md',
+                                             'modules/hosts/server/composition/README.md',
+                                             'docs/security/headless-system-builder-threat-model.md',
+                                             'dev-tools/helpers/control_plane/catalog.py',
+                                             'dev-tools/helpers/tests/test_control_plane_headless_read_lifetime.py',
+                                             'dev-tools/README.md'),
+                                 'timeout': 300},
+ 'headless-read-lifetime-types': {'command': ('node_modules/typescript/bin/tsc',
+                                              '--noEmit',
+                                              '--strict',
+                                              '--skipLibCheck',
+                                              '--target',
+                                              'ES2022',
+                                              '--module',
+                                              'commonjs',
+                                              '--moduleResolution',
+                                              'node',
+                                              '--esModuleInterop',
+                                              '--lib',
+                                              'ES2024,DOM',
+                                              'modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+                                              'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+                                              'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+                                              'modules/hosts/server/composition/composeManagedAgentReads.ts',
+                                              'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                              'modules/hosts/server/composition/composeServerHost.ts'),
+                                  'companion_to': 'headless-read-lifetime-node',
+                                  'sources': ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+                                              'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+                                              'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+                                              'modules/hosts/server/composition/composeManagedAgentReads.ts',
+                                              'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                              'modules/hosts/server/composition/composeServerHost.ts',
+                                              'modules/hosts/shared/composition/README.md',
+                                              'modules/hosts/desktop/composition/README.md',
+                                              'modules/hosts/server/composition/README.md',
+                                              'docs/security/headless-system-builder-threat-model.md',
+                                              'dev-tools/helpers/control_plane/catalog.py',
+                                              'dev-tools/helpers/tests/test_control_plane_headless_read_lifetime.py',
+                                              'dev-tools/README.md'),
+                                  'timeout': 180}})
+# END ORIGINAL HEADLESS READ LIFETIME PROFILE
+
 def definitions(root: Path) -> list[dict]:
     node = "node"
     py = sys.executable
@@ -56537,6 +57014,10 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     # Include its existing stylesheet contracts only for the explicit Form slice.
     required = set(required)
     explicit_required = set(required)
+    # ORIGINAL HEADLESS READ LIFETIME ADMISSION
+    if (set(paths).intersection(HEADLESS_READ_LIFETIME_CODE)
+            and _DeferredSupport(root, HEADLESS_READ_LIFETIME_REQUIRED)):
+        required.update({"headless-read-lifetime-node", "headless-read-lifetime-types", *HEADLESS_READ_LIFETIME_PEERS})
     headless_explicit = HEADLESS_DESKTOP_READ_CHECK in required
     headless_sources = HEADLESS_DESKTOP_READ_SOURCES if headless_explicit else HEADLESS_DESKTOP_READ_AUTOMATIC_SOURCES
     activation_explicit = HEADLESS_DESKTOP_ACTIVATION_CHECK in required
@@ -60321,6 +60802,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_original_provided_dataset", "dev-tools.helpers.tests.test_control_plane_focused"]
     # Narrow only exact source-bound private host assembly work.
+    # ORIGINAL HEADLESS READ LIFETIME ROUTING
+    if (set(paths) == set(HEADLESS_READ_LIFETIME_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture", "headless-read-lifetime-node", "headless-read-lifetime-types", *HEADLESS_READ_LIFETIME_PEERS}
+            and {"headless-read-lifetime-node", "headless-read-lifetime-types", *HEADLESS_READ_LIFETIME_PEERS} <= selected_ids
+            and _DeferredSupport(root, HEADLESS_READ_LIFETIME_REQUIRED)
+            and _asset_bridge_only(root, paths, HEADLESS_READ_LIFETIME_GUARDS)):
+        reference_checks = set(explicit_required) | {"documentation", "agent-support", "architecture", "control-plane", "headless-read-lifetime-node", "headless-read-lifetime-types", *HEADLESS_READ_LIFETIME_PEERS}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-read-lifetime-node", "headless-read-lifetime-types"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_read_lifetime", "dev-tools.helpers.tests.test_control_plane_focused"]
     if (set(paths) == set(HEADLESS_HOST_ASSEMBLY_SCOPE)
             and explicit_required <= {'headless-host-assembly-roots-node', 'headless-host-assembly-desktop-types', 'agent-support', 'documentation', 'architecture', 'headless-host-assembly-server-build', 'headless-host-assembly-types', 'headless-host-assembly-node', 'headless-host-assembly-managed'}
             and {'headless-host-assembly-roots-node', 'headless-host-assembly-desktop-types', 'headless-host-assembly-server-build', 'headless-host-assembly-types', 'headless-host-assembly-node', 'headless-host-assembly-managed'} <= selected_ids

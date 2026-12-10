@@ -2506,6 +2506,7 @@ export function composeDesktopHost(
           const readTrainingReview: OwnedHeadlessTrainingCompletionReader = async query =>
             (await getOriginalTrainingReview?.())?.readOwnedTrainingReview?.(query) ?? {ok: false, code: "headless.unavailable"};
           headlessReadHandler = composeDesktopHeadlessReads({
+            ...(sharedHeadlessAutomation ? {originalModelInvocationCapture: sharedHeadlessAutomation.originals} : {}),
             hostIncarnationId,
             identity,
             authorization: workspaceAuthorization,

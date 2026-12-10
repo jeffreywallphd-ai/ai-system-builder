@@ -896,3 +896,9 @@ This is not a renderer/settings switch, public assistant activation, permission,
 restart recovery or installed-host qualification.
 
 The Root binds its original normal-owner retirement observer to common admission before exposing the host. Chat can then follow completed normal work without another manual Start. The shared path owns that sweep; the older normal-only profile keeps its existing sweep.
+
+Selected shared automation also registers each actual headless read's original
+I/O lifetime. Registration precedes grant, policy and source I/O. The existing read
+handler keeps its identity, workspace, grant and output checks. A closed read does
+not settle a separately retained model task. Unconfigured reads are unchanged;
+the configured read path requires its original active invocation capture.

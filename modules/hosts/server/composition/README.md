@@ -783,3 +783,9 @@ uncertain history. Omission preserves compatibility. Public browser/transport
 activation, actual providers and complete host/restart qualification stay separate.
 
 The Root binds its original normal-owner retirement observer before shared acquisition can proceed. Both chat and normal entry reach that same cache-only sweep; the original coordinator retains every held or unknown reservation.
+
+Selected shared automation gives the actual Managed read pipeline its original
+I/O registration. It runs before context, authorization, record or provider reads.
+Existing authenticated actor and current permission checks remain authoritative.
+The original read Promise proves only that read closed; separately retained native
+work remains held. Absent selection keeps the existing read path.

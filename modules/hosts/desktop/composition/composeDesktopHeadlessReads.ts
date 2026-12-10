@@ -1,3 +1,5 @@
+import {composeOriginalHeadlessReadLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
+import type {OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
 import {isHeadlessSystemOperationReadOperation} from "../../../contracts/headless";
 import {captureHeadlessSystemOperationReadRequest, composeHeadlessSystemOperationRead, type GetHeadlessSystemOperationReadMetadata} from "../../shared/composition/headlessSystemOperationRead";
 import {isHeadlessSystemReleaseReadOperation} from "../../../contracts/headless";
@@ -100,6 +102,7 @@ const planActions = (grant: DesktopHeadlessReadGrant): readonly DesktopHeadlessA
   grant.planReview ? PLAN_REVIEW_ACTIONS : grant.authoring ?? [];
 
 export function composeDesktopHeadlessReads(dependencies: {
+  readonly originalModelInvocationCapture?: OriginalModelInvocationCapture;
   readonly hostIncarnationId: HeadlessHostIncarnationId;
   readonly identity: Pick<LocalIdentityProfile, "organizationId" | "principalId">;
   readonly workspaceRepository: Pick<WorkspaceRepository, "readWorkspace">;
@@ -223,7 +226,7 @@ export function composeDesktopHeadlessReads(dependencies: {
     }
   }
 
-  return async (request, getCurrentGrant) => {
+  return composeOriginalHeadlessReadLifetime<Parameters<DesktopHeadlessReadHandler>>(dependencies, async (request, getCurrentGrant) => {
     try {
       if (types.isProxy(request)) return {ok: false, code: "headless.invalid-request"};
       const requestedOperation = request && typeof request === "object" ? Object.getOwnPropertyDescriptor(request, "operation")?.value : undefined;
@@ -778,7 +781,7 @@ export function composeDesktopHeadlessReads(dependencies: {
     } catch {
       return unavailable;
     }
-  };
+  });
 }
 
 function systemSummary(record: SystemBuilderRecord): HeadlessSystemSummary {
