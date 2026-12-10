@@ -929,3 +929,12 @@ substituted methods, extra fields and unsupported call or retirement returns
 cannot establish non-entry or closure. Keep that custody unconfirmed; do not
 prepare another turn from an unsupported result. Valid original retirement can
 still complete after presentation or business authority ends.
+
+Restart-custody checks combine both original chat consumers with the platform
+SQLite policy and shared admission. Stop, cancellation and shutdown retain
+unfinished physical work; late delivery holds its own fence. A fixed hidden
+writer exits before cleanup in reserved, issued and unconfirmed states. A fresh
+host over the reopened store cannot adopt the old owner or repeat its effect.
+Corrupt or closed storage fails without repair. Tests remove only their fresh
+owned database profiles after handles close. These are feature checks; installed
+host, actual provider/model and overall qualification remain separate.

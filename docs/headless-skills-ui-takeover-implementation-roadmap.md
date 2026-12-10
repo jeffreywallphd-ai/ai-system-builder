@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-10T15:43:52Z`
+- Updated: `2026-12-10T16:12:32Z`
 
 ## Objective
 
@@ -738,7 +738,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Approve exact plans and manage pending work in the drawer (`trusted-drawer-approval-and-recovery`): planned
   - Test the complete assistant workflow in the real Desktop app (`desktop-assistant-workflow`): planned
   - Test the assistant workflow in the server-based app (`managed-assistant-workflow`): planned
-- **Run one automation at a time**: 23 of 24 tasks complete
+- **Run one automation at a time**: 24 of 24 tasks complete
   - Connect normal Desktop model work to one host reservation (`desktop-normal-host-admission`): complete
   - Connect normal server model work to one host reservation (`managed-normal-host-admission`): complete
   - Keep approved chat downloads reserved through original completion (`headless-original-download-registration`): complete
@@ -762,7 +762,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Keep conversation calls reserved through original completion (`conversation-model-work-ownership`): complete
   - Keep existing image generation reserved until it settles (`image-model-work-ownership`): complete
   - Keep model-backed dataset preparation reserved (`dataset-preparation-model-work-ownership`): complete
-  - Preserve uncertain ownership through interruption and restart (`uncertain-automation-restart-custody`): planned
+  - Preserve uncertain ownership through interruption and restart (`uncertain-automation-restart-custody`): complete
 
 ### Deliverables
 

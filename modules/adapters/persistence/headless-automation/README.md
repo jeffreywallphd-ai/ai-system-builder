@@ -42,3 +42,11 @@ idle metadata is not runtime readiness, original task ownership or native cleanu
 The application coordinator, original runtime owners and host authorization must
 qualify before admission is enabled. No automatic unknown-history recovery, new
 execution permission, provider request, model or parent qualification follows.
+
+The combined restart feature tests use the existing WAL/full-sync SQLite opener,
+both chat consumers and the shared host coordinator. They also reopen records
+after a fixed test writer exits before cleanup. Reserved, issued and uncertain
+rows remain occupied; a fresh host cannot recreate an original capability from
+saved identity. Corrupt or unavailable storage receives no deletion or repair.
+Known original retirement still works after new-work shutdown. This proves the
+private seam and SQLite behavior, not an installed server or model runtime.

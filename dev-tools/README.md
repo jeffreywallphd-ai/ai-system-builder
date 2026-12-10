@@ -4431,3 +4431,10 @@ original source tests, plus the existing both-host Root/build peers. Busy is
 known non-entry, never a substitute for unknown cleanup or current authority.
 These feature checks use inert native/provider ports and do not repeat accuracy,
 download, installed-host, provider or whole-system qualification.
+
+The restart-custody cohort combines both chat consumers, the original durable
+and retained coordinators, actual SQLite reopen and a fixed hidden writer that
+exits before cleanup. Keep whole related unit modules, strict source types and
+both-host composition peers. Exact source guards and required-file checks may
+narrow the controller; partial scope, unexpected bytes or an explicit generic
+request retains its normal checks. No model, accuracy or full-system test runs.

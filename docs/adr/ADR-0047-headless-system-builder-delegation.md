@@ -4484,3 +4484,12 @@ the result nor Stop proves physical closure. Unknown admission and withdrawal
 remain opaque. A prepared assistant protocol still ends after a refused turn;
 only a fresh user request with fresh current checks may prepare another after
 known non-entry. Never apply that path to uncertain effects.
+
+Restart reuses the existing bounded platform admission record and transaction
+policy. A new host gains no original task or retirement capability from saved
+IDs, phase or completion labels. Keep unfinished state occupied across lost
+replies and process exit. Trusted shutdown closes new admission first; only the
+same original physical and delivery proof may settle or preserve its record.
+Combined feature tests use both consumers, actual SQLite reopen and a fixed
+owned writer that exits before cleanup. No recovery policy, storage boundary or
+runtime adoption is added; installed host/provider qualification stays separate.

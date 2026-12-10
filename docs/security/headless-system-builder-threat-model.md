@@ -9387,3 +9387,14 @@ cannot become safe non-entry, physical closure or permission to prepare again.
 Focused regressions include valid class adapters, changed methods and malformed
 admission, call and retirement returns. This keeps the existing policy and limits;
 it does not qualify restart, installed-host or actual provider behavior.
+
+Restart-custody feature verification protects saved ownership and private output
+against interruption, unknown acknowledgement and cross-host owner adoption.
+Use the existing bounded platform record and original transaction/capability
+owners. Both consumers retain physical work through Stop and trusted admission
+shutdown; whole delivery closure remains independent. A fixed hidden owned test
+writer exits with reserved, issued or unconfirmed state and the fresh host must
+refuse repeat/adoption. Corrupt and closed stores refuse without repair or private
+diagnostic disclosure. Only new test-owned profiles are removed after handles
+close. No unknown process/file adoption, recovery policy, model loading or
+installed-host/provider qualification is supplied by these feature tests.
