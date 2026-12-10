@@ -227,6 +227,53 @@ class StorageCodecTests(unittest.TestCase):
         with mock.patch.object(codec, "reconstruct", side_effect=AssertionError("No corrupt reconstruction")):
             with self.assertRaises(codec.StorageError): codec.read_record_bytes(codec.canonical(corrupt).encode())
 
+    def test_shared_container_reference_packing_recovers_whole_journal_capacity(self):
+        labels = [f"Record {n:04d}: " + "x" * 60 for n in range(1200)]
+        rows = [{"id": n, "label": labels[n % len(labels)], "empty": [], "options": {}}
+                for n in range(2400)]
+        value = {"before": "a" * 64, "previousReport": "docs/tmp/synthetic-report.md",
+                 "successor": {"history": rows, "left": [1, -0.0, 2**80], "right": [1, -0.0, 2**80]}}
+        before = codec.canonical(value)
+        original = codec.encode_record(value)
+        graph = json.loads(original)
+        self.assertEqual(graph["storageVersion"], codec.VERSION)
+        old_candidates = []
+        for bounded in (False, True):
+            nodes, root = codec.pool_string_values(graph["nodes"], graph["root"], bounded_leaves=bounded)
+            old_candidates.append(rehash({"storageVersion": codec.STRING_VERSION,
+                "contentSha256": "", "nodes": nodes, "root": root}) + b"\n")
+        maximum = min(map(len, old_candidates))
+        with mock.patch.object(codec, "pack_reference_order", wraps=codec.pack_reference_order) as packing:
+            encoded = codec.encode_record(value, maximum=maximum)
+            self.assertEqual(packing.call_count, 1)
+        self.assertLess(len(encoded) + 1, maximum)
+        self.assertEqual(codec.preflight(json.loads(encoded)), codec.preflight(graph))
+        self.assertEqual(codec.encode_record(value, maximum=maximum), encoded)
+        self.assertEqual(codec.canonical(value), before)
+        restored = codec.read_record_bytes(encoded.encode("ascii"), maximum=maximum)
+        self.assertEqual(codec.canonical(restored), before)
+        restored["successor"]["history"][0]["empty"].append("local edit")
+        restored["successor"]["history"][0]["options"]["local"] = True
+        restored["successor"]["left"].append(2)
+        self.assertEqual(restored["successor"]["history"][1]["empty"], [])
+        self.assertEqual(restored["successor"]["history"][1]["options"], {})
+        self.assertEqual(len(restored["successor"]["right"]), 3)
+        self.assertEqual(struct.pack(">d", restored["successor"]["right"][1]), bytes.fromhex("8000000000000000"))
+        with self.assertRaisesRegex(codec.StorageError, "physical-bound"):
+            codec.encode_record(value, maximum=len(encoded))
+        self.assertEqual(codec.encode_record(value, maximum=len(encoded) + 1), encoded)
+        # Any previously successful representation returns before the new fallback.
+        with mock.patch.object(codec, "pack_reference_order", side_effect=AssertionError("No successful-byte rewrite")):
+            self.assertEqual(codec.encode_record(value), original)
+            for candidate in old_candidates:
+                successful = codec.encode_record(value, maximum=len(candidate) + 1)
+                self.assertIn(successful.encode("ascii"), old_candidates)
+        corrupt = json.loads(encoded)
+        corrupt["nodes"][-1]["value"][0][1] = ["ref", len(corrupt["nodes"]) - 1]
+        with mock.patch.object(codec, "reconstruct", side_effect=AssertionError("No corrupt reconstruction")):
+            with self.assertRaises(codec.StorageError):
+                codec.read_record_bytes(rehash(corrupt))
+
     def test_string_nodes_are_closed_unique_reachable_and_versioned(self):
         valid = {"storageVersion": codec.STRING_VERSION, "contentSha256": "", "root": ["ref", 1],
                  "nodes": [{"kind": "string", "value": "text"}, {"kind": "object", "value": [["a", ["ref", 0]]]}]}

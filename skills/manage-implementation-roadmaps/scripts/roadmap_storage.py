@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import heapq
 from collections import Counter
 import json
 import math
@@ -290,6 +291,7 @@ def encode_record(value, *, maximum=MAX_PHYSICAL_BYTES):
         # literals in unique containers, not their expanded historical aliases.
         # Keep every previously successful encoding unchanged. Only physical
         # overflow may try one tighter estimate, in the same v2 wire format.
+        smallest = None
         for bounded_leaves in (False, True):
             try:
                 pooled_nodes, pooled_root = pool_string_values(nodes, root, bounded_leaves=bounded_leaves)
@@ -302,11 +304,24 @@ def encode_record(value, *, maximum=MAX_PHYSICAL_BYTES):
                         "contentSha256": hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), **body}
             preflight(envelope)
             pooled_content = canonical(envelope) + "\n"
+            if smallest is None or len(pooled_content) < smallest[0]:
+                smallest = (len(pooled_content), pooled_nodes, pooled_root)
             if len(pooled_content) < len(content) and len(pooled_content) + 1 <= maximum:
                 content = pooled_content
                 break
         else:
-            fail("physical-bound")
+            if smallest is None:
+                fail("physical-bound")
+            # One compatible graph reorder, only after both old encodings fail.
+            # Shared containers can precede rarely referenced text leaves.
+            packed_nodes, packed_root = pack_reference_order(smallest[1], smallest[2])
+            body = {"nodes": packed_nodes, "root": packed_root}
+            envelope = {"storageVersion": STRING_VERSION,
+                        "contentSha256": hashlib.sha256(canonical(body).encode("ascii")).hexdigest(), **body}
+            preflight(envelope)
+            content = canonical(envelope) + "\n"
+            if len(content) + 1 > maximum:
+                fail("physical-bound")
     # This checks representation correctness before a caller can publish bytes.
     if canonical(read_record_bytes(content.encode("ascii"), maximum=maximum)) != canonical(value):
         fail("roundtrip")
@@ -354,3 +369,49 @@ def pool_string_values(nodes, root, *, bounded_leaves=False):
                   else [replace(atom) for atom in node["value"]])
         result.append({"kind": node["kind"], "value": values})
     return result, ["ref", root[1] + offset]
+
+
+def pack_reference_order(nodes, root):
+    """Private: one topological reorder of a fully preflighted v2 graph.
+
+    Count stored edges, not expanded aliases. Emit frequently referenced ready
+    nodes first, with original index as the stable tie breaker. Dependencies
+    always precede their parents; the reachable object root remains last.
+    """
+    incoming, remaining, parents = [0] * len(nodes), [], [[] for _ in nodes]
+    for index, node in enumerate(nodes):
+        atoms = ([] if node["kind"] == "string" else
+                 (item[1] for item in node["value"]) if node["kind"] == "object" else node["value"])
+        dependencies = set()
+        for atom in atoms:
+            if reference(atom, len(nodes)):
+                incoming[atom[1]] += 1
+                dependencies.add(atom[1])
+        remaining.append(len(dependencies))
+        for child in dependencies:
+            parents[child].append(index)
+    ready = [(-incoming[index], index) for index, count in enumerate(remaining) if not count]
+    heapq.heapify(ready)
+    order = []
+    while ready:
+        _, index = heapq.heappop(ready)
+        order.append(index)
+        for parent in parents[index]:
+            remaining[parent] -= 1
+            if not remaining[parent]:
+                heapq.heappush(ready, (-incoming[parent], parent))
+    if len(order) != len(nodes):
+        fail("graph")
+    positions = {old: new for new, old in enumerate(order)}
+
+    def replace(atom):
+        return ["ref", positions[atom[1]]] if reference(atom, len(nodes)) else atom
+
+    result = []
+    for index in order:
+        node = nodes[index]
+        values = (node["value"] if node["kind"] == "string" else
+                  [[key, replace(atom)] for key, atom in node["value"]] if node["kind"] == "object" else
+                  [replace(atom) for atom in node["value"]])
+        result.append({"kind": node["kind"], "value": values})
+    return result, replace(root)

@@ -26,6 +26,7 @@ class RoadmapPackingRoutingTests(unittest.TestCase):
         self.assertEqual(set(checks), {*GATES, "control-plane"})
         self.assertIn(CONTROLLER, checks["control-plane"]["argv"])
         self.assertIn("dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs", checks["roadmap-storage-node"]["argv"])
+        self.assertIn("dev-tools/scripts/qualification/tests/roadmap-record-storage.unit.test.mjs", catalog.ROADMAP_RECORD_PACKING_SCOPE)
         self.assertEqual(set(catalog.ROADMAP_RECORD_PACKING_GUARDS), {catalog.ROADMAP_RECORD_PACKING_SCOPE[0]})
 
     def test_partial_mixed_or_explicit_generic_work_cannot_narrow(self):

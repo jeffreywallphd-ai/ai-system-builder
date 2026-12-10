@@ -4311,7 +4311,7 @@ The fixed `headless-original-context-query` cohort covers original runtime/appli
 
 ## Existing-format roadmap record packing
 
-When the original v2 packing exceeds its physical budget, the encoder may try one bounded alternative: use the eligible leaf-count ceiling and give frequent text values shorter reference indices. Existing successful v1/v2 bytes, decoder rules, complete history and every size/graph/expansion limit remain unchanged. Exact byte admission, full preflight and independent roundtrip remain mandatory. The focused packing cohort includes codec and canonical engine tests, Python control-plane and Node consumers, and negative routing/support checks; it grants no roadmap completion or capacity-policy change.
+When the original v2 packing exceeds its physical budget, the encoder may try one bounded alternative: use the eligible leaf-count ceiling and give frequent text values shorter reference indices. If both existing candidates still exceed the bound, one dependency-respecting reorder of the smaller candidate gives frequently referenced ready nodes shorter indices. This includes shared containers as well as text leaves. It performs no iterative search. Existing successful v1/v2 bytes, decoder rules, complete history and every size/graph/expansion limit remain unchanged. Exact byte admission, full preflight and independent roundtrip remain mandatory. The focused packing cohort includes codec and canonical engine tests, Python control-plane and Node consumers, and negative routing/support checks; it grants no roadmap completion or capacity-policy change.
 
 ## Original provided-row focused checks
 

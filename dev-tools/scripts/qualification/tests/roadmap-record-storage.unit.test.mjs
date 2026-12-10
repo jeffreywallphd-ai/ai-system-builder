@@ -94,6 +94,19 @@ test("v2 string leaves are versioned, closed, unique, backward and reachable", (
   }
 });
 
+test("v2 readers accept interleaved containers and leaves without sharing decoded values", () => {
+  const nodes = [{kind: "array", value: []}, {kind: "string", value: "bounded text"},
+    {kind: "object", value: [["items", ["ref", 0]], ["label", ["ref", 1]]]},
+    {kind: "object", value: [["left", ["ref", 2]], ["right", ["ref", 2]]]}];
+  const raw = rehash({storageVersion: "roadmap-record-tree-v2", contentSha256: "", root: ["ref", 3], nodes});
+  const decoded = decodeRoadmapRecordBytes(raw);
+  assert.deepEqual(decoded, {left: {items: [], label: "bounded text"}, right: {items: [], label: "bounded text"}});
+  decoded.left.items.push("local edit");
+  assert.deepEqual(decoded.right.items, []);
+  nodes.at(-1).value[0][1] = ["ref", 3];
+  assert.throws(() => decodeRoadmapRecordBytes(rehash({storageVersion: "roadmap-record-tree-v2", contentSha256: "", root: ["ref", 3], nodes})), /bounded roadmap storage/);
+});
+
 test("v2 string references retain escaped expansion charges and zero leaf depth", () => {
   const nodes = [{kind: "string", value: "😀".repeat(1000)}, {kind: "array", value: Array.from({length: 1000}, () => ["ref", 0])},
     {kind: "object", value: [["items", ["ref", 1]]]}];
