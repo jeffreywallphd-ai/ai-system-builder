@@ -4410,3 +4410,16 @@ authority; new actions retain every current check. Unsupported callback selectio
 or acknowledgement stays uncertain. Absent selection preserves standalone
 defaults. No new storage, supplier, resource budget, cleanup/retry policy or
 public transport follows from this private component.
+
+### Original task-control scheduling
+
+Within the accepted single-owner lane, an optional original-source continuation
+can service bounded status/cancel/ACK/review/revoke operations on its existing
+task. The durable coordinator captures the exact source before issue, selects it
+only at actual invocation entry and holds the existing reservation across the
+entire control frame. No caller-supplied executor, new issuance, provider request
+or task adoption is admitted. Current task authority is separate from expired
+start/presentation authority. Control completion is not task/native settlement.
+Missing support refuses controls; original calls remain compatible. Closed
+source-family selection, actual host/chat activation and parent qualification
+remain separate requirements.

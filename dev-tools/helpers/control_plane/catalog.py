@@ -2046,6 +2046,31 @@ AUTOMATION_ADMISSION_TYPES += (
 )
 AUTOMATION_ADMISSION_REQUIRED += AUTOMATION_ADMISSION_TESTS[-2:] + AUTOMATION_ADMISSION_TYPES[-2:]
 
+
+# Original-source task-control continuation; no new source executor or policy.
+ORIGINAL_TASK_CONTROL_SCOPE = ('modules/application/ports/headless-automation/automation-admission.port.ts',
+ 'modules/application/ports/headless-automation/durable-automation-admission.port.ts',
+ 'modules/application/services/headless-automation/durable-automation-admission.service.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/application/ports/headless-automation/README.md',
+ 'modules/application/services/headless-automation/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_durable_automation_coordinator.py',
+ 'dev-tools/README.md')
+ORIGINAL_TASK_CONTROL_CODE = ('modules/application/ports/headless-automation/automation-admission.port.ts',
+ 'modules/application/ports/headless-automation/durable-automation-admission.port.ts',
+ 'modules/application/services/headless-automation/durable-automation-admission.service.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts')
+ORIGINAL_TASK_CONTROL_GUARDS = {'modules/application/ports/headless-automation/automation-admission.port.ts': ('8fb1c723fb51ae0aacbaf5dbe5e5f6907802b6dbaa33527361e7c8a7b91da565',
+                                                                                ()),
+ 'modules/application/ports/headless-automation/durable-automation-admission.port.ts': ('f9edd452e3aef40092b95c80179b8c8582354a3cc55d6853a23e706feba2f51f',
+                                                                                        ()),
+ 'modules/application/services/headless-automation/durable-automation-admission.service.ts': ('6d638ef9a687fc031fdbdcb3c40fcf2e574156a521e569c2f2a39413caa3cd9b',
+                                                                                              ()),
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts': ('c488faa44363ce2be23deae776b2630d819abf775073c03cda02568932845547',
+                                                                                                              ())}
 HEADLESS_SHARED_CATALOG_SCOPE = ('modules/application/ports/headless-tools/headless-tool-broker.port.ts', 'modules/application/ports/headless-tools/index.ts', 'modules/application/ports/headless-tools/README.md', 'modules/application/README.md', 'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts', 'modules/adapters/transport/headless-mcp/createHeadlessToolBroker.ts', 'modules/adapters/transport/headless-mcp/headlessToolCatalogLimits.ts', 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts', 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts', 'modules/adapters/transport/headless-mcp/boundHeadlessMcpStdio.mts', 'modules/adapters/transport/headless-mcp/tests/shared-headless-tool-catalog.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts', 'modules/adapters/transport/headless-mcp/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'docs/context/packs/system-builder.pack.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_headless_shared_catalog.py', 'dev-tools/helpers/README.md', 'dev-tools/README.md')
 HEADLESS_SHARED_CATALOG_TESTS = ('modules/adapters/transport/headless-mcp/tests/headless-asset-composition-public-reads.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-asset-draft-public.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-asset-draft-transition-public.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-asset-plan-inputs.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-asset-plan-public.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-asset-public-reads.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-asset-trust.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-form-design.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-model-download-plan.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-build-approval.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-build-preparation.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-design-approval.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-design-preparation.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-lifecycle-inputs.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-operation-approval.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-operation-public-reads.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-release-approval.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-test-approval.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-system-test-forwarder.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-training-public-workflow.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/shared-headless-tool-catalog.unit.test.ts')
 HEADLESS_SHARED_CATALOG_TESTS += ('modules/adapters/transport/headless-mcp/tests/headless-catalog-forwarding.unit.test.ts',)
@@ -57209,6 +57234,15 @@ def _profile_coverage_sources(identity: str, explicit_required: set[str]):
     return sources if identity in explicit_required else automatic
 
 
+for _control_check in ("headless-durable-coordinator-unit", "headless-durable-coordinator-types"):
+    _control_profile = PUBLISHED_FORM_CHECKS[_control_check]
+    _control_profile["sources"] = tuple(dict.fromkeys((*_control_profile["sources"], *ORIGINAL_TASK_CONTROL_SCOPE)))
+_control_profile = PUBLISHED_FORM_CHECKS["headless-durable-coordinator-unit"]
+for _control_key in ("automatic_sources", "automatic_coverage_sources"):
+    _control_profile[_control_key] = tuple(dict.fromkeys((*_control_profile[_control_key], *ORIGINAL_TASK_CONTROL_CODE)))
+_control_types = PUBLISHED_FORM_CHECKS["headless-durable-coordinator-types"]
+_control_types["command"] += ("modules/application/ports/headless-automation/automation-admission.port.ts",)
+
 ARCHIVE_ALLOWANCE_SCOPE = (
     'dev-tools/helpers/control_plane/records.py',
     'dev-tools/helpers/control_plane/catalog.py',
@@ -60625,11 +60659,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_openai_frontier_adapter", "dev-tools.helpers.tests.test_control_plane_focused"]
-    if (set(paths) in (set(COORDINATOR_ADMISSION_SCOPE), set(ORIGINAL_DURABLE_RETIREMENT_SCOPE))
+    if (set(paths) in (set(COORDINATOR_ADMISSION_SCOPE), set(ORIGINAL_DURABLE_RETIREMENT_SCOPE), set(ORIGINAL_TASK_CONTROL_SCOPE))
             and explicit_required <= {"documentation", "agent-support", "architecture", "headless-durable-coordinator-unit", "headless-durable-coordinator-types"}
             and {"headless-durable-coordinator-unit", "headless-durable-coordinator-types"} <= selected_ids
-            and (set(paths) == set(ORIGINAL_DURABLE_RETIREMENT_SCOPE) or _asset_bridge_only(root, paths, COORDINATOR_ADMISSION_GUARDS))
-            and _DeferredSupport(root, COORDINATOR_ADMISSION_REQUIRED + (ORIGINAL_DURABLE_RETIREMENT_SCOPE if set(paths) == set(ORIGINAL_DURABLE_RETIREMENT_SCOPE) else ()))):
+            and (set(paths) == set(ORIGINAL_DURABLE_RETIREMENT_SCOPE)
+                 or set(paths) == set(ORIGINAL_TASK_CONTROL_SCOPE) and _asset_bridge_only(root, paths, ORIGINAL_TASK_CONTROL_GUARDS)
+                 or set(paths) == set(COORDINATOR_ADMISSION_SCOPE) and _asset_bridge_only(root, paths, COORDINATOR_ADMISSION_GUARDS))
+            and _DeferredSupport(root, COORDINATOR_ADMISSION_REQUIRED +
+                (ORIGINAL_TASK_CONTROL_SCOPE if set(paths) == set(ORIGINAL_TASK_CONTROL_SCOPE) else
+                 ORIGINAL_DURABLE_RETIREMENT_SCOPE if set(paths) == set(ORIGINAL_DURABLE_RETIREMENT_SCOPE) else ()))):
         reference_checks = set(explicit_required) | {"headless-durable-coordinator-unit", "headless-durable-coordinator-types", "documentation", "agent-support", "architecture", "control-plane"}
         selected = [check for check in selected if check["id"] in reference_checks]
         for name in paths:

@@ -3,12 +3,47 @@ import type {AutomationAdmissionStatePort, AutomationAdmissionStateReservation, 
   HeadlessAutomationOwner, HeadlessAutomationInvocation, HeadlessAutomationCallOutcome,
   DurableAutomationAdmissionPort, DurableAutomationAdmissionResult, DurableAutomationLease} from "../../ports/headless-automation";
 import {ExclusiveAutomationAdmissionService} from "./exclusive-automation-admission.service";
+import {types} from "node:util";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
 
 const busy = Object.freeze({kind: "busy"} as const), unavailable = Object.freeze({kind: "unavailable"} as const);
 const unconfirmed = Object.freeze({kind: "unconfirmed"} as const);
 const notDispatched = Object.freeze({kind: "not-dispatched"} as const);
 const keys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "automationId"] as const;
 type Phase = "reserved" | "calling" | "retiring" | "retired" | "unconfirmed";
+const nativePromise = Promise, nativeThen = Promise.prototype.then,
+  nativeSpecies = Object.getOwnPropertyDescriptor(Promise, Symbol.species);
+type ControlObservation = {readonly ok: true; readonly value: unknown} | {readonly ok: false};
+function observeControl(pending: unknown): Promise<ControlObservation> | undefined {
+  try {
+    if (!pending || types.isProxy(pending) || !types.isPromise(pending) || Object.getPrototypeOf(pending) !== nativePromise.prototype) return;
+    const own = Object.getOwnPropertyDescriptor(pending, "constructor"), constructor = Object.getOwnPropertyDescriptor(nativePromise.prototype, "constructor"),
+      species = Object.getOwnPropertyDescriptor(nativePromise, Symbol.species);
+    if (own && (!("value" in own) || own.value !== undefined && own.value !== nativePromise) ||
+        !constructor || !("value" in constructor) || constructor.value !== nativePromise || !species ||
+        species.get !== nativeSpecies?.get || species.set !== nativeSpecies?.set || species.value !== nativeSpecies?.value) return;
+    // Fulfilled data is boxed inside the original consumer. Never assimilate
+    // its then property while forwarding an unvalidated private result.
+    const observed = new nativePromise<ControlObservation>(resolve => {
+      Reflect.apply(nativeThen, pending, [(value: unknown) => resolve({ok: true, value}), () => resolve({ok: false})]);
+    });
+    if (Object.getOwnPropertyDescriptor(pending, "then")) return;
+    return observed;
+  } catch {return;}
+}
+function captureTaskControl(source: HeadlessAutomationInvocation<unknown>) {
+  try {
+    const keys = ["invoke", "isSettled", "controlTask"] as const;
+    const fields = readStrictPassiveRecord(source, keys);
+    if (Object.keys(fields).length !== 3 || keys.some(key => typeof fields[key] !== "function" || types.isProxy(fields[key]))) return;
+    const same = () => {
+      try {const current = readStrictPassiveRecord(source, keys);
+        return Object.keys(current).length === 3 && keys.every(key => current[key] === fields[key]);}
+      catch {return false;}
+    };
+    return Object.freeze({source, method: fields.controlTask as Function, same});
+  } catch {return;}
+}
 
 /** Composes acknowledged metadata with original local invocation ownership.
  * It neither selects a backend nor establishes runtime readiness/permissions. */
@@ -59,6 +94,7 @@ export class DurableAutomationAdmissionService implements DurableAutomationAdmis
     if (!this.ready() || !captured.isCurrent()) return unconfirmed;
     let phase: Phase = "reserved";
     let originalPending: AutomationAdmissionStateCall | undefined, knownIdle = false, callFrameOpen = false;
+    let originalTaskControl: ReturnType<typeof captureTaskControl>, controlling = false, controlUnconfirmed = false;
     const current = (signal: AbortSignal) => {
       try {return this.ready() && captured.isCurrent() && !signal.aborted;} catch {return false;}
     };
@@ -68,6 +104,7 @@ export class DurableAutomationAdmissionService implements DurableAutomationAdmis
         if (phase === "retired") return notDispatched;
         if (phase !== "reserved") return busy;
         let invoke: () => Promise<T>, observe: () => Promise<boolean>;
+        const taskControl = captureTaskControl(invocation);
         try {
           invoke = invocation.invoke.bind(invocation); observe = invocation.isSettled.bind(invocation);
           if (!current(signal)) return notDispatched;
@@ -75,6 +112,7 @@ export class DurableAutomationAdmissionService implements DurableAutomationAdmis
         // All callback/property reads precede the final synchronous phase fence.
         if (phase !== "reserved") return phase === "unconfirmed" ? unconfirmed : busy;
         phase = "calling";
+        originalTaskControl = undefined;
         originalPending = undefined; knownIdle = false; callFrameOpen = true;
         let issued: AutomationAdmissionStateCall | undefined;
         let dispatched = false;
@@ -84,7 +122,7 @@ export class DurableAutomationAdmissionService implements DurableAutomationAdmis
           const confirm = issuance.call.confirmSettled, mark = issuance.call.markUnconfirmed;
           issued = Object.freeze({confirmSettled: confirm.bind(issuance.call), markUnconfirmed: mark.bind(issuance.call)});
           // Original local admission repeats readiness/identity/signal checks immediately before invoke.
-          const result = current(signal) ? await local.call({invoke: () => {dispatched = true; return invoke();},
+          const result = current(signal) ? await local.call({invoke: () => {dispatched = true; originalTaskControl = taskControl; return invoke();},
             isSettled: observe}, signal) : notDispatched;
           if (result.kind !== "settled" && result.kind !== "not-dispatched") {
             if (result.kind === "unconfirmed" && dispatched) originalPending = issued;
@@ -109,7 +147,42 @@ export class DurableAutomationAdmissionService implements DurableAutomationAdmis
           return unconfirmed;
         } finally {callFrameOpen = false;}
       },
+      controlTask: async (request: unknown, control: {readonly signal: AbortSignal; isCurrent(): boolean}) => {
+        if (controlling) return busy;
+        if (controlUnconfirmed) return unconfirmed;
+        const source = originalTaskControl;
+        if (phase !== "unconfirmed" || callFrameOpen || !source || !originalPending && !knownIdle) return notDispatched;
+        // Install before liveness/descriptor callbacks. Retirement, reentry and
+        // competing controls cannot cross this original control's outer frame.
+        controlling = true; let entered = false;
+        try {
+          const fields = readStrictPassiveRecord(control, ["signal", "isCurrent"]),
+            signal = fields.signal as AbortSignal, active = fields.isCurrent;
+          const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")?.get;
+          if (Object.keys(fields).length !== 2 || typeof active !== "function" || types.isProxy(active) || !aborted) return notDispatched;
+          const same = () => {const latest = readStrictPassiveRecord(control, ["signal", "isCurrent"]);
+            return Object.keys(latest).length === 2 && latest.signal === signal && latest.isCurrent === active;};
+          const live = () => {
+            try {
+              if (!same() || !source.same() || !this.ready() || Reflect.apply(aborted, signal, []) !== false) return false;
+              const result: unknown = Reflect.apply(active, control, []);
+              if (types.isPromise(result)) observeControl(result);
+              return result === true && same() && source.same() && this.ready() && Reflect.apply(aborted, signal, []) === false;
+            } catch {return false;}
+          };
+          if (!live()) return notDispatched;
+          entered = true;
+          const observed = observeControl(Reflect.apply(source.method, source.source, [request, Object.freeze({signal, isCurrent: live})]));
+          if (!observed) {controlUnconfirmed = true; return unconfirmed;}
+          const result = await observed;
+          if (!result.ok || !source.same()) {controlUnconfirmed = true; return unconfirmed;}
+          return live() ? Object.freeze({kind: "settled" as const, value: result.value}) : unconfirmed;
+        } catch {if (entered) {controlUnconfirmed = true; return unconfirmed;} return notDispatched;}
+        finally {controlling = false;}
+      },
       retire: async () => {
+        if (controlling) return "denied";
+        if (controlUnconfirmed) return "unconfirmed";
         if (phase === "unconfirmed") {
           if (callFrameOpen || !originalPending && !knownIdle) return "unconfirmed";
           phase = "retiring";

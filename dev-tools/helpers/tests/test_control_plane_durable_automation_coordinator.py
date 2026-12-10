@@ -1,5 +1,6 @@
 """Exact private application composition preserves original ownership evidence."""
 from pathlib import Path
+import hashlib
 import shutil
 import sys
 import tempfile
@@ -29,6 +30,49 @@ def copy_historical_fixture(root):
 
 
 class DurableCoordinatorRoutingTests(unittest.TestCase):
+    def test_original_task_controls_reuse_complete_coordinator_checks_and_exact_source_guards(self):
+        scope=list(catalog.ORIGINAL_TASK_CONTROL_SCOPE);checks=selected(scope)
+        self.assertEqual(set(checks),{*REQUIRED,"control-plane","headless-durable-coordinator-unit","headless-durable-coordinator-types"})
+        self.assertIn(CONTROLLER,checks["control-plane"]["argv"])
+        self.assertEqual(checks["headless-durable-coordinator-unit"]["argv"][-6:],list(catalog.COORDINATOR_ADMISSION_TESTS))
+        self.assertTrue(set(catalog.ORIGINAL_TASK_CONTROL_CODE)<=set(checks["headless-durable-coordinator-types"]["argv"]))
+        self.assertEqual(set(catalog.ORIGINAL_TASK_CONTROL_CODE),set(catalog.ORIGINAL_TASK_CONTROL_GUARDS))
+        for name,(expected,replacements) in catalog.ORIGINAL_TASK_CONTROL_GUARDS.items():
+            self.assertEqual(replacements,())
+            self.assertEqual(hashlib.sha256((ROOT/name).read_text(encoding="utf-8").replace("\r\n","\n").encode("utf-8")).hexdigest(),expected)
+
+    def test_partial_mixed_or_explicit_generic_original_task_controls_keep_normal_coverage(self):
+        scope=list(catalog.ORIGINAL_TASK_CONTROL_SCOPE)
+        for paths,required in [(scope[:-1],REQUIRED),(scope+["apps/server/src/server.ts"],REQUIRED),
+                               (scope,REQUIRED+["focused-tests"]),(scope,REQUIRED+["control-plane"])]:
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py",selected(paths,required)["control-plane"]["argv"])
+
+    def test_original_task_controls_require_every_source_and_known_support_batch(self):
+        parent=ROOT/".local-codex/t";parent.mkdir(parents=True,exist_ok=True)
+        scope=list(catalog.ORIGINAL_TASK_CONTROL_SCOPE)
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            root=Path(directory);self.assertTrue(root.resolve().is_relative_to(parent.resolve()))
+            required=tuple(dict.fromkeys((*catalog.COORDINATOR_ADMISSION_REQUIRED,*scope)))
+            for name in required:
+                path=root/name;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,path)
+            self.assertIn(CONTROLLER,selected(scope,root=root)["control-plane"]["argv"])
+            for name in catalog.ORIGINAL_TASK_CONTROL_CODE:
+                path=root/name;original=path.read_bytes();path.write_bytes(original+b"\n// unexpected change\n")
+                try:self.assertIn("dev-tools/helpers/run_control_plane_tests.py",selected(scope,root=root)["control-plane"]["argv"],name)
+                finally:path.write_bytes(original)
+            for name in dict.fromkeys((*scope,*(required[at] for at in range(0,len(required),16)),required[-1])):
+                path=root/name;original=path.read_bytes();path.unlink()
+                try:
+                    for as_directory in (False,True):
+                        if as_directory:path.mkdir()
+                        try:
+                            try:checks=selected(scope,root=root)
+                            except OSError:checks=None
+                            if checks is not None:self.assertIn("dev-tools/helpers/run_control_plane_tests.py",checks["control-plane"]["argv"],name)
+                        finally:
+                            if as_directory:path.rmdir()
+                finally:path.write_bytes(original)
+
     def test_commands_preserve_original_components_native_state_and_transactions(self):
         parent=ROOT/".local-codex/t";parent.mkdir(parents=True,exist_ok=True)
         with tempfile.TemporaryDirectory(dir=parent) as directory:

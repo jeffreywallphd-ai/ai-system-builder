@@ -93,3 +93,19 @@ changes, lost acknowledgements and independent original completion. Tiny owned
 database files are removed after handles close. Production host entry points,
 headed/background model witnesses and complete recovery remain pending; no
 provider or model runs and no Task4/Task6 or parent pass follow from these tests.
+
+## Scheduling controls for the original task
+
+The durable coordinator captures an optional own source `controlTask` method
+before issue and retains it only when that exact original invocation enters.
+It accepts no replacement executor and services controls only after that issued
+call closes with retained custody. It fences control before liveness callbacks;
+concurrent controls, new calls and retirement cannot cross its whole frame.
+Current control authority is checked independently of the expired start caller.
+The original source still owns closed request validation, exact-task matching
+and business permission. No new reservation or issued call is written.
+Unsupported/rejected control returns or changed source methods leave custody
+unconfirmed. Results are boxed inside a validated original Promise consumer;
+no supplied then hook is invoked. A revoked caller receives no private result.
+Physical retirement still needs the independent original task/native proof.
+This private scheduling seam activates no source-family, host or chat route.

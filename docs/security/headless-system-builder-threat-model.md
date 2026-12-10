@@ -9287,3 +9287,18 @@ native witness, and normal UI outer delivery remains unchanged. Focused actual
 provider-protocol/approval/broker/admission fixtures are synthetic, not paid
 provider or model-quality evidence. Same-owner controls, public/normal/restart,
 actual host/native/provider and parent qualification remain separate.
+
+### Original task-control scheduling boundary
+
+The protected asset is the original single automation reservation and its exact
+source/task authority. Controls use only the acknowledged dispatched original's
+fixed own method, with fresh current caller authority. A public ID, reply,
+cancellation ACK, different client or unknown issue cannot substitute a source.
+The coordinator fences controls before callbacks and serializes them against
+other controls, business calls and retirement. It writes no new issued intent.
+Unsupported original returns, rejection or source substitution preserve uncertain
+custody; passive result boxing avoids then-hook execution. Withdrawal suppresses
+private output. A control ACK never supplies independent task/native completion.
+Existing source parsers and exact resource/business checks remain mandatory;
+this scheduling component does not activate their pending host/chat adapters.
+Rollback disables the optional continuation while preserving occupied custody.

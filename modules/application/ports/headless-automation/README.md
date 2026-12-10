@@ -101,3 +101,16 @@ native job/IO proof plus finished local receiver/file work can establish the
 permanent combined cache; terminal status or a successful refresh call is not
 that proof. Legacy handles remain compatible and grant no missing physical
 credit. Actual host-global admission and restart composition remain pending.
+
+## Original task-control continuation
+
+An invocation can expose an optional own `controlTask` method for its exact
+existing task. Only the acknowledged dispatched original can supply this method;
+a new request, task ID or client cannot replace it. Its source must validate a
+closed status/cancel/ACK/review/revoke request and current business authority.
+The method cannot start work, call another model/provider or acquire capacity.
+The durable lease serializes this continuation with calls and retirement. Its
+`settled` control result proves only that control frame closed. It supplies no
+native/task completion, permission, retry or release proof. Unknown original
+control IO stays occupied. Missing support denies controls without changing the
+original call path. Source adapters and host/chat activation remain pending.

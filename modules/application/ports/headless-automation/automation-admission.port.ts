@@ -13,6 +13,12 @@ export interface HeadlessAutomationOwner extends HeadlessOperationScope {
 export interface HeadlessAutomationInvocation<T> {
   invoke(): Promise<T>;
   isSettled(): Promise<boolean>;
+  /** Optional original-source continuation for its existing task only. The
+   * source must parse a closed status/cancel/ACK/review/revoke request, match its
+   * exact task and check current business permission before every effect.
+   * It must not start work, acquire capacity or invoke another model/provider.
+   * A control reply/ACK is never original task/native settlement evidence. */
+  controlTask?(request: unknown, control: {readonly signal: AbortSignal; isCurrent(): boolean}): Promise<unknown>;
 }
 export type HeadlessAutomationCallOutcome<T> =
   | {readonly kind: "settled"; readonly value: T}

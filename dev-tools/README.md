@@ -4382,3 +4382,13 @@ each changed TypeScript file. It rejects any unexpected byte change and retains
 bounded regular-file/no-alias checks and generic fallback. Independent review
 still assesses the actual diff against Git; no source-text reversal copies are
 needed in the catalog for this cohort.
+
+### Original task-control component checks
+
+The existing durable-coordinator cohort also covers the exact original task
+control slice. It runs whole coordinator/local/durable-state and transaction
+modules with strict affected types. Focused controller selection requires the
+complete known scope, all regular support files and exact normalized source
+hashes. Partial, mixed, changed-source and explicit generic requests retain
+normal coverage. These checks start no model/provider or installed host and do
+not qualify source-family activation, a complete task or the parent roadmap.

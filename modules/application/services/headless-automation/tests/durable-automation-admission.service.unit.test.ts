@@ -54,6 +54,135 @@ function intercept(state: AutomationAdmissionStatePort, hooks: {
   }};
 }
 
+for (const backend of ["memory", "sqlite"] as const) test(`${backend}: original task controls hold the existing reservation through their entire frame`, async () => {
+  const f = fixture(), db = backend === "sqlite" ? new DatabaseSync(":memory:") : undefined;
+  try {
+    if (db) migrateLocalSqliteDatabase(db);
+    const state = db ? createStructuredAutomationAdmissionStateAdapter({documents: createSqliteStructuredDocumentStore(db),
+      hostIncarnationId: f.host, isHostCurrent: () => true}) : f.state;
+    let issues = 0, starts = 0, controls = 0, done = false, controlCurrent = true;
+    const service = f.compose(intercept(state, {issue: async () => {issues++;}}));
+    const lease = accepted(await service.acquire(f.owner)), entered = deferred<void>(), finish = deferred<unknown>();
+    const source = {async invoke() {starts++; return "accepted";}, async isSettled() {return done;},
+      async controlTask(request: unknown, caller: {signal: AbortSignal; isCurrent(): boolean}) {
+        controls++; assert.deepEqual(request, {operation: "status"}); assert.equal(caller.isCurrent(), true);
+        entered.resolve(); return finish.promise;
+      }};
+    const caller = {signal: signal(), isCurrent: () => controlCurrent};
+    assert.equal(typeof lease.controlTask, "function");
+    assert.deepEqual(await lease.controlTask!({operation: "status"}, caller), {kind: "not-dispatched"});
+    assert.deepEqual(await lease.call(source, signal()), {kind: "unconfirmed"});
+    f.invalidate(); // Ended start authority cannot renew; the current task control has its own policy.
+    const before = await state.inspect(), pending = lease.controlTask!({operation: "status"}, caller); await entered.promise;
+    done = true;
+    assert.deepEqual(await lease.controlTask!({}, caller), {kind: "busy"});
+    assert.equal(await lease.retire(), "denied");
+    assert.deepEqual(await service.acquire({...f.owner, isCurrent: () => true}), {kind: "busy"});
+    assert.deepEqual(await lease.call(source, signal()), {kind: "unconfirmed"});
+    assert.deepEqual(await state.inspect(), before); assert.equal(issues, 1);
+    controlCurrent = false; finish.resolve({private: "not-for-revoked-caller"});
+    assert.deepEqual(await pending, {kind: "unconfirmed"});
+    assert.equal(await lease.retire(), "retired");
+    assert.deepEqual(await lease.controlTask!({}, {...caller, isCurrent: () => true}), {kind: "not-dispatched"});
+    assert.equal(starts, 1); assert.equal(controls, 1);
+    assert.equal((await state.inspect()).phase, "idle");
+  } finally {db?.close();}
+});
+
+test("original task controls refuse missing, changed or unacknowledged sources without invoking them", async () => {
+  for (const mode of ["absent", "inherited", "getter", "proxy", "changed", "not-entered", "unknown-issue"] as const) {
+    const f = fixture(); let effects = 0, hooks = 0;
+    const service = f.compose(mode === "unknown-issue" ? intercept(f.state, {issue: async () => {throw Error("private");}}) : f.state);
+    const lease = accepted(await service.acquire(f.owner));
+    const source: {invoke(): Promise<string>; isSettled(): Promise<boolean>; controlTask?: (...args: any[]) => any} = {
+      async invoke() {return "accepted";}, async isSettled() {return false;}};
+    const method = async () => {effects++; return "controlled";};
+    if (mode === "inherited") Object.setPrototypeOf(source, {controlTask: method});
+    else if (mode === "getter") Object.defineProperty(source, "controlTask", {get() {hooks++; return method;}});
+    else if (mode === "proxy") source.controlTask = new Proxy(method, {apply() {hooks++; return Promise.resolve("bad");}});
+    else if (mode !== "absent") source.controlTask = method;
+    if (mode !== "not-entered") await lease.call(source, signal());
+    if (mode === "changed") source.controlTask = async () => {effects++; return "changed";};
+    assert.deepEqual(await lease.controlTask!({}, {signal: signal(), isCurrent: () => true}), {kind: "not-dispatched"}, mode);
+    assert.equal(effects, 0, mode); assert.equal(hooks, 0, mode);
+  }
+});
+
+test("task control installs its fence before liveness callbacks and preserves original receiver and result", async () => {
+  const f = fixture(), service = f.compose(), lease = accepted(await service.acquire(f.owner)); let controls = 0, done = false;
+  const source = {async invoke() {return "accepted";}, async isSettled() {return done;},
+    async controlTask(this: unknown, request: unknown, context: {isCurrent(): boolean}) {
+      assert.equal(this, source); assert.equal(context.isCurrent(), true); controls++;
+      assert.equal(await lease.retire(), "denied"); return request;
+    }};
+  await lease.call(source, signal());
+  const nested: Promise<unknown>[] = []; let reentered = false;
+  const caller = {signal: signal(), isCurrent() {
+    if (!reentered) {reentered = true; nested.push(lease.controlTask!({}, caller), lease.retire());}
+    return true;
+  }};
+  assert.deepEqual(await lease.controlTask!({safe: "status"}, caller), {kind: "settled", value: {safe: "status"}});
+  assert.deepEqual(await Promise.all(nested), [{kind: "busy"}, "denied"]); assert.equal(controls, 1);
+  done = true; assert.equal(await lease.retire(), "retired");
+});
+
+test("task controls validate original native returns without assimilating supplied then hooks", async () => {
+  for (const mode of ["scalar", "thenable", "own-then", "reject", "mutated"] as const) {
+    const f = fixture(), service = f.compose(), lease = accepted(await service.acquire(f.owner)); let done = false, hooks = 0;
+    const source = {async invoke() {return "accepted";}, async isSettled() {return done;}, controlTask() {
+      if (mode === "scalar") return true;
+      if (mode === "thenable") return {then() {hooks++;}};
+      if (mode === "reject") return Promise.reject(Error("private"));
+      const pending = Promise.resolve({safe: true});
+      if (mode === "own-then") Object.defineProperty(pending, "then", {get() {hooks++; return Promise.prototype.then;}});
+      if (mode === "mutated") source.controlTask = () => Promise.resolve("replacement");
+      return pending;
+    }};
+    await lease.call(source as never, signal());
+    assert.deepEqual(await lease.controlTask!({}, {signal: signal(), isCurrent: () => true}), {kind: "unconfirmed"}, mode);
+    done = true; assert.equal(await lease.retire(), "unconfirmed", mode); assert.equal(hooks, 0, mode);
+  }
+});
+
+test("task controls refuse withdrawn, aborted and malformed current authority before original effects", async () => {
+  for (const mode of ["withdrawn", "aborted", "async", "getter", "proxy", "signal", "extra"] as const) {
+    const f = fixture(), lease = accepted(await f.compose().acquire(f.owner)); let effects = 0, hooks = 0;
+    await lease.call({async invoke() {return "accepted";}, async isSettled() {return false;},
+      async controlTask() {effects++; return true;}}, signal());
+    const abort = new AbortController(); if (mode === "aborted") abort.abort();
+    let caller: unknown = {signal: abort.signal, isCurrent: () => mode !== "withdrawn"};
+    if (mode === "async") caller = {signal: signal(), isCurrent: async () => true};
+    if (mode === "getter") caller = {signal: signal(), get isCurrent() {hooks++; return () => true;}};
+    if (mode === "proxy") caller = new Proxy({}, {getOwnPropertyDescriptor() {hooks++; return undefined;}});
+    if (mode === "signal") caller = {signal: {get aborted() {hooks++; return false;}}, isCurrent: () => true};
+    if (mode === "extra") caller = {signal: signal(), isCurrent: () => true, other: true};
+    assert.deepEqual(await lease.controlTask!({}, caller as never), {kind: "not-dispatched"}, mode);
+    assert.equal(effects, 0, mode); assert.equal(hooks, 0, mode);
+  }
+});
+
+test("retirement in flight refuses controls without crossing its original metadata write", async () => {
+  const f = fixture(), entered = deferred<void>(), finish = deferred<void>(); let done = false, effects = 0;
+  const lease = accepted(await f.compose(intercept(f.state, {retire: async () => {entered.resolve(); await finish.promise;}})).acquire(f.owner));
+  await lease.call({async invoke() {return "accepted";}, async isSettled() {return done;},
+    async controlTask() {effects++; return true;}}, signal());
+  done = true; const retirement = lease.retire(); await entered.promise;
+  assert.deepEqual(await lease.controlTask!({}, {signal: signal(), isCurrent: () => true}), {kind: "not-dispatched"});
+  finish.resolve(); assert.equal(await retirement, "retired"); assert.equal(effects, 0);
+});
+
+test("original control payload stays boxed when its fulfilled value gains a then getter", async () => {
+  const f = fixture(), lease = accepted(await f.compose().acquire(f.owner)); let hooks = 0, done = false;
+  const data = {safe: true};
+  await lease.call({async invoke() {return "accepted";}, async isSettled() {return done;}, controlTask() {
+    const pending = Promise.resolve(data);
+    Object.defineProperty(data, "then", {get() {hooks++; return () => {};}}); return pending;
+  }}, signal());
+  const result = await lease.controlTask!({}, {signal: signal(), isCurrent: () => true});
+  assert.equal(result.kind, "settled"); assert("value" in result); assert.equal(result.value, data);
+  assert.equal(hooks, 0); done = true; assert.equal(await lease.retire(), "retired");
+});
+
 for (const backend of ["memory", "sqlite"] as const) test(`${backend}: original finite-broker background completion can retire after role withdrawal`, async () => {
   const f = fixture(); let active = true, complete = false, starts = 0;
   const db = backend === "sqlite" ? new DatabaseSync(":memory:") : undefined;
