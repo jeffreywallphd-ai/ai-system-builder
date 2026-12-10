@@ -8394,6 +8394,30 @@
           "The focused tests passed for competing actions, original completion and invalid internal replies."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "9dca70c12c47618975775eaca4afb124ae08cf7bb227232e8fd943be829e6109",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The next chat can check whether the original background work has ended.",
+          "Normal app actions remain reserved until their response is finished.",
+          "Focused tests passed for the private shared-host component."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c2bf53cb011a300a4ed9f2c418dfcb1575ef35ae782b38056123340f801cd658",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These results cover the internal external-chat handoff.",
+          "They do not qualify the in-app workflow, task controls or remaining host and provider checks.",
+          "The parent roadmap needs its own qualification."
+        ]
+      }
     }
   ]
 }

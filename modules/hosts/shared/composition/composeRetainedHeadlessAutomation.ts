@@ -1,7 +1,7 @@
 import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 
-interface OriginalRetirementObserver {observeOriginalSettlement(): Promise<boolean>}
+export interface OriginalHeadlessRetirementObserver {observeOriginalSettlement(): Promise<boolean>}
 const unavailable = () => new Error("Original chat retirement is unavailable.");
 
 /** One private reference to a closed original client, matching the existing
@@ -9,11 +9,11 @@ const unavailable = () => new Error("Original chat retirement is unavailable.");
  * The same original client/durable owner alone can retire its reservation.
  * In particular, a raw lease.call return is not an outer consumer close. */
 export function composeRetainedHeadlessAutomation() {
-  let selected: {readonly receiver: OriginalRetirementObserver; readonly method: Function} | undefined;
+  let selected: {readonly receiver: OriginalHeadlessRetirementObserver; readonly method: Function} | undefined;
   let observing = false, uncertain = false;
   return Object.freeze({
     isCurrent: () => !uncertain,
-    retainOriginal(receiver: OriginalRetirementObserver): boolean {
+    retainOriginal(receiver: OriginalHeadlessRetirementObserver): boolean {
       if (uncertain) return false;
       try {
         const method = originalModelMethod(receiver, "observeOriginalSettlement", unavailable);

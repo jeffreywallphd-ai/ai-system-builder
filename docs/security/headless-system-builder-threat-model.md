@@ -9264,5 +9264,26 @@ remains with its existing Root owner, even after its inner lease call ends.
 Focused stopped-chat and normal-delivery tests use the actual finite broker,
 read producers and original admission with inert native witnesses. Historical
 support references retain all earlier records and never qualify current source
-or the parent task. In-app closed-turn handoff and other task/host/provider
-qualification remain pending.
+or the parent task. This external-client evidence does not qualify in-app
+closed-turn handoff or the other task/host/provider boundaries.
+
+### Original in-app retained-custody signal
+
+Security-relevant: in-app source lifetime and shared host capacity cross a fixed
+private notification. Only the actual bounded producer can signal its acknowledged
+unretired lease. Busy, completed/retired or unacknowledged turns supply no owned
+reservation; an uncertain public reply cannot register one. Pin an own passive
+synchronous function and receiver before waits. Reject proxy/getter/inherited,
+unsupported-depth or asynchronous selection; changed, declined or unsupported
+acknowledgements keep original uncertainty and cannot be retried as new work.
+
+Keep the existing source pending fence through notification and the actual
+prepared boundary submission fence through delivery. Late background return after
+public interruption remains original work. The observer returns only original
+settlement and never a key, provider payload or permission. Old key/business
+revocation cannot erase physical custody; prospective callers still repeat their
+current authority after shared observation. The registry writes no capacity or
+native witness, and normal UI outer delivery remains unchanged. Focused actual
+provider-protocol/approval/broker/admission fixtures are synthetic, not paid
+provider or model-quality evidence. Same-owner controls, public/normal/restart,
+actual host/native/provider and parent qualification remain separate.

@@ -12,7 +12,7 @@ and old results are never replayed. Business revocation does not erase physical
 completion. Missing ownership, malformed provider proof, unbound/illegal
 preparation, thrown retirement acknowledgement and unknown metadata stay pending.
 There is no polling, reset, adoption, new cleanup or execution authority. Root,
-global/all-producer/native/restart and Task5/parent qualification remain pending.
+global/all-producer/native/restart and `shared-broker-automation-admission` and parent qualification remain pending.
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
@@ -71,5 +71,17 @@ busy state is published. Native signal state is checked, not an overridden field
 Tests use synthetic provider/projector owners, the real finite broker and real
 durable/in-memory state components. They prove loop orchestration, not concrete
 host disclosure policy, actual provider calls, global/background model integration
-or installed UI behavior. Those remain pending under Tasks 4–6, 10–16. No model,
+or installed UI behavior. Those remain separate qualification work. No model,
 training, accuracy, dependency installation or whole-product suite runs here.
+
+An optional fixed private `retainUnconfirmedOriginal` signal runs once only for
+this source's acknowledged, still-unretired original lease. A public uncertain
+reply supplies no ownership: a completed or unacknowledged reservation cannot
+register one. Keep the existing whole-run pending fence through synchronous
+notification, including late work after an interrupted public reply. Passive own
+function identity is pinned; active, inherited, deep, asynchronous, changed or
+unsupported selections/acknowledgements cannot supply closure. Default sessions
+without this selected callback keep their original behavior. The host binds the
+signal to its actual prepared boundary observer, not a model-supplied executor.
+Only the original provider/durable custody can settle it; the signal grants no
+business, transfer, spending, cleanup or retry authority.

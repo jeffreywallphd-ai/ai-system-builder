@@ -58,6 +58,84 @@ function fixture(config: {provider?: "openai" | "anthropic" | "gemini"; authorin
     counts: () => ({closed, prepares, forwards, providerPending, toolPending})};
 }
 
+test("only an acknowledged unretired original signals retained custody", async () => {
+  const f = fixture(); let signals = 0, during: Promise<boolean> | undefined;
+  Object.defineProperty(f.options, "retainUnconfirmedOriginal", {value: function (this: typeof f.options) {
+    assert.equal(this, f.options); signals++; during = session.isSettled(); return true;
+  }});
+  f.respond(async () => toolCall()); f.toolSettled(false);
+  const session = f.create(); assert.ok(session);
+  assert.equal((await session.submit("Start the bounded fixture.", control())).kind, "unconfirmed");
+  assert.equal(signals, 1); assert.equal(await during, false, "The source handoff is not a completed observer frame.");
+  session.close(); assert.equal(await session.isSettled(), false);
+  f.toolSettled(true); assert.equal(await session.isSettled(), true);
+  assert.equal(await session.isSettled(), true); assert.equal(signals, 1);
+  assert.equal((await f.state.inspect()).phase, "idle");
+});
+
+test("completed, denied and unacknowledged turns do not invent retained custody", async () => {
+  for (const mode of ["completed", "input", "busy", "unknown-acquire"] as const) {
+    const f = fixture(); let signals = 0;
+    Object.defineProperty(f.options, "retainUnconfirmedOriginal", {value: () => {signals++; return true;}});
+    const held = mode === "busy" ? await f.admission.acquire({...f.owner, automationId: randomUUID()}) : undefined;
+    if (mode === "unknown-acquire") Object.defineProperty(f.options, "admission", {value: {async acquire() {return {kind: "unconfirmed"};}}});
+    const session = f.create(); assert.ok(session);
+    const result = await session.submit(mode === "input" ? "" : "Describe.", control());
+    assert.equal(result.kind, mode === "completed" ? "message" : mode === "unknown-acquire" ? "unconfirmed" : "not-dispatched");
+    assert.equal(signals, 0);
+    if (held?.kind === "admitted") assert.equal(await held.lease.retire(), "retired");
+    session.close();
+  }
+});
+
+test("late original completion can signal custody after the public abort reply", async () => {
+  const f = fixture(), entered = deferred<void>(), finish = deferred<FrontierAssistantTurnOutcome>(); let signals = 0;
+  Object.defineProperty(f.options, "retainUnconfirmedOriginal", {value: () => {signals++; return true;}});
+  f.providerSettled(false); f.respond(async () => {entered.resolve(); return finish.promise;});
+  const session = f.create(), abort = new AbortController();
+  const running = session.submit("Describe.", {signal: abort.signal, isCurrent: () => true});
+  await entered.promise; abort.abort(); assert.equal((await running).kind, "unconfirmed"); assert.equal(signals, 0);
+  finish.resolve(message()); await flush(); await flush();
+  assert.equal(signals, 1); assert.equal(await session.isSettled(), false);
+  f.providerSettled(true); assert.equal(await session.isSettled(), true); assert.equal(signals, 1);
+});
+
+test("selected active, inherited, asynchronous or malformed custody hooks refuse inertly", () => {
+  for (const mode of ["getter", "inherited", "deep", "async", "value"] as const) {
+    const f = fixture(); let hooks = 0;
+    if (mode === "getter") Object.defineProperty(f.options, "retainUnconfirmedOriginal", {get() {hooks++; return () => true;}});
+    else if (mode === "inherited") Object.setPrototypeOf(f.options, {retainUnconfirmedOriginal() {hooks++; return true;}});
+    else if (mode === "deep") {
+      let prototype: object = {retainUnconfirmedOriginal() {hooks++; return true;}};
+      for (let at = 0; at < 8; at++) prototype = Object.create(prototype);
+      Object.setPrototypeOf(f.options, prototype);
+    }
+    else Object.defineProperty(f.options, "retainUnconfirmedOriginal", {value: mode === "async" ? async () => {hooks++; return true;} : true});
+    assert.equal(f.create(), undefined); assert.equal(hooks + f.inputs.length + f.counts().forwards, 0);
+  }
+});
+
+test("unsupported or replaced custody acknowledgements cannot release or retry an original", async () => {
+  for (const mode of ["declined", "thenable", "promise", "changed"] as const) {
+    const f = fixture(); let signals = 0, hooks = 0;
+    Object.defineProperty(f.options, "retainUnconfirmedOriginal", {configurable: true, value() {
+      signals++;
+      if (mode === "promise") return Promise.reject(new Error("Synthetic unsupported custody acknowledgement."));
+      if (mode === "thenable") return Object.defineProperty({}, "then", {get() {hooks++; return undefined;}});
+      return false;
+    }});
+    f.toolSettled(false); f.respond(async () => {
+      if (mode === "changed") Object.defineProperty(f.options, "retainUnconfirmedOriginal", {value: () => {hooks++; return true;}});
+      return toolCall();
+    });
+    const session = f.create(); assert.ok(session);
+    assert.equal((await session.submit("Describe.", control())).kind, "unconfirmed");
+    f.toolSettled(true);
+    assert.equal(await session.isSettled(), false); assert.equal(await session.isSettled(), false);
+    assert.equal(signals, mode === "changed" ? 0 : 1); assert.equal(hooks, 0);
+  }
+});
+
 test("construction is inert and all three provider selections share one projected serial broker loop", async () => {
   for (const provider of ["openai", "anthropic", "gemini"] as const) {
     const f = fixture({provider}), session = f.create(); assert(session); assert.equal(f.inputs.length, 0); assert.equal(f.contexts.length, 0);

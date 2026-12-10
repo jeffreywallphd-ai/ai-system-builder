@@ -25,6 +25,17 @@ const opaque = (value: unknown): value is string => text(value, 512) && value.tr
 function passive(value: unknown, fields: readonly string[]) {
   if (types.isProxy(value)) throw invalid(); return readStrictPassiveRecord(value, fields);
 }
+/** Optional private source signal, never a request or native-completion proof. */
+function retainedSourceHook(options: object): (() => boolean) | undefined {
+  for (let at: object | null = options, depth = 0; at; at = Object.getPrototypeOf(at), depth++) {
+    if (depth >= 8 || types.isProxy(at)) throw invalid();
+    const field = Object.getOwnPropertyDescriptor(at, "retainUnconfirmedOriginal");
+    if (!field) continue;
+    if (at !== options || !("value" in field) || typeof field.value !== "function" ||
+        types.isProxy(field.value) || types.isAsyncFunction(field.value)) throw invalid();
+    return field.value;
+  }
+}
 function synchronousTrue(read: () => unknown) {
   try {const result = read(); if (types.isPromise(result)) {void Promise.prototype.then.call(result, undefined, () => {}); return false;}
     return result === true;} catch {return false;}
@@ -86,8 +97,11 @@ export function createBoundedFrontierAssistantSession(options: {
   readonly definition: FrontierAssistantConversationDefinition; readonly broker: HeadlessToolBrokerPort;
   readonly outbound: FrontierAssistantOutboundProjectionPort; readonly tools: FrontierAssistantToolInvocationPort;
   readonly admission: DurableAutomationAdmissionPort; readonly limits: FrontierAssistantSessionLimits;
+  /** Host-private notification of this source's acknowledged unretired custody. */
+  readonly retainUnconfirmedOriginal?: () => boolean;
 }): FrontierAssistantSession | undefined {
   try {
+    const retainOriginal = retainedSourceHook(options);
     const Controller = AbortController, combine = AbortSignal.any?.bind(AbortSignal);
     const signalAborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")?.get;
     if (!combine || !signalAborted) return;
@@ -122,7 +136,7 @@ export function createBoundedFrontierAssistantSession(options: {
     let phase: "idle" | "busy" | "closed" | "uncertain" = "idle", uncertain = false, pending = 0, calls = 0, steps = 0, allocated = 0, generation = 0;
     const closed = () => phase === "closed";
     let active: AbortController | undefined;
-    type OriginalLease = {readonly retire: DurableAutomationLease["retire"]; retired: boolean; unbound: boolean};
+    type OriginalLease = {readonly retire: DurableAutomationLease["retire"]; retired: boolean; unbound: boolean; notified: boolean};
     let originalLeaseCustody: OriginalLease | undefined, settlementObservation: Promise<boolean> | undefined, settlementFault = false;
     const observingSettlement = new AsyncLocalStorage<boolean>();
     const current = () => {
@@ -131,7 +145,8 @@ export function createBoundedFrontierAssistantSession(options: {
         provider.provider === selected.provider && provider.createConversation === createMethod && broker.listTools === listMethod &&
         outbound.binding === binding && binding.owner === originalBindingOwner && binding.provider === context.provider && binding.modelId === context.modelId &&
         binding.credentialRevision === context.credentialRevision && binding.grantRevision === context.grantRevision &&
-        outbound.isCurrent === grantCurrentMethod && outbound.projectInput === projectMethod && tools.prepare === prepareMethod && admission.acquire === acquireMethod;
+        outbound.isCurrent === grantCurrentMethod && outbound.projectInput === projectMethod && tools.prepare === prepareMethod && admission.acquire === acquireMethod &&
+        retainedSourceHook(options) === retainOriginal;
         return same() && synchronousTrue(ownerCurrent) && synchronousTrue(grantCurrent) && same(); } catch {return false;}
     };
     if (!current()) return;
@@ -189,7 +204,7 @@ export function createBoundedFrontierAssistantSession(options: {
               const originalLease = admitted.lease;
               unsafe = true;
               lease = Object.freeze({call: originalLease.call.bind(originalLease), retire: originalLease.retire.bind(originalLease)});
-              custody = {retire: lease.retire, retired: false, unbound: false}; originalLeaseCustody = custody;
+              custody = {retire: lease.retire, retired: false, unbound: false, notified: false}; originalLeaseCustody = custody;
               unsafe = false;
               while (live()) {
                 const projected = await project(context, input, {signal, isCurrent: live}, origin); if (!live()) break;
@@ -243,6 +258,17 @@ export function createBoundedFrontierAssistantSession(options: {
               else if (custody) custody.retired = true;
             } catch {unsafe = true; if (custody) custody.unbound = true;}}
             if (unsafe) uncertain = true;
+            if (custody && !custody.retired && !custody.notified && retainOriginal) {
+              custody.notified = true;
+              try {
+                if (retainedSourceHook(options) !== retainOriginal) throw invalid();
+                const acknowledged: unknown = Reflect.apply(retainOriginal, options, []);
+                if (types.isPromise(acknowledged)) void originalCompletion(() => acknowledged);
+                if (acknowledged !== true || retainedSourceHook(options) !== retainOriginal) throw invalid();
+              } catch {custody.unbound = true; settlementFault = uncertain = true;}
+            }
+            // Keep the existing whole-run pending fence through notification,
+            // including a late return after the public turn already aborted.
             pending--;
           }
           return uncertain ? failure("unconfirmed") : result;

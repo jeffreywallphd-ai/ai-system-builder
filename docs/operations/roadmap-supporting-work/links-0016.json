@@ -1425,6 +1425,51 @@
       "limitations": [
         "Historical component support only. Shared closed-turn and same-owner controls, public activation, whole normal-entry/restart, installed/native/provider and parent qualification remain pending. These checks ran no model, download, accuracy or full suite."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "shared-headless-actions-and-approvals",
+      "work_id": "headless-retained-chat-retirement-20261210-r276",
+      "work_criteria": [
+        "closed-original-chat-retirement"
+      ],
+      "receipt_digest": "6e1892a61cbb0d41b0d2126ae538787dd1060384d4d8567af4cbd40981bf6a23",
+      "review_digest": "2d7c1185e00c8c3adc6109a4d5bcfc06e9127c368f03d549c937ca423adc6ae7",
+      "scope": "The shared host retains the exact original closed external-client observer. Later admission can observe that same original physical retirement without old-chat polling; active and uncertain work stay occupied. Normal UI outer delivery and the same original durable capacity owner remain authoritative.",
+      "limitations": [
+        "Historical private-component support only. This Work does not qualify the in-app source handoff, same-owner business controls, public transports/drawer, all normal-entry/restart, actual provider/host/native behavior or parent completion. No models, downloads, accuracy or full suite ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "one-automation-one-call",
+      "work_id": "headless-retained-chat-retirement-20261210-r276",
+      "work_criteria": [
+        "closed-original-chat-retirement"
+      ],
+      "receipt_digest": "6e1892a61cbb0d41b0d2126ae538787dd1060384d4d8567af4cbd40981bf6a23",
+      "review_digest": "2d7c1185e00c8c3adc6109a4d5bcfc06e9127c368f03d549c937ca423adc6ae7",
+      "scope": "The shared host retains the exact original closed external-client observer. Later admission can observe that same original physical retirement without old-chat polling; active and uncertain work stay occupied. Normal UI outer delivery and the same original durable capacity owner remain authoritative.",
+      "limitations": [
+        "Historical private-component support only. This Work does not qualify the in-app source handoff, same-owner business controls, public transports/drawer, all normal-entry/restart, actual provider/host/native behavior or parent completion. No models, downloads, accuracy or full suite ran."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-retained-chat-retirement-20261210-r276",
+      "work_criteria": [
+        "closed-original-chat-retirement"
+      ],
+      "receipt_digest": "6e1892a61cbb0d41b0d2126ae538787dd1060384d4d8567af4cbd40981bf6a23",
+      "review_digest": "2d7c1185e00c8c3adc6109a4d5bcfc06e9127c368f03d549c937ca423adc6ae7",
+      "scope": "The shared host retains the exact original closed external-client observer. Later admission can observe that same original physical retirement without old-chat polling; active and uncertain work stay occupied. Normal UI outer delivery and the same original durable capacity owner remain authoritative.",
+      "limitations": [
+        "Historical private-component support only. This Work does not qualify the in-app source handoff, same-owner business controls, public transports/drawer, all normal-entry/restart, actual provider/host/native behavior or parent completion. No models, downloads, accuracy or full suite ran."
+      ]
     }
   ]
 }

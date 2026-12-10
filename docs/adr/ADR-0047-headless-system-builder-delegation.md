@@ -4396,3 +4396,17 @@ Do not generalize this to raw leases: normal UI Start retains an outer delivery
 frame after its inner call. Existing Root normal-owner retirement is unchanged.
 This component does not activate public chat or qualify in-app closed-turn,
 same-owner controls, restart, native, installed-host or provider behavior.
+
+### Original in-app source custody handoff
+
+Select the optional fixed application source signal only within private host
+composition. It reports acknowledged still-unretired original lease custody, not
+public response status or native completion. Notify once inside the existing
+run pending fence, including late completion after public interruption. The host
+controller retains only its exact prepared boundary observer in the same shared
+registry. Only original provider/source/durable facts can retire capacity. Keep
+old physical observation separate from current key, business and presentation
+authority; new actions retain every current check. Unsupported callback selection
+or acknowledgement stays uncertain. Absent selection preserves standalone
+defaults. No new storage, supplier, resource budget, cleanup/retry policy or
+public transport follows from this private component.

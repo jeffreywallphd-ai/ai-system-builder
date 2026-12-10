@@ -180,6 +180,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
   const originals = composeOriginalModelInvocationScope(broker);
   const controller = composeFrontierAssistantController({documents: host.documents, credentials: assistant.credentials,
     broker, tools: originals.tools, admission,
+    retainOriginal: original => retained.retainOriginal(original),
     containsProtectedContent: text => {
       if (!fixed()) return true;
       try {

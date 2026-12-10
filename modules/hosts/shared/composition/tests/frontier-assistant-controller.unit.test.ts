@@ -3,6 +3,7 @@ import {randomUUID} from "node:crypto";
 import {test as nodeTest} from "node:test";
 import {composeFrontierAssistantController, composeFrontierAssistantSessionBoundary, type PreparedFrontierAssistant} from "../composeFrontierAssistantController";
 import {composeAssistantCredentialOwner} from "../composeAssistantCredentialOwner";
+import {composeHeadlessHostAutomation} from "../composeHeadlessHostAutomation";
 import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
 import {createStructuredAutomationAdmissionStateAdapter} from "../../../../adapters/persistence/headless-automation";
 import {DurableAutomationAdmissionService} from "../../../../application/services/headless-automation/durable-automation-admission.service";
@@ -94,11 +95,61 @@ function fixture(provider: AssistantProvider = "openai", mode: "whole-plan" | "e
     tools: broker.listTools()!, maxOutputTokens: 64, timeoutMs: 1000}, limits: {maximumProviderCalls: 4, maximumToolSteps: 3, maximumAllocatedOutputTokens: 256, maximumTurnDurationMs: 1000}};
   return {state, owner, options, values, credentials, documents, broker, admission, admissionState, config, lifetime, bodies, urls, shown,
     get controller() {return controller;}, recompose() {controller = composeFrontierAssistantController(options);},
+    useController(next: typeof controller) {controller = next;},
     async prepare(configuration = config, active: HeadlessToolCallContext = {signal: lifetime.signal, isCurrent: () => state.current}) {
       prepared = await controller.prepare(configuration, active); return prepared;
     }, get prepared() {return prepared;},
     async submit(text = "Describe this host.") {assert(prepared); return prepared.session.submit(text, {...control(), onText: value => {shown.push(value);}});}};
 }
+
+test("the actual controller retains only its original unretired session observer", async () => {
+  const f = fixture(); let retained: {observeOriginalSettlement(): Promise<boolean>} | undefined, signals = 0;
+  Object.defineProperty(f.options, "retainOriginal", {value(observer: typeof retained) {retained = observer; signals++; return true;}});
+  f.recompose(); f.state.backendSettled = false;
+  const prepared = await f.prepare(); assert.ok(prepared);
+  assert.equal((await f.submit()).kind, "unconfirmed"); assert.equal(signals, 1); assert.ok(retained);
+  prepared.session.close(); assert.equal(await retained.observeOriginalSettlement(), false);
+  f.state.backendSettled = true; assert.equal(await retained.observeOriginalSettlement(), true);
+  assert.equal(f.state.requests, 1); assert.equal(f.state.forwards, 1); assert.equal(signals, 1);
+});
+
+test("the next external client settles the actual in-app original without drawer polling", async () => {
+  const f = fixture(); let assembly: ReturnType<typeof composeHeadlessHostAutomation>;
+  assembly = composeHeadlessHostAutomation({host: {documents: f.documents, hostIncarnationId: f.owner.hostIncarnationId,
+    isHostCurrent: () => true, isAdmissionReady: () => true},
+    catalog: {async forward() {
+      f.state.forwards++; assert.equal(assembly.originals.retainOriginalModel({isSettled: () => f.state.backendSettled}), true);
+      return {ok: false as const, code: "headless.forbidden" as const};
+    }}, assistant: {credentials: f.credentials, containsProtectedContent: f.options.containsProtectedContent,
+      policy: f.options.policy, requestReview: f.options.requestReview, now: f.options.now, fetch: f.options.fetch}});
+  f.useController(assembly.controller); f.state.backendSettled = false;
+  const prepared = await f.prepare(); assert.ok(prepared);
+  assert.equal((await f.submit()).kind, "unconfirmed"); prepared.session.close();
+  const next = assembly.createExternalClient({...f.owner, automationId: randomUUID(), registeredClientId: randomUUID(), isCurrent: () => true});
+  assert.ok(next);
+  const request = {name: "aisb_host_describe", argumentsJson: "{}"};
+  assert.equal((await next.call(request, control())).kind, "not-dispatched");
+  assert.equal(f.state.requests, 1); assert.equal(f.state.forwards, 1);
+  f.state.current = false; f.state.backendSettled = true;
+  assert.equal((await next.call(request, control())).kind, "reply");
+  assert.equal(f.state.requests, 1); assert.equal(f.state.forwards, 2);
+  assert.equal((await assembly.inspect()).phase, "idle");
+});
+
+test("host retention callbacks reject active, inherited, deep or asynchronous selection before key reads", () => {
+  for (const mode of ["getter", "inherited", "deep", "async", "value"] as const) {
+    const f = fixture(); let hooks = 0;
+    if (mode === "getter") Object.defineProperty(f.options, "retainOriginal", {get() {hooks++; return () => true;}});
+    else if (mode === "inherited") Object.setPrototypeOf(f.options, {retainOriginal() {hooks++; return true;}});
+    else if (mode === "deep") {
+      let prototype: object = {retainOriginal() {hooks++; return true;}};
+      for (let at = 0; at < 8; at++) prototype = Object.create(prototype);
+      Object.setPrototypeOf(f.options, prototype);
+    } else Object.defineProperty(f.options, "retainOriginal", {value: mode === "async" ? async () => {hooks++; return true;} : true});
+    assert.throws(() => f.recompose());
+    assert.equal(hooks + f.state.reads + f.state.requests, 0);
+  }
+});
 
 for (const provider of ["openai", "anthropic", "gemini"] as const) for (const mode of ["whole-plan", "each-change"] as const)
   for (const channel of ["app-popup", "authenticated-chat"] as const)

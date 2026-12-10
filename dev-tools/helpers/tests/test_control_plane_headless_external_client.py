@@ -1,5 +1,6 @@
 """Exact external-client scope preserves original custody and generic fallback."""
 from pathlib import Path
+import hashlib
 import shutil
 import sys
 import tempfile
@@ -35,10 +36,15 @@ class HeadlessExternalClientRoutingTests(unittest.TestCase):
         self.assertEqual(len(patterns), 9)
         node = checks["headless-external-client-node"]["argv"]
         for name in ("headless-automation-client.unit.test.ts", "retained-headless-automation.unit.test.ts", "original-headless-read-lifetime.unit.test.ts",
-                     "frontier-assistant-controller.unit.test.ts", "original-model-invocation-scope.unit.test.ts"):
+                     "frontier-assistant-controller.unit.test.ts", "bounded-frontier-assistant.service.unit.test.ts",
+                     "original-model-invocation-scope.unit.test.ts"):
             self.assertTrue(any(value.endswith(name) for value in node))
         self.assertTrue(set(catalog.HEADLESS_EXTERNAL_CLIENT_CODE).issubset(checks["headless-external-client-types"]["argv"]))
         self.assertEqual(set(catalog.HEADLESS_EXTERNAL_CLIENT_GUARDS), set(catalog.HEADLESS_EXTERNAL_CLIENT_CODE))
+        for name, (expected, replacements) in catalog.HEADLESS_EXTERNAL_CLIENT_GUARDS.items():
+            self.assertEqual(replacements, ())
+            actual = hashlib.sha256((ROOT / name).read_text(encoding="utf-8").replace("\r\n", "\n").encode("utf-8")).hexdigest()
+            self.assertEqual(expected, actual)
 
     def test_partial_mixed_and_explicit_generic_requests_keep_generic_controller(self):
         scope = list(catalog.HEADLESS_EXTERNAL_CLIENT_SCOPE)

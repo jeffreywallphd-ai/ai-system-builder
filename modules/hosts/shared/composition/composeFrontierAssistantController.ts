@@ -14,12 +14,24 @@ import {createAnthropicFrontierAssistantAdapter} from "../../../adapters/model/f
 import {createGeminiFrontierAssistantAdapter} from "../../../adapters/model/frontier/createGeminiFrontierAssistantAdapter";
 import {createStructuredFrontierOutboundApproval} from "../../../adapters/persistence/frontier-assistant/createStructuredFrontierOutboundApproval";
 import type {AssistantCredentialOwner, AssistantCredentialCapture} from "./composeAssistantCredentialOwner";
+import type {OriginalHeadlessRetirementObserver} from "./composeRetainedHeadlessAutomation";
+import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 
 type ApprovalOptions = Parameters<typeof createStructuredFrontierOutboundApproval>[0];
 const identityKeys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "automationId"] as const;
 const factories = Object.freeze({openai: createOpenAIFrontierAssistantAdapter,
   anthropic: createAnthropicFrontierAssistantAdapter, gemini: createGeminiFrontierAssistantAdapter});
 const unavailable = () => new Error("Assistant preparation is unavailable.");
+function retainedSessionHook(options: object): ((original: OriginalHeadlessRetirementObserver) => boolean) | undefined {
+  for (let at: object | null = options, depth = 0; at; at = Object.getPrototypeOf(at), depth++) {
+    if (depth >= 8 || types.isProxy(at)) throw unavailable();
+    const field = Object.getOwnPropertyDescriptor(at, "retainOriginal");
+    if (!field) continue;
+    if (at !== options || !("value" in field) || typeof field.value !== "function" ||
+        types.isProxy(field.value) || types.isAsyncFunction(field.value)) throw unavailable();
+    return field.value;
+  }
+}
 function passive(value: unknown, fields: readonly string[]) {
   if (types.isProxy(value)) throw unavailable();
   return readStrictPassiveRecord(value, fields);
@@ -147,7 +159,10 @@ export function composeFrontierAssistantController(options: {
   readonly now?: ApprovalOptions["now"];
   /** Private controlled-test injection, never public configuration or a URL. */
   readonly fetch?: typeof globalThis.fetch;
+  /** Fixed private observer registry, not model-selected execution or authority. */
+  readonly retainOriginal?: (original: OriginalHeadlessRetirementObserver) => boolean;
 }) {
+  const retainMethod = retainedSessionHook(options);
   const {credentials, documents, broker, tools, admission} = options;
   const captureMethod = credentials.captureAssistantCredential, protectMethod = options.containsProtectedContent,
     policyMethod = options.policy, reviewMethod = options.requestReview, nowMethod = options.now, fetchMethod = options.fetch;
@@ -159,12 +174,13 @@ export function composeFrontierAssistantController(options: {
   const same = () => options.credentials === credentials && options.documents === documents && options.broker === broker &&
     options.tools === tools && options.admission === admission && credentials.captureAssistantCredential === captureMethod &&
     options.containsProtectedContent === protectMethod && options.policy === policyMethod && options.requestReview === reviewMethod &&
-    options.now === nowMethod && options.fetch === fetchMethod;
+    options.now === nowMethod && options.fetch === fetchMethod && retainedSessionHook(options) === retainMethod;
   return Object.freeze({
     async prepare(configuration: FrontierAssistantPreparation, control: HeadlessToolCallContext): Promise<PreparedFrontierAssistant | undefined> {
       if (preparing || !aborted) return;
       preparing = true;
       let key: AssistantCredentialCapture | undefined, session: FrontierAssistantSession | undefined, published = false, stopped = false, closeFault = false;
+      let originalObserver: OriginalHeadlessRetirementObserver | undefined;
       const stop = () => {
         if (stopped) return; stopped = true;
         try {session?.close();} catch {closeFault = true;}
@@ -212,9 +228,20 @@ export function composeFrontierAssistantController(options: {
           if (!current()) return; const value = await resolve(); return current() ? value : undefined;
         }, fetch: http});
         session = createBoundedFrontierAssistantSession({owner: Object.freeze({...identity, isCurrent: current}), provider,
-          definition: approval.context.definition, limits: approval.context.limits, broker, tools, admission, outbound: approval.projection});
+          definition: approval.context.definition, limits: approval.context.limits, broker, tools, admission, outbound: approval.projection,
+          ...(retainMethod ? {retainUnconfirmedOriginal: () => {
+            // Physical custody survives old business/key/presentation revocation.
+            // Only this same fixed host callback receives the original boundary.
+            try {
+              if (!originalObserver || retainedSessionHook(options) !== retainMethod) return false;
+              const result: unknown = Reflect.apply(retainMethod, options, [originalObserver]);
+              if (types.isPromise(result)) observeOriginalHeadlessPromise(result, () => undefined, () => undefined);
+              return result === true && retainedSessionHook(options) === retainMethod;
+            } catch {return false;}
+          }} : {})});
         if (!session || !current() || key !== capturedKey) return;
         const wrapped = composeFrontierAssistantSessionBoundary(session, {isCurrent: current, stop, hasCloseFault: () => closeFault});
+        originalObserver = Object.freeze({observeOriginalSettlement: () => wrapped.isSettled()});
         published = true;
         return Object.freeze({session: wrapped, target: approval.target, reviews: approval.reviews});
       } catch {return;}

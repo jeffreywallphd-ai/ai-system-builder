@@ -4366,3 +4366,19 @@ related registry/projection tests. Original source guards and every regular supp
 file remain required; mixed, missing, changed or explicit generic requests retain
 conservative coverage. These component checks run no model or full-system suite
 and grant no task or parent pass.
+
+The same focused chat-ownership cohort covers the original bounded in-app
+unretired-custody signal and actual prepared boundary handoff. Include its whole
+application service tests, controller/finite/external/retained owner files, strict
+changed types and both-host Root/build checks. Historical support retains exact
+completed earlier Work references with source-bound plain copy. Controller checks
+use defining-module discovery selectors so fixture imports and every intended
+related case are collected. Local HTTP fixtures need loopback access; sandbox
+denial is not a product result. Preserve failed traces, every original guard and
+generic fallback. These focused components grant no task, host or parent pass.
+
+This exact chat cohort uses the existing full normalized-file hash guard for
+each changed TypeScript file. It rejects any unexpected byte change and retains
+bounded regular-file/no-alias checks and generic fallback. Independent review
+still assesses the actual diff against Git; no source-text reversal copies are
+needed in the catalog for this cohort.

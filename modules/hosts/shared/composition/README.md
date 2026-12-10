@@ -816,5 +816,16 @@ fence; changed or unsupported handoffs remain uncertain. The registry writes no
 capacity and supplies no native witness. The original durable coordinator still
 decides admission. Do not sweep raw lease returns: normal UI delivery remains
 active after its inner call, and its existing Root owner controls retirement.
-In-app closed-turn registration, same-owner controls and public/host qualification
-remain separate. Related support records name completed historical Work only.
+This external-client component alone does not qualify in-app closed-turn
+registration, same-owner controls or public/host behavior. Related support records
+name completed historical Work only.
+
+The same registry accepts an actual in-app boundary observer only after the
+bounded application source signals acknowledged unretired custody. It does not
+infer this from an uncertain public reply, which may follow an already retired
+turn. The source pending fence and boundary submission fence cover notification.
+Late original work can notify after the old public request ended. Physical
+observation survives old key/business/presentation revocation; new actions still
+require their original current authority. Unknown source/callback or retirement
+acknowledgements remain occupied. Public activation, same-owner controls and
+whole-host/provider qualification remain separate.
