@@ -1,0 +1,202 @@
+import {useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode} from "react";
+import {createPortal} from "react-dom";
+import {isWorkspaceId, type WorkspaceId} from "../../../contracts/workspace";
+import {ASSISTANT_PROVIDER_LABELS} from "../../../contracts/settings";
+import {FRONTIER_ASSISTANT_MESSAGES, FRONTIER_ASSISTANT_WIRE_LIMITS, type FrontierAssistantCode} from "../../../contracts/frontier-assistant";
+import {ApplicationIcon} from "../components/ApplicationIcon";
+import {LoadingSpinner} from "../components/LoadingSpinner";
+import {HeadlessPlanApprovalDialog, type HeadlessPlanApprovalClient} from "../headless/HeadlessPlanApprovalDialog";
+import {useNotificationCenter} from "../notifications/NotificationProvider";
+import {AssistantDisclosureDialog, type AssistantDisclosureSelection} from "./AssistantDisclosureDialog";
+import type {AssistantClient} from "./assistantClient";
+import {createAssistantDrawerController, type AssistantDrawerController, type AssistantDrawerSnapshot} from "./assistantDrawerController";
+
+const EMPTY: AssistantDrawerSnapshot = Object.freeze({draft: "", messages: Object.freeze([]),
+  earlierMessagesHidden: false, busy: false, stopping: false, uncertain: false, retired: false});
+const empty = () => EMPTY;
+const noSubscription = () => () => {};
+const MIN_WIDTH = 320;
+export interface AssistantDrawerProps {
+  readonly client: AssistantClient;
+  readonly workspaceId?: string;
+  readonly workspaceName?: string;
+  readonly onOpenSettings: () => boolean;
+  readonly planControls?: ReactNode;
+  readonly planApprovals?: {
+    readonly workspaceId: string;
+    readonly client: HeadlessPlanApprovalClient;
+    readonly chatClient?: HeadlessPlanApprovalClient;
+    readonly isCurrent?: () => boolean;
+  };
+}
+
+/** Mounted beside both normal shells, outside manual-editor suspension. Only
+ * this portal is hidden on close; original editors and backend work stay owned. */
+export function AssistantDrawer({client, workspaceId, workspaceName = "this workspace", onOpenSettings, planApprovals, planControls}: AssistantDrawerProps) {
+  const notifications = useNotificationCenter();
+  const notificationsRef = useRef(notifications.publish); notificationsRef.current = notifications.publish;
+  const registry = useMemo(() => new Map<string, AssistantDrawerController>(), [client]);
+  const lease = useRef<{registry: typeof registry; client: AssistantClient} | undefined>(undefined);
+  // A native approval is a selection from one original app connection and
+  // workspace. Retire its whole subtree before displaying another workspace.
+  const nativeScope = useRef({client, workspaceId, generation: 0});
+  if (nativeScope.current.client !== client || nativeScope.current.workspaceId !== workspaceId) {
+    nativeScope.current = {client, workspaceId, generation: nativeScope.current.generation + 1};
+  }
+  const controller = useMemo(() => {
+    if (!isWorkspaceId(workspaceId)) return;
+    const existing = registry.get(workspaceId); if (existing) return existing;
+    if (registry.size >= 8) return;
+    const next = createAssistantDrawerController({workspaceId, client, notify: code => notificationsRef.current({
+      source: "AI assistant", workspaceId, title: "Assistant needs attention", tone: "error",
+      dedupeKey: `assistant:${workspaceId}:${code}`, message: FRONTIER_ASSISTANT_MESSAGES[code],
+    })});
+    registry.set(workspaceId, next); return next;
+  }, [client, registry, workspaceId]);
+  const snapshot = useSyncExternalStore(controller?.subscribe ?? noSubscription, controller?.getSnapshot ?? empty, empty);
+  const [open, setOpen] = useState(false), [width, setWidth] = useState(440);
+  const [viewport, setViewport] = useState(() => window.innerWidth);
+  const [sharing, setSharing] = useState<AssistantDisclosureSelection>();
+  const trigger = useRef<HTMLButtonElement>(null), drawer = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null);
+  const transcript = useRef<HTMLDivElement>(null), follow = useRef(true), focusOnOpen = useRef(false);
+  const drag = useRef<{x: number; width: number} | undefined>(undefined);
+  const id = useId(), headingId = id + "-heading", inputId = id + "-message", statusId = id + "-status";
+  const maxWidth = Math.max(MIN_WIDTH, Math.min(760, viewport - 16));
+  const actualWidth = Math.min(Math.max(MIN_WIDTH, width), maxWidth);
+  const adjustWidth = (next: number) => setWidth(Math.min(Math.max(MIN_WIDTH, next), maxWidth));
+  const notify = (code: FrontierAssistantCode) => notificationsRef.current({source: "AI assistant", workspaceId,
+    title: "Assistant needs attention", tone: "error", message: FRONTIER_ASSISTANT_MESSAGES[code]});
+
+  useEffect(() => {
+    const mine = {registry, client}; lease.current = mine;
+    return () => {queueMicrotask(() => {
+      // StrictMode can probe effects without retiring the actual document.
+      if (lease.current !== mine && lease.current?.registry === registry) return;
+      for (const entry of registry.values()) entry.retire();
+      try {client.dispose?.();} catch { /* Presentation cleanup cannot declare backend settlement. */ }
+    });};
+  }, [registry, client]);
+  useLayoutEffect(() => {setSharing(undefined);}, [controller, workspaceId]);
+  useEffect(() => {
+    const resize = () => setViewport(window.innerWidth);
+    window.addEventListener("resize", resize); return () => window.removeEventListener("resize", resize);
+  }, []);
+  useEffect(() => {
+    if (!controller || snapshot.retired || !snapshot.view ||
+        !snapshot.uncertain && !["running", "approval-required", "unconfirmed"].includes(snapshot.view.phase)) return;
+    let live = true, timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {await controller.refresh(); if (live) timer = setTimeout(() => void poll(), 2000);};
+    timer = setTimeout(() => void poll(), 2000);
+    return () => {live = false; clearTimeout(timer);};
+  }, [controller, snapshot.view?.phase, snapshot.uncertain, snapshot.retired]);
+  useLayoutEffect(() => {
+    if (open && focusOnOpen.current) {
+      focusOnOpen.current = false;
+      if (document.hasFocus() && !document.querySelector('[aria-modal="true"]')) heading.current?.focus();
+    }
+  }, [open]);
+  useLayoutEffect(() => {
+    if (open && follow.current && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
+  }, [open, controller, snapshot.messages]);
+
+  const close = useCallback((restore = true) => {
+    const focused = document.activeElement;
+    const returnFocus = restore && document.hasFocus() && (focused === trigger.current || !!drawer.current?.contains(focused));
+    setOpen(false); setSharing(undefined); drag.current = undefined;
+    if (returnFocus) queueMicrotask(() => {
+      if (trigger.current?.isConnected && !document.querySelector('[aria-modal="true"]')) trigger.current.focus();
+    });
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented &&
+          (drawer.current?.contains(event.target as Node) || event.target === trigger.current)) {
+        event.preventDefault(); close();
+      }
+    };
+    window.addEventListener("keydown", escape); return () => window.removeEventListener("keydown", escape);
+  }, [open, close]);
+  const show = () => {
+    if (open) {close(); return;}
+    focusOnOpen.current = true; follow.current = true; setOpen(true);
+    if (controller) void controller.open(); else if (isWorkspaceId(workspaceId)) notify("assistant.limit");
+  };
+  const settings = () => {if (onOpenSettings()) close(false); else notify("assistant.busy");};
+  const view = snapshot.view;
+  const status = snapshot.retired ? "This app connection has ended." : snapshot.stopping ? "Stopping. Waiting for the app to confirm completion…" :
+    snapshot.uncertain ? view ? "Checking the original request. Its result is not confirmed." :
+      "The chat connection was not confirmed. Check the app's running tasks before reopening the app." : snapshot.busy ? "Sending the request…" :
+    view?.phase === "approval-required" ? "Waiting for your sharing permission." : view?.phase === "running" ? "The assistant is working…" :
+    view?.phase === "closed" ? "Chat stopped. Check the app's task controls for any background work." : view ? "Ready for your message." : "Set up a default provider and model to start.";
+  let approvalsCurrent = false;
+  try {approvalsCurrent = isWorkspaceId(workspaceId) && !!planApprovals && planApprovals.workspaceId === workspaceId && (planApprovals.isCurrent?.() ?? true) === true;} catch {}
+  const visibleSharing = sharing && view && sharing.hostIncarnationId === view.hostIncarnationId &&
+    sharing.sessionId === view.sessionId && sharing.approval.permissions.workspaceId === workspaceId ? sharing : undefined;
+
+  return <>
+    <button ref={trigger} type="button" className="ui-shell__settings-button" aria-label={open ? "Close AI assistant" : "Open AI assistant"}
+      title="AI assistant" aria-expanded={open} aria-controls={id} onClick={show}><ApplicationIcon name="assistant" /></button>
+    {open ? createPortal(<aside ref={drawer} id={id} className="ui-assistant-drawer" aria-labelledby={headingId}
+      style={{width: viewport <= 640 ? "100vw" : actualWidth}}>
+      <div className="ui-assistant-drawer__resize" role="separator" aria-label="Resize assistant" aria-orientation="vertical"
+        aria-valuemin={MIN_WIDTH} aria-valuemax={maxWidth} aria-valuenow={actualWidth} aria-controls={id} tabIndex={viewport > 640 ? 0 : -1}
+        onKeyDown={event => {if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+          event.preventDefault(); adjustWidth(event.key === "Home" ? MIN_WIDTH : event.key === "End" ? maxWidth :
+            actualWidth + (event.key === "ArrowLeft" ? 24 : -24));
+        }}}
+        onPointerDown={event => {if (event.button !== 0) return; event.preventDefault();
+          drag.current = {x: event.clientX, width: actualWidth}; event.currentTarget.setPointerCapture?.(event.pointerId);}}
+        onPointerMove={event => {if (drag.current) adjustWidth(drag.current.width + drag.current.x - event.clientX);}}
+        onPointerUp={() => {drag.current = undefined;}} onLostPointerCapture={() => {drag.current = undefined;}} />
+      <header className="ui-assistant-drawer__header">
+        <div><h2 ref={heading} id={headingId} tabIndex={-1}>AI assistant</h2><p>{workspaceName}</p></div>
+        <button type="button" aria-label="Close assistant drawer" onClick={() => close()}><ApplicationIcon name="close" /></button>
+      </header>
+      <div className="ui-assistant-drawer__connection">
+        {view ? <p>{ASSISTANT_PROVIDER_LABELS[view.provider]} · <span>{view.modelId}</span></p> : null}
+        <p id={statusId} role="status" aria-live="polite">{snapshot.busy || view?.phase === "running" ? <LoadingSpinner label="Assistant request in progress" /> : null}{status}</p>
+        {!isWorkspaceId(workspaceId) ? <p>Choose a workspace in the header to use the assistant.</p> : null}
+        <button type="button" onClick={settings}>Set up API keys in Settings</button>
+        {controller && !view && !snapshot.busy && !snapshot.uncertain ? <button type="button" onClick={() => void controller.open()}>Connect assistant</button> : null}
+      </div>
+      <div className="ui-assistant-drawer__transcript" ref={transcript} role="log" aria-label="Chat messages" aria-live="polite"
+        onScroll={event => {const node = event.currentTarget; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48;}}>
+        {snapshot.earlierMessagesHidden ? <p>Earlier messages are hidden to keep this chat responsive.</p> : null}
+        {snapshot.messages.map(message => <article key={message.id} className={`ui-assistant-message ui-assistant-message--${message.role}`}>
+          <h3>{message.role === "user" ? "You" : "AI assistant"}</h3><p>{message.text || "The assistant returned an empty message."}</p>
+        </article>)}
+      </div>
+      <div className="ui-assistant-drawer__controls">
+        {view?.approval ? <button type="button" disabled={snapshot.busy || snapshot.uncertain} onClick={() => setSharing({
+          hostIncarnationId: view.hostIncarnationId, sessionId: view.sessionId, approval: view.approval!})}>Review sharing permission</button> : null}
+        {view ? <div className="ui-assistant-drawer__actions">
+          <button type="button" onClick={() => void controller?.refresh()}>Check status</button>
+          {view.phase === "closed" ? <button type="button" disabled={snapshot.busy || snapshot.uncertain} onClick={() => void controller?.open()}>Start a new chat</button> :
+            <button type="button" disabled={snapshot.stopping} onClick={() => void controller?.stop()}>Stop this chat</button>}
+        </div> : null}
+        {planControls || approvalsCurrent && planApprovals ? <section key={nativeScope.current.generation} className="ui-assistant-drawer__plan-controls" aria-label="App permissions">
+          <h3>App permissions</h3>
+          {planControls ?? (planApprovals ? <>
+            <HeadlessPlanApprovalDialog client={planApprovals.client} workspaceId={workspaceId as WorkspaceId} workspaceName={workspaceName}/>
+            {planApprovals.chatClient ? <HeadlessPlanApprovalDialog surface="chat" client={planApprovals.chatClient}
+              workspaceId={workspaceId as WorkspaceId} workspaceName={workspaceName}/> : null}
+          </> : null)}
+        </section> : null}
+        <form className="ui-assistant-drawer__message" onSubmit={event => {event.preventDefault(); void controller?.submit();}}>
+          <label htmlFor={inputId}>Message</label>
+          <textarea id={inputId} value={snapshot.draft} disabled={!controller || snapshot.retired} rows={3}
+            maxLength={FRONTIER_ASSISTANT_WIRE_LIMITS.userBytes} aria-describedby={statusId}
+            onChange={event => controller?.setDraft(event.currentTarget.value)} placeholder="Describe what you want to build…" />
+          <button type="submit" disabled={!controller || snapshot.busy || snapshot.stopping || snapshot.uncertain || view?.phase !== "idle" || !snapshot.draft.trim()}>Send message</button>
+        </form>
+      </div>
+      <AssistantDisclosureDialog selection={visibleSharing} view={view} workspaceName={workspaceName} busy={snapshot.busy}
+        onClose={() => setSharing(undefined)} onDecision={(displayed, decision) => {void controller?.decide(displayed, decision).then(accepted => {
+          if (accepted) setSharing(current => current?.hostIncarnationId === displayed.hostIncarnationId &&
+            current.sessionId === displayed.sessionId && current.approval.fingerprint === displayed.approval.fingerprint &&
+            current.approval.revision === displayed.approval.revision ? undefined : current);
+        });}} />
+    </aside>, document.body) : null}
+  </>;
+}

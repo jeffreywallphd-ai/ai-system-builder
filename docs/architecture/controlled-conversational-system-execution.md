@@ -413,3 +413,21 @@ only the current decision delivery. The original Root Settings credential owner,
 default preference, transaction-owned policy, broker and action handlers remain
 authoritative. External-client registration is not fabricated for in-app chat.
 The original shared admission lane and retirement owner remain unchanged.
+
+## Shared assistant drawer and original app clients
+
+Desktop and Managed renderers use one shared, volatile drawer/controller with
+the existing finite Frontier Assistant envelopes. Desktop captures the original
+preload; Managed uses original authenticated secure fetch, organization and
+private document proof. The UI selects no new provider engine, credential store,
+broker or approval authority. Root places it outside manual editor suspension.
+
+Host-normalized current views control disclosure review, progress and Stop.
+Unknown replies retain their original request; another session or stale revision
+cannot replace it. Closing a drawer changes presentation. A closed protocol view
+does not prove original worker settlement; original backend admission/observers
+still govern a new chat. Native plan popup/chat controls and their exact stored
+permissions remain separate from outbound provider sharing approval.
+No chat/proof/key persistence, model-authored controls or automatic mutation retry
+is introduced. Component evidence remains separate from real host/provider and
+aggregate qualification.

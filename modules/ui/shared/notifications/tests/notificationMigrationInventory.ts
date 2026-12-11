@@ -11,6 +11,10 @@ export interface NotificationMessageInventoryEntry {
 }
 
 export const NOTIFICATION_MESSAGE_INVENTORY: readonly NotificationMessageInventoryEntry[] = [
+  {path: "modules/ui/shared/assistant/AssistantDrawer.tsx", classification: "contextual-only",
+    rationale: "Inline status describes active connection, permission and work state. Actionable failures use the existing notification center; no raw provider error is rendered."},
+  {path: "modules/ui/shared/assistant/AssistantDisclosureDialog.tsx", classification: "contextual-only",
+    rationale: "Trusted permission review shows current, changed, expired and recording states. These are consent controls, not duplicate terminal outcome messages."},
   ...[
     "apps/desktop/src/renderer/features/artifact-browser/components/ArtifactBrowserFeature.tsx",
     "apps/desktop/src/renderer/features/artifact-upload/components/ArtifactScrapeForm.tsx",

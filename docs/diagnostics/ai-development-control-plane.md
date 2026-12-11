@@ -1,5 +1,9 @@
 ## Complete controller qualification
 
+The explicit `frontier-drawer-controller` check runs the drawer routing and
+focused-runner regressions for a reviewed successor that adopts an existing
+source slice. It does not narrow generic checks or qualify a parent roadmap.
+
 ### Bounded companion roadmap data
 
 Large roadmap records can use `roadmap-record-parts-v1`: one small index and
@@ -5564,3 +5568,13 @@ Two earlier incomplete journeys approached the old600-second fixture lifetime;
 their exact issuance times were not retained, so preserve those failures rather
 than claiming historical expiry proof. Source tests exercise actual signed claims
 and original denial at exact expiry. Obtain fresh native evidence separately.
+
+## Shared assistant drawer cohort
+
+Use the registered `frontier-drawer-*` checks for the shared drawer and original
+Desktop/Managed renderer clients. The exact complete scope retains original
+modal, plan and notification regressions, both shell consumers, strict types and
+the thin build. Narrow routing requires current pinned source and every regular
+support file. Partial/unknown scope and explicit generic requests keep their
+original coverage. Component evidence supplies no actual host/provider or parent
+qualification; accepted background work remains with its original owner.

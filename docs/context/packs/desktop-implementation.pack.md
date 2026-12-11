@@ -81,3 +81,13 @@ Desktop's previous field paths are compatible reexports. Host client/query,
 mutation ownership and runtime/folder APIs stay in each host feature. Follow
 `modules/ui/shared/settings/README.md` and the host Settings README for the exact
 field, secret-draft and accessible label/help contracts.
+
+## In-app assistant renderer
+
+Use the shared `assistant/AssistantDrawer` with small original IPC/API clients.
+Keep the portal outside manual-editor suspension and preserve the existing
+notification/Settings order. Reuse original sharing modal and plan popup/chat
+controls. Model text cannot supply a decision. Keep drafts/proof transient,
+validate current replies and separate hiding presentation from document
+retirement. A closed chat view is not native worker settlement. Host/provider
+qualification remains separate from focused renderer tests.

@@ -4490,3 +4490,13 @@ types include the same source. Existing Root peer commands and time limits stay
 in place. Unknown, partial, missing, nonregular, drifting or explicitly generic
 requests retain ordinary coverage. This routing supplies no permission, model
 quality result, real-provider qualification or parent-roadmap completion.
+
+## Assistant drawer feature checks
+
+The exact drawer cohort runs new controller/host-client tests, actual shell and
+drawer interactions, original modal/plan/notification regressions, strict changed
+UI/client/root types and the thin build. Browser ES-module clients use the
+existing exact-file Vite test adapter. Complete known scope, regular support and
+pinned source are required for focused controller routing. Missing support,
+unknown or broader edits and explicit generic checks retain conservative
+coverage. These checks run no real provider, model, accuracy or aggregate suite.

@@ -2,6 +2,7 @@ export type ApplicationIconName =
   | "add"
   | "artifacts"
   | "assets"
+  | "assistant"
   | "arrow-right"
   | "browse"
   | "archive"
@@ -159,6 +160,11 @@ function renderIconPaths(name: ApplicationIconName) {
           <path d="M12 5.75v3M12 15v3.25M6.7 9l2.7 1.5M14.6 13.5l2.7 1.5M17.3 9l-2.7 1.5M9.4 13.5 6.7 15" />
         </>
       );
+    case "assistant":
+      return <>
+        <path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+        <path d="M7 9h10M7 13h6" />
+      </>;
     case "notifications":
       return (
         <>

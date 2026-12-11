@@ -4518,3 +4518,16 @@ custody survives response withdrawal; decision delivery is request-local.
 No new persistent credential store, automatic approval or public executor is
 introduced. Default product activation and real-provider qualification remain
 separate from this local implementation checkpoint.
+
+## Shared renderer drawer over original authority
+
+The approved in-app experience uses one shared nonmodal drawer and strict
+host-specific clients. Original protected Settings, IPC/authenticated HTTP,
+private documents, broker actions and popup/chat plan decisions remain the
+authority. The drawer portal preserves existing editors and takeover controls.
+Host-derived disclosure facts feed the existing modal; model text remains inert.
+Finite volatile state and correlated revisions prevent stale presentation from
+becoming a new decision. Actual identity retirement differs from hiding a panel.
+Neither presentation closure nor a closed chat view proves native settlement.
+Original backend owners retain that proof and admission. Actual host/provider
+checks and final qualification remain distinct from component receipts.

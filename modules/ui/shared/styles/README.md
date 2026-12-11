@@ -93,3 +93,12 @@ workflow numbers, status text, notification severity and visible keyboard focus.
 Use system foreground/background pairs. Do not opt out of forced colors or weaken
 the accessibility audit. Source and selector tests check structure and state
 contracts; real host checks must still verify native painting, contrast and focus.
+
+## Assistant drawer styles
+
+`components/assistant-drawer.css` styles the shared fixed portal below the shell
+header. It does not resize or remount Canvas/manual contents. The drawer owns
+its scroll regions and resize handle; narrow windows use the available width.
+Use the existing palette, spacing, focus and modal layers. Permission dialogs
+retain their original portal/focus behavior. Component checks and builds do not
+replace actual-host viewport and keyboard qualification.

@@ -1,4 +1,8 @@
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import {AssistantDrawer} from "../../../../modules/ui/shared/assistant/AssistantDrawer";
+import {createDesktopAssistantClient} from "./features/assistant/api/desktopAssistantClient";
+import {HeadlessPlanApprovals} from "./features/settings/components/HeadlessPlanApprovals";
+import {isWorkspaceId} from "../../../../modules/contracts/workspace";
 import { WindowTakeoverProvider } from "../../../../modules/ui/shared/takeover/WindowTakeoverControls";
 import { PresentedWindowResource } from "../../../../modules/ui/shared/takeover/PresentedWindowResource";
 import {SavedWindowSurface} from "../../../../modules/ui/shared/takeover/SavedWindowSurface";
@@ -88,6 +92,7 @@ export function WorkspaceAwareDesktopApp({
   lazyPages = desktopLazyPages,
 }: WorkspaceAwareDesktopAppProps = {}) {
   const { activePage, setActivePage } = useDesktopPage();
+  const assistantClient = useMemo(() => createDesktopAssistantClient(), []);
   const workspace = useActiveWorkspace();
   const notifications = useNotificationCenter();
   const setNotificationWorkspace = notifications.setActiveWorkspaceId;
@@ -292,6 +297,15 @@ export function WorkspaceAwareDesktopApp({
           onNavigate={navigateByUser}
           pages={desktopPageDefinitions}
           takeoverWorkspaceLabel={workspace.activeWorkspace?.displayName}
+          assistantControls={<AssistantDrawer client={assistantClient} workspaceId={notificationWorkspaceId}
+            workspaceName={workspace.activeWorkspace?.displayName}
+            planControls={assistantClient.isCurrent() && isWorkspaceId(notificationWorkspaceId) ?
+              <HeadlessPlanApprovals workspaceId={notificationWorkspaceId} workspaceName={workspace.activeWorkspace?.displayName ?? "This workspace"}/> : undefined}
+            onOpenSettings={() => {
+              const status = takeover.controller.getSnapshot().status;
+              if (status === "active" || status === "activating") return false;
+              navigateByUser("settings"); return true;
+            }} />}
         >
           {takeover.presented ? (
             <PresentedWindowResource intent={takeover.presented.intent} detail={takeover.presented.detail}

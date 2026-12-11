@@ -726,3 +726,19 @@ Refresh the entire portable skill and generated catalog from this revision. The 
 ## Install original System release support
 
 Copy the entire portable skill and regenerated catalog from the same revision. In plan-review mode use `aisb_read_system.releaseRequest` or `.releaseComparison`, then the existing exact standalone preview/request-approval/approved-step tools. Both app popup and authenticated chat use the original approval service. Read metadata and tool discovery grant no publication permission. Keep causal retry identity and report uncertain effects without inventing a fresh key. No new tool or provider/model connection is introduced.
+
+## Use the assistant inside the app
+
+In Settings, save a provider key and choose the default provider and model.
+Use the assistant button near the top-right notification bell to open the chat.
+Describe the system or change you want. Review the sharing request before data
+is sent, then use the existing plan popup or plan chat to approve exact app work.
+Choose one scoped plan or approval for each change. Keep window and Save
+permissions separate. Never put a provider key in a chat message.
+
+The drawer can close while original work continues. Reopen it to check status or
+use Stop; the app's original task controls retain background work. A missing key
+links back to Settings and the written draft remains in memory. An unconfirmed
+connection or result stays unconfirmed; it is not automatically repeated.
+Controlled component tests are separate from real Desktop/browser journeys and
+separately authorized live-provider checks.

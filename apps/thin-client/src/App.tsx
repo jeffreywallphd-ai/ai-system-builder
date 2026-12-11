@@ -1,4 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {AssistantDrawer} from "../../../modules/ui/shared/assistant/AssistantDrawer";
+import {createManagedAssistantClient} from "./features/assistant/api/managedAssistantClient";
+import {pairedDeviceTokenStore} from "./security/pairedDeviceTokenStore";
 import {
   ContextTaskNotificationBridge,
   ModelDownloadNotificationBridge,
@@ -86,6 +89,14 @@ function WorkspaceAwareThinClientApp() {
   );
   const workspace = useActiveWorkspace();
   const notifications = useNotificationCenter();
+  const [assistantConnection, setAssistantConnection] = useState(0);
+  useEffect(() => pairedDeviceTokenStore.subscribe(() => setAssistantConnection(value => value + 1)), []);
+  const assistantClient = useMemo(() => createManagedAssistantClient(workspace.activeWorkspace?.organizationId, {
+    onAccessDenied: status => notifications.publish({source: "AI assistant", title: "Assistant access",
+      tone: "error", dedupeKey: `assistant-access:${status}`, message: status === 401 ?
+        "Sign in or pair this browser in Settings to use the assistant." :
+        "Your current account cannot use the assistant here. Check your app permissions in Settings."}),
+  }), [workspace.activeWorkspace?.organizationId, assistantConnection, notifications.publish]);
   const setNotificationWorkspace = notifications.setActiveWorkspaceId;
   const [contextLaunchArtifactId, setContextLaunchArtifactId] =
     useState<string>();
@@ -228,6 +239,13 @@ function WorkspaceAwareThinClientApp() {
           activePage={routeBoundary.visibleActivePage}
           pages={thinClientPageDefinitions}
           onNavigate={setRoute}
+          assistantControls={<AssistantDrawer client={assistantClient} workspaceId={notificationWorkspaceId}
+            workspaceName={workspace.activeWorkspace?.displayName} planApprovals={takeover.planApprovals}
+            onOpenSettings={() => {
+              const status = takeover.controller.getSnapshot().status;
+              if (status === "active" || status === "activating") return false;
+              setRoute("settings"); return true;
+            }} />}
         >
           {takeover.presented ? (
             <PresentedWindowResource intent={takeover.presented.intent} detail={takeover.presented.detail}

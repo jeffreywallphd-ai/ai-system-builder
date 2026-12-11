@@ -24,6 +24,7 @@ export interface AppShellProps {
   pages: readonly DesktopPageDefinition[];
   children: ReactNode;
   takeoverWorkspaceLabel?: string;
+  assistantControls?: ReactNode;
 }
 
 export function AppShell({
@@ -32,6 +33,7 @@ export function AppShell({
   pages,
   children,
   takeoverWorkspaceLabel,
+  assistantControls,
 }: AppShellProps) {
   const { controller, state } = useWindowTakeover();
   const navigationDisabled = state.status === "active" || state.status === "activating";
@@ -155,6 +157,7 @@ export function AppShell({
                 </div>
               </details>
             </nav>
+            {assistantControls}
             <NotificationBell />
             <button
               className="ui-shell__settings-button"

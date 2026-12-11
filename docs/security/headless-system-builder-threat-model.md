@@ -9436,3 +9436,21 @@ App approval discovery uses stable original callbacks and current private owners
 it never creates an external grant. Focused controlled tests cover these paths,
 the original server composition and closure. Real provider and full host journeys
 remain separate pending qualification; these local checks grant no publication.
+
+## In-app drawer presentation and delivery
+
+Protect private drafts, document proof, credentials, exact sharing/plan choices
+and accepted work. Treat provider text, replies, stale views and replaced client
+methods as untrusted. Keep model output as text, validate finite DTOs and exact
+workspace/session/host/revision, and keep HTTP proof only in its original private
+client header. Use original secure fetch/IPC and current backend permissions.
+Unknown opens retain bounded reservations; unknown mutations are not replayed.
+
+Trusted user controls display host-derived data transfers, destinations, tool
+availability, resource limits and expiry. They reuse the existing modal and plan
+popup/chat owners. Changed/expired requests cannot decide. Closing presentation
+cannot release a native reservation; original backend custody remains intact.
+Use bounded transient history, quiet scoped notifications and document-retirement
+cleanup without recording private bodies or keys. Focused tests cover stale and
+foreign replies, input/output bounds, spoofed text, races, both shells and local
+cleanup. They do not claim live-provider, installed-host or final qualification.

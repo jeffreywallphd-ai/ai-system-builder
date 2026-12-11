@@ -15,3 +15,10 @@ Code-native presentation primitives used by both React surfaces belong here. `Ap
 `TabbedPanel` owns the shared attached tab-and-card presentation, tab/tabpanel relationships, roving focus, and horizontal arrow/Home/End activation. Desktop and thin-client compatibility modules may re-export it, but must not fork its behavior.
 
 Shared visual-state hooks may coordinate presentation that must remain consistent across hosts. `useSidebarCollapseState` and `useNavigationGroupCollapseState` own only user interface preferences and their local persistence; they do not alter route availability, permissions, page data, or feature behavior.
+
+## Assistant shell control
+
+`ApplicationIcon` includes the assistant chat symbol. Both app shells place the
+shared assistant control before the existing notification bell and Settings.
+The assistant reuses `ModalDialog` and the existing plan approval controls;
+presentation code cannot grant backend authority or turn model text into buttons.

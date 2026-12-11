@@ -23,6 +23,7 @@ export interface AppShellProps {
   pages: readonly ThinClientPageDefinition[];
   onNavigate: (nextPage: ThinClientPageKey) => void;
   children: ReactNode;
+  assistantControls?: ReactNode;
 }
 
 export function AppShell({
@@ -30,6 +31,7 @@ export function AppShell({
   onNavigate,
   pages,
   children,
+  assistantControls,
 }: AppShellProps) {
   const { controller, presentationAttached } = useWindowTakeover();
   const navigate = (page: ThinClientPageKey) => {
@@ -153,6 +155,7 @@ export function AppShell({
                 </div>
               </details>
             </nav>
+            {assistantControls}
             <NotificationBell />
             <button
               className="ui-shell__settings-button"
