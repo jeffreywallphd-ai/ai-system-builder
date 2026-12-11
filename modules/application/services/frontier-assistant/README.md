@@ -102,3 +102,10 @@ Stopped/uncertain sessions cannot submit again even after successful controls.
 `createInAppAssistantService` adds bounded app orchestration around the original host-selected source. Eight private sessions and a bounded turn ledger retain exact caller, workspace and source ownership. An unchanged current turn ID reads its existing result; changed text, another caller or an old host cannot repeat the effect. Reservation precedes authorization callbacks. Unsupported preparation or source replies retain uncertainty. One prepared source cannot serve two app sessions.
 
 Requests return display state while the original turn stays observed. Final text needs the original private publication guard; raw provider chunks are not public. Approval display is copied and bounded. Decisions resume only after the original review commit. Explicit Stop requests cancellation. Transport or drawer closure only ends delivery. Neither proves physical settlement. Current host and installed/provider qualification remain separate.
+
+Task reads and Stop use the paired captured source methods with a separate
+business control lifetime. Recheck the original caller, host, workspace, source,
+task ID and revision before entry and after waits. Retain a pending task control
+through its whole return; current views cannot manufacture physical closure.
+Node-side bounded passive copying rejects nested proxies before reflection.
+Unknown Stop delivery stays uncertain and cannot be automatically repeated.

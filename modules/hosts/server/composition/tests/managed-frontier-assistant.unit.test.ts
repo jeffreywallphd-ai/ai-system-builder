@@ -4,7 +4,7 @@ import {test} from "node:test";
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import type {HeadlessHostIncarnationId} from "../../../../contracts/headless";
-import {FRONTIER_ASSISTANT_VERSION as version, createFrontierAssistantRequest, type FrontierAssistantCommand} from "../../../../contracts/frontier-assistant";
+import {FRONTIER_ASSISTANT_VERSION as version, createFrontierAssistantRequest, readAssistantOwnedTask, type FrontierAssistantCommand} from "../../../../contracts/frontier-assistant";
 import type {InAppAssistantCaller, InAppAssistantPreparedSource, InAppAssistantSourceFactory} from "../../../../application/ports/frontier-assistant";
 import type {VerifiedOidcCredentialBinding} from "../../../../adapters/security/oidc/createOidcBearerTokenVerifierAdapter";
 import type {FrontierAssistantApiDocumentControl} from "../../../../adapters/transport/api-express/frontier-assistant/registerFrontierAssistantApiRoutes";
@@ -15,18 +15,27 @@ function credential(): VerifiedOidcCredentialBinding {
   const own = Object.freeze({sameCredential(other: VerifiedOidcCredentialBinding) {return other === own;}});
   return own;
 }
-function fixture(options: {alias?: boolean; uncertain?: boolean} = {}) {
+function fixture(options: {alias?: boolean; uncertain?: boolean; tasks?: boolean} = {}) {
   const organizationId = createOrganizationId("managed-assistant"), workspaceId = createWorkspaceId("managed-assistant"),
     hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
   const state = {open: true, browser: true, allowed: true, physical: true, prepares: 0, stops: 0, submits: 0,
-    onPolicy: async () => {}};
+    onPolicy: async () => {}, onObserve: async () => {}, taskReads: 0, taskControls: 0};
+  const taskId = randomUUID();
+  const card = () => {
+    const value = readAssistantOwnedTask({id: taskId, revision: state.physical ? 2 : 1, family: "model-training", state: state.physical ? "failed" : "running",
+      percent: 25, sourceStatus: "current", canStop: !state.physical, stopState: "not-requested", settlement: state.physical ? "confirmed" : "not-confirmed",
+      retry: state.physical ? "new-plan-required" : "unavailable", review: null, plan: {fingerprint: "a".repeat(64), step: 1}});
+    assert.ok(value); return value;
+  };
   const sources: InAppAssistantPreparedSource[] = [];
   const factory: InAppAssistantSourceFactory = {async prepare() {state.prepares++;
     if (options.alias && sources[0]) return {kind: "prepared", source: sources[0]};
     const source: InAppAssistantPreparedSource = {selection: {provider: "openai", modelId: "synthetic/model"},
       async submit() {state.submits++; return options.uncertain ? {kind: "unconfirmed", code: "assistant.unavailable"} : {kind: "message", text: "Synthetic public reply."};},
-      stop() {state.stops++;}, async observeOriginalSettlement() {return state.physical;}, isPublicText: () => true,
-      async decide() {return {kind: "not-dispatched"};}};
+      stop() {state.stops++;}, async observeOriginalSettlement() {await state.onObserve(); return state.physical;}, isPublicText: () => true,
+      async decide() {return {kind: "not-dispatched"};},
+      ...(options.tasks ? {async readTasks() {state.taskReads++; return {kind: "observed" as const, tasks: [card()]};},
+        async controlTask() {state.taskControls++; return {kind: "observed" as const, tasks: [card()]};}} : {})};
     sources.push(source); return {kind: "prepared", source};
   }};
   const owner = composeManagedFrontierAssistant({hostIncarnationId, workspaces: {async readWorkspace(id) {
@@ -49,8 +58,59 @@ function fixture(options: {alias?: boolean; uncertain?: boolean} = {}) {
     const result = await execute(caller, {kind: "open"}); assert.ok(result.ok); assert.ok(entry.delivery.published);
     return {...entry, caller, proof: entry.delivery.published, sessionId: result.value.sessionId};
   }
-  return {owner, browser, organizationId, workspaceId, state, control, execute, open};
+  return {owner, browser, organizationId, workspaceId, state, control, execute, open, taskId};
 }
+
+test("Managed task delivery retains the presented original proof after Stop and native completion", async t => {
+  const f = fixture({tasks: true}); t.after(() => f.owner.port.close()); f.state.physical = false;
+  const chat = await f.open();
+  assert.equal((await f.execute(chat.caller, {kind: "read", sessionId: chat.sessionId})).ok, true);
+  assert.equal((await f.execute(chat.caller, {kind: "stop", sessionId: chat.sessionId})).ok, true);
+  f.state.physical = true;
+  const delivery = f.control("task", chat.proof), caller = await f.owner.resolveCaller(f.browser, f.workspaceId, delivery.frame);
+  assert.ok(caller); assert.equal(caller.key, chat.caller.key); assert.equal(f.state.prepares, 1);
+  const result = await f.execute(caller, {kind: "task", sessionId: chat.sessionId,
+    control: {taskId: f.taskId, expectedTaskRevision: 1, action: "read"}});
+  assert.ok(result.ok); assert.equal(result.value.tasks?.[0].retry, "new-plan-required"); assert.equal(f.state.taskControls, 1);
+  assert.equal(await f.owner.resolveCaller(f.browser, f.workspaceId, f.control("task").frame), undefined);
+  assert.equal(await f.owner.resolveCaller(f.browser, f.workspaceId, f.control("task", "f".repeat(43)).frame), undefined);
+  const before = f.state.taskControls; f.state.allowed = false;
+  assert.equal((await f.execute(caller, {kind: "task", sessionId: chat.sessionId,
+    control: {taskId: f.taskId, expectedTaskRevision: 2, action: "read"}})).ok, false);
+  assert.equal(f.state.taskControls, before); f.state.allowed = true;
+  const nextCaller = await f.owner.resolveCaller(f.browser, f.workspaceId, f.control("open", chat.proof).frame); assert.ok(nextCaller);
+  const next = await f.execute(nextCaller, {kind: "open"}); assert.ok(next.ok);
+  assert.notEqual(next.value.sessionId, chat.sessionId); assert.equal(f.state.prepares, 2);
+});
+
+function wait() {let release!: () => void; const promise = new Promise<void>(done => {release = done;}); return {promise, release};}
+for (const held of ["policy", "physical"] as const) test(`Managed stopped history survives denied fresh Open after held ${held} check`, async t => {
+  const f = fixture(); t.after(() => f.owner.port.close()); const chat = await f.open();
+  await f.execute(chat.caller, {kind: "stop", sessionId: chat.sessionId});
+  const entered = wait(), finish = wait(), hold = async () => {entered.release(); await finish.promise;};
+  if (held === "policy") f.state.onPolicy = hold; else f.state.onObserve = hold;
+  const fresh = f.owner.resolveCaller(f.browser, f.workspaceId, f.control("open").frame);
+  await entered.promise; f.state.allowed = false; finish.release(); assert.equal(await fresh, undefined);
+  f.state.allowed = true; f.state.onPolicy = f.state.onObserve = async () => {};
+  const same = await f.owner.resolveCaller(f.browser, f.workspaceId, f.control("read", chat.proof).frame);
+  assert.ok(same); assert.equal(same.key, chat.caller.key); assert.equal(f.state.prepares, 1);
+});
+for (const reentry of ["read", "new-session"] as const) test(`Managed reclaim cannot borrow proof across original ${reentry} reentry`, async t => {
+  const f = fixture(); t.after(() => f.owner.port.close()); const chat = await f.open();
+  await f.execute(chat.caller, {kind: "stop", sessionId: chat.sessionId}); let once = false;
+  f.state.onPolicy = async () => {
+    if (once) return; once = true;
+    const caller = await f.owner.resolveCaller(f.browser, f.workspaceId, f.control(reentry === "read" ? "read" : "open", chat.proof).frame); assert.ok(caller);
+    if (reentry === "read") assert.equal((await f.execute(caller, {kind: "read", sessionId: chat.sessionId})).ok, true);
+    else {const next = await f.execute(caller, {kind: "open"}); assert.ok(next.ok); assert.notEqual(next.value.sessionId, chat.sessionId);
+      f.state.physical = false; assert.equal((await f.execute(caller, {kind: "stop", sessionId: next.value.sessionId})).ok, true);}
+  };
+  assert.ok(await f.owner.resolveCaller(f.browser, f.workspaceId, f.control("open").frame));
+  f.state.onPolicy = async () => {};
+  const same = await f.owner.resolveCaller(f.browser, f.workspaceId, f.control("read", chat.proof).frame);
+  assert.ok(same); assert.equal(same.key, chat.caller.key); assert.equal(f.state.prepares, reentry === "read" ? 1 : 2);
+  if (reentry === "new-session") assert.equal(await f.owner.port.observeOriginalSettlement(), false);
+});
 
 test("Managed documents require original credential and private proof, not chat or client IDs", async t => {
   const f = fixture(); t.after(() => f.owner.port.close()); const first = await f.open();

@@ -4531,3 +4531,34 @@ becoming a new decision. Actual identity retirement differs from hiding a panel.
 Neither presentation closure nor a closed chat view proves native settlement.
 Original backend owners retain that proof and admission. Actual host/provider
 checks and final qualification remain distinct from component receipts.
+
+The drawer task projection captures only actual original Root started results.
+Use finite issued task IDs/revisions and private operation recipes, never a
+renderer executor or arbitrary tool JSON. Original task business authority
+survives the old provider signal/key; current Root permissions remain mandatory.
+Only positive original physical retirement permits a fresh exact-task metadata
+read. Reuse the same original tool scope and original-read lifetime; retain the
+actual Root return and every additional IO owner before entry. Keep all ordinary
+empty-frame refusals and late-read/new-submit fences. A status response is not
+settlement. Task Stop cannot be replayed after unknown delivery. Retrying means
+preparing a new draft for separate approval, with no automatic mutation.
+
+Keep the original live app document's bounded caller/ledger after chat Stop and
+native completion. Automatically replacing that caller on the next status read
+would discard access to the original result. Explicit Open delegates stopped
+session retirement to its original physical observers. Actual document loss
+still retires the owner only after original cleanup; the eight-slot host bound,
+current resource permissions and prohibition on source adoption remain intact.
+
+The Managed delivery uses the same task command union and exact current browser
+proof. Only a fresh Open without proof may reclaim positively settled stopped
+documents; a missing/foreign task-status proof cannot erase a current owner.
+The presented original document remains readable. A new Desktop document can
+likewise reclaim stopped old slots only after positive original cleanup.
+
+Known physical closure does not authorize a denied new document to invalidate
+another live owner's volatile history. Both document layers check fresh original
+requesting workspace/provider-use permission before stopped-live reclamation.
+Pin original authorization/repository methods and current document/browser/frame
+across waits. A request-generation fence rejects proof crossed by a read or new
+session; ordinary withdrawn-owner cleanup remains physically governed.

@@ -39,6 +39,13 @@
 .ui-assistant-message--user { background: var(--color-bg-elevated); }
 .ui-assistant-message h3 { font-size: var(--font-size-sm); margin: 0 0 var(--space-xs); }
 .ui-assistant-message p { margin: 0; white-space: pre-wrap; }
+.ui-assistant-tasks { display: grid; gap: var(--space-sm); margin-block-start: var(--space-md); }
+.ui-assistant-tasks h3, .ui-assistant-task h4, .ui-assistant-task p { margin: 0; }
+.ui-assistant-task { display: grid; gap: var(--space-xs); padding: var(--space-sm); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.ui-assistant-task progress { inline-size: 100%; }
+.ui-assistant-task dl { margin: var(--space-xs) 0; }
+.ui-assistant-task dl > div { display: flex; justify-content: space-between; gap: var(--space-sm); }
+.ui-assistant-task dd { margin: 0; }
 .ui-assistant-drawer__controls {
   display: grid;
   gap: var(--space-sm);

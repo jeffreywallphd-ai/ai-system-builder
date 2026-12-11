@@ -30,8 +30,22 @@ Full-scope or per-message choices remain explicit user actions. Original
 or authenticated chat. Every decision still reaches the original backend owner.
 Switching the workspace or original app connection retires the native approval
 view, including delayed opens. It cannot relabel an earlier selection as current.
-This UI slice does not yet provide the native background-task projection and
-source-specific Stop/review/retry bridge required by task 34.
+`AssistantTaskList` displays bounded tasks captured by that original chat. Its
+progress, Stop request, recorded result facts and confirmed physical completion
+remain separate. Stop task targets the displayed original ID/revision. An
+uncertain Stop is not repeated. A retry prepares an editable message only after
+a current terminal result and confirmed settlement; a new plan still needs
+approval. Existing drafts are preserved. Failed actions use notifications.
+
+A lost Stop reply disables that task's Stop immediately. Only a successful
+current task status requested after that Stop can restore its availability.
+Earlier in-flight reads cannot clear this delivery marker. Status reads stay
+available even when the provider conversation is uncertain.
+
+Reopening the drawer only reads the existing conversation, including a stopped
+or uncertain one. Starting a new chat is explicit and delegates eligibility to
+the original backend observers. A late old-session response cannot replace a
+confirmed new session. Closing presentation never retires a task.
 
 Focused component/client/shell tests use controlled protocol replies. They do
 not establish actual installed-host journeys, live-provider access or final

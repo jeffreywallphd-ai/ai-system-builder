@@ -21,3 +21,10 @@ proxies before using pure contract readers; browser contracts cannot identify a
 Proxy without executing its traps. Public text also needs the original host's
 protected-content/publication checks. These shapes do not authorize raw keys,
 provider bodies, protected source or private diagnostics.
+
+`owned-assistant-tasks` adds at most 32 session-owned task observations. A public
+task ID, exact revision and read/Stop action select only the original private
+source. Family labels, progress, cancellation acknowledgment, recorded numeric
+review facts and physical settlement are distinct. Retry availability prepares
+a message for a new approved plan; it cannot replay a mutation. Readers reject
+contradictory Stop/retry flags, unbounded lists, foreign IDs and unknown fields.

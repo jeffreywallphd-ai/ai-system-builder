@@ -233,7 +233,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
         mode === "production" && fetch !== undefined) return;
     const tools = broker.listTools(); if (!tools) return;
     return composeInAppFrontierAssistant({hostIncarnationId: host.hostIncarnationId, controller: assembly.controller,
-      tools, options, isCurrent: admissionReady, run: (invocation, action) => appInvocations.run(invocation, action),
+      tools, options, taskReads: originals, isCurrent: admissionReady, run: (invocation, action) => appInvocations.run(invocation, action),
       ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {})});
   };
   let appRoot: {readonly options: RootInAppFrontierAssistantOptions; readonly mode: string;
@@ -280,7 +280,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
         ...(fetch ? {fetch: ((...args) => Reflect.apply(fetch, assistant, args)) as typeof globalThis.fetch} : {}),
       });
       const factory = composeInAppFrontierAssistant({hostIncarnationId: host.hostIncarnationId, controller: rootController,
-        tools, options, isCurrent: current, run: (invocation, action) => appInvocations.run(invocation, action),
+        tools, options, taskReads: originals, isCurrent: current, run: (invocation, action) => appInvocations.run(invocation, action),
         ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {})});
       if (!current()) return;
       appRoot = Object.freeze({options, mode, current, factory}); return factory;

@@ -4,7 +4,7 @@ import {raw, type Application, type Request, type Response} from "express";
 import type {WorkspaceId} from "../../../../contracts/workspace";
 import {FRONTIER_ASSISTANT_API_PATH as path, FRONTIER_ASSISTANT_DOCUMENT_HEADER as documentHeader,
   readFrontierAssistantApiRequest, readFrontierAssistantApiResponse} from "../../../../contracts/api";
-import {FRONTIER_ASSISTANT_WIRE_LIMITS as C, createFrontierAssistantFailure} from "../../../../contracts/frontier-assistant";
+import {FRONTIER_ASSISTANT_WIRE_LIMITS as C, createFrontierAssistantFailure, type FrontierAssistantCommand} from "../../../../contracts/frontier-assistant";
 import type {InAppAssistantCaller, InAppAssistantHostPort} from "../../../../application/ports/frontier-assistant";
 import {getExpressAuthContext} from "../security/expressAuthContext";
 import {getExpressOrganizationContext} from "../security/expressOrganizationContext";
@@ -12,7 +12,7 @@ import {getExpressOrganizationContext} from "../security/expressOrganizationCont
 /** Private adapter-to-Root delivery context. Only the Root mints/validates an
  * original document. A supplied header or operation kind grants no permission. */
 export interface FrontierAssistantApiDocumentControl {
-  readonly kind: "open" | "read" | "submit" | "stop" | "decide";
+  readonly kind: FrontierAssistantCommand["kind"];
   readonly proof: string | undefined;
   readonly isCurrent: () => boolean;
   readonly publishProof: (proof: string) => boolean;

@@ -73,3 +73,10 @@ Concrete projection, host/key binding, original background/global owners and
 actual UI/provider checks remain pending after component tests.
 
 The in-app host port owns a private session ledger. Caller keys are original frame/document capabilities supplied by the host, never IDs from request bodies. Selection and source preparation stay host-owned. Requests can open, submit, read, stop and decide the original outbound review. Display or form answers grant no provider or tool permission. Original settlement remains separate after delivery or authority ends.
+
+An original source may supply paired `readTasks` and `controlTask` methods. The
+application captures both methods and their receiver before use. Every read or
+Stop needs current business authority and an exact issued task/revision. Its
+fresh control signal is independent of the expired provider turn or key. No
+renderer tool name, arbitrary arguments, new job, Save or provider call crosses
+this port. Physical observation retains all original native and read IO.

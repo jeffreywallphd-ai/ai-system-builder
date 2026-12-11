@@ -10,6 +10,7 @@ import {useNotificationCenter} from "../notifications/NotificationProvider";
 import {AssistantDisclosureDialog, type AssistantDisclosureSelection} from "./AssistantDisclosureDialog";
 import type {AssistantClient} from "./assistantClient";
 import {createAssistantDrawerController, type AssistantDrawerController, type AssistantDrawerSnapshot} from "./assistantDrawerController";
+import {AssistantTaskList} from "./AssistantTaskList";
 
 const EMPTY: AssistantDrawerSnapshot = Object.freeze({draft: "", messages: Object.freeze([]),
   earlierMessagesHidden: false, busy: false, stopping: false, uncertain: false, retired: false});
@@ -54,6 +55,7 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
     registry.set(workspaceId, next); return next;
   }, [client, registry, workspaceId]);
   const snapshot = useSyncExternalStore(controller?.subscribe ?? noSubscription, controller?.getSnapshot ?? empty, empty);
+  const pendingTasks = snapshot.view?.tasks?.some(task => task.sourceStatus !== "current" || task.settlement !== "confirmed");
   const [open, setOpen] = useState(false), [width, setWidth] = useState(440);
   const [viewport, setViewport] = useState(() => window.innerWidth);
   const [sharing, setSharing] = useState<AssistantDisclosureSelection>();
@@ -83,12 +85,12 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
   }, []);
   useEffect(() => {
     if (!controller || snapshot.retired || !snapshot.view ||
-        !snapshot.uncertain && !["running", "approval-required", "unconfirmed"].includes(snapshot.view.phase)) return;
+        !snapshot.uncertain && !pendingTasks && !["running", "approval-required", "unconfirmed"].includes(snapshot.view.phase)) return;
     let live = true, timer: ReturnType<typeof setTimeout>;
     const poll = async () => {await controller.refresh(); if (live) timer = setTimeout(() => void poll(), 2000);};
     timer = setTimeout(() => void poll(), 2000);
     return () => {live = false; clearTimeout(timer);};
-  }, [controller, snapshot.view?.phase, snapshot.uncertain, snapshot.retired]);
+  }, [controller, snapshot.view?.phase, snapshot.uncertain, snapshot.retired, pendingTasks]);
   useLayoutEffect(() => {
     if (open && focusOnOpen.current) {
       focusOnOpen.current = false;
@@ -128,7 +130,7 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
     snapshot.uncertain ? view ? "Checking the original request. Its result is not confirmed." :
       "The chat connection was not confirmed. Check the app's running tasks before reopening the app." : snapshot.busy ? "Sending the request…" :
     view?.phase === "approval-required" ? "Waiting for your sharing permission." : view?.phase === "running" ? "The assistant is working…" :
-    view?.phase === "closed" ? "Chat stopped. Check the app's task controls for any background work." : view ? "Ready for your message." : "Set up a default provider and model to start.";
+    view?.phase === "closed" ? "Chat stopped. Tasks from this chat remain below." : view ? "Ready for your message." : "Set up a default provider and model to start.";
   let approvalsCurrent = false;
   try {approvalsCurrent = isWorkspaceId(workspaceId) && !!planApprovals && planApprovals.workspaceId === workspaceId && (planApprovals.isCurrent?.() ?? true) === true;} catch {}
   const visibleSharing = sharing && view && sharing.hostIncarnationId === view.hostIncarnationId &&
@@ -166,13 +168,17 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
         {snapshot.messages.map(message => <article key={message.id} className={`ui-assistant-message ui-assistant-message--${message.role}`}>
           <h3>{message.role === "user" ? "You" : "AI assistant"}</h3><p>{message.text || "The assistant returned an empty message."}</p>
         </article>)}
+        {view?.tasks ? <AssistantTaskList tasks={view.tasks} busyId={snapshot.taskBusyId} unconfirmedStopIds={snapshot.unconfirmedStopIds}
+          retryDisabled={snapshot.busy || snapshot.stopping || !!snapshot.draft.trim()}
+          onControl={(task, action) => void controller?.controlTask({hostIncarnationId: view.hostIncarnationId, sessionId: view.sessionId, task}, action)}
+          onPrepareRetry={task => {controller?.prepareRetry({hostIncarnationId: view.hostIncarnationId, sessionId: view.sessionId, task});}}/> : null}
       </div>
       <div className="ui-assistant-drawer__controls">
         {view?.approval ? <button type="button" disabled={snapshot.busy || snapshot.uncertain} onClick={() => setSharing({
           hostIncarnationId: view.hostIncarnationId, sessionId: view.sessionId, approval: view.approval!})}>Review sharing permission</button> : null}
         {view ? <div className="ui-assistant-drawer__actions">
           <button type="button" onClick={() => void controller?.refresh()}>Check status</button>
-          {view.phase === "closed" ? <button type="button" disabled={snapshot.busy || snapshot.uncertain} onClick={() => void controller?.open()}>Start a new chat</button> :
+          {["closed", "unconfirmed"].includes(view.phase) ? <button type="button" disabled={snapshot.busy || snapshot.stopping || !!snapshot.taskBusyId} onClick={() => void controller?.startNewChat()}>Start a new chat</button> :
             <button type="button" disabled={snapshot.stopping} onClick={() => void controller?.stop()}>Stop this chat</button>}
         </div> : null}
         {planControls || approvalsCurrent && planApprovals ? <section key={nativeScope.current.generation} className="ui-assistant-drawer__plan-controls" aria-label="App permissions">
@@ -188,7 +194,7 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
           <textarea id={inputId} value={snapshot.draft} disabled={!controller || snapshot.retired} rows={3}
             maxLength={FRONTIER_ASSISTANT_WIRE_LIMITS.userBytes} aria-describedby={statusId}
             onChange={event => controller?.setDraft(event.currentTarget.value)} placeholder="Describe what you want to build…" />
-          <button type="submit" disabled={!controller || snapshot.busy || snapshot.stopping || snapshot.uncertain || view?.phase !== "idle" || !snapshot.draft.trim()}>Send message</button>
+          <button type="submit" disabled={!controller || snapshot.busy || snapshot.stopping || snapshot.taskBusyId !== undefined || snapshot.uncertain || view?.phase !== "idle" || !snapshot.draft.trim()}>Send message</button>
         </form>
       </div>
       <AssistantDisclosureDialog selection={visibleSharing} view={view} workspaceName={workspaceName} busy={snapshot.busy}

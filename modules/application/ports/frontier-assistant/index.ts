@@ -4,5 +4,5 @@ export type {FrontierAssistantConversationDefinition, FrontierAssistantInput,
 export type {FrontierAssistantOwnerIdentity, FrontierAssistantSessionLimits, FrontierAssistantOutboundBinding,
   FrontierAssistantOutboundContext, FrontierAssistantOutboundProjectionPort, FrontierAssistantToolInvocationPort,
   FrontierAssistantSessionOutcome, FrontierAssistantSession} from "./frontier-assistant-session.port";
-export type {InAppAssistantCaller, InAppAssistantDecisionOutcome, InAppAssistantPreparedSource,
+export type {InAppAssistantCaller, InAppAssistantDecisionOutcome, InAppAssistantTaskOutcome, InAppAssistantPreparedSource,
   InAppAssistantPreparationOutcome, InAppAssistantSourceFactory, InAppAssistantHostPort} from "./in-app-assistant.port";

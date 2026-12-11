@@ -20,6 +20,8 @@ const serialize = (value: unknown) => JSON.parse(JSON.stringify(value));
 
 test("all finite app commands round-trip without owner, credential or executor selection", () => {
   const commands: FrontierAssistantCommand[] = [{...base, kind: "open"}, {...selected, kind: "read"}, {...selected, kind: "stop"},
+    {...selected, kind: "task", control: {taskId: randomUUID(), expectedTaskRevision: 1, action: "read"}},
+    {...selected, kind: "task", control: {taskId: randomUUID(), expectedTaskRevision: 2, action: "stop"}},
     {...selected, kind: "submit", turnId, text: "Create an approved system."},
     {...selected, kind: "decide", fingerprint: "a".repeat(64), expectedRevision: 1, decision: {kind: "approve", mode: "whole-plan"}},
     {...selected, kind: "decide", fingerprint: "a".repeat(64), expectedRevision: 2, decision: {kind: "approve", mode: "each-change", step: 1}},

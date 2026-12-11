@@ -1,5 +1,6 @@
 import {createFrontierAssistantRequest, readFrontierAssistantResponse, FRONTIER_ASSISTANT_VERSION,
   FRONTIER_ASSISTANT_WIRE_LIMITS as limits, type FrontierAssistantCode, type FrontierAssistantCommand,
+  ASSISTANT_TASK_LABELS, type AssistantOwnedTask,
   type FrontierAssistantPublicApproval, type FrontierAssistantView} from "../../../contracts/frontier-assistant";
 import {isWorkspaceId, type WorkspaceId} from "../../../contracts/workspace";
 import type {HeadlessPlanReviewDecisionChoice} from "../../../contracts/headless";
@@ -17,6 +18,8 @@ export interface AssistantDrawerSnapshot {
   readonly earlierMessagesHidden: boolean;
   readonly busy: boolean;
   readonly stopping: boolean;
+  readonly taskBusyId?: string;
+  readonly unconfirmedStopIds?: readonly string[];
   readonly uncertain: boolean;
   readonly retired: boolean;
   readonly code?: FrontierAssistantCode;
@@ -39,7 +42,8 @@ export function createAssistantDrawerController(options: {
   const execute = client.execute, isCurrent = client.isCurrent;
   const newId = options.newId ?? (() => crypto.randomUUID());
   const listeners = new Set<() => void>();
-  let active = true, changing = false, stopping = false, transcriptTrimmed = false;
+  let active = true, changing = false, stopping = false, taskChanging = false, transcriptTrimmed = false, sessionGeneration = 0, requestSequence = 0;
+  const unconfirmedStops = new Map<string, {revision: number; sequence: number}>();
   let heldRead: Promise<boolean> | undefined;
   let pending: {id: string; text: string} | undefined;
   let state: AssistantDrawerSnapshot = Object.freeze({draft: "", messages: Object.freeze([]),
@@ -70,17 +74,17 @@ export function createAssistantDrawerController(options: {
     }
     return Object.freeze(out);
   }
-  function receive(view: FrontierAssistantView, kind: FrontierAssistantCommand["kind"]) {
+  function receive(view: FrontierAssistantView, kind: FrontierAssistantCommand["kind"], newChat: boolean) {
     const previous = state.view;
     if (previous && (view.hostIncarnationId !== previous.hostIncarnationId ||
-        view.sessionId !== previous.sessionId && (kind !== "open" || previous.phase !== "closed"))) {
+        view.sessionId !== previous.sessionId && (kind !== "open" || !newChat || !["closed", "unconfirmed"].includes(previous.phase)))) {
       report("assistant.unavailable", true); return false;
     }
     if (previous?.sessionId === view.sessionId && view.revision < previous.revision) return false;
     if (previous?.sessionId === view.sessionId && view.revision === previous.revision && JSON.stringify(view) !== JSON.stringify(previous)) {
       report("assistant.invalid-response", true); return false;
     }
-    if (previous && previous.sessionId !== view.sessionId) transcriptTrimmed = false;
+    if (previous && previous.sessionId !== view.sessionId) {transcriptTrimmed = false; pending = undefined; unconfirmedStops.clear(); sessionGeneration++;}
     let messages = previous && previous.sessionId !== view.sessionId ? Object.freeze([]) : state.messages;
     let draft = state.draft;
     if (pending && view.turn?.turnId === pending.id) {
@@ -92,30 +96,51 @@ export function createAssistantDrawerController(options: {
     }
     if ((pending && view.turn?.turnId === pending.id &&
         ["completed", "failed", "stopped"].includes(view.turn.phase)) || view.phase === "closed") pending = undefined;
-    update({view, draft, messages, code: undefined,
+    update({view, draft, messages, code: undefined, unconfirmedStopIds: Object.freeze([...unconfirmedStops.keys()]),
       earlierMessagesHidden: transcriptTrimmed,
       uncertain: view.phase === "unconfirmed" || !!pending && view.turn?.turnId !== pending.id});
     return true;
   }
-  async function request(command: FrontierAssistantCommand) {
+  async function request(command: FrontierAssistantCommand, newChat = false) {
     if (!current()) {report("assistant.unavailable", !!state.view); return false;}
     let input;
     try {input = createFrontierAssistantRequest(command, newId());}
     catch {if (command.kind === "submit") pending = undefined; report("assistant.invalid-request"); return false;}
+    const generation = sessionGeneration;
+    const sequence = ++requestSequence;
+    const taskStop = command.kind === "task" && command.control.action === "stop" ? command.control : undefined;
+    if (taskStop) {
+      // Reserve before delivery. A lost reply cannot leave the old Stop button
+      // actionable, even when the chat was already uncertain for another reason.
+      unconfirmedStops.set(taskStop.taskId, {revision: taskStop.expectedTaskRevision, sequence});
+      update({unconfirmedStopIds: Object.freeze([...unconfirmedStops.keys()])});
+    }
     let raw: unknown;
     try {raw = await Reflect.apply(execute, client, [input]);} catch {raw = undefined;}
-    if (!active) return false;
+    if (!active || generation !== sessionGeneration) return false;
     if (!current()) {report("assistant.unavailable", true); return false;}
     const response = readFrontierAssistantResponse(raw, input);
     if (!response) {report("assistant.unavailable", true); return false;}
     if (!response.ok) {
       const code = response.error.details?.assistantCode ?? "assistant.unavailable";
       const ambiguous = code === "assistant.unavailable" || code === "assistant.invalid-response";
+      if (taskStop && !ambiguous) {unconfirmedStops.delete(taskStop.taskId); update({unconfirmedStopIds: Object.freeze([...unconfirmedStops.keys()])});}
       if (command.kind === "submit" && !ambiguous) pending = undefined;
       report(code, ambiguous);
       return false;
     }
-    return receive(response.value, command.kind);
+    const accepted = receive(response.value, command.kind, newChat);
+    if (accepted) {
+      if (taskStop) unconfirmedStops.delete(taskStop.taskId);
+      else if (command.kind === "read" || command.kind === "task" && command.control.action === "read") {
+        for (const [id, marker] of unconfirmedStops) {
+          const task = response.value.tasks?.find(task => task.id === id);
+          if (sequence > marker.sequence && task && task.revision >= marker.revision && task.sourceStatus === "current") unconfirmedStops.delete(id);
+        }
+      }
+      update({unconfirmedStopIds: Object.freeze([...unconfirmedStops.keys()])});
+    }
+    return accepted;
   }
   const selected = (kind: "read" | "stop") => state.view ?
     {version: FRONTIER_ASSISTANT_VERSION, workspaceId, sessionId: state.view.sessionId, kind} as const : undefined;
@@ -126,6 +151,12 @@ export function createAssistantDrawerController(options: {
     heldRead = request(input);
     try {return await heldRead;} finally {heldRead = undefined;}
   }
+  const displayedTask = (displayed: {hostIncarnationId: string; sessionId: string; task: AssistantOwnedTask}) => {
+    const view = state.view;
+    if (!current() || !view || view.hostIncarnationId !== displayed.hostIncarnationId || view.sessionId !== displayed.sessionId) return;
+    const task = view.tasks?.find(task => task.id === displayed.task.id);
+    return task && task.revision === displayed.task.revision && JSON.stringify(task) === JSON.stringify(displayed.task) ? task : undefined;
+  };
   return Object.freeze({
     getSnapshot: () => state,
     subscribe(listener: () => void) {listeners.add(listener); return () => {listeners.delete(listener);};},
@@ -134,16 +165,40 @@ export function createAssistantDrawerController(options: {
       update({draft: value}); return true;
     },
     async open() {
-      if (!active || changing || state.uncertain) return false;
-      if (state.view && state.view.phase !== "closed") return refresh();
+      if (!active || changing) return false;
+      if (state.view) return refresh();
+      if (state.uncertain) return false;
       changing = true; update({busy: true});
       try {return await request({version: FRONTIER_ASSISTANT_VERSION, workspaceId, kind: "open"});}
       finally {changing = false; update({busy: false});}
     },
+    async startNewChat() {
+      if (!active || changing || stopping || taskChanging || !state.view || !["closed", "unconfirmed"].includes(state.view.phase)) return false;
+      changing = true; update({busy: true});
+      // This requests eligibility. Only the backend's original settlement
+      // observers can retire the old owner and issue another session.
+      try {return await request({version: FRONTIER_ASSISTANT_VERSION, workspaceId, kind: "open"}, true);}
+      finally {changing = false; update({busy: false});}
+    },
     refresh,
+    async controlTask(displayed: {hostIncarnationId: string; sessionId: string; task: AssistantOwnedTask}, action: "read" | "stop") {
+      const task = displayedTask(displayed), view = state.view;
+      if (!task || !view || changing || stopping || taskChanging || action === "stop" && (!task.canStop || unconfirmedStops.has(task.id))) return false;
+      taskChanging = true; update({taskBusyId: task.id});
+      try {return await request({version: FRONTIER_ASSISTANT_VERSION, workspaceId, sessionId: view.sessionId, kind: "task",
+        control: {taskId: task.id, expectedTaskRevision: task.revision, action}});}
+      finally {taskChanging = false; update({taskBusyId: undefined});}
+    },
+    prepareRetry(displayed: {hostIncarnationId: string; sessionId: string; task: AssistantOwnedTask}) {
+      const task = displayedTask(displayed);
+      if (!task || changing || stopping || taskChanging || unconfirmedStops.has(task.id) || state.draft.trim() || task.retry !== "new-plan-required" ||
+          task.sourceStatus !== "current" || task.settlement !== "confirmed" || !task.plan) return false;
+      update({draft: `Prepare a new plan to retry the ${ASSISTANT_TASK_LABELS[task.family].toLowerCase()} from plan ${task.plan.fingerprint}, step ${task.plan.step}. Recheck its inputs and limits. Ask for approval before running any action.`});
+      return true;
+    },
     async submit() {
       const view = state.view, text = state.draft;
-      if (!active || changing || stopping || state.uncertain || view?.phase !== "idle" || !text.trim() || bytes(text) > limits.userBytes) return false;
+      if (!active || changing || stopping || taskChanging || state.uncertain || view?.phase !== "idle" || !text.trim() || bytes(text) > limits.userBytes) return false;
       let turnId: string;
       try {turnId = newId();} catch {report("assistant.invalid-request"); return false;}
       changing = true; pending = {id: turnId, text}; update({busy: true});
@@ -173,7 +228,7 @@ export function createAssistantDrawerController(options: {
     /** Actual client/document retirement only; closing a drawer must not call this. */
     retire() {
       if (!active) return;
-      update({draft: "", messages: Object.freeze([]), view: undefined, code: "assistant.unavailable", retired: true, uncertain: true});
+      unconfirmedStops.clear(); update({draft: "", messages: Object.freeze([]), view: undefined, unconfirmedStopIds: Object.freeze([]), code: "assistant.unavailable", retired: true, uncertain: true});
       active = false; listeners.clear();
     },
   });

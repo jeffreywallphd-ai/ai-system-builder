@@ -9,12 +9,50 @@ import {composeOriginalModelInvocationScope, captureOriginalTrainingInvocationRe
 import {createOriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions} from "../headlessModelTrainingTasks";
 import type {ApprovedLocalTrainingTask} from "../../../../application/ports/model";
 import {fixture as trainingFixture} from "./headless-model-training-fixture";
-import {HEADLESS_APPROVED_TURN_OPERATION} from "../../../../contracts/headless";
+import {HEADLESS_APPROVED_TURN_OPERATION, readHeadlessPlanStepResult} from "../../../../contracts/headless";
+import {createWorkspaceId} from "../../../../contracts/workspace";
+import type {HeadlessCatalogForward} from "../../../../adapters/transport/headless-mcp/registerHeadlessToolCatalog";
 
 const request = {name: "aisb_host_describe", argumentsJson: "{}"};
 const forbidden = {ok: false, code: "headless.forbidden"} as const;
 const control = (): HeadlessToolCallContext => ({signal: new AbortController().signal, isCurrent: () => true});
 const gate = () => {let release!: () => void; const promise = new Promise<void>(resolve => {release = resolve;}); return {promise, release};};
+
+for (const mode of ["original", "empty", "preexisting", "compound", "substituted", "replayed", "foreign-build"] as const) {
+  test(`build status continuation uses actual original ACK and fresh registration: ${mode}`, async () => {
+    let scope!: Scope, forward!: HeadlessCatalogForward, reads = 0;
+    const native = {async invoke() {throw new Error("A retained original cannot be invoked again.");}, async isSettled() {return false;}};
+    const finite = createHeadlessToolBroker({enablePlanReview: true, forward: (...args) => forward(...args)});
+    const broker: HeadlessToolBrokerPort = {listTools: finite.listTools, describe: finite.describe, call(request, current) {
+      if (mode === "preexisting") assert.equal(scope.retainOriginalInvocation(native), true);
+      return finite.call(request, current);
+    }};
+    scope = composeOriginalModelInvocationScope(broker);
+    const buildId = randomUUID();
+    forward = scope.bindOriginalForward(async request => {
+      if (request.operation !== "plan.run-step") {reads++; return forbidden;}
+      if (mode !== "empty" && mode !== "preexisting") assert.equal(scope.retainOriginalInvocation(native), true);
+      if (mode === "compound") await forward({version: "aisb-headless-v1", operation: "host.describe", input: {}});
+      if (mode === "substituted") native.isSettled = async () => true;
+      const parsed = readHeadlessPlanStepResult({ok: true, value: {kind: mode === "replayed" ? "replayed" : "started",
+        operation: "systems.request-build", fingerprint: request.input.fingerprint, step: request.input.step,
+        approvalRevision: request.input.approvalRevision, expiresAt: 1800000000000,
+        reference: {workspaceId: request.input.workspaceId, systemId: randomUUID(), revisionId: randomUUID(), buildId}}},
+        request.input, {allowLocalFileSave: false, allowSystemBuilds: true});
+      assert.ok(parsed.ok); return parsed;
+    });
+    const hostIncarnationId = randomUUID(), workspaceId = createWorkspaceId("original-build-status");
+    const invocation = scope.tools.prepare({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify({hostIncarnationId,
+      workspaceId, fingerprint: "a".repeat(64), approvalRevision: 1, step: 1})}, control());
+    assert.ok(invocation?.controlTask); await invocation.invoke();
+    const before = reads;
+    await invocation.controlTask({name: "aisb_read_system", argumentsJson: JSON.stringify({hostIncarnationId, workspaceId,
+      lifecycle: {kind: "build", buildId: mode === "foreign-build" ? randomUUID() : buildId}})}, control());
+    assert.equal(reads - before, mode === "original" ? 1 : 0,
+      "Only a fresh original ACK can route the exact same build read; no arbitrary or adopted read is authorized.");
+    if (mode === "original") assert.equal(await invocation.isSettled(), false, "A status reply cannot finish the original build.");
+  });
+}
 type Scope = ReturnType<typeof composeOriginalModelInvocationScope>;
 
 function setup(forward: (scope: Scope) => Promise<void> = async () => {}) {

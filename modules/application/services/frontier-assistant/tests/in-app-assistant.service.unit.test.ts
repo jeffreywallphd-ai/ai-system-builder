@@ -5,7 +5,7 @@ import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
 import {FRONTIER_ASSISTANT_VERSION as version, createFrontierAssistantRequest,
-  type FrontierAssistantCommand, type FrontierAssistantResponse, type FrontierAssistantPublicApproval} from "../../../../contracts/frontier-assistant";
+  type AssistantOwnedTask, type FrontierAssistantCommand, type FrontierAssistantResponse, type FrontierAssistantPublicApproval} from "../../../../contracts/frontier-assistant";
 import type {InAppAssistantCaller, InAppAssistantPreparedSource, InAppAssistantSourceFactory,
   FrontierAssistantReplyControl} from "../../../ports/frontier-assistant";
 import {createInAppAssistantService} from "../in-app-assistant.service";
@@ -69,6 +69,94 @@ function fixture(config: {approval?: boolean; prepare?: (source: InAppAssistantP
 }
 function value(result: FrontierAssistantResponse) {assert(result.ok); return result.value;}
 function code(result: FrontierAssistantResponse) {assert(!result.ok); return result.error.details!.assistantCode;}
+
+const ownedTask = (): AssistantOwnedTask => ({id: randomUUID(), revision: 1, family: "model-training", state: "running", percent: 10,
+  sourceStatus: "current", canStop: true, stopState: "not-requested", settlement: "not-confirmed", retry: "unavailable",
+  review: null, plan: {fingerprint: "a".repeat(64), step: 1}});
+
+test("same-owner task controls survive protocol Stop without replay, new preparation or physical claims", async () => {
+  let task = ownedTask(), reads = 0, controls = 0;
+  const f = fixture({mutate(source) {
+    source.readTasks = async active => {assert(active.isCurrent()); assert(!active.signal?.aborted); reads++;
+      return {kind: "observed", tasks: [task]};};
+    source.controlTask = async (selection, active) => {
+      assert(active.isCurrent()); assert(!active.signal?.aborted); assert.equal(selection.taskId, task.id); controls++;
+      task = {...task, revision: 2, canStop: false, stopState: "requested"}; return {kind: "observed", tasks: [task]};
+    };
+  }});
+  const sessionId = await f.open(); f.state.physical = false;
+  assert.equal(value(await f.execute({kind: "read", sessionId})).tasks?.[0].percent, 10);
+  await f.execute({kind: "stop", sessionId}); assert.equal(f.control.isCurrent(), false);
+  const result = value(await f.execute({kind: "task", sessionId,
+    control: {taskId: task.id, expectedTaskRevision: 1, action: "stop"}}));
+  assert.equal(result.phase, "closed"); assert.equal(result.tasks?.[0].stopState, "requested");
+  assert.equal(result.tasks?.[0].settlement, "not-confirmed"); assert.equal(await f.service.observeOriginalSettlement(), false);
+  assert.equal(f.state.prepares, 1); assert.equal(f.state.submits + f.state.effects, 0); assert.equal(controls, 1);
+  assert.equal(value(await f.execute({kind: "read", sessionId})).tasks?.[0].id, task.id); assert.equal(reads, 2);
+  assert.equal(code(await f.execute({kind: "task", sessionId,
+    control: {taskId: task.id, expectedTaskRevision: 2, action: "stop"}})), "assistant.unavailable");
+  assert.equal(controls, 1, "An acknowledged Stop is not silently repeated."); f.service.close();
+});
+
+test("unknown, stale and foreign task selections refuse before original control entry", async () => {
+  const task = ownedTask(); let calls = 0;
+  const f = fixture({mutate(source) {
+    source.readTasks = async () => ({kind: "observed", tasks: [task]});
+    source.controlTask = async () => {calls++; return {kind: "observed", tasks: [task]};};
+  }});
+  const sessionId = await f.open(); await f.execute({kind: "read", sessionId});
+  for (const control of [{taskId: randomUUID(), expectedTaskRevision: 1, action: "stop"},
+    {taskId: task.id, expectedTaskRevision: 2, action: "read"}]) {
+    assert.equal(code(await f.execute({kind: "task", sessionId, control})), "assistant.unavailable");
+  }
+  const command = {kind: "task", sessionId, control: {taskId: task.id, expectedTaskRevision: 1, action: "stop"}};
+  assert.equal(code(await f.execute(command, {...f.owner, key: {}})), "assistant.unavailable");
+  f.state.allowed = false; assert.equal(code(await f.execute(command)), "assistant.unavailable");
+  assert.equal(calls, 0); f.service.close();
+});
+
+test("held task IO stays fenced and suppresses new data after owner withdrawal", async () => {
+  const task = ownedTask(), gate = deferred(); let reads = 0;
+  const f = fixture({mutate(source) {
+    source.readTasks = async () => {reads++; await gate.promise; return {kind: "observed", tasks: [task]};};
+    source.controlTask = async () => {assert.fail("No parallel task effect is authorized.");};
+  }});
+  const sessionId = await f.open(); const pending = f.execute({kind: "read", sessionId}); await flush();
+  assert.equal(await f.service.observeOriginalSettlement(), false); assert.equal(f.state.proofs, 0);
+  assert.equal(code(await f.execute({kind: "read", sessionId})), "assistant.busy");
+  f.state.current = false; gate.resolve();
+  const refused = await pending; assert.equal(code(refused), "assistant.unavailable");
+  assert.equal(JSON.stringify(refused).includes(task.id), false); assert.equal(reads, 1); f.service.close();
+});
+
+test("partial or replaced task capabilities never gain original-source authority", async () => {
+  let substitutions = 0;
+  const partial = fixture({mutate(source) {source.readTasks = async () => {substitutions++; return {kind: "observed", tasks: []};};}});
+  assert.equal(code(await partial.execute({kind: "open"})), "assistant.unavailable");
+  assert.equal(substitutions, 0); assert.equal(await partial.service.observeOriginalSettlement(), false); partial.service.close();
+  const f = fixture({mutate(source) {
+    source.readTasks = async () => ({kind: "observed", tasks: []});
+    source.controlTask = async () => ({kind: "not-dispatched"});
+  }});
+  const sessionId = await f.open();
+  f.source.readTasks = async () => {substitutions++; return {kind: "observed", tasks: [ownedTask()]};};
+  assert.equal(code(await f.execute({kind: "read", sessionId})), "assistant.unavailable");
+  assert.equal(substitutions, 0); assert.equal(await f.service.observeOriginalSettlement(), false); f.service.close();
+});
+
+test("a nested active native-task projection is refused without evaluating hooks or certifying cleanup", async () => {
+  let hooks = 0;
+  const active = new Proxy(ownedTask(), {getPrototypeOf() {hooks++; throw new Error("Private source detail.");},
+    ownKeys() {hooks++; throw new Error("Private source detail.");}});
+  const f = fixture({mutate(source) {
+    source.readTasks = async () => ({kind: "observed", tasks: [active]});
+    source.controlTask = async () => ({kind: "not-dispatched"});
+  }});
+  const sessionId = await f.open(); const refused = await f.execute({kind: "read", sessionId});
+  assert.equal(code(refused), "assistant.unavailable"); assert.equal(hooks, 0);
+  assert.equal(JSON.stringify(refused).includes("Private source detail"), false);
+  assert.equal(await f.service.observeOriginalSettlement(), false); f.service.close();
+});
 
 test("opening and reading bind an inert original source; copied replies are correlated", async () => {
   const f = fixture(), sessionId = await f.open();

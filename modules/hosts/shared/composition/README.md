@@ -2,6 +2,37 @@
 
 ## Original chat task controls
 
+The in-app task bridge captures identity only from the actual original Root
+request and typed started acknowledgment. Its finite recipes cover downloads,
+training, Dataset, Context/RAG, System builds/tests and approved conversations.
+An exact build acknowledgment supplies a private build-status binding; replayed,
+compound, missing or substituted originals cannot create one. No public task
+row, progress bar or completed result supplies native custody or permission.
+
+Current same-owner controls survive provider Stop and key expiry. After positive
+original session retirement, a fresh metadata read can use only that captured
+task and the same original broker/Root authorization. The existing original-read
+lifetime registers actual Root IO before entry. Every additional participant
+must close independently; ordinary empty frames remain unqualified. Retain the
+actual read and its original methods through late IO or role withdrawal. Pending
+reads prevent another submission or retirement. This path starts no provider,
+model, lease, job, cancellation, Save or publication.
+
+The same live document retains its bounded caller/ledger after chat Stop and
+native completion, so later Root requests can still read results. Explicit Open
+asks that original ledger to retire the stopped session after real settlement.
+Actual document withdrawal still retires its owner slot. A new document can
+reclaim stopped old slots only after positive original cleanup. Preserve the
+presented original document during reads, the eight-slot bound, current stored
+permissions and original source identity.
+
+Reclaiming a stopped but still-live document requires fresh original requesting
+document/workspace/provider-use authorization after physical closure is observed.
+Fence the awaited policy/physical checks with the owner's request generation;
+read or new-session reentry invalidates older proof. A denied new document cannot
+discard another live ledger. Cleanup of genuinely withdrawn owners remains
+independent and still requires the original physical observer.
+
 An external client's held call routes only to its captured original lease
 continuation. It does not prepare another invocation or acquire/issue capacity.
 Stop closes new calls while current owner/host and fresh caller checks still

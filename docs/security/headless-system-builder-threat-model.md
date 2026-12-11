@@ -9454,3 +9454,38 @@ Use bounded transient history, quiet scoped notifications and document-retiremen
 cleanup without recording private bodies or keys. Focused tests cover stale and
 foreign replies, input/output bounds, spoofed text, races, both shells and local
 cleanup. They do not claim live-provider, installed-host or final qualification.
+
+## Original assistant task projection
+
+Protect task custody, result metadata and current app caller/workspace identity.
+Capture task selectors only from actual original Root acknowledgments. Reject
+replayed or foreign ACKs, source/method substitution, stale revisions, nested
+active objects and renderer-selected tool names. Bound the list to 32 finite
+observations and expose numeric review facts without paths, prompts or payloads.
+Keep provider Stop/key expiry separate from current business task authority.
+Fresh Root resource authorization still gates every status, Stop and review.
+
+A terminal state or percentage cannot release native work. Only positive
+original session retirement can select a fresh exact-task metadata read. The
+same original broker and read-lifetime adapter register real Root IO before
+entry. Retain every additional participant and late IO through owner withdrawal;
+empty or changed sources stay unqualified. Busy/unknown originals cannot use
+history as a bypass. Unknown Stop is never replayed, result metadata cannot
+grant Save/publication, and retry creates only a user-editable approval draft.
+Focused controlled tests do not establish actual native, provider or host passes.
+
+Retain the same bounded live app document/caller after chat Stop and native
+completion so a status read does not silently replace its owner. Explicit Open
+still requires original settlement before replacing a stopped chat session.
+Document loss retains its original cleanup duty. A fresh Managed Open without
+proof may reclaim only stopped, positively settled old slots; malformed, missing
+or foreign status proof cannot trigger reclamation. A new Desktop document also
+retains positive original-cleanup requirements. Current permissions remain
+mandatory, and the eight-slot/source-identity limits are unchanged.
+
+An unauthorized fresh Open must not consume stopped-live history as a side
+effect of admission. Both layers require fresh original requesting workspace and
+provider-use authorization after observing physical closure, then recheck source,
+identity and request generation before reclamation. Denial during policy/native
+waits, read reentry or a newly opened/stopped session preserves the old owner.
+Actual withdrawn-owner cleanup remains independent of business authorization.

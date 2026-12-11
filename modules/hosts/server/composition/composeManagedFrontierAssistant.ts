@@ -10,7 +10,7 @@ import type {WorkspaceRepository} from "../../../application/ports/workspace";
 import type {WorkspaceOperationAuthorizationPort} from "../../../application/ports/security";
 import type {InAppAssistantCaller, InAppAssistantHostPort, InAppAssistantSourceFactory} from "../../../application/ports/frontier-assistant";
 import {IN_APP_ASSISTANT_SESSION_CAPACITY} from "../../../application/services/frontier-assistant/in-app-assistant.service";
-import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {originalModelMethod, originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
 import type {FrontierAssistantApiDocumentControl} from "../../../adapters/transport/api-express/frontier-assistant/registerFrontierAssistantApiRoutes";
 import type {ManagedHeadlessBrowserIdentity} from "../security/resolveManagedHeadlessClientPolicy";
 import {composeInAppAssistantDocuments} from "../../shared/composition/composeInAppAssistantDocuments";
@@ -56,7 +56,7 @@ function browser(raw: ManagedHeadlessBrowserIdentity): Browser {
 function delivery(raw: FrontierAssistantApiDocumentControl) {
   if (types.isProxy(raw)) throw unavailable();
   const keys = ["kind", "proof", "isCurrent", "publishProof"] as const, fields = readStrictPassiveRecord(raw, keys);
-  if (Object.keys(fields).length !== keys.length || !["open", "read", "submit", "stop", "decide"].includes(fields.kind as string) ||
+  if (Object.keys(fields).length !== keys.length || !["open", "read", "submit", "stop", "decide", "task"].includes(fields.kind as string) ||
       fields.proof !== undefined && (typeof fields.proof !== "string" || !proofPattern.test(fields.proof))) throw unavailable();
   const current = originalModelMethod(raw, "isCurrent", unavailable), publish = originalModelMethod(raw, "publishProof", unavailable);
   if (!current || !publish) throw unavailable();
@@ -92,17 +92,26 @@ export function composeManagedFrontierAssistant(options: {
   readonly isOpen: () => boolean;
 }) {
   const {hostIncarnationId, workspaces, authorization, factory, isOpen} = options;
+  const readWorkspace = originalModelServiceMethod(workspaces, "readWorkspace", unavailable),
+    authorizeWorkspace = originalModelServiceMethod(authorization, "authorizeWorkspaceOperation", unavailable);
+  if (!readWorkspace || !authorizeWorkspace) throw unavailable();
   const entries = new Map<string, Entry>(), callers = new WeakMap<object, {entry: Entry; original: InAppAssistantCaller; frame: Delivery}>(), sourceIdentities = new WeakSet<object>();
   const decisions = new AsyncLocalStorage<{entry: Entry; frame: Delivery}>();
   let closed = false, accepting = true, generation = 0, observing = false;
   const fixed = () => options.hostIncarnationId === hostIncarnationId && options.workspaces === workspaces &&
-    options.authorization === authorization && options.factory === factory && options.isOpen === isOpen;
+    options.authorization === authorization && options.factory === factory && options.isOpen === isOpen &&
+    originalModelServiceMethod(workspaces, "readWorkspace", unavailable) === readWorkspace &&
+    originalModelServiceMethod(authorization, "authorizeWorkspaceOperation", unavailable) === authorizeWorkspace;
   const live = () => positive(() => !closed && fixed() && Reflect.apply(isOpen, options, []) === true && fixed());
   const owned = (entry: Entry) => live() && !entry.retired && entries.get(entry.key) === entry && entry.browser.current();
-  async function sweep() {
+  async function sweep(canReclaimStopped?: () => Promise<boolean>) {
     for (const entry of [...entries.values()]) {
       if (!entry.retired && !owned(entry)) {entry.retired = true; generation++; entry.owner.port.close();}
-      if ((entry.retired || entry.protocolStopped) && !entry.pending && await entry.owner.port.observeOriginalSettlement() === true && entries.get(entry.key) === entry) {
+      const epoch = generation;
+      if ((entry.retired || canReclaimStopped && entry.protocolStopped) && !entry.pending &&
+          await entry.owner.port.observeOriginalSettlement() === true && epoch === generation && entries.get(entry.key) === entry) {
+        if (!entry.retired && (!canReclaimStopped || !await canReclaimStopped() || epoch !== generation ||
+            !entry.protocolStopped || entry.pending || entries.get(entry.key) !== entry)) continue;
         entry.owner.port.close(); entries.delete(entry.key); generation++;
       }
     }
@@ -111,11 +120,13 @@ export function composeManagedFrontierAssistant(options: {
     async execute(request, caller) {
       const binding = callers.get(caller), entry = binding?.entry;
       if (!binding || !entry || !owned(entry) || request.payload.workspaceId !== entry.workspaceId ||
-          !accepting && request.payload.kind !== "read" && request.payload.kind !== "stop") return createFrontierAssistantFailure("assistant.unavailable", request);
+          !accepting && !["read", "stop", "task"].includes(request.payload.kind)) return createFrontierAssistantFailure("assistant.unavailable", request);
       if (request.payload.kind === "decide" && (binding.frame.kind !== "decide" || !binding.frame.current()))
         return createFrontierAssistantFailure("assistant.unavailable", request);
+      generation++;
       const result = await decisions.run(binding, () => entry.owner.port.execute(request, binding.original));
       if (request.payload.kind === "stop" && result.ok) entry.protocolStopped = true;
+      else if (request.payload.kind === "open" && result.ok && result.value.phase === "idle") entry.protocolStopped = false;
       return result;
     },
     stopAdmission() {accepting = false; for (const entry of entries.values()) entry.owner.port.stopAdmission();},
@@ -142,7 +153,19 @@ export function composeManagedFrontierAssistant(options: {
       if (!accepting || !live() || !identity.current() || !frame.current() || !isWorkspaceId(workspaceId)) return;
       let entry: Entry | undefined, fresh = false;
       try {
-        await sweep();
+        // Invalid/missing/foreign status proofs cannot erase another original
+        // document. Only a fresh Open reclaims known-closed stopped slots.
+        await sweep(frame.kind === "open" && frame.proof === undefined ? async () => {
+          const current = () => accepting && live() && identity.current() && frame.current();
+          try {
+            if (!current()) return false;
+            const workspace = await Reflect.apply(readWorkspace, workspaces, [workspaceId]);
+            if (!current() || workspace?.workspaceId !== workspaceId || workspace.organizationId !== identity.organizationId || workspace.status !== "active") return false;
+            await Reflect.apply(authorizeWorkspace, authorization, [{workspace, operation: "assistant.open",
+              requiredScopes: ["workspace:read", "provider-credential:use"]}]);
+            return current();
+          } catch {return false;}
+        } : undefined);
         if (!accepting || !live() || !identity.current() || !frame.current()) return;
         if (frame.proof !== undefined) {
           entry = entries.get(digest(frame.proof));

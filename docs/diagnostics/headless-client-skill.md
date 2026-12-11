@@ -742,3 +742,12 @@ links back to Settings and the written draft remains in memory. An unconfirmed
 connection or result stays unconfirmed; it is not automatically repeated.
 Controlled component tests are separate from real Desktop/browser journeys and
 separately authorized live-provider checks.
+
+Tasks from this chat appear below the messages. Each task shows its latest
+progress, whether Stop was requested, and whether the app confirmed that its
+background work finished. Use Stop task to cancel an available task. Stop this
+chat only stops the assistant conversation. Closing the drawer stops neither.
+Result details contain a bounded summary; recorded facts do not recheck files.
+Prepare retry message fills an editable draft. Review it and approve a new plan
+before it runs. If a status or Stop is not confirmed, check status instead of
+repeating the action. Start a new chat asks the app to check whether it is safe.

@@ -91,3 +91,10 @@ controls. Model text cannot supply a decision. Keep drafts/proof transient,
 validate current replies and separate hiding presentation from document
 retirement. A closed chat view is not native worker settlement. Host/provider
 qualification remains separate from focused renderer tests.
+
+The drawer's finite task controls use issued original task IDs/revisions.
+Capture tasks only from original Root ACKs; never parse model text into controls.
+Separate chat Stop, job Stop, result history and physical settlement. After
+positive original retirement, metadata reads still use fresh Root permission
+and retain actual original read IO. Retry fills a draft for a new approved plan.
+Reopening the drawer only reads; a new chat is an explicit backend request.

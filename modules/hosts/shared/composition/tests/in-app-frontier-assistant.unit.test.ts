@@ -9,14 +9,16 @@ import {composeHeadlessHostAutomation} from "../composeHeadlessHostAutomation";
 import {captureOriginalHeadlessHostAssembly} from "../originalModelInvocationScope";
 import {composeOriginalHeadlessReadLifetime} from "../composeOriginalHeadlessReadLifetime";
 import {hostAutomationFixture} from "./headless-host-automation.fixture";
+import type {HeadlessCatalogForward} from "../../../../adapters/transport/headless-mcp/registerHeadlessToolCatalog";
+import {readHeadlessPlanStepResult} from "../../../../contracts/headless";
 
-function stream(tool: boolean, text = "Synthetic public answer.", serial = 1) {
-  const item = tool ? {id: `function-${serial}`, type: "function_call", name: "aisb_host_describe", call_id: "call-fixture", arguments: "{}", status: "completed"}
+function stream(tool: boolean, text = "Synthetic public answer.", serial = 1, call = {name: "aisb_host_describe", args: "{}"}) {
+  const item = tool ? {id: `function-${serial}`, type: "function_call", name: call.name, call_id: "call-fixture", arguments: call.args, status: "completed"}
     : {id: `message-${serial}`, type: "message", role: "assistant", status: "completed", content: [{type: "output_text", text, annotations: []}]};
   const events = [{type: "response.created", response: {id: `response-${serial}`}},
     {type: "response.output_item.added", output_index: 0, item: {...item, status: "in_progress", ...(tool ? {arguments: ""} : {content: []})}},
-    ...(tool ? [{type: "response.function_call_arguments.delta", output_index: 0, item_id: item.id, delta: "{}"},
-      {type: "response.function_call_arguments.done", output_index: 0, item_id: item.id, arguments: "{}"}]
+    ...(tool ? [{type: "response.function_call_arguments.delta", output_index: 0, item_id: item.id, delta: call.args},
+      {type: "response.function_call_arguments.done", output_index: 0, item_id: item.id, arguments: call.args}]
       : [{type: "response.content_part.added", output_index: 0, item_id: item.id, content_index: 0, part: {type: "output_text", text: "", annotations: []}},
         {type: "response.output_text.delta", output_index: 0, item_id: item.id, content_index: 0, delta: text},
         {type: "response.output_text.done", output_index: 0, item_id: item.id, content_index: 0, text},
@@ -27,25 +29,27 @@ function stream(tool: boolean, text = "Synthetic public answer.", serial = 1) {
     {headers: {"content-type": "text/event-stream"}});
 }
 const tick = () => new Promise<void>(done => setImmediate(done));
-function fixture() {
+function fixture(planTools = false) {
   const f = hostAutomationFixture();
   const state = {current: true, allowed: true, keyReads: 0, providerCalls: 0, appCalls: 0, externalCalls: 0, reviews: 0,
     text: "Synthetic public answer.", useTool: true, externalPolicyAllowed: true};
   const credentials = composeAssistantCredentialOwner({async getSecret() {state.keyReads++; return "synthetic-openai-key";},
     async hasSecret() {return true;}, async setSecret() {}, async clearSecret() {}}, {currentScope: () => f.owner.organizationId});
+  let tool = {name: "aisb_host_describe", args: "{}"}, rootForward: HeadlessCatalogForward | undefined;
   const assembly = composeHeadlessHostAutomation({...f.options,
-    catalog: {async forward() {state.externalCalls++; return {ok: false, code: "headless.forbidden"};}},
+    catalog: {...(planTools ? {enablePlanReview: true, enableModelTaskControl: true} : {}),
+      async forward() {state.externalCalls++; return {ok: false, code: "headless.forbidden"};}},
     assistant: {credentials, containsProtectedContent: text => text.includes("synthetic-private-source"), policy: async () => state.allowed && state.externalPolicyAllowed,
       async requestReview() {state.reviews++; assert.fail("App approval must not use the external channel.");},
-      fetch: async () => {state.providerCalls++; return stream(state.useTool && state.providerCalls === 1, state.text, state.providerCalls);}}});
+      fetch: async () => {state.providerCalls++; return stream(state.useTool && state.providerCalls === 1, state.text, state.providerCalls, tool);}}});
   const original = captureOriginalHeadlessHostAssembly({headlessHostAutomation: {assembly, registeredClientId: randomUUID()}}, f.options.host.documents)!;
   original.bindOriginalOwners(Object.freeze({async observeOriginalSettlement() {return true;}, isCurrent: () => true}));
   const caller: InAppAssistantCaller = Object.freeze({key: {}, hostIncarnationId: f.owner.hostIncarnationId,
     organizationId: f.owner.organizationId, workspaceId: f.owner.workspaceId, principalId: f.owner.principalId,
     registeredClientId: randomUUID(), isCurrent: () => state.current, authorize: async () => state.allowed});
   const options = {async getDefaultSelection() {return {provider: "openai" as const, modelId: "fixture-model"};},
-    forward: async (_caller: InAppAssistantCaller) => composeOriginalHeadlessReadLifetime({originalModelInvocationCapture: assembly.originals}, async () => {
-      state.appCalls++; return {ok: false as const, code: "headless.forbidden" as const};})()};
+    forward: async (_caller: InAppAssistantCaller, ...args: Parameters<HeadlessCatalogForward>) => composeOriginalHeadlessReadLifetime({originalModelInvocationCapture: assembly.originals}, async () => {
+      state.appCalls++; return rootForward ? rootForward(...args) as Promise<any> : {ok: false as const, code: "headless.forbidden" as const};})()};
   const factory = original.createInAppSource(options, "controlled-qualification"); assert.ok(factory);
   const service = createInAppAssistantService({hostIncarnationId: f.owner.hostIncarnationId, factory, issueId: randomUUID});
   const execute = (command: Record<string, unknown>, who = caller) => service.execute(createFrontierAssistantRequest(
@@ -60,7 +64,8 @@ function fixture() {
   };
   const decide = (view: FrontierAssistantView) => {assert.ok(view.approval); return execute({kind: "decide", sessionId: view.sessionId,
     fingerprint: view.approval.fingerprint, expectedRevision: view.approval.revision, decision: {kind: "approve", mode: "whole-plan"}});};
-  return {f, state, original, options, service, execute, caller, readUntil, decide};
+  return {f, state, original, options, service, execute, caller, readUntil, decide, originals: assembly.originals,
+    setTool(value: typeof tool) {tool = value;}, setRootForward(value: HeadlessCatalogForward) {rootForward = value;}};
 }
 
 test("the app uses the original controller, outbound review, provider and Root-forward scope", {timeout: 10000}, async t => {
@@ -146,4 +151,66 @@ test("Root configuration is fixed, closed and screened before any public open", 
     assert.equal(reply.ok, false); assert.doesNotMatch(JSON.stringify(reply), new RegExp(value));
     assert.equal(reads, 1); assert.equal(f.state.keyReads, 0); assert.equal(f.state.providerCalls, 0); assert.equal(f.state.appCalls, 0);
   }
+});
+
+for (const extraReadIO of [false, true]) test(`original app tasks survive chat Stop and retain fresh history IO: extra=${extraReadIO}`, {timeout: 90000}, async t => {
+  const trace = (stage: string) => {if (process.env.AISB_TASK_DIAGNOSTIC === "1") console.error("Synthetic task stage:", extraReadIO, stage);};
+  trace("fixture");
+  const f = fixture(true);
+  const step = {hostIncarnationId: f.caller.hostIncarnationId, workspaceId: f.caller.workspaceId,
+    fingerprint: "a".repeat(64), approvalRevision: 1, step: 1}, taskId = randomUUID();
+  let nativeDone = false, readDone = !extraReadIO, starts = 0, reads = 0;
+  t.after(() => {nativeDone = readDone = true; f.service.close();});
+  f.setTool({name: "aisb_run_approved_build_step", args: JSON.stringify(step)});
+  f.setRootForward(async request => {
+    trace("Root " + request.operation);
+    if (request.operation === "plan.run-step") {
+      starts++; assert.equal(f.originals.retainOriginalModel({isSettled: () => nativeDone}), true);
+      const ack = readHeadlessPlanStepResult({ok: true, value: {kind: "started", operation: "models.download", ...{
+        fingerprint: step.fingerprint, approvalRevision: 1, step: 1, expiresAt: Date.now() + 60000},
+        reference: {workspaceId: step.workspaceId, taskId}}}, step, {allowLocalFileSave: false, allowModelDownload: true});
+      assert.ok(ack.ok); return ack;
+    }
+    if (request.operation === "models.task") {
+      reads++; assert.deepEqual(request.input, {hostIncarnationId: step.hostIncarnationId, workspaceId: step.workspaceId,
+        selection: {kind: "plan-step", fingerprint: step.fingerprint, step: 1}});
+      if (nativeDone && extraReadIO) assert.equal(f.originals.retainOriginalInvocation({async invoke() {assert.fail("No second invocation.");},
+        async isSettled() {return readDone;}}), true);
+      return {ok: true, operation: "models.task", value: {workspaceId: step.workspaceId, taskId,
+        plan: {fingerprint: step.fingerprint, step: 1}, state: nativeDone ? "failed" : "running", percent: 30,
+        registration: "requires-separate-approval", runtimeReadiness: "not-checked"}};
+    }
+    return {ok: false, code: "headless.forbidden"};
+  });
+  trace("open"); const open = await f.execute({kind: "open"}); assert.ok(open.ok); const sessionId = open.value.sessionId;
+  trace("submit");
+  await f.execute({kind: "submit", sessionId, turnId: randomUUID(), text: "Run the synthetic approved task."});
+  trace("approval-read"); const approval = await f.readUntil(sessionId, "approval-required"); trace("decide"); await f.decide(approval);
+  trace("task-read");
+  let visible: FrontierAssistantView | undefined, last: unknown;
+  for (let i = 0; i < 6; i++) {const response = await f.execute({kind: "read", sessionId}); last = response;
+    trace("read " + JSON.stringify(response.ok ? {phase: response.value.phase, turn: response.value.turn?.phase,
+      code: response.value.turn?.code, tasks: response.value.tasks?.length} : {ok: false}));
+    if (response.ok && response.value.tasks?.length) {visible = response.value; break;} await tick();}
+  assert.ok(visible, `The original task must be visible: ${JSON.stringify({last, starts, reads, state: f.state})}`);
+  assert.equal(starts, 1);
+  trace("active-read"); const active = await f.execute({kind: "read", sessionId}); assert.ok(active.ok);
+  assert.equal(active.value.tasks?.length, 1); const card = active.value.tasks![0];
+  assert.equal(card.state, "running"); assert.equal(card.canStop, true); assert.equal(card.settlement, "not-confirmed");
+  const keys = f.state.keyReads, providers = f.state.providerCalls;
+  trace("stop"); await f.execute({kind: "stop", sessionId});
+  assert.equal(await f.service.observeOriginalSettlement(), false);
+  nativeDone = true;
+  assert.equal(await f.service.observeOriginalSettlement(), true);
+  trace("history"); const history = await f.execute({kind: "read", sessionId}); assert.ok(history.ok);
+  assert.equal(history.value.tasks?.[0].sourceStatus, extraReadIO ? "unconfirmed" : "current");
+  if (!extraReadIO) {assert.equal(history.value.tasks?.[0].state, "failed"); assert.equal(history.value.tasks?.[0].retry, "new-plan-required");}
+  else {
+    assert.equal(history.value.tasks?.[0].retry, "unavailable");
+    assert.equal(await f.service.observeOriginalSettlement(), false, "A returned read must retain its separately registered IO.");
+    f.state.current = false; assert.equal(await f.service.observeOriginalSettlement(), false);
+    readDone = true; assert.equal(await f.service.observeOriginalSettlement(), true, "Original physical IO can close after role withdrawal.");
+  }
+  assert.ok(reads >= 2); assert.equal(starts, 1); assert.equal(f.state.keyReads, keys); assert.equal(f.state.providerCalls, providers);
+  assert.equal(f.state.externalCalls, 0);
 });

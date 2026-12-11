@@ -20,3 +20,9 @@ it with later assistant requests. It is not a tool field, permission grant,
 persisted secret or bearer replacement. The same verified credential, actor and
 workspace must remain current. A missing or foreign proof cannot adopt an old
 session. The adapter publishes proof only with a valid current response.
+
+Task read/Stop uses the same finite assistant command contract and original
+document proof. The Root resolves the same browser/actor/workspace owner and
+the application selects an issued task ID/revision. Reject arbitrary tool data,
+foreign proof and withdrawn publication permission. A task request cannot mint
+or return a new proof, invoke a provider or establish physical cleanup.

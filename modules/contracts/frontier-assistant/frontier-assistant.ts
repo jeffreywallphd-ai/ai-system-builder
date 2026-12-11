@@ -1,4 +1,5 @@
 import {readStrictPassiveRecord} from "../shared";
+import {readAssistantTaskControl, readAssistantOwnedTasks, type AssistantTaskControl, type AssistantOwnedTask} from "./owned-assistant-tasks";
 import {isWorkspaceId, type WorkspaceId} from "../workspace";
 import {isHeadlessHostIncarnationId, readHeadlessPlanReviewDecisionChoice,
   type HeadlessHostIncarnationId, type HeadlessPlanReviewDecisionChoice} from "../headless";
@@ -35,6 +36,7 @@ export type FrontierAssistantCommand =
   | Base & {readonly kind: "open"}
   | Selected & {readonly kind: "read" | "stop"}
   | Selected & {readonly kind: "submit"; readonly turnId: string; readonly text: string}
+  | Selected & {readonly kind: "task"; readonly control: AssistantTaskControl}
   | Selected & {readonly kind: "decide"; readonly fingerprint: string; readonly expectedRevision: number;
     readonly decision: HeadlessPlanReviewDecisionChoice};
 export type FrontierAssistantRequest = TransportRequest<FrontierAssistantCommand, typeof FRONTIER_ASSISTANT_OPERATION>;
@@ -57,6 +59,7 @@ export interface FrontierAssistantView {
   readonly provider: AssistantProvider; readonly modelId: string; readonly revision: number;
   readonly phase: "idle" | "running" | "approval-required" | "closed" | "unconfirmed";
   readonly turn?: FrontierAssistantPublicTurn; readonly approval?: FrontierAssistantPublicApproval;
+  readonly tasks?: readonly AssistantOwnedTask[];
 }
 export type FrontierAssistantResponse = TransportResponse<FrontierAssistantView,
   Readonly<{assistantCode: FrontierAssistantCode}>, typeof FRONTIER_ASSISTANT_OPERATION>;
@@ -88,12 +91,16 @@ function names(raw: unknown): readonly string[] {
   return Object.freeze(out);
 }
 function command(raw: unknown): FrontierAssistantCommand {
-  const r = record(raw, ["version", "kind", "workspaceId", "sessionId", "turnId", "text", "fingerprint", "expectedRevision", "decision"]);
+  const r = record(raw, ["version", "kind", "workspaceId", "sessionId", "turnId", "text", "fingerprint", "expectedRevision", "decision", "control"]);
   if (r.version !== FRONTIER_ASSISTANT_VERSION || !isWorkspaceId(r.workspaceId)) return invalid();
   const base = {version: FRONTIER_ASSISTANT_VERSION, workspaceId: r.workspaceId};
   if (r.kind === "open" && Object.keys(r).length === 3) return Object.freeze({...base, kind: r.kind});
   if (!uuid(r.sessionId)) return invalid();
   const selected = {...base, sessionId: r.sessionId};
+  if (r.kind === "task" && Object.keys(r).length === 5) {
+    const control = readAssistantTaskControl(r.control);
+    return control ? Object.freeze({...selected, kind: r.kind, control}) : invalid();
+  }
   if ((r.kind === "read" || r.kind === "stop") && Object.keys(r).length === 4) return Object.freeze({...selected, kind: r.kind});
   if (r.kind === "submit" && Object.keys(r).length === 6 && uuid(r.turnId) && text(r.text, C.userBytes))
     return Object.freeze({...selected, kind: r.kind, turnId: r.turnId, text: r.text});
@@ -145,7 +152,7 @@ function turn(raw: unknown): FrontierAssistantPublicTurn {
 }
 export function readFrontierAssistantView(raw: unknown, request?: FrontierAssistantRequest): FrontierAssistantView | undefined {
   try {
-    const r = record(raw, ["version", "hostIncarnationId", "workspaceId", "sessionId", "provider", "modelId", "revision", "phase", "turn", "approval"]);
+    const r = record(raw, ["version", "hostIncarnationId", "workspaceId", "sessionId", "provider", "modelId", "revision", "phase", "turn", "approval", "tasks"]);
     const selected = normalizeAssistantModelSelection({provider: r.provider, modelId: r.modelId});
     if (r.version !== FRONTIER_ASSISTANT_VERSION || !isHeadlessHostIncarnationId(r.hostIncarnationId) || !isWorkspaceId(r.workspaceId) ||
         !uuid(r.sessionId) || !selected || !integer(r.revision, 1) ||
@@ -155,6 +162,11 @@ export function readFrontierAssistantView(raw: unknown, request?: FrontierAssist
     if (request?.payload.kind === "submit" && originalTurn?.turnId !== request.payload.turnId) return;
     const current = {provider: selected.provider, modelId: selected.modelId, workspaceId: r.workspaceId};
     const pending = "approval" in r ? approval(r.approval, current) : undefined;
+    const tasks = "tasks" in r ? readAssistantOwnedTasks(r.tasks) : undefined;
+    if ("tasks" in r && !tasks) return;
+    const taskSelection = request?.payload.kind === "task" ? request.payload.control : undefined;
+    if (taskSelection && !tasks?.some(task =>
+      task.id === taskSelection.taskId && task.revision >= taskSelection.expectedTaskRevision)) return;
     if ((r.phase === "approval-required") !== !!pending || pending && (!originalTurn || !["queued", "running"].includes(originalTurn.phase))) return;
     if (r.phase === "running" && (!originalTurn || !["queued", "running"].includes(originalTurn.phase)) ||
         r.phase === "idle" && originalTurn && originalTurn.phase !== "completed" ||
@@ -162,7 +174,7 @@ export function readFrontierAssistantView(raw: unknown, request?: FrontierAssist
         r.phase === "unconfirmed" && originalTurn && originalTurn.phase !== "unconfirmed") return;
     return Object.freeze({version: FRONTIER_ASSISTANT_VERSION, hostIncarnationId: r.hostIncarnationId, workspaceId: r.workspaceId,
       sessionId: r.sessionId, ...selected, revision: r.revision, phase: r.phase as FrontierAssistantView["phase"],
-      ...(originalTurn ? {turn: originalTurn} : {}), ...(pending ? {approval: pending} : {})});
+      ...(originalTurn ? {turn: originalTurn} : {}), ...(pending ? {approval: pending} : {}), ...(tasks ? {tasks} : {})});
   } catch {return;}
 }
 export function createFrontierAssistantSuccess(request: FrontierAssistantRequest, raw: unknown): FrontierAssistantResponse {

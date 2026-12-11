@@ -5,7 +5,7 @@ import {afterEach, beforeEach, expect, test, vi} from "vitest";
 import {AssistantDrawer} from "../AssistantDrawer";
 import {NotificationProvider, useNotificationCenter, type NotificationCenterApi} from "../../notifications/NotificationProvider";
 import {createFrontierAssistantSuccess, createFrontierAssistantFailure, FRONTIER_ASSISTANT_VERSION,
-  type FrontierAssistantRequest, type FrontierAssistantView} from "../../../../contracts/frontier-assistant";
+  readAssistantOwnedTask, type FrontierAssistantRequest, type FrontierAssistantView} from "../../../../contracts/frontier-assistant";
 import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
 import type {AssistantClient} from "../assistantClient";
 import {createHash, randomUUID} from "node:crypto";
@@ -59,6 +59,33 @@ async function draft(value: string) {
   });
 }
 function held<T>() {let resolve!: (value: T) => void; const promise = new Promise<T>(done => {resolve = done;}); return {promise, resolve};}
+
+test("original task controls remain after hiding a stopped chat, without opening another session", async () => {
+  const f = fixture(); await f.render(); await click("Open AI assistant");
+  const value = readAssistantOwnedTask({id: randomUUID(), revision: 1, family: "model-download", state: "running", percent: 40,
+    sourceStatus: "current", canStop: true, stopState: "not-requested", settlement: "not-confirmed", retry: "unavailable", review: null,
+    plan: {fingerprint: "a".repeat(64), step: 1}});
+  if (!value) throw new Error("Invalid controlled task.");
+  const view = f.states.get("workspace.a")!; f.states.set("workspace.a", {...view, revision: 2, phase: "closed", tasks: [value]});
+  await click("Check status"); expect(document.querySelector('[aria-label="Stop Model download 1"]')).not.toBeNull();
+  await click("Close assistant drawer");
+  await act(async () => {await vi.advanceTimersByTimeAsync(2000);});
+  await click("Open AI assistant");
+  expect(f.execute.mock.calls.filter(([request]) => request.payload.kind === "open")).toHaveLength(1);
+  expect(f.execute.mock.calls.filter(([request]) => request.payload.kind === "read").length).toBeGreaterThanOrEqual(2);
+  f.reply(async request => {
+    if (request.payload.kind === "task") {
+      expect(request.payload.control).toEqual({taskId: value.id, expectedTaskRevision: 1, action: "stop"});
+      const latest = f.state(request); f.states.set("workspace.a", {...latest, revision: 3,
+        tasks: [{...value, revision: 2, canStop: false, stopState: "requested"}]});
+    }
+    return createFrontierAssistantSuccess(request, f.state(request));
+  });
+  await click("Stop Model download 1"); expect(document.body.textContent).toContain("Stop requested");
+  expect(f.execute.mock.calls.filter(([request]) => request.payload.kind === "task")).toHaveLength(1);
+  expect(f.execute.mock.calls.filter(([request]) => request.payload.kind === "submit" || request.payload.kind === "stop")).toHaveLength(0);
+  expect(f.dispose).not.toHaveBeenCalled();
+});
 
 for (const surface of ["popup", "chat"] as const) for (const change of ["workspace", "connection", "held-open"] as const) {
   test(`native ${surface} approval retires its original selection on ${change} change`, async () => {

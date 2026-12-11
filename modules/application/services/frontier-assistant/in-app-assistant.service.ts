@@ -7,6 +7,7 @@ import {normalizeAssistantModelSelection} from "../../../contracts/settings";
 import {FRONTIER_ASSISTANT_VERSION as version, FRONTIER_ASSISTANT_WIRE_LIMITS as C, FRONTIER_ASSISTANT_MESSAGES,
   readFrontierAssistantRequest, readFrontierAssistantView, createFrontierAssistantSuccess, createFrontierAssistantFailure,
   type FrontierAssistantRequest, type FrontierAssistantResponse, type FrontierAssistantView, type FrontierAssistantCode,
+  readAssistantOwnedTasks, type AssistantOwnedTask, type AssistantTaskControl,
   type FrontierAssistantPublicApproval, type FrontierAssistantPublicTurn} from "../../../contracts/frontier-assistant";
 import type {InAppAssistantCaller, InAppAssistantPreparedSource, InAppAssistantSourceFactory, InAppAssistantHostPort} from "../../ports/frontier-assistant";
 
@@ -17,7 +18,41 @@ const species = Object.getOwnPropertyDescriptor(NativePromise, Symbol.species);
 function passive(raw: unknown, keys: readonly string[]) {
   if (types.isProxy(raw)) throw fail(); return readStrictPassiveRecord(raw, keys);
 }
+/** Node source ingress rejects nested proxies before any reflection. Contracts
+ * stay browser-neutral; only a bounded inert copy reaches their pure reader. */
+function originalTasks(raw: unknown): readonly AssistantOwnedTask[] | undefined {
+  let nodes = 0, bytes = 0;
+  const ancestors = new Set<object>();
+  const keys = ["id", "revision", "family", "state", "percent", "sourceStatus", "canStop", "stopState", "settlement", "retry", "review", "plan",
+    "verification", "facts", "label", "value", "fingerprint", "step", "progress", "kind", "epoch", "totalEpochs", "batch", "totalBatches", "completedCases", "totalCases"];
+  const visit = (value: unknown, depth: number): unknown => {
+    if (++nodes > 4096 || depth > 6 || types.isProxy(value)) throw fail();
+    if (value === null || typeof value === "boolean" || typeof value === "number") return value;
+    if (typeof value === "string") {
+      bytes += Buffer.byteLength(value, "utf8");
+      if (value.length > 256 || bytes > 128 * 1024) throw fail(); return value;
+    }
+    if (!value || typeof value !== "object" || ancestors.has(value)) throw fail();
+    ancestors.add(value);
+    try {
+      if (Array.isArray(value)) {
+        if (Object.getPrototypeOf(value) !== Array.prototype || value.length > 32 || Reflect.ownKeys(value).length !== value.length + 1) throw fail();
+        return Array.from({length: value.length}, (_, index) => {
+          const field = Object.getOwnPropertyDescriptor(value, String(index));
+          if (!field || !("value" in field) || !field.enumerable) throw fail();
+          return visit(field.value, depth + 1);
+        });
+      }
+      const fields = passive(value, keys);
+      return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, visit(value, depth + 1)]));
+    } finally {ancestors.delete(value);}
+  };
+  return readAssistantOwnedTasks(visit(raw, 0));
+}
 function method(source: object, key: string): Function {
+  const value = optionalMethod(source, key); if (value) return value; throw fail();
+}
+function optionalMethod(source: object, key: string): Function | undefined {
   for (let at: object | null = source, depth = 0; at; at = Object.getPrototypeOf(at), depth++) {
     if (depth >= 8 || types.isProxy(at)) throw fail();
     const field = Object.getOwnPropertyDescriptor(at, key);
@@ -25,7 +60,6 @@ function method(source: object, key: string): Function {
     if (!("value" in field) || typeof field.value !== "function" || types.isProxy(field.value)) throw fail();
     return field.value;
   }
-  throw fail();
 }
 /** Observe the raw original Promise, boxing fulfilled data before resolution. */
 function observed(read: () => unknown): Promise<{ok: true; value: unknown} | {ok: false}> {
@@ -72,13 +106,16 @@ function captureSource(result: unknown) {
   const selected = normalizeAssistantModelSelection(selectionField.value); if (!selected) throw fail();
   const keys = ["submit", "observeOriginalSettlement", "stop", "isPublicText", "decide"] as const;
   const methods = Object.fromEntries(keys.map(key => [key, method(source, key)])) as Record<typeof keys[number], Function>;
+  const native = {readTasks: optionalMethod(source, "readTasks"), controlTask: optionalMethod(source, "controlTask")};
+  if (!!native.readTasks !== !!native.controlTask) throw fail();
   const fixed = () => {try {
     const parent = passive(result, ["kind", "source"]), field = Object.getOwnPropertyDescriptor(source, "selection");
     if (Object.keys(parent).length !== 2 || parent.kind !== "prepared" || parent.source !== source || !field || !("value" in field) || field.value !== selectionField.value || types.isProxy(field.value)) return false;
     const now = normalizeAssistantModelSelection(field.value);
-    return now?.provider === selected.provider && now.modelId === selected.modelId && keys.every(key => method(source, key) === methods[key]);
+    return now?.provider === selected.provider && now.modelId === selected.modelId && keys.every(key => method(source, key) === methods[key]) &&
+      optionalMethod(source, "readTasks") === native.readTasks && optionalMethod(source, "controlTask") === native.controlTask;
   } catch {return false;}};
-  return {source, selected: Object.freeze(selected), fixed, methods};
+  return {source, selected: Object.freeze(selected), fixed, methods, native};
 }
 type Source = ReturnType<typeof captureSource>;
 interface Turn {readonly id: string; readonly input: string; value: FrontierAssistantPublicTurn}
@@ -87,6 +124,7 @@ interface Entry {
   source?: Source; phase: FrontierAssistantView["phase"]; revision: number; pending: boolean;
   stopped: boolean; stopCalled: boolean; unbound: boolean; latest?: Turn;
   approval?: FrontierAssistantPublicApproval; finishReview?: () => void; observing: boolean;
+  tasks?: readonly AssistantOwnedTask[]; taskPending: boolean;
 }
 
 /** App delivery/correlation only. The original controller, broker, approval
@@ -99,12 +137,13 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
   const entries = new Map<string, Entry>(), byOwner = new Map<object, Entry>(), actions = new Map<object, Caller>();
   const seenSources = new WeakSet<object>();
   let accepting = true, closing = false, observing = false;
-  const business = (entry: Entry) => !closing && factoryFixed() && entry.owner.current();
+  const business = (entry: Entry) => !closing && !entry.unbound && factoryFixed() && entry.owner.current();
   const snapshot = (entry: Entry): FrontierAssistantView => {
     if (!entry.source) throw fail();
     const value = readFrontierAssistantView({version, hostIncarnationId: host, workspaceId: entry.owner.fields.workspaceId,
       sessionId: entry.id, ...entry.source.selected, revision: entry.revision, phase: entry.phase,
-      ...(entry.latest ? {turn: entry.latest.value} : {}), ...(entry.approval ? {approval: entry.approval} : {})});
+      ...(entry.latest ? {turn: entry.latest.value} : {}), ...(entry.approval ? {approval: entry.approval} : {}),
+      ...(entry.tasks ? {tasks: entry.tasks} : {})});
     if (!value) throw fail(); return value;
   };
   const uncertain = (entry: Entry) => {
@@ -124,20 +163,46 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
         if (result !== undefined || !entry.source.fixed()) throw fail();
       } catch {entry.unbound = true;}
     }
-    if (entry.pending || entry.unbound || unknown) uncertain(entry);
+    if (entry.pending || entry.taskPending || entry.unbound || unknown) uncertain(entry);
     else {entry.phase = "closed"; entry.revision++;
       if (entry.latest && entry.latest.value.phase !== "completed") entry.latest.value = Object.freeze({turnId: entry.latest.id, phase: "stopped", code: "assistant.unavailable"});}
   };
   const settled = async (entry: Entry) => {
-    if (entry.pending || entry.unbound || entry.observing || !entry.source) return false;
+    if (entry.pending || entry.taskPending || entry.unbound || entry.observing || !entry.source) return false;
     entry.observing = true;
     try {
       if (!entry.source.fixed()) throw fail();
       const proof = await observed(() => Reflect.apply(entry.source!.methods.observeOriginalSettlement, entry.source!.source, []));
       if (!proof.ok || typeof proof.value !== "boolean" || !entry.source.fixed()) throw fail();
-      return proof.value === true && !entry.pending && !entry.unbound;
+      return proof.value === true && !entry.pending && !entry.taskPending && !entry.unbound;
     } catch {entry.unbound = true; return false;}
     finally {entry.observing = false;}
+  };
+  const taskAction = async (entry: Entry, selected?: AssistantTaskControl): Promise<"observed" | "not-dispatched" | "unconfirmed"> => {
+    const source = entry.source, invoke = selected ? source?.native.controlTask : source?.native.readTasks;
+    if (!source || !invoke || entry.taskPending || entry.observing || entry.unbound || !business(entry) || !source.fixed()) return "not-dispatched";
+    if (selected) {
+      const task = entry.tasks?.find(task => task.id === selected.taskId);
+      if (!task || task.revision !== selected.expectedTaskRevision || selected.action === "stop" && !task.canStop) return "not-dispatched";
+    }
+    entry.taskPending = true;
+    try {
+      // A fresh same-owner control lifetime. The stopped provider signal cannot
+      // authorize or erase an original native task, nor fence its proper Stop.
+      const active = Object.freeze({signal: new AbortController().signal,
+        isCurrent: () => business(entry) && !entry.unbound && source.fixed()});
+      const result = await observed(() => Reflect.apply(invoke, source.source, selected ? [selected, active] : [active]));
+      if (!result.ok || !source.fixed()) {entry.unbound = true; throw fail();}
+      if (!active.isCurrent()) return "unconfirmed";
+      const out = passive(result.value, ["kind", "tasks"]);
+      if ((out.kind === "not-dispatched" || out.kind === "unconfirmed") && Object.keys(out).length === 1) return out.kind;
+      if (out.kind !== "observed" || Object.keys(out).length !== 2 || types.isProxy(out.tasks)) throw fail();
+      const tasks = originalTasks(out.tasks);
+      if (!tasks || selected && !tasks.some(task => task.id === selected.taskId && task.revision >= selected.expectedTaskRevision)) throw fail();
+      if (JSON.stringify(entry.tasks) !== JSON.stringify(tasks)) {entry.tasks = tasks; entry.revision++;}
+      return "observed";
+    } catch {entry.unbound = true; return "unconfirmed";}
+    finally {entry.taskPending = false;}
   };
   const review = (entry: Entry, raw: unknown, turnId: string): Promise<void> => {
     try {
@@ -183,7 +248,7 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
         if (actions.has(owner.key)) return createFrontierAssistantFailure(sameOwner(actions.get(owner.key)!, owner) ? "assistant.busy" : "assistant.unavailable", request);
         actions.set(owner.key, owner);
         const current = () => owner!.current() && factoryFixed();
-        if (!current() || !accepting && request.payload.kind !== "read" && request.payload.kind !== "stop") return createFrontierAssistantFailure("assistant.unavailable", request);
+        if (!current() || !accepting && !["read", "stop", "task"].includes(request.payload.kind)) return createFrontierAssistantFailure("assistant.unavailable", request);
         const allowed = await owner.authorize(request.payload.kind);
         if (!allowed.ok || allowed.value !== true || !current()) return createFrontierAssistantFailure("assistant.unavailable", request);
         const input = request.payload;
@@ -196,7 +261,7 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
             if (entries.size >= IN_APP_ASSISTANT_SESSION_CAPACITY) return createFrontierAssistantFailure("assistant.limit", request);
             const id: unknown = Reflect.apply(issue, options, []); if (!isHeadlessHostIncarnationId(id) || entries.has(id)) throw fail();
             entry = {id, owner, abort: new AbortController(), turns: new Map(), phase: "idle", revision: 1, pending: true,
-              stopped: false, stopCalled: false, unbound: false, observing: false};
+              stopped: false, stopCalled: false, unbound: false, observing: false, taskPending: false};
             entries.set(id, entry); byOwner.set(owner.key, entry);
             const original = entry;
             const prepared = await observed(() => Reflect.apply(prepare, factory, [owner!.raw, Object.freeze({signal: original.abort.signal,
@@ -219,7 +284,11 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
           }
         } else {
           if (!entry?.source || entry.unbound || !entry.source.fixed()) return createFrontierAssistantFailure("assistant.unavailable", request);
-          if (input.kind === "submit") {
+          if (input.kind === "task") {
+            if (await taskAction(entry, input.control) !== "observed") return createFrontierAssistantFailure("assistant.unavailable", request);
+          } else if (input.kind === "read" && entry.source.native.readTasks) {
+            if (await taskAction(entry) !== "observed") return createFrontierAssistantFailure("assistant.unavailable", request);
+          } else if (input.kind === "submit") {
             const duplicate = entry.turns.get(input.turnId);
             if (duplicate) {
               if (duplicate.input !== input.text || entry.latest !== duplicate) return createFrontierAssistantFailure("assistant.invalid-request", request);

@@ -810,3 +810,21 @@ Base chat uses original owned transactions. Capabilities that require stable
 reads retain their own existing gates. The current protected-key profile is
 Windows-specific. Unsupported profiles retain conservative unavailable behavior.
 This connection does not enable the drawer or qualify real provider execution.
+
+## In-app task document continuation
+
+The finite browser delivery control includes task read/Stop. Preserve the
+presented original proof and caller after chat Stop and native completion so
+result/history reads stay available. An explicit Open with that proof delegates
+new-session eligibility to the original ledger. A fresh Open without proof may
+reclaim stopped old documents only after actual original closure. Invalid,
+missing or foreign status proofs cannot trigger that reclamation. Current
+credential, actor, organization, workspace and stored permissions remain
+mandatory. Keep eight bounded documents and original source-identity fences;
+no provider, new job, Save or physical proof follows from a task status.
+
+Before fresh-document reclamation, recheck the original workspace/provider-use
+authorization and current browser/frame after the physical wait. Capture the
+original repository/authorizer methods. Denial or method/currentness loss must
+preserve a live old proof. Any intervening request or new session invalidates
+earlier physical/policy proof; genuinely withdrawn cleanup stays separate.

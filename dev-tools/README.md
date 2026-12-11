@@ -4493,6 +4493,14 @@ quality result, real-provider qualification or parent-roadmap completion.
 
 ## Assistant drawer feature checks
 
+The `frontier-tasks-*` successor cohort covers finite task contracts, same-owner
+application controls, original Root ACK/continuation and read IO, drawer recovery,
+task UI and original approval/notification regressions. It includes strict types
+and the existing server/thin builds. Controlled fixtures run no real provider,
+model download, training or accuracy test. Exact scope, required regular files
+and code guards constrain narrowing; drift or a broader/partial scope preserves
+conservative routing. Parent and actual-host qualification remain separate.
+
 The exact drawer cohort runs new controller/host-client tests, actual shell and
 drawer interactions, original modal/plan/notification regressions, strict changed
 UI/client/root types and the thin build. Browser ES-module clients use the

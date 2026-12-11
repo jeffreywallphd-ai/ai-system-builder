@@ -3,7 +3,7 @@ import {randomUUID} from "node:crypto";
 import {test} from "node:test";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {HEADLESS_CONTRACT_VERSION} from "../../../../contracts/headless";
-import {captureOriginalHeadlessTaskStep, matchesOriginalHeadlessTaskControl} from "../originalHeadlessTaskControlSelection";
+import {captureOriginalHeadlessTaskStep, captureOriginalHeadlessBuildControl, matchesOriginalHeadlessTaskControl} from "../originalHeadlessTaskControlSelection";
 
 const version = HEADLESS_CONTRACT_VERSION;
 const input = {hostIncarnationId: randomUUID(), workspaceId: createWorkspaceId("original-task-controls"),
@@ -13,6 +13,40 @@ const selection = {kind: "plan-step", fingerprint: input.fingerprint, step: inpu
 const taskInput = {hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId, selection};
 const operations = ["models.task", "models.cancel-download", "models.review-download", "models.training-task",
   "models.cancel-training", "models.review-training", "context.task", "data.dataset-task-status", "data.dataset-task-review", "systems.test-task"];
+
+test("build status reads require the exact privately captured original Root acknowledgement", () => {
+  const step = captureOriginalHeadlessTaskStep(original); assert.ok(step);
+  const buildId = randomUUID();
+  const result = {ok: true, value: {kind: "started", operation: "systems.request-build", fingerprint: step.fingerprint,
+    step: step.step, approvalRevision: step.approvalRevision, expiresAt: 1800000000000,
+    reference: {workspaceId: step.workspaceId, systemId: randomUUID(), revisionId: randomUUID(), buildId}}};
+  const captured = captureOriginalHeadlessBuildControl(step, result); assert.ok(captured);
+  assert(Object.isFrozen(captured));
+  const request = {version, operation: "systems.lifecycle-inputs", input: {hostIncarnationId: step.hostIncarnationId,
+    workspaceId: step.workspaceId, selection: {kind: "build", buildId}}};
+  assert.equal(matchesOriginalHeadlessTaskControl(step, request), false);
+  assert.equal(matchesOriginalHeadlessTaskControl(step, request, captured), true);
+  assert.equal(matchesOriginalHeadlessTaskControl(step, request, {} as never), false, "Serialized IDs cannot issue the original private handle.");
+  for (const patch of [{hostIncarnationId: randomUUID()}, {workspaceId: createWorkspaceId("foreign")},
+    {selection: {kind: "build", buildId: randomUUID()}}, {selection: {kind: "release", releaseId: buildId}}]) {
+    assert.equal(matchesOriginalHeadlessTaskControl(step, {...request, input: {...request.input, ...patch}}, captured), false);
+  }
+  for (const patch of [{fingerprint: "b".repeat(64)}, {approvalRevision: step.approvalRevision + 1}, {step: step.step + 1}]) {
+    assert.equal(matchesOriginalHeadlessTaskControl({...step, ...patch}, request, captured), false);
+  }
+  for (const patch of [{kind: "replayed"}, {operation: "models.download"}, {step: step.step + 1},
+    {reference: {...result.value.reference, privatePath: "private"}}]) {
+    assert.equal(captureOriginalHeadlessBuildControl(step, {...result, value: {...result.value, ...patch}}), undefined);
+  }
+});
+
+test("a build acknowledgement containing nested active data cannot create a control binding", () => {
+  const step = captureOriginalHeadlessTaskStep(original); assert.ok(step); let hooks = 0;
+  const reference = new Proxy({}, {getPrototypeOf() {hooks++; throw new Error("Private detail.");}});
+  assert.equal(captureOriginalHeadlessBuildControl(step, {ok: true, value: {kind: "started", operation: "systems.request-build",
+    fingerprint: step.fingerprint, step: step.step, approvalRevision: step.approvalRevision, expiresAt: 1800000000000, reference}}), undefined);
+  assert.equal(hooks, 0);
+});
 
 test("capture retains only the canonical original step, never a transient query or reply task ID", () => {
   const value = captureOriginalHeadlessTaskStep({...original, transient: {contextQuery: "Synthetic question"}});

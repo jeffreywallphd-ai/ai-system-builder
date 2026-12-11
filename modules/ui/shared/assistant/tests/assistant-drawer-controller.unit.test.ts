@@ -6,6 +6,7 @@ import {createFrontierAssistantSuccess, createFrontierAssistantFailure, FRONTIER
 import type {WorkspaceId} from "../../../../contracts/workspace";
 import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
 import {createAssistantDrawerController} from "../assistantDrawerController";
+import {readAssistantOwnedTask, type AssistantOwnedTask} from "../../../../contracts/frontier-assistant";
 
 const workspaceId = "workspace.fixture" as WorkspaceId;
 function fixture() {
@@ -190,4 +191,85 @@ test("transcript display remains bounded without dropping the current response",
   assert.ok(state.messages.reduce((size, message) => size + new TextEncoder().encode(message.text).length, 0) <= 512 * 1024);
   assert.equal(state.messages.at(-1)?.text.length, 65536);
   assert.equal(state.messages.at(-2)?.text, "Request 11");
+});
+
+function task(): AssistantOwnedTask {
+  const value = readAssistantOwnedTask({id: randomUUID(), revision: 1, family: "model-training", state: "running", percent: 25,
+    sourceStatus: "current", canStop: true, stopState: "not-requested", settlement: "not-confirmed", retry: "unavailable", review: null,
+    plan: {fingerprint: "a".repeat(64), step: 1}});
+  assert.ok(value); return value;
+}
+test("reopening a stopped drawer only reads; a new chat requires an explicit request", async () => {
+  const f = fixture(); f.view = {...f.view, phase: "closed", tasks: [task()]};
+  await f.controller.open(); const before = f.calls.length;
+  assert.equal(await f.controller.open(), true); assert.equal(f.calls[before].payload.kind, "read");
+  f.reply(async input => {assert.equal(input.payload.kind, "open");
+    f.view = {...f.view, sessionId: randomUUID(), revision: 1, phase: "idle", tasks: []}; return createFrontierAssistantSuccess(input, f.view);});
+  assert.equal(await f.controller.startNewChat(), true);
+  assert.equal(f.controller.getSnapshot().view?.phase, "idle");
+});
+test("known unconfirmed recovery asks the backend and ignores a late old-session read", async () => {
+  const f = fixture(); f.view = {...f.view, phase: "unconfirmed"}; await f.controller.open();
+  const old = f.view, wait = held<unknown>(); let read!: FrontierAssistantRequest;
+  f.reply(async input => {if (input.payload.kind === "read") {read = input; return wait.promise;}
+    f.view = {...f.view, sessionId: randomUUID(), revision: 1, phase: "idle"}; return createFrontierAssistantSuccess(input, f.view);});
+  const pendingRead = f.controller.refresh(); assert.equal(await f.controller.startNewChat(), true);
+  wait.resolve(createFrontierAssistantSuccess(read, old)); assert.equal(await pendingRead, false);
+  assert.equal(f.controller.getSnapshot().uncertain, false); assert.equal(f.notices.length, 0);
+  assert.equal(f.controller.getSnapshot().view?.sessionId, f.view.sessionId);
+});
+test("task Stop uses the exact displayed host, session, ID and revision without provider submission", async () => {
+  const f = fixture(); f.view = {...f.view, phase: "closed", tasks: [task()]}; await f.controller.open();
+  const displayed = {hostIncarnationId: f.view.hostIncarnationId, sessionId: f.view.sessionId, task: f.view.tasks![0]}, before = f.calls.length;
+  assert.equal(await f.controller.controlTask({...displayed, sessionId: randomUUID()}, "stop"), false);
+  assert.equal(await f.controller.controlTask({...displayed, task: {...displayed.task, revision: 2}}, "stop"), false);
+  assert.equal(f.calls.length, before);
+  f.reply(async input => {f.view = {...f.view, revision: 2, tasks: [{...displayed.task, revision: 2, canStop: false, stopState: "requested"}]};
+    return createFrontierAssistantSuccess(input, f.view);});
+  assert.equal(await f.controller.controlTask(displayed, "stop"), true);
+  assert.deepEqual(f.calls.at(-1)!.payload, {version: FRONTIER_ASSISTANT_VERSION, workspaceId, sessionId: f.view.sessionId, kind: "task",
+    control: {taskId: displayed.task.id, expectedTaskRevision: 1, action: "stop"}});
+  assert.equal(f.calls.filter(call => call.payload.kind === "submit").length, 0);
+});
+test("retry prepares an editable message only for a current settled failure and preserves existing drafts", async () => {
+  const f = fixture(); const failed = {...task(), state: "failed" as const, canStop: false, settlement: "confirmed" as const, retry: "new-plan-required" as const};
+  f.view = {...f.view, tasks: [failed]}; await f.controller.open();
+  const shown = {hostIncarnationId: f.view.hostIncarnationId, sessionId: f.view.sessionId, task: failed}, before = f.calls.length;
+  assert.equal(f.controller.prepareRetry({...shown, task: {...failed, settlement: "not-confirmed"}}), false);
+  assert.equal(f.controller.prepareRetry(shown), true); assert.match(f.controller.getSnapshot().draft, /Ask for approval/);
+  assert.equal(f.calls.length, before); assert.equal(f.controller.prepareRetry(shown), false);
+  f.controller.setDraft("My existing message."); assert.equal(f.controller.prepareRetry(shown), false);
+  assert.equal(f.controller.getSnapshot().draft, "My existing message.");
+});
+test("a held task control fences repeated clicks and Send without swallowing newer draft edits", async () => {
+  const f = fixture(); f.view = {...f.view, tasks: [task()]}; await f.controller.open();
+  const wait = held<unknown>(); f.reply(async () => wait.promise);
+  const displayed = {hostIncarnationId: f.view.hostIncarnationId, sessionId: f.view.sessionId, task: f.view.tasks![0]};
+  const pending = f.controller.controlTask(displayed, "read");
+  assert.equal(f.controller.getSnapshot().taskBusyId, displayed.task.id);
+  assert.equal(await f.controller.controlTask(displayed, "read"), false);
+  f.controller.setDraft("Keep this edit."); assert.equal(await f.controller.submit(), false);
+  wait.resolve(createFrontierAssistantSuccess(f.calls.at(-1)!, f.view)); assert.equal(await pending, true);
+  assert.equal(f.controller.getSnapshot().taskBusyId, undefined); assert.equal(f.controller.getSnapshot().draft, "Keep this edit.");
+});
+
+test("lost task Stop delivery requires a later authoritative status read before another Stop", async () => {
+  const f = fixture(); f.view = {...f.view, tasks: [task()]}; await f.controller.open();
+  const displayed = {hostIncarnationId: f.view.hostIncarnationId, sessionId: f.view.sessionId, task: f.view.tasks![0]};
+  f.reply(async () => undefined); assert.equal(await f.controller.controlTask(displayed, "stop"), false);
+  assert.deepEqual(f.controller.getSnapshot().unconfirmedStopIds, [displayed.task.id]);
+  const before = f.calls.length; assert.equal(await f.controller.controlTask(displayed, "stop"), false); assert.equal(f.calls.length, before);
+  f.reply(async request => createFrontierAssistantSuccess(request, f.view));
+  assert.equal(await f.controller.refresh(), true); assert.deepEqual(f.controller.getSnapshot().unconfirmedStopIds, []);
+  assert.equal(await f.controller.controlTask(displayed, "stop"), true);
+});
+test("a status reply issued before the lost task Stop cannot clear its delivery marker", async () => {
+  const f = fixture(); f.view = {...f.view, tasks: [task()]}; await f.controller.open();
+  const wait = held<unknown>(); let read!: FrontierAssistantRequest;
+  f.reply(async request => {if (request.payload.kind === "read") {read = request; return wait.promise;} return undefined;});
+  const refresh = f.controller.refresh(), displayed = {hostIncarnationId: f.view.hostIncarnationId, sessionId: f.view.sessionId, task: f.view.tasks![0]};
+  assert.equal(await f.controller.controlTask(displayed, "stop"), false);
+  wait.resolve(createFrontierAssistantSuccess(read, f.view)); assert.equal(await refresh, true);
+  assert.deepEqual(f.controller.getSnapshot().unconfirmedStopIds, [displayed.task.id]);
+  const before = f.calls.length; assert.equal(await f.controller.controlTask(displayed, "stop"), false); assert.equal(f.calls.length, before);
 });

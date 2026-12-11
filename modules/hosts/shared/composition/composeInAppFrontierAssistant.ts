@@ -1,5 +1,5 @@
 import {randomUUID} from "node:crypto";
-import {types} from "node:util";
+import {isDeepStrictEqual, types} from "node:util";
 import {normalizeAssistantModelSelection, type AssistantModelSelection} from "../../../contracts/settings";
 import type {FrontierAssistantPublicApproval} from "../../../contracts/frontier-assistant";
 import type {HeadlessHostIncarnationId} from "../../../contracts/headless";
@@ -9,6 +9,12 @@ import type {HeadlessCatalogForward} from "../../../adapters/transport/headless-
 import type {FrontierOutboundReviewView} from "../../../adapters/persistence/frontier-assistant/createStructuredFrontierOutboundApproval";
 import type {composeFrontierAssistantController, PreparedFrontierAssistant} from "./composeFrontierAssistantController";
 import type {AssistantCredentialOwner} from "./composeAssistantCredentialOwner";
+import type {OriginalModelInvocationScope} from "./originalModelInvocationScope";
+import {HEADLESS_APPROVED_TURN_OPERATION, type HeadlessReadResult} from "../../../contracts/headless";
+import {composeOriginalHeadlessReadLifetime} from "./composeOriginalHeadlessReadLifetime";
+import {composeInAppAssistantTasks} from "./composeInAppAssistantTasks";
+import {copyHeadlessModelPlanData} from "./headlessModelDownloadReview";
+import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 
 /** Trusted Root composition only. Neither a request nor a model can provide
  * these functions. forward must call the Root's existing authorized handlers. */
@@ -43,19 +49,25 @@ export function composeInAppFrontierAssistant(dependencies: {
   readonly isCurrent: () => boolean;
   readonly run: <T>(invocation: InAppFrontierInvocation, action: () => T) => T;
   readonly options: InAppFrontierAssistantOptions;
+  readonly taskReads?: Pick<OriginalModelInvocationScope, "tools" | "retainOriginalInvocation">;
   readonly now?: () => number;
 }): InAppAssistantSourceFactory {
-  const {hostIncarnationId, controller, tools, options, isCurrent, run, now} = dependencies;
+  const {hostIncarnationId, controller, tools, options, isCurrent, run, now, taskReads} = dependencies;
+  const readTools = taskReads?.tools, prepareRead = readTools?.prepare, retainRead = taskReads?.retainOriginalInvocation;
   const prepare = controller.prepare, readDefault = options.getDefaultSelection, forward = options.forward;
   const fixed = () => dependencies.hostIncarnationId === hostIncarnationId && dependencies.controller === controller &&
     controller.prepare === prepare && dependencies.tools === tools && dependencies.options === options &&
     options.getDefaultSelection === readDefault && options.forward === forward && dependencies.isCurrent === isCurrent &&
-    dependencies.run === run && dependencies.now === now;
+    dependencies.run === run && dependencies.now === now && dependencies.taskReads === taskReads &&
+    (!taskReads || taskReads.tools === readTools && readTools?.prepare === prepareRead && taskReads.retainOriginalInvocation === retainRead);
   const positive = (check: () => unknown) => {try {return check() === true;} catch {return false;}};
   return Object.freeze<InAppAssistantSourceFactory>({async prepare(caller, control) {
     if (!fixed() || !positive(isCurrent) || !positive(control.isCurrent) || caller.hostIncarnationId !== hostIncarnationId ||
         typeof readDefault !== "function" || typeof forward !== "function" || types.isProxy(options)) return unavailable;
-    const current = () => fixed() && positive(isCurrent) && positive(control.isCurrent) && positive(caller.isCurrent);
+    // Business ownership survives stopping the provider protocol and an old key.
+    // Host/caller withdrawal still denies each exact native task control.
+    const taskCurrent = () => fixed() && positive(isCurrent) && positive(caller.isCurrent);
+    const current = () => taskCurrent() && positive(control.isCurrent);
     let original: PreparedFrontierAssistant | undefined;
     try {
       if (!current()) return unavailable;
@@ -63,25 +75,81 @@ export function composeInAppFrontierAssistant(dependencies: {
       if (!current()) return unavailable;
       if (!selection) return Object.freeze({kind: "not-dispatched", code: "assistant.key-required"} as const);
       const owner = Object.freeze({hostIncarnationId, organizationId: caller.organizationId, workspaceId: caller.workspaceId,
-        principalId: caller.principalId, registeredClientId: caller.registeredClientId, automationId: randomUUID(), isCurrent: current});
+        principalId: caller.principalId, registeredClientId: caller.registeredClientId, automationId: randomUUID(), isCurrent: taskCurrent});
       original = await Reflect.apply(prepare, controller, [{owner, selection,
         definition: {modelId: selection.modelId, instructions, tools, maxOutputTokens: 1024, timeoutMs: 60000},
         limits: {maximumProviderCalls: 8, maximumToolSteps: 7, maximumAllocatedOutputTokens: 8192, maximumTurnDurationMs: 60000}},
       {signal: control.signal, isCurrent: current}]);
       if (!original || !current() || typeof original.isPublicText !== "function") {original?.session.close(); return unavailable;}
       const prepared = original, session = prepared.session, submit = session.submit, close = session.close,
-        observe = session.isSettled, publicText = prepared.isPublicText!, reviews = prepared.reviews, target = prepared.target;
+        observe = session.isSettled, taskMethod = session.controlTask,
+        publicText = prepared.isPublicText!, reviews = prepared.reviews, target = prepared.target;
       let stopped = false, pending = false;
       let shown: FrontierOutboundReviewView | undefined;
       const sourceFixed = () => prepared.session === session && session.submit === submit && session.close === close &&
-        session.isSettled === observe && prepared.isPublicText === publicText && prepared.reviews === reviews && prepared.target === target;
+        session.isSettled === observe && session.controlTask === taskMethod &&
+        prepared.isPublicText === publicText && prepared.reviews === reviews && prepared.target === target;
       const live = () => !stopped && sourceFixed() && current();
+      const tasks = composeInAppAssistantTasks({
+        isCurrent: () => taskCurrent() && sourceFixed(),
+        observeNative: () => sourceFixed() ? Reflect.apply(observe, session, []) : Promise.resolve(false),
+        invokeHeld(task, recipe, active) {
+          if (!sourceFixed() || !taskCurrent() || !positive(active.isCurrent) || !taskMethod)
+            return Promise.resolve({kind: "not-dispatched", code: "headless.unavailable"});
+          return run({caller, turnId: task.turnId,
+            forward: (...args) => taskCurrent() && sourceFixed() && positive(active.isCurrent) ?
+              Reflect.apply(forward, options, [caller, ...args]) : Promise.resolve({ok: false, code: "headless.unavailable"} as const),
+            async requestReview() {throw new Error("Task controls cannot request provider sharing.");}},
+          () => Reflect.apply(taskMethod, session, [recipe.tool, active]));
+        },
+        ...(taskReads && readTools && prepareRead && retainRead ? {prepareHistory(task, recipe, active) {
+          if (!fixed() || !sourceFixed() || !taskCurrent() || !positive(active.isCurrent) ||
+              !["models.task", "models.training-task", "models.review-download", "models.review-training", "context.task",
+                "data.dataset-task-status", "data.dataset-task-review", "systems.test-task", "systems.lifecycle-inputs",
+                "conversation-tasks.read"].includes(recipe.root.operation)) return;
+          const currentRead = () => fixed() && sourceFixed() && taskCurrent() && positive(active.isCurrent) && !active.signal.aborted;
+          // This closure is composed by the original host, never from renderer
+          // tool names or model text. Retain the actual Root IO before entry.
+          const read = composeOriginalHeadlessReadLifetime({originalModelInvocationCapture: taskReads},
+            (...args: Parameters<HeadlessCatalogForward>) => {
+              try {
+                if (!currentRead() || !isDeepStrictEqual(copyHeadlessModelPlanData(args[0]), recipe.root))
+                  return Promise.resolve({ok: false, code: "headless.forbidden"} as const);
+                return Reflect.apply(forward, options, [caller, ...args]) as Promise<HeadlessReadResult>;
+              } catch {return Promise.resolve({ok: false, code: "headless.unavailable"} as const);}
+            });
+          const context: InAppFrontierInvocation = {caller, turnId: task.turnId, forward: read,
+            async requestReview() {throw new Error("Task reads cannot request provider sharing.");}};
+          const original = run(context, () => Reflect.apply(prepareRead, readTools, [recipe.tool,
+            Object.freeze({signal: active.signal, isCurrent: currentRead})]));
+          if (!original) return;
+          const invoke = original.invoke, observe = original.isSettled;
+          const same = () => fixed() && original.invoke === invoke && original.isSettled === observe;
+          return Object.freeze({
+            invoke: () => same() && currentRead() ? run(context, () => Reflect.apply(invoke, original, [])) :
+              Promise.resolve({kind: "not-dispatched", code: "headless.unavailable"} as const),
+            // The original read owns its real participants. A reply never
+            // supplies a synthetic positive witness, even after role withdrawal.
+            isSettled: () => same() ? Reflect.apply(observe, original, []) : Promise.resolve(false),
+          });
+        }} : {}),
+      });
       return Object.freeze({kind: "prepared", source: Object.freeze<InAppAssistantPreparedSource>({selection,
         submit(turn, active) {
-          if (pending || !live() || !positive(active.isCurrent)) return Promise.resolve(unavailable);
+          if (pending || tasks.hasPendingIO() || !live() || !positive(active.isCurrent)) return Promise.resolve(unavailable);
           pending = true;
           return run({caller, turnId: turn.turnId,
-            forward: (...args) => live() ? Reflect.apply(forward, options, [caller, ...args]) : Promise.resolve({ok: false, code: "headless.unavailable"} as const),
+            forward: (...args) => {
+              if (!live()) return Promise.resolve({ok: false, code: "headless.unavailable"} as const);
+              if ((args[0].operation === "plan.run-step" || args[0].operation === HEADLESS_APPROVED_TURN_OPERATION) && !tasks.canCaptureTask())
+                return Promise.resolve({ok: false, code: "headless.unavailable"} as const);
+              const result = Reflect.apply(forward, options, [caller, ...args]);
+              const observed = observeOriginalHeadlessPromise(result, value => {
+                if (live() && positive(active.isCurrent)) tasks.capture(turn.turnId, args[0], value);
+              }, () => undefined);
+              if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
+              return result;
+            },
             async requestReview(view) {
               if (!live() || view.target !== target || !positive(active.isCurrent)) throw new Error("Assistant review is unavailable.");
               shown = view;
@@ -97,7 +165,9 @@ export function composeInAppFrontierAssistant(dependencies: {
         },
         stop() {if (!stopped) {stopped = true; Reflect.apply(close, session, []);}},
         // Physical completion is deliberately independent of old app/key lifetime.
-        observeOriginalSettlement() {return sourceFixed() ? Reflect.apply(observe, session, []) : Promise.resolve(false);},
+        observeOriginalSettlement: tasks.observeOriginalSettlement,
+        readTasks: tasks.readTasks,
+        controlTask: tasks.controlTask,
         isPublicText(text) {return live() && Reflect.apply(publicText, prepared, [text]) === true && live();},
         async decide(request, decisionCurrent) {
           const view = shown;

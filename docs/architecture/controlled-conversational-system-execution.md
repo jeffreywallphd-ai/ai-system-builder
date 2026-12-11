@@ -431,3 +431,19 @@ permissions remain separate from outbound provider sharing approval.
 No chat/proof/key persistence, model-authored controls or automatic mutation retry
 is introduced. Component evidence remains separate from real host/provider and
 aggregate qualification.
+
+The shared task list is a projection of this original app session's actual Root
+acknowledgments. Only closed task-ID/revision read and Stop selections cross the
+UI boundary. Host-private recipes reuse original controls and typed result
+readers. Provider lifetime is distinct from current task business authority.
+After positively observed original retirement, exact captured-task metadata can
+use a fresh authorized read through the same original broker. Register actual
+Root IO with the existing read-lifetime adapter and retain all additional
+original participants. A returned status or empty frame never proves cleanup.
+Retry prepares a draft for another approval; result facts grant no Save or use.
+
+Reclamation of stopped-live document history requires fresh requesting-document
+workspace/provider-use authorization as well as original physical proof. Keep
+the presented document/proof readable. Fence policy/native waits with the owner
+request generation so a concurrent read or new session cannot reuse older
+proof. Cleanup of genuinely withdrawn documents retains its original observer.

@@ -1,12 +1,38 @@
 /** Routing restriction only. Actual Root/source business authority and original
  * physical settlement remain mandatory; task IDs and replies grant neither. */
 import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {types} from "node:util";
+import {copyHeadlessModelPlanData} from "./headlessModelDownloadReview";
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, readHeadlessPlanStepRequest,
   readHeadlessModelTaskRequest, readHeadlessModelTaskCancellationRequest, readHeadlessModelDownloadReviewRequest,
   readHeadlessTrainingTaskRequest, readHeadlessTrainingCompletionRequest, readHeadlessContextTaskRequest,
   readHeadlessDatasetTaskStatusRequest, readHeadlessDatasetTaskReviewRequest, readHeadlessSystemTestTaskRequest,
   readHeadlessSystemTestCancellationRequest, readHeadlessSystemBuildCancellationRequest,
+  readHeadlessPlanStepResult, readHeadlessSystemLifecycleInputsRequest,
   type HeadlessPlanStepTarget} from "../../../contracts/headless";
+
+const buildControlBrand = Symbol("original-build-control");
+export interface OriginalHeadlessBuildControlBinding {readonly [buildControlBrand]: true}
+const buildControls = new WeakMap<OriginalHeadlessBuildControlBinding, Readonly<{step: HeadlessPlanStepTarget; buildId: string}>>();
+
+/** Private original-Root observation only. The caller must also prove that the
+ * same actual invocation registered its originals. This handle never supplies
+ * permission, a new invocation, native completion or a transferable task ID. */
+export function captureOriginalHeadlessBuildControl(original: Readonly<HeadlessPlanStepTarget>, raw: unknown): OriginalHeadlessBuildControlBinding | undefined {
+  try {
+    const step = captureOriginalHeadlessTaskStep({version: HEADLESS_CONTRACT_VERSION, operation: "plan.run-step",
+      input: copyHeadlessModelPlanData(original)});
+    if (!step) return;
+    const parsed = readHeadlessPlanStepResult(copyHeadlessModelPlanData(raw), step,
+      {allowLocalFileSave: false, allowSystemBuilds: true});
+    if (!parsed.ok) return;
+    const result = parsed.value;
+    if (!("operation" in result) || result.operation !== "systems.request-build" || result.kind !== "started") return;
+    const handle: OriginalHeadlessBuildControlBinding = Object.freeze({[buildControlBrand]: true as const});
+    buildControls.set(handle, Object.freeze({step, buildId: result.reference.buildId}));
+    return handle;
+  } catch {return;}
+}
 
 export function captureOriginalHeadlessTaskStep(raw: unknown): Readonly<HeadlessPlanStepTarget> | undefined {
   try {
@@ -24,17 +50,26 @@ type Selected = {readonly ok: false} | {readonly ok: true; readonly request: {re
   readonly selection: {readonly kind: string; readonly fingerprint?: string; readonly step?: number};
 }}};
 
-export function matchesOriginalHeadlessTaskControl(original: Readonly<HeadlessPlanStepTarget>, raw: unknown): boolean {
+export function matchesOriginalHeadlessTaskControl(original: Readonly<HeadlessPlanStepTarget>, raw: unknown,
+  buildControl?: OriginalHeadlessBuildControlBinding): boolean {
   try {
+    if (types.isProxy(original) || types.isProxy(raw)) return false;
     const binding = captureOriginalHeadlessTaskStep({version: HEADLESS_CONTRACT_VERSION, operation: "plan.run-step", input: original});
     if (!binding) return false;
-    const outer = readStrictPassiveRecord(raw, ["version", "operation", "input"]), host = binding.hostIncarnationId;
+    const copied = copyHeadlessModelPlanData(raw);
+    const outer = readStrictPassiveRecord(copied, ["version", "operation", "input"]), host = binding.hostIncarnationId;
     const matches = (parsed: Selected) => parsed.ok && parsed.request.input.hostIncarnationId === host &&
       parsed.request.input.workspaceId === binding.workspaceId && parsed.request.input.selection.kind === "plan-step" &&
       parsed.request.input.selection.fingerprint === binding.fingerprint && parsed.request.input.selection.step === binding.step;
     const sameStep = (input: HeadlessPlanStepTarget) => input.hostIncarnationId === host && input.workspaceId === binding.workspaceId &&
       input.fingerprint === binding.fingerprint && input.approvalRevision === binding.approvalRevision && input.step === binding.step;
     switch (outer.operation) {
+      case "systems.lifecycle-inputs": {
+        if (!buildControl || types.isProxy(buildControl)) return false;
+        const captured = buildControls.get(buildControl), parsed = readHeadlessSystemLifecycleInputsRequest(copied, host);
+        return !!captured && sameStep(captured.step) && parsed.ok && parsed.request.input.workspaceId === binding.workspaceId &&
+          parsed.request.input.selection.kind === "build" && parsed.request.input.selection.buildId === captured.buildId;
+      }
       case "models.task": return matches(readHeadlessModelTaskRequest(raw, host));
       case "models.cancel-download": return matches(readHeadlessModelTaskCancellationRequest(raw, host));
       case "models.review-download": return matches(readHeadlessModelDownloadReviewRequest(raw, host));

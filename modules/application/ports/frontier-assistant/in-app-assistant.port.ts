@@ -3,7 +3,8 @@ import type {OrganizationId} from "../../../contracts/organization";
 import type {WorkspaceId} from "../../../contracts/workspace";
 import type {AssistantModelSelection} from "../../../contracts/settings";
 import type {FrontierAssistantRequest, FrontierAssistantResponse, FrontierAssistantCode,
-  FrontierAssistantPublicApproval} from "../../../contracts/frontier-assistant";
+  FrontierAssistantPublicApproval, AssistantOwnedTask, AssistantTaskControl} from "../../../contracts/frontier-assistant";
+import type {HeadlessToolCallContext} from "../headless-tools";
 import type {FrontierAssistantSessionOutcome} from "./frontier-assistant-session.port";
 import type {FrontierAssistantReplyControl} from "./frontier-assistant-provider.port";
 
@@ -18,10 +19,13 @@ export interface InAppAssistantCaller {
   readonly workspaceId: WorkspaceId;
   readonly registeredClientId: string;
   isCurrent(): boolean;
-  authorize(action: "open" | "read" | "submit" | "stop" | "decide"): Promise<boolean>;
+  authorize(action: FrontierAssistantRequest["payload"]["kind"]): Promise<boolean>;
 }
 export type InAppAssistantDecisionOutcome =
   | {readonly kind: "decided"}
+  | {readonly kind: "not-dispatched" | "unconfirmed"};
+export type InAppAssistantTaskOutcome =
+  | {readonly kind: "observed"; readonly tasks: readonly AssistantOwnedTask[]}
   | {readonly kind: "not-dispatched" | "unconfirmed"};
 /** Same original private controller/session, not a replacement executor.
  * Public-text approval uses its captured original protection owner, without a
@@ -37,6 +41,11 @@ export interface InAppAssistantPreparedSource {
   isPublicText(text: string): boolean;
   decide(selection: {readonly fingerprint: string; readonly expectedRevision: number;
     readonly decision: HeadlessPlanReviewDecisionChoice}, isCurrent: () => boolean): Promise<InAppAssistantDecisionOutcome>;
+  /** Optional paired controls from this original source only. No renderer tool
+   * name/JSON, provider call, fresh lease or inferred native completion. Fresh
+   * business/task authority is independent of a stopped or expired provider turn. */
+  readTasks?(control: HeadlessToolCallContext): Promise<InAppAssistantTaskOutcome>;
+  controlTask?(selection: AssistantTaskControl, control: HeadlessToolCallContext): Promise<InAppAssistantTaskOutcome>;
 }
 export type InAppAssistantPreparationOutcome =
   | {readonly kind: "prepared"; readonly source: InAppAssistantPreparedSource}

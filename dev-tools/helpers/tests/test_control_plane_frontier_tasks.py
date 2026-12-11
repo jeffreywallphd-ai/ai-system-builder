@@ -1,0 +1,106 @@
+"""Owned-task routing never narrows incomplete, drifted or unsupported scopes."""
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from control_plane import catalog
+from control_plane.contracts import ControlError
+
+ROOT = Path(__file__).resolve().parents[3]
+GATES = ["documentation", "agent-support", "architecture"]
+CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks"
+
+
+def selected(root=ROOT, paths=None, required=GATES):
+    return {row["id"]: row for row in catalog.plan(root,
+        list(catalog.FRONTIER_TASKS_SCOPE if paths is None else paths), list(required), "a" * 64)["selected"]}
+
+
+class FrontierTaskRoutingTests(unittest.TestCase):
+    def test_exact_transport_correction_runs_full_feature_and_both_original_boundaries(self):
+        checks = selected(paths=catalog.FRONTIER_TASKS_TRANSPORT_DELTA)
+        self.assertEqual(set(checks), {*GATES, "control-plane", *catalog.FRONTIER_TASKS_CHECKS})
+        node = checks["frontier-tasks-node"]["argv"]
+        for path in ("modules/adapters/transport/api-express/frontier-assistant/tests/frontier-assistant-api.unit.test.ts",
+                     "modules/hosts/server/composition/tests/managed-frontier-assistant.unit.test.ts"):
+            self.assertIn(path, node)
+
+    def test_exact_predecessor_adoption_keeps_full_current_feature_checks(self):
+        delta = sorted(set(catalog.FRONTIER_TASKS_SCOPE) - set(catalog.FRONTIER_TASKS_ADOPTED))
+        self.assertEqual(set(selected(paths=delta)), set(selected()))
+        self.assertTrue(set(catalog.FRONTIER_TASKS_ADOPTED) <= set(catalog.FRONTIER_TASKS_GUARDS))
+
+    def test_complete_scope_keeps_original_consumers_and_current_host_builds(self):
+        checks = selected()
+        self.assertEqual(set(checks), {*GATES, "control-plane", *catalog.FRONTIER_TASKS_CHECKS})
+        node = checks["frontier-tasks-node"]["argv"]
+        for name in catalog.FRONTIER_TASKS_NODE_TESTS:
+            self.assertIn(name, node)
+        self.assertIn("--test-concurrency=1", node)
+        self.assertIn("original-headless-read-lifetime.unit.test.ts", " ".join(node))
+        for name in catalog.FRONTIER_TASKS_UI_TESTS:
+            self.assertIn(name, checks["frontier-tasks-ui"]["argv"])
+        types = checks["frontier-tasks-types"]["argv"]
+        self.assertIn("--strict", types)
+        self.assertIn("ES2024,DOM,DOM.Iterable", types)
+        for path in ("apps/desktop/src/renderer/App.tsx", "apps/thin-client/src/App.tsx"):
+            self.assertIn(path, types)
+        self.assertIn("apps/server/tsconfig.json", checks["frontier-tasks-server-build"]["argv"])
+        self.assertIn("apps/thin-client/vite.config.ts", checks["frontier-tasks-thin-build"]["argv"])
+        self.assertIn(CONTROLLER, checks["control-plane"]["argv"])
+        self.assertFalse(any(name.startswith("completion-") for name in checks))
+
+    def test_partial_unknown_and_explicit_generic_keep_conservative_checks(self):
+        scope = list(catalog.FRONTIER_TASKS_SCOPE)
+        for paths, required in ((scope[:-1], GATES), (scope + ["modules/ui/shared/takeover/WindowTakeoverControls.tsx"], GATES),
+                                (scope, GATES + ["control-plane"]), (scope, GATES + ["focused-tests"])):
+            with self.subTest(paths=len(paths), required=required):
+                self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected(paths=paths, required=required)["control-plane"]["argv"])
+
+    def test_code_drift_and_missing_or_nonregular_support_refuse_narrow_routing(self):
+        parent = ROOT / ".local-codex/t"
+        parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=parent) as directory:
+            root = Path(directory)
+            for name in catalog.FRONTIER_TASKS_REQUIRED:
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, target)
+            self.assertIn(CONTROLLER, selected(root=root)["control-plane"]["argv"])
+            for name in catalog.FRONTIER_TASKS_GUARDS:
+                target = root / name
+                original = target.read_bytes()
+                try:
+                    target.write_bytes(original + b"\n/* unrelated source change */\n")
+                    self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected(root=root)["control-plane"]["argv"], name)
+                finally:
+                    target.write_bytes(original)
+            for name in (catalog.FRONTIER_TASKS_NODE_TESTS[0], catalog.FRONTIER_TASKS_UI_TESTS[0],
+                         "modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts",
+                         "node_modules/typescript/bin/tsc", "modules/ui/shared/assistant/README.md"):
+                target = root / name
+                original = target.read_bytes()
+                target.unlink()
+                try:
+                    for directory_instead in (False, True):
+                        if directory_instead:
+                            target.mkdir()
+                        try:
+                            try:
+                                checks = selected(root=root)
+                            except (ControlError, OSError):
+                                checks = None
+                            if checks is not None:
+                                self.assertIn("dev-tools/helpers/run_control_plane_tests.py", checks["control-plane"]["argv"], name)
+                        finally:
+                            if directory_instead:
+                                target.rmdir()
+                finally:
+                    target.write_bytes(original)
+
+
+if __name__ == "__main__":
+    unittest.main()

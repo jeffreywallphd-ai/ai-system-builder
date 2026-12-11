@@ -111,7 +111,7 @@ export function composeInAppAssistantDocuments(options: {
       return current() && (action !== "decide" || doc.human());
     } catch {return false;}
   }
-  async function retireUnavailableDocuments() {
+  async function retireUnavailableDocuments(presentedDocumentKey: object, canReclaimStopped: () => Promise<boolean>) {
     for (const slot of [...slots]) {
       if (!slot.retired && (!live() || !slot.document.current())) {
         slot.retired = true; generation++;
@@ -119,9 +119,17 @@ export function composeInAppAssistantDocuments(options: {
       }
       // Only the original child ledger can attest closure. No returned task
       // status, absent document or new source ID supplies this observation.
-      if ((slot.retired || slot.protocolStopped) && !slot.closeFault && await slot.service.observeOriginalSettlement() === true && slots.has(slot)) {
-        // An explicit Stop already closed the source. Keep its original ledger
-        // readable while native work remains; retire the child only on proof.
+      const epoch = generation;
+      if ((slot.retired || slot.protocolStopped && slot.document.key !== presentedDocumentKey) && !slot.closeFault &&
+          await slot.service.observeOriginalSettlement() === true && epoch === generation && slots.has(slot)) {
+        // Physical closure alone cannot authorize a denied new document to
+        // invalidate a still-live owner's history. Recheck policy after the
+        // physical wait, then fence every intervening request/new session.
+        if (!slot.retired && (!await canReclaimStopped() || epoch !== generation || !slot.protocolStopped ||
+            slot.document.key === presentedDocumentKey || !slots.has(slot) || slot.closeFault)) continue;
+        // Preserve the presented original live document for result/status reads.
+        // A new document can reclaim a stopped, positively settled old slot;
+        // absent/unknown physical proof still preserves the original owner.
         if (!slot.retired) {try {slot.service.close();} catch {slot.closeFault = true;}}
         if (slot.closeFault) continue;
         slots.delete(slot); callers.delete(slot.caller); generation++;
@@ -132,10 +140,12 @@ export function composeInAppAssistantDocuments(options: {
     async execute(request, caller) {
       const slot = callers.get(caller);
       if (!slot || !ownerCurrent(slot) || request.payload.workspaceId !== slot.workspaceId ||
-          !accepting && request.payload.kind !== "read" && request.payload.kind !== "stop")
+          !accepting && !["read", "stop", "task"].includes(request.payload.kind))
         return createFrontierAssistantFailure("assistant.unavailable", request);
+      generation++;
       const result = await slot.service.execute(request, slot.caller);
-      if (request.payload.kind === "stop" && result.ok) slot.protocolStopped = true;
+      if (result.ok && request.payload.kind === "stop") slot.protocolStopped = true;
+      else if (result.ok && request.payload.kind === "open" && result.value.phase === "idle") slot.protocolStopped = false;
       return result;
     },
     stopAdmission() {accepting = false; for (const slot of slots) slot.service.stopAdmission();},
@@ -166,7 +176,8 @@ export function composeInAppAssistantDocuments(options: {
       pending.add(doc.key);
       try {
         if (!accepting || !live() || !doc.current()) return;
-        await retireUnavailableDocuments();
+        await retireUnavailableDocuments(doc.key, async () => accepting && live() && doc.current() &&
+          await permitted(doc, workspaceId, "open") && accepting && live() && doc.current());
         if (!accepting || !await permitted(doc, workspaceId, "open") || !doc.current()) return;
         if (!accepting || !live() || !doc.current()) return;
         const existing = [...slots].find(slot => slot.document.key === doc.key && slot.workspaceId === workspaceId);

@@ -5571,6 +5571,15 @@ and original denial at exact expiry. Obtain fresh native evidence separately.
 
 ## Shared assistant drawer cohort
 
+The exact `frontier-tasks-*` successor checks add owned task/status/Stop/review,
+positive original retirement and retained fresh-read IO, recovery without replay,
+and shared task UI. Use the published feature cohort, original modal/plan and
+notification consumers, strict changed dependency closure and existing host
+builds. Current source guards and regular support files are mandatory for narrow
+routing. A partial, changed or unknown scope keeps conservative checks. These
+controlled feature receipts cannot supply installed-host/provider or parent
+qualification and run no model-quality or whole-software suite.
+
 Use the registered `frontier-drawer-*` checks for the shared drawer and original
 Desktop/Managed renderer clients. The exact complete scope retains original
 modal, plan and notification regressions, both shell consumers, strict types and
