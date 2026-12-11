@@ -828,3 +828,17 @@ authorization and current browser/frame after the physical wait. Capture the
 original repository/authorizer methods. Denial or method/currentness loss must
 preserve a live old proof. Any intervening request or new session invalidates
 earlier physical/policy proof; genuinely withdrawn cleanup stays separate.
+
+## Normal server assistant startup
+
+`composeManagedApplicationHost` is the trusted server entry point. It selects one
+original shared assembly only for the supported Windows Managed profile: owned
+platform transactions, request-scoped organization persistence, current policy,
+saved state and Headless handlers. It does not read the active request identity
+or provider credentials during construction. The original Root binds protected
+Settings, current permissions, approved actions and original shutdown observers.
+Missing profile support keeps the base host with the assistant unavailable.
+Proxy and competing selections are refused. Same-store and concrete-partition
+profiles keep the base host without selecting an assistant. The
+unused external-controller entry remains credentialless and denied. Component
+tests do not qualify authenticated browser/PostgreSQL or real-provider journeys.

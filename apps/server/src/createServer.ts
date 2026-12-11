@@ -9,7 +9,7 @@ import { types } from "node:util";
 import express from "express";
 
 import {
-  composeServerHost,
+  composeManagedApplicationHost,
   type ServerSystemRuntimeDatabaseAdapter,
   type ServerPythonRuntimeEnvironmentPreparer,
 } from "../../../modules/hosts/server";
@@ -76,7 +76,7 @@ export interface ResolvedServerRuntimePaths {
   runtimeRootDirectory: string;
 }
 
-type ArtifactRepoComposition = NonNullable<NonNullable<Parameters<typeof composeServerHost>[0]>["artifactRepo"]>;
+type ArtifactRepoComposition = NonNullable<NonNullable<Parameters<typeof composeManagedApplicationHost>[0]>["artifactRepo"]>;
 export interface ControlledHuggingFaceArtifactTransport {
   readonly fetchImplementation: NonNullable<ArtifactRepoComposition["huggingFaceFetchImplementation"]>;
   readonly hubClient: Required<NonNullable<ArtifactRepoComposition["huggingFaceHubClient"]>>;
@@ -398,7 +398,7 @@ export async function createServer(
     if (clientPolicy && (!listActiveSystems || !postgresDatabase?.documents.runInOwnedTransaction ||
         postgresDatabase.documents.organizationId !== undefined))
       throw new Error("Managed headless agents require the PostgreSQL transaction and saved-state providers.");
-    const serverHost = composeServerHost({
+    const serverHost = composeManagedApplicationHost({
       env: options.env,
       logging: {
         verbosity: options.env?.LOG_VERBOSITY,

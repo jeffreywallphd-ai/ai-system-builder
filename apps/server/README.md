@@ -323,3 +323,14 @@ control. The result requires review and a separate save request.
 ## Headless fixed System tests
 
 The server entry point forwards the original plan-review test capability and task/Stop handlers only for its plan-review registration. Existing scoped plan endpoints reuse the original approval ledger, role checks and stable publication boundary. No new public path, model permission or release authority is granted. A terminal test record permits ordering only. The browser client decoder, MCP tools and installed-host/PostgreSQL journeys require separate qualification.
+
+## In-app assistant startup
+
+The server uses `composeManagedApplicationHost` for its normal application
+composition. The supported Windows Managed profile reuses protected organization
+Settings and the same automation lane as original app and Headless operations.
+Existing Managed authentication, saved-state and client-policy configuration is
+still required. There is no extra public assistant activation switch. Unsupported
+profiles retain the existing server features with assistant use unavailable.
+Startup does not read provider keys or start provider, model or installer work.
+The full authenticated browser and PostgreSQL journey is qualified separately.

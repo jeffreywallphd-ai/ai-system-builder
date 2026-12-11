@@ -4637,3 +4637,12 @@ Partial, duplicate, foreign, drifted or explicitly generic scopes keep normal
 coverage. Shared documentation or catalog edits alone cannot select the cohort.
 It runs no packaged UI, provider, model or aggregate suite. Actual host closure
 and the separately audited Model/Data foreground paths remain pending.
+
+## Managed assistant bootstrap checks
+
+The exact `managed-application-*` component cohort retains whole related Managed
+Settings, assistant ownership, shared assembly, document and admission tests.
+Strict affected types and the server build accompany focused runtime tests.
+Whole-source guards and regular support files constrain the shortcut; partial,
+unknown, duplicate or explicitly generic scopes keep conservative routing.
+This cohort makes no installed-host, real-provider or parent qualification claim.

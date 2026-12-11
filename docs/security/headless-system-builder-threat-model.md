@@ -9593,3 +9593,17 @@ cannot change original error propagation, best-effort catches or persistence
 ordering. No marker proves process exit, handle closure or profile removal.
 Actual installed cleanup remains separately qualified; rollback removes only
 diagnostic emission and cannot weaken any original shutdown check.
+
+## Normal Managed activation
+
+The trusted server entry point selects the original shared assembly over its
+owned platform store. Organization identity remains request-local; construction
+must not resolve a tenant from ambient context. The original Root supplies the
+protected organization key owner and current permission checks. Refuse proxy and competing assembly selections. Same-store and concrete
+organization partitions select only the original base host. An incomplete or
+unsupported protected profile retains base-host features without enabling chat.
+The unused external-controller entry has no credentials and denies dispatch.
+Preserve exact browser/document proofs, original policy, one-at-a-time admission
+and every original physical retirement observer. Queue acceptance does not prove
+that a provider turn ran: test the final busy outcome while another owner holds
+the original lane. Component evidence grants no browser, provider or parent pass.

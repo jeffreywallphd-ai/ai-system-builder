@@ -61253,6 +61253,123 @@ DESKTOP_ASSISTANT_JOURNEY_ADOPTION_SCOPE = ("dev-tools/helpers/control_plane/cat
     "dev-tools/README.md", "docs/diagnostics/ai-development-control-plane.md")
 # END DESKTOP JOURNEY ADMITTED READ BASELINE
 
+# BEGIN MANAGED APPLICATION BOOTSTRAP CHECKS
+MANAGED_APPLICATION_SCOPE = ('modules/hosts/server/composition/composeManagedApplicationHost.ts',
+ 'modules/hosts/server/index.ts',
+ 'apps/server/src/createServer.ts',
+ 'modules/hosts/server/composition/tests/managed-application-host.unit.test.ts',
+ 'modules/hosts/server/composition/README.md',
+ 'apps/server/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_managed_application_host.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/context/packs/server-host.pack.md')
+MANAGED_APPLICATION_NODE_TESTS = ('modules/hosts/server/composition/tests/managed-frontier-assistant.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-assistant-settings.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts')
+MANAGED_APPLICATION_VITEST_TESTS = ('modules/hosts/server/composition/tests/managed-application-host.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts')
+MANAGED_APPLICATION_GUARDS = {'modules/hosts/server/composition/composeManagedApplicationHost.ts': ('14c937a653b7fabdb4f8178321cd86d523f7cacb99ec937a6ff2568140b67596',
+                                                                       ()),
+ 'modules/hosts/server/index.ts': ('fb50bfd2e97f79ac5c7cf8400fa9182dbd61aa34ab3c85cd9b2b34174461bf7f', ()),
+ 'apps/server/src/createServer.ts': ('8efba83327b4478b8e01642d1fd75e13c610d32769132f0870c822ae64b8b3ec', ()),
+ 'modules/hosts/server/composition/tests/managed-application-host.unit.test.ts': ('5012711dc70dc5b640d150c36a59191f6252f37b29fc92169134054a5caac53b',
+                                                                                  ()),
+ 'modules/hosts/server/composition/tests/managed-frontier-assistant.unit.test.ts': ('e62b141f2a4b76a2fa64fd08305032b48bbeb83e7e00eced1296ae526fcc583a',
+                                                                                    ()),
+ 'modules/hosts/server/composition/tests/managed-assistant-settings.unit.test.ts': ('276ac09353c515f26ab2c1b6479fe155cac9fe6d6a38652ffaf0904614e8aa4c',
+                                                                                    ()),
+ 'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts': ('ad79a4d89832f97e7bf65a9edc0ab51d400f2a81de3fe830e8f68b80693593ff',
+                                                                                    ()),
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts': ('36f5d15696ab46e038c4cd24bec5c1d6d1557181889cab96f003b36db6ec7fda',
+                                                                                  ()),
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts': ('a508c3fa3876c02d462c291b20e765a1593324d9618917988f3396feb124015b',
+                                                                                         ()),
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts': ('dbadfb4196941b603ce8c13da78481dccafeac3e6c69a48ca8584bfcaaaf668b',
+                                                                                   ()),
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts': ('f67dce0d0db058c24f4e113b22dae0e3f7a8ec12515df65c991c8029266e18d5',
+                                                                                      ()),
+ 'modules/hosts/server/composition/composeServerHost.ts': ('d502b01499c3adbb51214c12a1be23da5037fb063ef25887e025fb50bb6a5eeb',
+                                                           ()),
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts': ('83697a3f2d821ed66bfd1e1787341effc4449a928c567df5dc0edb2b1c84da9b',
+                                                                            ()),
+ 'modules/hosts/server/composition/composeManagedFrontierAssistant.ts': ('d9f99625ac3686eba74b3181a497435ca51c2c7c99a50e363ee6605feacc81ec',
+                                                                         ()),
+ 'modules/hosts/server/composition/composeManagedAssistantSettings.ts': ('6d2fcf3887e09070fcbf1e290c100cf14b7a63e5ab36d0e08ea0a9fdefac1342',
+                                                                         ()),
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts': ('feb46ebeed0c8c2eabf495a7ea8455103165b1ac21fa517c9235403e1ca78f3e',
+                                                                       ()),
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts': ('5531a4a98415aa1a62d7319174aa27a8e5bfe5c9e3db88adcfb75bca0234d89e',
+                                                                      ()),
+ 'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts': ('4890d7e246f1f881c75c26b29940ad3a404e0d4e2c32fef7a539ab373f92aef3',
+                                                                        ()),
+ 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts': ('b3dc56ce12ea5cdcd2cd3605e1011b0ef899c64c665a15c5df476017da1e15f7',
+                                                                       ()),
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts': ('390385b59b5300c4d53dd0b997d16c2b144b8ac4aff2b58163114066ba99804f',
+                                                                            ()),
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts': ('accbfb30d1bfa88336f771602d98e00447f99b491d61799d10cd16d80d6a4d5a',
+                                                                                      ()),
+ 'modules/adapters/persistence/shared/organization-context-structured-document-store.ts': ('05fcccf5269ceb17d50b0a46c5f6ddbd055851ba925faf5c586cbadfbfe9cc6e',
+                                                                                           ())}
+MANAGED_APPLICATION_REQUIRED = ('modules/hosts/server/composition/composeManagedApplicationHost.ts',
+ 'modules/hosts/server/index.ts',
+ 'apps/server/src/createServer.ts',
+ 'modules/hosts/server/composition/tests/managed-application-host.unit.test.ts',
+ 'modules/hosts/server/composition/README.md',
+ 'apps/server/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_managed_application_host.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/context/packs/server-host.pack.md',
+ 'modules/hosts/server/composition/tests/managed-frontier-assistant.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-assistant-settings.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/server/composition/composeManagedNormalModelAdmission.ts',
+ 'modules/hosts/server/composition/composeManagedFrontierAssistant.ts',
+ 'modules/hosts/server/composition/composeManagedAssistantSettings.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts',
+ 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts',
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+ 'modules/adapters/persistence/shared/organization-context-structured-document-store.ts',
+ 'dev-tools/helpers/run_vitest_checks.mjs',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'node_modules/typescript/bin/tsc',
+ 'node_modules/tsx/package.json',
+ 'node_modules/vitest/package.json',
+ 'apps/server/tsconfig.json')
+PUBLISHED_FORM_CHECKS.update({
+    "managed-application-node": {"sources": MANAGED_APPLICATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--",
+            *MANAGED_APPLICATION_NODE_TESTS), "timeout": 180},
+    "managed-application-vitest": {"sources": MANAGED_APPLICATION_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", *MANAGED_APPLICATION_VITEST_TESTS),
+        "companion_to": "managed-application-node", "timeout": 180},
+    "managed-application-types": {"sources": MANAGED_APPLICATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "ES2022", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM",
+            *tuple(dict.fromkeys((*MANAGED_APPLICATION_SCOPE[:4], *MANAGED_APPLICATION_NODE_TESTS,
+                *MANAGED_APPLICATION_VITEST_TESTS)))), "companion_to": "managed-application-node", "timeout": 180},
+    "managed-application-server-build": {"sources": MANAGED_APPLICATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
+        "companion_to": "managed-application-node", "timeout": 180},
+})
+# END MANAGED APPLICATION BOOTSTRAP CHECKS
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -61266,6 +61383,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     # Include its existing stylesheet contracts only for the explicit Form slice.
     required = set(required)
     explicit_required = set(required)
+    # Exact current component scope; no installed-host or provider qualification.
+    managed_application_checks = {"managed-application-node", "managed-application-vitest",
+        "managed-application-types", "managed-application-server-build"}
+    managed_application_scope = (set(paths) == set(MANAGED_APPLICATION_SCOPE) and len(paths) == len(MANAGED_APPLICATION_SCOPE)
+        and explicit_required <= {"documentation", "agent-support", "architecture", *managed_application_checks}
+        and _DeferredSupport(root, MANAGED_APPLICATION_REQUIRED)
+        and _asset_bridge_only(root, list(MANAGED_APPLICATION_GUARDS), MANAGED_APPLICATION_GUARDS))
+    if managed_application_scope:
+        required.update(managed_application_checks)
     # Fixed System-control current-frame correction, never a generic fallback.
     system_control_checks = {"system-control-foreground-node", "system-control-foreground-test-node",
         "system-control-foreground-native-node", "system-control-foreground-types"}
@@ -65615,6 +65741,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest",
                 "dev-tools.helpers.tests.test_control_plane_desktop_assistant_journey",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
+    if managed_application_scope and managed_application_checks <= {check["id"] for check in selected}:
+        reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *managed_application_checks}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else managed_application_checks
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_managed_application_host",
                 "dev-tools.helpers.tests.test_control_plane_focused"]
     # BEGIN ASSISTANT ORIGINAL REQUEST DRAIN COVERAGE
     if assistant_read_drain_scope and assistant_read_drain_checks <= {check["id"] for check in selected}:

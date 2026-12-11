@@ -148,3 +148,15 @@ controlled conversational execution architecture for the private document-header
 and request-local decision boundary. The bootstrap registers strict assistant
 parsing before general JSON parsing. Local focused evidence is not full provider
 or parent-roadmap qualification.
+
+## Normal Managed assistant activation
+
+Normal `createServer` uses `composeManagedApplicationHost`. The supported Windows
+profile selects one original shared assistant over owned platform state and
+request-scoped organization persistence. Original Root settings, protected keys,
+current policy, shared admission and physical shutdown remain authoritative.
+Construction reads no current tenant/key and starts no provider/runtime work.
+Incomplete profiles keep base-host functionality with assistant unavailable;
+proxy and competing selections are refused. Same-store and concrete partitions
+keep only the original base host. Focused
+wiring evidence is separate from authenticated browser/provider qualification.

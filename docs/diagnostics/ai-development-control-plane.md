@@ -5734,3 +5734,14 @@ Partial, duplicate, foreign, drifted or explicitly generic scopes keep normal
 coverage. Shared documentation or catalog edits alone cannot select the cohort.
 It runs no packaged UI, provider, model or aggregate suite. Actual host closure
 and the separately audited Model/Data foreground paths remain pending.
+
+## Managed application bootstrap qualification
+
+The exact `managed-application-*` cohort covers normal server activation of the
+original shared assistant. Retain whole original Settings, app ownership, shared
+assembly, document and admission files, strict affected types and server build.
+Require every guarded source and regular support file. Unknown, partial,
+duplicate and explicitly generic requests retain normal checks. Verify the
+actual Work plan before execution; a manually supplied full scope alone does
+not establish coverage. Component completion leaves the real authenticated
+browser/PostgreSQL journey and parent qualification pending.
