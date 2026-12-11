@@ -34,6 +34,25 @@ export function composeOriginalHeadlessPlanStepLifetime(register: OriginalRegist
   return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
 }
 
+/** These fixed control methods own their current foreground I/O even after an
+ * original job has left the active task map. Old native custody cannot stand
+ * in for this new request. Preserve the original result and publication hooks;
+ * cancellation acknowledgement is never proof of physical task completion. */
+export function composeOriginalHeadlessSystemTestReadLifetime(register: OriginalRegistration,
+  source: NonNullable<PlanFacade["readSystemTestTask"]>): NonNullable<PlanFacade["readSystemTestTask"]> {
+  return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
+}
+
+export function composeOriginalHeadlessSystemTestCancelLifetime(register: OriginalRegistration,
+  source: NonNullable<PlanFacade["cancelSystemTest"]>): NonNullable<PlanFacade["cancelSystemTest"]> {
+  return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
+}
+
+export function composeOriginalHeadlessSystemBuildCancelLifetime(register: OriginalRegistration,
+  source: NonNullable<PlanFacade["cancelSystemBuild"]>): NonNullable<PlanFacade["cancelSystemBuild"]> {
+  return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
+}
+
 // Trusted composition only. No request chooses this source, failure or wrapper.
 function composeOriginalForegroundLifetime<Args extends unknown[], Output>(register: OriginalRegistration,
   source: (...args: Args) => Promise<Output>, failure: Output): (...args: Args) => Promise<Output> {

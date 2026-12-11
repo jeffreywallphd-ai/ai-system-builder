@@ -972,3 +972,13 @@ settlement remain required. A closed local method cannot release unfinished
 background work or publication. The default Root regression requests a synthetic
 plan and reads its actual pending status; it never approves or executes the plan.
 Controlled replies are component evidence, not installed-provider qualification.
+
+### System report and cancellation request ownership
+
+The selected plan facade wraps only the fixed System-test report read, test
+cancellation and build cancellation methods with the same registrar captured
+for its other original plan sources. Each new request owns its own foreground
+IO even when its business task has already completed. Ordinary public handlers
+retain their original path. The original owner still authorizes the operation
+and publishes the current result under its lock; wrapper completion cannot
+retire independently held native work or grant another action.

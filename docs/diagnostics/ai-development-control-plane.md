@@ -5627,3 +5627,13 @@ plan regressions run as three checks with the same five-minute per-program
 limit. Every test file runs exactly once across those checks.
 The fixed correction scope retains checks for all adopted sources and the same
 complete source guards. It grants no shortcut to another partial scope.
+
+The `system-control-foreground-*` component cohort covers the three fixed
+Desktop System report/cancellation foreground sources. Only its complete
+eleven-file scope, all current source guards and every regular support file
+select eight whole relevant feature test files and four strict type roots.
+The files run once across three programs; each keeps its six-minute limit.
+Partial, duplicate, foreign, drifted or explicitly generic scopes keep normal
+coverage. Shared documentation or catalog edits alone cannot select the cohort.
+It runs no packaged UI, provider, model or aggregate suite. Actual host closure
+and the separately audited Model/Data foreground paths remain pending.

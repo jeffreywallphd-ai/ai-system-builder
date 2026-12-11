@@ -1029,3 +1029,13 @@ publication. Unsupported source returns and unknown ownership stay unavailable.
 Focused component tests include the actual default Desktop Root with controlled
 provider replies. Installed hosts, real providers and parent qualification remain
 separate.
+
+### Original System control foreground IO
+
+The three fixed System control lifetime factories register their exact original
+Promise before source entry. Report reads and test/build cancellation can run
+after an old job leaves its active map; that old native owner cannot account
+for the new request. Preserve original result and publication-hook identity,
+ordinary absent-capture composition, fresh permission checks and all independent
+native participants. The generic primitive stays private. A cancelled reply or
+closed foreground Promise is not proof that native work has finished.

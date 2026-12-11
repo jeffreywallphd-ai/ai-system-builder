@@ -60336,6 +60336,110 @@ PUBLISHED_FORM_CHECKS.update({
 })
 # END ORIGINAL PLAN FOREGROUND PROFILE
 
+# BEGIN SYSTEM CONTROL FOREGROUND CHECKS
+# Fixed complete component scope only. Shared metadata edits cannot launch it.
+SYSTEM_CONTROL_FOREGROUND_SCOPE = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_control_foreground.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+SYSTEM_CONTROL_FOREGROUND_TESTS = ('modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-plan-io.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-public.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-public.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-system-task-registration.unit.test.ts')
+SYSTEM_CONTROL_FOREGROUND_GUARDS = {'modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts': ('76b13cc7b1d2ef878bb3eecc9e2e8e2e1206d98cd3b04964be05ebd52172d0d0',
+                                                                             ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts': ('caa350331fa398a45f6e4d7fa53d0413ab9b076f53e68b9d2165b275d493b908',
+                                                                           ()),
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts': ('06ff1f765958662877704dd65e5a9c7c2876f3eb8a5f8b2233a14f0ae0ef7ddc',
+                                                                                         ()),
+ 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts': ('4d09b6fc135430630d5b9759dc9df55dcb303acba7034f073d8c2cb6e50c7bf2',
+                                                                                    ()),
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-plan-io.unit.test.ts': ('1c21de7e0d8139f8d2edb8c0d04a5c41c38c7d2ef5f918edd06c605b54f990c3',
+                                                                                    ()),
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts': ('b953cb95f9ff7625be52f5368f635da48829164dd158e546ba935da45d320139',
+                                                                                 ()),
+ 'modules/hosts/shared/composition/tests/headless-system-test-public.unit.test.ts': ('a4a9eb2b02b68fbed8540a842ae28dc9265043d035c4c483af45964cb4feadac',
+                                                                                     ()),
+ 'modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts': ('74f85da6ce56bf19f3cf04a57128c5ed8a9da55220e30d2984c5179efc33a6b9',
+                                                                                          ()),
+ 'modules/hosts/shared/composition/tests/headless-system-build-public.unit.test.ts': ('f6b9fd9eb33fbbbcdc33a4a608fbbd232f51ba02edb2b84787e730e7526305bf',
+                                                                                      ()),
+ 'modules/hosts/shared/composition/tests/headless-original-system-task-registration.unit.test.ts': ('a6839c210a8dc84f31c6b712a81bb3d175579ab47fffb0a4997825cc7c164dc8',
+                                                                                                    ()),
+ 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts': ('d8d2deb28943c932be215aa7cdc6c0ae61d5fb1596f5d6aaa3db39e03dfd8c63',
+                                                                     ()),
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts': ('5531a4a98415aa1a62d7319174aa27a8e5bfe5c9e3db88adcfb75bca0234d89e',
+                                                                      ()),
+ 'modules/hosts/shared/composition/originalSystemTaskInvocation.ts': ('ad9fa63d366a11b84429fcd9a3c8884759aa6248d7aff332e176928419979aff',
+                                                                      ()),
+ 'modules/hosts/shared/composition/headlessSystemTestStep.ts': ('133ff436550f89de6cea866989f4dce7e647b7e8b47af31556e89776a5f2a76f',
+                                                                ()),
+ 'modules/hosts/shared/composition/headlessSystemTestExecution.ts': ('f72a5c188320a577ad634c73eb9200911038dd4f78bd33748b9520a38ef91a11',
+                                                                     ()),
+ 'modules/hosts/shared/composition/headlessSystemBuildCancellation.ts': ('ac22e2a5ad7f5b4580a7ce978acced7a4547ed57358f3dc47081843ab3495be2',
+                                                                         ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('9f9301d24b83157dbfa927b94efa171119d5031fe0b578c93388b99a6fb21a9e',
+                                                             ()),
+ 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts': ('0c73b394d5fc164c1da0cb413b4a1a212cfdf1f756b41a66054afa60b47e5118',
+                                                                        ()),
+ 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts': ('b3dc56ce12ea5cdcd2cd3605e1011b0ef899c64c665a15c5df476017da1e15f7',
+                                                                       ()),
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts': ('feb46ebeed0c8c2eabf495a7ea8455103165b1ac21fa517c9235403e1ca78f3e',
+                                                                       ())}
+SYSTEM_CONTROL_FOREGROUND_REQUIRED = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_system_control_foreground.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-plan-io.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-public.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-public.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-original-system-task-registration.unit.test.ts',
+ 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/originalSystemTaskInvocation.ts',
+ 'modules/hosts/shared/composition/headlessSystemTestStep.ts',
+ 'modules/hosts/shared/composition/headlessSystemTestExecution.ts',
+ 'modules/hosts/shared/composition/headlessSystemBuildCancellation.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+ 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'node_modules/typescript/bin/tsc',
+ 'node_modules/tsx/package.json',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py')
+PUBLISHED_FORM_CHECKS.update({
+    "system-control-foreground-node": {"sources": SYSTEM_CONTROL_FOREGROUND_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", *SYSTEM_CONTROL_FOREGROUND_TESTS[:4]), "timeout": 360},
+    "system-control-foreground-test-node": {"sources": SYSTEM_CONTROL_FOREGROUND_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", *SYSTEM_CONTROL_FOREGROUND_TESTS[4:6]), "timeout": 360},
+    "system-control-foreground-native-node": {"sources": SYSTEM_CONTROL_FOREGROUND_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", *SYSTEM_CONTROL_FOREGROUND_TESTS[6:]), "timeout": 360},
+    "system-control-foreground-types": {"sources": SYSTEM_CONTROL_FOREGROUND_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM", *SYSTEM_CONTROL_FOREGROUND_SCOPE[:4]),
+        "companion_to": "system-control-foreground-node", "timeout": 180},
+})
+# END SYSTEM CONTROL FOREGROUND CHECKS
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -60349,6 +60453,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     # Include its existing stylesheet contracts only for the explicit Form slice.
     required = set(required)
     explicit_required = set(required)
+    # Fixed System-control current-frame correction, never a generic fallback.
+    system_control_checks = {"system-control-foreground-node", "system-control-foreground-test-node",
+        "system-control-foreground-native-node", "system-control-foreground-types"}
+    system_control_scope = (set(paths) == set(SYSTEM_CONTROL_FOREGROUND_SCOPE) and len(paths) == len(SYSTEM_CONTROL_FOREGROUND_SCOPE)
+        and explicit_required <= {"documentation", "agent-support", "architecture", *system_control_checks}
+        and _DeferredSupport(root, SYSTEM_CONTROL_FOREGROUND_REQUIRED)
+        and _asset_bridge_only(root, list(SYSTEM_CONTROL_FOREGROUND_GUARDS), SYSTEM_CONTROL_FOREGROUND_GUARDS))
+    if system_control_scope:
+        required.update(system_control_checks)
     # MANAGED FRONTIER OWNER ADMISSION
     if (set(paths).intersection(MANAGED_FRONTIER_OWNER_CODE)
             and _DeferredSupport(root, MANAGED_FRONTIER_OWNER_REQUIRED)):
@@ -64637,6 +64750,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "dev-tools.helpers.tests.test_control_plane_plan_foreground_lifetime",
                 "dev-tools.helpers.tests.test_control_plane_focused"]
     # END ORIGINAL PLAN FOREGROUND ROUTING
+    if system_control_scope and system_control_checks <= {check["id"] for check in selected}:
+        reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *system_control_checks}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else system_control_checks
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_system_control_foreground",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

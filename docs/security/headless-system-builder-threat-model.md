@@ -9545,3 +9545,22 @@ source/publication cases and the actual default Desktop Root submit/status path.
 They use controlled provider replies and grant no native execution, installed
 host, real-provider or roadmap pass. Rollback must retain refusal on unknown
 ownership; it cannot credit an empty frame or bypass source registration.
+
+### System control foreground custody
+
+A completed task record cannot supply physical closure for a new report read.
+The fixed Desktop System-test read/cancel and System-build cancellation methods
+register their exact current foreground source before entry, using the same
+constructor-captured registrar as native producers. Refused or changed selected
+registration cannot fall back to an ordinary call. Absent selection preserves
+ordinary public behavior. Keep the generic primitive private and preserve the
+original result and both publication hooks without cloning or substitution.
+
+Old active-job control tracking remains with its original native owner. It
+neither replaces the new request's participant nor grants authority to read a
+historical task. Fresh grants, resource policy, revocation and original locked
+publication remain required. Foreground completion, cancellation acknowledgement
+and report contents cannot settle separate native or publication work. Focused
+tests cover completed original reports through the actual app forwarder/current
+broker frame, registration denial, exact hook identity and held native/publication
+work. These component checks supply no installed-host, provider or roadmap pass.

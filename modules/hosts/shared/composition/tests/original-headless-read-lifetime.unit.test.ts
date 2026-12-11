@@ -9,7 +9,8 @@ import {HEADLESS_CONTRACT_VERSION, HEADLESS_READ_OPERATIONS, isHeadlessHostIncar
   type HeadlessReadResult} from "../../../../contracts/headless";
 import {createOrganizationId} from "../../../../contracts/organization";
 import {composeOriginalHeadlessReadLifetime, composeOriginalHeadlessPlanMetadataLifetime,
-  composeOriginalHeadlessPlanStepLifetime} from "../composeOriginalHeadlessReadLifetime";
+  composeOriginalHeadlessPlanStepLifetime, composeOriginalHeadlessSystemTestReadLifetime,
+  composeOriginalHeadlessSystemTestCancelLifetime, composeOriginalHeadlessSystemBuildCancelLifetime} from "../composeOriginalHeadlessReadLifetime";
 import {captureOriginalTrainingInvocationRegistration} from "../originalModelInvocationScope";
 import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
 
@@ -189,6 +190,48 @@ test("original plan step preserves its exact outcome and publication hook", asyn
   assert.equal(await f.original.isSettled(), true);
 });
 
+for (const [label, factory] of [
+  ["System test read", composeOriginalHeadlessSystemTestReadLifetime],
+  ["System test cancel", composeOriginalHeadlessSystemTestCancelLifetime],
+  ["System build cancel", composeOriginalHeadlessSystemBuildCancelLifetime],
+] as const) {
+  test(label + " retains its own Promise, exact arguments and original publication hooks", async () => {
+    const f = capturePlanOriginal(), args = [Object.freeze({}), Object.freeze({}), Object.freeze({})];
+    const publishIfCurrent = async (publish: () => boolean) => publish();
+    const publishCurrentTask = async (publish: (value: typeof unavailable) => boolean) => publish(unavailable);
+    const reply = Object.freeze({result: unavailable, publishIfCurrent, publishCurrentTask});
+    const pending = Promise.withResolvers<typeof reply>(); let calls = 0;
+    const source = async (...actual: unknown[]) => {
+      calls++; actual.forEach((arg, index) => assert.equal(arg, args[index])); return pending.promise;
+    };
+    assert.equal(factory(undefined, source), source, "Ordinary composition retains its exact source.");
+    const wrapped = factory(f.register, source), result = Reflect.apply(wrapped, undefined, args);
+    assert.equal(await f.original.isSettled(), false);
+    pending.resolve(reply); const observed = await result;
+    assert.equal(observed, reply); assert.equal(observed.publishIfCurrent, publishIfCurrent);
+    assert.equal(observed.publishCurrentTask, publishCurrentTask);
+    assert.equal(await f.original.isSettled(), true); assert.equal(calls, 1);
+  });
+
+  test(label + " refuses unsupported or changed registration before original source entry", async () => {
+    for (const mode of ["false", "promise", "thenable", "throw", "reentry", "changed"] as const) {
+      let calls = 0, hooks = 0;
+      const options = {originalModelInvocationCapture: {retainOriginalInvocation(value: HeadlessAutomationInvocation<unknown>): boolean {
+        if (mode === "throw") throw Error("Synthetic registration denial.");
+        if (mode === "promise") return Promise.reject(Error("Synthetic registration denial.")) as never;
+        if (mode === "thenable") return Object.defineProperty({}, "then", {get() {hooks++; assert.fail();}}) as never;
+        if (mode === "reentry") {void value.invoke(); return true;}
+        return false;
+      }}};
+      const register = captureOriginalTrainingInvocationRegistration(options);
+      if (mode === "changed") options.originalModelInvocationCapture = {retainOriginalInvocation() {assert.fail("Replacement cannot run.");}};
+      const wrapped = factory(register, async () => {calls++; return {result: unavailable};});
+      assert.deepEqual(await Reflect.apply(wrapped, undefined, [{}, {}, {}]), {result: unavailable});
+      assert.equal(calls, 0); assert.equal(hooks, 0);
+    }
+  });
+}
+
 test("ordinary plan sources stay exact and captured absence cannot become a later registration", () => {
   const options: {originalModelInvocationCapture?: {retainOriginalInvocation(): boolean}} = {};
   const absent = captureOriginalTrainingInvocationRegistration(options); assert.equal(absent, undefined);
@@ -228,7 +271,7 @@ test("plan registration requires literal true and cannot enter through async wit
   }
 });
 
-function publicationFixture(native: boolean, hold: boolean) {
+function publicationFixture(native: boolean, hold: boolean, systemRead = false) {
   let step!: StepCall, nativeDone = false, release!: () => void, entered!: () => void;
   const held = new Promise<void>(done => {release = done;}), publishing = new Promise<void>(done => {entered = done;});
   const broker = createHeadlessToolBroker({async forward() {
@@ -240,8 +283,11 @@ function publicationFixture(native: boolean, hold: boolean) {
   }});
   const originals = composeOriginalModelInvocationScope(broker);
   const register = captureOriginalTrainingInvocationRegistration({originalModelInvocationCapture: originals});
-  step = composeOriginalHeadlessPlanStepLifetime(register, async () => ({result: {ok: false, code: "headless.forbidden"},
-    async publishIfCurrent(publish) {entered(); if (hold) await held; return publish();}}));
+  const source = async () => ({result: {ok: false, code: "headless.forbidden"} as const,
+    async publishIfCurrent(publish: () => boolean) {entered(); if (hold) await held; return publish();}});
+  const wrapped = systemRead ? composeOriginalHeadlessSystemTestReadLifetime(register, source)
+    : composeOriginalHeadlessPlanStepLifetime(register, source);
+  step = (...args) => Reflect.apply(wrapped, undefined, args);
   const original = originals.tools.prepare({name: "aisb_host_describe", argumentsJson: "{}"},
     {signal: new AbortController().signal, isCurrent: () => true}); assert.ok(original);
   return {original, publishing, release, finishNative() {nativeDone = true;}};
@@ -256,6 +302,20 @@ test("closed plan foreground cannot retire a separately retained native particip
 
 test("plan publication work keeps the original outer invocation open after foreground completion", async () => {
   const f = publicationFixture(false, true), pending = f.original.invoke();
+  await f.publishing; assert.equal(await f.original.isSettled(), false);
+  f.release(); assert.equal((await pending).kind, "reply");
+  assert.equal(await f.original.isSettled(), true);
+});
+
+test("System report foreground cannot retire a separately retained original native owner", async () => {
+  const f = publicationFixture(true, false, true);
+  assert.equal((await f.original.invoke()).kind, "reply");
+  assert.equal(await f.original.isSettled(), false);
+  f.finishNative(); assert.equal(await f.original.isSettled(), true);
+});
+
+test("System report publication remains part of the original outer request", async () => {
+  const f = publicationFixture(false, true, true), pending = f.original.invoke();
   await f.publishing; assert.equal(await f.original.isSettled(), false);
   f.release(); assert.equal((await pending).kind, "reply");
   assert.equal(await f.original.isSettled(), true);

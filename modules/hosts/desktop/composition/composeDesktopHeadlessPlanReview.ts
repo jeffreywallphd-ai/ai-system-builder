@@ -1,5 +1,7 @@
 import {captureOriginalTrainingInvocationRegistration, type OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
-import {composeOriginalHeadlessPlanMetadataLifetime, composeOriginalHeadlessPlanStepLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
+import {composeOriginalHeadlessPlanMetadataLifetime, composeOriginalHeadlessPlanStepLifetime,
+  composeOriginalHeadlessSystemTestReadLifetime, composeOriginalHeadlessSystemTestCancelLifetime,
+  composeOriginalHeadlessSystemBuildCancelLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
 import {captureHeadlessSystemOperationHostConfiguration, composeOwnedHeadlessSystemOperationPreparation,
   composeOwnedHeadlessSystemOperationExecution, type HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemOperationDispatch} from "../../shared/composition/headlessSystemOperationDispatch";
@@ -939,12 +941,14 @@ export function composeDesktopHeadlessPlanReview(options: {
     ...(allowAssetDraftTransitions ? {allowAssetDraftTransitions: true as const} : {}),
     ...(allowSystemDesignChanges ? {allowSystemDesignChanges: true as const} : {}),
     ...(allowSystemBuilds ? {allowSystemBuilds: true as const} : {}),
-    ...(buildCancellation ? {cancelSystemBuild} : {}),
+    ...(buildCancellation ? {cancelSystemBuild: composeOriginalHeadlessSystemBuildCancelLifetime(retainTrainingInvocation, cancelSystemBuild)} : {}),
     ...(allowSystemTests ? {allowSystemTests: true as const} : {}),
     ...(allowSystemReleases && releaseArtifacts ? {allowSystemReleases: true as const} : {}),
     ...(testSteps ? {
-      readSystemTestTask: (request, grant, fresh) => controlSystemTest(request, grant, fresh, "read"),
-      cancelSystemTest: (request, grant, fresh) => controlSystemTest(request, grant, fresh, "cancel"),
+      readSystemTestTask: composeOriginalHeadlessSystemTestReadLifetime(retainTrainingInvocation,
+        (request, grant, fresh) => controlSystemTest(request, grant, fresh, "read")),
+      cancelSystemTest: composeOriginalHeadlessSystemTestCancelLifetime(retainTrainingInvocation,
+        (request, grant, fresh) => controlSystemTest(request, grant, fresh, "cancel")),
     } satisfies Pick<LoopbackPlanReview, "readSystemTestTask" | "cancelSystemTest"> : {}),
     closeSystemBuildAdmission() {operationSteps.closeAdmission(); buildSteps?.closeAdmission(); testSteps?.closeAdmission();},
     async waitForSystemBuildIdle() {await Promise.all([operationSteps.waitForIdle(), buildSteps?.waitForIdle(), testSteps?.waitForIdle()]);},
