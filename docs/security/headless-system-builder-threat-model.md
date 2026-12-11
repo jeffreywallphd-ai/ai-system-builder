@@ -9607,3 +9607,14 @@ Preserve exact browser/document proofs, original policy, one-at-a-time admission
 and every original physical retirement observer. Queue acceptance does not prove
 that a provider turn ran: test the final busy outcome while another owner holds
 the original lane. Component evidence grants no browser, provider or parent pass.
+
+## Original model cancellation request lifetime
+
+The original download and training cancellation entry points register their own
+foreground request before parsing, current grants, authorization or task reads.
+The selected shared frame refuses source entry when registration is declined or
+uncertain. Without a selected profile the original source stays unchanged.
+Only its original Promise proves that request closed. Cancellation acceptance,
+chat Stop or caller withdrawal cannot retire a separately held native task.
+Current permissions, task ownership and original physical observers remain.
+Focused component evidence does not qualify a native model or parent roadmap.

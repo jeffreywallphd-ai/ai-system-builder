@@ -1,4 +1,6 @@
 import {captureOriginalTrainingInvocationRegistration, type OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
+import {composeOriginalHeadlessModelDownloadCancelLifetime,
+  composeOriginalHeadlessModelTrainingCancelLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
 import {captureHeadlessSystemOperationHostConfiguration, composeOwnedHeadlessSystemOperationPreparation,
   composeOwnedHeadlessSystemOperationExecution, type HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemOperationDispatch} from "../../shared/composition/headlessSystemOperationDispatch";
@@ -1099,11 +1101,12 @@ export function composeManagedHeadlessPlanReview(options: {
     closeSystemBuildAdmission() {operationSteps.closeAdmission(); buildSteps?.closeAdmission(); testSteps?.closeAdmission();},
     async waitForSystemBuildIdle() {await Promise.all([operationSteps.waitForIdle(), buildSteps?.waitForIdle(), testSteps?.waitForIdle()]);},
     runStep: (systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations) && platform.publishWithStableReads ? handlers.runStep : undefined,
-    cancelModelDownload,
+    cancelModelDownload: cancelModelDownload ? composeOriginalHeadlessModelDownloadCancelLifetime(retainTrainingInvocation, cancelModelDownload) : undefined,
     readTrainingTask: trainingTasks ? (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) =>
       controlTraining(request, registration, current, "read") : undefined,
-    cancelTrainingTask: trainingTasks ? (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) =>
-      controlTraining(request, registration, current, "cancel") : undefined,
+    cancelTrainingTask: trainingTasks ? composeOriginalHeadlessModelTrainingCancelLifetime(retainTrainingInvocation,
+      (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) =>
+        controlTraining(request, registration, current, "cancel")) : undefined,
     readTrainingReview: trainingTasks ? (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) =>
       controlTraining(request, registration, current, "read-completion") : undefined,
     readTrainingCompletion: trainingTasks ? (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) =>

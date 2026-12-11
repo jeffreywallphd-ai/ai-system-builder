@@ -61370,6 +61370,136 @@ PUBLISHED_FORM_CHECKS.update({
 })
 # END MANAGED APPLICATION BOOTSTRAP CHECKS
 
+# BEGIN ORIGINAL MODEL CANCELLATION CHECKS
+MODEL_CANCELLATION_SCOPE = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-model-cancellation-lifetime.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_model_cancellation_lifetime.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/hosts/shared/composition/tests/headless-model-download-host-review.unit.test.ts')
+MODEL_CANCELLATION_CORRECTION_SCOPE = ('dev-tools/helpers/control_plane/catalog.py',
+ 'modules/hosts/shared/composition/tests/headless-model-download-host-review.unit.test.ts',
+ 'dev-tools/helpers/tests/test_control_plane_model_cancellation_lifetime.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+MODEL_CANCELLATION_NODE_TESTS = ('modules/hosts/shared/composition/tests/original-headless-model-cancellation-lifetime.unit.test.ts',)
+MODEL_CANCELLATION_OWNER_TESTS = ('modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-invocation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-tasks.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-host-review.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-frontier-forward.unit.test.ts')
+MODEL_CANCELLATION_GUARDS = {'modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts': ('b90f997ea515439dbb8cd63bb4a748a3eee52526732b28919093de350ec4ca0e',
+                                                                             ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts': ('c66c7d74db3add6f608d99f61d17c49f6ab365f04f3f6de4b646b0937e2a45c4',
+                                                                           ()),
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts': ('79472809edaedf2fd67ea6ad05e74193108fe96210c436771a717f62d6fa5a89',
+                                                                          ()),
+ 'modules/hosts/shared/composition/tests/original-headless-model-cancellation-lifetime.unit.test.ts': ('2f36fbac5c802b54867b2b4448e75e1054e6b14445793e5aa1ef453a9e63476a',
+                                                                                                       ()),
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts': ('06ff1f765958662877704dd65e5a9c7c2876f3eb8a5f8b2233a14f0ae0ef7ddc',
+                                                                                         ()),
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts': ('a508c3fa3876c02d462c291b20e765a1593324d9618917988f3396feb124015b',
+                                                                                         ()),
+ 'modules/hosts/shared/composition/tests/headless-model-training-invocation.unit.test.ts': ('7b7e37335fc13f1b9f90360241aaf6cca751513895c21d51c82c80567b0f56a9',
+                                                                                            ()),
+ 'modules/hosts/shared/composition/tests/headless-model-training-tasks.unit.test.ts': ('54aad4c7c7e94b03ec54a47c5ade51f91c493653fadfdf076a891f9a1bb1e1b8',
+                                                                                       ()),
+ 'modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts': ('1fe2dc44fe470f0bd73474e2b05338e1f1d3c4e62857b34e581ab162ed56fd51',
+                                                                                           ()),
+ 'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts': ('03b3d1765e8aaab6f2995cd22b382e52c5cc0b2cbe6705380f3cd3aa58f739ce',
+                                                                                             ()),
+ 'modules/hosts/shared/composition/tests/headless-model-download-host-review.unit.test.ts': ('133d0c3b97247e49824db7d5d49761902bad58bdcd9dd278a4420bf98819beea',
+                                                                                             ()),
+ 'modules/hosts/shared/composition/tests/headless-model-download-execution.unit.test.ts': ('fdc73388268051802011e9a867e6a0a4f8c854d4f2b2d011fe097d224a80daa6',
+                                                                                           ()),
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts': ('b953cb95f9ff7625be52f5368f635da48829164dd158e546ba935da45d320139',
+                                                                                 ()),
+ 'modules/hosts/server/composition/tests/managed-frontier-forward.unit.test.ts': ('9dd12f298737beeb93cbc0f93934e389d496879c31c2a937cd21e8aaf14f600a',
+                                                                                  ()),
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts': ('5531a4a98415aa1a62d7319174aa27a8e5bfe5c9e3db88adcfb75bca0234d89e',
+                                                                      ()),
+ 'modules/hosts/shared/composition/originalHeadlessPromise.ts': ('33dded960f0382f2911542451a6c63be3de30d606fb6c77c45b0a24a498111d0',
+                                                                 ()),
+ 'modules/hosts/shared/composition/headlessModelTrainingTasks.ts': ('5be6503db2f7df9ff22e984bf16031c7922a0c489ef6b94305319823aad67342',
+                                                                    ()),
+ 'modules/hosts/shared/composition/headlessModelDownloadTasks.ts': ('8d4ae6222872aab1395ecf2f5fec83c5ea124d13f08a01276edd5f41e8285f32',
+                                                                    ()),
+ 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts': ('d8d2deb28943c932be215aa7cdc6c0ae61d5fb1596f5d6aaa3db39e03dfd8c63',
+                                                                     ()),
+ 'modules/hosts/server/composition/composeManagedFrontierAssistantForward.ts': ('d43221a42b5306412b56a7b271d9c85e21b767b784dda5ee266b4bdda5cca384',
+                                                                                ()),
+ 'modules/adapters/transport/headless-mcp/createHeadlessToolBroker.ts': ('e952d1a226d5472f906e69f810ba6b3f0ff0064bfe7489dd4eb2896aa4b92577',
+                                                                         ()),
+ 'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts': ('141fe47870ccfcf955a1ef168a553e613b1e73acf9531e198c6a75fccde7828c',
+                                                                            ()),
+ 'modules/hosts/shared/composition/tests/headless-system-build-public.fixture.ts': ('518cc50c810dd8f92a673751f4e23fce87a80a4f0f6df7dc2c8ec10271222977',
+                                                                                    ())}
+MODEL_CANCELLATION_REQUIRED = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-model-cancellation-lifetime.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_model_cancellation_lifetime.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-invocation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-tasks.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-host-review.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-host-review.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-download-execution.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-frontier-forward.unit.test.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/originalHeadlessPromise.ts',
+ 'modules/hosts/shared/composition/headlessModelTrainingTasks.ts',
+ 'modules/hosts/shared/composition/headlessModelDownloadTasks.ts',
+ 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts',
+ 'modules/hosts/server/composition/composeManagedFrontierAssistantForward.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessToolBroker.ts',
+ 'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts',
+ 'modules/hosts/shared/composition/tests/headless-system-build-public.fixture.ts',
+ 'apps/desktop/src/main/forge-env.d.ts',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'node_modules/typescript/bin/tsc',
+ 'node_modules/tsx/package.json',
+ 'apps/server/tsconfig.json')
+PUBLISHED_FORM_CHECKS.update({
+    "model-cancellation-node": {"sources": MODEL_CANCELLATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--",
+            *MODEL_CANCELLATION_NODE_TESTS), "timeout": 120},
+    "model-cancellation-owners": {"sources": MODEL_CANCELLATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--",
+            *MODEL_CANCELLATION_OWNER_TESTS), "companion_to": "model-cancellation-node", "timeout": 240},
+    "model-cancellation-types": {"sources": MODEL_CANCELLATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "ES2022", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM",
+            *tuple(dict.fromkeys((*MODEL_CANCELLATION_SCOPE[:4], *MODEL_CANCELLATION_OWNER_TESTS))),
+            "apps/desktop/src/main/forge-env.d.ts"), "companion_to": "model-cancellation-node", "timeout": 180},
+    "model-cancellation-server-build": {"sources": MODEL_CANCELLATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
+        "companion_to": "model-cancellation-node", "timeout": 180},
+})
+# END ORIGINAL MODEL CANCELLATION CHECKS
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -61383,6 +61513,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     # Include its existing stylesheet contracts only for the explicit Form slice.
     required = set(required)
     explicit_required = set(required)
+    model_cancellation_checks = {"model-cancellation-node", "model-cancellation-owners", "model-cancellation-types", "model-cancellation-server-build"}
+    model_cancellation_scope = (any(set(paths) == set(scope) and len(paths) == len(scope)
+        for scope in (MODEL_CANCELLATION_SCOPE, MODEL_CANCELLATION_CORRECTION_SCOPE))
+        and explicit_required <= {"documentation", "agent-support", "architecture", *model_cancellation_checks}
+        and _DeferredSupport(root, MODEL_CANCELLATION_REQUIRED)
+        and _asset_bridge_only(root, list(MODEL_CANCELLATION_GUARDS), MODEL_CANCELLATION_GUARDS))
+    if model_cancellation_scope:
+        required.update(model_cancellation_checks)
     # Exact current component scope; no installed-host or provider qualification.
     managed_application_checks = {"managed-application-node", "managed-application-vitest",
         "managed-application-types", "managed-application-server-build"}
@@ -65752,6 +65890,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest",
                 "dev-tools.helpers.tests.test_control_plane_managed_application_host",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
+    if model_cancellation_scope and model_cancellation_checks <= {check["id"] for check in selected}:
+        reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *model_cancellation_checks}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else model_cancellation_checks
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_model_cancellation_lifetime",
                 "dev-tools.helpers.tests.test_control_plane_focused"]
     # BEGIN ASSISTANT ORIGINAL REQUEST DRAIN COVERAGE
     if assistant_read_drain_scope and assistant_read_drain_checks <= {check["id"] for check in selected}:

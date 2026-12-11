@@ -5745,3 +5745,22 @@ duplicate and explicitly generic requests retain normal checks. Verify the
 actual Work plan before execution; a manually supplied full scope alone does
 not establish coverage. Component completion leaves the real authenticated
 browser/PostgreSQL journey and parent qualification pending.
+
+## Model cancellation lifetime checks
+
+The exact `model-cancellation-*` component cohort retains the whole original
+download/training ownership, fixed foreground lifetime, shared invocation and
+app forwarding test files. Strict affected host types and server build remain.
+Current whole-source guards and regular support constrain the exact scope.
+Partial, duplicate, unknown or explicitly generic requests keep normal routing.
+The corrected original-factory differential must fail before the fix and pass
+afterward. A source callback or cancellation acknowledgment is not native
+shutdown evidence. These checks run no real model, download or accuracy trial
+and supply no installed-host or parent qualification.
+
+The reviewed owner-fixture correction adopts the same complete component and
+all whole-file checks through its exact five-path baseline delta. It retains
+all source guards and regular support. Ordinary authorized metadata setup uses
+the same original state before selected broker execution. The selected native
+owner and refusal assertions remain; foreground registration is counted before
+native-factory selection. This changes fixture setup only, never product policy.

@@ -1,7 +1,8 @@
 import {captureOriginalTrainingInvocationRegistration, type OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
 import {composeOriginalHeadlessPlanMetadataLifetime, composeOriginalHeadlessPlanStepLifetime,
   composeOriginalHeadlessSystemTestReadLifetime, composeOriginalHeadlessSystemTestCancelLifetime,
-  composeOriginalHeadlessSystemBuildCancelLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
+  composeOriginalHeadlessSystemBuildCancelLifetime, composeOriginalHeadlessModelDownloadCancelLifetime,
+  composeOriginalHeadlessModelTrainingCancelLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
 import {captureHeadlessSystemOperationHostConfiguration, composeOwnedHeadlessSystemOperationPreparation,
   composeOwnedHeadlessSystemOperationExecution, type HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemOperationDispatch} from "../../shared/composition/headlessSystemOperationDispatch";
@@ -921,9 +922,10 @@ export function composeDesktopHeadlessPlanReview(options: {
     allowSystemOperations, getSystemOperationPreparation: systemOperationConfiguration?.getPreparation,
     reviewTrainingSaveCandidate,
     readOwnedSystemTestTask: testSteps?.readTaskOwned,
-    cancelModelDownload,
+    cancelModelDownload: cancelModelDownload ? composeOriginalHeadlessModelDownloadCancelLifetime(retainTrainingInvocation, cancelModelDownload) : undefined,
     readTrainingTask: trainingTasks ? (request, grant, fresh) => controlTraining(request, grant, fresh, "read") : undefined,
-    cancelTrainingTask: trainingTasks ? (request, grant, fresh) => controlTraining(request, grant, fresh, "cancel") : undefined,
+    cancelTrainingTask: trainingTasks ? composeOriginalHeadlessModelTrainingCancelLifetime(retainTrainingInvocation,
+      (...args: Parameters<TrainingTaskControl>) => controlTraining(...args, "cancel")) : undefined,
     readTrainingReview: trainingTasks ? (request, grant, fresh) => controlTraining(request, grant, fresh, "read-completion") : undefined,
     readTrainingCompletion: trainingTasks ? (request, grant, fresh) => controlTraining(request, grant, fresh, "review") : undefined,
     readTrainingCandidate: trainingTasks ? (request, grant, fresh) => controlTraining(request, grant, fresh, "review-candidate") : undefined,

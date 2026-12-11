@@ -4646,3 +4646,22 @@ Strict affected types and the server build accompany focused runtime tests.
 Whole-source guards and regular support files constrain the shortcut; partial,
 unknown, duplicate or explicitly generic scopes keep conservative routing.
 This cohort makes no installed-host, real-provider or parent qualification claim.
+
+## Model cancellation lifetime checks
+
+The exact `model-cancellation-*` component cohort retains the whole original
+download/training ownership, fixed foreground lifetime, shared invocation and
+app forwarding test files. Strict affected host types and server build remain.
+Current whole-source guards and regular support constrain the exact scope.
+Partial, duplicate, unknown or explicitly generic requests keep normal routing.
+The corrected original-factory differential must fail before the fix and pass
+afterward. A source callback or cancellation acknowledgment is not native
+shutdown evidence. These checks run no real model, download or accuracy trial
+and supply no installed-host or parent qualification.
+
+The reviewed owner-fixture correction adopts the same complete component and
+all whole-file checks through its exact five-path baseline delta. It retains
+all source guards and regular support. Ordinary authorized metadata setup uses
+the same original state before selected broker execution. The selected native
+owner and refusal assertions remain; foreground registration is counted before
+native-factory selection. This changes fixture setup only, never product policy.

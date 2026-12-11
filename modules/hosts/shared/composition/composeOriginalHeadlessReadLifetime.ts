@@ -1,5 +1,5 @@
 import {types} from "node:util";
-import type {HeadlessReadResult} from "../../../contracts/headless";
+import type {HeadlessReadResult, HeadlessModelTaskCancellationResult, HeadlessTrainingTaskResult} from "../../../contracts/headless";
 import type {startDesktopHeadlessLoopback} from "../../../adapters/transport/headless-loopback";
 import {captureOriginalTrainingInvocationRegistration} from "./originalModelInvocationScope";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
@@ -51,6 +51,18 @@ export function composeOriginalHeadlessSystemTestCancelLifetime(register: Origin
 export function composeOriginalHeadlessSystemBuildCancelLifetime(register: OriginalRegistration,
   source: NonNullable<PlanFacade["cancelSystemBuild"]>): NonNullable<PlanFacade["cancelSystemBuild"]> {
   return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
+}
+
+/** Fixed original Model controls own their current request I/O. Their returned
+ * acknowledgment cannot settle a separately retained native model task. */
+export function composeOriginalHeadlessModelDownloadCancelLifetime<Args extends unknown[]>(register: OriginalRegistration,
+  source: (...args: Args) => Promise<HeadlessModelTaskCancellationResult>): (...args: Args) => Promise<HeadlessModelTaskCancellationResult> {
+  return composeOriginalForegroundLifetime(register, source, unavailable);
+}
+
+export function composeOriginalHeadlessModelTrainingCancelLifetime<Args extends unknown[]>(register: OriginalRegistration,
+  source: (...args: Args) => Promise<HeadlessTrainingTaskResult>): (...args: Args) => Promise<HeadlessTrainingTaskResult> {
+  return composeOriginalForegroundLifetime(register, source, unavailable);
 }
 
 // Trusted composition only. No request chooses this source, failure or wrapper.

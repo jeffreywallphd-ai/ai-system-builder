@@ -1048,3 +1048,14 @@ for the new request. Preserve original result and publication-hook identity,
 ordinary absent-capture composition, fresh permission checks and all independent
 native participants. The generic primitive stays private. A cancelled reply or
 closed foreground Promise is not proof that native work has finished.
+
+## Original model cancellation request lifetime
+
+The original download and training cancellation entry points register their own
+foreground request before parsing, current grants, authorization or task reads.
+The selected shared frame refuses source entry when registration is declined or
+uncertain. Without a selected profile the original source stays unchanged.
+Only its original Promise proves that request closed. Cancellation acceptance,
+chat Stop or caller withdrawal cannot retire a separately held native task.
+Current permissions, task ownership and original physical observers remain.
+Focused component evidence does not qualify a native model or parent roadmap.

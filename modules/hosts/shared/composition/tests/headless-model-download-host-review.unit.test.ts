@@ -407,7 +407,10 @@ test("active proposal values never reach a provider and stored-only approval has
 
 async function approvedExecution(t: TestContext, host: Host, hostProof = true, original?: OriginalSelection) {
   const f = await fixture(t, host), owner = f.compose(true, true, hostProof, true, false, original);
-  assert.ok((await f.execute(f.submit, owner)).ok);
+  // Authorized metadata setup is separate from the selected execution under
+  // test. Its private registrar belongs to the later original broker frame.
+  const metadataOwner = host === "Desktop" && original ? f.compose(true, true, hostProof, true, false) : owner;
+  assert.ok((await f.execute(f.submit, metadataOwner)).ok);
   const decision = {kind: "approve" as const, mode: "whole-plan" as const};
   if (host === "Desktop") {
     const approvals = f.makeDesktopApprovals(true), caller = {channel: "app-popup" as const, isCurrent: () => true};
@@ -1112,7 +1115,9 @@ for (const host of ["Desktop", "Managed"] as const) {
       const f = await approvedExecution(t, host, true, {capture, factory}); f.state.withPhysicalCache = true;
       assert.equal((await f.run()).result.ok, false);
       assert.equal(f.state.sourceStarts + f.state.startResolutions, 0);
-      assert.equal(retained.length, factory ? 1 : 0);
+      // Desktop first registers its own foreground step, before resolving a
+      // native factory. A declined request cannot enter either source.
+      assert.equal(retained.length, host === "Desktop" ? 1 : factory ? 1 : 0);
     }
   });
 }
