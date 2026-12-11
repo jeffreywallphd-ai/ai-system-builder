@@ -8496,6 +8496,38 @@
           "No action is needed from you for this implementation work."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "454bcf43372e19be46af4b86b3876bc771827de3dd38b9825b5720fc7dd9c249",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The assistant receives the result when it submits a build request or checks its approval.",
+          "Requests and background work each have their own completion check.",
+          "The app waits for both checks before it starts another AI automation.",
+          "Result delivery also keeps its own completion check.",
+          "Existing permissions and approval checks stay in place.",
+          "The focused tests cover the app controller, stored requests and background-work controls.",
+          "The complete affected test group stays in the bounded checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "fc038494e711328189b5a8b879f435d20e133d4afa3f4bc67184e8420602f9f2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These results cover the plan-result fix and its focused tests.",
+          "The installed Desktop and server-based assistant journeys still need qualification.",
+          "Real model-provider requests need separate qualification.",
+          "Earlier failures and saved test files remain available.",
+          "No model was downloaded, trained or checked for accuracy.",
+          "Full software qualification remains pending.",
+          "No action is needed from you for this implementation work."
+        ]
+      }
     }
   ]
 }

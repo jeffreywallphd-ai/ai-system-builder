@@ -1086,6 +1086,51 @@
       "limitations": [
         "Reviewed local recovery support only. Actual Desktop and Managed assistant journeys, unresolved original plan-result IO, real-provider requests, task35 and increment/roadmap qualification remain pending. No model download, model accuracy, native training or full-system qualification occurred. No user action is needed for this implementation work."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "drawer-settings-and-usability",
+      "work_id": "headless-original-plan-owner-regressions-20261211-r310",
+      "work_criteria": [
+        "original-plan-io-lifetime"
+      ],
+      "receipt_digest": "ad1872baa55032a29339b2ebc77fe91c3623e67d5f784d5d6a6a39fe2af4bac6",
+      "review_digest": "6374a0e7002c9da142882aa462dc064c5b4ee3d75c982fba3860ab43b0eebd3c",
+      "scope": "Fixed plan submit/status and approved-step methods retain their own I/O with the same original capture as native producers. Results and publication hooks stay unchanged. Foreground closure cannot close unfinished native or publication work. Invalid selected registration denies entry and raw fallback. Default Desktop Root results, native lifetime/denial cases, strict types and guarded routing passed. The receipt and separate review cover all 35 affected test files.",
+      "limitations": [
+        "Reviewed local component support only. Actual installed Desktop and Managed assistant journeys, real-provider requests, task35 and increment/roadmap qualification remain pending. Earlier failed and refused evidence and unconfirmed profiles remain preserved. No model download, model accuracy test, native training or full-system qualification occurred. No user action is needed for this implementation work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-original-plan-owner-regressions-20261211-r310",
+      "work_criteria": [
+        "original-plan-io-lifetime"
+      ],
+      "receipt_digest": "ad1872baa55032a29339b2ebc77fe91c3623e67d5f784d5d6a6a39fe2af4bac6",
+      "review_digest": "6374a0e7002c9da142882aa462dc064c5b4ee3d75c982fba3860ab43b0eebd3c",
+      "scope": "Fixed plan submit/status and approved-step methods retain their own I/O with the same original capture as native producers. Results and publication hooks stay unchanged. Foreground closure cannot close unfinished native or publication work. Invalid selected registration denies entry and raw fallback. Default Desktop Root results, native lifetime/denial cases, strict types and guarded routing passed. The receipt and separate review cover all 35 affected test files.",
+      "limitations": [
+        "Reviewed local component support only. Actual installed Desktop and Managed assistant journeys, real-provider requests, task35 and increment/roadmap qualification remain pending. Earlier failed and refused evidence and unconfirmed profiles remain preserved. No model download, model accuracy test, native training or full-system qualification occurred. No user action is needed for this implementation work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-original-plan-owner-regressions-20261211-r310",
+      "work_criteria": [
+        "original-plan-io-lifetime"
+      ],
+      "receipt_digest": "ad1872baa55032a29339b2ebc77fe91c3623e67d5f784d5d6a6a39fe2af4bac6",
+      "review_digest": "6374a0e7002c9da142882aa462dc064c5b4ee3d75c982fba3860ab43b0eebd3c",
+      "scope": "Fixed plan submit/status and approved-step methods retain their own I/O with the same original capture as native producers. Results and publication hooks stay unchanged. Foreground closure cannot close unfinished native or publication work. Invalid selected registration denies entry and raw fallback. Default Desktop Root results, native lifetime/denial cases, strict types and guarded routing passed. The receipt and separate review cover all 35 affected test files.",
+      "limitations": [
+        "Reviewed local component support only. Actual installed Desktop and Managed assistant journeys, real-provider requests, task35 and increment/roadmap qualification remain pending. Earlier failed and refused evidence and unconfirmed profiles remain preserved. No model download, model accuracy test, native training or full-system qualification occurred. No user action is needed for this implementation work."
+      ]
     }
   ]
 }
