@@ -1,5 +1,13 @@
 # Desktop host composition
 
+Shutdown emits fixed `desktop.shutdown.unconfirmed` stage labels through the
+original logging port: `connection`, `system-owners`, `owned-runtimes`,
+`conversation`, `model-observers`, `app-observers` and `audit`. Original errors,
+drain order and later cleanup attempts are preserved. Log failures cannot skip
+another owner. Exceptions, credentials, paths and task payloads never enter
+these records. Main reuses this port to distinguish returned background drain
+from final platform-database close failure. A log is never settlement evidence.
+
 The normal Electron bootstrap now selects `composeDesktopApplicationHost`, which
 constructs one original shared assembly and passes its private identity to this
 Root. The exact platform store, local identity and organization store are

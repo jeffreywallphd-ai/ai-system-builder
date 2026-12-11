@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The fixed `desktop-shutdown-diagnostics-*` component cohort checks original Root
+failure propagation, fixed stage logging, log-sink failure isolation and main
+resource ordering. It uses the existing focused Root Vitest and main Node files,
+strict affected types and controller/documentation/architecture gates. Exact
+whole-source guards and regular support are required; partial or unknown scope
+keeps conservative routing. It runs no installed app, model or provider and
+supplies no Task35 or native cleanup qualification.
+
 Assistant recovery keeps the whole original drawer Node/UI/type/thin-client
 checks. Its fixed seven-file scope and four-file correction each validate all
 14 whole-source guards and all original regular support, including adopted UI

@@ -1,5 +1,13 @@
 ## Complete controller qualification
 
+The `desktop-shutdown-diagnostics-*` component checks cover fixed stage facts
+without substituting logs for physical proof. Root preserves every original
+drain and failure. Main distinguishes background return from platform-store
+close refusal through the same trusted logging port. The exact complete scope
+requires current whole-source guards and all regular support. Focused tests
+retain private-error non-disclosure, sink failure and persistence ordering.
+Component acceptance does not qualify the actual Desktop cleanup or its parent.
+
 The assistant recovery checkpoint retains the whole original drawer feature
 cohort. Its exact seven-path scope or four-path correction must validate all
 14 current whole-source guards, even when the changed paths are only Python

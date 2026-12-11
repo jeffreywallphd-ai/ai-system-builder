@@ -888,22 +888,33 @@ export function composeDesktopHost(
       taskReconciler.stopAccepting();
       closeImageAdmission?.();
       const failures: unknown[] = [];
-      try {await headlessConnection?.close(); headlessConnection = undefined;} catch (error) {failures.push(error);}
-      try {await Promise.all([...headlessBuildOwners].map(owner => owner.waitForSystemBuildIdle())); headlessBuildOwners.clear();} catch (error) {failures.push(error);}
+      const failed = (stage: "connection" | "system-owners" | "owned-runtimes" | "conversation" |
+        "model-observers" | "app-observers" | "audit", error: unknown) => {
+        failures.push(error);
+        // Diagnostics cannot replace a failed owner or expose its exception.
+        try {
+          const pending = loggingPort.log({timestamp: now(), level: "warn", verbosity: "minimal",
+            event: "desktop.shutdown.unconfirmed", component: "desktop-host",
+            message: "A Desktop shutdown check remains unconfirmed.", data: {stage}});
+          void Promise.resolve(pending).catch(() => {});
+        } catch { /* A broken logger cannot skip another original drain. */ }
+      };
+      try {await headlessConnection?.close(); headlessConnection = undefined;} catch (error) {failed("connection", error);}
+      try {await Promise.all([...headlessBuildOwners].map(owner => owner.waitForSystemBuildIdle())); headlessBuildOwners.clear();} catch (error) {failed("system-owners", error);}
       try {
         await shutdownOwnedTasks({ reconciler: taskReconciler,
           stopPython: async () => { if (pythonRuntimeFoundationPromise) await (await pythonRuntimeFoundationPromise).supervisor.stop(); },
           stopImage: async () => { await stopOwnedImageRuntime?.(); },
         });
-      } catch (error) {failures.push(error);}
-      try {await headlessConversation?.drain(); headlessConversation = undefined;} catch (error) {failures.push(error);}
+      } catch (error) {failed("owned-runtimes", error);}
+      try {await headlessConversation?.drain(); headlessConversation = undefined;} catch (error) {failed("conversation", error);}
       if (ordinaryModelAutomationAdmission) {
-        try {if (!await observeOriginalModelOwners()) throw observerFailure();} catch (error) {failures.push(error);}
+        try {if (!await observeOriginalModelOwners()) throw observerFailure();} catch (error) {failed("model-observers", error);}
       }
       if (frontierAssistant) {
-        try {if (!await frontierAssistant.port.observeOriginalSettlement()) throw observerFailure();} catch (error) {failures.push(error);}
+        try {if (!await frontierAssistant.port.observeOriginalSettlement()) throw observerFailure();} catch (error) {failed("app-observers", error);}
       }
-      try {await headlessAudit?.close(); headlessAudit = undefined;} catch (error) {failures.push(error);}
+      try {await headlessAudit?.close(); headlessAudit = undefined;} catch (error) {failed("audit", error);}
       if (failures.length) throw new AggregateError(failures, "Desktop background task shutdown remains unconfirmed.");
     },
     async stopPythonRuntime() {

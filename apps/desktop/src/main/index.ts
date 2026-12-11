@@ -491,6 +491,7 @@ app.whenReady().then(async () => {
     if (shutdownStarted) return;
     shutdownStarted = true;
     void shutdownDesktopRuntimeResources({
+      loggingPort: desktopHost.loggingPort,
       closeRuntimeWindows: () => systemRuntimeWindows.closeAll(),
       shutdownBackgroundTasks: () => desktopHost.shutdownBackgroundTasks(),
       stopPythonRuntime: () => desktopHost.stopPythonRuntime(),

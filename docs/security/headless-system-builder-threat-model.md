@@ -9564,3 +9564,19 @@ and report contents cannot settle separate native or publication work. Focused
 tests cover completed original reports through the actual app forwarder/current
 broker frame, registration denial, exact hook identity and held native/publication
 work. These component checks supply no installed-host, provider or roadmap pass.
+
+### Shutdown refusal diagnostics
+
+Desktop cleanup diagnostics use only fixed source-selected stage labels through
+the original logging port. Original connector, System, runtime, conversation,
+Model, app and audit failures remain in the same AggregateError and cannot skip
+later drains. Main separately reports a returned background call and a failed
+platform-store close; either failure can hold application exit. No error object,
+message, cause, stack, key, identifier, path or private payload is logged.
+
+The trusted main shutdown helper receives the existing Root logging port, with
+no new request field, model-selected callback or action authority. Logging failure
+cannot change original error propagation, best-effort catches or persistence
+ordering. No marker proves process exit, handle closure or profile removal.
+Actual installed cleanup remains separately qualified; rollback removes only
+diagnostic emission and cannot weaken any original shutdown check.

@@ -60440,6 +60440,84 @@ PUBLISHED_FORM_CHECKS.update({
 })
 # END SYSTEM CONTROL FOREGROUND CHECKS
 
+# BEGIN DESKTOP SHUTDOWN DIAGNOSTICS CHECKS
+# Component evidence only; never installed-host or original-cleanup qualification.
+DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts',
+ 'apps/desktop/src/main/shutdownDesktopRuntimeResources.ts',
+ 'apps/desktop/src/main/tests/shutdownDesktopRuntimeResources.unit.test.ts',
+ 'apps/desktop/src/main/index.ts',
+ 'modules/hosts/desktop/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_shutdown_diagnostics.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+DESKTOP_SHUTDOWN_DIAGNOSTICS_GUARDS = {'modules/hosts/desktop/composition/composeDesktopHost.ts': ('e278f1cecfd79f6a0187377d946be76e37319dd2c8776ab6d1b5a403a4d4437b',
+                                                             ()),
+ 'modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts': ('d8ebbde6892adaeac0cc775258af4e243d683eee7b3dba7cce69187760c68d44',
+                                                                                 ()),
+ 'apps/desktop/src/main/shutdownDesktopRuntimeResources.ts': ('241f8858979419aa69e7ea9526249f2e92aa1153b590bfff4cfa409ade2d6ffe',
+                                                              ()),
+ 'apps/desktop/src/main/tests/shutdownDesktopRuntimeResources.unit.test.ts': ('94cb48b538011d046e26568bea38bffa4bcbd99d0d6f8b60bf3cb4ba5e269c72',
+                                                                              ()),
+ 'apps/desktop/src/main/index.ts': ('ca02f2a9a46a54a5f6de675190fa2e33d16f991e2605b5a219faa55a24315dea', ()),
+ 'modules/adapters/observability/logging/createLogger.ts': ('119552d79e72437eaecca903ead666a08283c872db09dfeb348b70a529d42b1d',
+                                                            ()),
+ 'modules/application/ports/logging/index.ts': ('23ee84af91bbdbc2acf6b0338ad141c7bf52f7c6483ad304630d9a436f5fe4de',
+                                                ()),
+ 'modules/application/ports/logging/logging.port.ts': ('044e3730198bcc81a2cc5ddb7c4bb6da49a20b531fbdfb554bbbdb1fad73fe76',
+                                                       ()),
+ 'modules/hosts/shared/shutdownOwnedTasks.ts': ('6c342cc205a12dbf21eb35bf1bd3e3e92bff67772bf04b877e2f57a31521483f',
+                                                ()),
+ 'modules/application/services/runtime/owned-task-reconciler.service.ts': ('587dffdb179128bd72ef893783978d4fb76bedea2ccba9e1208d7a47917ea16c',
+                                                                           ()),
+ 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts': ('0c73b394d5fc164c1da0cb413b4a1a212cfdf1f756b41a66054afa60b47e5118',
+                                                                        ()),
+ 'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts': ('d522f941a8a878ce504c17a5ff95b156d9f71d98f1773fa4bb066b14f35a7c73',
+                                                                        ()),
+ 'modules/hosts/shared/composition/composeInAppAssistantTasks.ts': ('fac7a1abc0812714aa23374965bc3829affed68501edc0867629b16749d27787',
+                                                                    ())}
+DESKTOP_SHUTDOWN_DIAGNOSTICS_REQUIRED = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts',
+ 'apps/desktop/src/main/shutdownDesktopRuntimeResources.ts',
+ 'apps/desktop/src/main/tests/shutdownDesktopRuntimeResources.unit.test.ts',
+ 'apps/desktop/src/main/index.ts',
+ 'modules/hosts/desktop/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_shutdown_diagnostics.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/adapters/observability/logging/createLogger.ts',
+ 'modules/application/ports/logging/index.ts',
+ 'modules/application/ports/logging/logging.port.ts',
+ 'modules/hosts/shared/shutdownOwnedTasks.ts',
+ 'modules/application/services/runtime/owned-task-reconciler.service.ts',
+ 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+ 'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts',
+ 'modules/hosts/shared/composition/composeInAppAssistantTasks.ts',
+ 'apps/desktop/src/main/forge-env.d.ts',
+ 'dev-tools/helpers/run_vitest_checks.mjs',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'node_modules/typescript/bin/tsc',
+ 'node_modules/tsx/package.json',
+ 'node_modules/vitest/package.json')
+PUBLISHED_FORM_CHECKS.update({
+    "desktop-shutdown-diagnostics-node": {"sources": DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--",
+            DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE[3]), "timeout": 120},
+    "desktop-shutdown-diagnostics-vitest": {"sources": DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE[1]),
+        "companion_to": "desktop-shutdown-diagnostics-node", "timeout": 180},
+    "desktop-shutdown-diagnostics-types": {"sources": DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "ES2022", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM",
+            *DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE[:5], "apps/desktop/src/main/forge-env.d.ts"),
+        "companion_to": "desktop-shutdown-diagnostics-node", "timeout": 180},
+})
+# END DESKTOP SHUTDOWN DIAGNOSTICS CHECKS
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -60453,6 +60531,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     # Include its existing stylesheet contracts only for the explicit Form slice.
     required = set(required)
     explicit_required = set(required)
+    # BEGIN DESKTOP SHUTDOWN DIAGNOSTICS ROUTING
+    shutdown_diagnostic_checks = {"desktop-shutdown-diagnostics-node", "desktop-shutdown-diagnostics-vitest",
+        "desktop-shutdown-diagnostics-types"}
+    shutdown_diagnostic_scope = (set(paths) == set(DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE)
+        and len(paths) == len(DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE)
+        and explicit_required <= {"documentation", "agent-support", "architecture", *shutdown_diagnostic_checks}
+        and _DeferredSupport(root, DESKTOP_SHUTDOWN_DIAGNOSTICS_REQUIRED)
+        and _asset_bridge_only(root, list(DESKTOP_SHUTDOWN_DIAGNOSTICS_GUARDS), DESKTOP_SHUTDOWN_DIAGNOSTICS_GUARDS))
+    if shutdown_diagnostic_scope:
+        required.update(shutdown_diagnostic_checks)
+    # END DESKTOP SHUTDOWN DIAGNOSTICS ROUTING
     # Fixed System-control current-frame correction, never a generic fallback.
     system_control_checks = {"system-control-foreground-node", "system-control-foreground-test-node",
         "system-control-foreground-native-node", "system-control-foreground-types"}
@@ -64750,6 +64839,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "dev-tools.helpers.tests.test_control_plane_plan_foreground_lifetime",
                 "dev-tools.helpers.tests.test_control_plane_focused"]
     # END ORIGINAL PLAN FOREGROUND ROUTING
+    # BEGIN DESKTOP SHUTDOWN DIAGNOSTICS COVERAGE
+    if shutdown_diagnostic_scope and shutdown_diagnostic_checks <= {check["id"] for check in selected}:
+        reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *shutdown_diagnostic_checks}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else shutdown_diagnostic_checks
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_desktop_shutdown_diagnostics",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
+    # END DESKTOP SHUTDOWN DIAGNOSTICS COVERAGE
     if system_control_scope and system_control_checks <= {check["id"] for check in selected}:
         reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *system_control_checks}
         selected = [check for check in selected if check["id"] in reference_checks]
