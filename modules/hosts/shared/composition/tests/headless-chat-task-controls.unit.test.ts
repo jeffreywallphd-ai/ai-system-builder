@@ -49,6 +49,16 @@ const control = () => ({signal: new AbortController().signal, isCurrent: () => t
 const busy = {kind: "not-dispatched", code: "headless.busy"};
 type Base = Awaited<ReturnType<typeof publicSystemDesignFixture>>;
 
+function composeControlFixtureOwners(options: Parameters<typeof composeDesktopHeadlessPlanReview>[0]) {
+  const {originalModelInvocationCapture: _capture, ...ordinaryOptions} = options;
+  const ordinary = composeDesktopHeadlessPlanReview(ordinaryOptions);
+  // Prepare the exact stored proposal with the real ordinary metadata owner.
+  // Native execution and every task control still use the captured owner.
+  // The metadata-only surface also supports the explicitly fenced ledger read;
+  // it exposes no run-step or native control that could bypass that fence.
+  return {captured: composeDesktopHeadlessPlanReview(options), metadata: Object.freeze({execute: ordinary.execute})};
+}
+
 test("actual approved training shares external admission and original controls without another model call", {timeout: 20_000}, async t => {
   const f = await trainingFixture(t, "Core"), book = createOriginalHeadlessTrainingTaskOwner();
   const {retainTask: _ownedByBook, ...options} = await f.makeOptions();
@@ -175,7 +185,7 @@ test("actual saved Context query keeps its original shared client and task until
   const setup = composeDesktopHeadlessPlanReview({...config, getContextStart: async () => core.startAdmittedContext.bind(core), peekContextResults: () => core});
   const grant = {...base.grant, operations: HEADLESS_READ_OPERATIONS}, caps = {allowLocalFileSave: false, allowContextRagGeneration: true, allowContextResultSave: true, allowContextQuery: true};
   const popup = composeDesktopHeadlessPlanApprovals({...config, capturePlanReviewClients: async () => [{registeredClientId: base.scope.registeredClientId, isCurrent: base.current}]});
-  async function approve(steps: unknown[], program = setup) {
+  async function approve(steps: unknown[], program: Pick<typeof setup, "execute"> = setup) {
     const input = {hostIncarnationId: base.host, workspaceId: base.scope.workspaceId, steps}, parsed = parseHeadlessBuildPlanProposal(input, base.host, caps); assert.ok(parsed.ok);
     const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
     const proposal = readHeadlessPlanReviewAgentRequest({version, operation: "plan.submit", input: {...input, fingerprint}}, base.host, caps); assert.ok(proposal.ok);
@@ -213,13 +223,14 @@ test("actual saved Context query keeps its original shared client and task until
         if (value.publishIfCurrent && !await value.publishIfCurrent(base.current)) return {ok: false as const, code: "headless.forbidden" as const}; return value.result;}
       return read(request, async () => grant);
     }}, assistant: {credentials, containsProtectedContent: () => false, policy: async () => false, async requestReview() {assert.fail();}, fetch: async () => {assert.fail("No competing provider.");}}});
-  queryProgram = composeDesktopHeadlessPlanReview({...config, getContextQueryOwner: async () => {assert.fail("No legacy owner.");},
+  const queryOwners = composeControlFixtureOwners({...config, getContextQueryOwner: async () => {assert.fail("No legacy owner.");},
     getOriginalContextQueryStart: async () => browser.prepareOriginalAdmittedContextQueryInvocation.bind(browser), originalModelInvocationCapture: assembly.originals});
+  queryProgram = queryOwners.captured;
   read = composeDesktopHeadlessReads({hostIncarnationId: base.host, identity: base.identity, workspaceRepository: base.workspaces, authorization: base.authorization,
     isOpen: base.current, originalModelInvocationCapture: assembly.originals, getUseCases() {assert.fail();}, getContextTask: async () => composeHeadlessContextTask(base.platform,
       async () => core, {rootDirectory: directory, peekOwner: () => browser})});
   const question = "What is in the synthetic source?", queryInput = await approve([{operation: "context.query", idempotencyKey: randomUUID(), reference,
-    queryDigest: sha(question), modelRecordId: "model.embedding", modelUpdatedAt: at, maximumResults: 5, embeddingDevice: "cpu"}], queryProgram);
+    queryDigest: sha(question), modelRecordId: "model.embedding", modelUpdatedAt: at, maximumResults: 5, embeddingDevice: "cpu"}], queryOwners.metadata);
   client = assembly.createExternalClient(owner); assert.ok(client);
   assert.equal((await client.call({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify({...queryInput, contextQuery: question})}, control())).kind, "unconfirmed");
   client.stop(); assert.equal(state.starts, 1);
@@ -272,6 +283,7 @@ async function fixture(t: TestContext, kind: "Desktop" | "Managed") {
     {currentScope: () => f.scope.organizationId});
   let assembly!: ReturnType<typeof composeHeadlessHostAutomation>, prepared: PreparedFrontierAssistant | undefined;
   let desktop!: ReturnType<typeof composeDesktopHeadlessPlanReview>, managed!: ReturnType<typeof composeManagedHeadlessPlanReview>;
+  let desktopLedger!: ReturnType<typeof composeControlFixtureOwners>["metadata"];
   let hostRead!: DesktopHeadlessReadHandler;
   assembly = composeHeadlessHostAutomation({host: {documents: f.platform, hostIncarnationId: f.host,
     isHostCurrent: () => true, isAdmissionReady: () => true},
@@ -283,7 +295,7 @@ async function fixture(t: TestContext, kind: "Desktop" | "Managed") {
         // This fixed ledger-only path prohibits background work before the
         // original Root read; it is not the generic read-result wire contract.
         assert.equal(assembly.originals.fenceBackgroundWork(), true);
-        return kind === "Desktop" ? desktop.execute(request, await getGrant(), getGrant) : managed(request, f.registration, f.current);
+        return kind === "Desktop" ? desktopLedger.execute(request, await getGrant(), getGrant) : managed(request, f.registration, f.current);
       }
       if (request.operation === "plan.run-step") {
         state.starts++;
@@ -309,7 +321,8 @@ async function fixture(t: TestContext, kind: "Desktop" | "Managed") {
         assert.equal(decision.ok, true);
       }, now: () => 1000, fetch: async () => {state.http++; return toolStream(start.argumentsJson);}}});
   const configuration = {...f.configuration, originalModelInvocationCapture: assembly.originals};
-  desktop = composeDesktopHeadlessPlanReview({...configuration, identity: f.identity, isOpen: f.current});
+  const desktopOwners = composeControlFixtureOwners({...configuration, identity: f.identity, isOpen: f.current});
+  desktop = desktopOwners.captured; desktopLedger = desktopOwners.metadata;
   managed = composeManagedHeadlessPlanReview({...configuration, contexts: f.contexts, placement: f.placement});
   hostRead = composeDesktopHeadlessReads({hostIncarnationId: f.host, identity: f.identity, workspaceRepository: f.workspaces,
     authorization: f.authorization, getUseCases() {assert.fail("Host metadata cannot initialize features.");}, isOpen: f.current,
@@ -502,9 +515,10 @@ test("actual approved download uses in-app original controls and excludes anothe
           expectedRevision: view.state.revision, decision: {kind: "approve", mode: "whole-plan"}}, base.host, view.target.scope,
           {...base.identity, channel: "app-popup", isCurrent: base.current, canDecide: async () => true}); assert.equal(decision.ok, true);
       }, fetch: async () => {state.http++; return toolStream(start.argumentsJson);}}});
-  program = composeDesktopHeadlessPlanReview({...base.base, identity: base.identity, isOpen: base.current, originalModelInvocationCapture: assembly.originals,
+  const programOwners = composeControlFixtureOwners({...base.base, identity: base.identity, isOpen: base.current, originalModelInvocationCapture: assembly.originals,
     getModelSourcePreview: async () => preview, getModelDownloadStart: async () => model.startApprovedSource.bind(model),
     getOriginalModelDownloadStart: async () => model.prepareOriginalApprovedSourceInvocation.bind(model), peekModelDownloadTasks: () => model});
+  program = programOwners.captured;
   const readers = composeHeadlessModelTaskReaders({documents: base.platform, rootDirectory: base.base.rootDirectory, hostIncarnationId: base.host,
     placement: base.placement, isHostCurrent: base.current, peekOwner: () => model});
   read = composeDesktopHeadlessReads({hostIncarnationId: base.host, identity: base.identity, workspaceRepository: base.workspaces,
@@ -516,7 +530,7 @@ test("actual approved download uses in-app original controls and excludes anothe
     const caps = {allowLocalFileSave: false, allowModelDownload: true}, parsed = parseHeadlessBuildPlanProposal(input, base.host, caps); assert.ok(parsed.ok);
     const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
     const submit = readHeadlessPlanReviewAgentRequest({version, operation: "plan.submit", input: {...input, fingerprint}}, base.host, caps); assert.ok(submit.ok);
-    assert.ok((await program.execute(submit.request, grant, async () => grant)).ok);
+    assert.ok((await programOwners.metadata.execute(submit.request, grant, async () => grant)).ok);
     const popup = composeDesktopHeadlessPlanApprovals({...base.base, identity: base.identity, isOpen: base.current, allowModelDownloadReview: true,
       capturePlanReviewClients: async () => [{registeredClientId: owner.registeredClientId, isCurrent: base.current}]});
     const selection = {workspaceId: base.scope.workspaceId, registeredClientId: owner.registeredClientId, fingerprint};
@@ -564,10 +578,11 @@ test("actual provided Dataset source shares admission, status and review without
       return read(request, async () => grant);
     }}, assistant: {credentials, containsProtectedContent: () => false, policy: async () => false,
       async requestReview() {assert.fail("Busy admission precedes provider approval.");}, fetch: async () => {assert.fail("No provider call.");}}});
-  program = composeDesktopHeadlessPlanReview({...base.base, identity: base.identity, isOpen: base.current,
+  const programOwners = composeControlFixtureOwners({...base.base, identity: base.identity, isOpen: base.current,
     originalModelInvocationCapture: assembly.originals,
     getDatasetStart: async () => source.useCase.startAdmittedLocalProvidedDataset.bind(source.useCase),
     getOriginalDatasetStart: async () => source.useCase.prepareOriginalAdmittedLocalProvidedDatasetInvocation.bind(source.useCase)});
+  program = programOwners.captured;
   read = composeDesktopHeadlessReads({hostIncarnationId: base.host, identity: base.identity, workspaceRepository: base.workspaces,
     authorization: base.authorization, getUseCases() {assert.fail();}, isOpen: base.current, originalModelInvocationCapture: assembly.originals,
     getDatasetTaskStatus: async () => composeHeadlessDatasetTaskStatus(base.platform, async () => source.useCase),
@@ -580,7 +595,7 @@ test("actual provided Dataset source shares admission, status and review without
     const caps = {allowLocalFileSave: false, allowLocalDatasetPreparation: true}, parsed = parseHeadlessBuildPlanProposal(input, base.host, caps); assert.ok(parsed.ok);
     const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
     const submit = readHeadlessPlanReviewAgentRequest({version, operation: "plan.submit", input: {...input, fingerprint}}, base.host, caps); assert.ok(submit.ok);
-    assert.ok((await program.execute(submit.request, grant, async () => grant)).ok);
+    assert.ok((await programOwners.metadata.execute(submit.request, grant, async () => grant)).ok);
     const popup = composeDesktopHeadlessPlanApprovals({...base.base, identity: base.identity, isOpen: base.current,
       capturePlanReviewClients: async () => [{registeredClientId: owner.registeredClientId, isCurrent: base.current}]});
     const selection = {workspaceId: base.scope.workspaceId, registeredClientId: owner.registeredClientId, fingerprint};
@@ -661,9 +676,10 @@ test("actual admitted Context generation shares in-app admission and original st
     artifactCatalog: {async readArtifactCatalogRecord() {return {ok: false, error: {code: "not-found", message: "No catalog source."}};},
       async browseArtifactCatalogRecords() {assert.fail();}, async appendArtifactCatalogRecord() {assert.fail();}, async deleteArtifactCatalogRecord() {assert.fail();}} as never,
     taskPowerLifecycle: {async startTask() {}, async completeTask() {}}});
-  program = composeDesktopHeadlessPlanReview({...base.base, identity: base.identity, isOpen: base.current, originalModelInvocationCapture: assembly.originals,
+  const programOwners = composeControlFixtureOwners({...base.base, identity: base.identity, isOpen: base.current, originalModelInvocationCapture: assembly.originals,
     getContextStart: async () => core.startAdmittedContext.bind(core), getOriginalContextStart: async () => core.prepareOriginalAdmittedContextInvocation.bind(core),
     peekContextResults: () => core});
+  program = programOwners.captured;
   read = composeDesktopHeadlessReads({hostIncarnationId: base.host, identity: base.identity, workspaceRepository: base.workspaces, authorization: base.authorization,
     getUseCases() {assert.fail();}, isOpen: base.current, originalModelInvocationCapture: assembly.originals,
     getContextTask: async () => composeHeadlessContextTask(base.platform, async () => core)});
@@ -675,7 +691,7 @@ test("actual admitted Context generation shares in-app admission and original st
     const caps = {allowLocalFileSave: false, allowContextRagGeneration: true}, parsed = parseHeadlessBuildPlanProposal(input, base.host, caps); assert.ok(parsed.ok);
     const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
     const submit = readHeadlessPlanReviewAgentRequest({version, operation: "plan.submit", input: {...input, fingerprint}}, base.host, caps); assert.ok(submit.ok);
-    assert.ok((await program.execute(submit.request, grant, async () => grant)).ok);
+    assert.ok((await programOwners.metadata.execute(submit.request, grant, async () => grant)).ok);
     const popup = composeDesktopHeadlessPlanApprovals({...base.base, identity: base.identity, isOpen: base.current,
       capturePlanReviewClients: async () => [{registeredClientId: owner.registeredClientId, isCurrent: base.current}]});
     const selection = {workspaceId: base.scope.workspaceId, registeredClientId: owner.registeredClientId, fingerprint};

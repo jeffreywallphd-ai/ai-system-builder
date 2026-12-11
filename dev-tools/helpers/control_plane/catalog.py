@@ -60050,6 +60050,7 @@ DESKTOP_ASSISTANT_ACTIVATION_REQUIRED = tuple(dict.fromkeys((
 )))
 
 
+
 # BEGIN ORIGINAL PLAN FOREGROUND PROFILE
 # Fixed original owner methods; source fingerprints are reviewed component scope,
 # never permission, native completion or installed-host qualification.
@@ -60336,6 +60337,270 @@ PUBLISHED_FORM_CHECKS.update({
 })
 # END ORIGINAL PLAN FOREGROUND PROFILE
 
+# Real Desktop assistant journey: current original Root plus fixed test-only transport.
+DESKTOP_ASSISTANT_JOURNEY_SCOPE = ('dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts',
+ 'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts',
+ 'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_assistant_journey.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+DESKTOP_ASSISTANT_JOURNEY_REQUIRED = ('modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts',
+ 'apps/desktop/src/main/index.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-frontier-assistant.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+ 'apps/desktop/src/main/tests/desktop-frontier-assistant-wiring.unit.test.ts',
+ 'apps/desktop/src/main/forge-env.d.ts',
+ 'node_modules/typescript/bin/tsc',
+ 'node_modules/tsx/package.json',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_assistant_activation.py',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'modules/hosts/shared/composition/frozenSourceRecord.ts',
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/shared/composition/headlessModelTrainingTasks.ts',
+ 'dev-tools/config/contributor-check-profiles.json',
+ 'modules/hosts/shared/composition/tests/headless-automation-restart.unit.test.ts',
+ 'modules/adapters/persistence/headless-automation/tests/structured-automation-admission-state.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+ 'modules/application/services/headless-automation/tests/exclusive-automation-admission.service.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/retained-headless-automation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+ 'modules/application/services/frontier-assistant/tests/bounded-frontier-assistant.service.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/adapters/transport/api-express/frontier-assistant/tests/frontier-assistant-api.unit.test.ts',
+ 'modules/adapters/transport/ipc-electron/frontier-assistant/tests/frontier-assistant-ipc.unit.test.ts',
+ 'modules/application/services/frontier-assistant/tests/in-app-assistant.service.unit.test.ts',
+ 'modules/contracts/frontier-assistant/tests/frontier-assistant.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-frontier-assistant.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts',
+ 'apps/desktop/src/preload/tests/exposedApi.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts',
+ 'modules/application/ports/frontier-assistant/frontier-assistant-session.port.ts',
+ 'modules/application/services/frontier-assistant/bounded-frontier-assistant.service.ts',
+ 'modules/hosts/shared/composition/composeHeadlessAutomationClient.ts',
+ 'modules/hosts/shared/composition/tests/headless-chat-task-controls.unit.test.ts',
+ 'modules/application/use-cases/prepare-training-dataset-from-artifacts.use-case.ts',
+ 'modules/application/use-cases/tests/original-admitted-dataset-preparation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts',
+ 'modules/application/ports/headless-tools/headless-tool-broker.port.ts',
+ 'modules/hosts/shared/composition/tests/fixtures/headless-automation-restart-child.ts',
+ 'modules/hosts/shared/composition/composeHostAutomationAdmission.ts',
+ 'modules/adapters/persistence/headless-automation/createStructuredAutomationAdmissionStateAdapter.ts',
+ 'modules/application/services/headless-automation/durable-automation-admission.service.ts',
+ 'modules/adapters/transport/api-express/frontier-assistant/registerFrontierAssistantApiRoutes.ts',
+ 'modules/adapters/transport/ipc-electron/frontier-assistant/registerFrontierAssistantIpc.ts',
+ 'modules/application/ports/frontier-assistant/in-app-assistant.port.ts',
+ 'modules/application/ports/frontier-assistant/index.ts',
+ 'modules/application/services/frontier-assistant/in-app-assistant.service.ts',
+ 'modules/contracts/api/frontier-assistant-api-contract.ts',
+ 'modules/contracts/api/index.ts',
+ 'modules/contracts/frontier-assistant/frontier-assistant.ts',
+ 'modules/contracts/frontier-assistant/index.ts',
+ 'modules/contracts/ipc/desktop-frontier-assistant-contract.ts',
+ 'modules/contracts/ipc/index.ts',
+ 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts',
+ 'apps/desktop/src/main/desktopFrontierAssistantIpc.ts',
+ 'apps/desktop/src/preload/exposedApi.ts',
+ 'modules/hosts/desktop/composition/composeDesktopFrontierAssistant.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts',
+ 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts',
+ 'modules/hosts/desktop/composition/composeDesktopWorkspaceAuthorization.ts',
+ 'modules/hosts/desktop/composition/composeDesktopAssistantSettings.ts',
+ 'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-entries.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/frozen-source-record.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-tasks.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-invocation.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts',
+ 'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts',
+ 'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/visual-composer-global-setup.mjs',
+ 'dev-tools/scripts/qualification/visual-composer/headless-model-window-profile.ts',
+ 'dev-tools/scripts/qualification/visual-composer/owned-native-process-exit.mjs',
+ 'dev-tools/scripts/qualification/observe_windows_process_exit.py',
+ 'dev-tools/config/playwright.visual-composer.config.ts',
+ 'node_modules/@playwright/test/cli.js',
+ 'node_modules/typescript/package.json',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_assistant_journey.py')
+PUBLISHED_FORM_CHECKS.update({'desktop-assistant-journey-protocol': {'sources': ('dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts',
+                                                    'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts',
+                                                    'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts',
+                                                    'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts',
+                                                    'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts',
+                                                    'dev-tools/helpers/control_plane/catalog.py',
+                                                    'dev-tools/helpers/tests/test_control_plane_desktop_assistant_journey.py',
+                                                    'dev-tools/README.md',
+                                                    'docs/diagnostics/ai-development-control-plane.md'),
+                                        'automatic_sources': ('dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts',
+                                                              'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts',
+                                                              'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts',
+                                                              'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts',
+                                                              'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts',
+                                                              'dev-tools/helpers/control_plane/catalog.py',
+                                                              'dev-tools/helpers/tests/test_control_plane_desktop_assistant_journey.py',
+                                                              'dev-tools/README.md',
+                                                              'docs/diagnostics/ai-development-control-plane.md'),
+                                        'automatic_required_files': ('modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+                                                                     'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts',
+                                                                     'apps/desktop/src/main/index.ts',
+                                                                     'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                                                     'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                                                     'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+                                                                     'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+                                                                     'modules/hosts/desktop/composition/tests/desktop-frontier-assistant.unit.test.ts',
+                                                                     'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+                                                                     'apps/desktop/src/main/tests/desktop-frontier-assistant-wiring.unit.test.ts',
+                                                                     'apps/desktop/src/main/forge-env.d.ts',
+                                                                     'node_modules/typescript/bin/tsc',
+                                                                     'node_modules/tsx/package.json',
+                                                                     'dev-tools/helpers/tests/test_control_plane_desktop_assistant_activation.py',
+                                                                     'dev-tools/helpers/tests/test_control_plane_focused.py',
+                                                                     'modules/hosts/shared/composition/frozenSourceRecord.ts'),
+                                        'command': ('--import',
+                                                    'tsx',
+                                                    '--test',
+                                                    '--test-reporter=tap',
+                                                    '--test-concurrency=1',
+                                                    '--',
+                                                    'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts',
+                                                    'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts'),
+                                        'timeout': 90},
+ 'desktop-assistant-journey-owners': {'sources': ('dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts',
+                                                  'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts',
+                                                  'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts',
+                                                  'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts',
+                                                  'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts',
+                                                  'dev-tools/helpers/control_plane/catalog.py',
+                                                  'dev-tools/helpers/tests/test_control_plane_desktop_assistant_journey.py',
+                                                  'dev-tools/README.md',
+                                                  'docs/diagnostics/ai-development-control-plane.md'),
+                                      'command': ('--import',
+                                                  'tsx',
+                                                  '--test',
+                                                  '--test-reporter=tap',
+                                                  '--test-concurrency=1',
+                                                  '--',
+                                                  'modules/hosts/shared/composition/tests/headless-automation-restart.unit.test.ts',
+                                                  'modules/adapters/persistence/headless-automation/tests/structured-automation-admission-state.unit.test.ts',
+                                                  'modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts',
+                                                  'modules/application/services/headless-automation/tests/exclusive-automation-admission.service.unit.test.ts',
+                                                  'modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts',
+                                                  'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+                                                  'modules/hosts/shared/composition/tests/retained-headless-automation.unit.test.ts',
+                                                  'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts',
+                                                  'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts',
+                                                  'modules/application/services/frontier-assistant/tests/bounded-frontier-assistant.service.unit.test.ts',
+                                                  'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+                                                  'modules/adapters/transport/api-express/frontier-assistant/tests/frontier-assistant-api.unit.test.ts',
+                                                  'modules/adapters/transport/ipc-electron/frontier-assistant/tests/frontier-assistant-ipc.unit.test.ts',
+                                                  'modules/application/services/frontier-assistant/tests/in-app-assistant.service.unit.test.ts',
+                                                  'modules/contracts/frontier-assistant/tests/frontier-assistant.unit.test.ts',
+                                                  'modules/hosts/shared/composition/tests/in-app-frontier-assistant.unit.test.ts',
+                                                  'modules/hosts/desktop/composition/tests/desktop-frontier-assistant.unit.test.ts',
+                                                  'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts',
+                                                  'apps/desktop/src/main/tests/desktop-frontier-assistant-wiring.unit.test.ts',
+                                                  'apps/desktop/src/preload/tests/exposedApi.unit.test.ts',
+                                                  'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts',
+                                                  'modules/hosts/shared/composition/tests/headless-chat-task-controls.unit.test.ts',
+                                                  'modules/hosts/desktop/composition/tests/desktop-model-root-admission.unit.test.ts',
+                                                  'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts'),
+                                      'timeout': 360,
+                                      'companion_to': 'desktop-assistant-journey-protocol'},
+ 'desktop-assistant-journey-types': {'sources': ('dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts',
+                                                 'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts',
+                                                 'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts',
+                                                 'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts',
+                                                 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts',
+                                                 'dev-tools/helpers/control_plane/catalog.py',
+                                                 'dev-tools/helpers/tests/test_control_plane_desktop_assistant_journey.py',
+                                                 'dev-tools/README.md',
+                                                 'docs/diagnostics/ai-development-control-plane.md'),
+                                     'command': ('node_modules/typescript/bin/tsc',
+                                                 '--noEmit',
+                                                 '--strict',
+                                                 '--skipLibCheck',
+                                                 '--target',
+                                                 'ES2022',
+                                                 '--module',
+                                                 'ES2022',
+                                                 '--moduleResolution',
+                                                 'node',
+                                                 '--esModuleInterop',
+                                                 '--lib',
+                                                 'ES2024,DOM',
+                                                 'dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts',
+                                                 'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts',
+                                                 'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts',
+                                                 'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts',
+                                                 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts'),
+                                     'timeout': 180,
+                                     'companion_to': 'desktop-assistant-journey-protocol'},
+ 'desktop-assistant-journey-packaged': {'sources': ('dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts',
+                                                    'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts',
+                                                    'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts',
+                                                    'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts',
+                                                    'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts',
+                                                    'dev-tools/helpers/control_plane/catalog.py',
+                                                    'dev-tools/helpers/tests/test_control_plane_desktop_assistant_journey.py',
+                                                    'dev-tools/README.md',
+                                                    'docs/diagnostics/ai-development-control-plane.md'),
+                                        'command': ('node_modules/@playwright/test/cli.js',
+                                                    'test',
+                                                    '--config=dev-tools/config/playwright.visual-composer.config.ts',
+                                                    '--project=packaged-desktop',
+                                                    '--workers=1',
+                                                    '--retries=0',
+                                                    '--forbid-only',
+                                                    '--grep=packaged Desktop assistant builds a '
+                                                    'multi-component System through original approvals$',
+                                                    'packaged-desktop-frontier-assistant.e2e.spec.ts'),
+                                        'timeout': 900,
+                                        'companion_to': 'desktop-assistant-journey-protocol'}})
+
+# BEGIN DESKTOP ASSISTANT JOURNEY ADOPTED SOURCE GUARDS
+# Adopted test transport and native-control fixture still require current checks.
+DESKTOP_ASSISTANT_JOURNEY_CORRECTION_SCOPE = (*DESKTOP_ASSISTANT_JOURNEY_SCOPE[5:], DESKTOP_ASSISTANT_JOURNEY_SCOPE[4],
+    "modules/hosts/shared/composition/tests/headless-chat-task-controls.unit.test.ts")
+DESKTOP_ASSISTANT_JOURNEY_SCOPE = (*DESKTOP_ASSISTANT_JOURNEY_SCOPE,
+    "modules/hosts/shared/composition/tests/headless-chat-task-controls.unit.test.ts")
+DESKTOP_ASSISTANT_JOURNEY_GUARDS = {**PLAN_FOREGROUND_GUARDS,
+    'dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts': ('0fc266cb363d7341790fde02177f716ce8fd5f3191824f84b1cd600be73bdd94', ()),
+    'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts': ('9c8f8eda724188551141eba1ddd8e4653eecede43c14898c0945cb9befd06b8c', ()),
+    'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts': ('8b77677573bc6f67ba5b69f3ebcbf18bd2fb8f68cd4faa892830ee585af62d3c', ()),
+    'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts': ('1b0843b0c5623d382c79162d73c4bd331b43448a2441a7d965bc64a1bce16071', ()),
+    'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts': ('3e7183f051473bc0cee3379a1bad957acbbea6cb444f533e4d79a30b2cc87994', ()),
+    'modules/hosts/shared/composition/tests/headless-chat-task-controls.unit.test.ts': ('99c2c705311a0dde163d8320036fbc7e3bc3d11187c538f61f3bfcc30cc26a56', ()),
+}
+DESKTOP_ASSISTANT_JOURNEY_REQUIRED = tuple(dict.fromkeys((*DESKTOP_ASSISTANT_JOURNEY_REQUIRED,
+    *DESKTOP_ASSISTANT_JOURNEY_SCOPE, *DESKTOP_ASSISTANT_JOURNEY_GUARDS)))
+for _journey_id in ("desktop-assistant-journey-protocol", "desktop-assistant-journey-owners",
+                    "desktop-assistant-journey-types", "desktop-assistant-journey-packaged"):
+    PUBLISHED_FORM_CHECKS[_journey_id]["sources"] = DESKTOP_ASSISTANT_JOURNEY_SCOPE
+    PUBLISHED_FORM_CHECKS[_journey_id]["automatic_required_files"] = tuple(dict.fromkeys((
+        *PUBLISHED_FORM_CHECKS[_journey_id].get("automatic_required_files", ()), *DESKTOP_ASSISTANT_JOURNEY_REQUIRED)))
+PUBLISHED_FORM_CHECKS["desktop-assistant-journey-types"]["command"] = (
+    *PUBLISHED_FORM_CHECKS["desktop-assistant-journey-types"]["command"],
+    "modules/hosts/shared/composition/tests/headless-chat-task-controls.unit.test.ts")
+# END DESKTOP ASSISTANT JOURNEY ADOPTED SOURCE GUARDS
+
 # BEGIN SYSTEM CONTROL FOREGROUND CHECKS
 # Fixed complete component scope only. Shared metadata edits cannot launch it.
 SYSTEM_CONTROL_FOREGROUND_SCOPE = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
@@ -60440,6 +60705,176 @@ PUBLISHED_FORM_CHECKS.update({
 })
 # END SYSTEM CONTROL FOREGROUND CHECKS
 
+# BEGIN DESKTOP JOURNEY CURRENT SYSTEM BASELINE
+# Adopt the separately reviewed System IO correction; preserve all earlier guards.
+# Only this exact metadata correction or the full ten-path journey may narrow.
+DESKTOP_ASSISTANT_JOURNEY_CORRECTION_SCOPE = (
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_desktop_assistant_journey.py", "dev-tools/README.md",
+    "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts")
+DESKTOP_ASSISTANT_JOURNEY_GUARDS = {'apps/desktop/src/main/desktopFrontierAssistantIpc.ts': ('10a644fc5d69761621fd1a8eba587c409d8e00ad92055c81588ff62161adf959',
+                                                          ()),
+ 'apps/desktop/src/main/forge-env.d.ts': ('532436c0afe934c7f38df4f7d3c4b58583848ced6ee020411ae530aa4c02e368', ()),
+ 'apps/desktop/src/main/index.ts': ('27ebb6759561de3b7c9a26b37645060406ed7250fd1708393c3ac470df0faf67', ()),
+ 'apps/desktop/src/main/tests/desktop-frontier-assistant-wiring.unit.test.ts': ('393684098959c88c813bb90a98fdff10e63a4c8c1144ca704786250f7561938e',
+                                                                                ()),
+ 'apps/desktop/src/preload/exposedApi.ts': ('be4c84f3d6e71a335ab252f2ea0126ca7d16d6ea2d06a15241ce5b54c924fb0e',
+                                            ()),
+ 'modules/adapters/persistence/headless-automation/createStructuredAutomationAdmissionStateAdapter.ts': ('bfbf749cbd715992b7b61f1e1d6c68b582004b04158d51d09b0a47dc3e2aca7e',
+                                                                                                         ()),
+ 'modules/adapters/transport/api-express/frontier-assistant/registerFrontierAssistantApiRoutes.ts': ('a2b9d9edcd7e1f07cfa7906dfb6f29aa45482cc1ce781159c13d648ee531326f',
+                                                                                                     ()),
+ 'modules/adapters/transport/api-express/frontier-assistant/tests/frontier-assistant-api.unit.test.ts': ('f69e6f810dabdc826d96a91e7ee4b5fffd9035a1a58f87eb9a7801ccab0771fa',
+                                                                                                         ()),
+ 'modules/adapters/transport/ipc-electron/frontier-assistant/registerFrontierAssistantIpc.ts': ('865525802a5ac40fc4a52bd2ee84d1e614147a79d132bf3fc7b31451a9358888',
+                                                                                                ()),
+ 'modules/adapters/transport/ipc-electron/frontier-assistant/tests/frontier-assistant-ipc.unit.test.ts': ('3f3dc2c155afd7cf91a333733936440e5fb47c6f193eb5390cc0f3c51c27b0f0',
+                                                                                                          ()),
+ 'modules/application/ports/frontier-assistant/frontier-assistant-session.port.ts': ('4dd31a97181678def21ad156b3a562b8c1427ee5554200a8b4682a7258d85658',
+                                                                                     ()),
+ 'modules/application/ports/frontier-assistant/in-app-assistant.port.ts': ('465a379f508a4c67395c97dbe0cb25391734f09fd53c1e8639eb690fe3097aca',
+                                                                           ()),
+ 'modules/application/ports/frontier-assistant/index.ts': ('ce450c65f93b7c97e8612f36aa7c5f3f7e7f25200f7f2e0a33588b9c0b0c6321',
+                                                           ()),
+ 'modules/application/ports/headless-tools/headless-tool-broker.port.ts': ('37e1da6d76ea5e944d9832bbb832d43b19e45576fd25a0a1923c866e7ec73ab7',
+                                                                           ()),
+ 'modules/application/services/frontier-assistant/bounded-frontier-assistant.service.ts': ('4648116e07745f913670b12f0728d8ba43be6bc99003401f42c57285f94b1127',
+                                                                                           ()),
+ 'modules/application/services/frontier-assistant/in-app-assistant.service.ts': ('5e6ad238821d50c2b270aa2555bd05c24ea14ac8ab89167c8fe4b920a3d90522',
+                                                                                 ()),
+ 'modules/application/services/frontier-assistant/tests/bounded-frontier-assistant.service.unit.test.ts': ('51e8cad8782d058c5d2c0bd169862820dfe9c48409c11e973cf9325b207ddb60',
+                                                                                                           ()),
+ 'modules/application/services/frontier-assistant/tests/in-app-assistant.service.unit.test.ts': ('73c7c01cbb2ab3ba226afde5c2192323611ceac26f0aa4ac95890c1b337fd7a8',
+                                                                                                 ()),
+ 'modules/application/services/headless-automation/durable-automation-admission.service.ts': ('6d638ef9a687fc031fdbdcb3c40fcf2e574156a521e569c2f2a39413caa3cd9b',
+                                                                                              ()),
+ 'modules/application/use-cases/prepare-training-dataset-from-artifacts.use-case.ts': ('0111527e49d787ad61ba795ed731a3a392d00814d165c78d18933cab9d9128b4',
+                                                                                       ()),
+ 'modules/application/use-cases/tests/original-admitted-dataset-preparation.unit.test.ts': ('df9d767ee5fb078e7c1c3b7be5eda0e5a7ecf4cbb8d4a881d689139a20d66b18',
+                                                                                            ()),
+ 'modules/contracts/api/frontier-assistant-api-contract.ts': ('3efba98b6eb69af88c144d7f50684166feb1e8889e2ca5be2718a5284c1b5932',
+                                                              ()),
+ 'modules/contracts/api/index.ts': ('5cf3221e98db6930263a58d674515c618b69e47a1c5f5a2c2cdd59ce39c8ace4', ()),
+ 'modules/contracts/frontier-assistant/frontier-assistant.ts': ('613fe34712f29ef56a702f9ae0af039544570e11447c19af37de2a4354d67cea',
+                                                                ()),
+ 'modules/contracts/frontier-assistant/index.ts': ('1ed64874af34cfb6db0f2ccdee255600ae275b0e7bc9383c1db42a636fb4ec8b',
+                                                   ()),
+ 'modules/contracts/frontier-assistant/tests/frontier-assistant.unit.test.ts': ('4376d09ceb05fe7881379a9ba7649661358e2b31afa0d6a60ba1c26c17cf6910',
+                                                                                ()),
+ 'modules/contracts/ipc/desktop-frontier-assistant-contract.ts': ('35eee172e494f83cadb2e14e36e5006e389dd10083a869098ed47ac197415784',
+                                                                  ()),
+ 'modules/contracts/ipc/index.ts': ('59ef1d51a95a8dc1393310f18e96705979229b0bcd9010787add0434f1385c3b', ()),
+ 'modules/hosts/desktop/composition/composeDesktopAssistantSettings.ts': ('07af66b24706bcf74ea712f6b4450c926abb130390a9eaa75153c6e987f18f50',
+                                                                          ()),
+ 'modules/hosts/desktop/composition/composeDesktopFrontierAssistant.ts': ('ea83a0e008560a35c56b146f2513efcb5dec75d700f50a012bd0ccf302df4fe0',
+                                                                          ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts': ('a75cbacc4ce25de2b16f231a85c6db362b3869274f99848239b78bffb85f5153',
+                                                                              ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts': ('caa350331fa398a45f6e4d7fa53d0413ab9b076f53e68b9d2165b275d493b908',
+                                                                           ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts': ('4847cf7b45b4d5b102d150860ad8878a4d18d874ed3f26e7ea0b89529e0d49c0',
+                                                                      ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('9f9301d24b83157dbfa927b94efa171119d5031fe0b578c93388b99a6fb21a9e',
+                                                             ()),
+ 'modules/hosts/desktop/composition/composeDesktopWorkspaceAuthorization.ts': ('ed581970c1edbf1e96045976a9f5ff4ff2904c9dca081bbc9e428a0349a3b565',
+                                                                               ()),
+ 'modules/hosts/desktop/composition/tests/desktop-frontier-assistant.unit.test.ts': ('2b755bae9a2955467c6a5e8085e45083784920b250e60719a38a9b847bb55834',
+                                                                                     ()),
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts': ('390385b59b5300c4d53dd0b997d16c2b144b8ac4aff2b58163114066ba99804f',
+                                                                            ()),
+ 'modules/hosts/shared/composition/composeHeadlessAutomationClient.ts': ('3c53dfc7e024f01abc7d3396974580623b8b619d0dee224ddf2e349d6ff59a89',
+                                                                         ()),
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts': ('feb46ebeed0c8c2eabf495a7ea8455103165b1ac21fa517c9235403e1ca78f3e',
+                                                                       ()),
+ 'modules/hosts/shared/composition/composeHostAutomationAdmission.ts': ('814994d74e056bef559a53e3756dbd33145525e7593329f090f48f3d42d2f00c',
+                                                                        ()),
+ 'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts': ('d522f941a8a878ce504c17a5ff95b156d9f71d98f1773fa4bb066b14f35a7c73',
+                                                                        ()),
+ 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts': ('b3dc56ce12ea5cdcd2cd3605e1011b0ef899c64c665a15c5df476017da1e15f7',
+                                                                       ()),
+ 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts': ('d8d2deb28943c932be215aa7cdc6c0ae61d5fb1596f5d6aaa3db39e03dfd8c63',
+                                                                     ()),
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts': ('5531a4a98415aa1a62d7319174aa27a8e5bfe5c9e3db88adcfb75bca0234d89e',
+                                                                      ()),
+ 'modules/hosts/shared/composition/tests/fixtures/headless-automation-restart-child.ts': ('957acab8abe086b03292a3d8972b916b6f88a70bab01a62cf2cc2a956934c712',
+                                                                                          ()),
+ 'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts': ('164d58605c5a9db14744b98831e1ab88ec410320a698f01cc3356bdc03a60edd',
+                                                                                       ()),
+ 'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts': ('773b9deeecd0a6ff723b1b51460c5eedd565968c8ac3da00926d9c68d3dcfcc6',
+                                                                                    ()),
+ 'modules/hosts/shared/composition/tests/headless-automation-restart.unit.test.ts': ('237020c107715bdaf88f24e4782d5c3c5ea482cf3b7db9f98d3850fe9eb9718d',
+                                                                                     ()),
+ 'modules/hosts/shared/composition/tests/headless-chat-task-controls.unit.test.ts': ('99c2c705311a0dde163d8320036fbc7e3bc3d11187c538f61f3bfcc30cc26a56',
+                                                                                     ()),
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts': ('36f5d15696ab46e038c4cd24bec5c1d6d1557181889cab96f003b36db6ec7fda',
+                                                                                  ()),
+ 'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts': ('4b976cd4f8c0a1c194a2d7c220d11cb436b21c30d90aa51bf8d6d0a608839c27',
+                                                                                    ()),
+ 'modules/hosts/shared/composition/tests/in-app-frontier-assistant.unit.test.ts': ('bf1db0dcbbf62ef0a24297d27525dc6108a93fe43bedb6e3fa8e446b16421e54',
+                                                                                   ()),
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts': ('b953cb95f9ff7625be52f5368f635da48829164dd158e546ba935da45d320139',
+                                                                                 ()),
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts': ('12b5946bb9b9cd4a5ff55082da742a23dcfc7968037b69ad0b6abf7684b4f839',
+                                                                                                ()),
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts': ('a508c3fa3876c02d462c291b20e765a1593324d9618917988f3396feb124015b',
+                                                                                         ()),
+ 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts': ('0c73b394d5fc164c1da0cb413b4a1a212cfdf1f756b41a66054afa60b47e5118',
+                                                                        ()),
+ 'modules/hosts/shared/composition/frozenSourceRecord.ts': ('6032653848a3b5c801465034682adbe16306800b9fab9622172ad618910c2331',
+                                                            ()),
+ 'modules/hosts/shared/composition/headlessModelTrainingTasks.ts': ('5be6503db2f7df9ff22e984bf16031c7922a0c489ef6b94305319823aad67342',
+                                                                    ()),
+ 'modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts': ('76b13cc7b1d2ef878bb3eecc9e2e8e2e1206d98cd3b04964be05ebd52172d0d0',
+                                                                             ()),
+ 'dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts': ('0fc266cb363d7341790fde02177f716ce8fd5f3191824f84b1cd600be73bdd94',
+                                                                                    ()),
+ 'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts': ('9c8f8eda724188551141eba1ddd8e4653eecede43c14898c0945cb9befd06b8c',
+                                                                                    ()),
+ 'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts': ('8b77677573bc6f67ba5b69f3ebcbf18bd2fb8f68cd4faa892830ee585af62d3c',
+                                                                                           ()),
+ 'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts': ('1b0843b0c5623d382c79162d73c4bd331b43448a2441a7d965bc64a1bce16071',
+                                                                                           ()),
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts': ('c7f0d73111df49e969f43144416da1f2ff009727440c4631df21c05f5ec71ce1',
+                                                                                                         ()),
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts': ('06ff1f765958662877704dd65e5a9c7c2876f3eb8a5f8b2233a14f0ae0ef7ddc',
+                                                                                         ()),
+ 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts': ('4d09b6fc135430630d5b9759dc9df55dcb303acba7034f073d8c2cb6e50c7bf2',
+                                                                                    ()),
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-plan-io.unit.test.ts': ('1c21de7e0d8139f8d2edb8c0d04a5c41c38c7d2ef5f918edd06c605b54f990c3',
+                                                                                    ()),
+ 'modules/hosts/shared/composition/tests/headless-system-test-public.unit.test.ts': ('a4a9eb2b02b68fbed8540a842ae28dc9265043d035c4c483af45964cb4feadac',
+                                                                                     ()),
+ 'modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts': ('74f85da6ce56bf19f3cf04a57128c5ed8a9da55220e30d2984c5179efc33a6b9',
+                                                                                          ()),
+ 'modules/hosts/shared/composition/tests/headless-system-build-public.unit.test.ts': ('f6b9fd9eb33fbbbcdc33a4a608fbbd232f51ba02edb2b84787e730e7526305bf',
+                                                                                      ()),
+ 'modules/hosts/shared/composition/tests/headless-original-system-task-registration.unit.test.ts': ('a6839c210a8dc84f31c6b712a81bb3d175579ab47fffb0a4997825cc7c164dc8',
+                                                                                                    ()),
+ 'modules/hosts/shared/composition/originalSystemTaskInvocation.ts': ('ad9fa63d366a11b84429fcd9a3c8884759aa6248d7aff332e176928419979aff',
+                                                                      ()),
+ 'modules/hosts/shared/composition/headlessSystemTestStep.ts': ('133ff436550f89de6cea866989f4dce7e647b7e8b47af31556e89776a5f2a76f',
+                                                                ()),
+ 'modules/hosts/shared/composition/headlessSystemTestExecution.ts': ('f72a5c188320a577ad634c73eb9200911038dd4f78bd33748b9520a38ef91a11',
+                                                                     ()),
+ 'modules/hosts/shared/composition/headlessSystemBuildCancellation.ts': ('ac22e2a5ad7f5b4580a7ce978acced7a4547ed57358f3dc47081843ab3495be2',
+                                                                         ())}
+DESKTOP_ASSISTANT_JOURNEY_IO_TESTS = ('modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-plan-io.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts')
+DESKTOP_ASSISTANT_JOURNEY_REQUIRED = tuple(dict.fromkeys((
+    *DESKTOP_ASSISTANT_JOURNEY_REQUIRED, *DESKTOP_ASSISTANT_JOURNEY_GUARDS,
+    *SYSTEM_CONTROL_FOREGROUND_REQUIRED, *DESKTOP_ASSISTANT_JOURNEY_IO_TESTS)))
+for _journey_id in ("desktop-assistant-journey-protocol", "desktop-assistant-journey-owners",
+                    "desktop-assistant-journey-types", "desktop-assistant-journey-packaged"):
+    PUBLISHED_FORM_CHECKS[_journey_id]["automatic_required_files"] = tuple(dict.fromkeys((
+        *PUBLISHED_FORM_CHECKS[_journey_id].get("automatic_required_files", ()),
+        *DESKTOP_ASSISTANT_JOURNEY_REQUIRED)))
+for _journey_id in ("desktop-assistant-journey-owners", "desktop-assistant-journey-types"):
+    PUBLISHED_FORM_CHECKS[_journey_id]["command"] = (
+        *PUBLISHED_FORM_CHECKS[_journey_id]["command"], *DESKTOP_ASSISTANT_JOURNEY_IO_TESTS)
+# END DESKTOP JOURNEY CURRENT SYSTEM BASELINE
+
 # BEGIN DESKTOP SHUTDOWN DIAGNOSTICS CHECKS
 # Component evidence only; never installed-host or original-cleanup qualification.
 DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE = ('modules/hosts/desktop/composition/composeDesktopHost.ts',
@@ -60517,6 +60952,191 @@ PUBLISHED_FORM_CHECKS.update({
         "companion_to": "desktop-shutdown-diagnostics-node", "timeout": 180},
 })
 # END DESKTOP SHUTDOWN DIAGNOSTICS CHECKS
+
+# BEGIN DESKTOP JOURNEY DIAGNOSTIC BASELINE
+# Adopt committed shutdown logging and the bounded test-only stage reader.
+# Original guards, check programs, caps and physical cleanup proof remain.
+DESKTOP_ASSISTANT_JOURNEY_CORRECTION_SCOPE = ('dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_assistant_journey.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts',
+ 'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts')
+DESKTOP_ASSISTANT_JOURNEY_GUARDS = {'apps/desktop/src/main/desktopFrontierAssistantIpc.ts': ('10a644fc5d69761621fd1a8eba587c409d8e00ad92055c81588ff62161adf959',
+                                                          ()),
+ 'apps/desktop/src/main/forge-env.d.ts': ('532436c0afe934c7f38df4f7d3c4b58583848ced6ee020411ae530aa4c02e368',
+                                          ()),
+ 'apps/desktop/src/main/index.ts': ('ca02f2a9a46a54a5f6de675190fa2e33d16f991e2605b5a219faa55a24315dea', ()),
+ 'apps/desktop/src/main/tests/desktop-frontier-assistant-wiring.unit.test.ts': ('393684098959c88c813bb90a98fdff10e63a4c8c1144ca704786250f7561938e',
+                                                                                ()),
+ 'apps/desktop/src/preload/exposedApi.ts': ('be4c84f3d6e71a335ab252f2ea0126ca7d16d6ea2d06a15241ce5b54c924fb0e',
+                                            ()),
+ 'modules/adapters/persistence/headless-automation/createStructuredAutomationAdmissionStateAdapter.ts': ('bfbf749cbd715992b7b61f1e1d6c68b582004b04158d51d09b0a47dc3e2aca7e',
+                                                                                                         ()),
+ 'modules/adapters/transport/api-express/frontier-assistant/registerFrontierAssistantApiRoutes.ts': ('a2b9d9edcd7e1f07cfa7906dfb6f29aa45482cc1ce781159c13d648ee531326f',
+                                                                                                     ()),
+ 'modules/adapters/transport/api-express/frontier-assistant/tests/frontier-assistant-api.unit.test.ts': ('f69e6f810dabdc826d96a91e7ee4b5fffd9035a1a58f87eb9a7801ccab0771fa',
+                                                                                                         ()),
+ 'modules/adapters/transport/ipc-electron/frontier-assistant/registerFrontierAssistantIpc.ts': ('865525802a5ac40fc4a52bd2ee84d1e614147a79d132bf3fc7b31451a9358888',
+                                                                                                ()),
+ 'modules/adapters/transport/ipc-electron/frontier-assistant/tests/frontier-assistant-ipc.unit.test.ts': ('3f3dc2c155afd7cf91a333733936440e5fb47c6f193eb5390cc0f3c51c27b0f0',
+                                                                                                          ()),
+ 'modules/application/ports/frontier-assistant/frontier-assistant-session.port.ts': ('4dd31a97181678def21ad156b3a562b8c1427ee5554200a8b4682a7258d85658',
+                                                                                     ()),
+ 'modules/application/ports/frontier-assistant/in-app-assistant.port.ts': ('465a379f508a4c67395c97dbe0cb25391734f09fd53c1e8639eb690fe3097aca',
+                                                                           ()),
+ 'modules/application/ports/frontier-assistant/index.ts': ('ce450c65f93b7c97e8612f36aa7c5f3f7e7f25200f7f2e0a33588b9c0b0c6321',
+                                                           ()),
+ 'modules/application/ports/headless-tools/headless-tool-broker.port.ts': ('37e1da6d76ea5e944d9832bbb832d43b19e45576fd25a0a1923c866e7ec73ab7',
+                                                                           ()),
+ 'modules/application/services/frontier-assistant/bounded-frontier-assistant.service.ts': ('4648116e07745f913670b12f0728d8ba43be6bc99003401f42c57285f94b1127',
+                                                                                           ()),
+ 'modules/application/services/frontier-assistant/in-app-assistant.service.ts': ('5e6ad238821d50c2b270aa2555bd05c24ea14ac8ab89167c8fe4b920a3d90522',
+                                                                                 ()),
+ 'modules/application/services/frontier-assistant/tests/bounded-frontier-assistant.service.unit.test.ts': ('51e8cad8782d058c5d2c0bd169862820dfe9c48409c11e973cf9325b207ddb60',
+                                                                                                           ()),
+ 'modules/application/services/frontier-assistant/tests/in-app-assistant.service.unit.test.ts': ('73c7c01cbb2ab3ba226afde5c2192323611ceac26f0aa4ac95890c1b337fd7a8',
+                                                                                                 ()),
+ 'modules/application/services/headless-automation/durable-automation-admission.service.ts': ('6d638ef9a687fc031fdbdcb3c40fcf2e574156a521e569c2f2a39413caa3cd9b',
+                                                                                              ()),
+ 'modules/application/use-cases/prepare-training-dataset-from-artifacts.use-case.ts': ('0111527e49d787ad61ba795ed731a3a392d00814d165c78d18933cab9d9128b4',
+                                                                                       ()),
+ 'modules/application/use-cases/tests/original-admitted-dataset-preparation.unit.test.ts': ('df9d767ee5fb078e7c1c3b7be5eda0e5a7ecf4cbb8d4a881d689139a20d66b18',
+                                                                                            ()),
+ 'modules/contracts/api/frontier-assistant-api-contract.ts': ('3efba98b6eb69af88c144d7f50684166feb1e8889e2ca5be2718a5284c1b5932',
+                                                              ()),
+ 'modules/contracts/api/index.ts': ('5cf3221e98db6930263a58d674515c618b69e47a1c5f5a2c2cdd59ce39c8ace4', ()),
+ 'modules/contracts/frontier-assistant/frontier-assistant.ts': ('613fe34712f29ef56a702f9ae0af039544570e11447c19af37de2a4354d67cea',
+                                                                ()),
+ 'modules/contracts/frontier-assistant/index.ts': ('1ed64874af34cfb6db0f2ccdee255600ae275b0e7bc9383c1db42a636fb4ec8b',
+                                                   ()),
+ 'modules/contracts/frontier-assistant/tests/frontier-assistant.unit.test.ts': ('4376d09ceb05fe7881379a9ba7649661358e2b31afa0d6a60ba1c26c17cf6910',
+                                                                                ()),
+ 'modules/contracts/ipc/desktop-frontier-assistant-contract.ts': ('35eee172e494f83cadb2e14e36e5006e389dd10083a869098ed47ac197415784',
+                                                                  ()),
+ 'modules/contracts/ipc/index.ts': ('59ef1d51a95a8dc1393310f18e96705979229b0bcd9010787add0434f1385c3b', ()),
+ 'modules/hosts/desktop/composition/composeDesktopAssistantSettings.ts': ('07af66b24706bcf74ea712f6b4450c926abb130390a9eaa75153c6e987f18f50',
+                                                                          ()),
+ 'modules/hosts/desktop/composition/composeDesktopFrontierAssistant.ts': ('ea83a0e008560a35c56b146f2513efcb5dec75d700f50a012bd0ccf302df4fe0',
+                                                                          ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts': ('a75cbacc4ce25de2b16f231a85c6db362b3869274f99848239b78bffb85f5153',
+                                                                              ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts': ('caa350331fa398a45f6e4d7fa53d0413ab9b076f53e68b9d2165b275d493b908',
+                                                                           ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts': ('4847cf7b45b4d5b102d150860ad8878a4d18d874ed3f26e7ea0b89529e0d49c0',
+                                                                      ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('e278f1cecfd79f6a0187377d946be76e37319dd2c8776ab6d1b5a403a4d4437b',
+                                                             ()),
+ 'modules/hosts/desktop/composition/composeDesktopWorkspaceAuthorization.ts': ('ed581970c1edbf1e96045976a9f5ff4ff2904c9dca081bbc9e428a0349a3b565',
+                                                                               ()),
+ 'modules/hosts/desktop/composition/tests/desktop-frontier-assistant.unit.test.ts': ('2b755bae9a2955467c6a5e8085e45083784920b250e60719a38a9b847bb55834',
+                                                                                     ()),
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts': ('390385b59b5300c4d53dd0b997d16c2b144b8ac4aff2b58163114066ba99804f',
+                                                                            ()),
+ 'modules/hosts/shared/composition/composeHeadlessAutomationClient.ts': ('3c53dfc7e024f01abc7d3396974580623b8b619d0dee224ddf2e349d6ff59a89',
+                                                                         ()),
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts': ('feb46ebeed0c8c2eabf495a7ea8455103165b1ac21fa517c9235403e1ca78f3e',
+                                                                       ()),
+ 'modules/hosts/shared/composition/composeHostAutomationAdmission.ts': ('814994d74e056bef559a53e3756dbd33145525e7593329f090f48f3d42d2f00c',
+                                                                        ()),
+ 'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts': ('d522f941a8a878ce504c17a5ff95b156d9f71d98f1773fa4bb066b14f35a7c73',
+                                                                        ()),
+ 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts': ('b3dc56ce12ea5cdcd2cd3605e1011b0ef899c64c665a15c5df476017da1e15f7',
+                                                                       ()),
+ 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts': ('d8d2deb28943c932be215aa7cdc6c0ae61d5fb1596f5d6aaa3db39e03dfd8c63',
+                                                                     ()),
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts': ('5531a4a98415aa1a62d7319174aa27a8e5bfe5c9e3db88adcfb75bca0234d89e',
+                                                                      ()),
+ 'modules/hosts/shared/composition/tests/fixtures/headless-automation-restart-child.ts': ('957acab8abe086b03292a3d8972b916b6f88a70bab01a62cf2cc2a956934c712',
+                                                                                          ()),
+ 'modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts': ('164d58605c5a9db14744b98831e1ab88ec410320a698f01cc3356bdc03a60edd',
+                                                                                       ()),
+ 'modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts': ('773b9deeecd0a6ff723b1b51460c5eedd565968c8ac3da00926d9c68d3dcfcc6',
+                                                                                    ()),
+ 'modules/hosts/shared/composition/tests/headless-automation-restart.unit.test.ts': ('237020c107715bdaf88f24e4782d5c3c5ea482cf3b7db9f98d3850fe9eb9718d',
+                                                                                     ()),
+ 'modules/hosts/shared/composition/tests/headless-chat-task-controls.unit.test.ts': ('99c2c705311a0dde163d8320036fbc7e3bc3d11187c538f61f3bfcc30cc26a56',
+                                                                                     ()),
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts': ('36f5d15696ab46e038c4cd24bec5c1d6d1557181889cab96f003b36db6ec7fda',
+                                                                                  ()),
+ 'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts': ('4b976cd4f8c0a1c194a2d7c220d11cb436b21c30d90aa51bf8d6d0a608839c27',
+                                                                                    ()),
+ 'modules/hosts/shared/composition/tests/in-app-frontier-assistant.unit.test.ts': ('bf1db0dcbbf62ef0a24297d27525dc6108a93fe43bedb6e3fa8e446b16421e54',
+                                                                                   ()),
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts': ('b953cb95f9ff7625be52f5368f635da48829164dd158e546ba935da45d320139',
+                                                                                 ()),
+ 'modules/hosts/shared/composition/tests/ordinary-dataset-preparation-admission.unit.test.ts': ('12b5946bb9b9cd4a5ff55082da742a23dcfc7968037b69ad0b6abf7684b4f839',
+                                                                                                ()),
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts': ('a508c3fa3876c02d462c291b20e765a1593324d9618917988f3396feb124015b',
+                                                                                         ()),
+ 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts': ('0c73b394d5fc164c1da0cb413b4a1a212cfdf1f756b41a66054afa60b47e5118',
+                                                                        ()),
+ 'modules/hosts/shared/composition/frozenSourceRecord.ts': ('6032653848a3b5c801465034682adbe16306800b9fab9622172ad618910c2331',
+                                                            ()),
+ 'modules/hosts/shared/composition/headlessModelTrainingTasks.ts': ('5be6503db2f7df9ff22e984bf16031c7922a0c489ef6b94305319823aad67342',
+                                                                    ()),
+ 'modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts': ('76b13cc7b1d2ef878bb3eecc9e2e8e2e1206d98cd3b04964be05ebd52172d0d0',
+                                                                             ()),
+ 'dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts': ('5a420f66983f9ffa7d098770a1a5e8e8e961d05b67f0e0f2e125c65548703a0b',
+                                                                                    ()),
+ 'dev-tools/scripts/qualification/tests/assistant-workflow-protocol.unit.test.ts': ('b0e9df648385c9d79f4de528488c200421e3de62027b2ae8055ba0df08307bc5',
+                                                                                    ()),
+ 'dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts': ('8b77677573bc6f67ba5b69f3ebcbf18bd2fb8f68cd4faa892830ee585af62d3c',
+                                                                                           ()),
+ 'dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts': ('1b0843b0c5623d382c79162d73c4bd331b43448a2441a7d965bc64a1bce16071',
+                                                                                           ()),
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts': ('64ab421cb0f5d844b9e4b6ae605514d3ae401c3a66fc28ff47784e7707ec0b4d',
+                                                                                                         ()),
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts': ('06ff1f765958662877704dd65e5a9c7c2876f3eb8a5f8b2233a14f0ae0ef7ddc',
+                                                                                         ()),
+ 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts': ('4d09b6fc135430630d5b9759dc9df55dcb303acba7034f073d8c2cb6e50c7bf2',
+                                                                                    ()),
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-plan-io.unit.test.ts': ('1c21de7e0d8139f8d2edb8c0d04a5c41c38c7d2ef5f918edd06c605b54f990c3',
+                                                                                    ()),
+ 'modules/hosts/shared/composition/tests/headless-system-test-public.unit.test.ts': ('a4a9eb2b02b68fbed8540a842ae28dc9265043d035c4c483af45964cb4feadac',
+                                                                                     ()),
+ 'modules/hosts/shared/composition/tests/headless-system-test-publication.unit.test.ts': ('74f85da6ce56bf19f3cf04a57128c5ed8a9da55220e30d2984c5179efc33a6b9',
+                                                                                          ()),
+ 'modules/hosts/shared/composition/tests/headless-system-build-public.unit.test.ts': ('f6b9fd9eb33fbbbcdc33a4a608fbbd232f51ba02edb2b84787e730e7526305bf',
+                                                                                      ()),
+ 'modules/hosts/shared/composition/tests/headless-original-system-task-registration.unit.test.ts': ('a6839c210a8dc84f31c6b712a81bb3d175579ab47fffb0a4997825cc7c164dc8',
+                                                                                                    ()),
+ 'modules/hosts/shared/composition/originalSystemTaskInvocation.ts': ('ad9fa63d366a11b84429fcd9a3c8884759aa6248d7aff332e176928419979aff',
+                                                                      ()),
+ 'modules/hosts/shared/composition/headlessSystemTestStep.ts': ('133ff436550f89de6cea866989f4dce7e647b7e8b47af31556e89776a5f2a76f',
+                                                                ()),
+ 'modules/hosts/shared/composition/headlessSystemTestExecution.ts': ('f72a5c188320a577ad634c73eb9200911038dd4f78bd33748b9520a38ef91a11',
+                                                                     ()),
+ 'modules/hosts/shared/composition/headlessSystemBuildCancellation.ts': ('ac22e2a5ad7f5b4580a7ce978acced7a4547ed57358f3dc47081843ab3495be2',
+                                                                         ()),
+ 'modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts': ('d8ebbde6892adaeac0cc775258af4e243d683eee7b3dba7cce69187760c68d44',
+                                                                                 ()),
+ 'apps/desktop/src/main/shutdownDesktopRuntimeResources.ts': ('241f8858979419aa69e7ea9526249f2e92aa1153b590bfff4cfa409ade2d6ffe',
+                                                              ()),
+ 'apps/desktop/src/main/tests/shutdownDesktopRuntimeResources.unit.test.ts': ('94cb48b538011d046e26568bea38bffa4bcbd99d0d6f8b60bf3cb4ba5e269c72',
+                                                                              ()),
+ 'modules/adapters/observability/logging/createLogger.ts': ('119552d79e72437eaecca903ead666a08283c872db09dfeb348b70a529d42b1d',
+                                                            ()),
+ 'modules/application/ports/logging/index.ts': ('23ee84af91bbdbc2acf6b0338ad141c7bf52f7c6483ad304630d9a436f5fe4de',
+                                                ()),
+ 'modules/application/ports/logging/logging.port.ts': ('044e3730198bcc81a2cc5ddb7c4bb6da49a20b531fbdfb554bbbdb1fad73fe76',
+                                                       ()),
+ 'modules/hosts/shared/shutdownOwnedTasks.ts': ('6c342cc205a12dbf21eb35bf1bd3e3e92bff67772bf04b877e2f57a31521483f',
+                                                ()),
+ 'modules/application/services/runtime/owned-task-reconciler.service.ts': ('587dffdb179128bd72ef893783978d4fb76bedea2ccba9e1208d7a47917ea16c',
+                                                                           ()),
+ 'modules/hosts/shared/composition/composeInAppAssistantTasks.ts': ('fac7a1abc0812714aa23374965bc3829affed68501edc0867629b16749d27787',
+                                                                    ())}
+DESKTOP_ASSISTANT_JOURNEY_REQUIRED = tuple(dict.fromkeys((
+    *DESKTOP_ASSISTANT_JOURNEY_REQUIRED, *DESKTOP_ASSISTANT_JOURNEY_GUARDS,
+    *DESKTOP_SHUTDOWN_DIAGNOSTICS_REQUIRED)))
+for _journey_id in ("desktop-assistant-journey-protocol", "desktop-assistant-journey-owners",
+                    "desktop-assistant-journey-types", "desktop-assistant-journey-packaged"):
+    PUBLISHED_FORM_CHECKS[_journey_id]["automatic_required_files"] = tuple(dict.fromkeys((
+        *PUBLISHED_FORM_CHECKS[_journey_id].get("automatic_required_files", ()),
+        *DESKTOP_ASSISTANT_JOURNEY_REQUIRED)))
+# END DESKTOP JOURNEY DIAGNOSTIC BASELINE
 
 # BEGIN ASSISTANT ORIGINAL REQUEST DRAIN CHECKS
 # Component support only: original admitted request IO is not physical cleanup.
@@ -60618,6 +61238,21 @@ PUBLISHED_FORM_CHECKS.update({
 })
 # END ASSISTANT ORIGINAL REQUEST DRAIN CHECKS
 
+# BEGIN DESKTOP JOURNEY ADMITTED READ BASELINE
+# Adopt only committed, separately qualified request-drain sources. Every original
+# journey check, support requirement, native limit and cleanup predicate remains.
+DESKTOP_ASSISTANT_ADMITTED_READ_GUARDS = {'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts': ('4890d7e246f1f881c75c26b29940ad3a404e0d4e2c32fef7a539ab373f92aef3',
+                                                                        ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('007c15e07e16fb1cc5517b554356453ce5dcb78a317e83785b96910e435454eb',
+                                                             ()),
+ 'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts': ('ad79a4d89832f97e7bf65a9edc0ab51d400f2a81de3fe830e8f68b80693593ff',
+                                                                                    ())}
+DESKTOP_ASSISTANT_JOURNEY_GUARDS = {**DESKTOP_ASSISTANT_JOURNEY_GUARDS, **DESKTOP_ASSISTANT_ADMITTED_READ_GUARDS}
+DESKTOP_ASSISTANT_JOURNEY_ADOPTION_SCOPE = ("dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_desktop_assistant_journey.py",
+    "dev-tools/README.md", "docs/diagnostics/ai-development-control-plane.md")
+# END DESKTOP JOURNEY ADMITTED READ BASELINE
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -60631,26 +61266,6 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     # Include its existing stylesheet contracts only for the explicit Form slice.
     required = set(required)
     explicit_required = set(required)
-    # BEGIN ASSISTANT ORIGINAL REQUEST DRAIN ROUTING
-    assistant_read_drain_checks = {"assistant-read-drain-node", "assistant-read-drain-vitest", "assistant-read-drain-types"}
-    assistant_read_drain_scope = (set(paths) == set(ASSISTANT_READ_DRAIN_SCOPE) and len(paths) == len(ASSISTANT_READ_DRAIN_SCOPE)
-        and explicit_required <= {"documentation", "agent-support", "architecture", *assistant_read_drain_checks}
-        and _DeferredSupport(root, ASSISTANT_READ_DRAIN_REQUIRED)
-        and _asset_bridge_only(root, list(ASSISTANT_READ_DRAIN_GUARDS), ASSISTANT_READ_DRAIN_GUARDS))
-    if assistant_read_drain_scope:
-        required.update(assistant_read_drain_checks)
-    # END ASSISTANT ORIGINAL REQUEST DRAIN ROUTING
-    # BEGIN DESKTOP SHUTDOWN DIAGNOSTICS ROUTING
-    shutdown_diagnostic_checks = {"desktop-shutdown-diagnostics-node", "desktop-shutdown-diagnostics-vitest",
-        "desktop-shutdown-diagnostics-types"}
-    shutdown_diagnostic_scope = (set(paths) == set(DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE)
-        and len(paths) == len(DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE)
-        and explicit_required <= {"documentation", "agent-support", "architecture", *shutdown_diagnostic_checks}
-        and _DeferredSupport(root, DESKTOP_SHUTDOWN_DIAGNOSTICS_REQUIRED)
-        and _asset_bridge_only(root, list(DESKTOP_SHUTDOWN_DIAGNOSTICS_GUARDS), DESKTOP_SHUTDOWN_DIAGNOSTICS_GUARDS))
-    if shutdown_diagnostic_scope:
-        required.update(shutdown_diagnostic_checks)
-    # END DESKTOP SHUTDOWN DIAGNOSTICS ROUTING
     # Fixed System-control current-frame correction, never a generic fallback.
     system_control_checks = {"system-control-foreground-node", "system-control-foreground-test-node",
         "system-control-foreground-native-node", "system-control-foreground-types"}
@@ -60807,6 +61422,38 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             "headless-asset-plan-public-thin-types", "headless-asset-plan-public-thin-build",
             "headless-asset-plan-inputs-public-unit", "headless-asset-plan-execution-unit", "headless-asset-plan-change-unit",
             "headless-asset-composition-preview-unit", "headless-asset-composition-public-unit", "headless-asset-public-reads-unit", "contract-family-surface-unit"))
+    # BEGIN ASSISTANT ORIGINAL REQUEST DRAIN ROUTING
+    assistant_read_drain_checks = {"assistant-read-drain-node", "assistant-read-drain-vitest", "assistant-read-drain-types"}
+    assistant_read_drain_scope = (set(paths) == set(ASSISTANT_READ_DRAIN_SCOPE) and len(paths) == len(ASSISTANT_READ_DRAIN_SCOPE)
+        and explicit_required <= {"documentation", "agent-support", "architecture", *assistant_read_drain_checks}
+        and _DeferredSupport(root, ASSISTANT_READ_DRAIN_REQUIRED)
+        and _asset_bridge_only(root, list(ASSISTANT_READ_DRAIN_GUARDS), ASSISTANT_READ_DRAIN_GUARDS))
+    if assistant_read_drain_scope:
+        required.update(assistant_read_drain_checks)
+    # END ASSISTANT ORIGINAL REQUEST DRAIN ROUTING
+    # BEGIN DESKTOP SHUTDOWN DIAGNOSTICS ROUTING
+    shutdown_diagnostic_checks = {"desktop-shutdown-diagnostics-node", "desktop-shutdown-diagnostics-vitest",
+        "desktop-shutdown-diagnostics-types"}
+    shutdown_diagnostic_scope = (set(paths) == set(DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE)
+        and len(paths) == len(DESKTOP_SHUTDOWN_DIAGNOSTICS_SCOPE)
+        and explicit_required <= {"documentation", "agent-support", "architecture", *shutdown_diagnostic_checks}
+        and _DeferredSupport(root, DESKTOP_SHUTDOWN_DIAGNOSTICS_REQUIRED)
+        and _asset_bridge_only(root, list(DESKTOP_SHUTDOWN_DIAGNOSTICS_GUARDS), DESKTOP_SHUTDOWN_DIAGNOSTICS_GUARDS))
+    if shutdown_diagnostic_scope:
+        required.update(shutdown_diagnostic_checks)
+    # END DESKTOP SHUTDOWN DIAGNOSTICS ROUTING
+    # This complete source closure exceeds the shared 16-file availability call.
+    # Require every finite batch; keep the original confinement checks and bound.
+    if (any(set(paths) == set(scope) and len(paths) == len(scope)
+            for scope in (DESKTOP_ASSISTANT_JOURNEY_SCOPE, DESKTOP_ASSISTANT_JOURNEY_CORRECTION_SCOPE,
+                DESKTOP_ASSISTANT_JOURNEY_ADOPTION_SCOPE))
+            and explicit_required <= {"documentation", "agent-support", "architecture",
+                "desktop-assistant-journey-protocol", "desktop-assistant-journey-owners",
+                "desktop-assistant-journey-types", "desktop-assistant-journey-packaged"}
+            and _DeferredSupport(root, DESKTOP_ASSISTANT_JOURNEY_REQUIRED)
+            and _asset_bridge_only(root, list(DESKTOP_ASSISTANT_JOURNEY_GUARDS), DESKTOP_ASSISTANT_JOURNEY_GUARDS)):
+        required.update({"desktop-assistant-journey-protocol", "desktop-assistant-journey-owners",
+            "desktop-assistant-journey-types", "desktop-assistant-journey-packaged"})
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
     selective_support = (SELECTIVE_STARTUP_REQUIRED
@@ -64948,6 +65595,27 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "dev-tools.helpers.tests.test_control_plane_plan_foreground_lifetime",
                 "dev-tools.helpers.tests.test_control_plane_focused"]
     # END ORIGINAL PLAN FOREGROUND ROUTING
+    # The exact test-only journey scope retains the whole original owner suite
+    # plus approved System-source custody and the actual packaged UI case.
+    desktop_journey_checks = {"desktop-assistant-journey-protocol", "desktop-assistant-journey-owners",
+        "desktop-assistant-journey-types", "desktop-assistant-journey-packaged"}
+    if (any(set(paths) == set(scope) and len(paths) == len(scope)
+            for scope in (DESKTOP_ASSISTANT_JOURNEY_SCOPE, DESKTOP_ASSISTANT_JOURNEY_CORRECTION_SCOPE,
+                DESKTOP_ASSISTANT_JOURNEY_ADOPTION_SCOPE))
+            and explicit_required <= {"documentation", "agent-support", "architecture", *desktop_journey_checks}
+            and desktop_journey_checks <= {check["id"] for check in selected}
+            and _DeferredSupport(root, DESKTOP_ASSISTANT_JOURNEY_REQUIRED)
+            and _asset_bridge_only(root, list(DESKTOP_ASSISTANT_JOURNEY_GUARDS), DESKTOP_ASSISTANT_JOURNEY_GUARDS)):
+        reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *desktop_journey_checks}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else desktop_journey_checks
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_desktop_assistant_journey",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
     # BEGIN ASSISTANT ORIGINAL REQUEST DRAIN COVERAGE
     if assistant_read_drain_scope and assistant_read_drain_checks <= {check["id"] for check in selected}:
         reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *assistant_read_drain_checks}

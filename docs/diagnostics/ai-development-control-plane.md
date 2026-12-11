@@ -24,6 +24,70 @@ partial, duplicate and explicitly generic requests keep conservative selection.
 The original feature commands and time limits remain unchanged. This local
 recovery evidence grants no actual-host, plan-IO or parent qualification.
 
+The `desktop-assistant-journey-*` cohort verifies the exact test-only Desktop
+workflow scope against unchanged guarded production sources. It keeps the whole
+original owner suite plus approved System-task custody, normal Root admission
+and shared assembly regressions. The real packaged case uses the original
+Settings/drawer, native/chat approvals and System owners through an owned
+loopback-only provider fixture. That fixture never executes a tool or invents
+its result. It forwards no provider key and has no real-endpoint fallback.
+Original endpoint, permission, bounds, revocation and completion checks remain.
+
+The current baseline adopts only the committed original request-drain Root,
+document owner and whole document test. All prior source guards and regular
+support remain mandatory. No command, action count, product/native deadline or
+cleanup predicate changes. Component acceptance cannot qualify the installed run.
+The exact four-file adoption delta keeps the same eight checks as the complete
+scope and seven-file transport correction. Run `plan-checks` for the actual Work
+and inspect its `changed_paths` and selected commands before verification. A
+manually supplied full-scope plan cannot predict that Work's correction routing.
+
+The test transport validates its exact local response and returns an explicitly
+synthetic response for the existing provider codec; this is no assertion of a
+real provider. Bound requests, responses, connections and source compilation.
+Require actual socket close events and original app/native/profile cleanup.
+Transport bookkeeping is not physical settlement. Preserve failures and unknown
+profiles, and write nonqualifying failure facts before potentially incomplete
+cleanup. Missing support, changed original production sources, partial/unknown
+scope and explicit generic checks keep conservative routing. These checks grant
+no real-provider, model-quality, parent or final qualification on their own.
+
+Each bounded journey phase uses the actual Stop and Start a new chat controls.
+Provider calls, allocated output and tool-step ceilings remain chat-wide. Clear
+only the displayed transcript expectation after the new source is acknowledged.
+Read original background-task controls until settlement is confirmed before
+retiring their chat. A provider terminal message or successful task DTO alone
+does not prove that settlement. Fresh sharing decisions cannot inherit an earlier
+whole-plan grant. Wait for the actual sharing decision before testing busy denial.
+
+The current Desktop journey baseline includes the separately reviewed plan and
+System-control IO sources. Keep their complete original regression files in the
+owner and strict-type checks. Both the full ten-path scope and the exact
+seven-path protocol/catalog/routing/documentation/journey correction validate all adopted source guards
+and regular support files. Neither scope may reuse an earlier host result.
+The original owner flags, 360-second cap and 900-second packaged cap remain.
+The single UI case uses a 450-second overall deadline to preserve cleanup
+reporting after measured feature work. Its provider turn, call/output counts,
+35-second native observer and 45-second diagnostic cleanup bound stay unchanged.
+This is test reporting time, with no extra actions or qualification credit.
+Cleanup checkpoints name the original provider, test transport, app/native and
+local-provider stages separately. A timeout retains the latest stage and all
+unqualified profile history; completed feature assertions grant no cleanup pass.
+The original cleanup call has a 45-second test-step deadline so a pending
+app-close cannot prevent the bounded failure report. The native observer keeps
+its existing 35-second bound. A timeout accepts no cleanup, retries no original
+operation and grants no process termination or profile deletion authority.
+The original cleanup Promise remains observed after this deadline. It may finish
+later under its own unchanged identity and native checks; the failed run does
+not become qualified and no second close may adopt that in-flight operation.
+
+The current journey also guards the committed shutdown diagnostic sources.
+Separate bounded stdout/stderr readers frame the original structured log labels
+across chunks. They discard unknown, malformed and oversized records and retain
+no raw payload. A returned background call and a failed platform-store close
+remain distinct. These facts locate a refusal; only original native/app/handle
+and fresh-profile cleanup can qualify the actual journey.
+
 The `desktop-assistant-activation-node` and type companion check the trusted
 normal Desktop startup, original Root/IPC, protected synthetic Settings, sharing,
 shared admission and shutdown. The exact complete scope retains related suites
@@ -5643,6 +5707,23 @@ plan regressions run as three checks with the same five-minute per-program
 limit. Every test file runs exactly once across those checks.
 The fixed correction scope retains checks for all adopted sources and the same
 complete source guards. It grants no shortcut to another partial scope.
+
+The Desktop assistant journey also adopts the existing native-control fixture.
+Its initial proposals use the same real ordinary metadata policy and store; all
+execution, task controls and settlement stay on the captured owner. The fixed
+ledger-only status fixture keeps its no-background fence. The exact full or
+correction scope checks every original source and adopted transport fingerprint.
+Partial, missing, changed and unknown source scopes retain conservative routing.
+The complete existing owner program and the single real Desktop case remain;
+controlled replies grant no actual provider, model or parent qualification.
+An unrelated shared README, diagnostics or catalog edit cannot select this
+packaged journey. Its connection assertion selects the owning status paragraph,
+so the nested progress indicator cannot make the locator ambiguous.
+An accepted native build or test can end its model turn as unconfirmed while
+the original task continues. Require its newly captured task card and confirmed
+original settlement before retiring the chat. A fresh chat may read only the
+same stored approval and replay that exact accepted step. Require a replayed
+result; never create a replacement plan or retry an unknown start.
 
 The `system-control-foreground-*` component cohort covers the three fixed
 Desktop System report/cancellation foreground sources. Only its complete

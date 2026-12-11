@@ -22,6 +22,62 @@ checks. Its fixed seven-file scope and four-file correction each validate all
 files. Unknown, partial, duplicate or explicit generic requests retain normal
 selection. Updating an exact tested baseline changes no command or time limit.
 
+The fixed Desktop assistant journey uses one fresh packaged app and an owned,
+bounded local HTTP provider fixture. The fixture emits declared tool requests
+and reads actual original Root outputs. It executes no app action and contacts
+no real provider. The normal protected Settings, sharing and plan decisions,
+finite broker, resource limits and native cleanup remain authoritative. Logs
+contain bounded stage/failure facts. Per-run failure observations survive later
+Playwright output cleanup; a pre-cleanup record is explicitly not qualified.
+Only actual original process exit and fresh-profile removal can complete cleanup.
+Preserve older profiles whose cleanup remains unqualified.
+
+The current source guard adopts the separately tested and committed original
+request-drain fix and its whole document regression. It retains every earlier
+guard, original check program and limit. The installed journey must still prove
+its own original app/native/profile cleanup; component evidence grants no pass.
+The exact four-file baseline adoption keeps those same eight checks. Inspect the
+owning Work's actual check plan; its declared write scope alone does not describe
+the changed paths used for correction routing.
+
+The journey starts each bounded phase through the actual Stop and Start a new
+chat controls. Chat-wide provider/output/tool limits stay unchanged. Confirm the
+original background task's settlement before retiring its chat. Per-message
+sharing uses a new chat source rather than reusing an earlier whole-plan grant.
+
+Run the registered `desktop-assistant-journey-*` feature checks with the existing
+authorized Desktop decision-focus preference. Run from npm, or supply the
+installed absolute `npm_execpath` for the existing package preflight. These
+checks retain whole original chat/admission and System-task custody regressions,
+strict changed-dependency types and one exact UI case, with one worker and no
+automatic retries. Real provider accounts and final roadmap qualification stay
+separate; synthetic protocol results are not model-quality evidence.
+
+The Desktop journey also retains the original plan and System-control IO
+regressions. Its current source guards cover those separately committed fixes
+and all adopted test sources. The full ten-file scope or exact seven-file
+catalog/routing/documentation/journey correction must pass the same whole-file owner tests,
+strict types and real packaged case. Keep the original command flags and caps.
+The journey checkpoint names each cleanup stage before it awaits the original
+owner. A complete feature log is not shutdown or profile-removal proof.
+The one original cleanup call has a 45-second diagnostic wait, above its native
+observer's existing 35-second bound. An expired wait records failure and leaves
+profile custody with the original cleanup, which can still finish later. The
+deadline cannot stop a process, assert closure or authorize deletion or a retry.
+
+Each original native output stream has its own bounded shutdown-log reader.
+It accepts chunks of at most 16 KiB at this boundary and lines of at most 4,096
+characters. Oversized or malformed lines are discarded through the next real
+line boundary. It retains only the 13 fixed Root/main stage labels, with no raw
+process text. Returned-background labels are distinct from cleanup proof.
+
+The single Desktop assistant UI case has a 450-second overall test deadline.
+This reserves room for observed feature work and the existing cleanup report.
+The packaged command remains capped at 900 seconds; original owner tests keep
+360 seconds. Product provider/tool/output limits, the 60-second provider turn,
+35-second native observer and 45-second cleanup-report deadline are unchanged.
+Extra reporting time supplies no execution permission or cleanup pass.
+
 The Desktop assistant activation checks cover the normal startup selection,
 original Root/IPC, protected synthetic Settings, shared admission and cleanup.
 They run no provider or model and cannot complete the actual Desktop workflow.
@@ -4554,6 +4610,23 @@ plan regressions run as three checks with the same five-minute per-program
 limit. Every test file runs exactly once across those checks.
 The fixed correction scope retains checks for all adopted sources and the same
 complete source guards. It grants no shortcut to another partial scope.
+
+The Desktop assistant journey also adopts the existing native-control fixture.
+Its initial proposals use the same real ordinary metadata policy and store; all
+execution, task controls and settlement stay on the captured owner. The fixed
+ledger-only status fixture keeps its no-background fence. The exact full or
+correction scope checks every original source and adopted transport fingerprint.
+Partial, missing, changed and unknown source scopes retain conservative routing.
+The complete existing owner program and the single real Desktop case remain;
+controlled replies grant no actual provider, model or parent qualification.
+An unrelated shared README, diagnostics or catalog edit cannot select this
+packaged journey. Its connection assertion selects the owning status paragraph,
+so the nested progress indicator cannot make the locator ambiguous.
+An accepted native build or test can end its model turn as unconfirmed while
+the original task continues. Require its newly captured task card and confirmed
+original settlement before retiring the chat. A fresh chat may read only the
+same stored approval and replay that exact accepted step. Require a replayed
+result; never create a replacement plan or retry an unknown start.
 
 The `system-control-foreground-*` component cohort covers the three fixed
 Desktop System report/cancellation foreground sources. Only its complete
