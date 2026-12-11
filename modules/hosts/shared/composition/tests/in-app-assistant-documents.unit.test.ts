@@ -135,3 +135,60 @@ for (const reentry of ["read", "new-session"] as const) test(`shared reclaim can
   assert.equal(f.state.preparations, reentry === "read" ? 1 : 2);
   if (reentry === "new-session") assert.equal(await f.documents.port.observeOriginalSettlement(), false);
 });
+
+for (const operation of ["read", "resolve"] as const) test(`shutdown drains the original admitted ${operation} without granting physical proof`, async t => {
+  const f = await reclamationFixture(t), entered = wait(), finish = wait();
+  f.state.onPolicy = async () => {entered.release(); await finish.promise;};
+  const original = operation === "read" ? f.execute({kind: "read", sessionId: f.sessionId}) : f.documents.resolveCaller(f.doc(), f.workspaceId);
+  await entered.promise;
+  await assert.rejects(f.documents.drainOriginalRequests(), /ownership is unavailable/);
+  f.documents.port.close();
+  let done = false;
+  const draining = f.documents.drainOriginalRequests().then(() => {done = true;});
+  await Promise.resolve(); assert.equal(done, false);
+  assert.equal(await f.documents.port.observeOriginalSettlement(), false);
+  assert.equal(await f.documents.resolveCaller(f.doc(), f.workspaceId), undefined);
+  assert.equal((await f.execute({kind: "read", sessionId: f.sessionId})).ok, false);
+  await assert.rejects(f.documents.drainOriginalRequests(), /ownership is unavailable/, "A concurrent drain cannot borrow the first wait.");
+  f.state.native = false; finish.release(); await original; await draining;
+  assert.equal(done, true);
+  assert.equal(await f.documents.port.observeOriginalSettlement(), false, "Request IO closure cannot replace original physical cleanup.");
+  f.state.native = true;
+  assert.equal(await f.documents.port.observeOriginalSettlement(), true);
+});
+
+test("shutdown timeout retains its original late request and denies new entry", async t => {
+  const f = await reclamationFixture(t), entered = wait(), finish = wait();
+  f.state.onPolicy = async () => {entered.release(); await finish.promise;};
+  const original = f.execute({kind: "read", sessionId: f.sessionId}); await entered.promise;
+  t.mock.timers.enable({apis: ["setTimeout"]});
+  f.documents.port.close();
+  const failed = assert.rejects(f.documents.drainOriginalRequests(), /ownership is unavailable/);
+  t.mock.timers.tick(5_000); await failed;
+  assert.equal(await f.documents.port.observeOriginalSettlement(), false, "Timeout cannot drop original request custody.");
+  assert.equal((await f.execute({kind: "read", sessionId: f.sessionId})).ok, false);
+  finish.release(); assert.equal((await original).ok, false);
+  assert.equal(await f.documents.port.observeOriginalSettlement(), true, "Only the same original read's real closure releases the snapshot fence.");
+});
+
+test("callback reentry cannot hide an admitted request from the host drain", async t => {
+  const f = await reclamationFixture(t), finish = wait();
+  let draining: Promise<void> | undefined, done = false;
+  f.state.onPolicy = async () => {
+    f.documents.port.close(); draining = f.documents.drainOriginalRequests().then(() => {done = true;});
+    await finish.promise;
+  };
+  const original = f.execute({kind: "read", sessionId: f.sessionId});
+  await new Promise<void>(resolve => queueMicrotask(resolve));
+  assert.ok(draining); assert.equal(done, false);
+  finish.release(); assert.equal((await original).ok, false); await draining;
+  assert.equal(done, true); assert.equal(await f.documents.port.observeOriginalSettlement(), true);
+});
+
+test("a rejected original request remains a failed drain even after its completion", async t => {
+  const f = await reclamationFixture(t);
+  const invalid = Object.defineProperty({}, "payload", {get() {throw Error("Synthetic malformed request.");}});
+  await assert.rejects(f.documents.port.execute(invalid as never, f.caller), /Synthetic malformed request/);
+  f.documents.port.close();
+  await assert.rejects(f.documents.drainOriginalRequests(), /ownership is unavailable/);
+});

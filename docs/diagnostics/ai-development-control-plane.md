@@ -1,5 +1,13 @@
 ## Complete controller qualification
 
+The `assistant-read-drain-*` component checks exercise the original Desktop Root
+and its private original-request drain. Exact whole-source guards and regular
+support retain the whole related document/service and owned-shutdown tests plus
+strict types. Timeout, late completion, reentry, denied delivery and native-still-
+pending cases remain distinct. No installed-host or parent pass follows from
+request IO closure. Partial, unknown, duplicate and explicitly generic scopes
+retain normal controller checks.
+
 The `desktop-shutdown-diagnostics-*` component checks cover fixed stage facts
 without substituting logs for physical proof. Root preserves every original
 drain and failure. Main distinguishes background return from platform-store

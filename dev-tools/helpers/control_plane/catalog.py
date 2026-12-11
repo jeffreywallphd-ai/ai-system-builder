@@ -60518,6 +60518,106 @@ PUBLISHED_FORM_CHECKS.update({
 })
 # END DESKTOP SHUTDOWN DIAGNOSTICS CHECKS
 
+# BEGIN ASSISTANT ORIGINAL REQUEST DRAIN CHECKS
+# Component support only: original admitted request IO is not physical cleanup.
+ASSISTANT_READ_DRAIN_SCOPE = ('modules/hosts/shared/composition/composeInAppAssistantDocuments.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-read-drain.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_assistant_read_drain.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+ASSISTANT_READ_DRAIN_NODE_TESTS = ('modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts',
+ 'modules/application/services/frontier-assistant/tests/in-app-assistant.service.unit.test.ts')
+ASSISTANT_READ_DRAIN_VITEST_TESTS = ('modules/hosts/desktop/composition/tests/desktop-assistant-read-drain.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts')
+ASSISTANT_READ_DRAIN_GUARDS = {'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts': ('4890d7e246f1f881c75c26b29940ad3a404e0d4e2c32fef7a539ab373f92aef3',
+                                                                        ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('007c15e07e16fb1cc5517b554356453ce5dcb78a317e83785b96910e435454eb',
+                                                             ()),
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-read-drain.unit.test.ts': ('afc0fa908730ba3d81f511c39e71b84835b8c0d8d890ca2071a4c2569f32c0a6',
+                                                                                       ()),
+ 'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts': ('ad79a4d89832f97e7bf65a9edc0ab51d400f2a81de3fe830e8f68b80693593ff',
+                                                                                    ()),
+ 'modules/application/services/frontier-assistant/tests/in-app-assistant.service.unit.test.ts': ('73c7c01cbb2ab3ba226afde5c2192323611ceac26f0aa4ac95890c1b337fd7a8',
+                                                                                                 ()),
+ 'modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts': ('d8ebbde6892adaeac0cc775258af4e243d683eee7b3dba7cce69187760c68d44',
+                                                                                 ()),
+ 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts': ('0c73b394d5fc164c1da0cb413b4a1a212cfdf1f756b41a66054afa60b47e5118',
+                                                                        ()),
+ 'modules/hosts/desktop/composition/composeDesktopWorkspaceAuthorization.ts': ('ed581970c1edbf1e96045976a9f5ff4ff2904c9dca081bbc9e428a0349a3b565',
+                                                                               ()),
+ 'modules/application/services/security/authorize-workspace-operation.service.ts': ('fc41ce4f3bd9e2f60e6413f30d4f46441172104f29d36cf2d138182815fff2a3',
+                                                                                    ()),
+ 'modules/application/services/frontier-assistant/in-app-assistant.service.ts': ('5e6ad238821d50c2b270aa2555bd05c24ea14ac8ab89167c8fe4b920a3d90522',
+                                                                                 ()),
+ 'modules/application/ports/frontier-assistant/in-app-assistant.port.ts': ('465a379f508a4c67395c97dbe0cb25391734f09fd53c1e8639eb690fe3097aca',
+                                                                           ()),
+ 'modules/hosts/shared/composition/originalHeadlessPromise.ts': ('33dded960f0382f2911542451a6c63be3de30d606fb6c77c45b0a24a498111d0',
+                                                                 ()),
+ 'modules/hosts/shared/composition/composeInAppAssistantTasks.ts': ('fac7a1abc0812714aa23374965bc3829affed68501edc0867629b16749d27787',
+                                                                    ()),
+ 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts': ('b3dc56ce12ea5cdcd2cd3605e1011b0ef899c64c665a15c5df476017da1e15f7',
+                                                                       ()),
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts': ('390385b59b5300c4d53dd0b997d16c2b144b8ac4aff2b58163114066ba99804f',
+                                                                            ()),
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts': ('feb46ebeed0c8c2eabf495a7ea8455103165b1ac21fa517c9235403e1ca78f3e',
+                                                                       ()),
+ 'modules/hosts/shared/shutdownOwnedTasks.ts': ('6c342cc205a12dbf21eb35bf1bd3e3e92bff67772bf04b877e2f57a31521483f',
+                                                ()),
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts': ('accbfb30d1bfa88336f771602d98e00447f99b491d61799d10cd16d80d6a4d5a',
+                                                                                      ())}
+ASSISTANT_READ_DRAIN_REQUIRED = ('modules/hosts/shared/composition/composeInAppAssistantDocuments.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-read-drain.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_assistant_read_drain.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/application/services/frontier-assistant/tests/in-app-assistant.service.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts',
+ 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+ 'modules/hosts/desktop/composition/composeDesktopWorkspaceAuthorization.ts',
+ 'modules/application/services/security/authorize-workspace-operation.service.ts',
+ 'modules/application/services/frontier-assistant/in-app-assistant.service.ts',
+ 'modules/application/ports/frontier-assistant/in-app-assistant.port.ts',
+ 'modules/hosts/shared/composition/originalHeadlessPromise.ts',
+ 'modules/hosts/shared/composition/composeInAppAssistantTasks.ts',
+ 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts',
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/shutdownOwnedTasks.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+ 'apps/desktop/src/main/forge-env.d.ts',
+ 'dev-tools/helpers/run_vitest_checks.mjs',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'node_modules/typescript/bin/tsc',
+ 'node_modules/tsx/package.json',
+ 'node_modules/vitest/package.json')
+PUBLISHED_FORM_CHECKS.update({
+    "assistant-read-drain-node": {"sources": ASSISTANT_READ_DRAIN_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--",
+            *ASSISTANT_READ_DRAIN_NODE_TESTS), "timeout": 120},
+    "assistant-read-drain-vitest": {"sources": ASSISTANT_READ_DRAIN_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", *ASSISTANT_READ_DRAIN_VITEST_TESTS),
+        "companion_to": "assistant-read-drain-node", "timeout": 180},
+    "assistant-read-drain-types": {"sources": ASSISTANT_READ_DRAIN_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "ES2022", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM",
+            *tuple(dict.fromkeys((*ASSISTANT_READ_DRAIN_SCOPE[:4], *ASSISTANT_READ_DRAIN_NODE_TESTS,
+                *ASSISTANT_READ_DRAIN_VITEST_TESTS))), "apps/desktop/src/main/forge-env.d.ts"),
+        "companion_to": "assistant-read-drain-node", "timeout": 180},
+})
+# END ASSISTANT ORIGINAL REQUEST DRAIN CHECKS
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -60531,6 +60631,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     # Include its existing stylesheet contracts only for the explicit Form slice.
     required = set(required)
     explicit_required = set(required)
+    # BEGIN ASSISTANT ORIGINAL REQUEST DRAIN ROUTING
+    assistant_read_drain_checks = {"assistant-read-drain-node", "assistant-read-drain-vitest", "assistant-read-drain-types"}
+    assistant_read_drain_scope = (set(paths) == set(ASSISTANT_READ_DRAIN_SCOPE) and len(paths) == len(ASSISTANT_READ_DRAIN_SCOPE)
+        and explicit_required <= {"documentation", "agent-support", "architecture", *assistant_read_drain_checks}
+        and _DeferredSupport(root, ASSISTANT_READ_DRAIN_REQUIRED)
+        and _asset_bridge_only(root, list(ASSISTANT_READ_DRAIN_GUARDS), ASSISTANT_READ_DRAIN_GUARDS))
+    if assistant_read_drain_scope:
+        required.update(assistant_read_drain_checks)
+    # END ASSISTANT ORIGINAL REQUEST DRAIN ROUTING
     # BEGIN DESKTOP SHUTDOWN DIAGNOSTICS ROUTING
     shutdown_diagnostic_checks = {"desktop-shutdown-diagnostics-node", "desktop-shutdown-diagnostics-vitest",
         "desktop-shutdown-diagnostics-types"}
@@ -64839,6 +64948,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "dev-tools.helpers.tests.test_control_plane_plan_foreground_lifetime",
                 "dev-tools.helpers.tests.test_control_plane_focused"]
     # END ORIGINAL PLAN FOREGROUND ROUTING
+    # BEGIN ASSISTANT ORIGINAL REQUEST DRAIN COVERAGE
+    if assistant_read_drain_scope and assistant_read_drain_checks <= {check["id"] for check in selected}:
+        reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *assistant_read_drain_checks}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else assistant_read_drain_checks
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_assistant_read_drain",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
+    # END ASSISTANT ORIGINAL REQUEST DRAIN COVERAGE
     # BEGIN DESKTOP SHUTDOWN DIAGNOSTICS COVERAGE
     if shutdown_diagnostic_scope and shutdown_diagnostic_checks <= {check["id"] for check in selected}:
         reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *shutdown_diagnostic_checks}

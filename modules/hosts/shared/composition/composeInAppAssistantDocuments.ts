@@ -73,6 +73,20 @@ export function composeInAppAssistantDocuments(options: {
   const hasSource = WeakSet.prototype.has, addSource = WeakSet.prototype.add;
   Reflect.apply(hasSource, seenSources, [Object.freeze({})]); // Require original WeakSet storage, not a lookalike/proxy.
   let accepting = true, closed = false, generation = 0, observing = false;
+  const requests = new Set<Promise<void>>();
+  let requestFault = false, draining = false;
+  // This original completion is retained before the trusted action can enter
+  // authorization or any callback. It proves only that request's IO closure.
+  const entered = <T>(action: () => Promise<T>): Promise<T> => {
+    let finish!: () => void;
+    const completion = new Promise<void>(resolve => {finish = resolve;});
+    requests.add(completion);
+    return (async () => {
+      try {return await action();}
+      catch (error) {requestFault = true; throw error;}
+      finally {requests.delete(completion); finish();}
+    })();
+  };
   const fixed = () => options.hostIncarnationId === hostIncarnationId && options.identity === identity &&
     identity.organizationId === organizationId && identity.principalId === principalId && options.workspaces === workspaces &&
     options.authorization === authorization && options.factory === factory && options.isOpen === isOpen && options.sourceIdentities === sourceIdentities &&
@@ -138,6 +152,8 @@ export function composeInAppAssistantDocuments(options: {
   }
   const port = Object.freeze<InAppAssistantHostPort>({
     async execute(request, caller) {
+      if (closed) return createFrontierAssistantFailure("assistant.unavailable", request);
+      return entered(async () => {
       const slot = callers.get(caller);
       if (!slot || !ownerCurrent(slot) || request.payload.workspaceId !== slot.workspaceId ||
           !accepting && !["read", "stop", "task"].includes(request.payload.kind))
@@ -147,6 +163,7 @@ export function composeInAppAssistantDocuments(options: {
       if (result.ok && request.payload.kind === "stop") slot.protocolStopped = true;
       else if (result.ok && request.payload.kind === "open" && result.value.phase === "idle") slot.protocolStopped = false;
       return result;
+      });
     },
     stopAdmission() {accepting = false; for (const slot of slots) slot.service.stopAdmission();},
     close() {if (closed) return; accepting = false; closed = true; generation++;
@@ -162,6 +179,21 @@ export function composeInAppAssistantDocuments(options: {
     },
   });
   return Object.freeze({port,
+    /** Host-only shutdown IO drain. Normal live observations remain snapshots.
+     * Closing fences new entry; timeout retains every original pending call.
+     * Completion never substitutes for the subsequent physical observation. */
+    async drainOriginalRequests() {
+      if (!closed || draining || requestFault) throw unavailable();
+      draining = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          Promise.all([...requests]),
+          new Promise<never>((_resolve, reject) => {timer = setTimeout(() => reject(unavailable()), 5_000);}),
+        ]);
+        if (requestFault || requests.size) throw unavailable();
+      } finally {clearTimeout(timer); draining = false;}
+    },
     /** Root-only snapshots, never serialized or minted from a client ID. The
      * original approval store still rechecks stored resource policy. */
     captureOwners(workspaceId: WorkspaceId) {
@@ -169,6 +201,8 @@ export function composeInAppAssistantDocuments(options: {
         Object.freeze({caller: slot.caller, canDecide: () => ownerCurrent(slot) && slot.document.human()}));
     },
     async resolveCaller(raw: InAppAssistantDocument, workspaceId: WorkspaceId): Promise<InAppAssistantCaller | undefined> {
+      if (closed) return;
+      return entered(async () => {
       let doc: Document;
       try {doc = document(raw);} catch {return;}
       if (!isWorkspaceId(workspaceId) || pending.has(doc.key) || pending.size >= IN_APP_ASSISTANT_SESSION_CAPACITY) return;
@@ -194,6 +228,7 @@ export function composeInAppAssistantDocuments(options: {
         return caller;
       } catch {return;}
       finally {pending.delete(doc.key);}
+      });
     },
   });
 }

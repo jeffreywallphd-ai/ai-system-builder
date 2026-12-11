@@ -1,5 +1,14 @@
 # Shared host composition
 
+The app-document owner retains original admitted resolver and request completion
+before entering callbacks. Its host-only `drainOriginalRequests` requires closed
+admission and waits at most five seconds for that fixed original set. A timeout
+retains late IO and never starts replacement work. Rejected tracking stays failed.
+Request closure supplies no physical proof: the host must still call the unchanged
+original settlement observer. Normal live observation stays a snapshot, so shared
+admission cannot wait for the request that is currently acquiring it. No public
+tool, transport operation, permission or process-cleanup authority is added.
+
 ## Frozen structural identities and shared original training retention
 
 `hasFrozenOwnDataValues` proves only exact own data values on a frozen record.

@@ -912,7 +912,10 @@ export function composeDesktopHost(
         try {if (!await observeOriginalModelOwners()) throw observerFailure();} catch (error) {failed("model-observers", error);}
       }
       if (frontierAssistant) {
-        try {if (!await frontierAssistant.port.observeOriginalSettlement()) throw observerFailure();} catch (error) {failed("app-observers", error);}
+        try {
+          await frontierAssistant.drainOriginalRequests();
+          if (!await frontierAssistant.port.observeOriginalSettlement()) throw observerFailure();
+        } catch (error) {failed("app-observers", error);}
       }
       try {await headlessAudit?.close(); headlessAudit = undefined;} catch (error) {failed("audit", error);}
       if (failures.length) throw new AggregateError(failures, "Desktop background task shutdown remains unconfirmed.");

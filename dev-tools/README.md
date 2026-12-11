@@ -1,5 +1,13 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The fixed `assistant-read-drain-*` cohort checks first-call original Desktop
+shutdown with a real held authorization, whole shared document/service behavior,
+bounded timeout and late IO, callback reentry, post-close denial and independently
+pending physical cleanup. It retains original owned-shutdown failures and strict
+affected types. Only the complete current guarded scope narrows controller routing;
+unknown or partial work keeps normal selection. No UI, model, provider request or
+parent qualification is supplied by these component tests.
+
 The fixed `desktop-shutdown-diagnostics-*` component cohort checks original Root
 failure propagation, fixed stage logging, log-sink failure isolation and main
 resource ordering. It uses the existing focused Root Vitest and main Node files,

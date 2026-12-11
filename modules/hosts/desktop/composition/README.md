@@ -1,5 +1,13 @@
 # Desktop host composition
 
+After immediately closing app admission and stopping original sessions, shutdown
+waits for already-admitted assistant requests through the private document owner.
+The five-second IO drain prevents a finishing status read from causing an early
+failed snapshot. A timeout or failed request still fails `app-observers`; no new
+read or retry is started. The original physical observer remains mandatory after
+the drain. Background failure continues to keep persistence open. Installed app,
+native exit and profile removal still need their separate actual cleanup proof.
+
 Shutdown emits fixed `desktop.shutdown.unconfirmed` stage labels through the
 original logging port: `connection`, `system-owners`, `owned-runtimes`,
 `conversation`, `model-observers`, `app-observers` and `audit`. Original errors,

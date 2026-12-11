@@ -9567,6 +9567,19 @@ work. These component checks supply no installed-host, provider or roadmap pass.
 
 ### Shutdown refusal diagnostics
 
+The private app-document owner retains an original completion before admitted
+resolver or request callbacks run. Desktop closes admission and Stops sessions
+before waiting for that finite set, using the existing five-second conversation
+drain convention. Reentrant callbacks cannot hide a request from that wait. Closed
+requests are refused, late results stay denied, and a timeout preserves original
+IO custody. Rejected tracking fails the drain. There is no automatic action retry,
+adoption, process termination or deletion. Normal live physical observations stay
+snapshots to avoid shared-admission self-dependency. The unchanged original
+physical observer must independently pass after IO drains; metadata, logs and
+timeout expiry cannot supply that proof. Rollback restores conservative shutdown
+refusal and preserves all prior evidence. Actual installed cleanup remains pending
+until its own source-bound journey passes.
+
 Desktop cleanup diagnostics use only fixed source-selected stage labels through
 the original logging port. Original connector, System, runtime, conversation,
 Model, app and audit failures remain in the same AggregateError and cannot skip
