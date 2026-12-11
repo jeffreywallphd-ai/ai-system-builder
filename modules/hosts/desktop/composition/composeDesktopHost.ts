@@ -2,9 +2,12 @@ import {captureOriginalHeadlessHostAssembly, type OriginalHeadlessHostAssemblySe
   type CapturedOriginalHeadlessHostAssembly} from "../../shared/composition/originalModelInvocationScope";
 import {composeDesktopFrontierAssistant} from "./composeDesktopFrontierAssistant";
 import {composeInAppHeadlessForward} from "../../shared/composition/composeInAppHeadlessForward";
+import {composeOriginalHeadlessReadLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
+import {AsyncLocalStorage} from "node:async_hooks";
+import type {HeadlessOperationScope} from "../../../application/ports/system-builder";
 import type {RootInAppFrontierAssistantOptions} from "../../shared/composition/composeInAppFrontierAssistant";
 import {HEADLESS_READ_OPERATIONS} from "../../../contracts/headless";
-import {ASSISTANT_DEFAULT_MODEL_SETTING, normalizeAssistantModelSelection} from "../../../contracts/settings";
+import {ASSISTANT_DEFAULT_MODEL_SETTING, ASSISTANT_PROVIDER_KEY_SETTINGS, normalizeAssistantModelSelection} from "../../../contracts/settings";
 import {composeLazyOriginalConversationPort} from "../../shared/composition/composeLazyOriginalConversationPort";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
@@ -19,7 +22,8 @@ import {readAssetDerivedCustomizationDraftViewQuery, type ReadAssetDerivedCustom
 import {realpath} from "node:fs/promises";
 import {composeDesktopHeadlessTrainingResources} from "./composeDesktopHeadlessTraining";
 import type {HeadlessTrainingStartConfiguration} from "../../shared/composition/composeHeadlessModelTrainingStart";
-import type {OwnedHeadlessTrainingTaskReader, OwnedHeadlessTrainingCompletionReader} from "../../shared/composition/headlessModelTrainingTasks";
+import {createOriginalHeadlessTrainingTaskOwner, type OriginalHeadlessTrainingTaskOwner,
+  type OwnedHeadlessTrainingTaskReader, type OwnedHeadlessTrainingCompletionReader} from "../../shared/composition/headlessModelTrainingTasks";
 import { createPythonRuntimeStartupDiagnostics } from "../../../adapters/runtime/python";
 import {composeHeadlessModelTaskReaders} from "../../shared/composition/headlessModelDownloadTasks";
 import { captureStudioStart, captureStudioPropose, captureStudioReview, captureStudioDraftCreate, captureStudioDraftUpdate, captureStudioDraftRead, captureStudioDraftList, captureStudioDraftTransition } from "../../../application/services/asset-studio/capture-studio-requests";
@@ -2473,6 +2477,9 @@ export function composeDesktopHost(
       if (!headlessReadAdmissionClosed && !headlessReadHandler && identity && workspaceAuthorization && systemBuilder) {
         const hostIncarnationId = sharedHeadlessAutomation?.hostIncarnationId ?? randomUUID();
         if (isHeadlessHostIncarnationId(hostIncarnationId)) {
+          // Set only by this Root's private app forwarder, never by API data or
+          // absence of an original frame. Public connector entry stays ordinary.
+          const inAppEntry = new AsyncLocalStorage<true>();
           const workflows = new HeadlessWorkflowMetadataUseCase(systemRunWorkflow.useCases);
           let getReleaseTestReader: (() => Promise<OwnedSystemReleaseTestReader | undefined>) | undefined;
           const readWorkflowRole = async () => {
@@ -2519,7 +2526,6 @@ export function composeDesktopHost(
           const readTrainingReview: OwnedHeadlessTrainingCompletionReader = async query =>
             (await getOriginalTrainingReview?.())?.readOwnedTrainingReview?.(query) ?? {ok: false, code: "headless.unavailable"};
           headlessReadHandler = composeDesktopHeadlessReads({
-            ...(sharedHeadlessAutomation ? {originalModelInvocationCapture: sharedHeadlessAutomation.originals} : {}),
             hostIncarnationId,
             identity,
             authorization: workspaceAuthorization,
@@ -2800,15 +2806,18 @@ export function composeDesktopHost(
               };
               return await feature.createHeadlessTrainingStart(getConfiguration)();
             })().catch(() => undefined);
-            let originalReview: Promise<ReturnType<typeof composeDesktopHeadlessPlanReview>> | undefined;
-            const getReview = () => originalReview ??= (async () => {
+            type Review = ReturnType<typeof composeDesktopHeadlessPlanReview>;
+            let originalReview: Promise<Review> | undefined, appReview: Promise<Review> | undefined;
+            let appReviewValue: Review | undefined;
+            let originalTrainingTaskOwner: OriginalHeadlessTrainingTaskOwner | undefined;
+            const createReview = async (captureAppOriginals: boolean) => {
               if (!planReviewOwner || headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
               const resources = await getHeadlessTrainingResources?.();
               if (headlessReadAdmissionClosed) throw new Error("Headless training host is unavailable.");
               const {composeDesktopHeadlessAssetDraftArtifacts, composeDesktopHeadlessSystemReleaseArtifacts} = await import("./composeDesktopHeadlessAssetDraftArtifacts");
               if (headlessReadAdmissionClosed) throw new Error("Headless asset draft host is unavailable.");
               const review = composeDesktopHeadlessPlanReview({
-                ...(sharedHeadlessAutomation ? {
+                ...(captureAppOriginals && sharedHeadlessAutomation ? {
                   originalModelInvocationCapture: sharedHeadlessAutomation.originals,
                   getOriginalModelDownloadStart: async () => {
                     const owner = (await getModelFeatures()).modelDownloadTasksUseCase;
@@ -2843,7 +2852,9 @@ export function composeDesktopHost(
                 assetDraftArtifactsForOwner: composeDesktopHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,
                   logging: loggingPort, now: options.now}),
                 getModelSourcePreview: getHeadlessModelSource,
-                ...(resources ? {trainingResourcePolicy: resources.policy, getModelTrainingInputs: getTrainingInputs,
+                ...(resources ? {trainingResourcePolicy: resources.policy,
+                  originalTrainingTaskOwner: originalTrainingTaskOwner ??= createOriginalHeadlessTrainingTaskOwner(),
+                  getModelTrainingInputs: getTrainingInputs,
                   getModelTrainingStart: resolveTrainingStart,
                   getModelTrainingReaders: async scope => {
                     if (headlessReadAdmissionClosed || scope.organizationId !== identity.organizationId || scope.principalId !== identity.principalId) return;
@@ -2875,8 +2886,16 @@ export function composeDesktopHost(
 
               });
               headlessBuildOwners.add(review);
+              if (captureAppOriginals) appReviewValue = review;
               return review;
-            })();
+            };
+            // Two fixed entry facades use the same original Model, Dataset,
+            // Context and System services. Their volatile per-client task books
+            // retain the source that actually issued each job. Failed original
+            // registration never selects the ordinary facade as a fallback.
+            const getOrdinaryReview = () => originalReview ??= createReview(false);
+            const getReview = () => inAppEntry.getStore() === true
+              ? appReview ??= createReview(true) : getOrdinaryReview();
             getOriginalTrainingReview = getReview;
             getReleaseTestReader = async () => (await getReview()).readOwnedSystemTestTask;
             const headlessPlanReview = planReviewOwner ? {
@@ -2937,7 +2956,8 @@ export function composeDesktopHost(
               }) : undefined,
             });
             if (sharedHeadlessAutomation && platformDocuments) {
-              const forward = composeInAppHeadlessForward({read: headlessReadHandler, planReview: headlessPlanReview,
+              const appRead = composeOriginalHeadlessReadLifetime({originalModelInvocationCapture: sharedHeadlessAutomation.originals}, headlessReadHandler);
+              const appForward = composeInAppHeadlessForward({read: appRead, planReview: headlessPlanReview,
                 modelTaskControl: assistantModelControl, dataPreview: assistantDataPreview,
                 async resolveGrant(caller) {
                   const original = frontierAssistant?.captureOwners(caller.workspaceId).find(entry => entry.caller === caller);
@@ -2947,14 +2967,17 @@ export function composeDesktopHost(
                     operations: HEADLESS_READ_OPERATIONS, planReview: true as const, modelSourceRead: true as const,
                     isCurrent: caller.isCurrent});
                 }});
+              const forward: typeof appForward = (...args) => inAppEntry.run(true, () => appForward(...args));
               const factory = sharedHeadlessAutomation.createRootInAppSource(Object.freeze<RootInAppFrontierAssistantOptions>({credentials: applicationSecrets,
-                // The shared assembly retains its original protected-source
-                // screen. The controller also screens its captured Root key.
+                // This entry adds no private instruction source. The outbound
+                // validator and captured original Root key remain screened.
                 containsProtectedContent: (_text: string) => false,
                 async getDefaultSelection(caller) {
                   if (!await caller.authorize("open")) return;
                   const values = await applicationSettings.readValues({keys: [ASSISTANT_DEFAULT_MODEL_SETTING]});
-                  return caller.isCurrent() ? normalizeAssistantModelSelection(values.find(value => value.key === ASSISTANT_DEFAULT_MODEL_SETTING)?.value) : undefined;
+                  const selection = normalizeAssistantModelSelection(values.find(value => value.key === ASSISTANT_DEFAULT_MODEL_SETTING)?.value);
+                  if (!selection || !caller.isCurrent() || !await applicationSecrets.hasSecret(ASSISTANT_PROVIDER_KEY_SETTINGS[selection.provider])) return;
+                  return caller.isCurrent() ? selection : undefined;
                 },
                 forward,
                 async policy(owner, target, action) {
@@ -2985,16 +3008,36 @@ export function composeDesktopHost(
             if (planReviewOwner) {
               let approvals: Promise<ReturnType<typeof composeDesktopHeadlessPlanApprovals>> | undefined;
               const getApprovals = () => approvals ??= (async () => {
-                const original = await getReview(), resources = await getHeadlessTrainingResources?.();
+                const original = await getOrdinaryReview(), resources = await getHeadlessTrainingResources?.();
                 if (headlessReadAdmissionClosed || !headlessConnection) throw new Error("Headless approval host is unavailable.");
+                // The target is supplied by the original saved-plan owner.
+                // Current app identity selects only its existing task book;
+                // selection grants no permission and creates no replacement.
+                const currentReview = (scope: HeadlessOperationScope) => {
+                  const app = frontierAssistant?.captureOwners(scope.workspaceId).some(entry =>
+                    entry.caller.registeredClientId === scope.registeredClientId && entry.caller.principalId === scope.principalId &&
+                    entry.caller.organizationId === scope.organizationId && entry.caller.isCurrent());
+                  if (app && !appReviewValue) throw new Error("Original assistant review is unavailable.");
+                  return app ? appReviewValue! : original;
+                };
                 return composeDesktopHeadlessPlanApprovals({...planReviewOwner,
                   capturePlanReviewClients,
                   allowAssetPlanChanges: original.allowAssetPlanChanges === true,
                   allowAssetDraftChanges: original.allowAssetDraftChanges === true, allowAssetDraftTransitions: original.allowAssetDraftTransitions === true,
                   allowSystemDesignChanges: original.allowSystemDesignChanges === true, systemDesignDefinitionScope: "organization",
                   allowSystemBuilds: original.allowSystemBuilds === true, allowSystemTests: original.allowSystemTests === true,
-                  allowSystemReleases: original.allowSystemReleases === true, getSystemReleasePreparation: original.getSystemReleasePreparation,
-                  allowSystemOperations: original.allowSystemOperations === true, getSystemOperationPreparation: original.getSystemOperationPreparation,
+                  allowSystemReleases: original.allowSystemReleases === true,
+                  getSystemReleasePreparation: original.getSystemReleasePreparation ? (...args) => {
+                    const source = currentReview(args[1]);
+                    if (!source.getSystemReleasePreparation) throw new Error("Original release review is unavailable.");
+                    return source.getSystemReleasePreparation(...args);
+                  } : undefined,
+                  allowSystemOperations: original.allowSystemOperations === true,
+                  getSystemOperationPreparation: original.getSystemOperationPreparation ? (...args) => {
+                    const source = currentReview(args[1]);
+                    if (!source.getSystemOperationPreparation) throw new Error("Original operation review is unavailable.");
+                    return source.getSystemOperationPreparation(...args);
+                  } : undefined,
                   async getSystemTestBuild(effect, current) {
                     return !headlessReadAdmissionClosed && current() === true &&
                       effect.target.scope.organizationId === organizationDocuments?.organizationId ? systemBuildOptions : undefined;
@@ -3002,7 +3045,11 @@ export function composeDesktopHost(
                   systemBuildDefinitionScope: "organization", systemBuildProfile: headlessLifecycleProfile,
                   allowModelDownloadReview: true, allowModelReferenceSaveReview: true,
                   ...(resources ? {allowModelTrainingReview: true, trainingResourcePolicy: resources.policy,
-                    reviewTrainingSaveCandidate: original.reviewTrainingSaveCandidate} : {})});
+                    reviewTrainingSaveCandidate: original.reviewTrainingSaveCandidate ? (...args) => {
+                      const source = currentReview(args[0].scope);
+                      if (!source.reviewTrainingSaveCandidate) throw new Error("Original training review is unavailable.");
+                      return source.reviewTrainingSaveCandidate(...args);
+                    } : undefined} : {})});
               })();
               headlessPlanApprovals = {
                 async list(...args) {return (await getApprovals()).list(...args);},

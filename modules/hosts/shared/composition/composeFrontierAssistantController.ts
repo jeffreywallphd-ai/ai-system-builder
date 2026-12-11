@@ -1,4 +1,5 @@
 import {types} from "node:util";
+import {hasFrozenOwnDataValues} from "./frozenSourceRecord";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {normalizeAssistantModelSelection, type AssistantModelSelection} from "../../../contracts/settings";
 import {isHeadlessHostIncarnationId, isDesktopHeadlessClientId} from "../../../contracts/headless";
@@ -226,6 +227,7 @@ export function composeFrontierAssistantController(options: {
   readonly retainOriginal?: (original: OriginalHeadlessRetirementObserver) => boolean;
 }) {
   const retainMethod = retainedSessionHook(options);
+  const immutableRetainMethod = hasFrozenOwnDataValues(options, {retainOriginal: retainMethod});
   const {credentials, documents, broker, tools, admission} = options;
   const captureMethod = credentials.captureAssistantCredential, protectMethod = options.containsProtectedContent,
     policyMethod = options.policy, reviewMethod = options.requestReview, nowMethod = options.now, fetchMethod = options.fetch;
@@ -237,7 +239,7 @@ export function composeFrontierAssistantController(options: {
   const same = () => options.credentials === credentials && options.documents === documents && options.broker === broker &&
     options.tools === tools && options.admission === admission && credentials.captureAssistantCredential === captureMethod &&
     options.containsProtectedContent === protectMethod && options.policy === policyMethod && options.requestReview === reviewMethod &&
-    options.now === nowMethod && options.fetch === fetchMethod && retainedSessionHook(options) === retainMethod;
+    options.now === nowMethod && options.fetch === fetchMethod && (immutableRetainMethod || retainedSessionHook(options) === retainMethod);
   return Object.freeze({
     async prepare(configuration: FrontierAssistantPreparation, control: HeadlessToolCallContext): Promise<PreparedFrontierAssistant | undefined> {
       if (preparing || !aborted) return;

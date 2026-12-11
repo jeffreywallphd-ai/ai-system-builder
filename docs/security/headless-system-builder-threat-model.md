@@ -1,5 +1,40 @@
 # Headless System Builder threat model
 
+## Normal Desktop activation
+
+The trusted main process selects the shared assembly over the original platform
+store and local identity. The app Root remains the only source of protected
+provider keys, stored workspace permission and approved actions. Reject missing
+or inconsistent stores and competing admission selections before constructing
+the host. Keep the otherwise unused external controller credentialless and
+denied. No environment switch, fixture transport, model text or renderer value
+can enable it. Construction issues no provider, model or tool request. Preserve
+the existing one-at-a-time lane, durable unknown occupancy, document lifetime
+and original physical shutdown proof. Test missing-key/permission and stale
+document refusal, blur continuity, original shared contention and cleanup.
+Installed-host, real-provider and final roadmap evidence remain separate.
+
+Keep public verified-grant reads independent of a private app frame. Private
+app reads must register actual original IO before authorization or source access;
+missing/changed registration still refuses. Only the private Root forwarder sets
+the async-local app-entry marker. It selects original-capture plan composition,
+not permission or a new executor. Public plans use ordinary entry over the same
+native services and shared admission. Share the exact original training registry
+to preserve its existing aggregate 256-task bound. Refuse copied, forged, proxy,
+inherited or explicitly missing registry selections without a replacement book.
+Reviewing/saving cannot adopt a task from another original client. Trusted
+saved-plan callbacks select an existing current source and still apply original
+stored policy. Tests must cover public positive/withdrawn reads interleaved with
+a framed app tool call, key non-disclosure and original read-lifetime denial.
+
+Repeated structural copying can amplify document-currentness work until a turn
+expires. Skip only field-identity checks proven by frozen own data properties
+with exact captured values. This is not an origin, full-shape, deep-immutability
+or authority proof. Keep every live source, permission, credential and callback
+check fresh across waits. Mutable/incomplete sources retain existing checks.
+Test active/proxy/inherited input denial, live callback changes, actual original
+Root protocol completion and shared training capacity. No deadline is relaxed.
+
 Private queued/direct download invocation preparation starts no transfer, wait
 timer or policy callback. Detach bounded request, separate trusted authority and
 pure wait data, then pin original runner/configuration identities. Attach only

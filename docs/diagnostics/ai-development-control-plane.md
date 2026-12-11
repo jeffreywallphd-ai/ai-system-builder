@@ -1,5 +1,23 @@
 ## Complete controller qualification
 
+The `desktop-assistant-activation-node` and type companion check the trusted
+normal Desktop startup, original Root/IPC, protected synthetic Settings, sharing,
+shared admission and shutdown. The exact complete scope retains related suites
+and Desktop bootstrap types. Missing/nonregular support, changed guarded code,
+unknown scope and explicit generic checks retain conservative routing. These
+component checks provide no installed-host, provider or parent qualification.
+The correction cohort includes the original Root, same-document ledger test and
+public/private entry tests. It retains public verified-grant reads, private IO
+registration and source-specific review without running a model. Guard both the
+exact bootstrap change and current Root source; all declared test/type roots must
+be regular before narrowing. Preserve earlier failed receipts and diagnostic logs.
+The bounded-startup cohort also guards every changed production source and keeps
+whole structural, original training registry, invocation and execution tests.
+It accepts only the complete scope or its exact declared correction delta after
+explicit source adoption; a partial or unknown delta keeps conservative routing.
+The same original training registry preserves the aggregate retention limit.
+Frozen field identities never cache live authority or relax turn deadlines.
+
 The explicit `frontier-drawer-controller` check runs the drawer routing and
 focused-runner regressions for a reviewed successor that adopts an existing
 source slice. It does not narrow generic checks or qualify a parent roadmap.

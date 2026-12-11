@@ -1,5 +1,22 @@
 # Shared host composition
 
+## Frozen structural identities and shared original training retention
+
+`hasFrozenOwnDataValues` proves only exact own data values on a frozen record.
+It removes repeated descriptor copying in original assembly/controller binding;
+it does not prove shape, origin, deep immutability, liveness or permission.
+Validate those independently. Mutable and incomplete sources retain their prior
+checks. Current callbacks, keys, stored permissions, physical custody and
+post-wait checks remain fresh. Do not cache their results with this helper.
+
+Fixed Desktop public/app review facades share one factory-original training
+registry. Private WeakSet identity capture refuses copied, forged and proxy
+owners; option capture refuses inherited, active and explicitly absent values.
+The original registry keeps one aggregate retention bound, original scope,
+current authorization and exact task readers. Sharing it creates no task lookup,
+adoption, permission or new runtime. Controlled Core/SQLite tests use inert
+native ports and do not qualify real training or installed hosts.
+
 ## Original chat task controls
 
 The in-app task bridge captures identity only from the actual original Root

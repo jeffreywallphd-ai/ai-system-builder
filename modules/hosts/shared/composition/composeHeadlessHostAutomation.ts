@@ -1,4 +1,5 @@
 import {types} from "node:util";
+import {hasFrozenOwnDataValues} from "./frozenSourceRecord";
 import {AsyncLocalStorage} from "node:async_hooks";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import type {HeadlessToolBrokerPort, HeadlessToolCallContext} from "../../../application/ports/headless-tools";
@@ -49,34 +50,35 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     now = originalModelMethod(assistant, "now", unavailable), fetch = originalModelMethod(assistant, "fetch", unavailable);
   if (!physical || !ready || !protect || !policy || !review || !assistantFields.credentials ||
       catalogFlags.some(key => catalogFields[key] !== undefined && typeof catalogFields[key] !== "boolean")) throw unavailable();
-  const unchanged = (owner: unknown, keys: readonly string[], captured: Record<string, unknown>) => {
-    const current = readStrictPassiveRecord(owner, keys);
-    return Object.keys(current).length === Object.keys(captured).length && keys.every(key => current[key] === captured[key]);
+  const identityGuard = (owner: unknown, keys: readonly string[], captured: Record<string, unknown>) => {
+    const immutable = hasFrozenOwnDataValues(owner, Object.fromEntries(keys.map(key => [key, captured[key]])));
+    return () => {
+      if (immutable) return true;
+      const current = readStrictPassiveRecord(owner, keys);
+      return Object.keys(current).length === Object.keys(captured).length && keys.every(key => current[key] === captured[key]);
+    };
   };
+  const sameInput = identityGuard(options, ["host", "catalog", "assistant"], fields),
+    sameHostFields = identityGuard(host, hostKeys, hostFields), sameCatalog = identityGuard(catalog, catalogKeys, catalogFields),
+    sameAssistant = identityGuard(assistant, assistantKeys, assistantFields);
   const sameHost = () => {
-    try {return unchanged(host, hostKeys, hostFields);} catch {return false;}
+    try {return sameHostFields();} catch {return false;}
   };
   const fixed = () => {
-    try {return unchanged(options, ["host", "catalog", "assistant"], fields) && sameHost() &&
-      unchanged(catalog, catalogKeys, catalogFields) && unchanged(assistant, assistantKeys, assistantFields);} catch {return false;}
+    try {return sameInput() && sameHost() && sameCatalog() && sameAssistant();} catch {return false;}
   };
   const physicalCurrent = () => sameHost() && originalModelPositive(() => Reflect.apply(physical, host, [])) && sameHost();
   let accepting = true;
   let rootConnected = false;
   let rootCurrent: (() => boolean) | undefined;
-  let rootRetirement: {readonly receiver: OriginalHeadlessRootRetirementObserver; readonly method: Function; readonly current: Function} | undefined;
+  let rootRetirement: {readonly receiver: OriginalHeadlessRootRetirementObserver; readonly method: Function; readonly current: Function;
+    readonly same: () => boolean} | undefined;
   const originalRoot = () => {
     if (!rootConnected) return true;
     if (!rootRetirement || !rootCurrent) return false;
     try {
-      const fields = readStrictPassiveRecord(rootRetirement.receiver, ["observeOriginalSettlement", "isCurrent"]);
-      const same = () => {
-        const latest = readStrictPassiveRecord(rootRetirement!.receiver, ["observeOriginalSettlement", "isCurrent"]);
-        return Object.keys(latest).length === 2 && latest.observeOriginalSettlement === rootRetirement!.method && latest.isCurrent === rootRetirement!.current;
-      };
-      return Object.keys(fields).length === 2 && fields.observeOriginalSettlement === rootRetirement.method &&
-        fields.isCurrent === rootRetirement.current && originalModelPositive(rootCurrent) &&
-        originalModelPositive(() => Reflect.apply(rootRetirement!.current, rootRetirement!.receiver, [])) && same() && originalModelPositive(rootCurrent);
+      return rootRetirement.same() && originalModelPositive(rootCurrent) &&
+        originalModelPositive(() => Reflect.apply(rootRetirement!.current, rootRetirement!.receiver, [])) && rootRetirement.same() && originalModelPositive(rootCurrent);
     } catch {return false;}
   };
   const retained = composeRetainedHeadlessAutomation();
@@ -184,7 +186,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       if (app) return app.forward(...args);
       return Reflect.apply(forward, catalog, args);
     })} : {})} as Catalog);
-  const controller = composeFrontierAssistantController({documents: host.documents, credentials: assistant.credentials,
+  const controller = composeFrontierAssistantController(Object.freeze({documents: host.documents, credentials: assistant.credentials,
     broker, tools: originals.tools, admission,
     retainOriginal: original => retained.retainOriginal(original),
     containsProtectedContent: text => {
@@ -201,7 +203,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     },
     ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {}),
     ...(fetch ? {fetch: ((...args) => Reflect.apply(fetch, assistant, args)) as typeof globalThis.fetch} : {}),
-  });
+  }));
   const assembly = Object.freeze({hostIncarnationId: host.hostIncarnationId, admission,
     broker, originals, tools: originals.tools,
     createExternalClient(owner: HeadlessAutomationOwner) {
@@ -250,14 +252,15 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
         rootPolicy = originalModelMethod(options, "policy", unavailable);
       if (Object.keys(captured).length !== keys.length || !captured.credentials || !rootProtect || !rootPolicy ||
           !originalModelMethod(options, "getDefaultSelection", unavailable) || !originalModelMethod(options, "forward", unavailable)) return;
+      const sameRootOptions = identityGuard(options, keys, captured);
       const current = () => {
-        try {return admissionReady() && unchanged(options, keys, captured);} catch {return false;}
+        try {return admissionReady() && sameRootOptions();} catch {return false;}
       };
       const tools = broker.listTools(); if (!tools || !current()) return;
       // This is the same controller implementation and original broker, lane
       // and custody registry. Its key/policy owner is the actual connected Root,
       // not another Settings wrapper or an external client registration.
-      const rootController = composeFrontierAssistantController({documents: host.documents,
+      const rootController = composeFrontierAssistantController(Object.freeze({documents: host.documents,
         credentials: captured.credentials as RootInAppFrontierAssistantOptions["credentials"], broker, tools: originals.tools, admission,
         retainOriginal: original => retained.retainOriginal(original),
         containsProtectedContent(text) {
@@ -278,7 +281,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
         },
         ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {}),
         ...(fetch ? {fetch: ((...args) => Reflect.apply(fetch, assistant, args)) as typeof globalThis.fetch} : {}),
-      });
+      }));
       const factory = composeInAppFrontierAssistant({hostIncarnationId: host.hostIncarnationId, controller: rootController,
         tools, options, taskReads: originals, isCurrent: current, run: (invocation, action) => appInvocations.run(invocation, action),
         ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {})});
@@ -297,7 +300,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       const fields = readStrictPassiveRecord(receiver, ["observeOriginalSettlement", "isCurrent"]);
       const method = originalModelMethod(receiver, "observeOriginalSettlement", unavailable), current = originalModelMethod(receiver, "isCurrent", unavailable);
       if (Object.keys(fields).length !== 2 || !method || !current) throw unavailable();
-      rootRetirement = Object.freeze({receiver, method, current});
+      rootRetirement = Object.freeze({receiver, method, current, same: identityGuard(receiver, ["observeOriginalSettlement", "isCurrent"], fields)});
     }});
   return assembly;
 }

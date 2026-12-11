@@ -1,4 +1,5 @@
 import {AsyncLocalStorage} from "node:async_hooks";
+import {hasFrozenOwnDataValues} from "./frozenSourceRecord";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import type {HeadlessToolBrokerPort, HeadlessToolCallContext, HeadlessToolCallOutcome} from "../../../application/ports/headless-tools";
@@ -68,7 +69,10 @@ export function captureOriginalHeadlessHostAssembly(options: {
   if (ordinary ? !("value" in ordinary) || ordinary.value !== undefined : "ordinaryModelAutomationAdmission" in options) throw unavailable();
   if (connectedHostAssemblies.has(fields.assembly as object)) throw unavailable();
   connectedHostAssemblies.add(fields.assembly as object);
+  const immutableSelection = hasFrozenOwnDataValues(selection, fields) &&
+    hasFrozenOwnDataValues(options, {headlessHostAutomation: selection, ordinaryModelAutomationAdmission: undefined});
   const same = () => {
+    if (immutableSelection) return true;
     try {
       const property = Object.getOwnPropertyDescriptor(options, "headlessHostAutomation");
       if (!property || !("value" in property) || property.value !== selection) return false;

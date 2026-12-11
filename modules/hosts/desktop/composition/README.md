@@ -1,5 +1,33 @@
 # Desktop host composition
 
+The normal Electron bootstrap now selects `composeDesktopApplicationHost`, which
+constructs one original shared assembly and passes its private identity to this
+Root. The exact platform store, local identity and organization store are
+required. Competing admission selections refuse before construction. No renderer,
+environment flag, provider fixture or persisted setting selects the assembly.
+The unused external controller has no credentials, forwarding or review authority;
+the connected app controller uses only the Root's original key and policy owners.
+All ordinary native consumers use the existing shared admission and original
+settlement registry. Shutdown stops new admission before original cleanup.
+Component tests establish this wiring, not installed-host or provider qualification.
+
+Public connector reads use their original verified-grant handler. Only the
+private app forwarder adds original read-IO registration. A private async-local
+entry selects the app's original-capture plan facade; public plans keep ordinary
+entry over the same native services. This is fixed Root composition, never a
+missing-frame fallback. Both facades use the same factory-original training
+registry, preserving the aggregate 256-task retention limit. Other facade-local
+build, test and operation owners remain separately shutdown-owned over the same
+native services and persistent authorization. App reads, cancellation and trusted
+result-review callbacks retain original client scope and stored permissions. Shutdown
+drains both original facades. Configured defaults with no saved key return the
+same Settings guidance as an unconfigured default.
+
+Proven frozen own-data field identities can avoid repeated descriptor copying.
+This shortcut proves only those exact field values. Mutable sources keep their
+existing checks; live document, permission, credential, callback and physical
+settlement checks remain fresh. It grants no cached authority or longer deadline.
+
 The Root accepts trusted optional `ordinaryModelAutomationAdmission` at
 construction. It copies the fixed host/client values and binds the original
 admission method and receiver before lazy feature waits. Training, validation,

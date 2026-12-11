@@ -19,6 +19,17 @@
 
 ## Core Guidance
 
+- Normal Electron startup uses the trusted `composeDesktopApplicationHost`
+  wrapper to select one original shared assistant assembly. Keys, policies,
+  approvals, native task owners and shutdown remain in the existing Root. Do not
+  add a renderer/environment activation flag or a production fixture transport.
+  Public connector reads retain verified-grant entry. Original app IO capture and
+  plan routing are selected only at the private Root forwarder; a missing frame
+  never permits fallback. Preserve the task's original review/result owner.
+  The two fixed review facades share one factory-original bounded training
+  registry. Proven frozen own-data identities can skip structural copying only;
+  live keys, callbacks, stored permissions and physical settlement remain fresh.
+
 - Assistant API-key fields use the original Settings/secret port and Desktop's
   protected adapter. Install new definitions only with their host storage;
   never route the assistant namespace to legacy memory or ordinary settings.

@@ -5,9 +5,9 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, MenuItem, shell } from "elec
 
 import {
   checkDesktopPythonRuntimeInstallation,
-  composeDesktopHost,
   resolveDesktopPythonRuntimeLaunch,
 } from "../../../../modules/hosts/desktop";
+import {composeDesktopApplicationHost} from "../../../../modules/hosts/desktop/composition/composeDesktopApplicationHost";
 import type { DesktopStartupFailure } from "../startupFailure";
 import { recordDesktopMemorySnapshot } from "../../../../modules/hosts/desktop/diagnostics";
 import {
@@ -269,7 +269,7 @@ app.whenReady().then(async () => {
     milestone: "desktop.host.compose.before",
     component: "desktop-main",
   });
-  const desktopHost = composeDesktopHost({
+  const desktopHost = composeDesktopApplicationHost({
     pythonRuntimeLaunch,
     localIdentity: localIdentityProfile,
     persistence: { documents: sqliteDatabase.documents, organizationDocuments },

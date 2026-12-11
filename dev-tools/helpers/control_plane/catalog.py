@@ -59842,6 +59842,200 @@ ARCHIVE_ALLOWANCE_GUARDS = {'dev-tools/helpers/control_plane/records.py': (
         ('        72 MiB does not increase any individual JSON,', '        40 MiB does not increase any individual JSON,')))}
 
 
+
+# Normal Desktop app startup: only the exact reversible bootstrap delta narrows its broad entry point.
+DESKTOP_ASSISTANT_ACTIVATION_SCOPE = ('modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts',
+ 'apps/desktop/src/main/index.ts',
+ 'apps/desktop/README.md',
+ 'modules/hosts/desktop/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'docs/context/packs/desktop-implementation.pack.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_assistant_activation.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-frontier-assistant.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-entries.unit.test.ts',
+ 'modules/hosts/shared/composition/frozenSourceRecord.ts',
+ 'modules/hosts/shared/composition/tests/frozen-source-record.unit.test.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/shared/composition/headlessModelTrainingTasks.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-tasks.unit.test.ts')
+DESKTOP_ASSISTANT_ACTIVATION_CORRECTION = ('dev-tools/README.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_assistant_activation.py',
+ 'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+ 'docs/context/packs/desktop-implementation.pack.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/frozenSourceRecord.ts',
+ 'modules/hosts/shared/composition/headlessModelTrainingTasks.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/tests/frozen-source-record.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-tasks.unit.test.ts')
+DESKTOP_ASSISTANT_ACTIVATION_ENTRY = ('modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts',
+ 'apps/desktop/src/main/index.ts')
+DESKTOP_ASSISTANT_ACTIVATION_REQUIRED = ('modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts',
+ 'apps/desktop/src/main/index.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-frontier-assistant.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+ 'apps/desktop/src/main/tests/desktop-frontier-assistant-wiring.unit.test.ts',
+ 'apps/desktop/src/main/forge-env.d.ts',
+ 'node_modules/typescript/bin/tsc',
+ 'node_modules/tsx/package.json',
+ 'dev-tools/helpers/tests/test_control_plane_desktop_assistant_activation.py',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py')
+DESKTOP_ASSISTANT_ACTIVATION_GUARDS = {'apps/desktop/src/main/index.ts': ('50f63aacc7067afbd7f10af47a636d9fbd3fb7cfc3988ed8befdaf330364a8ae',
+                                    (('import {composeDesktopApplicationHost} from '
+                                      '"../../../../modules/hosts/desktop/composition/composeDesktopApplicationHost";\n',
+                                      ''),
+                                     ('  checkDesktopPythonRuntimeInstallation,\n'
+                                      '  resolveDesktopPythonRuntimeLaunch,',
+                                      '  checkDesktopPythonRuntimeInstallation,\n'
+                                      '  composeDesktopHost,\n'
+                                      '  resolveDesktopPythonRuntimeLaunch,'),
+                                     ('  const desktopHost = composeDesktopApplicationHost({',
+                                      '  const desktopHost = composeDesktopHost({'))),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('9f9301d24b83157dbfa927b94efa171119d5031fe0b578c93388b99a6fb21a9e',
+                                                             ()),
+ 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts': ('0c73b394d5fc164c1da0cb413b4a1a212cfdf1f756b41a66054afa60b47e5118',
+                                                                        ()),
+ 'modules/hosts/shared/composition/frozenSourceRecord.ts': ('6032653848a3b5c801465034682adbe16306800b9fab9622172ad618910c2331',
+                                                            ()),
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts': ('feb46ebeed0c8c2eabf495a7ea8455103165b1ac21fa517c9235403e1ca78f3e',
+                                                                       ()),
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts': ('5531a4a98415aa1a62d7319174aa27a8e5bfe5c9e3db88adcfb75bca0234d89e',
+                                                                      ()),
+ 'modules/hosts/shared/composition/composeFrontierAssistantController.ts': ('390385b59b5300c4d53dd0b997d16c2b144b8ac4aff2b58163114066ba99804f',
+                                                                            ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts': ('8dbda8ee03422038b142e8836bca60dee59cf38cef00067fd28875ac842515ce',
+                                                                           ()),
+ 'modules/hosts/shared/composition/headlessModelTrainingTasks.ts': ('5be6503db2f7df9ff22e984bf16031c7922a0c489ef6b94305319823aad67342',
+                                                                    ())}
+PUBLISHED_FORM_CHECKS.update({'desktop-assistant-activation-node': {'sources': ('modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+                                                   'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts',
+                                                   'apps/desktop/src/main/index.ts',
+                                                   'apps/desktop/README.md',
+                                                   'modules/hosts/desktop/README.md',
+                                                   'modules/hosts/desktop/composition/README.md',
+                                                   'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                                   'docs/security/headless-system-builder-threat-model.md',
+                                                   'docs/context/packs/desktop-implementation.pack.md',
+                                                   'dev-tools/helpers/control_plane/catalog.py',
+                                                   'dev-tools/helpers/tests/test_control_plane_desktop_assistant_activation.py',
+                                                   'dev-tools/README.md',
+                                                   'docs/diagnostics/ai-development-control-plane.md'),
+                                       'automatic_sources': ('modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+                                                             'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts',
+                                                             'apps/desktop/src/main/index.ts'),
+                                       'automatic_required_files': ('modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+                                                                    'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts',
+                                                                    'apps/desktop/src/main/index.ts',
+                                                                    'modules/hosts/desktop/composition/composeDesktopHost.ts',
+                                                                    'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+                                                                    'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+                                                                    'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+                                                                    'modules/hosts/desktop/composition/tests/desktop-frontier-assistant.unit.test.ts',
+                                                                    'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts',
+                                                                    'apps/desktop/src/main/tests/desktop-frontier-assistant-wiring.unit.test.ts',
+                                                                    'apps/desktop/src/main/forge-env.d.ts',
+                                                                    'node_modules/typescript/bin/tsc',
+                                                                    'node_modules/tsx/package.json',
+                                                                    'dev-tools/helpers/tests/test_control_plane_desktop_assistant_activation.py',
+                                                                    'dev-tools/helpers/tests/test_control_plane_focused.py'),
+                                       'command': ('--import',
+                                                   'tsx',
+                                                   '--test',
+                                                   '--test-reporter=tap',
+                                                   '--test-concurrency=1',
+                                                   '--',
+                                                   'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts'),
+                                       'timeout': 90},
+ 'desktop-assistant-activation-types': {'sources': ('modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+                                                    'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts',
+                                                    'apps/desktop/src/main/index.ts',
+                                                    'apps/desktop/README.md',
+                                                    'modules/hosts/desktop/README.md',
+                                                    'modules/hosts/desktop/composition/README.md',
+                                                    'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+                                                    'docs/security/headless-system-builder-threat-model.md',
+                                                    'docs/context/packs/desktop-implementation.pack.md',
+                                                    'dev-tools/helpers/control_plane/catalog.py',
+                                                    'dev-tools/helpers/tests/test_control_plane_desktop_assistant_activation.py',
+                                                    'dev-tools/README.md',
+                                                    'docs/diagnostics/ai-development-control-plane.md'),
+                                        'command': ('node_modules/typescript/bin/tsc',
+                                                    '--noEmit',
+                                                    '--strict',
+                                                    '--skipLibCheck',
+                                                    '--target',
+                                                    'ES2022',
+                                                    '--module',
+                                                    'ES2022',
+                                                    '--moduleResolution',
+                                                    'node',
+                                                    '--esModuleInterop',
+                                                    '--lib',
+                                                    'ES2024,DOM',
+                                                    'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
+                                                    'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts'),
+                                        'timeout': 180,
+                                        'companion_to': 'desktop-assistant-activation-node'}})
+
+# Desktop assistant correction keeps whole public read and original IO lifetime regressions.
+for _name in ("desktop-assistant-activation-node", "desktop-assistant-activation-types"):
+    PUBLISHED_FORM_CHECKS[_name]["sources"] = DESKTOP_ASSISTANT_ACTIVATION_SCOPE
+_desktop_app_node = PUBLISHED_FORM_CHECKS["desktop-assistant-activation-node"]
+_desktop_app_node["command"] += (
+    "modules/hosts/desktop/composition/tests/desktop-assistant-entries.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts",
+    "modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts",
+)
+_desktop_app_node["timeout"] = 180
+PUBLISHED_FORM_CHECKS["desktop-assistant-activation-types"]["command"] += (
+    "modules/hosts/desktop/composition/tests/desktop-assistant-entries.unit.test.ts",
+)
+# Bounded startup keeps whole structural and original training-owner regression files.
+PUBLISHED_FORM_CHECKS["desktop-assistant-activation-node"]["command"] += (
+    "modules/hosts/shared/composition/tests/frozen-source-record.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-model-training-tasks.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-model-training-invocation.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts",
+)
+PUBLISHED_FORM_CHECKS["desktop-assistant-activation-types"]["command"] += (
+    "modules/hosts/shared/composition/tests/frozen-source-record.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-model-training-tasks.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-model-training-invocation.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-model-training-execution.unit.test.ts",
+)
+DESKTOP_ASSISTANT_ACTIVATION_REQUIRED = tuple(dict.fromkeys((
+    *DESKTOP_ASSISTANT_ACTIVATION_REQUIRED, *DESKTOP_ASSISTANT_ACTIVATION_GUARDS, "dev-tools/config/contributor-check-profiles.json",
+    *(name for identity in ("desktop-frontier-owner-node", "desktop-frontier-owner-types", "desktop-assistant-activation-node", "desktop-assistant-activation-types")
+      for name in PUBLISHED_FORM_CHECKS[identity]["command"] if name.endswith((".ts", ".tsx"))),
+)))
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -64091,6 +64285,26 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", *ORIGINAL_MODEL_INVOCATION_CONTROLLERS]
+    # Retain the entire existing Desktop owner feature/type checks and add the
+    # new bootstrap test. Unknown impact or a broader main edit keeps the normal plan.
+    desktop_activation_checks = {"desktop-frontier-owner-node", "desktop-frontier-owner-types",
+        "desktop-assistant-activation-node", "desktop-assistant-activation-types"}
+    if (any(set(paths) == set(scope) and len(paths) == len(scope)
+            for scope in (DESKTOP_ASSISTANT_ACTIVATION_SCOPE, DESKTOP_ASSISTANT_ACTIVATION_CORRECTION))
+            and explicit_required <= {"documentation", "agent-support", "architecture", *desktop_activation_checks}
+            and desktop_activation_checks <= {check["id"] for check in selected}
+            and _DeferredSupport(root, DESKTOP_ASSISTANT_ACTIVATION_REQUIRED)
+            and _asset_bridge_only(root, list(DESKTOP_ASSISTANT_ACTIVATION_GUARDS), DESKTOP_ASSISTANT_ACTIVATION_GUARDS)):
+        reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *desktop_activation_checks}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else desktop_activation_checks
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_desktop_assistant_activation",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
     shared_controller_sources = {
         "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/control_plane/work.py",
         "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/records.py",

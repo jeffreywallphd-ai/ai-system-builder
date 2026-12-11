@@ -1,5 +1,16 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The Desktop assistant activation checks cover the normal startup selection,
+original Root/IPC, protected synthetic Settings, shared admission and cleanup.
+They run no provider or model and cannot complete the actual Desktop workflow.
+The fixed complete source scope uses related feature tests and strict types;
+missing support, unrelated changes and explicit generic checks keep normal routing.
+The bounded-startup correction keeps whole structural and original training-owner
+regressions. Only its exact declared adopted delta or full scope can narrow,
+with all production guards and regular support present. Live permissions and
+physical settlement remain fresh; the aggregate training retention limit stays
+unchanged. Actual installed Desktop evidence remains separate.
+
 ## Bounded roadmap companion records
 
 The roadmap engine, control-plane state reader and Node qualification reader

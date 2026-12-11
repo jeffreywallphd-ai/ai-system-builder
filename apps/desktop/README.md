@@ -1,5 +1,11 @@
 # Desktop App
 
+Normal startup selects `composeDesktopApplicationHost`. It creates one private
+shared automation assembly and connects the existing Desktop Root. Opening the
+assistant still requires a saved provider key/default and explicit sharing
+approval. Construction runs no provider or model. The legacy host constructor
+remains available to explicit isolated compositions; it does not activate chat.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 The separate pretrained System qualification entry uses the existing pinned

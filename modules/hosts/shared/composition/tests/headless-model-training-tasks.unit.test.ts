@@ -5,7 +5,8 @@ import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persis
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {HEADLESS_CONTRACT_VERSION} from "../../../../contracts/headless";
-import {createOriginalHeadlessTrainingTaskOwner} from "../headlessModelTrainingTasks";
+import {createOriginalHeadlessTrainingTaskOwner, captureOriginalHeadlessTrainingTaskOwner,
+  captureOriginalHeadlessTrainingTaskOwnerOption} from "../headlessModelTrainingTasks";
 import {fixture} from "./headless-model-training-fixture";
 
 for (const engine of ["Core", "SQLite"] as const) {
@@ -38,6 +39,64 @@ test("training task retention configuration is closed, finite and inert", () => 
   assert.throws(() => createOriginalHeadlessTrainingTaskOwner(configuration)); assert.equal(reads, 0);
   assert.throws(() => createOriginalHeadlessTrainingTaskOwner({unlimited: true} as never));
 });
+
+test("shared training book selection accepts only the factory original without invoking supplied hooks", () => {
+  const original = createOriginalHeadlessTrainingTaskOwner();
+  assert.ok(Object.isFrozen(original));
+  assert.equal(captureOriginalHeadlessTrainingTaskOwner(original), original);
+  assert.equal(captureOriginalHeadlessTrainingTaskOwnerOption({originalTrainingTaskOwner: original}), original);
+  assert.equal(captureOriginalHeadlessTrainingTaskOwnerOption({}), undefined);
+  let effects = 0;
+  const proxy = new Proxy(original, {get() {effects++; throw Error("no access");},
+    getOwnPropertyDescriptor() {effects++; throw Error("no reflection");}});
+  for (const invalid of [undefined, null, {...original}, Object.create(original), proxy, Object.freeze({...original})]) {
+    assert.equal(captureOriginalHeadlessTrainingTaskOwner(invalid), undefined);
+    assert.throws(() => captureOriginalHeadlessTrainingTaskOwnerOption({originalTrainingTaskOwner: invalid}));
+  }
+  assert.throws(() => captureOriginalHeadlessTrainingTaskOwnerOption(Object.create({originalTrainingTaskOwner: original})));
+  assert.throws(() => captureOriginalHeadlessTrainingTaskOwnerOption(Object.defineProperty({}, "originalTrainingTaskOwner",
+    {enumerable: true, get() {effects++; return original;}})));
+  assert.throws(() => captureOriginalHeadlessTrainingTaskOwnerOption(new Proxy({}, {
+    getOwnPropertyDescriptor() {effects++; throw Error("no reflection");}, has() {effects++; throw Error("no lookup");}})));
+  const activePrototype = new Proxy({}, {has() {effects++; return false;},
+    getOwnPropertyDescriptor() {effects++; throw Error("no inherited reflection");},
+    getPrototypeOf() {effects++; throw Error("no inherited traversal");}});
+  assert.throws(() => captureOriginalHeadlessTrainingTaskOwnerOption(Object.create(activePrototype)));
+  assert.throws(() => captureOriginalHeadlessTrainingTaskOwnerOption(Object.assign(Object.create(activePrototype),
+    {originalTrainingTaskOwner: original})));
+  let deep = {};
+  for (let depth = 0; depth < 10; depth++) deep = Object.create(deep);
+  assert.throws(() => captureOriginalHeadlessTrainingTaskOwnerOption(deep));
+  assert.equal(effects, 0);
+});
+
+for (const engine of ["Core", "SQLite"] as const) {
+  test(engine + " two fixed entry facades share one original retention budget and original task controls", async t => {
+    const first = await fixture(t, engine), second = await fixture(t, engine);
+    const original = createOriginalHeadlessTrainingTaskOwner({maximumRetainedTasks: 1});
+    const ordinary = captureOriginalHeadlessTrainingTaskOwnerOption({originalTrainingTaskOwner: original})!;
+    const app = captureOriginalHeadlessTrainingTaskOwnerOption({originalTrainingTaskOwner: original})!;
+    assert.equal(ordinary, app);
+    const {retainTask: _first, ...firstOptions} = await first.makeOptions();
+    const accepted = await ordinary.runPrepared(firstOptions);
+    assert.equal(accepted.result.ok, true);
+    const {retainTask: _second, ...secondOptions} = await second.makeOptions();
+    assert.equal((await app.runPrepared(secondOptions)).result.ok, false);
+    assert.equal(first.state.starts, 1); assert.equal(second.state.starts, 0);
+    if (!accepted.result.ok) assert.fail();
+    const reference = accepted.result.value.reference;
+    assert.ok("taskId" in reference);
+    const request = {version: HEADLESS_CONTRACT_VERSION, operation: "models.training-task", input: {hostIncarnationId: first.host,
+      workspaceId: first.scope.workspaceId, selection: {kind: "task", taskId: reference.taskId}}};
+    const query = {documents: first.root, hostIncarnationId: first.host, scope: first.scope,
+      isCurrent: () => true, authorize: async () => true, request};
+    assert.equal((await app.read(query)).ok, true);
+    assert.equal((await ordinary.read({...query, isCurrent: () => false})).ok, false);
+    assert.equal((await app.read({...query, documents: second.root, hostIncarnationId: second.host, scope: second.scope})).ok, false);
+    assert.equal((await app.cancel({...query, request: {...request, operation: "models.cancel-training"}})).ok, true);
+    assert.equal(first.state.cancels, 1); assert.equal(second.state.cancels, 0);
+  });
+}
 test("missing accepted training lineage cannot be turned into a generic task lookup or cancellation", async () => {
   const book = createOriginalHeadlessTrainingTaskOwner(), host = randomUUID();
   const scope = {organizationId: createOrganizationId("org.training-controls"), workspaceId: createWorkspaceId("workspace.training-controls"),

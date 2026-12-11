@@ -120,8 +120,11 @@ test("explicit Stop keeps the same current document's original pending ledger re
   assert.equal((await f.execute(chat.caller, {kind: "open"})).ok, true);
   assert.equal(f.state.prepares, 1); assert.equal(f.state.submits, 1); assert.equal(await f.owner.port.observeOriginalSettlement(), false);
   f.state.physical = true;
-  const next = await f.owner.resolveCaller(chat.doc.document, f.workspaceId); assert.ok(next); assert.notEqual(next.key, chat.caller.key);
-  assert.equal((await f.execute(next, {kind: "read", sessionId: chat.sessionId})).ok, false);
+  const same = await f.owner.resolveCaller(chat.doc.document, f.workspaceId); assert.equal(same, chat.caller);
+  assert.equal((await f.execute(same, {kind: "read", sessionId: chat.sessionId})).ok, true);
+  const opened = await f.execute(same, {kind: "open"}); assert.ok(opened.ok);
+  assert.notEqual(opened.value.sessionId, chat.sessionId);
+  assert.equal((await f.execute(same, {kind: "read", sessionId: chat.sessionId})).ok, false);
 });
 
 test("caller binding reserves before policy reentry and fences admission after a policy wait", async t => {

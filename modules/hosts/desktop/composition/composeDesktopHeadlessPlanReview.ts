@@ -46,7 +46,8 @@ import {prepareHeadlessModelTrainingReviews, type GetHeadlessModelTrainingInputs
 import {captureHeadlessTrainingMethod, copyHeadlessTrainingPlanInput, composeOwnedHeadlessTrainingMetadata,
   verifyHeadlessTrainingReviewInputs, verifyStoredHeadlessTrainingReviewInputs, compileHeadlessTrainingStepMetadata,
   composeOwnedHeadlessTrainingBusinessPolicy, authorizeOwnedHeadlessTrainingWorkspace} from "../../shared/composition/headlessTrainingPlanInputs";
-import {createOriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions, type OriginalTrainingCompletionQueryResult,
+import {createOriginalHeadlessTrainingTaskOwner, captureOriginalHeadlessTrainingTaskOwnerOption,
+  type OriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions, type OriginalTrainingCompletionQueryResult,
   type OriginalTrainingCandidateQueryResult} from "../../shared/composition/headlessModelTrainingTasks";
 import {readStructuredHeadlessTrainingPlanPermission, readStructuredHeadlessTrainingSavePlanPermission,
   readStructuredHeadlessTrainingSavePlanReview, type BindModelTrainingReviews} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
@@ -134,6 +135,8 @@ export function composeDesktopHeadlessPlanReview(options: {
   /** Complete private execution configuration; no Root or transport activation. */
   readonly getModelTrainingStart?: OriginalTrainingRunOptions["resolveStart"];
   readonly getModelTrainingReaders?: OriginalTrainingRunOptions["getReaders"];
+  /** Same original bounded registry for fixed entry facades, never a copy or lookup. */
+  readonly originalTrainingTaskOwner?: OriginalHeadlessTrainingTaskOwner;
   /** Separate private Save admission. Training consent never enables this. */
   readonly allowModelTrainingSave?: boolean;
   /** Original asset metadata commands only; no build, runtime or publication. */
@@ -178,6 +181,7 @@ export function composeDesktopHeadlessPlanReview(options: {
   readonly allowSystemOperations: boolean;
   readonly getSystemOperationPreparation?: ResolveSystemOperationPreparation;
   readonly reviewTrainingSaveCandidate?: HeadlessTrainingSaveOriginalReviewer} {
+  const originalTrainingTaskOwner = captureOriginalHeadlessTrainingTaskOwnerOption(options);
   const { hostIncarnationId, identity: configuredIdentity, platform, rootDirectory, workspaces, authorization, isOpen: configuredIsOpen, systems, getIngestionTasks, getModelSourcePreview, getModelDownloadStart, peekModelDownloadTasks } = options;
   const trainingResourcePolicy = captureHeadlessTrainingPolicyOption(options, "trainingResourcePolicy");
   const getModelTrainingInputs = captureHeadlessTrainingMethod<GetHeadlessModelTrainingInputs>(options, "getModelTrainingInputs");
@@ -229,7 +233,9 @@ export function composeDesktopHeadlessPlanReview(options: {
   }) : undefined;
   const getModelTrainingStart = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["resolveStart"]>(options, "getModelTrainingStart");
   const getModelTrainingReaders = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["getReaders"]>(options, "getModelTrainingReaders");
-  const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders ? createOriginalHeadlessTrainingTaskOwner() : undefined;
+  const trainingConfigured = Boolean(getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders);
+  if (originalTrainingTaskOwner && !trainingConfigured) throw new Error("Original training configuration is unavailable.");
+  const trainingTasks = trainingConfigured ? originalTrainingTaskOwner ?? createOriginalHeadlessTrainingTaskOwner() : undefined;
   const getOriginalDatasetStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessDataset | undefined>>(options, "getOriginalDatasetStart");
   const getOriginalContextStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContext | undefined>>(options, "getOriginalContextStart");
   const getOriginalContextQueryStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContextQuery | undefined>>(options, "getOriginalContextQueryStart");

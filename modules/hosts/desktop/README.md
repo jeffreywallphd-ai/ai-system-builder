@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The application's trusted bootstrap uses `composeDesktopApplicationHost`. It
+selects one original shared assembly over the exact platform store and local
+identity. Root composition supplies the actual protected Settings, stored
+permissions, approved actions and original task owners. The wrapper grants no
+external-client permission, supplies no provider response and changes no runtime
+limits. Inconsistent configuration fails before creating the host.
+
 ## Original normal training
 
 Private Headless plan-review composition also accepts optional

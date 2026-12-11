@@ -1,5 +1,36 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Normal Desktop assistant assembly selection
+
+The trusted application bootstrap selects one original shared assembly through
+`composeDesktopApplicationHost`. It requires the actual platform/organization
+stores and local identity; incompatible admission selections fail closed. The
+existing Root binds its protected key owner, stored policy, plan handlers, native
+owners and shutdown. No UI/data/environment field selects an assembly or test
+provider. The unused external controller remains denied. This connects the
+accepted in-app design to normal startup without another executor or permission
+store. Component evidence does not qualify the installed app or live providers.
+
+Preserve the public connector entry when selecting the assembly. Its original
+verified-grant reads do not pretend to have a private broker frame. Attach
+original read IO only at the host-private app forwarder. A fixed async-local app
+entry selects the original-capture plan facade over the same native services;
+the public facade keeps ordinary admission. Share one factory-original training
+registry across these fixed facades to preserve its existing aggregate limit.
+Capture its actual private identity, never a copy, proxy or inherited selection.
+Retain original task scope for status, cancellation, result review and shutdown.
+Other facade-local build/test/operation owners remain owned by Root shutdown.
+Saved-plan review uses the
+actual current app client identity to select its existing source, not a new task
+owner. Failed capture cannot select ordinary entry. This changes no public DTO,
+permission, persistent store or native limit.
+
+An exact frozen own-data field proof may remove repeated structural copies.
+It cannot cache mutable child state, callback results, current permission,
+credential or physical settlement. Incomplete and mutable configuration keeps
+its prior guards. Existing model-turn deadlines and public refusal behavior stay
+unchanged. Controlled protocol checks are distinct from installed-host evidence.
+
 ## Original normal-training prepared invocation
 
 Expose an inert host-private normal-training invocation through the existing

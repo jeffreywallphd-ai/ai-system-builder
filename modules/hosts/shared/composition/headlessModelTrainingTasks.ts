@@ -240,6 +240,27 @@ function summarize(raw: unknown, taskId: string, owner: HeadlessOperationScope, 
   need(!!readHeadlessTrainingTaskValue(summary)); return summary;
 }
 
+const originalTrainingTaskOwners = new WeakSet<object>();
+export type OriginalHeadlessTrainingTaskOwner = ReturnType<typeof createOriginalHeadlessTrainingTaskOwner>;
+/** Host-private identity capture only. A copy cannot acquire the original book. */
+export function captureOriginalHeadlessTrainingTaskOwner(value: unknown): OriginalHeadlessTrainingTaskOwner | undefined {
+  return value !== null && typeof value === "object" && !types.isProxy(value) && originalTrainingTaskOwners.has(value)
+    ? value as OriginalHeadlessTrainingTaskOwner : undefined;
+}
+/** An explicitly supplied selection must be an own original capability. */
+export function captureOriginalHeadlessTrainingTaskOwnerOption(options: unknown): OriginalHeadlessTrainingTaskOwner | undefined {
+  need(options !== null && typeof options === "object" && !types.isProxy(options));
+  const descriptor = Object.getOwnPropertyDescriptor(options, "originalTrainingTaskOwner");
+  for (let at = Object.getPrototypeOf(options), depth = 0; at !== null; at = Object.getPrototypeOf(at)) {
+    need(depth++ < 8 && !types.isProxy(at));
+    need(Object.getOwnPropertyDescriptor(at, "originalTrainingTaskOwner") === undefined);
+  }
+  if (!descriptor) return undefined;
+  need("value" in descriptor && descriptor.enumerable);
+  const original = captureOriginalHeadlessTrainingTaskOwner(descriptor.value);
+  need(original !== undefined); return original;
+}
+
 export function createOriginalHeadlessTrainingTaskOwner(options: {readonly maximumRetainedTasks?: number} = {}) {
   const configuration = record(copy(options), ["maximumRetainedTasks"]);
   const maximum = (configuration.maximumRetainedTasks ?? 256) as number;
@@ -550,11 +571,13 @@ export function createOriginalHeadlessTrainingTaskOwner(options: {readonly maxim
         : {ok: true, operation: "models.cancel-training", value: {...summary, cancellation: "requested-unconfirmed"}};
     } catch {return effectPossible ? unconfirmed : unavailable;}
   }
-  return Object.freeze({runPrepared, prepareInvocation, read: (query: OriginalTrainingTaskQuery) => control(query, "read"),
+  const owner = Object.freeze({runPrepared, prepareInvocation, read: (query: OriginalTrainingTaskQuery) => control(query, "read"),
     cancel: (query: OriginalTrainingTaskQuery) => control(query, "cancel"),
     readCompletion: (query: OriginalTrainingTaskQuery) => control(query, "read-completion"),
     reviewCompletion: (query: OriginalTrainingTaskQuery) => control(query, "review"),
     reviewCandidate: (query: OriginalTrainingTaskQuery) => control(query, "review-candidate"),
     bindSave: (query: OriginalTrainingTaskQuery, request: ApprovedLocalTrainingSaveRequest, controlOwner: ReviewedGeneratedModelControl) =>
       control(query, "bind-save", {request, control: controlOwner})});
+  originalTrainingTaskOwners.add(owner);
+  return owner;
 }
