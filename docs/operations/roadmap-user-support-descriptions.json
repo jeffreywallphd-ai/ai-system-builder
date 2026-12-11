@@ -7037,7 +7037,7 @@
       "user_description": {
         "owner": "agent",
         "sentences": [
-          "The download checks now combine the original native job with the app\u2019s local file work. Tests cover overlapping reads and acknowledgements, permission changes and older compatible task handles."
+          "The download checks now combine the original native job with the app’s local file work. Tests cover overlapping reads and acknowledgements, permission changes and older compatible task handles."
         ]
       }
     },
@@ -7147,7 +7147,7 @@
       "user_description": {
         "owner": "agent",
         "sentences": [
-          "The agent must connect this client to the app\u2019s Context features. Shared automation limits, restart handling and final qualification remain pending. One harmless final blank line was retained to preserve the reviewed source."
+          "The agent must connect this client to the app’s Context features. Shared automation limits, restart handling and final qualification remain pending. One harmless final blank line was retained to preserve the reviewed source."
         ]
       }
     },
@@ -7167,7 +7167,7 @@
       "user_description": {
         "owner": "agent",
         "sentences": [
-          "This checkpoint covers the runtime layer. The agent must still connect the app\u2019s Context features and finish shared automation and restart checks. It does not complete the parent task."
+          "This checkpoint covers the runtime layer. The agent must still connect the app’s Context features and finish shared automation and restart checks. It does not complete the parent task."
         ]
       }
     },
@@ -7187,7 +7187,7 @@
       "user_description": {
         "owner": "agent",
         "sentences": [
-          "The agent must connect the app\u2019s Context features to these handles. Shared automation limits, other background model tasks and final qualification remain pending. Earlier failed tests and reviews remain available."
+          "The agent must connect the app’s Context features to these handles. Shared automation limits, other background model tasks and final qualification remain pending. Earlier failed tests and reviews remain available."
         ]
       }
     },
@@ -7640,7 +7640,7 @@
       "user_description": {
         "owner": "agent",
         "sentences": [
-          "The new server download connection uses the original task owner and the signed-in user\u2019s organization. Tests cover permission changes, older runtimes, API responses and lost replies."
+          "The new server download connection uses the original task owner and the signed-in user’s organization. Tests cover permission changes, older runtimes, API responses and lost replies."
         ]
       }
     },
@@ -7700,7 +7700,7 @@
       "user_description": {
         "owner": "agent",
         "sentences": [
-          "Training can now check the original model\u2019s device work after its output work ends. Tests cover changed models, failed output steps and releasing the check\u2019s references."
+          "Training can now check the original model’s device work after its output work ends. Tests cover changed models, failed output steps and releasing the check’s references."
         ]
       }
     },
@@ -8461,6 +8461,38 @@
         "sentences": [
           "This completes part of the implementation.",
           "The remaining chat features and roadmap checks are still pending.",
+          "No action is needed from you for this implementation work."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "2a3704b3326edebef0e9eecd8504d4e644af5c98b4512a39dc7d5a52b7123750",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The assistant shows one clear notice if a chat request fails after it starts.",
+          "Repeated and outdated replies do not repeat that notice.",
+          "Starting a new chat first asks the app to stop the previous chat.",
+          "The app must confirm that the previous work can close before it opens a different chat.",
+          "The unsent message stays available if the Stop request is not confirmed.",
+          "Existing checks for background work, permissions and the selected workspace stay in place.",
+          "The affected app controls passed their focused tests. Other changes keep the normal test requirements."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b0b46b52efdef18effb194f449de6a36e9c2b176ce626783921c1b6f219b7c8a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These results cover the recovery controls and their focused checks.",
+          "The complete Desktop and server-based assistant journeys still need testing.",
+          "The plan-result issue remains open.",
+          "No external model service was contacted.",
+          "No model was downloaded, trained or checked for accuracy.",
+          "Final tests for the complete software remain pending.",
           "No action is needed from you for this implementation work."
         ]
       }

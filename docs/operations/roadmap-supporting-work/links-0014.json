@@ -1041,6 +1041,51 @@
       "limitations": [
         "This source contribution supplies bounded timing observations only. It changes no timeout, permission, custody, mutation or retry rule and grants no native/task/parent pass. Actual System uninstall remains pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "drawer-settings-and-usability",
+      "work_id": "headless-assistant-recovery-checkpoint-20261211-r305",
+      "work_criteria": [
+        "assistant-failure-recovery"
+      ],
+      "receipt_digest": "89cde71a56a8d3228d452f9cdb28d592c06cf46bdb029c811b0f7c22c12349ab",
+      "review_digest": "9ab4a5ecbc36c417cfda74dc6a1951b7851c2a9eecb766efbc869b592ed253c9",
+      "scope": "Validated asynchronous failed/unconfirmed turns publish only public contract codes once per current session/turn/failure. Explicit new-chat recovery sends Stop for the exact displayed original session, keeps drafts on unknown/refused delivery, and accepts only a different acknowledged session after the unchanged original backend settlement checks. Whole drawer Node/UI/type/thin-client consumers and guarded recovery routing passed; all14 adopted source guards and original support are required.",
+      "limitations": [
+        "Reviewed local recovery support only. Actual Desktop and Managed assistant journeys, unresolved original plan-result IO, real-provider requests, task35 and increment/roadmap qualification remain pending. No model download, model accuracy, native training or full-system qualification occurred. No user action is needed for this implementation work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "bounded-provider-and-chat-lifecycle",
+      "work_id": "headless-assistant-recovery-checkpoint-20261211-r305",
+      "work_criteria": [
+        "assistant-failure-recovery"
+      ],
+      "receipt_digest": "89cde71a56a8d3228d452f9cdb28d592c06cf46bdb029c811b0f7c22c12349ab",
+      "review_digest": "9ab4a5ecbc36c417cfda74dc6a1951b7851c2a9eecb766efbc869b592ed253c9",
+      "scope": "Validated asynchronous failed/unconfirmed turns publish only public contract codes once per current session/turn/failure. Explicit new-chat recovery sends Stop for the exact displayed original session, keeps drafts on unknown/refused delivery, and accepts only a different acknowledged session after the unchanged original backend settlement checks. Whole drawer Node/UI/type/thin-client consumers and guarded recovery routing passed; all14 adopted source guards and original support are required.",
+      "limitations": [
+        "Reviewed local recovery support only. Actual Desktop and Managed assistant journeys, unresolved original plan-result IO, real-provider requests, task35 and increment/roadmap qualification remain pending. No model download, model accuracy, native training or full-system qualification occurred. No user action is needed for this implementation work."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "criterion_id": "security-assistant-reviewed",
+      "work_id": "headless-assistant-recovery-checkpoint-20261211-r305",
+      "work_criteria": [
+        "assistant-failure-recovery"
+      ],
+      "receipt_digest": "89cde71a56a8d3228d452f9cdb28d592c06cf46bdb029c811b0f7c22c12349ab",
+      "review_digest": "9ab4a5ecbc36c417cfda74dc6a1951b7851c2a9eecb766efbc869b592ed253c9",
+      "scope": "Validated asynchronous failed/unconfirmed turns publish only public contract codes once per current session/turn/failure. Explicit new-chat recovery sends Stop for the exact displayed original session, keeps drafts on unknown/refused delivery, and accepts only a different acknowledged session after the unchanged original backend settlement checks. Whole drawer Node/UI/type/thin-client consumers and guarded recovery routing passed; all14 adopted source guards and original support are required.",
+      "limitations": [
+        "Reviewed local recovery support only. Actual Desktop and Managed assistant journeys, unresolved original plan-result IO, real-provider requests, task35 and increment/roadmap qualification remain pending. No model download, model accuracy, native training or full-system qualification occurred. No user action is needed for this implementation work."
+      ]
     }
   ]
 }
