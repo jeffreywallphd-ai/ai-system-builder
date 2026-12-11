@@ -17,6 +17,25 @@ import {composeApprovedHeadlessSystemOperations} from "../headlessApprovedSystem
 import {systemTestExecutionFixture} from "./headless-system-test-execution.fixture";
 import {composeHeadlessSystemTestExecution} from "../headlessSystemTestExecution";
 
+async function participants(kind: "Desktop" | "Managed", retained: HeadlessAutomationInvocation<unknown>[]) {
+  assert.equal(retained.length, kind === "Desktop" ? 2 : 1);
+  const native = retained.at(-1)!;
+  if (kind === "Desktop") {
+    assert.notEqual(retained[0], native);
+    assert.equal(await retained[0].isSettled(), true, "Only the foreground method has closed.");
+  }
+  return {native, async allSettled() {
+    return (await Promise.all(retained.map(value => value.isSettled()))).every(value => value === true);
+  }};
+}
+
+async function reached(pending: Promise<unknown>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {await Promise.race([pending, new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(Error("Original synthetic task did not reach its held I/O.")), 20_000);
+  })]);} finally {if (timer) clearTimeout(timer);}
+}
+
 for(const kind of ["Desktop","Managed"] as const) {
   test(`${kind} registers the original queued build before effects and retains it after caller withdrawal`,async t=>{
     const f=await publicSystemBuildFixture(t,kind,"Core"), retained:HeadlessAutomationInvocation<unknown>[]=[];
@@ -29,13 +48,14 @@ for(const kind of ["Desktop","Managed"] as const) {
       const status=await f.status();assert.ok(status.ok);f.state.pauseArtifacts=true;
       const request:HeadlessPlanStepRequest={version,operation:"plan.run-step" as const,input:{hostIncarnationId:f.host,workspaceId:f.scope.workspaceId,fingerprint:f.fingerprint,approvalRevision:status.value.revision,step:1}};
       const reply=kind==="Desktop"?await desktop.runStep?.(request,f.grant,async()=>f.grant):await managed.runStep?.(request,f.registration,f.current);
-      assert.ok(reply?.result.ok,JSON.stringify(reply?.result));await f.artifactReached;
-      assert.equal(retained.length,1);assert.equal(await retained[0].isSettled(),false);
+      assert.ok(reply?.result.ok,JSON.stringify(reply?.result));await reached(f.artifactReached);
+      const original = await participants(kind, retained);
+      assert.equal(await original.native.isSettled(),false);assert.equal(await original.allSettled(),false);
       f.publicState.live=false;desktop.closeSystemBuildAdmission();managed.closeSystemBuildAdmission();
-      assert.equal(await retained[0].isSettled(),false);f.release();
+      assert.equal(await original.native.isSettled(),false);assert.equal(await original.allSettled(),false);f.release();
       await Promise.all([desktop.waitForSystemBuildIdle(),managed.waitForSystemBuildIdle()]);
-      assert.equal(await retained[0].isSettled(),true);
-      await assert.rejects(retained[0].invoke());
+      assert.equal(await original.native.isSettled(),true);assert.equal(await original.allSettled(),true);
+      await assert.rejects(original.native.invoke());
     } finally {f.release();desktop.closeSystemBuildAdmission();managed.closeSystemBuildAdmission();await Promise.all([desktop.waitForSystemBuildIdle(),managed.waitForSystemBuildIdle()]);await f.cleanup();}
   });
   test(`${kind} selected registration refusal starts no ordinary build fallback`,async t=>{
@@ -51,6 +71,24 @@ for(const kind of ["Desktop","Managed"] as const) {
       assert.equal(reply?.result.ok,false);assert.equal(registrations,1);assert.equal(f.publicState.factories,0);assert.equal(f.state.writes,0);
     } finally {desktop.closeSystemBuildAdmission();managed.closeSystemBuildAdmission();await f.cleanup();}
   });
+  if (kind === "Desktop") test("Desktop foreground admission cannot bypass rejected native build registration", async t => {
+    const f = await publicSystemBuildFixture(t, kind, "Core"), attempted: HeadlessAutomationInvocation<unknown>[] = [];
+    const desktop = composeDesktopHeadlessPlanReview({...f.configuration, identity: f.identity, isOpen: f.current,
+      originalModelInvocationCapture: {retainOriginalInvocation(invocation: HeadlessAutomationInvocation<unknown>) {
+        assert.equal(f.publicState.factories, 0); attempted.push(invocation); return attempted.length === 1;
+      }}});
+    try {
+      assert.ok((await f.submit()).ok); assert.ok((await f.decide({kind: "approve", mode: "whole-plan"}, "app-popup")).ok);
+      const status = await f.status(); assert.ok(status.ok);
+      const request: HeadlessPlanStepRequest = {version, operation: "plan.run-step", input: {hostIncarnationId: f.host,
+        workspaceId: f.scope.workspaceId, fingerprint: f.fingerprint, approvalRevision: status.value.revision, step: 1}};
+      const reply = await desktop.runStep!(request, f.grant, async () => f.grant);
+      assert.equal(reply.result.ok, false);
+      const originals = await participants(kind, attempted);
+      assert.equal(await originals.native.isSettled(), false); assert.equal(await originals.allSettled(), false);
+      assert.equal(f.publicState.factories, 0); assert.equal(f.state.writes, 0);
+    } finally {desktop.closeSystemBuildAdmission(); await desktop.waitForSystemBuildIdle(); await f.cleanup();}
+  });
   test(`${kind} registers the actual eight-case test owner through final evidence and cleanup`,async t=>{
     const f=await publicSystemTestFixture(t,kind,"Core"),retained:HeadlessAutomationInvocation<unknown>[]=[];
     const configuration={...f.configuration,originalModelInvocationCapture:{retainOriginalInvocation(invocation:HeadlessAutomationInvocation<unknown>){assert.equal(f.publicState.factories,0);retained.push(invocation);return true;}}};
@@ -61,10 +99,13 @@ for(const kind of ["Desktop","Managed"] as const) {
       const status=await f.status();assert.ok(status.ok);f.publicState.holdManifest=true;
       const request:HeadlessPlanStepRequest={version,operation:"plan.run-step" as const,input:{hostIncarnationId:f.host,workspaceId:f.scope.workspaceId,fingerprint:f.fingerprint,approvalRevision:status.value.revision,step:1}};
       const reply=kind==="Desktop"?await desktop.runStep?.(request,f.grant,async()=>f.grant):await managed.runStep?.(request,f.registration,f.current);
-      assert.ok(reply?.result.ok,JSON.stringify(reply?.result));await f.atManifest;
-      assert.equal(retained.length,1);assert.equal(await retained[0].isSettled(),false);
-      f.publicState.live=false;desktop.closeSystemBuildAdmission();managed.closeSystemBuildAdmission();assert.equal(await retained[0].isSettled(),false);
-      f.releaseManifest();await Promise.all([desktop.waitForSystemBuildIdle(),managed.waitForSystemBuildIdle()]);assert.equal(await retained[0].isSettled(),true);
+      assert.ok(reply?.result.ok,JSON.stringify(reply?.result));await reached(f.atManifest);
+      const original = await participants(kind, retained);
+      assert.equal(await original.native.isSettled(),false);assert.equal(await original.allSettled(),false);
+      f.publicState.live=false;desktop.closeSystemBuildAdmission();managed.closeSystemBuildAdmission();
+      assert.equal(await original.native.isSettled(),false);assert.equal(await original.allSettled(),false);
+      f.releaseManifest();await Promise.all([desktop.waitForSystemBuildIdle(),managed.waitForSystemBuildIdle()]);
+      assert.equal(await original.native.isSettled(),true);assert.equal(await original.allSettled(),true);
     } finally {f.releaseManifest();desktop.closeSystemBuildAdmission();managed.closeSystemBuildAdmission();await Promise.all([desktop.waitForSystemBuildIdle(),managed.waitForSystemBuildIdle()]);await f.cleanup();}
   });
   test(`${kind} registers original lifecycle work and rejects an unqualified native factory`,async t=>{
@@ -76,8 +117,9 @@ for(const kind of ["Desktop","Managed"] as const) {
       const plan=await f.review("install");assert.ok((await plan.submit()).ok);assert.ok((await plan.decide({kind:"approve",mode:"whole-plan"},"app-popup")).ok);
       const status=await plan.status();assert.ok(status.ok);const request=plan.step(status.value.revision),before=f.operationState.calls.length;
       const reply=kind==="Desktop"?await desktop.runStep?.(request,f.grant,async()=>f.grant):await managed.runStep?.(request,f.registration,f.operationCurrent);
-      assert.equal(reply?.result.ok,false);assert.equal(retained.length,1);
-      assert.equal(await retained[0].isSettled(),false,"Unknown native factory cannot manufacture closure from a denied reply.");
+      assert.equal(reply?.result.ok,false);const original = await participants(kind, retained);
+      assert.equal(await original.native.isSettled(),false,"Unknown native factory cannot manufacture closure from a denied reply.");
+      assert.equal(await original.allSettled(),false);
       assert.equal(f.operationState.calls.length,before,"No selected raw runtime fallback.");
     } finally {desktop.closeSystemBuildAdmission();managed.closeSystemBuildAdmission();await Promise.all([desktop.waitForSystemBuildIdle(),managed.waitForSystemBuildIdle()]);await f.cleanup();}
   });

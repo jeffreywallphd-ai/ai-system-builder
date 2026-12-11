@@ -1016,3 +1016,16 @@ Managed supplies a verified actor and private document; decisions use a
 request-local delivery frame. One original source cannot be adopted by another
 document. Releasing a display or HTTP response does not establish native cleanup.
 Current permissions and the original action publication hooks remain mandatory.
+
+### Original plan foreground lifetime
+
+The two fixed plan facade methods retain their own original foreground Promise.
+They use the exact registration captured for the native plan producers at
+construction. A missing capture keeps the ordinary source unchanged; a selected
+refusal cannot enter it. Submit and status results grant no approval. Step output
+and its publication callback retain their exact identities. Foreground closure
+cannot settle a separately retained background producer or unfinished outer
+publication. Unsupported source returns and unknown ownership stay unavailable.
+Focused component tests include the actual default Desktop Root with controlled
+provider replies. Installed hosts, real providers and parent qualification remain
+separate.

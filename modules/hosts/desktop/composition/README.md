@@ -960,3 +960,15 @@ installed-host/provider workflows or the parent roadmap task.
 The Desktop assistant document owner delegates to shared host composition.
 Its identity, entry-page IPC, focused decision and original physical-custody
 rules stay unchanged. This reuse does not add a new renderer permission.
+
+### Original plan result delivery
+
+The Desktop plan-review facade registers its fixed metadata and approved-step
+methods with the same original invocation capture used by its native producers.
+This accounts for foreground I/O before entering the captured source. It returns
+the original result and publication callback without granting approval or native
+completion. Original grants, stored decisions, same-owner controls and physical
+settlement remain required. A closed local method cannot release unfinished
+background work or publication. The default Root regression requests a synthetic
+plan and reads its actual pending status; it never approves or executes the plan.
+Controlled replies are component evidence, not installed-provider qualification.

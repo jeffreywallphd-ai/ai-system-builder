@@ -1,9 +1,12 @@
 import {types} from "node:util";
 import type {HeadlessReadResult} from "../../../contracts/headless";
+import type {startDesktopHeadlessLoopback} from "../../../adapters/transport/headless-loopback";
 import {captureOriginalTrainingInvocationRegistration} from "./originalModelInvocationScope";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 
 const unavailable = Object.freeze({ok: false, code: "headless.unavailable"} as const);
+type PlanFacade = NonNullable<Parameters<typeof startDesktopHeadlessLoopback>[0]["planReview"]>;
+type OriginalRegistration = ReturnType<typeof captureOriginalTrainingInvocationRegistration>;
 
 /** Private composition for the two fixed read pipelines, never a request-selected
  * executor. Their own closed I/O is one original participant. It cannot settle
@@ -13,32 +16,58 @@ const unavailable = Object.freeze({ok: false, code: "headless.unavailable"} as c
 export function composeOriginalHeadlessReadLifetime<Args extends unknown[]>(options: object,
   source: (...args: Args) => Promise<HeadlessReadResult>): (...args: Args) => Promise<HeadlessReadResult> {
   if (typeof source !== "function" || types.isProxy(source)) throw new Error("Original read source is unavailable.");
-  const register = captureOriginalTrainingInvocationRegistration(options);
-  if (!register) return source;
+  return composeOriginalForegroundLifetime(captureOriginalTrainingInvocationRegistration(options), source, unavailable);
+}
+
+/** Fixed factory-local submit/status closure, on the same selected plan owner.
+ * Metadata completion grants no approval and cannot retire native participants. */
+export function composeOriginalHeadlessPlanMetadataLifetime(register: OriginalRegistration,
+  source: PlanFacade["execute"]): PlanFacade["execute"] {
+  return composeOriginalForegroundLifetime(register, source, unavailable);
+}
+
+/** The original approved-step closure includes local transactions. Its native
+ * families must still register before dispatch. Preserve the exact outcome and
+ * publication hook; the surrounding forward frame owns publication lifetime. */
+export function composeOriginalHeadlessPlanStepLifetime(register: OriginalRegistration,
+  source: NonNullable<PlanFacade["runStep"]>): NonNullable<PlanFacade["runStep"]> {
+  return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
+}
+
+// Trusted composition only. No request chooses this source, failure or wrapper.
+function composeOriginalForegroundLifetime<Args extends unknown[], Output>(register: OriginalRegistration,
+  source: (...args: Args) => Promise<Output>, failure: Output): (...args: Args) => Promise<Output> {
+  if (typeof source !== "function" || types.isProxy(source)) throw new Error("Original read source is unavailable.");
+  if (register === undefined) return source;
+  if (typeof register !== "function" || types.isProxy(register)) throw new Error("Original registration is unavailable.");
   return async (...args) => {
     let registered = false, entered = false, closed = false, fault = false;
     const original = Object.freeze({
-      async invoke(): Promise<HeadlessReadResult> {
-        if (!registered || entered || fault) {fault = true; return unavailable;}
+      async invoke(): Promise<Output> {
+        if (!registered || entered || fault) {fault = true; return failure;}
         entered = true;
         try {
           const pending: unknown = Reflect.apply(source, undefined, args);
           const observed = observeOriginalHeadlessPromise(pending,
             value => {closed = true; return value;},
-            () => {closed = true; return unavailable;});
+            () => {closed = true; return failure;});
           if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) {
             fault = true;
             if (observed) void Promise.prototype.then.call(observed, undefined, () => {});
-            return unavailable;
+            return failure;
           }
-          return await observed as HeadlessReadResult;
-        } catch {fault = true; return unavailable;}
+          return await observed as Output;
+        } catch {fault = true; return failure;}
       },
       async isSettled() {return entered && closed && !fault;},
     });
-    // No current grant, read, policy, provider, source lookup or effect precedes
-    // the original registration. A declined capability never falls through.
-    if (!register(original)) return unavailable;
+    // Registration must succeed before the captured owner source can run.
+    // A declined capability never enters the source or falls through.
+    try {
+      const admitted: unknown = register(original);
+      if (types.isPromise(admitted)) observeOriginalHeadlessPromise(admitted, () => undefined, () => undefined);
+      if (admitted !== true) return failure;
+    } catch {return failure;}
     registered = true;
     return original.invoke();
   };

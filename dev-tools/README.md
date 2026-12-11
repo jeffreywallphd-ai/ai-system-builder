@@ -4525,3 +4525,16 @@ existing exact-file Vite test adapter. Complete known scope, regular support and
 pinned source are required for focused controller routing. Missing support,
 unknown or broader edits and explicit generic checks retain conservative
 coverage. These checks run no real provider, model, accuracy or aggregate suite.
+
+The fixed original-plan foreground check cohort keeps the complete existing
+Desktop assistant owner suite and adds original plan, background-lifetime and
+default Root submit/status regressions. It checks strict types for the changed
+sources and their tests. Only the exact component scope with all regular support
+files and reviewed original-source fingerprints selects this cohort. Partial,
+duplicate, unknown, missing or drifted inputs retain conservative routing. This
+cohort does not run or qualify installed apps, models or paid providers.
+The complete owner program, original native-producer regressions and remaining
+plan regressions run as three checks with the same five-minute per-program
+limit. Every test file runs exactly once across those checks.
+The fixed correction scope retains checks for all adopted sources and the same
+complete source guards. It grants no shortcut to another partial scope.

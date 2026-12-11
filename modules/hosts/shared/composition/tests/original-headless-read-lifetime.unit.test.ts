@@ -8,7 +8,9 @@ import {createHeadlessToolBroker} from "../../../../adapters/transport/headless-
 import {HEADLESS_CONTRACT_VERSION, HEADLESS_READ_OPERATIONS, isHeadlessHostIncarnationId,
   type HeadlessReadResult} from "../../../../contracts/headless";
 import {createOrganizationId} from "../../../../contracts/organization";
-import {composeOriginalHeadlessReadLifetime} from "../composeOriginalHeadlessReadLifetime";
+import {composeOriginalHeadlessReadLifetime, composeOriginalHeadlessPlanMetadataLifetime,
+  composeOriginalHeadlessPlanStepLifetime} from "../composeOriginalHeadlessReadLifetime";
+import {captureOriginalTrainingInvocationRegistration} from "../originalModelInvocationScope";
 import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
 
 function fixture(managed: boolean, capture?: object) {
@@ -146,3 +148,115 @@ for (const managed of [false, true]) {
     assert.equal(f.calls, 0);
   });
 }
+
+type MetadataCall = ReturnType<typeof composeOriginalHeadlessPlanMetadataLifetime>;
+type StepCall = ReturnType<typeof composeOriginalHeadlessPlanStepLifetime>;
+// Inert source markers test exact argument custody only. The real Root cases
+// exercise actual contracts/authorization; these markers grant no permission.
+const metadataArgs: Parameters<MetadataCall> = [Object.freeze({}) as never, Object.freeze({}) as never, async () => undefined];
+const stepArgs: Parameters<StepCall> = [metadataArgs[0] as never, metadataArgs[1], metadataArgs[2]];
+function capturePlanOriginal() {
+  let original: HeadlessAutomationInvocation<unknown> | undefined;
+  const options = {originalModelInvocationCapture: {retainOriginalInvocation(value: HeadlessAutomationInvocation<unknown>) {
+    original = value; return true;
+  }}};
+  return {options, register: captureOriginalTrainingInvocationRegistration(options), get original() {assert.ok(original); return original;}};
+}
+
+test("original plan metadata retains its exact arguments/result and stays open until its Promise closes", async () => {
+  const f = capturePlanOriginal(); let release!: (value: Awaited<ReturnType<MetadataCall>>) => void;
+  const pending = new Promise<Awaited<ReturnType<MetadataCall>>>(done => {release = done;});
+  let calls = 0;
+  const source: MetadataCall = async (...args) => {calls++; args.forEach((arg, index) => assert.equal(arg, metadataArgs[index])); return pending;};
+  const wrapped = composeOriginalHeadlessPlanMetadataLifetime(f.register, source);
+  const result = wrapped(...metadataArgs); assert.equal(await f.original.isSettled(), false);
+  const reply = Object.freeze({ok: false, code: "headless.forbidden"} as const);
+  release(reply); assert.equal(await result, reply); assert.equal(await f.original.isSettled(), true);
+  assert.deepEqual(await f.original.invoke(), unavailable); assert.equal(calls, 1);
+});
+
+test("original plan step preserves its exact outcome and publication hook", async () => {
+  const f = capturePlanOriginal(); let release!: (value: Awaited<ReturnType<StepCall>>) => void;
+  const pending = new Promise<Awaited<ReturnType<StepCall>>>(done => {release = done;});
+  const publishIfCurrent = async (publish: () => boolean) => publish();
+  const reply = Object.freeze({result: unavailable, publishIfCurrent});
+  const wrapped = composeOriginalHeadlessPlanStepLifetime(f.register, async (...args) => {
+    args.forEach((arg, index) => assert.equal(arg, stepArgs[index])); return pending;
+  });
+  const result = wrapped(...stepArgs); assert.equal(await f.original.isSettled(), false);
+  release(reply); const observed = await result;
+  assert.equal(observed, reply); assert.equal(observed.publishIfCurrent, publishIfCurrent);
+  assert.equal(await f.original.isSettled(), true);
+});
+
+test("ordinary plan sources stay exact and captured absence cannot become a later registration", () => {
+  const options: {originalModelInvocationCapture?: {retainOriginalInvocation(): boolean}} = {};
+  const absent = captureOriginalTrainingInvocationRegistration(options); assert.equal(absent, undefined);
+  let late = 0;
+  options.originalModelInvocationCapture = {retainOriginalInvocation() {late++; return true;}};
+  const metadata: MetadataCall = async () => unavailable;
+  const step: StepCall = async () => ({result: unavailable});
+  assert.equal(composeOriginalHeadlessPlanMetadataLifetime(absent, metadata), metadata);
+  assert.equal(composeOriginalHeadlessPlanStepLifetime(absent, step), step);
+  assert.equal(late, 0);
+});
+
+test("plan lifetime shares native selection and refuses a changed selected registration before entry", async () => {
+  let calls = 0;
+  const options = {originalModelInvocationCapture: {retainOriginalInvocation() {assert.fail("Changed capture must not execute."); return true;}}};
+  const original = captureOriginalTrainingInvocationRegistration(options);
+  options.originalModelInvocationCapture = {retainOriginalInvocation() {assert.fail("Replacement must not execute."); return true;}};
+  assert.deepEqual(await composeOriginalHeadlessPlanMetadataLifetime(original, async () => {calls++; return unavailable;})(...metadataArgs), unavailable);
+  assert.deepEqual(await composeOriginalHeadlessPlanStepLifetime(original, async () => {calls++; return {result: unavailable};})(...stepArgs), {result: unavailable});
+  assert.equal(calls, 0);
+});
+
+test("plan registration requires literal true and cannot enter through async witnesses or reentry", async () => {
+  for (const mode of ["false", "promise", "thenable", "throw", "reentry"] as const) {
+    let calls = 0, hooks = 0, original: HeadlessAutomationInvocation<unknown> | undefined;
+    const register = ((value: HeadlessAutomationInvocation<unknown>) => {
+      original = value;
+      if (mode === "throw") throw Error("Synthetic registration refusal.");
+      if (mode === "promise") return Promise.reject(Error("Synthetic registration refusal."));
+      if (mode === "thenable") return Object.defineProperty({}, "then", {get() {hooks++; assert.fail();}});
+      if (mode === "reentry") {void value.invoke(); return true;}
+      return false;
+    }) as NonNullable<ReturnType<typeof captureOriginalTrainingInvocationRegistration>>;
+    const result = await composeOriginalHeadlessPlanStepLifetime(register, async () => {calls++; return {result: unavailable};})(...stepArgs);
+    assert.deepEqual(result, {result: unavailable}); assert.equal(calls, 0); assert.equal(hooks, 0);
+    if (mode === "reentry") {assert.ok(original); assert.equal(await original.isSettled(), false);}
+  }
+});
+
+function publicationFixture(native: boolean, hold: boolean) {
+  let step!: StepCall, nativeDone = false, release!: () => void, entered!: () => void;
+  const held = new Promise<void>(done => {release = done;}), publishing = new Promise<void>(done => {entered = done;});
+  const broker = createHeadlessToolBroker({async forward() {
+    if (native) assert.equal(originals.retainOriginalModel({isSettled: () => nativeDone}), true);
+    const result = await step(...stepArgs); assert.ok(result.publishIfCurrent);
+    // Probe outer lifetime, not business publication permission. The original
+    // forwarding suite separately validates that hook's authority and delivery.
+    await result.publishIfCurrent(() => true); return result.result;
+  }});
+  const originals = composeOriginalModelInvocationScope(broker);
+  const register = captureOriginalTrainingInvocationRegistration({originalModelInvocationCapture: originals});
+  step = composeOriginalHeadlessPlanStepLifetime(register, async () => ({result: {ok: false, code: "headless.forbidden"},
+    async publishIfCurrent(publish) {entered(); if (hold) await held; return publish();}}));
+  const original = originals.tools.prepare({name: "aisb_host_describe", argumentsJson: "{}"},
+    {signal: new AbortController().signal, isCurrent: () => true}); assert.ok(original);
+  return {original, publishing, release, finishNative() {nativeDone = true;}};
+}
+
+test("closed plan foreground cannot retire a separately retained native participant", async () => {
+  const f = publicationFixture(true, false);
+  assert.equal((await f.original.invoke()).kind, "reply");
+  assert.equal(await f.original.isSettled(), false);
+  f.finishNative(); assert.equal(await f.original.isSettled(), true);
+});
+
+test("plan publication work keeps the original outer invocation open after foreground completion", async () => {
+  const f = publicationFixture(false, true), pending = f.original.invoke();
+  await f.publishing; assert.equal(await f.original.isSettled(), false);
+  f.release(); assert.equal((await pending).kind, "reply");
+  assert.equal(await f.original.isSettled(), true);
+});

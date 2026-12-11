@@ -1,4 +1,5 @@
 import {captureOriginalTrainingInvocationRegistration, type OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
+import {composeOriginalHeadlessPlanMetadataLifetime, composeOriginalHeadlessPlanStepLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
 import {captureHeadlessSystemOperationHostConfiguration, composeOwnedHeadlessSystemOperationPreparation,
   composeOwnedHeadlessSystemOperationExecution, type HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemOperationDispatch} from "../../shared/composition/headlessSystemOperationDispatch";
@@ -947,8 +948,10 @@ export function composeDesktopHeadlessPlanReview(options: {
     } satisfies Pick<LoopbackPlanReview, "readSystemTestTask" | "cancelSystemTest"> : {}),
     closeSystemBuildAdmission() {operationSteps.closeAdmission(); buildSteps?.closeAdmission(); testSteps?.closeAdmission();},
     async waitForSystemBuildIdle() {await Promise.all([operationSteps.waitForIdle(), buildSteps?.waitForIdle(), testSteps?.waitForIdle()]);},
-    ...(systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations ? { runStep } : {}),
-    async execute(incoming, initialGrant, getCurrentGrant) {
+    ...(systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations ? {
+      runStep: composeOriginalHeadlessPlanStepLifetime(retainTrainingInvocation, runStep),
+    } : {}),
+    execute: composeOriginalHeadlessPlanMetadataLifetime(retainTrainingInvocation, async (incoming, initialGrant, getCurrentGrant) => {
       let request = incoming;
       if (strictPlans) {try {request = copyHeadlessTrainingPlanInput(incoming);} catch {return forbidden;}}
       const originalGrantCurrent = strictPlans ? captureHeadlessTrainingMethod<() => boolean>(initialGrant, "isCurrent") : undefined;
@@ -1169,6 +1172,6 @@ export function composeDesktopHeadlessPlanReview(options: {
         if (!await canUse()) return forbidden;
         return projectHeadlessPlanReview(result, fingerprint);
       } catch { return isCurrent() ? unavailable : forbidden; }
-    },
+    }),
   };
 }

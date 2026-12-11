@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {composeOriginalModelInvocationScope, type OriginalModelInvocationCapture} from "../originalModelInvocationScope";
 import {createHeadlessToolBroker} from "../../../../adapters/transport/headless-mcp/createHeadlessToolBroker";
 import type {HeadlessCatalogForward} from "../../../../adapters/transport/headless-mcp/registerHeadlessToolCatalog";
+import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
 import {createHash, randomUUID} from "node:crypto";
 import type {BigIntStats} from "node:fs";
 import {lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile} from "node:fs/promises";
@@ -641,7 +642,13 @@ async function executableTrainingHost(t: TestContext, storage: "Core" | "SQLite"
   const custody = capture === undefined ? {} : {originalModelInvocationCapture: capture};
   const desktop = host === "Desktop" ? f.desktop(true, {...f.executionOptions, ...custody, allowModelTrainingSave: enableSave}) : undefined;
   const managed = host === "Managed" ? f.managed(true, true, {...f.executionOptions, ...custody, allowModelTrainingSave: enableSave}) : undefined;
-  const submitted = desktop ? await desktop.owner.execute(f.submit, f.grant, async () => f.grant)
+  // These cases test selected native execution, including a capture that must
+  // refuse every call. Prepare the exact stored plan through the real ordinary
+  // metadata owner with identical policy/identity. Execution and all controls
+  // still use the captured owner. The default Root test covers framed metadata.
+  const metadata = desktop && capture !== undefined
+    ? f.desktop(true, {...f.executionOptions, allowModelTrainingSave: enableSave}).owner : desktop?.owner;
+  const submitted = metadata ? await metadata.execute(f.submit, f.grant, async () => f.grant)
     : await managed!.owner(f.submit, f.registration, current);
   assert.ok(submitted.ok, JSON.stringify(submitted));
   if (desktop) {
@@ -1414,13 +1421,14 @@ for (const storage of ["Core", "SQLite"] as const) test(storage + "/Managed: ori
 
 for (const storage of ["Core", "SQLite"] as const) for (const host of ["Desktop", "Managed"] as const) {
   test(`${storage}/${host}: original broker scope retains training before native owner resolution`, async t => {
-    let forward: HeadlessCatalogForward | undefined, registrations = 0;
+    let forward: HeadlessCatalogForward | undefined;
+    const retained: HeadlessAutomationInvocation<unknown>[] = [];
     const broker = createHeadlessToolBroker({enablePlanReview: true, async forward(request, signal) {
       assert.ok(forward); return forward(request, signal);
     }});
     const scope = composeOriginalModelInvocationScope(broker);
     const capture: Pick<OriginalModelInvocationCapture, "retainOriginalInvocation"> = {retainOriginalInvocation(invocation) {
-      assert.equal(this, capture); registrations++;
+      assert.equal(this, capture); retained.push(invocation);
       assert.equal(f.execution.resolutions + f.execution.starts + f.execution.readerFactories, 0);
       return scope.retainOriginalInvocation(invocation);
     }};
@@ -1428,14 +1436,36 @@ for (const storage of ["Core", "SQLite"] as const) for (const host of ["Desktop"
     forward = async request => {assert.deepEqual(request, f.step); return (await f.run()).result;};
     const original = scope.tools.prepare({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify(f.step.input)},
       {signal: new AbortController().signal, isCurrent: () => f.state.current}); assert.ok(original);
-    assert.equal(registrations + f.execution.starts, 0);
+    assert.equal(retained.length + f.execution.starts, 0);
     const result = await original.invoke(); assert.equal(result.kind, "reply");
-    assert.equal(registrations, 1); assert.equal(f.execution.starts, 1);
+    assert.equal(retained.length, host === "Desktop" ? 2 : 1); assert.equal(f.execution.starts, 1);
+    const native = retained.at(-1)!;
+    if (host === "Desktop") {
+      assert.notEqual(retained[0], native);
+      assert.equal(await retained[0].isSettled(), true, "Only the foreground request has closed.");
+    }
+    assert.equal(await native.isSettled(), false);
     assert.equal(await original.isSettled(), false);
-    f.state.current = false; f.execution.settled = true;
+    f.state.current = false;
+    assert.equal(await native.isSettled(), false, "Caller withdrawal cannot close original native work.");
+    f.execution.settled = true;
     const reads = f.execution.reads, resolutions = f.execution.resolutions;
     assert.equal(await original.isSettled(), true);
+    assert.ok((await Promise.all(retained.map(value => value.isSettled()))).every(value => value === true));
     assert.equal(f.execution.reads, reads); assert.equal(f.execution.resolutions, resolutions);
+  });
+
+  if (host === "Desktop") test(`${storage}/Desktop: admitted foreground cannot bypass rejected native training registration`, async t => {
+    const attempted: HeadlessAutomationInvocation<unknown>[] = [];
+    const capture = {retainOriginalInvocation(invocation: HeadlessAutomationInvocation<unknown>) {
+      attempted.push(invocation); return attempted.length === 1;
+    }};
+    const f = await executableTrainingHost(t, storage, host, false, capture);
+    const outcome = await f.run(); assert.equal(outcome.result.ok, false);
+    assert.equal(attempted.length, 2);
+    assert.equal(await attempted[0].isSettled(), true, "The foreground refusal returned.");
+    assert.equal(await attempted[1].isSettled(), false, "A rejected native entry supplies no completion proof.");
+    assert.equal(f.execution.starts + f.execution.resolutions + f.execution.readerFactories, 0);
   });
 
   test(`${storage}/${host}: rejected or changed original registration cannot fall back to direct training`, async t => {

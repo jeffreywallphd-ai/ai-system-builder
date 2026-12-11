@@ -5613,3 +5613,17 @@ the thin build. Narrow routing requires current pinned source and every regular
 support file. Partial/unknown scope and explicit generic requests keep their
 original coverage. Component evidence supplies no actual host/provider or parent
 qualification; accepted background work remains with its original owner.
+
+The original-plan foreground component cohort retains the whole existing Desktop
+assistant owner suite, original native-producer checks and default Root
+submit/status regressions with controlled provider replies. Exact reviewed source
+fingerprints include unchanged owners outside the write scope. Missing support,
+source drift, partial or duplicate scopes and explicit generic checks keep normal
+routing. Its receipts establish component support only; original background work,
+publication, installed Desktop/Managed journeys and real providers retain their
+independent qualification requirements.
+The complete owner program, original native-producer regressions and remaining
+plan regressions run as three checks with the same five-minute per-program
+limit. Every test file runs exactly once across those checks.
+The fixed correction scope retains checks for all adopted sources and the same
+complete source guards. It grants no shortcut to another partial scope.

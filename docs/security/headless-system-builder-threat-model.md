@@ -9524,3 +9524,24 @@ provider-use authorization after observing physical closure, then recheck source
 identity and request generation before reclamation. Denial during policy/native
 waits, read reentry or a newly opened/stopped session preserves the old owner.
 Actual withdrawn-owner cleanup remains independent of business authorization.
+
+### Fixed plan foreground custody
+
+Protected boundary: a model's plan reply must not manufacture native completion
+or permit another automation while original work remains active. The trusted
+plan factory wraps only its two fixed original metadata and approved-step
+methods. Both receive the same registration captured for native plan producers.
+Registration must return literal true before source entry. Missing selection
+preserves the ordinary path; a changed, declined, asynchronous or malformed
+selected registration cannot fall back to untracked execution. Unsupported
+Promises and reentry do not establish closure.
+
+The wrapper returns the original result and publication callback unchanged. Its
+foreground participant is conjunctive with every separately retained native
+participant. The surrounding original frame also owns pending publication. No
+live permission, credential, currentness or physical-settlement result is cached.
+Focused checks retain original forwarding and native-owner denial suites, held
+source/publication cases and the actual default Desktop Root submit/status path.
+They use controlled provider replies and grant no native execution, installed
+host, real-provider or roadmap pass. Rollback must retain refusal on unknown
+ownership; it cannot credit an empty frame or bypass source registration.
