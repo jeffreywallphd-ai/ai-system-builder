@@ -1,5 +1,11 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Assistant recovery keeps the whole original drawer Node/UI/type/thin-client
+checks. Its fixed seven-file scope and four-file correction each validate all
+14 whole-source guards and all original regular support, including adopted UI
+files. Unknown, partial, duplicate or explicit generic requests retain normal
+selection. Updating an exact tested baseline changes no command or time limit.
+
 The Desktop assistant activation checks cover the normal startup selection,
 original Root/IPC, protected synthetic Settings, shared admission and cleanup.
 They run no provider or model and cannot complete the actual Desktop workflow.

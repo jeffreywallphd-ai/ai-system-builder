@@ -47,6 +47,13 @@ or uncertain one. Starting a new chat is explicit and delegates eligibility to
 the original backend observers. A late old-session response cannot replace a
 confirmed new session. Closing presentation never retires a task.
 
+An asynchronous failed turn can arrive in a successful status response. Its
+validated public reason reaches the notification center once per session, turn
+and failure; repeated or stale reads do not repeat it. User Stop is separate.
+An explicit new-chat request first sends Stop for the exact displayed session,
+then asks the unchanged backend to prove original settlement. An unchanged old
+session is not a successful restart. Unknown Stop delivery cannot open a chat.
+
 Focused component/client/shell tests use controlled protocol replies. They do
 not establish actual installed-host journeys, live-provider access or final
 roadmap qualification. Those checks remain separate.

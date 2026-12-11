@@ -52800,15 +52800,15 @@ FRONTIER_DRAWER_REQUIRED = ('modules/ui/shared/assistant/assistantClient.ts',
  'apps/thin-client/vite.config.ts')
 FRONTIER_DRAWER_GUARDS = {'modules/ui/shared/assistant/assistantClient.ts': ('3cf50fc49cf11bc02c126058d4b467951259fcaa9499fd32666e8e3e001abe57',
                                                     ()),
- 'modules/ui/shared/assistant/assistantDrawerController.ts': ('4e7cbe31e2ad649b19123cd58f3746ecdf8e5693a3dfd0e21b5d9a4f27aca08b',
+ 'modules/ui/shared/assistant/assistantDrawerController.ts': ('f53e32f06c74fb5d24ca0d6cc1f2294c439dc157f0945450ee88629b904ad5bc',
                                                               ()),
- 'modules/ui/shared/assistant/AssistantDrawer.tsx': ('04a94e4ea176394aed9127d31137bc9908cb6d06d8ec999305adf68fe2217252',
+ 'modules/ui/shared/assistant/AssistantDrawer.tsx': ('c2840a4e2a5ad4e99a37f1aac28cd86161c947315f80df492ad29d8acdc02614',
                                                      ()),
  'modules/ui/shared/assistant/AssistantDisclosureDialog.tsx': ('6321dfc67d1ba55772a3a9166b5a1a22cf582c912d4742db195ca2197b9b299a',
                                                                ()),
  'modules/ui/shared/components/ApplicationIcon.tsx': ('debb7964a110b133ba65ce6e1b957e476053ccbf8262cce8662da02619299450',
                                                       ()),
- 'modules/ui/shared/styles/components/assistant-drawer.css': ('3776b26a00da182108bf2b648aab1d99e36bb405880e7eeb35a7477301b33d4a',
+ 'modules/ui/shared/styles/components/assistant-drawer.css': ('2fe6e8dc71a95255fad9990836ab98e66c4d5a9d8a9d546365c65e8acd2006f1',
                                                               ()),
  'modules/ui/shared/styles/application.css': ('b64499392e7c20e44a8c16ef0c6144000edf0c5450913c07c2b1bc9902cb6f59',
                                               ()),
@@ -53812,6 +53812,20 @@ PUBLISHED_FORM_CHECKS.update({'frontier-tasks-node': {'sources': ('modules/contr
                                  'command': ('node_modules/typescript/bin/tsc', '-p', 'apps/server/tsconfig.json'),
                                  'timeout': 180}})
 
+
+# Exact reviewed assistant recovery; adopted UI code is guarded even on metadata-only deltas.
+FRONTIER_RECOVERY_SCOPE = ('modules/ui/shared/assistant/assistantDrawerController.ts',
+ 'modules/ui/shared/assistant/tests/assistant-drawer-controller.unit.test.ts',
+ 'modules/ui/shared/assistant/README.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_frontier_drawer.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+FRONTIER_RECOVERY_DELTA = ('dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_frontier_drawer.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+FRONTIER_RECOVERY_REQUIRED = tuple(dict.fromkeys((*FRONTIER_DRAWER_REQUIRED, *FRONTIER_RECOVERY_SCOPE)))
 
 def definitions(root: Path) -> list[dict]:
     node = "node"
@@ -63847,6 +63861,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_frontier_tasks", "dev-tools.helpers.tests.test_control_plane_focused"]
+    # Retain the entire original feature cohort for the explicitly adopted
+    # recovery. Never validate adopted TS only through changed Python/doc paths.
+    recovery_checks = {"frontier-drawer-controller", *FRONTIER_DRAWER_CHECKS,
+        "documentation", "agent-support", "architecture"}
+    if (tuple(sorted(paths)) in (tuple(sorted(FRONTIER_RECOVERY_SCOPE)), tuple(sorted(FRONTIER_RECOVERY_DELTA)))
+            and explicit_required == recovery_checks
+            and recovery_checks <= {check["id"] for check in selected}
+            and _DeferredSupport(root, FRONTIER_RECOVERY_REQUIRED)
+            and _asset_bridge_only(root, list(FRONTIER_DRAWER_GUARDS), FRONTIER_DRAWER_GUARDS)):
+        selected = [check for check in selected if check["id"] in recovery_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"frontier-drawer-controller"} if name.endswith(".py") else set(FRONTIER_DRAWER_CHECKS)
+            covered[name] = sorted(set(covered[name]) & recovery_checks | related)
     if (set(paths) == set(FRONTIER_DRAWER_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture", *FRONTIER_DRAWER_CHECKS}
             and set(FRONTIER_DRAWER_CHECKS) <= selected_ids

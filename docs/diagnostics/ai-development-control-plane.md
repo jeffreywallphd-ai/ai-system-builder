@@ -1,5 +1,13 @@
 ## Complete controller qualification
 
+The assistant recovery checkpoint retains the whole original drawer feature
+cohort. Its exact seven-path scope or four-path correction must validate all
+14 current whole-source guards, even when the changed paths are only Python
+and documentation. Require every original regular support file. Unknown,
+partial, duplicate and explicitly generic requests keep conservative selection.
+The original feature commands and time limits remain unchanged. This local
+recovery evidence grants no actual-host, plan-IO or parent qualification.
+
 The `desktop-assistant-activation-node` and type companion check the trusted
 normal Desktop startup, original Root/IPC, protected synthetic Settings, sharing,
 shared admission and shutdown. The exact complete scope retains related suites

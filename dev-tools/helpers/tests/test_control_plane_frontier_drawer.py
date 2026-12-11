@@ -20,6 +20,62 @@ def selected(root=ROOT, paths=None, required=GATES):
 
 
 class FrontierDrawerRoutingTests(unittest.TestCase):
+    def test_recovery_full_and_adopted_delta_keep_whole_feature_commands(self):
+        required = [*GATES, "frontier-drawer-controller", *catalog.FRONTIER_DRAWER_CHECKS]
+        for paths in (catalog.FRONTIER_RECOVERY_SCOPE, catalog.FRONTIER_RECOVERY_DELTA):
+            with self.subTest(paths=len(paths)):
+                checks = selected(paths=paths, required=required)
+                self.assertEqual(set(checks), set(required))
+                for identity in catalog.FRONTIER_DRAWER_CHECKS:
+                    original = catalog.PUBLISHED_FORM_CHECKS[identity]
+                    self.assertEqual(checks[identity]["argv"][1:], list(original["command"]))
+                    self.assertEqual(checks[identity]["timeout"], original["timeout"])
+                self.assertFalse(any("playwright" in value for check in checks.values() for value in check["argv"]))
+
+    def test_recovery_partial_duplicate_unknown_and_explicit_generic_cannot_narrow(self):
+        required = [*GATES, "frontier-drawer-controller", *catalog.FRONTIER_DRAWER_CHECKS]
+        for scope in (catalog.FRONTIER_RECOVERY_SCOPE, catalog.FRONTIER_RECOVERY_DELTA):
+            scope = list(scope)
+            for paths, requested in ((scope[:-1], required), (scope + [scope[0]], required),
+                                     (scope + ["modules/hosts/server/composition/composeServerHost.ts"], required),
+                                     (scope, required + ["control-plane"]), (scope, required + ["focused-tests"])):
+                with self.subTest(paths=len(paths), requested=requested[-1]):
+                    self.assertIn("dev-tools/helpers/run_control_plane_tests.py",
+                                  selected(paths=paths, required=requested)["control-plane"]["argv"])
+
+    def test_recovery_delta_checks_all_adopted_sources_and_missing_support(self):
+        parent = ROOT / ".local-codex/t"; parent.mkdir(parents=True, exist_ok=True)
+        required = [*GATES, "frontier-drawer-controller", *catalog.FRONTIER_DRAWER_CHECKS]
+        with tempfile.TemporaryDirectory(prefix="assistant-recovery-", dir=parent) as directory:
+            root = Path(directory)
+            self.assertTrue(root.resolve().is_relative_to(parent.resolve()))
+            for name in catalog.FRONTIER_RECOVERY_REQUIRED:
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, target)
+            paths = list(catalog.FRONTIER_RECOVERY_DELTA)
+            self.assertEqual(set(selected(root, paths, required)), set(required))
+            for name in catalog.FRONTIER_DRAWER_GUARDS:
+                target = root / name; original = target.read_bytes()
+                try:
+                    target.write_bytes(original + b"\n/* unreviewed adopted change */\n")
+                    self.assertIn("dev-tools/helpers/run_control_plane_tests.py",
+                                  selected(root, paths, required)["control-plane"]["argv"], name)
+                finally: target.write_bytes(original)
+            for name in (catalog.FRONTIER_DRAWER_NODE_TESTS[0], "node_modules/typescript/bin/tsc",
+                         "modules/ui/shared/assistant/README.md"):
+                target = root / name; original = target.read_bytes(); target.unlink()
+                try:
+                    for directory_instead in (False, True):
+                        if directory_instead: target.mkdir()
+                        try:
+                            try: checks = selected(root, paths, required)
+                            except (ControlError, OSError): checks = None
+                            if checks is not None:
+                                self.assertIn("dev-tools/helpers/run_control_plane_tests.py", checks["control-plane"]["argv"], name)
+                        finally:
+                            if directory_instead: target.rmdir()
+                finally: target.write_bytes(original)
+
     def test_explicit_successor_controller_check_keeps_real_focused_suites(self):
         checks = selected(paths=[], required=["frontier-drawer-controller"])
         self.assertEqual(set(checks), {"frontier-drawer-controller"})

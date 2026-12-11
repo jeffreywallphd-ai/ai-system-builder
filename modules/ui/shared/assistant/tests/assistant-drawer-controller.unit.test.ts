@@ -203,7 +203,12 @@ test("reopening a stopped drawer only reads; a new chat requires an explicit req
   const f = fixture(); f.view = {...f.view, phase: "closed", tasks: [task()]};
   await f.controller.open(); const before = f.calls.length;
   assert.equal(await f.controller.open(), true); assert.equal(f.calls[before].payload.kind, "read");
-  f.reply(async input => {assert.equal(input.payload.kind, "open");
+  f.reply(async input => {
+    if (input.payload.kind === "stop") {
+      assert.equal(input.payload.sessionId, f.view.sessionId);
+      f.view = {...f.view, revision: f.view.revision + 1}; return createFrontierAssistantSuccess(input, f.view);
+    }
+    assert.equal(input.payload.kind, "open");
     f.view = {...f.view, sessionId: randomUUID(), revision: 1, phase: "idle", tasks: []}; return createFrontierAssistantSuccess(input, f.view);});
   assert.equal(await f.controller.startNewChat(), true);
   assert.equal(f.controller.getSnapshot().view?.phase, "idle");
@@ -212,11 +217,57 @@ test("known unconfirmed recovery asks the backend and ignores a late old-session
   const f = fixture(); f.view = {...f.view, phase: "unconfirmed"}; await f.controller.open();
   const old = f.view, wait = held<unknown>(); let read!: FrontierAssistantRequest;
   f.reply(async input => {if (input.payload.kind === "read") {read = input; return wait.promise;}
+    if (input.payload.kind === "stop") {
+      assert.equal(input.payload.sessionId, old.sessionId);
+      f.view = {...f.view, revision: f.view.revision + 1}; return createFrontierAssistantSuccess(input, f.view);
+    }
     f.view = {...f.view, sessionId: randomUUID(), revision: 1, phase: "idle"}; return createFrontierAssistantSuccess(input, f.view);});
   const pendingRead = f.controller.refresh(); assert.equal(await f.controller.startNewChat(), true);
   wait.resolve(createFrontierAssistantSuccess(read, old)); assert.equal(await pendingRead, false);
   assert.equal(f.controller.getSnapshot().uncertain, false); assert.equal(f.notices.length, 0);
   assert.equal(f.controller.getSnapshot().view?.sessionId, f.view.sessionId);
+});
+
+test("an asynchronous busy result notifies once and stale or stopped views do not repeat it", async () => {
+  const f = fixture(); await f.controller.open();
+  f.controller.setDraft("Describe the workspace.");
+  f.reply(async input => {
+    if (input.payload.kind === "submit") f.view = {...f.view, revision: 2, phase: "running",
+      turn: {turnId: input.payload.turnId, phase: "running"}};
+    return createFrontierAssistantSuccess(input, f.view);
+  });
+  await f.controller.submit();
+  const turnId = f.view.turn!.turnId;
+  f.view = {...f.view, revision: 3, phase: "closed", turn: {turnId, phase: "failed", code: "assistant.busy"}};
+  await f.controller.refresh(); await f.controller.refresh();
+  assert.deepEqual(f.notices, ["assistant.busy"]);
+  assert.equal(f.controller.getSnapshot().code, "assistant.busy");
+  f.view = {...f.view, revision: 4}; await f.controller.refresh();
+  f.view = {...f.view, revision: 2, turn: {turnId, phase: "failed", code: "assistant.authentication"}};
+  assert.equal(await f.controller.refresh(), false);
+  f.view = {...f.view, revision: 5, turn: {turnId, phase: "stopped", code: "assistant.unavailable"}};
+  await f.controller.refresh(); assert.deepEqual(f.notices, ["assistant.busy"]);
+});
+
+test("a new chat needs an acknowledged exact-session Stop and a different returned session", async () => {
+  for (const stopResult of ["lost", "refused", "accepted-old"] as const) {
+    const f = fixture(); f.view = {...f.view, phase: "closed"}; await f.controller.open();
+    const original = f.view;
+    f.controller.setDraft("Keep this unsent draft.");
+    const before = f.calls.length;
+    f.reply(async input => {
+      if (input.payload.kind === "stop") {
+        assert.equal(input.payload.sessionId, original.sessionId);
+        if (stopResult === "lost") throw Error("Synthetic lost response.");
+        if (stopResult === "refused") return createFrontierAssistantFailure("assistant.refused", input);
+      }
+      return createFrontierAssistantSuccess(input, f.view);
+    });
+    assert.equal(await f.controller.startNewChat(), false);
+    assert.deepEqual(f.calls.slice(before).map(input => input.payload.kind), stopResult === "accepted-old" ? ["stop", "open"] : ["stop"]);
+    assert.equal(f.controller.getSnapshot().view?.sessionId, original.sessionId);
+    assert.equal(f.controller.getSnapshot().draft, "Keep this unsent draft.");
+  }
 });
 test("task Stop uses the exact displayed host, session, ID and revision without provider submission", async () => {
   const f = fixture(); f.view = {...f.view, phase: "closed", tasks: [task()]}; await f.controller.open();

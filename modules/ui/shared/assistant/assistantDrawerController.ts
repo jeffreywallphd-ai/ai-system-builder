@@ -44,6 +44,7 @@ export function createAssistantDrawerController(options: {
   const listeners = new Set<() => void>();
   let active = true, changing = false, stopping = false, taskChanging = false, transcriptTrimmed = false, sessionGeneration = 0, requestSequence = 0;
   const unconfirmedStops = new Map<string, {revision: number; sequence: number}>();
+  const notifiedTurnFailures = new Map<string, Set<string>>();
   let heldRead: Promise<boolean> | undefined;
   let pending: {id: string; text: string} | undefined;
   let state: AssistantDrawerSnapshot = Object.freeze({draft: "", messages: Object.freeze([]),
@@ -84,7 +85,7 @@ export function createAssistantDrawerController(options: {
     if (previous?.sessionId === view.sessionId && view.revision === previous.revision && JSON.stringify(view) !== JSON.stringify(previous)) {
       report("assistant.invalid-response", true); return false;
     }
-    if (previous && previous.sessionId !== view.sessionId) {transcriptTrimmed = false; pending = undefined; unconfirmedStops.clear(); sessionGeneration++;}
+    if (previous && previous.sessionId !== view.sessionId) {transcriptTrimmed = false; pending = undefined; unconfirmedStops.clear(); notifiedTurnFailures.clear(); sessionGeneration++;}
     let messages = previous && previous.sessionId !== view.sessionId ? Object.freeze([]) : state.messages;
     let draft = state.draft;
     if (pending && view.turn?.turnId === pending.id) {
@@ -96,9 +97,22 @@ export function createAssistantDrawerController(options: {
     }
     if ((pending && view.turn?.turnId === pending.id &&
         ["completed", "failed", "stopped"].includes(view.turn.phase)) || view.phase === "closed") pending = undefined;
-    update({view, draft, messages, code: undefined, unconfirmedStopIds: Object.freeze([...unconfirmedStops.keys()]),
+    const failure = view.turn && ["failed", "unconfirmed"].includes(view.turn.phase) ? view.turn : undefined;
+    update({view, draft, messages, code: failure?.code, unconfirmedStopIds: Object.freeze([...unconfirmedStops.keys()]),
       earlierMessagesHidden: transcriptTrimmed,
       uncertain: view.phase === "unconfirmed" || !!pending && view.turn?.turnId !== pending.id});
+    // Async execution failures arrive in a successful status envelope. Publish
+    // only the validated public code, once for this session/turn/failure. User
+    // Stop is a distinct turn state, and stale replies already returned above.
+    if (failure?.code) {
+      let sent = notifiedTurnFailures.get(failure.turnId);
+      if (!sent) {
+        if (notifiedTurnFailures.size >= limits.providerCalls) notifiedTurnFailures.delete(notifiedTurnFailures.keys().next().value!);
+        sent = new Set(); notifiedTurnFailures.set(failure.turnId, sent);
+      }
+      const key = failure.phase + ":" + failure.code;
+      if (!sent.has(key)) {sent.add(key); try {notify(failure.code);} catch { /* Notification failure grants no retry. */ }}
+    }
     return true;
   }
   async function request(command: FrontierAssistantCommand, newChat = false) {
@@ -174,10 +188,20 @@ export function createAssistantDrawerController(options: {
     },
     async startNewChat() {
       if (!active || changing || stopping || taskChanging || !state.view || !["closed", "unconfirmed"].includes(state.view.phase)) return false;
+      const original = state.view;
       changing = true; update({busy: true});
       // This requests eligibility. Only the backend's original settlement
       // observers can retire the old owner and issue another session.
-      try {return await request({version: FRONTIER_ASSISTANT_VERSION, workspaceId, kind: "open"}, true);}
+      try {
+        // A failed turn may be closed without its source having received Stop.
+        // This explicit user action targets that same session first. Never
+        // turn a failed/unknown Stop delivery into permission to open another.
+        if (!await request({version: FRONTIER_ASSISTANT_VERSION, workspaceId, sessionId: original.sessionId, kind: "stop"}) ||
+            !current() || state.view?.sessionId !== original.sessionId ||
+            !["closed", "unconfirmed"].includes(state.view.phase)) return false;
+        if (!await request({version: FRONTIER_ASSISTANT_VERSION, workspaceId, kind: "open"}, true)) return false;
+        return state.view !== undefined && state.view.sessionId !== original.sessionId;
+      }
       finally {changing = false; update({busy: false});}
     },
     refresh,
@@ -228,7 +252,7 @@ export function createAssistantDrawerController(options: {
     /** Actual client/document retirement only; closing a drawer must not call this. */
     retire() {
       if (!active) return;
-      unconfirmedStops.clear(); update({draft: "", messages: Object.freeze([]), view: undefined, unconfirmedStopIds: Object.freeze([]), code: "assistant.unavailable", retired: true, uncertain: true});
+      unconfirmedStops.clear(); notifiedTurnFailures.clear(); update({draft: "", messages: Object.freeze([]), view: undefined, unconfirmedStopIds: Object.freeze([]), code: "assistant.unavailable", retired: true, uncertain: true});
       active = false; listeners.clear();
     },
   });
