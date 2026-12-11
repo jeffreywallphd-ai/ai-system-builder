@@ -2093,6 +2093,7 @@ export function composeServerHost(
         };
         if (sharedHeadlessAutomation && assistantSettings) {
           const forward = composeManagedFrontierAssistantForward({getHandlers: () => managedHeadlessAgent, isCurrent: assistantCurrent,
+            originalModelInvocationCapture: sharedHeadlessAutomation.originals,
             async resolveGrant(caller) {
               const entry = originalAppCaller(caller), context = contexts.getCurrentOrganizationContext();
               if (!entry || context?.organizationId !== caller.organizationId || context.principalId !== caller.principalId ||

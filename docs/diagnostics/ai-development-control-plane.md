@@ -5764,3 +5764,15 @@ all source guards and regular support. Ordinary authorized metadata setup uses
 the same original state before selected broker execution. The selected native
 owner and refusal assertions remain; foreground registration is counted before
 native-factory selection. This changes fixture setup only, never product policy.
+
+## Original file-preview component checks
+
+The exact `data-preview-*` cohort keeps original selection/publication, app
+forwarding, original invocation and Root shutdown tests. The new actual Desktop
+Root case uses its original store and shared assembly without a provider/model.
+Whole-source guards and regular support constrain the complete15-path change
+or the declared16-path scope with its optional related selection-test update.
+Unknown, partial, duplicate and explicitly generic requests retain normal checks.
+Strict affected types and server build remain. The original hook and current
+permission decide publication; source I/O is not native cleanup proof. These
+checks grant no installed UI, provider-transfer or parent qualification.

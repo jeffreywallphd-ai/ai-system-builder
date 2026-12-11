@@ -6,6 +6,7 @@ import { createStructuredOrganizationRepositories } from "../../../../adapters/p
 import { createInMemoryStructuredDocumentStore } from "../../../../adapters/persistence/shared";
 import { createLocalWorkspaceRepository } from "../../../../adapters/persistence/workspace";
 import { createDesktopHeadlessClientAuthority } from "../../../../adapters/security/headless";
+import type { DesktopHeadlessAuthoringWireGrant } from "../../../../adapters/transport/headless-loopback";
 import { HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type AppHeadlessLocalFileSelectionRequest } from "../../../../contracts/headless";
 import { normalizeIngestionTaskFileId, normalizeIngestionTaskId } from "../../../../contracts/ingestion";
 import { createOrganizationId } from "../../../../contracts/organization";
@@ -161,12 +162,13 @@ test("only the exact paired agent can preview the current selection and owned da
     const otherSelection = await makeRequest("plan-review");
     const { registeredClientId, expectedSelectionRevision: _expected, ...input } = appSelection.input;
     const request = { version: HEADLESS_CONTRACT_VERSION, operation: "data.prepare-local-file", input } as const;
-    const grant = { organizationId, principalId: identity.principalId, registeredClientId,
+    const grant: DesktopHeadlessAuthoringWireGrant = { organizationId, principalId: identity.principalId, registeredClientId,
       workspaceIds: [workspaceId], operations: [], planReview: true as const, isCurrent: () => true };
     assert.deepEqual((await service.preview(request, grant)).result, forbidden);
     assert.ok((await service.select(appSelection, () => true)).ok);
     assert.deepEqual((await service.preview(request, { ...grant, planReview: undefined })).result, forbidden);
     assert.deepEqual((await service.preview(request, { ...grant, registeredClientId: otherSelection.input.registeredClientId })).result, forbidden);
+    // @ts-expect-error The runtime boundary must reject an invalid empty workspace grant.
     assert.deepEqual((await service.preview(request, { ...grant, workspaceIds: [] })).result, forbidden);
     const pending = await service.preview(request, grant);
     assert.deepEqual(pending.result, { ok: true, value: { workspaceId, taskId, fileId, taskRevision: 1,
@@ -197,7 +199,7 @@ test("provider preview requires an explicit provider selection and stops after t
     const other = await makeRequest("plan-review");
     const { registeredClientId, expectedSelectionRevision: _expected, ...input } = providerSelection.input;
     const request = { version: HEADLESS_CONTRACT_VERSION, operation: "data.prepare-provider-file", input } as const;
-    const grant = { organizationId, principalId: identity.principalId, registeredClientId,
+    const grant: DesktopHeadlessAuthoringWireGrant = { organizationId, principalId: identity.principalId, registeredClientId,
       workspaceIds: [workspaceId], operations: [], planReview: true as const, isCurrent: () => true };
     assert.deepEqual((await service.previewProvider(request, grant)).result, forbidden);
     assert.equal((await service.select(localSelection, () => true)).ok, false);

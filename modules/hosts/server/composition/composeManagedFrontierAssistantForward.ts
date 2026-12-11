@@ -5,6 +5,9 @@ import type {DesktopHeadlessAuthoringWireGrant} from "../../../adapters/transpor
 import type {ManagedPlanReviewRegistration} from "../security/resolveManagedHeadlessClientPolicy";
 import type {ServerHostComposition} from "./composeServerHost";
 import {composeInAppHeadlessForward} from "../../shared/composition/composeInAppHeadlessForward";
+import {captureOriginalTrainingInvocationRegistration, type OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
+import {composeOriginalHeadlessLocalFilePreviewLifetime,
+  composeOriginalHeadlessProviderFilePreviewLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
 
 type ForwardPorts = Parameters<typeof composeInAppHeadlessForward>[0];
 type PlanPorts = NonNullable<ForwardPorts["planReview"]>;
@@ -21,11 +24,13 @@ const flags = ["allowLocalFileSave", "allowProviderFileSave", "allowLocalDataset
  * and no legacy direct-authoring/conversation/presentation role is combined.
  * Original handlers still check stored policy and exact approvals themselves. */
 export function composeManagedFrontierAssistantForward(options: {
+  readonly originalModelInvocationCapture?: Pick<OriginalModelInvocationCapture, "retainOriginalInvocation">;
   readonly getHandlers: () => Handlers | undefined;
   readonly resolveGrant: (caller: InAppAssistantCaller) => Promise<DesktopHeadlessAuthoringWireGrant | undefined>;
   readonly isCurrent: () => boolean;
 }) {
   const {getHandlers, resolveGrant, isCurrent} = options, handlers = getHandlers();
+  const retainPreview = captureOriginalTrainingInvocationRegistration(options);
   if (!handlers || types.isProxy(handlers)) return;
   const plan = handlers.planReview;
   const originals: {owner: object; key: string; method: unknown}[] = [];
@@ -87,10 +92,12 @@ export function composeManagedFrontierAssistantForward(options: {
         return current() ? Reflect.apply(cancelTraining, plan, [request, registration, active]) : unavailable;}} : {}),
     })} : {}),
     ...(plan && previewLocal ? {dataPreview: Object.freeze({hostIncarnationId: handlers.hostIncarnationId,
-      async execute(...[request, grant]: Parameters<DataPorts["execute"]>) {const {registration, active} = actor(grant);
-        return current() ? Reflect.apply(previewLocal, plan, [request, registration, active]) : {result: unavailable};},
-      ...(previewProvider ? {async executeProvider(...[request, grant]: Parameters<NonNullable<DataPorts["executeProvider"]>>) {const {registration, active} = actor(grant);
-        return current() ? Reflect.apply(previewProvider, plan, [request, registration, active]) : {result: unavailable};}} : {}),
+      execute: composeOriginalHeadlessLocalFilePreviewLifetime(retainPreview,
+        async (...[request, grant]: Parameters<DataPorts["execute"]>) => {const {registration, active} = actor(grant);
+          return current() ? Reflect.apply(previewLocal, plan, [request, registration, active]) : {result: unavailable};}),
+      ...(previewProvider ? {executeProvider: composeOriginalHeadlessProviderFilePreviewLifetime(retainPreview,
+        async (...[request, grant]: Parameters<NonNullable<DataPorts["executeProvider"]>>) => {const {registration, active} = actor(grant);
+          return current() ? Reflect.apply(previewProvider, plan, [request, registration, active]) : {result: unavailable};})} : {}),
     })} : {}),
   };
   return composeInAppHeadlessForward(ports);

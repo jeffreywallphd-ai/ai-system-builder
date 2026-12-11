@@ -1,8 +1,9 @@
-import {captureOriginalHeadlessHostAssembly, type OriginalHeadlessHostAssemblySelection,
+import {captureOriginalHeadlessHostAssembly, captureOriginalTrainingInvocationRegistration, type OriginalHeadlessHostAssemblySelection,
   type CapturedOriginalHeadlessHostAssembly} from "../../shared/composition/originalModelInvocationScope";
 import {composeDesktopFrontierAssistant} from "./composeDesktopFrontierAssistant";
 import {composeInAppHeadlessForward} from "../../shared/composition/composeInAppHeadlessForward";
-import {composeOriginalHeadlessReadLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
+import {composeOriginalHeadlessReadLifetime, composeOriginalHeadlessLocalFilePreviewLifetime,
+  composeOriginalHeadlessProviderFilePreviewLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
 import {AsyncLocalStorage} from "node:async_hooks";
 import type {HeadlessOperationScope} from "../../../application/ports/system-builder";
 import type {RootInAppFrontierAssistantOptions} from "../../shared/composition/composeInAppFrontierAssistant";
@@ -2971,8 +2972,14 @@ export function composeDesktopHost(
             });
             if (sharedHeadlessAutomation && platformDocuments) {
               const appRead = composeOriginalHeadlessReadLifetime({originalModelInvocationCapture: sharedHeadlessAutomation.originals}, headlessReadHandler);
+              const retainPreview = captureOriginalTrainingInvocationRegistration(Object.freeze({originalModelInvocationCapture: sharedHeadlessAutomation.originals}));
+              const appDataPreview = assistantDataPreview ? Object.freeze({...assistantDataPreview,
+                execute: composeOriginalHeadlessLocalFilePreviewLifetime(retainPreview, assistantDataPreview.execute),
+                ...(assistantDataPreview.executeProvider ? {executeProvider:
+                  composeOriginalHeadlessProviderFilePreviewLifetime(retainPreview, assistantDataPreview.executeProvider)} : {}),
+              }) : undefined;
               const appForward = composeInAppHeadlessForward({read: appRead, planReview: headlessPlanReview,
-                modelTaskControl: assistantModelControl, dataPreview: assistantDataPreview,
+                modelTaskControl: assistantModelControl, dataPreview: appDataPreview,
                 async resolveGrant(caller) {
                   const original = frontierAssistant?.captureOwners(caller.workspaceId).find(entry => entry.caller === caller);
                   if (!original || !await caller.authorize("submit") || !caller.isCurrent()) return;

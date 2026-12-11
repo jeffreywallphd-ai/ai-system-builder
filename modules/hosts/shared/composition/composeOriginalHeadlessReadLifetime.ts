@@ -6,6 +6,9 @@ import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 
 const unavailable = Object.freeze({ok: false, code: "headless.unavailable"} as const);
 type PlanFacade = NonNullable<Parameters<typeof startDesktopHeadlessLoopback>[0]["planReview"]>;
+type DataPreviewFacade = NonNullable<Parameters<typeof startDesktopHeadlessLoopback>[0]["dataPreview"]>;
+type LocalPreviewResult = Awaited<ReturnType<DataPreviewFacade["execute"]>>;
+type ProviderPreviewResult = Awaited<ReturnType<NonNullable<DataPreviewFacade["executeProvider"]>>>;
 type OriginalRegistration = ReturnType<typeof captureOriginalTrainingInvocationRegistration>;
 
 /** Private composition for the two fixed read pipelines, never a request-selected
@@ -63,6 +66,19 @@ export function composeOriginalHeadlessModelDownloadCancelLifetime<Args extends 
 export function composeOriginalHeadlessModelTrainingCancelLifetime<Args extends unknown[]>(register: OriginalRegistration,
   source: (...args: Args) => Promise<HeadlessTrainingTaskResult>): (...args: Args) => Promise<HeadlessTrainingTaskResult> {
   return composeOriginalForegroundLifetime(register, source, unavailable);
+}
+
+/** Fixed Root preview adapters keep their original result/publication hook.
+ * The original forward frame also waits for publication; a read cannot retire
+ * any separately registered native owner or grant file/provider permission. */
+export function composeOriginalHeadlessLocalFilePreviewLifetime<Args extends unknown[]>(register: OriginalRegistration,
+  source: (...args: Args) => Promise<LocalPreviewResult>): (...args: Args) => Promise<LocalPreviewResult> {
+  return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
+}
+
+export function composeOriginalHeadlessProviderFilePreviewLifetime<Args extends unknown[]>(register: OriginalRegistration,
+  source: (...args: Args) => Promise<ProviderPreviewResult>): (...args: Args) => Promise<ProviderPreviewResult> {
+  return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
 }
 
 // Trusted composition only. No request chooses this source, failure or wrapper.

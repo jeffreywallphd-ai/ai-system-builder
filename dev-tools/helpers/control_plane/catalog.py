@@ -61500,6 +61500,178 @@ PUBLISHED_FORM_CHECKS.update({
 })
 # END ORIGINAL MODEL CANCELLATION CHECKS
 
+# BEGIN ORIGINAL DATA PREVIEW CHECKS
+DATA_PREVIEW_SCOPE = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeManagedFrontierAssistantForward.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-data-preview-lifetime.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-data-preview.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-frontier-forward.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-local-file-selection.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_data_preview_lifetime.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+DATA_PREVIEW_ACTIVE_SCOPE = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeManagedFrontierAssistantForward.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-data-preview-lifetime.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-data-preview.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-frontier-forward.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_data_preview_lifetime.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md')
+DATA_PREVIEW_NODE_TESTS = ('modules/hosts/shared/composition/tests/original-headless-data-preview-lifetime.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-frontier-forward.unit.test.ts')
+DATA_PREVIEW_OWNER_TESTS = ('modules/hosts/desktop/composition/tests/desktop-headless-local-file-selection.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-frontier-assistant.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-authoring.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts')
+DATA_PREVIEW_VITEST_TESTS = ('modules/hosts/desktop/composition/tests/desktop-assistant-data-preview.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-read-drain.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-application-host.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts')
+DATA_PREVIEW_GUARDS = {'modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts': ('e53c72bd243979d654eb8d00a398dae8e5e2da0889ec4108e32cddd61e240b3e',
+                                                                             ()),
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts': ('9ad924fc5aca519d7ba9f35c8a5e6c5dfae221d1e35828786b26d3d0eeda6e2d',
+                                                             ()),
+ 'modules/hosts/server/composition/composeManagedFrontierAssistantForward.ts': ('dbf505b84b7d678e0fd4c41ecb91d4258cf786adf4d6513b5d9e9c5a0151c48c',
+                                                                                ()),
+ 'modules/hosts/server/composition/composeServerHost.ts': ('363a9171020d00cbf3c676e1cebfb35905734d6554bafb1a40668c308c9fc6e7',
+                                                           ()),
+ 'modules/hosts/shared/composition/tests/original-headless-data-preview-lifetime.unit.test.ts': ('9d58018213a87ee34419ac2dab11ba190c882a013209e5d18302d86418145b2d',
+                                                                                                 ()),
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-data-preview.unit.test.ts': ('ee4d90407c65fb30cc34f5c3d609b349aeeba6ee3dc37c18459df2e7ad7dcd66',
+                                                                                         ()),
+ 'modules/hosts/server/composition/tests/managed-frontier-forward.unit.test.ts': ('e7216eb7e0c08cf8cca1b11a6f65ce04174b3369b6fbb9eda4321b80be1720f4',
+                                                                                  ()),
+ 'modules/hosts/desktop/composition/tests/desktop-headless-local-file-selection.unit.test.ts': ('d1e330d4a0b794385c58c51f025fab3e75d66038f35d17e86a8c2b2ad6404509',
+                                                                                                ()),
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts': ('b953cb95f9ff7625be52f5368f635da48829164dd158e546ba935da45d320139',
+                                                                                 ()),
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts': ('06ff1f765958662877704dd65e5a9c7c2876f3eb8a5f8b2233a14f0ae0ef7ddc',
+                                                                                         ()),
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts': ('a508c3fa3876c02d462c291b20e765a1593324d9618917988f3396feb124015b',
+                                                                                         ()),
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts': ('36f5d15696ab46e038c4cd24bec5c1d6d1557181889cab96f003b36db6ec7fda',
+                                                                                  ()),
+ 'modules/hosts/server/composition/tests/managed-frontier-assistant.unit.test.ts': ('e62b141f2a4b76a2fa64fd08305032b48bbeb83e7e00eced1296ae526fcc583a',
+                                                                                    ()),
+ 'modules/hosts/server/composition/tests/managed-headless-authoring.unit.test.ts': ('dac3d82c243c82d3c9f085be46b4507ccd32d8483eec347a21972c7b9d642e06',
+                                                                                    ()),
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts': ('cdac2712a70248dbf4a20ea2d4ed9eb9e0e96dcf350c0102ba89cfbe3ebfddab',
+                                                                                 ()),
+ 'modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts': ('d8ebbde6892adaeac0cc775258af4e243d683eee7b3dba7cce69187760c68d44',
+                                                                                 ()),
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-read-drain.unit.test.ts': ('afc0fa908730ba3d81f511c39e71b84835b8c0d8d890ca2071a4c2569f32c0a6',
+                                                                                       ()),
+ 'modules/hosts/server/composition/tests/managed-application-host.unit.test.ts': ('5012711dc70dc5b640d150c36a59191f6252f37b29fc92169134054a5caac53b',
+                                                                                  ()),
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts': ('f67dce0d0db058c24f4e113b22dae0e3f7a8ec12515df65c991c8029266e18d5',
+                                                                                      ()),
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts': ('5531a4a98415aa1a62d7319174aa27a8e5bfe5c9e3db88adcfb75bca0234d89e',
+                                                                      ()),
+ 'modules/hosts/shared/composition/originalHeadlessPromise.ts': ('33dded960f0382f2911542451a6c63be3de30d606fb6c77c45b0a24a498111d0',
+                                                                 ()),
+ 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts': ('d8d2deb28943c932be215aa7cdc6c0ae61d5fb1596f5d6aaa3db39e03dfd8c63',
+                                                                     ()),
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts': ('feb46ebeed0c8c2eabf495a7ea8455103165b1ac21fa517c9235403e1ca78f3e',
+                                                                       ()),
+ 'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts': ('4890d7e246f1f881c75c26b29940ad3a404e0d4e2c32fef7a539ab373f92aef3',
+                                                                        ()),
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessLocalFileSelection.ts': ('b1ca343a075b039628c529d9165ac044ea49f2ea90f8f622842f675c9730f121',
+                                                                                   ()),
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts': ('79472809edaedf2fd67ea6ad05e74193108fe96210c436771a717f62d6fa5a89',
+                                                                          ()),
+ 'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts': ('88d7fb11fc823228506547a27f6b3c68fddb95055687e40d1ffeb4397f49dee1',
+                                                                                ()),
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts': ('accbfb30d1bfa88336f771602d98e00447f99b491d61799d10cd16d80d6a4d5a',
+                                                                                      ()),
+ 'modules/adapters/transport/headless-mcp/createHeadlessToolBroker.ts': ('e952d1a226d5472f906e69f810ba6b3f0ff0064bfe7489dd4eb2896aa4b92577',
+                                                                         ()),
+ 'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts': ('141fe47870ccfcf955a1ef168a553e613b1e73acf9531e198c6a75fccde7828c',
+                                                                            ())}
+DATA_PREVIEW_REQUIRED = ('modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHost.ts',
+ 'modules/hosts/server/composition/composeManagedFrontierAssistantForward.ts',
+ 'modules/hosts/server/composition/composeServerHost.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-data-preview-lifetime.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-data-preview.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-frontier-forward.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-headless-local-file-selection.unit.test.ts',
+ 'modules/hosts/shared/composition/README.md',
+ 'modules/hosts/desktop/composition/README.md',
+ 'modules/hosts/server/composition/README.md',
+ 'docs/security/headless-system-builder-threat-model.md',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_data_preview_lifetime.py',
+ 'dev-tools/README.md',
+ 'docs/diagnostics/ai-development-control-plane.md',
+ 'modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-frontier-assistant.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-headless-authoring.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts',
+ 'modules/hosts/desktop/composition/tests/desktop-assistant-read-drain.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-application-host.unit.test.ts',
+ 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts',
+ 'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+ 'modules/hosts/shared/composition/originalHeadlessPromise.ts',
+ 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts',
+ 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+ 'modules/hosts/shared/composition/composeInAppAssistantDocuments.ts',
+ 'modules/hosts/desktop/composition/composeDesktopHeadlessLocalFileSelection.ts',
+ 'modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts',
+ 'modules/hosts/shared/composition/tests/headless-host-automation.fixture.ts',
+ 'modules/hosts/shared/composition/tests/headless-model-training-public-fixture.ts',
+ 'modules/adapters/transport/headless-mcp/createHeadlessToolBroker.ts',
+ 'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts',
+ 'apps/desktop/src/main/forge-env.d.ts',
+ 'dev-tools/helpers/run_vitest_checks.mjs',
+ 'dev-tools/helpers/tests/test_control_plane_focused.py',
+ 'node_modules/typescript/bin/tsc',
+ 'node_modules/tsx/package.json',
+ 'node_modules/vitest/package.json',
+ 'apps/server/tsconfig.json')
+PUBLISHED_FORM_CHECKS.update({
+    "data-preview-node": {"sources": DATA_PREVIEW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", *DATA_PREVIEW_NODE_TESTS), "timeout": 120},
+    "data-preview-owners": {"sources": DATA_PREVIEW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--", *DATA_PREVIEW_OWNER_TESTS),
+        "companion_to": "data-preview-node", "timeout": 240},
+    "data-preview-vitest": {"sources": DATA_PREVIEW_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", *DATA_PREVIEW_VITEST_TESTS),
+        "companion_to": "data-preview-node", "timeout": 240},
+    "data-preview-types": {"sources": DATA_PREVIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "ES2022", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM",
+            *tuple(dict.fromkeys((*DATA_PREVIEW_SCOPE[:8], *DATA_PREVIEW_OWNER_TESTS, *DATA_PREVIEW_VITEST_TESTS))),
+            "apps/desktop/src/main/forge-env.d.ts"), "companion_to": "data-preview-node", "timeout": 180},
+    "data-preview-server-build": {"sources": DATA_PREVIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
+        "companion_to": "data-preview-node", "timeout": 180},
+})
+# END ORIGINAL DATA PREVIEW CHECKS
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -61513,6 +61685,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     # Include its existing stylesheet contracts only for the explicit Form slice.
     required = set(required)
     explicit_required = set(required)
+    data_preview_checks = {"data-preview-node", "data-preview-owners", "data-preview-vitest", "data-preview-types", "data-preview-server-build"}
+    data_preview_scope = (any(set(paths) == set(scope) and len(paths) == len(scope)
+        for scope in (DATA_PREVIEW_SCOPE, DATA_PREVIEW_ACTIVE_SCOPE))
+        and explicit_required <= {"documentation", "agent-support", "architecture", *data_preview_checks}
+        and _DeferredSupport(root, DATA_PREVIEW_REQUIRED)
+        and _asset_bridge_only(root, list(DATA_PREVIEW_GUARDS), DATA_PREVIEW_GUARDS))
+    if data_preview_scope:
+        required.update(data_preview_checks)
     model_cancellation_checks = {"model-cancellation-node", "model-cancellation-owners", "model-cancellation-types", "model-cancellation-server-build"}
     model_cancellation_scope = (any(set(paths) == set(scope) and len(paths) == len(scope)
         for scope in (MODEL_CANCELLATION_SCOPE, MODEL_CANCELLATION_CORRECTION_SCOPE))
@@ -65901,6 +66081,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest",
                 "dev-tools.helpers.tests.test_control_plane_model_cancellation_lifetime",
+                "dev-tools.helpers.tests.test_control_plane_focused"]
+    if data_preview_scope and data_preview_checks <= {check["id"] for check in selected}:
+        reference_checks = {"documentation", "agent-support", "architecture", "control-plane", *data_preview_checks}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else data_preview_checks
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+                "dev-tools.helpers.tests.test_control_plane_data_preview_lifetime",
                 "dev-tools.helpers.tests.test_control_plane_focused"]
     # BEGIN ASSISTANT ORIGINAL REQUEST DRAIN COVERAGE
     if assistant_read_drain_scope and assistant_read_drain_checks <= {check["id"] for check in selected}:

@@ -8,6 +8,15 @@ import {createWorkspaceId} from "../../../../contracts/workspace";
 import type {InAppAssistantCaller} from "../../../../application/ports/frontier-assistant";
 import type {ServerHostComposition} from "../composeServerHost";
 import {composeManagedFrontierAssistantForward} from "../composeManagedFrontierAssistantForward";
+import {normalizeIngestionTaskId, normalizeIngestionTaskFileId} from "../../../../contracts/ingestion";
+import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
+
+async function previewReached(pending: Promise<unknown>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {await Promise.race([pending, new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Original Managed preview did not reach its callback.")), 20_000);
+  })]);} finally {if (timer) clearTimeout(timer);}
+}
 
 function fixture() {
   const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, organizationId = createOrganizationId("managed-forward"), workspaceId = createWorkspaceId("managed-forward");
@@ -46,6 +55,59 @@ function fixture() {
   const forward = composeManagedFrontierAssistantForward(options); assert.ok(forward);
   return {state, caller, options, handlers, forward, target, result, plan, hostIncarnationId, workspaceId};
 }
+
+for (const operation of ["data.prepare-local-file", "data.prepare-provider-file"] as const)
+test(`Managed preview registers before its original callback: ${operation}`, async () => {
+  const f = fixture(); let registrations = 0, previews = 0;
+  const preview = async function(this: unknown, _request: unknown, registration: {purpose?: string; registeredClientId?: string}) {
+    assert.equal(this, f.plan); assert.equal(registration.purpose, "plan-review");
+    assert.equal(registration.registeredClientId, f.caller.registeredClientId);
+    previews++; return {result: {ok: false as const, code: "headless.forbidden" as const}};
+  };
+  Object.assign(f.plan, {previewSelectedFile: preview, previewSelectedProviderFile: preview});
+  const forward = composeManagedFrontierAssistantForward({...f.options,
+    originalModelInvocationCapture: {retainOriginalInvocation() {registrations++; return false;}}});
+  assert.ok(forward);
+  const result = await forward(f.caller, {version, operation, input: {
+    hostIncarnationId: f.hostIncarnationId, workspaceId: f.workspaceId,
+    taskId: normalizeIngestionTaskId("task.preview-lifetime"), fileId: normalizeIngestionTaskFileId("file.preview-lifetime"), taskRevision: 1}});
+  assert.equal(result.ok, false); assert.equal(registrations, 1); assert.equal(previews, 0);
+});
+
+for (const operation of ["data.prepare-local-file", "data.prepare-provider-file"] as const)
+for (const withdraw of [false, true])
+test(`Managed preview retains original I/O and publication: ${operation}${withdraw ? " withdrawn" : ""}`, async () => {
+  const f = fixture(), entered = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>();
+  const retained: HeadlessAutomationInvocation<unknown>[] = []; let publications = 0;
+  const input = {hostIncarnationId: f.hostIncarnationId, workspaceId: f.workspaceId,
+    taskId: normalizeIngestionTaskId("task.managed-preview"), fileId: normalizeIngestionTaskFileId("file.managed-preview"), taskRevision: 1};
+  const value = operation === "data.prepare-local-file"
+    ? {workspaceId: f.workspaceId, taskId: input.taskId, fileId: input.fileId, taskRevision: 1, mediaType: "text/plain", fileBytes: 1,
+        checkpointExpiresAt: Date.now() + 60_000, effect: "save-local-source", externalProviderCalls: 0}
+    : {workspaceId: f.workspaceId, taskId: input.taskId, fileId: input.fileId, taskRevision: 1, provider: "huggingface",
+        providerRevision: "a".repeat(40), mediaType: "application/vnd.apache.parquet", selectionExpiresAt: Date.now() + 60_000,
+        approvalRequired: true, externalProviderCalls: 0};
+  const result = {ok: true as const, value};
+  const preview = async function(this: unknown, _request: unknown, registration: {purpose?: string; registeredClientId?: string}) {
+    assert.equal(this, f.plan); assert.equal(registration.purpose, "plan-review");
+    assert.equal(registration.registeredClientId, f.caller.registeredClientId); assert.equal(retained.length, 1);
+    entered.resolve(); await finish.promise;
+    return {result, async publishIfCurrent(publish: () => boolean) {
+      if (!f.state.current) return false; publications++; return publish();
+    }};
+  };
+  Object.assign(f.plan, {previewSelectedFile: preview, previewSelectedProviderFile: preview});
+  const forward = composeManagedFrontierAssistantForward({...f.options,
+    originalModelInvocationCapture: {retainOriginalInvocation(value) {retained.push(value); return true;}}}); assert.ok(forward);
+  const pending = forward(f.caller, {version, operation, input});
+  try {
+    await previewReached(entered.promise); assert.equal(await retained[0].isSettled(), false);
+    if (withdraw) f.state.current = false;
+    finish.resolve(); const actual = await pending;
+    if (withdraw) assert.equal(actual.ok, false); else assert.equal(actual, result);
+    assert.equal(publications, withdraw ? 0 : 1); assert.equal(await retained[0].isSettled(), true);
+  } finally {finish.resolve(); await pending;}
+});
 
 test("Managed app forwarding uses original callable plan/read/action owners and original publication", async () => {
   const f = fixture();

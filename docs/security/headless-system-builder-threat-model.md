@@ -9618,3 +9618,16 @@ Only its original Promise proves that request closed. Cancellation acceptance,
 chat Stop or caller withdrawal cannot retire a separately held native task.
 Current permissions, task ownership and original physical observers remain.
 Focused component evidence does not qualify a native model or parent roadmap.
+
+## Original in-app file-preview lifetime
+
+The private app adapters register fixed local/provider preview I/O before their
+captured source callbacks. They retain the original result and publication hook.
+The original forward frame also waits for publication. Caller withdrawal,
+expired selection and denied permission still prevent delivery. A read or a
+published preview cannot retire separately held native work. No capture keeps
+the existing source behavior; declined or unsupported capture prevents entry.
+Desktop threads this profile only into its app adapter. Managed threads the
+same Root-owned capture into its private app forwarder. External routes retain
+their original separate composition. No request field selects this capability.
+Component evidence grants no import, provider transfer, native or parent pass.
