@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-11T14:49:22Z`
+- Updated: `2026-12-11T15:14:41Z`
 
 ## Objective
 
@@ -723,22 +723,24 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Configure provider keys and a default model**: 2 of 2 tasks complete
   - Save protected provider keys and exact defaults in Desktop (`frontier-desktop-key-settings`): complete
   - Keep server provider keys within their organization (`frontier-managed-key-settings`): complete
-- **Reuse the headless tool and skill execution path**: 6 of 9 tasks complete
+- **Reuse the headless tool and skill execution path**: 6 of 10 tasks complete
   - Reuse one finite tool catalog and original action broker (`shared-headless-tool-catalog`): complete
   - Connect OpenAI through the bounded provider adapter (`openai-streaming-tool-adapter`): complete
   - Connect Anthropic through the same provider contract (`anthropic-streaming-tool-adapter`): complete
   - Connect Gemini through the same provider contract (`gemini-streaming-tool-adapter`): complete
   - Run a bounded written-request and tool loop (`bounded-shared-assistant-turn-owner`): complete
   - Expose the assistant through trusted app transports (`assistant-host-api-ipc`): complete
+  - Finish assistant local and provider file previews safely (`ordinary-data-preview-io`): planned
   - Verify OpenAI with authorized small requests (`authorized-real-provider-contracts`): planned
   - Verify Anthropic with authorized small requests (`authorized-real-provider-contracts-anthropic`): planned
   - Verify Google Gemini with authorized small requests (`authorized-real-provider-contracts-gemini`): planned
-- **Open the assistant from the top-right menu**: 3 of 4 tasks complete
+- **Open the assistant from the top-right menu**: 3 of 5 tasks complete
   - Open an accessible assistant drawer from the top-right menu (`accessible-assistant-drawer`): complete
   - Approve exact plans and manage pending work in the drawer (`trusted-drawer-approval-and-recovery`): complete
   - Test the complete assistant workflow in the real Desktop app (`desktop-assistant-workflow`): complete
+  - Connect the server app to its assistant controller (`managed-default-assistant-activation`): planned
   - Test the assistant workflow in the server-based app (`managed-assistant-workflow`): planned
-- **Run one automation at a time**: 24 of 24 tasks complete
+- **Run one automation at a time**: 24 of 25 tasks complete
   - Connect normal Desktop model work to one host reservation (`desktop-normal-host-admission`): complete
   - Connect normal server model work to one host reservation (`managed-normal-host-admission`): complete
   - Keep approved chat downloads reserved through original completion (`headless-original-download-registration`): complete
@@ -763,6 +765,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Keep existing image generation reserved until it settles (`image-model-work-ownership`): complete
   - Keep model-backed dataset preparation reserved (`dataset-preparation-model-work-ownership`): complete
   - Preserve uncertain ownership through interruption and restart (`uncertain-automation-restart-custody`): complete
+  - Finish assistant download and training cancellation requests safely (`ordinary-model-cancellation-io`): planned
 
 ### Deliverables
 

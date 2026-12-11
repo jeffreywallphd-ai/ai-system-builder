@@ -3295,6 +3295,57 @@
           "Keep common chat activation, restart and whole-roadmap qualification separate."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "managed-default-assistant-activation",
+      "source_definition_digest": "c3b172af524f9d7c0ccd35ce32392db599eaaed0c0a38bef1fcdd267399f07ea",
+      "user_description": {
+        "title": "Connect the server app to its assistant",
+        "purpose": "Make normal server startup connect the assistant to the existing app controls.",
+        "scope": [
+          "Use the existing secure API-key settings, permissions and approval controls.",
+          "Keep one automation active at a time and keep each organization separate.",
+          "Refuse unsupported setups and confirm that startup and shutdown keep their safeguards.",
+          "Run focused connection tests. The complete server and browser journey is a separate task."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "ordinary-model-cancellation-io",
+      "source_definition_digest": "09b6da3a56fd4a0cb91e8fd12be20b379c9a78cf5371c33ddad9000acf18309f",
+      "user_description": {
+        "title": "Finish download and training cancellation requests safely",
+        "purpose": "Keep assistant cancellation requests tied to the work they actually started.",
+        "scope": [
+          "Keep the existing permissions and checks for the selected task.",
+          "Confirm that each cancellation request has finished its own work.",
+          "Do not treat a cancellation confirmation as proof that a model job has stopped.",
+          "Test denied, interrupted and unfinished requests without running models."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "ordinary-data-preview-io",
+      "source_definition_digest": "aaec6d2d345e4c5363e47602a4dfd8694d6cd098b27c61234f6e7ed32c85ad0f",
+      "user_description": {
+        "title": "Finish local and provider file previews safely",
+        "purpose": "Let the assistant preview files through the existing file controls.",
+        "scope": [
+          "Keep the existing file permissions and organization boundaries.",
+          "Keep unfinished preview work reserved until its original checks confirm completion.",
+          "Deny changed, missing or withdrawn access and keep sensitive results private.",
+          "Test local synthetic files without external collection or data transfers."
+        ]
+      }
     }
   ]
 }
