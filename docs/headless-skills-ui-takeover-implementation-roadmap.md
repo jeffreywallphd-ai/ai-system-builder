@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-11T16:40:11Z`
+- Updated: `2026-12-11T17:38:40Z`
 
 ## Objective
 
@@ -723,14 +723,14 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Configure provider keys and a default model**: 2 of 2 tasks complete
   - Save protected provider keys and exact defaults in Desktop (`frontier-desktop-key-settings`): complete
   - Keep server provider keys within their organization (`frontier-managed-key-settings`): complete
-- **Reuse the headless tool and skill execution path**: 6 of 10 tasks complete
+- **Reuse the headless tool and skill execution path**: 7 of 10 tasks complete
   - Reuse one finite tool catalog and original action broker (`shared-headless-tool-catalog`): complete
   - Connect OpenAI through the bounded provider adapter (`openai-streaming-tool-adapter`): complete
   - Connect Anthropic through the same provider contract (`anthropic-streaming-tool-adapter`): complete
   - Connect Gemini through the same provider contract (`gemini-streaming-tool-adapter`): complete
   - Run a bounded written-request and tool loop (`bounded-shared-assistant-turn-owner`): complete
   - Expose the assistant through trusted app transports (`assistant-host-api-ipc`): complete
-  - Finish assistant local and provider file previews safely (`ordinary-data-preview-io`): planned
+  - Finish assistant local and provider file previews safely (`ordinary-data-preview-io`): complete
   - Verify OpenAI with authorized small requests (`authorized-real-provider-contracts`): planned
   - Verify Anthropic with authorized small requests (`authorized-real-provider-contracts-anthropic`): planned
   - Verify Google Gemini with authorized small requests (`authorized-real-provider-contracts-gemini`): planned
