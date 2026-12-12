@@ -4611,3 +4611,22 @@ accept approval decisions. Cancellation is distinct from revocation and native
 Stop. Actor authorization, human provenance, current ownership, outbound consent,
 replay handling and physical settlement remain with their original owners.
 This schema checkpoint adds no public operation, renderer, tool or provider call.
+
+## Original question owner
+
+Use a private application port for pending questions. Bind the exact original
+host, actor, workspace, client, session, turn and opaque turn key from trusted
+composition. Keep at most eight private owners and one current question per
+owner. Mint request IDs internally, advance revisions, and supersede only that
+original pending question. A copied owner or new key cannot alias an active turn.
+Retired keys cannot resume. The owner preserves the original remaining deadline;
+clock failure, backward time, changed fields/methods, expiry or reentry withholds
+data. Reclaim expired presentation state on access or admission without treating
+that reclamation as backend cleanup.
+
+The host remains responsible for current authorization before entry and delivery,
+and for authorized resource choices. Node ingress rejects nested proxies before
+pure contract reflection. The service retains only bounded volatile questions;
+it starts no provider, timer, storage writer or automation lease. Withdrawal and
+close affect question presentation only. Trusted answer provenance/replay, UI,
+transport and original broker continuation remain separate pending work.

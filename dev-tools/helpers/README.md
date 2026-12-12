@@ -733,8 +733,8 @@ provider, download or whole-product run is selected by this component cohort.
 ## Structured question check cohorts
 
 The finite I11 profiles register whole-file contract, question-owner, app-transport
-and renderer cohorts. The latter three are prospective: missing test files cannot
-pass and never qualify an unfinished feature. They accept no caller commands.
+and renderer cohorts. Each cohort needs its actual current test files; missing
+files cannot pass or qualify an unfinished feature. They accept no caller commands.
 The schema-only profile validates the complete current contract test file and
 strict types through the family barrel. Shared documentation changes narrow only
 when their original content is unchanged outside the single question additions.
@@ -743,3 +743,9 @@ Controller checks include the whole new routing file and original focused and
 collector regression modules. Unknown/mixed scopes, missing support, changed base
 content and explicit broad checks retain original selection. Registration grants
 no app, UI, provider, approval, runtime or parent roadmap qualification.
+
+The private question-owner slice adds its whole current service test file and
+strict types to the original contract checks. One known owner section may follow
+the schema documentation while all older content remains unchanged. Actual
+owner source, port and tests must exist before narrowing; no future answer file
+is assumed. The original full, mixed and unavailable-support fallbacks remain.

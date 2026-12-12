@@ -142,6 +142,35 @@ class QuestionCheckTests(unittest.TestCase):
         self.assertEqual(next(c for c in full["selected"] if c["id"] == "control-plane")["argv"], original["argv"])
         self.assertNotIn("completion-all", {c["id"] for c in full["selected"]})
 
+    def test_installed_owner_uses_current_whole_source_and_contract_checks(self):
+        paths = list(feature.OWNER_SCOPE) + [feature.SELF, feature.CONTROLLER_TEST, feature.HELPER_README]
+        required = ["documentation", "agent-support", "architecture", "user-input-owner-unit", "user-input-owner-types", "user-input-controller-unit"]
+        plan = catalog.plan(ROOT, paths, required, "a" * 64)
+        self.assertEqual({c["id"] for c in plan["selected"]}, {"documentation", "agent-support", "architecture",
+            "user-input-contract-unit", "user-input-contract-types", "user-input-owner-unit", "user-input-owner-types", "user-input-controller-unit"})
+        owner = next(c for c in plan["selected"] if c["id"] == "user-input-owner-unit")
+        self.assertEqual(owner["argv"][-1], feature.COHORTS["owner"][0])
+        self.assertEqual(len(feature.COHORTS["owner"]), 1, "Do not require unimplemented future answer files.")
+        self.assertEqual(set(plan["coverage"]), set(paths))
+
+    def test_owner_missing_support_mixed_scope_and_explicit_full_requests_keep_fallback(self):
+        checks = catalog.definitions(ROOT); original = [c for c in checks if c["id"] == "control-plane"]
+        paths = list(feature.OWNER_SCOPE) + [feature.SELF]
+        required = {"user-input-owner-unit", "user-input-owner-types"}
+        source = feature._text
+        for missing in feature.OWNER_FILES:
+            def read(root, name):
+                if name == missing: raise OSError("Synthetic missing owner support")
+                return source(root, name)
+            with patch.object(feature, "_text", side_effect=read):
+                selected, _ = feature.refine(ROOT, paths, required, checks, original, {})
+            self.assertEqual(selected, original)
+        for changed_paths, changed_required in [(paths + ["modules/domain/unrelated.ts"], required),
+            (paths, required | {"focused-tests"}), (paths, required | {"control-plane"}),
+            (paths, required | {"contract-family-surface-unit"})]:
+            selected, _ = feature.refine(ROOT, changed_paths, changed_required, checks, original, {})
+            self.assertEqual(selected, original)
+
 
 if __name__ == "__main__":
     unittest.main()

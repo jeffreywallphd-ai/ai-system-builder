@@ -17,13 +17,20 @@ CONTRACT_TEST = "modules/contracts/headless/tests/headless-user-input.unit.test.
 CONTRACT_SCOPE = (CONTRACT, CONTRACT_TEST, "modules/contracts/headless/index.ts", "modules/contracts/README.md",
     "docs/adr/ADR-0047-headless-system-builder-delegation.md", "docs/security/headless-system-builder-threat-model.md")
 SUPPORT_SCOPE = (CATALOG, SELF, CONTROLLER_TEST, HELPER_README)
+OWNER_FILES = ("modules/application/ports/headless-user-input/headless-user-input.port.ts",
+    "modules/application/ports/headless-user-input/index.ts", "modules/application/ports/headless-user-input/README.md",
+    "modules/application/services/headless-user-input/headless-user-input.service.ts",
+    "modules/application/services/headless-user-input/tests/headless-user-input.service.unit.test.ts",
+    "modules/application/services/headless-user-input/README.md")
+OWNER_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## Original question owner\n",
+    "docs/security/headless-system-builder-threat-model.md": "## Original question ownership\n"}
+OWNER_SCOPE = (*OWNER_FILES, *OWNER_DOC_SECTIONS)
 REGIONS = ("IMPORT", "COMPATIBILITY", "DEFINITIONS", "ROUTING")
 BASE_CATALOG_SHA256 = "eb7628d96d43e5d42b849c1dec78d02043b626f88778101dd1790a5dbf9b3a26"
 # Future test names are a finite inventory, not a claim those features exist.
 COHORTS = {
     "contract": (CONTRACT_TEST,),
-    "owner": ("modules/application/services/headless-user-input/tests/headless-user-input.service.unit.test.ts",
-        "modules/application/services/headless-user-input/tests/headless-user-input-answer.unit.test.ts"),
+    "owner": ("modules/application/services/headless-user-input/tests/headless-user-input.service.unit.test.ts",),
     "transport": ("modules/contracts/headless/tests/headless-user-input-transport.unit.test.ts",
         "modules/hosts/shared/composition/tests/headless-user-input-transport.unit.test.ts"),
     "renderer": ("modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
@@ -82,6 +89,18 @@ def _shared_only(root):
         return False
     for name, (start, end, expected) in SHARED_ADDITIONS.items():
         text = _text(root, name)
+        # The installed private owner may append its one known section. Keep all
+        # earlier schema/base text exact and reject unrelated later headings.
+        heading = OWNER_DOC_SECTIONS.get(name)
+        if heading and heading in text:
+            if text.count(heading) != 1:
+                return False
+            first_owner = text.index(heading)
+            if any(line.startswith("## ") for line in text[first_owner + len(heading):].splitlines()):
+                return False
+            text = text[:first_owner]
+            if text.endswith("\n\n"):
+                text = text[:-1]
         if text.count(start) != 1:
             return False
         first = text.index(start)
@@ -122,22 +141,30 @@ def definitions(root):
 
 
 def refine(root, paths, explicit_required, checks, selected, covered):
-    """Narrow only the original schema slice. Future cohorts stay explicit-only."""
+    """Narrow only installed schema/owner slices; later cohorts stay explicit-only."""
     core = {"user-input-contract-unit", "user-input-contract-types"}
     support = {"user-input-controller-unit"}
-    allowed = {"documentation", "agent-support", "architecture", *core, *support}
     scope = set(paths)
-    if (not paths or len(paths) != len(scope) or not scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE)
+    owner_scope = bool(scope.intersection(OWNER_FILES)) and scope <= set(OWNER_SCOPE + SUPPORT_SCOPE)
+    if owner_scope:
+        core |= {"user-input-owner-unit", "user-input-owner-types"}
+    allowed = {"documentation", "agent-support", "architecture", *core, *support}
+    if (not paths or len(paths) != len(scope) or not (owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
         return selected, covered
     try:
         for name in (*CONTRACT_SCOPE, *SUPPORT_SCOPE, *ORIGINAL_CONTROLLERS):
             _text(root, name)
+        if owner_scope:
+            for name in OWNER_FILES:
+                _text(root, name)
+            if any(_text(root, name).count(heading) != 1 for name, heading in OWNER_DOC_SECTIONS.items()):
+                return selected, covered
         if not _shared_only(root):
             return selected, covered
     except (OSError, ValueError, UnicodeError, ControlError):
         return selected, covered
-    chosen = allowed if scope.intersection(SUPPORT_SCOPE) else allowed - support
+    chosen = allowed if scope.intersection(SUPPORT_SCOPE) or support.intersection(explicit_required) else allowed - support
     by_id = {c["id"]: c for c in checks}
     if not chosen <= set(by_id):
         return selected, covered

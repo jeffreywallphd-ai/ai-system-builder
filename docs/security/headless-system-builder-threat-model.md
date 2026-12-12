@@ -9681,3 +9681,27 @@ or storage. Whole contract tests cover all supported controls, context changes,
 expiry, field/default errors, aggregate limits and inert malformed data. This
 schema alone enables no UI, A2UI execution, transport, retention or provider call.
 Rollback removes unused schemas; original authority remains unchanged.
+
+## Original question ownership
+
+The private application owner captures exact original actor/document/turn facts,
+the opaque original key and currentness method. Wire and model proposals supply
+neither those facts nor expiry, revision or approval decisions. Descriptor-based
+Node inspection refuses nested proxies before reflecting on their properties.
+Unknown, excessive, cyclic and accessor-bearing proposals are withheld. A failed
+replacement keeps the earlier valid question; accepted questions are detached
+and immutable through the neutral codec.
+
+Bound retention to eight original owners with one current question each. Recheck
+captured identity, callbacks, monotonic clock observations and the original
+deadline before publication or delivery. Fenced synchronous reentry cannot
+overwrite a withdrawn owner or publish after shutdown. Reject aliases of an
+active turn and retire old keys. Expiry or close erases presentation state only;
+it cannot settle native work or release the original automation lease.
+
+The host must authorize each entry/delivery and resolve authorized resource
+choices. The private owner is not authentication or proof of a human answer.
+No answer log, persistent retention, provider, timer, renderer or public host is
+enabled. Whole owner tests cover current publication, revisions, scope mutation,
+capacity, bad clocks/IDs, reentry, hostile objects and withdrawal. Rollback
+disables the unselected owner while preserving original permissions/custody.
