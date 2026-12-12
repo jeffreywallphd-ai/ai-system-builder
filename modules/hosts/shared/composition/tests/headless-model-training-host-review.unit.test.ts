@@ -648,8 +648,10 @@ async function executableTrainingHost(t: TestContext, storage: "Core" | "SQLite"
   // still use the captured owner. The default Root test covers framed metadata.
   const metadata = desktop && capture !== undefined
     ? f.desktop(true, {...f.executionOptions, allowModelTrainingSave: enableSave}).owner : desktop?.owner;
+  const managedMetadata = managed && capture !== undefined
+    ? f.managed(true, true, {...f.executionOptions, allowModelTrainingSave: enableSave}).owner : managed?.owner;
   const submitted = metadata ? await metadata.execute(f.submit, f.grant, async () => f.grant)
-    : await managed!.owner(f.submit, f.registration, current);
+    : await managedMetadata!(f.submit, f.registration, current);
   assert.ok(submitted.ok, JSON.stringify(submitted));
   if (desktop) {
     const approved = await f.desktopApprovals().decide(f.selection, {fingerprint: f.target.fingerprint, expectedRevision: 1,
@@ -1438,12 +1440,10 @@ for (const storage of ["Core", "SQLite"] as const) for (const host of ["Desktop"
       {signal: new AbortController().signal, isCurrent: () => f.state.current}); assert.ok(original);
     assert.equal(retained.length + f.execution.starts, 0);
     const result = await original.invoke(); assert.equal(result.kind, "reply");
-    assert.equal(retained.length, host === "Desktop" ? 2 : 1); assert.equal(f.execution.starts, 1);
+    assert.equal(retained.length, 2); assert.equal(f.execution.starts, 1);
     const native = retained.at(-1)!;
-    if (host === "Desktop") {
-      assert.notEqual(retained[0], native);
-      assert.equal(await retained[0].isSettled(), true, "Only the foreground request has closed.");
-    }
+    assert.notEqual(retained[0], native);
+    assert.equal(await retained[0].isSettled(), true, "Only the foreground request has closed.");
     assert.equal(await native.isSettled(), false);
     assert.equal(await original.isSettled(), false);
     f.state.current = false;
@@ -1455,7 +1455,7 @@ for (const storage of ["Core", "SQLite"] as const) for (const host of ["Desktop"
     assert.equal(f.execution.reads, reads); assert.equal(f.execution.resolutions, resolutions);
   });
 
-  if (host === "Desktop") test(`${storage}/Desktop: admitted foreground cannot bypass rejected native training registration`, async t => {
+  test(`${storage}/${host}: admitted foreground cannot bypass rejected native training registration`, async t => {
     const attempted: HeadlessAutomationInvocation<unknown>[] = [];
     const capture = {retainOriginalInvocation(invocation: HeadlessAutomationInvocation<unknown>) {
       attempted.push(invocation); return attempted.length === 1;

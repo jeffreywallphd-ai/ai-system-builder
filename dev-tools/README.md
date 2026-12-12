@@ -4677,3 +4677,45 @@ Unknown, partial, duplicate and explicitly generic requests retain normal checks
 Strict affected types and server build remain. The original hook and current
 permission decide publication; source I/O is not native cleanup proof. These
 checks grant no installed UI, provider-transfer or parent qualification.
+
+## Managed assistant workflow checks
+
+The fixed `managed-assistant-journey-*` cohort checks the declared complete
+feature scope against current whole-source guards and regular support. It keeps
+whole original host, forwarding, ordinary admission and ownership regressions,
+strict affected types, server build and repository gates. The actual bounded
+server/Chrome/PostgreSQL journey uses original protected Settings, the drawer,
+sharing and plan approvals, multi-component System build/test owners and cleanup.
+Its private parent bootstrap installs the existing local provider fixture before
+app construction. Unknown messages, disconnect, send failure and timeout refuse
+startup. No key is sent to the fixture; no real provider fallback exists. The
+fixture frames protocol only and cannot execute a tool or invent its result.
+No model, accuracy, real-provider or parent qualification follows from a fixture
+or component pass. Partial, unknown and explicit generic scopes keep normal checks.
+
+The Managed fixture preserves the original login public-key GET only for its
+exact constructor-owned HTTPS loopback `/jwks` endpoint. Authorization, cookies,
+bodies, redirects and unrelated endpoints are not admitted through that path.
+All model-provider requests still use the existing closed synthetic transport.
+The app's actual issuer verification and tenant policy remain in place.
+
+The journey performs the existing authenticated asset-library setup before pure
+headless build preparation and verifies original published trusted built-ins.
+It records that prerequisite separately. It does not qualify a zero-setup build
+on a fresh host or permit read-only headless requests to install implementations.
+The complete scope and exact eight-path correction after source adoption both keep
+all whole-source guards, regular support and the same ten checks. Inspect the
+actual Work's plan; its adopted baseline can differ from its write scope.
+The exact four-path source-adoption update (catalog, routing test and these two
+helper guides) also requires every original source guard, regular support file
+and all ten checks. It supports fresh qualification after a separate reviewed
+checkpoint. Metadata alone supplies no feature pass; individual files and
+partial, duplicate, mixed or explicit generic requests keep conservative routing.
+The related download and training fixture suites keep ordinary authorized plan
+setup separate from captured execution and require both foreground and native
+closure. The browser journey observes one original native dispatch for up to
+35 seconds, within its unchanged 60-second chat limit. It rechecks the stored
+approval in a fresh execution chat; no original work is retried or assumed closed.
+Only this fixture's authenticated built-in-library GET has a 30-second setup
+bound; other fixture HTTP requests keep 10 seconds. Original finite HTTP failure
+codes are recorded without inspecting thrown messages or exposing response text.

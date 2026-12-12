@@ -9631,3 +9631,25 @@ Desktop threads this profile only into its app adapter. Managed threads the
 same Root-owned capture into its private app forwarder. External routes retain
 their original separate composition. No request field selects this capability.
 Component evidence grants no import, provider transfer, native or parent pass.
+
+## Managed assistant request owners
+
+Normal supported Managed startup keeps the original external request facade and
+ordinary model admission. Private app reads and plans use separate, fixed
+Root-owned facades with original invocation capture. An app plan does not need
+an external plan-client identifier. This creates no external role or permission.
+Both original plan owners remain in shutdown accounting. Current organization,
+workspace, approval, publication and native ownership checks stay authoritative.
+External discovery still requires the original current request context; a private
+app read cannot enter outside its original invocation frame.
+
+## Original Managed plan requests and shared training book
+
+The fixed Managed plan metadata, step and System task-control methods retain
+their actual foreground I/O before source entry. Their argument tuples, closed
+results and original publication hooks remain intact. Public/unselected sources
+keep their original behavior. A control reply cannot retire separate native work.
+Both fixed Managed facades use one constructor-owned original training book and
+its existing aggregate 256-entry limit. Private reads select the matching facade.
+Only factory-original books are accepted; unknown, copied or rebound proof cannot
+supply ownership. Unsupported profiles keep training unavailable.

@@ -13,10 +13,26 @@ import {createManagedSystemReadObserver} from "./managed-system-read-observation
 import {ReadSystemWindowContentsUseCase} from "../../../../modules/application/use-cases/system-builder/read-system-window-contents.use-case";
 import {ReadSystemWindowEvidenceContentsUseCase} from "../../../../modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case";
 import {AuthorizeWorkspaceOperationService} from "../../../../modules/application/services/security/authorize-workspace-operation.service";
+import {receiveManagedAssistantFixtureSelection, composeManagedAssistantQualificationFetch} from "./managed-assistant-workflow-profile";
+import {installAssistantWorkflowLoopback, type AssistantWorkflowLoopbackGlobal} from "./assistant-workflow-protocol";
 
 // Separate measured composition: real PostgreSQL, RLS, OIDC and verified TLS.
 // No in-memory persistence or identity-verifier substitutions are admitted.
 async function main() {
+  const assistantFixture = process.env.MANAGED_REFERENCE_ASSISTANT_WORKFLOW === "1";
+  if (assistantFixture) {
+    if (process.env.NODE_ENV !== "test" || !process.connected || typeof process.send !== "function")
+      throw new Error("The private assistant qualification parent is unavailable.");
+    const selection = await receiveManagedAssistantFixtureSelection({
+      once(event, listener) {return process.once(event, listener);},
+      removeListener(event, listener) {return process.removeListener(event, listener);},
+      send(message, done) {return process.send!(message, done);},
+    });
+    const originalFetch = globalThis.fetch.bind(globalThis);
+    installAssistantWorkflowLoopback(undefined, selection);
+    globalThis.fetch = composeManagedAssistantQualificationFetch(process.env.AI_SYSTEM_BUILDER_OIDC_JWKS_URI, originalFetch, globalThis.fetch);
+    process.send({type: "assistant-workflow-installed"});
+  }
   const systemConfiguration = takeManagedSystemQualificationConfiguration(process.env);
   if (systemConfiguration) {
     const observer = createManagedSystemReadObserver(value => {process.send?.(value, () => {});});
@@ -77,6 +93,7 @@ async function main() {
   async function close() {
     if (closing) return; closing = true;
     await owned.close();
+    if (assistantFixture) (globalThis as AssistantWorkflowLoopbackGlobal).__aisbAssistantLoopbackQualification?.close();
     process.send?.({type: "closed"}, () => process.disconnect?.());
   }
   process.on("message", message => {if ((message as {type?: string})?.type === "shutdown") void close();});

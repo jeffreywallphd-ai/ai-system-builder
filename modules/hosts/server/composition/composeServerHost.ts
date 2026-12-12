@@ -27,6 +27,7 @@ import { createSystemFoundationInitializationError } from "../../../application/
 import { shutdownOwnedTasks } from "../../shared/shutdownOwnedTasks";
 import {composeManagedFrontierAssistant} from "./composeManagedFrontierAssistant";
 import {composeManagedFrontierAssistantForward} from "./composeManagedFrontierAssistantForward";
+import {createOriginalHeadlessTrainingTaskOwner} from "../../shared/composition/headlessModelTrainingTasks";
 import type {RootInAppFrontierAssistantOptions} from "../../shared/composition/composeInAppFrontierAssistant";
 import type {InAppAssistantCaller} from "../../../application/ports/frontier-assistant";
 import type {OrganizationRequestContext} from "../../../contracts/organization";
@@ -1855,6 +1856,7 @@ export function composeServerHost(
               minimumFreeBytes: policy.minimumFreeDiskBytes}})});
         })().catch(() => undefined);
         const trainingOptions = headlessTrainingResources && getTrainingInputs ? {
+          ...(managedDocuments.publishWithStableReads ? {originalTrainingTaskOwner: createOriginalHeadlessTrainingTaskOwner()} : {}),
           trainingResourcePolicy: headlessTrainingResources.policy, getModelTrainingInputs: getTrainingInputs,
           // Pin the recorded organization before creating the original task owner.
           // The trusted runtime configuration itself receives no request data.
@@ -1882,8 +1884,9 @@ export function composeServerHost(
         const providerFileSave = options.managedHeadlessAgent.browserObservationAuthorizer &&
           "finalizeApprovedProviderFile" in ingestionTasks && typeof ingestionTasks.finalizeApprovedProviderFile === "function"
           ? ingestionTasks.finalizeApprovedProviderFile.bind(ingestionTasks) : undefined;
-        const originalPlanReview = options.managedHeadlessAgent.planReviewClientId ? composeManagedHeadlessPlanReview({
-            ...(sharedHeadlessAutomation ? {
+        const managedAgentConfiguration = options.managedHeadlessAgent;
+        const createPlanReview = (captureAppOriginals: boolean) => composeManagedHeadlessPlanReview({
+            ...(captureAppOriginals && sharedHeadlessAutomation ? {
               originalModelInvocationCapture: sharedHeadlessAutomation.originals,
               isDatasetHostCurrent: trainingHostCurrent,
               getOriginalModelDownloadStart: async () => modelDownloadTasksUseCase.prepareOriginalApprovedSourceInvocation.bind(modelDownloadTasksUseCase),
@@ -1909,28 +1912,29 @@ export function composeServerHost(
               logging: loggingPort, now: options.now, organizationContextProvider: options.organizationContextProvider}),
             assetDraftArtifactsForOwner: composeManagedHeadlessAssetDraftArtifacts({rootDirectory: registerOptions.storageRootDirectory,
               logging: loggingPort, now: options.now, organizationContextProvider: options.organizationContextProvider}),
-            placement: options.managedHeadlessAgent.placement, systems: systemBuilder, ...trainingOptions,
-            enableFilePreview: Boolean(ingestionTasks && options.managedHeadlessAgent.browserObservationAuthorizer),
+            placement: managedAgentConfiguration.placement, systems: systemBuilder, ...trainingOptions,
+            enableFilePreview: Boolean(ingestionTasks && managedAgentConfiguration.browserObservationAuthorizer),
             finalizeApprovedLocalFile: localFileSave, finalizeApprovedProviderFile: providerFileSave,
             getDatasetStart: async () => prepareTrainingDatasetUseCase.startAdmittedLocalProvidedDataset.bind(prepareTrainingDatasetUseCase),
             getDatasetResults: async () => prepareTrainingDatasetUseCase,
             getContextStart: async () => contextGenerationUseCase.startAdmittedContext.bind(contextGenerationUseCase),
             peekContextResults: () => contextGenerationUseCase, getContextQueryOwner: async () => contextBrowserUseCases,
-            getModelSourcePreview: options.managedHeadlessAgent.modelSourceRead === true ? async () => {
+            getModelSourcePreview: managedAgentConfiguration.modelSourceRead === true ? async () => {
               const {composeHeadlessModelSourcePreview} = await import("../../shared/composition/headlessModelSourcePreview");
               return organizationDocuments ? composeHeadlessModelSourcePreview(organizationDocuments, huggingFaceModelBrowseDetails) : undefined;
             } : undefined,
             getModelDownloadStart: async () => modelDownloadTasksUseCase.startApprovedSource.bind(modelDownloadTasksUseCase),
             isModelHostCurrent: trainingHostCurrent, peekModelDownloadTasks: () => modelDownloadTasksUseCase,
-            peekModelReferenceSave: options.managedHeadlessAgent.modelSourceRead === true ? () => modelDownloadTasksUseCase : undefined,
-          }) : undefined;
-        if (originalPlanReview) headlessBuildOwners.add(originalPlanReview);
-        managedHeadlessAgent = {hostIncarnationId, workflowReads: true, author: authoring.execute,
-          ...(messageKeys ? { conversation: (input, registration, current) => managedConversations
-            ? managedConversations.execute(input, registration, current)
-            : Promise.resolve({ ok: false, code: "headless.unavailable" } as const) } : {}),
-          read: composeManagedAgentReads({...scoped, systems: systemBuilder.useCases, ingestionTasks,
-            ...(sharedHeadlessAutomation ? {originalModelInvocationCapture: sharedHeadlessAutomation.originals} : {}),
+            peekModelReferenceSave: managedAgentConfiguration.modelSourceRead === true ? () => modelDownloadTasksUseCase : undefined,
+          });
+        const originalPlanReview = managedAgentConfiguration.planReviewClientId ? createPlanReview(false) : undefined;
+        const appPlanReview = sharedHeadlessAutomation && assistantSettings ? createPlanReview(true) : undefined;
+        for (const owner of [originalPlanReview, appPlanReview]) if (owner) headlessBuildOwners.add(owner);
+        const withPlanReviewFlags = (review: ReturnType<typeof composeManagedHeadlessPlanReview>) => Object.assign(review,
+          managedAgentConfiguration.modelSourceRead === true ? {allowModelDownload: true as const, allowModelReferenceSave: true as const} : {},
+          headlessTrainingResources ? {allowModelTraining: true as const, allowModelTrainingSave: true as const} : {});
+        const createReads = (captureAppOriginals: boolean) => composeManagedAgentReads({...scoped, systems: systemBuilder.useCases, ingestionTasks,
+            ...(captureAppOriginals && sharedHeadlessAutomation ? {originalModelInvocationCapture: sharedHeadlessAutomation.originals} : {}),
             canDiscoverApprovedTurns: (workspaceId, identity, current) => managedConversations &&
               identity.purpose === "agent" && identity.registeredClientId
               ? managedConversations.canPrepare(workspaceId, { organizationId: identity.organizationId,
@@ -1960,8 +1964,8 @@ export function composeServerHost(
                 membership.principalId === identity.principalId ? membership.role : undefined;
             },
             getTrainingInputs,
-            readTrainingTask: originalPlanReview?.readOwnedTrainingTask,
-            readTrainingReview: originalPlanReview?.readOwnedTrainingReview,
+            readTrainingTask: (captureAppOriginals ? appPlanReview : originalPlanReview)?.readOwnedTrainingTask,
+            readTrainingReview: (captureAppOriginals ? appPlanReview : originalPlanReview)?.readOwnedTrainingReview,
             readModelTask: modelTaskReaders?.readModelTask,
             readModelCompletion: modelTaskReaders?.readModelCompletion,
             getContextTask: async () => {
@@ -2014,7 +2018,7 @@ export function composeServerHost(
               composeHeadlessSystemReleasePreparation({documents: organizationDocuments, definitionDocuments: managedDocuments,
                 rootDirectory: registerOptions.storageRootDirectory, workspaceAccess: assetWorkspaceAccess, authorizeResource, authorizeRelease,
                 profile: headlessLifecycleProfile, getTestTask: composeHeadlessSystemReleaseTestRead(managedDocuments,
-                  async () => originalPlanReview?.readOwnedSystemTestTask)}) : undefined,
+                  async () => (captureAppOriginals ? appPlanReview : originalPlanReview)?.readOwnedSystemTestTask)}) : undefined,
             getSystemBuildPreparation: organizationDocuments ? async (authorizeResource, authorizeBuild) => {
               const {composeHeadlessSystemBuildPreparation} = await import("../../shared/composition/headlessSystemBuildPreparation");
               return composeHeadlessSystemBuildPreparation({documents: organizationDocuments, rootDirectory: registerOptions.storageRootDirectory,
@@ -2049,7 +2053,7 @@ export function composeServerHost(
               return composeHeadlessAssetCompositionPreview(organizationDocuments, registerOptions.storageRootDirectory, assetWorkspaceAccess,
                 {definitionDocuments: managedDocuments});
             } : undefined,
-            getModelSource: organizationDocuments && options.managedHeadlessAgent.modelSourceRead === true ? async () => {
+            getModelSource: organizationDocuments && managedAgentConfiguration.modelSourceRead === true ? async () => {
               const {composeHeadlessModelSourcePreview} = await import("../../shared/composition/headlessModelSourcePreview");
               // Deferred until host initialization is complete; reuse its credential-aware provider.
               return composeHeadlessModelSourcePreview(organizationDocuments, huggingFaceModelBrowseDetails);
@@ -2065,10 +2069,13 @@ export function composeServerHost(
               return new ReadHeadlessDatasetMetadataUseCase({versions: new ReadDatasetVersionUseCase(dependencies),
                 comparisons: new CompareDatasetVersionsUseCase(dependencies)});
             } : undefined,
-          }),
-          ...(originalPlanReview ? {planReview: Object.assign(originalPlanReview,
-            options.managedHeadlessAgent.modelSourceRead === true ? {allowModelDownload: true as const, allowModelReferenceSave: true as const} : {},
-            headlessTrainingResources ? {allowModelTraining: true as const, allowModelTrainingSave: true as const} : {})} : {}),
+          });
+        managedHeadlessAgent = {hostIncarnationId, workflowReads: true, author: authoring.execute,
+          ...(messageKeys ? { conversation: (input, registration, current) => managedConversations
+            ? managedConversations.execute(input, registration, current)
+            : Promise.resolve({ ok: false, code: "headless.unavailable" } as const) } : {}),
+          read: createReads(false),
+          ...(originalPlanReview ? {planReview: withPlanReviewFlags(originalPlanReview)} : {}),
         };
         const assistantCurrent = () => !hostRetired && sharedHeadlessAutomation?.isCurrent() === true;
         const originalAppCaller = (caller: InAppAssistantCaller) => frontierAssistant?.captureOwners(caller.workspaceId)
@@ -2091,8 +2098,11 @@ export function composeServerHost(
             requiredScopes: ["workspace:read", "provider-credential:use"]});
           return active();
         };
-        if (sharedHeadlessAutomation && assistantSettings) {
-          const forward = composeManagedFrontierAssistantForward({getHandlers: () => managedHeadlessAgent, isCurrent: assistantCurrent,
+        if (sharedHeadlessAutomation && assistantSettings && appPlanReview) {
+          const originalHandlers = managedHeadlessAgent;
+          const appHandlers = Object.freeze({...originalHandlers, read: createReads(true),
+            planReview: withPlanReviewFlags(appPlanReview)});
+          const forward = composeManagedFrontierAssistantForward({getHandlers: () => managedHeadlessAgent === originalHandlers ? appHandlers : undefined, isCurrent: assistantCurrent,
             originalModelInvocationCapture: sharedHeadlessAutomation.originals,
             async resolveGrant(caller) {
               const entry = originalAppCaller(caller), context = contexts.getCurrentOrganizationContext();

@@ -26,6 +26,8 @@ import {createManagedReferenceHttpFailure} from "./managed-reference-http-error"
 import {readManagedSystemReadObservation, type ManagedSystemReadObservation} from "./managed-system-read-observation";
 import {installManagedPretrainedSystemInput, type ManagedPretrainedShutdownProof} from "./managed-pretrained-system-fixture";
 import {PRETRAINED_SYSTEM_MODEL_ID, PRETRAINED_SYSTEM_MODEL_RECORD} from "./headless-pretrained-system-fixture";
+import {readManagedAssistantFixtureSelection} from "./managed-assistant-workflow-profile";
+import type {AssistantWorkflowLoopbackSelection} from "./assistant-workflow-protocol";
 
 const IMAGE = "postgres@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15";
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -142,8 +144,13 @@ export async function startManagedReferenceHost(databaseReference: string,
     readonly headlessPretrainedSystem?: boolean;
     readonly headlessProvidedDatasets?: boolean;
     readonly headlessContext?: boolean;
+    readonly headlessAssistantWorkflow?: AssistantWorkflowLoopbackSelection;
     readonly headlessBrowserPresentation?: boolean; readonly headlessMembershipLoss?: boolean; readonly headlessRollback?: boolean } = {}) {
   const pretrainedSystem = managedPretrainedSystemEnabled(options);
+  const assistantFixture = options.headlessAssistantWorkflow === undefined ? undefined
+    : readManagedAssistantFixtureSelection(options.headlessAssistantWorkflow);
+  assert.ok(!assistantFixture || options.headlessAgent && options.headlessBrowser && options.headlessPlanReview &&
+    options.headlessSystemWorkflow && !options.headlessDelivery && !options.headlessProvidedDatasets && !options.headlessContext);
   assert.ok(!options.headlessBrowser || options.headlessAgent && !options.headlessDelivery);
   assert.ok(!options.headlessPlanReview || options.headlessAgent && !options.headlessDelivery);
   assert.ok(!options.headlessProvidedDatasets || options.headlessPlanReview && options.headlessBrowser);
@@ -336,6 +343,7 @@ export async function startManagedReferenceHost(databaseReference: string,
     if (options.headlessSystemWorkflow) Object.assign(environment, {
       MANAGED_REFERENCE_SYSTEM_WORKFLOW: "1", MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL: adminUrl,
     });
+    Object.assign(environment, {MANAGED_REFERENCE_ASSISTANT_WORKFLOW: assistantFixture ? "1" : "0"});
     if (options.headlessProvidedDatasets) {
       await assertCurrentProvidedDatasetWorker(root);
       checks.provided_dataset_entry_and_mapper_match_current_source = true;
@@ -383,6 +391,7 @@ export async function startManagedReferenceHost(databaseReference: string,
     // Both rollback successors must pass the ordinary server readiness check.
     if (options.headlessRollback) await mkdir(environment.SERVER_STORAGE_ROOT, {recursive:false});
     async function launchServer(env: typeof environment = environment, delivery = false) {
+      assert.ok(!assistantFixture || !delivery, "The assistant fixture owns one original server.");
       const launchOptions = {execArgv: ["--import", "tsx"], env, silent: true, windowsHide: true};
       const child = fork(path.join(root, "dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts"), [], launchOptions);
       if (delivery) deliveryServer = child;
@@ -407,6 +416,7 @@ export async function startManagedReferenceHost(databaseReference: string,
       let log = "";
       for (const output of [child.stdout, child.stderr]) output?.on("data", bytes => {if (log.length < 64000) log += String(bytes).slice(0, 64000-log.length);});
       await new Promise<void>((resolve, reject) => {
+        let assistantSelectionSent = false, assistantInstalled = false;
         const timer = setTimeout(() => finish(new Error("Managed reference startup timed out.")), 60000);
         function finish(error?: Error) {
           clearTimeout(timer);
@@ -420,7 +430,21 @@ export async function startManagedReferenceHost(databaseReference: string,
         const onError = () => finish(new Error("Managed reference startup communication failed."));
         const onMessage = (message: unknown) => {
           const kind = (message as {type?: string})?.type;
-          if (kind === "ready") finish();
+          if (kind === "assistant-workflow-awaiting") {
+            if (!assistantFixture || assistantSelectionSent) {finish(new Error("The private assistant bootstrap is unavailable.")); return;}
+            assistantSelectionSent = true;
+            child.send({type: "assistant-workflow-selection", selection: assistantFixture}, error => {
+              if (error) finish(new Error("The private assistant bootstrap could not be sent."));
+            });
+          }
+          if (kind === "assistant-workflow-installed") {
+            if (!assistantFixture || !assistantSelectionSent || assistantInstalled) {finish(new Error("The private assistant bootstrap is unavailable.")); return;}
+            assistantInstalled = true;
+          }
+          if (kind === "ready") {
+            if (assistantFixture && !assistantInstalled) finish(new Error("The private assistant transport was not installed."));
+            else {if (assistantFixture) checks.original_assistant_loopback_installed_before_host = true; finish();}
+          }
           if (kind === "failed") finish(new Error("Managed reference rejected startup."));
         };
         child.once("exit", onExit);
@@ -440,8 +464,12 @@ export async function startManagedReferenceHost(databaseReference: string,
     const caPem = await readFile(ca);
     async function request(relative: string, options: {token?: string; method?: string; body?: unknown; organizationId?: string} = {}, origin = serverOrigin) {
       assert.ok(relative.startsWith("/api/") || relative === "/health" || relative === "/health/ready");
+      // Only the selected assistant fixture's original cold built-in setup gets
+      // the existing database statement budget. Other request bounds stay intact.
+      const timeout = assistantFixture && (options.method ?? "GET") === "GET" &&
+        relative.startsWith("/api/asset-implementations/releases?") ? 30_000 : 10_000;
       return new Promise<{status: number; body: any}>((resolve, reject) => {
-        const req = https.request(new URL(relative, origin), {ca: caPem, method: options.method ?? "GET", headers: {"content-type": "application/json", ...(options.token ? {authorization: `Bearer ${options.token}`} : {}), ...(options.organizationId ? {"x-organization-id": options.organizationId} : {})}, timeout: 10000}, response => {
+        const req = https.request(new URL(relative, origin), {ca: caPem, method: options.method ?? "GET", headers: {"content-type": "application/json", ...(options.token ? {authorization: `Bearer ${options.token}`} : {}), ...(options.organizationId ? {"x-organization-id": options.organizationId} : {})}, timeout}, response => {
           let text = ""; response.on("data", bytes => {text += String(bytes); if (text.length > 2*1024*1024) req.destroy(createManagedReferenceHttpFailure("qualification.managed-response-bound"));});
           response.on("end", () => {try {resolve({status: response.statusCode!, body: JSON.parse(text)});} catch {reject(createManagedReferenceHttpFailure("qualification.managed-response-json"));}});
         });

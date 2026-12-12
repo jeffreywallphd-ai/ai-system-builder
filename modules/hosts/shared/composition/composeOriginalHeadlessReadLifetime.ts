@@ -81,6 +81,34 @@ export function composeOriginalHeadlessProviderFilePreviewLifetime<Args extends 
   return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
 }
 
+/** Managed callers have different original grants/current callbacks. Keep the
+ * existing Desktop signatures intact; only argument tuples differ. All fixed
+ * result families use the same private original foreground implementation. */
+export function composeOriginalManagedPlanMetadataLifetime<Args extends unknown[]>(register: OriginalRegistration,
+  source: (...args: Args) => ReturnType<PlanFacade["execute"]>): (...args: Args) => ReturnType<PlanFacade["execute"]> {
+  return composeOriginalForegroundLifetime(register, source, unavailable);
+}
+
+export function composeOriginalManagedPlanStepLifetime<Args extends unknown[]>(register: OriginalRegistration,
+  source: (...args: Args) => ReturnType<NonNullable<PlanFacade["runStep"]>>): (...args: Args) => ReturnType<NonNullable<PlanFacade["runStep"]>> {
+  return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
+}
+
+export function composeOriginalManagedSystemTestReadLifetime<Args extends unknown[]>(register: OriginalRegistration,
+  source: (...args: Args) => ReturnType<NonNullable<PlanFacade["readSystemTestTask"]>>): (...args: Args) => ReturnType<NonNullable<PlanFacade["readSystemTestTask"]>> {
+  return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
+}
+
+export function composeOriginalManagedSystemTestCancelLifetime<Args extends unknown[]>(register: OriginalRegistration,
+  source: (...args: Args) => ReturnType<NonNullable<PlanFacade["cancelSystemTest"]>>): (...args: Args) => ReturnType<NonNullable<PlanFacade["cancelSystemTest"]>> {
+  return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
+}
+
+export function composeOriginalManagedSystemBuildCancelLifetime<Args extends unknown[]>(register: OriginalRegistration,
+  source: (...args: Args) => ReturnType<NonNullable<PlanFacade["cancelSystemBuild"]>>): (...args: Args) => ReturnType<NonNullable<PlanFacade["cancelSystemBuild"]>> {
+  return composeOriginalForegroundLifetime(register, source, Object.freeze({result: unavailable}));
+}
+
 // Trusted composition only. No request chooses this source, failure or wrapper.
 function composeOriginalForegroundLifetime<Args extends unknown[], Output>(register: OriginalRegistration,
   source: (...args: Args) => Promise<Output>, failure: Output): (...args: Args) => Promise<Output> {

@@ -409,7 +409,7 @@ async function approvedExecution(t: TestContext, host: Host, hostProof = true, o
   const f = await fixture(t, host), owner = f.compose(true, true, hostProof, true, false, original);
   // Authorized metadata setup is separate from the selected execution under
   // test. Its private registrar belongs to the later original broker frame.
-  const metadataOwner = host === "Desktop" && original ? f.compose(true, true, hostProof, true, false) : owner;
+  const metadataOwner = original ? f.compose(true, true, hostProof, true, false) : owner;
   assert.ok((await f.execute(f.submit, metadataOwner)).ok);
   const decision = {kind: "approve" as const, mode: "whole-plan" as const};
   if (host === "Desktop") {
@@ -1115,9 +1115,9 @@ for (const host of ["Desktop", "Managed"] as const) {
       const f = await approvedExecution(t, host, true, {capture, factory}); f.state.withPhysicalCache = true;
       assert.equal((await f.run()).result.ok, false);
       assert.equal(f.state.sourceStarts + f.state.startResolutions, 0);
-      // Desktop first registers its own foreground step, before resolving a
+      // Both hosts first register their own foreground step, before resolving a
       // native factory. A declined request cannot enter either source.
-      assert.equal(retained.length, host === "Desktop" ? 1 : factory ? 1 : 0);
+      assert.equal(retained.length, 1);
     }
   });
 }

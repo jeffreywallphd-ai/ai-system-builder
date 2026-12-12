@@ -14,14 +14,23 @@ import {AuthorizeOperationService, createOrganizationAuthorizationPolicy} from "
 import {ASSISTANT_DEFAULT_MODEL_SETTING} from "../../../../contracts/settings";
 import {FRONTIER_ASSISTANT_VERSION as version, createFrontierAssistantRequest, type FrontierAssistantCommand} from "../../../../contracts/frontier-assistant";
 import type {VerifiedOidcCredentialBinding} from "../../../../adapters/security/oidc/createOidcBearerTokenVerifierAdapter";
+import {HEADLESS_CONTRACT_VERSION} from "../../../../contracts/headless";
+import type {composeManagedFrontierAssistantForward} from "../composeManagedFrontierAssistantForward";
 
 // Observe only the original Root's bootstrap input; all handlers and owners
 // below are the production implementation, not a replacement chat controller.
 const captured = vi.hoisted(() => ({options: undefined as ComposeServerHostOptions | undefined}));
+const appForward = vi.hoisted(() => ({options: undefined as Parameters<typeof composeManagedFrontierAssistantForward>[0] | undefined}));
 vi.mock("../composeServerHost", async original => {
   const actual = await original<typeof import("../composeServerHost")>();
   return {...actual, composeServerHost(options: ComposeServerHostOptions) {
     captured.options = options; return actual.composeServerHost(options);
+  }};
+});
+vi.mock("../composeManagedFrontierAssistantForward", async original => {
+  const actual = await original<typeof import("../composeManagedFrontierAssistantForward")>();
+  return {...actual, composeManagedFrontierAssistantForward(...args: Parameters<typeof actual.composeManagedFrontierAssistantForward>) {
+    appForward.options = args[0]; return actual.composeManagedFrontierAssistantForward(...args);
   }};
 });
 
@@ -53,6 +62,47 @@ async function fixture() {
   return {f, identity, options, start, runtimeCalls: () => runtimeCalls,
     context(value: typeof current) {current = value;}};
 }
+
+it("normal shared Managed host preserves original authenticated external discovery", async () => {
+  const r = await fixture();
+  const host = r.start();
+  host.registerApi({app: {get() {}, post() {}, patch() {}, delete() {}},
+    storageRootDirectory: r.f.folder, runtimeRootDirectory: join(r.f.folder, "runtime")});
+  await host.waitForAssetFoundation();
+  const external = host.getManagedHeadlessAgent(); assert.ok(external);
+  r.context(r.identity);
+  const result = await external.read({version: HEADLESS_CONTRACT_VERSION, operation: "host.describe", input: {}},
+    {...r.identity, purpose: "agent", registeredClientId: randomUUID()}, () => true);
+  assert.equal(result.ok, true, "An original authorized external client must retain ordinary host discovery.");
+  if (result.ok) assert.equal(result.operation, "host.describe");
+  r.context(undefined);
+  assert.deepEqual(await external.read({version: HEADLESS_CONTRACT_VERSION, operation: "host.describe", input: {}},
+    {...r.identity, purpose: "agent", registeredClientId: randomUUID()}, () => true), {ok: false, code: "headless.forbidden"});
+  assert.equal(r.runtimeCalls(), 0);
+  await host.shutdownBackgroundTasks();
+}, 45000);
+
+it("normal Managed app has a private plan owner without configuring an external plan client", async () => {
+  appForward.options = undefined;
+  const r = await fixture();
+  assert.equal(r.options.managedHeadlessAgent?.planReviewClientId, undefined);
+  const host = r.start();
+  host.registerApi({app: {get() {}, post() {}, patch() {}, delete() {}},
+    storageRootDirectory: r.f.folder, runtimeRootDirectory: join(r.f.folder, "runtime")});
+  await host.waitForAssetFoundation();
+  const external = host.getManagedHeadlessAgent(); assert.ok(external);
+  assert.equal(external.planReview, undefined, "No external plan role is silently created.");
+  const privateForward = appForward.options as Parameters<typeof composeManagedFrontierAssistantForward>[0] | undefined;
+  const originalPrivate = privateForward?.getHandlers();
+  assert.ok(originalPrivate?.planReview, "The private app plan owner must not depend on an external client ID.");
+  assert.notEqual(originalPrivate, external);
+  r.context(r.identity);
+  assert.deepEqual(await originalPrivate.read({version: HEADLESS_CONTRACT_VERSION, operation: "host.describe", input: {}},
+    {...r.identity, purpose: "agent", registeredClientId: randomUUID()}, () => true), {ok: false, code: "headless.unavailable"},
+    "Private app reads still require their original invocation frame.");
+  assert.equal(r.runtimeCalls(), 0);
+  await host.shutdownBackgroundTasks();
+}, 45000);
 
 it("refuses proxy and caller-selected competing assemblies before constructing any Root", () => {
   for (const value of [new Proxy({}, {}), {headlessHostAutomation: undefined},

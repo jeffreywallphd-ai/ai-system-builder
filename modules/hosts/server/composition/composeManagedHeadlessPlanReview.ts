@@ -1,5 +1,7 @@
 import {captureOriginalTrainingInvocationRegistration, type OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
-import {composeOriginalHeadlessModelDownloadCancelLifetime,
+import {composeOriginalManagedPlanMetadataLifetime, composeOriginalManagedPlanStepLifetime,
+  composeOriginalManagedSystemTestReadLifetime, composeOriginalManagedSystemTestCancelLifetime,
+  composeOriginalManagedSystemBuildCancelLifetime, composeOriginalHeadlessModelDownloadCancelLifetime,
   composeOriginalHeadlessModelTrainingCancelLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
 import {captureHeadlessSystemOperationHostConfiguration, composeOwnedHeadlessSystemOperationPreparation,
   composeOwnedHeadlessSystemOperationExecution, type HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
@@ -48,7 +50,8 @@ import {prepareHeadlessModelTrainingReviews, type GetHeadlessModelTrainingInputs
 import {captureHeadlessTrainingPolicyOption, captureHeadlessTrainingMethod, copyHeadlessTrainingPlanInput, composeOwnedHeadlessTrainingMetadata,
   verifyHeadlessTrainingReviewInputs, verifyStoredHeadlessTrainingReviewInputs, compileHeadlessTrainingStepMetadata,
   composeOwnedHeadlessTrainingBusinessPolicy, authorizeOwnedHeadlessTrainingWorkspace, HEADLESS_TRAINING_REVIEW_SCOPES} from "../../shared/composition/headlessTrainingPlanInputs";
-import {createOriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions, type OriginalTrainingCompletionQueryResult,
+import {createOriginalHeadlessTrainingTaskOwner, captureOriginalHeadlessTrainingTaskOwnerOption,
+  type OriginalHeadlessTrainingTaskOwner, type OriginalTrainingRunOptions, type OriginalTrainingCompletionQueryResult,
   type OriginalTrainingCandidateQueryResult, type OwnedHeadlessTrainingTaskReader, type OwnedHeadlessTrainingCompletionReader} from "../../shared/composition/headlessModelTrainingTasks";
 import {readStructuredHeadlessTrainingPlanPermission, readStructuredHeadlessTrainingSavePlanPermission,
   readStructuredHeadlessTrainingSavePlanReview, type BindModelTrainingReviews} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
@@ -112,6 +115,7 @@ const queryScopes = [...planScopes, "artifact:read", "model:read"] as const;
 
 export function composeManagedHeadlessPlanReview(options: {
   readonly originalModelInvocationCapture?: Pick<OriginalModelInvocationCapture, "retainOriginalInvocation">;
+  readonly originalTrainingTaskOwner?: OriginalHeadlessTrainingTaskOwner;
   readonly hostIncarnationId: HeadlessHostIncarnationId;
   readonly platform: StructuredDocumentStore;
   readonly rootDirectory: string;
@@ -212,6 +216,7 @@ export function composeManagedHeadlessPlanReview(options: {
       !Object.prototype.hasOwnProperty.call(options, "getSystemOperationPreparation") && operationNativeConfiguration ?
       Object.freeze({getPreparation: composeOwnedHeadlessSystemOperationPreparation({rootDirectory, ...operationNativeConfiguration,
         policy: (owner, _request, scope, scopes) => testBusinessPolicy(owner, scope, "systems.prepare-operation", scopes)})}) : undefined);
+  const originalTrainingTaskOwner = captureOriginalHeadlessTrainingTaskOwnerOption(options);
   const retainTrainingInvocation = captureOriginalTrainingInvocationRegistration(options);
   const operationSteps = composeHeadlessSystemOperationDispatch(retainTrainingInvocation);
   const allowSystemOperations = Boolean(systemOperationConfiguration && platform.publishWithStableReads && readTrainingContext);
@@ -234,8 +239,9 @@ export function composeManagedHeadlessPlanReview(options: {
   const getModelTrainingStart = captureHeadlessTrainingMethod<NonNullable<typeof options.getModelTrainingStart>>(options, "getModelTrainingStart");
   const getModelTrainingReaders = captureHeadlessTrainingMethod<OriginalTrainingRunOptions["getReaders"]>(options, "getModelTrainingReaders");
   const trainingHostCurrent = captureHeadlessTrainingMethod<() => boolean>(options, "isModelHostCurrent");
-  const trainingTasks = getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders && trainingHostCurrent
-    ? createOriginalHeadlessTrainingTaskOwner() : undefined;
+  const trainingConfigured = Boolean(getModelTrainingInputs && getModelTrainingStart && getModelTrainingReaders && trainingHostCurrent);
+  if (originalTrainingTaskOwner && !trainingConfigured) throw new Error("Original training configuration is unavailable.");
+  const trainingTasks = trainingConfigured ? originalTrainingTaskOwner ?? createOriginalHeadlessTrainingTaskOwner() : undefined;
   const getOriginalDatasetStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessDataset | undefined>>(options, "getOriginalDatasetStart");
   const datasetHostCurrent = captureHeadlessTrainingMethod<() => boolean>(options, "isDatasetHostCurrent");
   const getOriginalContextStart = captureHeadlessTrainingMethod<() => Promise<PrepareOriginalHeadlessContext | undefined>>(options, "getOriginalContextStart");
@@ -1073,7 +1079,7 @@ export function composeManagedHeadlessPlanReview(options: {
     } catch {return unavailable;}
   }
 
-  return Object.assign(handlers.execute, {
+  return Object.assign(composeOriginalManagedPlanMetadataLifetime(retainTrainingInvocation, handlers.execute), {
     reviewTrainingSaveCandidate,
     readOwnedTrainingTask: trainingTasks ? (query: Parameters<OwnedHeadlessTrainingTaskReader>[0]) => readOriginalTraining(query, false) : undefined,
     readOwnedTrainingReview: trainingTasks ? (query: Parameters<OwnedHeadlessTrainingCompletionReader>[0]) => readOriginalTraining(query, true) : undefined,
@@ -1092,15 +1098,17 @@ export function composeManagedHeadlessPlanReview(options: {
     allowAssetDraftTransitions,
     allowSystemDesignChanges,
     allowSystemBuilds,
-    cancelSystemBuild: buildCancellation ? cancelSystemBuild : undefined,
+    cancelSystemBuild: buildCancellation ? composeOriginalManagedSystemBuildCancelLifetime(retainTrainingInvocation, cancelSystemBuild) : undefined,
     ...(allowSystemTests ? {allowSystemTests: true as const} : {}),
     ...(allowSystemReleases && releaseArtifacts ? {allowSystemReleases: true as const} : {}),
     readOwnedSystemTestTask: testSteps?.readTaskOwned,
-    readSystemTestTask: testSteps ? (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) => controlSystemTest(request, registration, current, "read") : undefined,
-    cancelSystemTest: testSteps ? (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) => controlSystemTest(request, registration, current, "cancel") : undefined,
+    readSystemTestTask: testSteps ? composeOriginalManagedSystemTestReadLifetime(retainTrainingInvocation,
+      (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) => controlSystemTest(request, registration, current, "read")) : undefined,
+    cancelSystemTest: testSteps ? composeOriginalManagedSystemTestCancelLifetime(retainTrainingInvocation,
+      (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) => controlSystemTest(request, registration, current, "cancel")) : undefined,
     closeSystemBuildAdmission() {operationSteps.closeAdmission(); buildSteps?.closeAdmission(); testSteps?.closeAdmission();},
     async waitForSystemBuildIdle() {await Promise.all([operationSteps.waitForIdle(), buildSteps?.waitForIdle(), testSteps?.waitForIdle()]);},
-    runStep: (systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations) && platform.publishWithStableReads ? handlers.runStep : undefined,
+    runStep: (systems || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations) && platform.publishWithStableReads ? composeOriginalManagedPlanStepLifetime(retainTrainingInvocation, handlers.runStep) : undefined,
     cancelModelDownload: cancelModelDownload ? composeOriginalHeadlessModelDownloadCancelLifetime(retainTrainingInvocation, cancelModelDownload) : undefined,
     readTrainingTask: trainingTasks ? (request: unknown, registration: ManagedPlanReviewRegistration, current: () => boolean) =>
       controlTraining(request, registration, current, "read") : undefined,

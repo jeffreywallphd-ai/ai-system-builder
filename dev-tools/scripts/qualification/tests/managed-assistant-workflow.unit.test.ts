@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {EventEmitter} from "node:events";
+import {readManagedAssistantFixtureSelection, receiveManagedAssistantFixtureSelection,
+  composeManagedAssistantQualificationFetch, MANAGED_ASSISTANT_WORKFLOW_ARGUMENTS,
+  type ManagedAssistantBootstrapChannel} from "../visual-composer/managed-assistant-workflow-profile";
+
+const selection = Object.freeze({url: "http://127.0.0.1:34567/provider", nonce: "a".repeat(64)});
+test("the fixed Managed assistant profile admits only copied loopback fixture data", () => {
+  const parsed = readManagedAssistantFixtureSelection(selection);
+  assert.deepEqual(parsed, selection); assert.notEqual(parsed, selection); assert.ok(Object.isFrozen(parsed));
+  assert.deepEqual(MANAGED_ASSISTANT_WORKFLOW_ARGUMENTS,
+    ["--import", "tsx", "dev-tools/scripts/qualification/visual-composer/managed-assistant-workflow.ts"]);
+  let hooks = 0;
+  const accessor = Object.defineProperty({nonce: selection.nonce}, "url", {get() {hooks++; return selection.url;}});
+  for (const value of [null, [], new Proxy(selection, {}), Promise.resolve(selection), accessor,
+    {...selection, extra: true}, {...selection, nonce: "private-value"},
+    ...["https://api.openai.com/provider", "http://localhost:34567/provider", "http://127.0.0.1/provider",
+      "http://user@127.0.0.1:34567/provider", "http://127.0.0.1:34567/provider?x=1",
+      "http://127.0.0.1:34567/other"].map(url => ({...selection, url}))])
+    assert.throws(() => readManagedAssistantFixtureSelection(value), /transport is unavailable/);
+  assert.equal(hooks, 0);
+});
+
+function channel(action: (events: EventEmitter, done: (error?: Error | null) => void) => void) {
+  const events = new EventEmitter();
+  const owner: ManagedAssistantBootstrapChannel = {
+    once(event, listener) {return events.once(event, listener);},
+    removeListener(event, listener) {return events.removeListener(event, listener);},
+    send(message, done) {assert.deepEqual(message, {type: "assistant-workflow-awaiting"}); action(events, done); return true;},
+  };
+  return {events, owner};
+}
+test("the original private parent message is one-use and removes both listeners", async () => {
+  const f = channel(events => queueMicrotask(() => events.emit("message", {type: "assistant-workflow-selection", selection})));
+  assert.deepEqual(await receiveManagedAssistantFixtureSelection(f.owner), selection);
+  assert.equal(f.events.listenerCount("message") + f.events.listenerCount("disconnect"), 0);
+  f.events.emit("message", {type: "assistant-workflow-selection", selection: {...selection, nonce: "b".repeat(64)}});
+  assert.equal(f.events.listenerCount("message"), 0);
+});
+for (const mode of ["unknown", "malformed", "disconnect", "send-error", "send-throw"] as const)
+test(`private Managed bootstrap refuses ${mode} without listener leaks`, async () => {
+  const f = channel((events, done) => {
+    if (mode === "send-throw") throw new Error("Private transport detail must not escape.");
+    queueMicrotask(() => {
+      if (mode === "disconnect") events.emit("disconnect");
+      else if (mode === "send-error") done(new Error("Private transport detail must not escape."));
+      else events.emit("message", mode === "unknown" ? {type: "shutdown"} : {type: "assistant-workflow-selection", selection: {}});
+    });
+  });
+  await assert.rejects(receiveManagedAssistantFixtureSelection(f.owner), error =>
+    error instanceof Error && error.message === "The controlled Managed assistant transport is unavailable.");
+  assert.equal(f.events.listenerCount("message") + f.events.listenerCount("disconnect"), 0);
+});
+
+test("a silent private parent cannot leave Managed startup waiting indefinitely", {timeout: 12_000}, async () => {
+  const f = channel(() => {});
+  await assert.rejects(receiveManagedAssistantFixtureSelection(f.owner), /transport is unavailable/);
+  assert.equal(f.events.listenerCount("message") + f.events.listenerCount("disconnect"), 0);
+});
+
+test("only the exact local login public-key GET uses original HTTPS; provider requests stay synthetic", async () => {
+  const endpoint = "https://127.0.0.1:34568/jwks"; let originals = 0, providers = 0;
+  const original: typeof fetch = async (input, init) => {
+    originals++; assert.equal(input, endpoint); assert.equal(init?.redirect, "error");
+    assert.equal(new Headers(init?.headers).has("authorization"), false); return Response.json({keys: []});
+  };
+  const provider: typeof fetch = async input => {
+    if (input !== "https://api.openai.com/v1/responses") throw new Error("Fixed provider refusal.");
+    providers++; return new Response("synthetic");
+  };
+  const selected = composeManagedAssistantQualificationFetch(endpoint, original, provider);
+  const signal = new AbortController().signal;
+  await selected(endpoint, {method: "GET", signal, headers: {accept: "application/json", "user-agent": "jose/synthetic"}});
+  await selected("https://api.openai.com/v1/responses", {method: "POST", body: "synthetic"});
+  const deniedInputs: RequestInit[] = [{method: "POST"}, {method: "GET", body: "private"},
+    {method: "GET", headers: {authorization: "private"}}, {method: "GET", headers: {cookie: "private"}},
+    {method: "GET", headers: {accept: "a".repeat(257)}}];
+  for (const init of deniedInputs) await assert.rejects(selected(endpoint, init), /transport is unavailable/);
+  await assert.rejects(selected("https://external.invalid/jwks", {method: "GET"}), /Fixed provider refusal/);
+  assert.deepEqual([originals, providers], [1, 1]);
+  for (const invalid of ["https://external.invalid/jwks", "https://localhost:34568/jwks", "http://127.0.0.1:34568/jwks",
+    endpoint + "?query=1", "https://user@127.0.0.1:34568/jwks", undefined])
+    assert.throws(() => composeManagedAssistantQualificationFetch(invalid, original, provider), /transport is unavailable/);
+});
