@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-12T20:42:55Z`
+- Updated: `2026-12-12T21:31:41Z`
 
 ## Objective
 
@@ -835,9 +835,9 @@ Let users supply required bounded inputs and exact approval decisions through cl
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Define and own structured input requests**: 0 of 4 tasks complete
-  - Define bounded questions and answers (`question-contract`): planned
-  - Register focused question checks (`question-feature-checks`): planned
+- **Define and own structured input requests**: 2 of 4 tasks complete
+  - Define bounded questions and answers (`question-contract`): complete
+  - Register focused question checks (`question-feature-checks`): complete
   - Keep track of pending questions (`pending-question-owner`): planned
   - Validate and record user answers (`trusted-question-answers`): planned
 - **Make questions simple in the chatbot drawer**: 0 of 2 tasks complete
