@@ -249,7 +249,11 @@ isVitestOwnedTestSource('import { it } from "vitest";');
 ''')
         self.put(vitest, 'import {\n test\n} from "vitest";')
         with patch.object(run_focused_checks, "snapshot", return_value={"files": {node: "a", vitest: "b"}}):
-            commands = run_focused_checks.commands(self.root, [node])
+            commands = run_focused_checks.commands(self.root, [node, vitest])
+            only_node = run_focused_checks.commands(self.root, [node])
+        self.assertEqual(len(only_node), 1)
+        self.assertIn(node, only_node[0])
+        self.assertNotIn(vitest, only_node[0])
         self.assertIn(node, commands[0])
         self.assertNotIn(vitest, commands[0])
         self.assertIn(vitest, commands[1])

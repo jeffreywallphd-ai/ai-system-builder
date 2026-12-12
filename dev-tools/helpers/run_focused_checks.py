@@ -96,6 +96,27 @@ def commands(root, affected, *, exact=False):
     return _commands_for_snapshot(root, affected, snapshot(root)["files"], exact=exact)
 
 
+def _test_only_selection(root, affected, files, owners):
+    # A changed test exercises its own whole file. Production, configuration,
+    # helper and documentation changes still need their original owner scope.
+    if not affected or len(affected) > 300 or len(set(affected)) != len(affected):
+        return False
+    for name in affected:
+        if name not in files or not inside(name, list(owners)):
+            return False
+        filename = Path(name).name
+        if (filename in CONTROLLED_PYTHON_TESTS or ".ai." in name or "/tests/ai/" in name):
+            return False
+        if name.endswith(".py"):
+            if not filename.startswith("test_"):
+                return False
+        elif not filename.endswith((".test.ts", ".test.tsx", ".test.js", ".test.jsx", ".test.mjs", ".test.cjs")):
+            return False
+        elif re.search(r"(?m)^\s*//\s*@test-suite\s+ai\s*$", (root / name).read_text(encoding="utf-8")):
+            return False
+    return True
+
+
 def _commands_for_snapshot(root, affected, files, *, exact=False):
     # Reuse only this invocation's source view; never cache across calls.
     owners = set()
@@ -107,6 +128,8 @@ def _commands_for_snapshot(root, affected, files, *, exact=False):
             owners.add("/".join(parts[:2]))
         elif path.startswith("dev-tools/") and len(parts) >= 3:
             owners.add("/".join(parts[:3]))
+    if not exact and _test_only_selection(root, affected, files, owners):
+        exact = True
     # Controlled modules require their explicit AI or model-training entry point.
     tests = sorted(p for p in files if (p in affected if exact else inside(p, list(owners))) and Path(p).name not in CONTROLLED_PYTHON_TESTS and (".test." in p or Path(p).name.startswith("test_") and p.endswith(".py")))
     if not tests or len(tests) > 300:

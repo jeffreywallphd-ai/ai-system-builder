@@ -1,5 +1,18 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The focused helper selects exact whole files when every affected path is a
+current source-owned, recognized non-AI executable test. Mixed source, helper,
+configuration, documentation or unknown inputs retain owner expansion. Runner,
+failure, AI-exclusion and resource limits stay in place, as do registered feature
+checks and final roadmap suites. See
+`docs/diagnostics/contributor-helper-loops.md` for collection rules.
+
+The fixed `collector-support` controller profile verifies this collector and its
+complete packing, runner, Work, receipt, review and regression consumers. It is a
+feature checkpoint, not full controller or roadmap qualification. Its exact scope
+requires an explicit feature opt-in and fresh regular support files; partial,
+mixed, unknown or explicit generic work keeps the original full gate.
+
 The fixed `assistant-read-drain-*` cohort checks first-call original Desktop
 shutdown with a real held authorization, whole shared document/service behavior,
 bounded timeout and late IO, callback reentry, post-close denial and independently

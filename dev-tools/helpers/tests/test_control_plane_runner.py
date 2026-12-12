@@ -70,6 +70,25 @@ class ControllerRunnerMetadataTests(unittest.TestCase):
                          {"test_control_plane_" + name for name in catalog.SCOPED_METRICS_MODULES})
         self.assertEqual(len(runner.PROFILES["scoped-metrics"]), 8)
 
+    def test_collector_profile_keeps_complete_consumers_and_existing_runner_limits(self):
+        from control_plane import catalog
+        names = runner._profile_modules("collector-support")
+        self.assertEqual(names, (
+            "test_control_plane_collector_support", "test_control_plane_focused",
+            "test_control_plane_roadmap_packing", "test_control_plane_runner",
+            "test_control_plane_controller_environment", "test_control_plane_delivery",
+            "test_control_plane_evaluations", "test_control_plane_failure_diagnostics",
+            "test_control_plane_checkpoint_copy",
+        ))
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(catalog.PUBLISHED_FORM_CHECKS["collector-support-unit"]["timeout"], runner.COLLECTOR_SECONDS + 30)
+        command = runner.legacy_command("collector-support")
+        self.assertEqual(command[:9], runner.legacy_command("full"))
+        self.assertEqual(command[9:], [item for name in names for item in ("-k", name + ".")])
+        self.assertIsNone(runner._profile_modules("full"))
+        self.assertEqual((runner.MAX_WORKERS, runner.FULL_SECONDS, runner.CONTROLLER_REPAIR_SECONDS,
+                          runner.METRICS_SECONDS, runner.LEGACY_FULL_SECONDS), (2,1470,1170,270,600))
+
     def test_original_portable_commands_keep_complete_discovery_and_each_metrics_selector(self):
         full = [sys.executable,"-B","-m","unittest","discover","-s",str(runner.TEST_DIRECTORY),"-p","test_control_plane*.py"]
         self.assertEqual(runner.legacy_command("full"), full)
@@ -409,6 +428,7 @@ class Cases(unittest.TestCase):
             for options in ({"profile": "../foreign"}, {"workers": 3}, {"workers": True},
                             {"seconds": runner.FULL_SECONDS+1}, {"seconds": float("nan")}, {"seconds": True},
                             {"profile": "controller-repair", "seconds": runner.CONTROLLER_REPAIR_SECONDS+1},
+                            {"profile": "collector-support", "seconds": runner.COLLECTOR_SECONDS+1},
                             {"profile": "scoped-metrics", "seconds": runner.METRICS_SECONDS+1}):
                 with self.assertRaises(ValueError):self.execute(root, **options)
             spawn.assert_not_called()

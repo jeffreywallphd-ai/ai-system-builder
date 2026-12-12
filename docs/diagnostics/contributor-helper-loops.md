@@ -24,6 +24,39 @@ that skill, while generic snapshots, checks, and patch transport remain in
 
 ## Python test collection
 
+If every affected path is a current source-owned, recognized non-AI executable
+test file, the focused helper runs those complete files without collecting
+unrelated siblings. It uses one fresh source snapshot and the existing runners
+and limits. Mixed production, helper, configuration, documentation, unknown or
+missing paths retain owner expansion. Markdown is not presumed inert. This
+narrowing changes no registered feature check or final roadmap suite; an empty
+collection, failure or timeout still cannot pass.
+JavaScript and TypeScript filenames must end in `.test` followed by their script
+extension. A name such as `shared.test.fixture.ts` retains owner expansion.
+
+The fixed `collector-support` profile runs complete collector, packing, isolated
+runner, environment, Work/receipt/review, deterministic coding/regression,
+failure-diagnostic and checkpoint-copy modules. It uses the existing two-worker
+runner, source/manifest validation, cleanup and output controls, with a 570-second
+inner limit inside its 600-second check. It performs no model accuracy test.
+Its new `collector-support-unit` check appears in the actual saved check plan.
+Use the exact ten-file `COLLECTOR_SUPPORT_SCOPE` and explicitly request either
+that check or both existing `controller-environment-unit` and
+`scoped-roadmaps-view` checks. The latter supports bootstrapping the new check.
+All scope and support files must be fresh, regular and contained. Unrelated
+catalog code must match the pinned baseline after removing only the three marked
+collector additions. Partial, duplicate, shared-only, unknown, mixed, missing or
+nonregular scope/support retains full controller coverage. Explicit
+`control-plane` or `focused-tests` also retains its original command. Requested
+review-site checks are preserved. This is component qualification only; earlier
+failed or unfinished full runs remain failed evidence for final qualification.
+
+The controller's packing cohort retains portable and consumer storage tests
+through local TestCase subclasses. A census checks every original class, method
+and setup/cleanup function. These local case IDs satisfy the existing strict
+module-ownership guard; they do not add distinct behavior coverage or permit
+foreign sources in the runner.
+
 The focused helper keeps standalone class-based `unittest` discovery. Class-based
 files with relative imports run as their exact qualified module from the repository
 root, preserving namespace packages and parent/sibling imports. Invalid module

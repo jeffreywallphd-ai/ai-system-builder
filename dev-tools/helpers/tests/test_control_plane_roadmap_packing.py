@@ -20,7 +20,55 @@ def selected(root=ROOT, paths=None, required=GATES):
     return {check["id"]: check for check in catalog.plan(root,
         list(catalog.ROADMAP_RECORD_PACKING_SCOPE if paths is None else paths), required, "a" * 64)["selected"]}
 
+
+# Keep the complete imported behavior under a real local TestCase owner. The
+# isolated runner deliberately refuses foreign sources and duplicate case IDs.
+# Inherited methods retain their original module globals and fixture lifecycle.
+class PackedStorageConsumerTests(storage_consumers.RoadmapStorageConsumerTests):
+    pass
+
+
+class PackedStorageRoutingTests(storage_consumers.RoadmapStorageRoutingTests):
+    pass
+
+
+class PackedPortableStorageCodecTests(portable_storage.StorageCodecTests):
+    pass
+
+
+class PackedPortableCompanionRecordTests(portable_storage.CompanionRecordTests):
+    pass
+
+
 class RoadmapPackingRoutingTests(unittest.TestCase):
+    def test_complete_original_cases_keep_their_methods_and_valid_local_owners(self):
+        loader = unittest.TestLoader()
+        adapters = (
+            (PackedStorageConsumerTests, storage_consumers.RoadmapStorageConsumerTests),
+            (PackedStorageRoutingTests, storage_consumers.RoadmapStorageRoutingTests),
+            (PackedPortableStorageCodecTests, portable_storage.StorageCodecTests),
+            (PackedPortableCompanionRecordTests, portable_storage.CompanionRecordTests),
+        )
+        original_classes = {value for module in (storage_consumers, portable_storage)
+                            for value in vars(module).values() if isinstance(value, type)
+                            and issubclass(value, unittest.TestCase)
+                            and value not in (unittest.TestCase, unittest.FunctionTestCase)}
+        self.assertEqual({original for _, original in adapters}, original_classes)
+        identities = []
+        for adapter, original in adapters:
+            self.assertEqual(adapter.__bases__, (original,))
+            self.assertEqual(adapter.__module__, __name__)
+            self.assertEqual(Path(sys.modules[adapter.__module__].__file__).resolve(), Path(__file__).resolve())
+            methods = loader.getTestCaseNames(original)
+            self.assertTrue(methods)
+            self.assertEqual(loader.getTestCaseNames(adapter), methods)
+            for name in [*methods, "setUp", "tearDown", "setUpClass", "tearDownClass"]:
+                inherited, source = getattr(adapter, name), getattr(original, name)
+                self.assertIs(getattr(inherited, "__func__", inherited), getattr(source, "__func__", source))
+            identities.extend(case.id() for case in loader.loadTestsFromTestCase(adapter))
+        self.assertEqual(len(identities), len(set(identities)))
+        self.assertTrue(all(identity.startswith(__name__ + ".") for identity in identities))
+
     def test_complete_packing_scope_runs_codec_both_consumers_and_canonical_engine(self):
         checks = selected()
         self.assertEqual(set(checks), {*GATES, "control-plane"})
@@ -67,10 +115,5 @@ class RoadmapPackingRoutingTests(unittest.TestCase):
                         finally:
                             if directory_instead: path.rmdir()
                 finally: path.write_bytes(original)
-
-def load_tests(loader, tests, pattern):
-    tests.addTests(loader.loadTestsFromModule(storage_consumers))
-    tests.addTests(loader.loadTestsFromModule(portable_storage))
-    return tests
 
 if __name__ == "__main__": unittest.main()

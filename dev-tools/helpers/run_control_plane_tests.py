@@ -38,10 +38,18 @@ CLEANUP_SECONDS = 30
 FULL_SECONDS = 1470
 CONTROLLER_REPAIR_SECONDS = 1170
 METRICS_SECONDS = 270
+COLLECTOR_SECONDS = 570
 LEGACY_FULL_SECONDS = 600
 PROFILES = {
     "full": None,
     "controller-repair": (),
+    "collector-support": (
+        "test_control_plane_collector_support", "test_control_plane_focused",
+        "test_control_plane_roadmap_packing", "test_control_plane_runner",
+        "test_control_plane_controller_environment", "test_control_plane_delivery",
+        "test_control_plane_evaluations", "test_control_plane_failure_diagnostics",
+        "test_control_plane_checkpoint_copy",
+    ),
     "scoped-metrics": (
         "test_control_plane_scoped_metrics", "test_control_plane_activity",
         "test_control_plane_usage_scopes", "test_control_plane_planning_scopes",
@@ -407,7 +415,8 @@ def _failure_diagnostic(root, result):
 
 def run(root: Path, profile="full", *, seconds=None, workers=MAX_WORKERS, emit=_emit):
     if profile not in PROFILES or type(workers) is not int or workers not in (1, 2):raise ValueError("Use a fixed controller profile and at most two workers")
-    budget = (METRICS_SECONDS if profile == "scoped-metrics" else
+    budget = (COLLECTOR_SECONDS if profile == "collector-support" else
+              METRICS_SECONDS if profile == "scoped-metrics" else
               CONTROLLER_REPAIR_SECONDS if profile == "controller-repair" else FULL_SECONDS)
     limit = budget if seconds is None else seconds
     if type(limit) not in (int, float) or not math.isfinite(limit) or not 0 < limit <= budget:raise ValueError("Invalid controller deadline")

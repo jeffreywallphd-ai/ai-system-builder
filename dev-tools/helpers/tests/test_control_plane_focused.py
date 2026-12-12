@@ -160,6 +160,95 @@ class FocusedPythonCollectionTests(unittest.TestCase):
         name = self.put('modules/adapters/example/test_invalid.py', 'def test_invalid(:\n')
         with self.assertRaises(SyntaxError): focused.python_test_command(self.root, name)
 
+    def test_test_only_changes_select_whole_changed_files_without_siblings(self):
+        selected = self.put('modules/adapters/example/owned.unit.test.ts', "import test from 'node:test';\n")
+        sibling = self.put('modules/adapters/example/unrelated.unit.test.ts', "throw Error('must not execute');\n")
+        with patch.object(focused, 'snapshot', return_value={'files': dict.fromkeys([selected, sibling], 'fixture')}) as snapshots:
+            self.assertEqual(focused.commands(self.root, [selected]), [['node', '--import', 'tsx', '--test', '--', selected]])
+            snapshots.assert_called_once_with(self.root)
+
+    def test_test_only_mixed_runners_keep_each_complete_file(self):
+        node = self.put('modules/adapters/example/owned.unit.test.mjs', "import test from 'node:test';\n")
+        ui = self.put('apps/example/tests/owned.unit.test.tsx', "import {test} from 'vitest';\n")
+        python = self.put('modules/adapters/other/test_owned.py', 'import unittest\nclass Cases(unittest.TestCase): pass\n')
+        sibling = self.put('modules/adapters/other/test_sibling.py', 'raise RuntimeError("must not execute")\n')
+        with patch.object(focused, 'snapshot', return_value={'files': dict.fromkeys([node, ui, python, sibling], 'fixture')}):
+            self.assertEqual(focused.commands(self.root, [python, ui, node]), [
+                ['node', '--test', '--', node],
+                ['node', 'dev-tools/helpers/run_vitest_checks.mjs', '--', ui],
+                focused.python_test_command(self.root, python),
+            ])
+
+    def test_production_helper_config_docs_and_unknown_inputs_keep_owner_expansion(self):
+        node = self.put('modules/adapters/example/owned.unit.test.mjs', "import test from 'node:test';\n")
+        sibling = self.put('modules/adapters/example/sibling.unit.test.mjs', "import test from 'node:test';\n")
+        extras = [self.put(name, '\n') for name in (
+            'modules/adapters/example/production.mjs',
+            'dev-tools/helpers/collector.py',
+            'dev-tools/config/example.json',
+            'modules/adapters/example/README.md',
+            'modules/adapters/example/fixture.md',
+            'modules/adapters/example/unknown.test.json',
+            'modules/adapters/example/shared.test.fixture.ts',
+            'modules/adapters/example/vitest.test.config.mjs',
+        )]
+        files = dict.fromkeys([node, sibling, *extras], 'fixture')
+        for extra in [*extras, 'modules/adapters/example/test_missing.py']:
+            with self.subTest(extra=extra), patch.object(focused, 'snapshot', return_value={'files': files}):
+                commands = focused.commands(self.root, [node, extra])
+                self.assertTrue(any(node in command and sibling in command for command in commands))
+
+    def test_duplicate_test_inputs_keep_original_owner_expansion(self):
+        node = self.put('modules/adapters/example/owned.unit.test.mjs', "import test from 'node:test';\n")
+        sibling = self.put('modules/adapters/example/sibling.unit.test.mjs', "import test from 'node:test';\n")
+        with patch.object(focused, 'snapshot', return_value={'files': dict.fromkeys([node, sibling], 'fixture')}):
+            self.assertEqual(focused.commands(self.root, [node, node]), [['node', '--test', '--', node, sibling]])
+
+    def test_automatic_test_selection_keeps_ai_exclusion_and_empty_refusal(self):
+        from control_plane.contracts import ControlError
+        ordinary = self.put('modules/adapters/example/ordinary.unit.test.mjs', "import test from 'node:test';\n")
+        ai = self.put('modules/adapters/example/model.ai.test.mjs', '// @test-suite ai\nthrow Error("must not execute");\n')
+        controlled = self.put('modules/adapters/example/test_bounded_model_loader.py', 'def test_value(): raise RuntimeError("must not execute")\n')
+        with patch.object(focused, 'snapshot', return_value={'files': dict.fromkeys([ordinary, ai, controlled], 'fixture')}):
+            for target in (ai, controlled):
+                self.assertEqual(focused.commands(self.root, [target]), [['node', '--test', '--', ordinary]])
+        for target in (ai, controlled):
+            with self.subTest(target=target), patch.object(focused, 'snapshot', return_value={'files': {target: 'fixture'}}):
+                with self.assertRaises(ControlError): focused.commands(self.root, [target])
+
+    def test_automatic_test_selection_refuses_escaping_paths_before_collection(self):
+        from control_plane.contracts import ControlError
+        with patch.object(focused, 'snapshot', return_value={'files': {'../escaped.unit.test.mjs': 'fixture'}}):
+            with self.assertRaises(ControlError): focused.commands(self.root, ['../escaped.unit.test.mjs'])
+
+    def test_test_only_selection_retains_the_three_hundred_file_bound(self):
+        from control_plane.contracts import ControlError
+        tests = [self.put(f'modules/adapters/example/{index:03d}.unit.test.mjs', "import test from 'node:test';\n") for index in range(301)]
+        with patch.object(focused, 'snapshot', return_value={'files': dict.fromkeys(tests, 'fixture')}):
+            commands = focused.commands(self.root, tests[:300])
+            self.assertEqual(len(commands), 25)
+            self.assertEqual({value for command in commands for value in command if value in tests}, set(tests[:300]))
+            with self.assertRaises(ControlError): focused.commands(self.root, tests)
+
+    def test_automatic_test_only_execution_runs_every_case_and_keeps_failure(self):
+        source = ('import unittest\nclass Cases(unittest.TestCase):\n'
+                  '    def test_one(self): self.assertEqual(1, 1)\n'
+                  '    def test_two(self): self.assertEqual(2, 2)\n')
+        selected = self.put('modules/adapters/example/test_owned.py', source)
+        sibling = self.put('modules/adapters/example/test_unrelated.py', 'raise RuntimeError("must not execute")\n')
+        env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'}
+        env.pop('PYTHONOPTIMIZE', None); env.pop('PYTHONPATH', None)
+        for value, code in ((source, 0), (source.replace('self.assertEqual(2, 2)', 'self.assertEqual(2, 3)'), 1)):
+            self.put(selected, value)
+            with patch.object(focused, 'snapshot', return_value={'files': dict.fromkeys([selected, sibling], 'fixture')}):
+                commands = focused.commands(self.root, [selected])
+            self.assertEqual(len(commands), 1)
+            result = subprocess.run(commands[0], cwd=self.root, env=env, capture_output=True, text=True, timeout=10,
+                                    **_background_process_options())
+            self.assertEqual(result.returncode, code, result.stderr)
+            self.assertIn('Ran 2 tests', result.stderr)
+            self.assertNotIn('must not execute', result.stderr)
+
     def test_bounded_owner_selection_keeps_all_controlled_python_files_excluded(self):
         names = [self.put('modules/adapters/example/' + name, 'def test_value(): pass\n') for name in (
             'test_normal.py', 'test_constrained_json_outlines_integration.py', 'test_context_generation_ai_e2e.py',

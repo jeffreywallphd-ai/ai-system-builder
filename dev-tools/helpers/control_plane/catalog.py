@@ -163,6 +163,59 @@ AUTOMATIC_COVERAGE_REPAIR_SUPPORT = AUTOMATIC_COVERAGE_REPAIR_SCOPE + (
     "dev-tools/helpers/tests/test_control_plane_archives.py",
     "dev-tools/helpers/tests/test_control_plane_journal_capacity.py",
 )
+# BEGIN COLLECTOR SUPPORT DECLARATIONS
+# A finite feature checkpoint. It never qualifies the whole controller or roadmap.
+COLLECTOR_SUPPORT_SCOPE = (
+    "dev-tools/helpers/run_focused_checks.py",
+    "dev-tools/helpers/tests/test_control_plane_focused.py",
+    "dev-tools/helpers/tests/test_control_plane_roadmap_packing.py",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/run_control_plane_tests.py",
+    "dev-tools/helpers/tests/test_control_plane_collector_support.py",
+    "dev-tools/helpers/tests/test_control_plane_runner.py",
+    "dev-tools/helpers/tests/test_control_plane_delivery.py",
+    "dev-tools/README.md",
+    "docs/diagnostics/contributor-helper-loops.md",
+)
+COLLECTOR_SUPPORT_REQUIRED = COLLECTOR_SUPPORT_SCOPE + (
+    "dev-tools/helpers/tests/test_control_plane_controller_environment.py",
+    "dev-tools/helpers/tests/test_control_plane_evaluations.py",
+    "dev-tools/helpers/tests/test_control_plane_failure_diagnostics.py",
+    "dev-tools/helpers/tests/test_control_plane_checkpoint_copy.py",
+    "dev-tools/helpers/tests/test_control_plane_roadmap_storage.py",
+    "skills/manage-implementation-roadmaps/tests/test_roadmap_storage.py",
+    "dev-tools/helpers/control_plane/work.py",
+    "dev-tools/helpers/control_plane/candidate.py",
+    "dev-tools/helpers/control_plane/execution.py",
+    "dev-tools/helpers/control_plane/records.py",
+    "dev-tools/helpers/control_plane/storage.py",
+    "dev-tools/scripts/testing/control-plane-guard.unit.test.mjs",
+    "dev-tools/scripts/testing/control-plane-test-environment.mjs",
+    "dev-tools/scripts/testing/control-plane-test-environment.unit.test.mjs",
+)
+
+
+def _collector_catalog_only(root):
+    # Preserve every unrelated catalog branch byte-for-byte. Region markers must
+    # be complete unique lines; malformed, duplicate or changed legacy code fails.
+    try:
+        path = confined_path(root, "dev-tools/helpers/control_plane/catalog.py")
+        if path.stat().st_size > 8 * 1024 * 1024:
+            return False
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        for label in ("DECLARATIONS", "CHECK", "ROUTING"):
+            begin = "# BEGIN COLLECTOR SUPPORT " + label + "\n"
+            end = "# END COLLECTOR SUPPORT " + label + "\n"
+            if lines.count(begin) != 1 or lines.count(end) != 1:
+                return False
+            first, last = lines.index(begin), lines.index(end)
+            if first >= last:
+                return False
+            del lines[first:last+1]
+        return hashlib.sha256("".join(lines).encode("utf-8")).hexdigest() == "4cdfc789c35f846f5b5f2727a14fa1404c9b6236d97054a05189143bd4cc486c"
+    except (OSError, UnicodeError, ControlError):
+        return False
+# END COLLECTOR SUPPORT DECLARATIONS
 CONTROLLER_REPAIR_MODULES = (
     'test_control_plane',
     'test_control_plane_activity',
@@ -44727,6 +44780,12 @@ PUBLISHED_FORM_CHECKS = {
             "-k", "test_control_plane_security_status_profile.", "-k", "test_control_plane_roadmap_storage.",
             "-k", "test_control_plane_headless_training_runtime."), "timeout": 300,
     },
+# BEGIN COLLECTOR SUPPORT CHECK
+    "collector-support-unit": {
+        "interpreter": "python", "sources": COLLECTOR_SUPPORT_SCOPE, "automatic_sources": (),
+        "command": ("dev-tools/helpers/run_control_plane_tests.py", "--profile", "collector-support"), "timeout": 600,
+    },
+# END COLLECTOR SUPPORT CHECK
     "controller-repair-unit": {
         "interpreter": "python", "sources": CONTROLLER_REPAIR_SCOPE, "automatic_sources": (),
         "command": ("dev-tools/helpers/run_control_plane_tests.py", "--profile", "controller-repair"), "timeout": 1200,
@@ -66439,6 +66498,29 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             selected.append(controller)
         controller["argv"] = generic_argv
         controller["timeout"] = generic_timeout
+# BEGIN COLLECTOR SUPPORT ROUTING
+    collector_opt_in = ("collector-support-unit" in explicit_required or
+        {"controller-environment-unit", "scoped-roadmaps-view"} <= explicit_required)
+    if (collector_opt_in and len(paths) == len(COLLECTOR_SUPPORT_SCOPE)
+            and set(paths) == set(COLLECTOR_SUPPORT_SCOPE)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and _DeferredSupport(root, COLLECTOR_SUPPORT_REQUIRED)
+            and _collector_catalog_only(root)):
+        selected = [check for check in selected if check["id"] not in {"control-plane", "focused-tests"}
+            and not (check["id"] == "review-site" and "review-site" not in explicit_required)]
+        if not any(check["id"] == "collector-support-unit" for check in selected):
+            selected.append(next(check for check in checks if check["id"] == "collector-support-unit"))
+    elif collector_opt_in and any(path in paths for path in COLLECTOR_SUPPORT_SCOPE
+            if path.startswith("dev-tools/helpers/")):
+        # Earlier colocated profiles must not lend a smaller controller command
+        # when this feature's complete source/support proof is unavailable.
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is None:
+            controller = next(check for check in checks if check["id"] == "control-plane")
+            selected.append(controller)
+        controller["argv"] = generic_argv
+        controller["timeout"] = generic_timeout
+# END COLLECTOR SUPPORT ROUTING
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:
