@@ -11,6 +11,7 @@ import {AssistantDisclosureDialog, type AssistantDisclosureSelection} from "./As
 import type {AssistantClient} from "./assistantClient";
 import {createAssistantDrawerController, type AssistantDrawerController, type AssistantDrawerSnapshot} from "./assistantDrawerController";
 import {AssistantTaskList} from "./AssistantTaskList";
+import {AssistantQuestionCard} from "./AssistantQuestionCard";
 
 const EMPTY: AssistantDrawerSnapshot = Object.freeze({draft: "", messages: Object.freeze([]),
   earlierMessagesHidden: false, busy: false, stopping: false, uncertain: false, retired: false});
@@ -48,7 +49,9 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
     if (!isWorkspaceId(workspaceId)) return;
     const existing = registry.get(workspaceId); if (existing) return existing;
     if (registry.size >= 8) return;
-    const next = createAssistantDrawerController({workspaceId, client, notify: code => notificationsRef.current({
+    const next = createAssistantDrawerController({workspaceId, client,
+      isQuestionCurrent: () => nativeScope.current.client === client && nativeScope.current.workspaceId === workspaceId,
+      notify: code => notificationsRef.current({
       source: "AI assistant", workspaceId, title: "Assistant needs attention", tone: "error",
       dedupeKey: `assistant:${workspaceId}:${code}`, message: FRONTIER_ASSISTANT_MESSAGES[code],
     })});
@@ -85,7 +88,7 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
   }, []);
   useEffect(() => {
     if (!controller || snapshot.retired || !snapshot.view ||
-        !snapshot.uncertain && !pendingTasks && !["running", "approval-required", "unconfirmed"].includes(snapshot.view.phase)) return;
+        !snapshot.uncertain && !pendingTasks && !["running", "approval-required", "input-required", "unconfirmed"].includes(snapshot.view.phase)) return;
     let live = true, timer: ReturnType<typeof setTimeout>;
     const poll = async () => {await controller.refresh(); if (live) timer = setTimeout(() => void poll(), 2000);};
     timer = setTimeout(() => void poll(), 2000);
@@ -99,7 +102,7 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
   }, [open]);
   useLayoutEffect(() => {
     if (open && follow.current && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
-  }, [open, controller, snapshot.messages]);
+  }, [open, controller, snapshot.messages, snapshot.view?.question?.question.target.requestId]);
 
   const close = useCallback((restore = true) => {
     const focused = document.activeElement;
@@ -126,11 +129,19 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
   };
   const settings = () => {if (onOpenSettings()) close(false); else notify("assistant.busy");};
   const view = snapshot.view;
+  const questionExpired = view?.question?.state === "pending" && view.question.question.expiresAt <= Date.now();
   const status = snapshot.retired ? "This app connection has ended." : snapshot.stopping ? "Stopping. Waiting for the app to confirm completion…" :
+    snapshot.questionBusy ? "Sending your answer…" : snapshot.questionUnconfirmed ? questionExpired ?
+      "This question has expired. The last answer was not confirmed. Check status." : "The answer was not confirmed. Check status before trying again." :
+    questionExpired ? "This question has expired. Check status for the current request." :
     snapshot.uncertain ? view ? "Checking the original request. Its result is not confirmed." :
       "The chat connection was not confirmed. Check the app's running tasks before reopening the app." : snapshot.busy ? "Sending the request…" :
-    view?.phase === "approval-required" ? "Waiting for your sharing permission." : view?.phase === "running" ? "The assistant is working…" :
-    view?.phase === "closed" ? "Chat stopped. Tasks from this chat remain below." : view ? "Ready for your message." : "Set up a default provider and model to start.";
+    view?.phase === "input-required" ? "Waiting for your answer below." :
+    view?.phase === "approval-required" ? "Waiting for your sharing permission." :
+    view?.phase === "closed" ? "Chat stopped. Tasks from this chat remain below." :
+    view?.question?.state === "answered" ? view.phase === "idle" ? "Your answer was received. Ready for your message." : "Your answer was received. The assistant is working…" :
+    view?.question?.state === "cancelled" ? "This question was cancelled. Other accepted work is unchanged." :
+    view?.phase === "running" ? "The assistant is working…" : view ? "Ready for your message." : "Set up a default provider and model to start.";
   let approvalsCurrent = false;
   try {approvalsCurrent = isWorkspaceId(workspaceId) && !!planApprovals && planApprovals.workspaceId === workspaceId && (planApprovals.isCurrent?.() ?? true) === true;} catch {}
   const visibleSharing = sharing && view && sharing.hostIncarnationId === view.hostIncarnationId &&
@@ -168,6 +179,12 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
         {snapshot.messages.map(message => <article key={message.id} className={`ui-assistant-message ui-assistant-message--${message.role}`}>
           <h3>{message.role === "user" ? "You" : "AI assistant"}</h3><p>{message.text || "The assistant returned an empty message."}</p>
         </article>)}
+        {view?.question ? <AssistantQuestionCard key={JSON.stringify(view.question.question.target)} card={view.question}
+          draft={snapshot.questionDraft ?? Object.freeze({})} busy={snapshot.questionBusy === true}
+          unconfirmed={snapshot.questionUnconfirmed === true} disabled={snapshot.uncertain || snapshot.stopping || snapshot.busy || !!snapshot.taskBusyId}
+          onChange={(question, fieldId, value) => controller?.setQuestionValue(question, fieldId, value) ?? false}
+          onSubmit={question => {void controller?.answerQuestion(question);}}
+          onCancel={question => {void controller?.answerQuestion(question, true);}}/> : null}
         {view?.tasks ? <AssistantTaskList tasks={view.tasks} busyId={snapshot.taskBusyId} unconfirmedStopIds={snapshot.unconfirmedStopIds}
           retryDisabled={snapshot.busy || snapshot.stopping || !!snapshot.draft.trim()}
           onControl={(task, action) => void controller?.controlTask({hostIncarnationId: view.hostIncarnationId, sessionId: view.sessionId, task}, action)}

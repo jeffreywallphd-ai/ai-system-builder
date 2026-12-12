@@ -4,12 +4,12 @@ import {randomUUID} from "node:crypto";
 import {createFrontierAssistantSuccess, createFrontierAssistantFailure, FRONTIER_ASSISTANT_VERSION,
   type FrontierAssistantRequest, type FrontierAssistantView, type FrontierAssistantCode} from "../../../../contracts/frontier-assistant";
 import type {WorkspaceId} from "../../../../contracts/workspace";
-import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
+import {isHeadlessHostIncarnationId, HEADLESS_USER_INPUT_VERSION, type HeadlessUserInputQuestion} from "../../../../contracts/headless";
 import {createAssistantDrawerController} from "../assistantDrawerController";
 import {readAssistantOwnedTask, type AssistantOwnedTask} from "../../../../contracts/frontier-assistant";
 
 const workspaceId = "workspace.fixture" as WorkspaceId;
-function fixture() {
+function fixture(isQuestionCurrent?: () => boolean) {
   const hostIncarnationId = randomUUID();
   assert.ok(isHeadlessHostIncarnationId(hostIncarnationId));
   let view: FrontierAssistantView = {version: FRONTIER_ASSISTANT_VERSION, workspaceId, hostIncarnationId,
@@ -18,11 +18,131 @@ function fixture() {
   let current = true;
   let reply = async (request: FrontierAssistantRequest): Promise<unknown> => createFrontierAssistantSuccess(request, view);
   const client = {isCurrent: () => current, execute: async (request: FrontierAssistantRequest) => {calls.push(request); return reply(request);}};
-  const controller = createAssistantDrawerController({workspaceId, client, newId: randomUUID, notify: code => notices.push(code)});
+  const controller = createAssistantDrawerController({workspaceId, client, newId: randomUUID, isQuestionCurrent, notify: code => notices.push(code)});
   return {controller, calls, notices, client, get view() {return view;}, set view(value) {view = value;},
     reply(value: typeof reply) {reply = value;}, revoke() {current = false;}};
 }
 function held<T>() {let resolve!: (value: T) => void; const promise = new Promise<T>(done => {resolve = done;}); return {promise, resolve};}
+
+async function asking(isQuestionCurrent?: () => boolean) {
+  const f = fixture(isQuestionCurrent), question: HeadlessUserInputQuestion = {version: HEADLESS_USER_INPUT_VERSION,
+    target: {hostIncarnationId: f.view.hostIncarnationId, workspaceId, clientId: randomUUID(), sessionId: f.view.sessionId,
+      turnId: randomUUID(), requestId: randomUUID(), revision: 1}, kind: "form", purpose: "configuration", title: "Set up the system",
+    explanation: "These choices prepare a draft and grant no permission.", expiresAt: Date.now() + 60000, fields: [
+      {id: "name", label: "System name", kind: "text", required: true, minLength: 1, maxLength: 80},
+      {id: "preview", label: "Show a preview", kind: "boolean", required: true, default: false},
+      {id: "epochs", label: "Training epochs", kind: "number", required: true, min: 0, max: 3, integer: true, default: 0}]};
+  f.view = {...f.view, revision: 2, phase: "input-required", turn: {turnId: question.target.turnId, phase: "running"},
+    question: {state: "pending", question}};
+  assert.equal(await f.controller.open(), true); return Object.assign(f, {question});
+}
+
+test("question answers preserve message drafts, typed false/zero and private values while receipts remain response-local", async () => {
+  const f = await asking(); f.controller.setDraft("Keep my later message.");
+  assert.equal(f.controller.setQuestionValue(f.question, "name", "Private research choice"), true);
+  f.reply(async request => {
+    assert.equal(request.payload.kind, "answer-question"); if (request.payload.kind !== "answer-question") throw new Error("Wrong request.");
+    assert.equal(request.payload.answer.kind, "answer"); if (request.payload.answer.kind === "answer")
+      assert.deepEqual(request.payload.answer.values, [{fieldId: "name", value: "Private research choice"},
+        {fieldId: "preview", value: false}, {fieldId: "epochs", value: 0}]);
+    f.view = {...f.view, revision: 3, phase: "running", question: {state: "answered", question: f.question}};
+    return createFrontierAssistantSuccess(request, {...f.view, questionReceipt: {kind: "recorded", target: f.question.target, status: "answered"}});
+  });
+  assert.equal(await f.controller.answerQuestion(f.question), true);
+  const state = f.controller.getSnapshot(); assert.equal(state.draft, "Keep my later message.");
+  assert.equal(state.questionDraft, undefined); assert.equal(state.view?.questionReceipt, undefined);
+  assert.equal(state.messages.some(message => message.text.includes("Private research choice")), false);
+  f.reply(async request => createFrontierAssistantSuccess(request, f.view));
+  assert.equal(await f.controller.refresh(), true, "Equal-revision status is compatible with its earlier response-local receipt.");
+  assert.equal(f.notices.length, 0); assert.equal(f.calls.filter(call => call.payload.kind === "answer-question").length, 1);
+  assert.equal(f.calls.some(call => ["submit", "decide", "stop"].includes(call.payload.kind)), false);
+});
+
+test("answers require the exact current displayed question and actual valid fields before transport", async () => {
+  const f = await asking(), before = f.calls.length;
+  for (const candidate of [{...f.question, title: "Changed"}, {...f.question, expiresAt: 1},
+    {...f.question, target: {...f.question.target, clientId: randomUUID()}},
+    {...f.question, target: {...f.question.target, requestId: randomUUID(), revision: 2}}])
+    assert.equal(await f.controller.answerQuestion(candidate), false);
+  assert.equal(await f.controller.answerQuestion(f.question), false, "Required name has not been answered.");
+  assert.equal(f.controller.setQuestionValue(f.question, "unknown", "value"), false);
+  assert.equal(f.controller.setQuestionValue(f.question, "name", "hf_" + "A".repeat(32)), false);
+  assert.equal(f.calls.length, before); assert.equal(f.controller.setQuestionValue(f.question, "name", "Research"), true);
+  f.revoke(); assert.equal(await f.controller.answerQuestion(f.question), false); assert.equal(f.calls.length, before);
+  f.controller.retire(); assert.equal(f.controller.getSnapshot().questionDraft, undefined);
+});
+
+test("a lost answer response uses later status and cannot be unlocked by an earlier in-flight read", async () => {
+  for (const recorded of [false, true]) {
+    const f = await asking(), oldRead = held<unknown>(); f.controller.setQuestionValue(f.question, "name", "Retain until confirmed");
+    let firstRead!: FrontierAssistantRequest;
+    f.reply(async request => {if (request.payload.kind === "read") {firstRead = request; return oldRead.promise;}
+      if (recorded) f.view = {...f.view, revision: 3, phase: "running", question: {state: "answered", question: f.question}};
+      return undefined;});
+    const prior = f.controller.refresh(); assert.equal(await f.controller.answerQuestion(f.question), false);
+    assert.equal(f.controller.getSnapshot().questionUnconfirmed, true);
+    oldRead.resolve(createFrontierAssistantSuccess(firstRead, f.controller.getSnapshot().view!)); await prior;
+    assert.equal(f.controller.getSnapshot().questionUnconfirmed, true);
+    assert.equal(await f.controller.answerQuestion(f.question), false);
+    assert.equal(f.calls.filter(call => call.payload.kind === "answer-question").length, 1);
+    f.reply(async request => createFrontierAssistantSuccess(request, f.view));
+    assert.equal(await f.controller.refresh(), true); assert.equal(f.controller.getSnapshot().questionUnconfirmed, false);
+    assert.equal(f.controller.getSnapshot().view?.question?.state, recorded ? "answered" : "pending");
+    assert.equal(f.controller.getSnapshot().questionDraft?.name, recorded ? undefined : "Retain until confirmed");
+    assert.equal(f.calls.filter(call => call.payload.kind === "answer-question").length, 1, "Status never silently resubmits.");
+    f.controller.retire();
+  }
+});
+
+test("an exact old-answer receipt can accompany a newer question without erasing its draft or blocking it", async () => {
+  const f = await asking(); f.controller.setQuestionValue(f.question, "name", "First choice");
+  const next = {...f.question, target: {...f.question.target, requestId: randomUUID(), revision: 2}, title: "Choose the revised name"};
+  f.reply(async request => {
+    f.view = {...f.view, revision: 3, question: {state: "pending", question: next}};
+    return createFrontierAssistantSuccess(request, {...f.view, questionReceipt: {kind: "recorded", target: f.question.target, status: "answered"}});
+  });
+  assert.equal(await f.controller.answerQuestion(f.question), true);
+  assert.equal(f.controller.getSnapshot().view?.question?.question.target.requestId, next.target.requestId);
+  assert.equal(f.controller.getSnapshot().questionDraft?.name, "");
+  assert.equal(f.controller.setQuestionValue(next, "name", "New choice"), true);
+  assert.equal(await f.controller.answerQuestion(f.question), false);
+  f.reply(async request => createFrontierAssistantSuccess(request, f.view));
+  assert.equal(await f.controller.refresh(), true); assert.equal(f.controller.getSnapshot().questionDraft?.name, "New choice");
+});
+
+test("cancelling a question has no required-field, provider approval or native Stop side effect", async () => {
+  const f = await asking(), wait = held<unknown>(); let pending!: FrontierAssistantRequest;
+  f.reply(async request => {pending = request; return wait.promise;});
+  const cancellation = f.controller.answerQuestion(f.question, true);
+  assert.equal(f.controller.getSnapshot().questionBusy, true); assert.equal(await f.controller.answerQuestion(f.question, true), false);
+  assert.equal(pending.payload.kind, "answer-question"); if (pending.payload.kind === "answer-question") assert.equal(pending.payload.answer.kind, "cancel");
+  f.view = {...f.view, revision: 3, phase: "running", question: {state: "cancelled", question: f.question}};
+  wait.resolve(createFrontierAssistantSuccess(pending, {...f.view, questionReceipt: {kind: "recorded", target: f.question.target, status: "cancelled"}}));
+  assert.equal(await cancellation, true); assert.equal(f.controller.getSnapshot().questionBusy, false);
+  assert.equal(f.calls.some(call => ["decide", "stop", "submit"].includes(call.payload.kind)), false);
+});
+
+test("a question cannot change its form under the same immutable original target", async () => {
+  const f = await asking(); f.controller.setQuestionValue(f.question, "name", "Preserve me");
+  f.view = {...f.view, revision: 3, question: {state: "pending", question: {...f.question, title: "Different instructions"}}};
+  assert.equal(await f.controller.refresh(), false); assert.equal(f.controller.getSnapshot().questionDraft?.name, "Preserve me");
+  assert.equal(f.controller.getSnapshot().view?.question?.question.title, f.question.title);
+  assert.equal(f.controller.getSnapshot().uncertain, true);
+});
+
+test("switching the visible workspace during an answer wait suppresses late delivery without cancelling accepted work", async () => {
+  let selected = true; const f = await asking(() => selected), wait = held<unknown>();
+  f.controller.setQuestionValue(f.question, "name", "Private workspace choice"); let pending!: FrontierAssistantRequest;
+  f.reply(async request => {pending = request; return wait.promise;}); const sent = f.controller.answerQuestion(f.question);
+  selected = false; f.view = {...f.view, revision: 3, phase: "running", question: {state: "answered", question: f.question}};
+  wait.resolve(createFrontierAssistantSuccess(pending, {...f.view, questionReceipt: {kind: "recorded", target: f.question.target, status: "answered"}}));
+  assert.equal(await sent, false); assert.equal(f.controller.getSnapshot().view?.question?.state, "pending");
+  assert.equal(f.controller.getSnapshot().questionUnconfirmed, true); assert.equal(await f.controller.answerQuestion(f.question), false);
+  selected = true; f.reply(async request => createFrontierAssistantSuccess(request, f.view));
+  assert.equal(await f.controller.refresh(), true); assert.equal(f.controller.getSnapshot().view?.question?.state, "answered");
+  assert.equal(f.controller.getSnapshot().questionDraft, undefined);
+  assert.equal(f.calls.some(call => ["stop", "decide", "submit"].includes(call.payload.kind)), false);
+});
 
 test("a draft stays local and UTF8 bounds are enforced before dispatch", async () => {
   const f = fixture();

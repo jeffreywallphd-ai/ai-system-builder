@@ -46,6 +46,16 @@ TRANSPORT_FILES = ("modules/contracts/frontier-assistant/frontier-assistant.ts",
 TRANSPORT_SCOPE = (*CONTRACT_SCOPE, *OWNER_SCOPE, *TRANSPORT_FILES, *SUPPORT_SCOPE)
 TRANSPORT_BUILDS = {"assistant-managed-settings-server-build", "assistant-managed-settings-thin-types",
     "assistant-managed-settings-thin-build"}
+RENDERER_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## Drawer question delivery\n",
+    "docs/security/headless-system-builder-threat-model.md": "## Drawer question controls\n"}
+RENDERER_FILES = ("modules/ui/shared/assistant/AssistantQuestionCard.tsx",
+    "modules/ui/shared/assistant/assistantQuestionDraft.ts", "modules/ui/shared/assistant/AssistantDrawer.tsx",
+    "modules/ui/shared/assistant/assistantDrawerController.ts", "modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
+    "modules/ui/shared/assistant/tests/AssistantDrawer.ui.test.tsx",
+    "modules/ui/shared/assistant/tests/assistant-drawer-controller.unit.test.ts", "modules/ui/shared/assistant/README.md",
+    "modules/ui/shared/styles/components/assistant-drawer.css")
+RENDERER_SCOPE = (*RENDERER_FILES, *SUPPORT_SCOPE, *RENDERER_DOC_SECTIONS)
+DRAWER_CHECKS = {"frontier-drawer-node", "frontier-drawer-ui", "frontier-drawer-types", "frontier-drawer-thin-build"}
 REGIONS = ("IMPORT", "COMPATIBILITY", "DEFINITIONS", "ROUTING")
 BASE_CATALOG_SHA256 = "eb7628d96d43e5d42b849c1dec78d02043b626f88778101dd1790a5dbf9b3a26"
 # Future test names are a finite inventory, not a claim those features exist.
@@ -54,8 +64,7 @@ COHORTS = {
     "owner": ("modules/application/services/headless-user-input/tests/headless-user-input.service.unit.test.ts",),
     "transport": (CONTRACT_TEST, OWNER_FILES[4], TRANSPORT_FILES[1], TRANSPORT_FILES[6], TRANSPORT_FILES[7],
         TRANSPORT_FILES[10], TRANSPORT_FILES[13], TRANSPORT_FILES[16]),
-    "renderer": ("modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
-        "modules/ui/shared/assistant/tests/assistant-user-input-fallback.ui.test.tsx"),
+    "renderer": ("modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",),
 }
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
@@ -112,7 +121,7 @@ def _shared_only(root):
         text = _text(root, name)
         # The installed private owner may append its one known section. Keep all
         # earlier schema/base text exact and reject unrelated later headings.
-        for headings in (TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
+        for headings in (RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
             heading = headings.get(name)
             if heading and heading in text:
                 if text.count(heading) != 1:
@@ -150,7 +159,7 @@ def definitions(root):
         unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family == "renderer" else
             ["node", "--import", "tsx", "--test", "--test-concurrency=1", "--", *tests])
         types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
-            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM" if family == "transport" else "ES2021,DOM",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer"} else "ES2021,DOM",
             *(["--jsx", "react-jsx"] if family == "renderer" else []), *tests]
         for suffix, argv in (("unit", unit), ("types", types)):
             result.append({"id": "user-input-" + family + "-" + suffix, "patterns": [], "argv": argv,
@@ -169,12 +178,15 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     scope = set(paths)
     owner_scope = bool(scope.intersection(OWNER_FILES)) and scope <= set(OWNER_SCOPE + SUPPORT_SCOPE)
     transport_scope = bool(scope.intersection(TRANSPORT_FILES)) and scope <= set(TRANSPORT_SCOPE)
+    renderer_scope = bool(scope.intersection(RENDERER_FILES)) and scope <= set(RENDERER_SCOPE)
     if transport_scope:
         core = {"user-input-transport-unit", "user-input-transport-types", *TRANSPORT_BUILDS}
+    if renderer_scope:
+        core = {"user-input-renderer-unit", "user-input-renderer-types", *DRAWER_CHECKS}
     if owner_scope:
         core |= {"user-input-owner-unit", "user-input-owner-types"}
     allowed = {"documentation", "agent-support", "architecture", *core, *support}
-    if (not paths or len(paths) != len(scope) or not (transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
+    if (not paths or len(paths) != len(scope) or not (renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
         return selected, covered
     try:
@@ -190,6 +202,18 @@ def refine(root, paths, explicit_required, checks, selected, covered):
                 _text(root, name)
             if any(_text(root, name).count(heading) != 1 for name, heading in TRANSPORT_DOC_SECTIONS.items()):
                 return selected, covered
+        if renderer_scope:
+            for name in RENDERER_FILES:
+                _text(root, name)
+            if any(_text(root, name).count(heading) != 1 for name, heading in RENDERER_DOC_SECTIONS.items()):
+                return selected, covered
+            # Require the complete installed legacy drawer check dependencies;
+            # changing a profile never substitutes a filtered/smaller command.
+            for check in checks:
+                if check["id"] in DRAWER_CHECKS:
+                    for name in (*check.get("automatic_required_files", ()), *check["argv"]):
+                        if name.startswith(("modules/", "apps/")) and name.endswith((".ts", ".tsx", ".json", ".js", ".mjs", ".cjs")):
+                            _text(root, name)
         if not _shared_only(root):
             return selected, covered
     except (OSError, ValueError, UnicodeError, ControlError):

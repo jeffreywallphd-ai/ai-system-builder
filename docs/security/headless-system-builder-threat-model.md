@@ -9744,3 +9744,35 @@ trusted human submission controls, drawer/A2UI and actual host workflows remain
 pending in their own tasks. This seam adds no credential lookup, provider call,
 storage, model download, new lease or permission policy. Rollback disables the
 optional unselected source pair while retaining original guards and custody.
+
+## Drawer question controls
+
+Threats include untrusted labels/defaults, arbitrary UI actions, secret entry,
+private answers leaking into transcripts/logs, stale displayed requests, changed
+workspace/connection across waits and repeated answers after lost delivery.
+The neutral presentation reader bounds the data before fixed native controls
+render it as text. Data cannot select HTML, URLs, functions, approval decisions or
+provider calls. Known credential representations refuse; all secret setup stays
+in Settings. Semantic secret detection is not complete, so answers stay private
+and the original outbound projector/consent still applies before any disclosure.
+
+The controller keeps at most one 8 KiB volatile question draft per existing
+bounded workspace slot, outside messages and browser storage. Confirmed resolution,
+supersession and actual document retirement clear it. Hiding preserves input
+without cancelling backend work. Exact current displayed question, app connection
+and selected workspace fence explicit Submit/Cancel and delayed delivery. The
+original host independently validates current actor, target, fields and expiry.
+Answers and question cancellation grant neither approval nor native cleanup.
+
+Unknown answer delivery prevents another submission until a later authoritative
+status or exact acknowledgement. Earlier in-flight reads cannot clear this
+marker. Response-local values-free receipts cannot alter stored comparable view
+identity or erase a newer question. Current status preserves field nodes/focus;
+expiry only disables controls. UI/component/controller and whole legacy
+drawer tests retain the existing single live-region owner. Field errors are
+associated with inputs and aggregate feedback receives explicit validation
+focus; the question card creates no independent notification producer. Whole
+drawer/shell/client tests cover these positive and refusal paths. A2UI, trusted
+human approval-reference binding, original broker continuation and actual host
+qualification remain separate. Rollback disables cards without relaxing guards
+or discarding accepted original backend custody.

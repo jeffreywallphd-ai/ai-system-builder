@@ -758,3 +758,12 @@ delivery documentation sections may follow the owner sections; all earlier
 non-question content stays exact. Explicit broad checks and unknown, mixed or
 missing support retain normal selection. This proves the component delivery
 seam only; production broker creation/wait/resume and host workflows stay separate.
+
+The installed drawer slice adds the complete structured-question component test
+and strict types to the original unfiltered drawer Node/UI/type/build cohorts.
+It requires current component/controller sources and all original local consumer
+test support. A single known drawer documentation section follows the app
+delivery section while older non-question text stays exact. Missing, mixed,
+unknown or explicitly broader scope keeps normal checks. The profile does not
+select whole-product, provider, model accuracy or native trials. A2UI rendering
+is a later independently tested slice rather than an invented required file.

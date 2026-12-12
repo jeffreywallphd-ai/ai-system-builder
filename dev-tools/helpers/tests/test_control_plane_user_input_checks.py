@@ -196,6 +196,32 @@ class QuestionCheckTests(unittest.TestCase):
             selected, _ = feature.refine(ROOT, changed_paths, changed_required, checks, original, {})
             self.assertEqual(selected, original)
 
+    def test_drawer_uses_whole_installed_component_and_original_controller_consumer_checks(self):
+        paths = list(dict.fromkeys(feature.RENDERER_SCOPE))
+        required = {"user-input-renderer-unit", "user-input-renderer-types", "user-input-controller-unit",
+            "documentation", "agent-support", "architecture", *feature.DRAWER_CHECKS}
+        plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+        self.assertEqual({c["id"] for c in plan["selected"]}, required)
+        self.assertEqual(set(plan["coverage"]), set(paths))
+        by_id = self.definitions()
+        for name in feature.DRAWER_CHECKS:
+            self.assertEqual(next(c for c in plan["selected"] if c["id"] == name)["argv"], by_id[name]["argv"])
+        checks = catalog.definitions(ROOT); original = [c for c in checks if c["id"] == "control-plane"]
+        source = feature._text
+        for missing in (*feature.RENDERER_FILES, "modules/ui/shared/components/tests/ModalDialog.unit.test.tsx",
+            "apps/thin-client/src/features/assistant/tests/assistant-shell.ui.test.tsx"):
+            def read(root, name):
+                if name == missing: raise OSError("Synthetic missing drawer support")
+                return source(root, name)
+            with patch.object(feature, "_text", side_effect=read):
+                selected, _ = feature.refine(ROOT, paths, required, checks, original, {})
+            self.assertEqual(selected, original, missing)
+        for changed_paths, changed_required in [(paths + ["modules/domain/unrelated.ts"], required),
+            (paths, required | {"completion-all"}), (paths, required | {"focused-tests"}),
+            (paths, required | {"control-plane"}), (paths, required | {"contract-family-surface-unit"})]:
+            selected, _ = feature.refine(ROOT, changed_paths, changed_required, checks, original, {})
+            self.assertEqual(selected, original)
+
 
 if __name__ == "__main__":
     unittest.main()

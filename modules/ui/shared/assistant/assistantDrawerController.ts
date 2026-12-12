@@ -3,8 +3,10 @@ import {createFrontierAssistantRequest, readFrontierAssistantResponse, FRONTIER_
   ASSISTANT_TASK_LABELS, type AssistantOwnedTask,
   type FrontierAssistantPublicApproval, type FrontierAssistantView} from "../../../contracts/frontier-assistant";
 import {isWorkspaceId, type WorkspaceId} from "../../../contracts/workspace";
-import type {HeadlessPlanReviewDecisionChoice} from "../../../contracts/headless";
+import {HEADLESS_USER_INPUT_VERSION, readHeadlessUserInputAnswer, readHeadlessUserInputQuestionPresentation, type HeadlessPlanReviewDecisionChoice,
+  type HeadlessUserInputQuestion} from "../../../contracts/headless";
 import type {AssistantClient} from "./assistantClient";
+import {createQuestionDraft, questionKey, readQuestionDraft, validateQuestionDraft, type AssistantQuestionDraft} from "./assistantQuestionDraft";
 
 export interface AssistantTranscriptMessage {
   readonly id: string;
@@ -23,6 +25,9 @@ export interface AssistantDrawerSnapshot {
   readonly uncertain: boolean;
   readonly retired: boolean;
   readonly code?: FrontierAssistantCode;
+  readonly questionDraft?: AssistantQuestionDraft;
+  readonly questionBusy?: boolean;
+  readonly questionUnconfirmed?: boolean;
 }
 
 const MAX_TRANSCRIPT_BYTES = 512 * 1024;
@@ -36,9 +41,17 @@ export function createAssistantDrawerController(options: {
   readonly client: AssistantClient;
   readonly newId?: () => string;
   readonly notify: (code: FrontierAssistantCode) => void;
+  /** UI selection fence, independent of hiding this drawer or backend custody. */
+  readonly isQuestionCurrent?: () => boolean;
 }) {
   if (!isWorkspaceId(options.workspaceId)) throw new Error("An assistant workspace is required.");
   const {workspaceId, client, notify} = options;
+  const questionCurrent = options.isQuestionCurrent;
+  const questionVisible = () => {try {
+    if (options.isQuestionCurrent !== questionCurrent) return false;
+    const selected = questionCurrent === undefined || questionCurrent() === true;
+    return selected && options.isQuestionCurrent === questionCurrent;
+  } catch {return false;}};
   const execute = client.execute, isCurrent = client.isCurrent;
   const newId = options.newId ?? (() => crypto.randomUUID());
   const listeners = new Set<() => void>();
@@ -47,6 +60,7 @@ export function createAssistantDrawerController(options: {
   const notifiedTurnFailures = new Map<string, Set<string>>();
   let heldRead: Promise<boolean> | undefined;
   let pending: {id: string; text: string} | undefined;
+  let pendingQuestion: {key: string; sequence: number} | undefined;
   let state: AssistantDrawerSnapshot = Object.freeze({draft: "", messages: Object.freeze([]),
     earlierMessagesHidden: false, busy: false, stopping: false, uncertain: false, retired: false});
 
@@ -76,16 +90,28 @@ export function createAssistantDrawerController(options: {
     return Object.freeze(out);
   }
   function receive(view: FrontierAssistantView, kind: FrontierAssistantCommand["kind"], newChat: boolean) {
+    // A receipt belongs only to its answer response. Keeping it in the stored
+    // comparable view would make an equal-revision status read look corrupt.
+    if (view.questionReceipt) {const {questionReceipt: _receipt, ...ordinary} = view; view = Object.freeze(ordinary);}
     const previous = state.view;
     if (previous && (view.hostIncarnationId !== previous.hostIncarnationId ||
         view.sessionId !== previous.sessionId && (kind !== "open" || !newChat || !["closed", "unconfirmed"].includes(previous.phase)))) {
       report("assistant.unavailable", true); return false;
     }
     if (previous?.sessionId === view.sessionId && view.revision < previous.revision) return false;
+    if (previous?.question && view.question && questionKey(previous.question.question) === questionKey(view.question.question) &&
+        JSON.stringify(previous.question.question) !== JSON.stringify(view.question.question)) {
+      report("assistant.invalid-response", true); return false;
+    }
     if (previous?.sessionId === view.sessionId && view.revision === previous.revision && JSON.stringify(view) !== JSON.stringify(previous)) {
       report("assistant.invalid-response", true); return false;
     }
-    if (previous && previous.sessionId !== view.sessionId) {transcriptTrimmed = false; pending = undefined; unconfirmedStops.clear(); notifiedTurnFailures.clear(); sessionGeneration++;}
+    if (previous && previous.sessionId !== view.sessionId) {transcriptTrimmed = false; pending = undefined; pendingQuestion = undefined;
+      unconfirmedStops.clear(); notifiedTurnFailures.clear(); sessionGeneration++;}
+    const currentQuestion = view.question?.state === "pending" ? view.question.question : undefined;
+    const sameQuestion = !!currentQuestion && !!previous?.question &&
+      questionKey(currentQuestion) === questionKey(previous.question.question);
+    const questionDraft = currentQuestion ? sameQuestion && state.questionDraft ? state.questionDraft : createQuestionDraft(currentQuestion) : undefined;
     let messages = previous && previous.sessionId !== view.sessionId ? Object.freeze([]) : state.messages;
     let draft = state.draft;
     if (pending && view.turn?.turnId === pending.id) {
@@ -98,7 +124,9 @@ export function createAssistantDrawerController(options: {
     if ((pending && view.turn?.turnId === pending.id &&
         ["completed", "failed", "stopped"].includes(view.turn.phase)) || view.phase === "closed") pending = undefined;
     const failure = view.turn && ["failed", "unconfirmed"].includes(view.turn.phase) ? view.turn : undefined;
-    update({view, draft, messages, code: failure?.code, unconfirmedStopIds: Object.freeze([...unconfirmedStops.keys()]),
+    update({view, draft, messages, questionDraft, code: failure?.code,
+      questionUnconfirmed: previous && previous.sessionId !== view.sessionId ? false : state.questionUnconfirmed,
+      unconfirmedStopIds: Object.freeze([...unconfirmedStops.keys()]),
       earlierMessagesHidden: transcriptTrimmed,
       uncertain: view.phase === "unconfirmed" || !!pending && view.turn?.turnId !== pending.id});
     // Async execution failures arrive in a successful status envelope. Publish
@@ -122,6 +150,11 @@ export function createAssistantDrawerController(options: {
     catch {if (command.kind === "submit") pending = undefined; report("assistant.invalid-request"); return false;}
     const generation = sessionGeneration;
     const sequence = ++requestSequence;
+    const questionAnswer = command.kind === "answer-question" ? command.answer : undefined;
+    if (questionAnswer) {
+      pendingQuestion = {key: JSON.stringify(questionAnswer.target), sequence};
+      update({questionUnconfirmed: false});
+    }
     const taskStop = command.kind === "task" && command.control.action === "stop" ? command.control : undefined;
     if (taskStop) {
       // Reserve before delivery. A lost reply cannot leave the old Stop button
@@ -132,19 +165,29 @@ export function createAssistantDrawerController(options: {
     let raw: unknown;
     try {raw = await Reflect.apply(execute, client, [input]);} catch {raw = undefined;}
     if (!active || generation !== sessionGeneration) return false;
-    if (!current()) {report("assistant.unavailable", true); return false;}
+    if (questionAnswer && !questionVisible()) {update({questionUnconfirmed: true}); return false;}
+    if (!current()) {if (questionAnswer) update({questionUnconfirmed: true}); report("assistant.unavailable", true); return false;}
     const response = readFrontierAssistantResponse(raw, input);
-    if (!response) {report("assistant.unavailable", true); return false;}
+    if (!response) {if (questionAnswer) update({questionUnconfirmed: true}); report("assistant.unavailable", true); return false;}
     if (!response.ok) {
       const code = response.error.details?.assistantCode ?? "assistant.unavailable";
       const ambiguous = code === "assistant.unavailable" || code === "assistant.invalid-response";
       if (taskStop && !ambiguous) {unconfirmedStops.delete(taskStop.taskId); update({unconfirmedStopIds: Object.freeze([...unconfirmedStops.keys()])});}
       if (command.kind === "submit" && !ambiguous) pending = undefined;
+      if (questionAnswer) {if (!ambiguous) pendingQuestion = undefined; update({questionUnconfirmed: ambiguous});}
       report(code, ambiguous);
       return false;
     }
     const accepted = receive(response.value, command.kind, newChat);
+    if (!accepted && questionAnswer) {update({questionUnconfirmed: true}); report("assistant.unavailable", true);}
     if (accepted) {
+      // Only this exact acknowledgement or a later authoritative status can
+      // recover an unknown answer. An earlier read cannot unlock resubmission.
+      if (pendingQuestion && (questionAnswer && response.value.questionReceipt &&
+          JSON.stringify(response.value.questionReceipt.target) === pendingQuestion.key ||
+          command.kind === "read" && sequence > pendingQuestion.sequence)) {
+        pendingQuestion = undefined; update({questionUnconfirmed: false});
+      }
       if (taskStop) unconfirmedStops.delete(taskStop.taskId);
       else if (command.kind === "read" || command.kind === "task" && command.control.action === "read") {
         for (const [id, marker] of unconfirmedStops) {
@@ -171,12 +214,35 @@ export function createAssistantDrawerController(options: {
     const task = view.tasks?.find(task => task.id === displayed.task.id);
     return task && task.revision === displayed.task.revision && JSON.stringify(task) === JSON.stringify(displayed.task) ? task : undefined;
   };
+  const displayedQuestion = (displayed: HeadlessUserInputQuestion) => {
+    const view = state.view, card = view?.question, normalized = readHeadlessUserInputQuestionPresentation(displayed);
+    return current() && questionVisible() && state.view === view && !state.uncertain && !state.questionUnconfirmed && view?.phase === "input-required" && card?.state === "pending" &&
+      normalized && JSON.stringify(card.question) === JSON.stringify(normalized) && card.question.expiresAt > Date.now() ? card.question : undefined;
+  };
   return Object.freeze({
     getSnapshot: () => state,
     subscribe(listener: () => void) {listeners.add(listener); return () => {listeners.delete(listener);};},
     setDraft(value: string) {
       if (!active || typeof value !== "string" || bytes(value) > limits.userBytes) return false;
       update({draft: value}); return true;
+    },
+    setQuestionValue(displayed: HeadlessUserInputQuestion, fieldId: string, value: string | readonly string[]) {
+      const question = displayedQuestion(displayed);
+      if (!question || changing || stopping || taskChanging || !state.questionDraft) return false;
+      const draft = readQuestionDraft({...state.questionDraft, [fieldId]: value}, question);
+      if (!draft) return false; update({questionDraft: draft}); return true;
+    },
+    async answerQuestion(displayed: HeadlessUserInputQuestion, cancel = false) {
+      const question = displayedQuestion(displayed), view = state.view;
+      if (!question || !view || changing || stopping || taskChanging || pendingQuestion || !state.questionDraft) return false;
+      const now = Date.now(), draft = state.questionDraft;
+      const answer = cancel ? readHeadlessUserInputAnswer({version: HEADLESS_USER_INPUT_VERSION, target: question.target, kind: "cancel"},
+        question, {target: question.target, now, deadline: question.expiresAt}) : validateQuestionDraft(question, draft, now).answer;
+      if (!answer) {report("assistant.invalid-request"); return false;}
+      if (state.view !== view || state.questionDraft !== draft || displayedQuestion(question) !== question) return false;
+      changing = true; update({busy: true, questionBusy: true});
+      try {return await request({version: FRONTIER_ASSISTANT_VERSION, workspaceId, sessionId: view.sessionId, kind: "answer-question", answer});}
+      finally {changing = false; update({busy: false, questionBusy: false});}
     },
     async open() {
       if (!active || changing) return false;
@@ -252,7 +318,9 @@ export function createAssistantDrawerController(options: {
     /** Actual client/document retirement only; closing a drawer must not call this. */
     retire() {
       if (!active) return;
-      unconfirmedStops.clear(); notifiedTurnFailures.clear(); update({draft: "", messages: Object.freeze([]), view: undefined, unconfirmedStopIds: Object.freeze([]), code: "assistant.unavailable", retired: true, uncertain: true});
+      unconfirmedStops.clear(); notifiedTurnFailures.clear(); pendingQuestion = undefined;
+      update({draft: "", questionDraft: undefined, questionBusy: false, questionUnconfirmed: false, messages: Object.freeze([]), view: undefined,
+        unconfirmedStopIds: Object.freeze([]), code: "assistant.unavailable", retired: true, uncertain: true});
       active = false; listeners.clear();
     },
   });

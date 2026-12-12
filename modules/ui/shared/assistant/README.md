@@ -57,3 +57,37 @@ session is not a successful restart. Unknown Stop delivery cannot open a chat.
 Focused component/client/shell tests use controlled protocol replies. They do
 not establish actual installed-host journeys, live-provider access or final
 roadmap qualification. Those checks remain separate.
+
+`AssistantQuestionCard` shows a current structured question in the transcript
+area using fixed native app controls. Choice, multiple choice, Boolean, bounded
+text, number and authorized saved-resource options have labels, required/default
+information and limits. Local field errors identify missing or invalid values.
+The host still validates the actual answer and original deadline independently.
+The already registered drawer live region announces question lifecycle changes.
+The card uses contextual text and input-associated errors, with explicit focus
+on the first invalid input or aggregate summary. It adds no competing alert or
+status producer. Existing API failure notifications stay in the notification center.
+Labels are text, not HTML, routes or commands. Obvious credential values refuse;
+secret setup stays in Settings. Approval references cannot submit approval values.
+Their exact original permission-control handoff is a separate integration task.
+
+Question drafts are private volatile controller state, bounded to 8 KiB for the
+one current request per workspace. They are separate from message drafts and the
+transcript. Hiding/reopening preserves safe input; actual document retirement,
+supersession or confirmed resolution retires it. A current status refresh retains
+the field nodes and focus. New questions follow the existing near-bottom scroll
+preference without stealing focus. Expiry disables actions and starts no request.
+
+Submit/Cancel captures the exact current displayed question and selected
+workspace/app connection before delivery and checks them after waits. Ordinary
+answers grant no approval, model call, native Stop or physical settlement. A lost
+answer reply disables repeated action until a later authoritative status or exact
+acknowledgement recovers it; an older in-flight read cannot unlock resubmission.
+Receipts remain response-local, outside stored comparable views, so a later
+equal-revision read is valid. Earlier receipts cannot replace a newer question.
+API errors use the notification center; neither messages nor errors echo answers.
+
+The focused component/controller and original shell/client regression tests use
+controlled protocol replies. Production question creation, original broker
+wait/resume, A2UI, trusted approval-reference handoff and actual host journeys
+remain their own pending tasks. No provider spend or model quality is qualified.

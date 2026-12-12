@@ -4,9 +4,9 @@ import {createRoot, type Root} from "react-dom/client";
 import {afterEach, beforeEach, expect, test, vi} from "vitest";
 import {AssistantDrawer} from "../AssistantDrawer";
 import {NotificationProvider, useNotificationCenter, type NotificationCenterApi} from "../../notifications/NotificationProvider";
-import {createFrontierAssistantSuccess, createFrontierAssistantFailure, FRONTIER_ASSISTANT_VERSION,
+import {createFrontierAssistantSuccess, createFrontierAssistantFailure, createFrontierAssistantRequest, FRONTIER_ASSISTANT_VERSION,
   readAssistantOwnedTask, type FrontierAssistantRequest, type FrontierAssistantView} from "../../../../contracts/frontier-assistant";
-import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
+import {isHeadlessHostIncarnationId, HEADLESS_USER_INPUT_VERSION, type HeadlessUserInputQuestion} from "../../../../contracts/headless";
 import type {AssistantClient} from "../assistantClient";
 import {createHash, randomUUID} from "node:crypto";
 import {createWorkspaceId} from "../../../../contracts/workspace";
@@ -59,6 +59,80 @@ async function draft(value: string) {
   });
 }
 function held<T>() {let resolve!: (value: T) => void; const promise = new Promise<T>(done => {resolve = done;}); return {promise, resolve};}
+
+function fixtureWithQuestion() {
+  const f = fixture(), request = createFrontierAssistantRequest({version: FRONTIER_ASSISTANT_VERSION,
+    workspaceId: createWorkspaceId("workspace.a"), kind: "open"}, randomUUID());
+  const base = f.state(request), question: HeadlessUserInputQuestion = {version: HEADLESS_USER_INPUT_VERSION,
+    target: {hostIncarnationId: base.hostIncarnationId, workspaceId: base.workspaceId, clientId: randomUUID(), sessionId: base.sessionId,
+      turnId: randomUUID(), requestId: randomUUID(), revision: 1}, expiresAt: Date.now() + 60000,
+    kind: "form", purpose: "configuration", title: "Name the reference system",
+    explanation: "This answer prepares a draft only.", fields: [{id: "name", label: "System name", kind: "text",
+      required: true, minLength: 1, maxLength: 80}]};
+  f.states.set(base.workspaceId, {...base, revision: 2, phase: "input-required", turn: {turnId: question.target.turnId, phase: "running"},
+    question: {state: "pending", question}});
+  return Object.assign(f, {base, question});
+}
+
+test("drawer questions preserve private input and chat draft across hide/reopen and current status before exact submission", async () => {
+  const f = fixtureWithQuestion(), {base, question} = f;
+  await f.render(); await click("Open AI assistant"); await draft("Preserve this later chat message");
+  const name = () => document.querySelector<HTMLInputElement>('input[id$="-name"]')!;
+  await act(async () => {Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name(), "Private system choice");
+    name().dispatchEvent(new Event("input", {bubbles: true}));});
+  name().focus(); const node = name();
+  await act(async () => vi.advanceTimersByTimeAsync(2000)); expect(name()).toBe(node); expect(document.activeElement).toBe(node);
+  await click("Close assistant drawer"); expect(document.querySelector(".ui-assistant-question")).toBeNull();
+  await click("Open AI assistant"); expect(name().value).toBe("Private system choice");
+  expect(document.querySelector<HTMLTextAreaElement>("textarea")!.value).toBe("Preserve this later chat message");
+  expect(f.execute.mock.calls.some(([call]) => call.payload.kind === "stop")).toBe(false);
+  f.reply(async input => {
+    if (input.payload.kind !== "answer-question") return createFrontierAssistantSuccess(input, f.state(input));
+    expect(input.payload.answer.target).toEqual(question.target); expect(input.payload.answer.kind).toBe("answer");
+    if (input.payload.answer.kind === "answer") expect(input.payload.answer.values).toEqual([{fieldId: "name", value: "Private system choice"}]);
+    const next: FrontierAssistantView = {...f.state(input), revision: 3, phase: "running", question: {state: "answered", question}};
+    f.states.set(base.workspaceId, next);
+    return createFrontierAssistantSuccess(input, {...next, questionReceipt: {kind: "recorded", target: question.target, status: "answered"}});
+  });
+  await act(async () => document.querySelector<HTMLFormElement>(".ui-assistant-question form")!.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true})));
+  expect(document.querySelector(".ui-assistant-question")!.textContent).toContain("Your answer was received");
+  expect(document.querySelector(".ui-assistant-drawer__connection [role='status']")!.textContent).toContain("Your answer was received");
+  expect(document.querySelectorAll(".ui-assistant-question [role='status'],.ui-assistant-question [role='alert'],.ui-assistant-question [aria-live]")).toHaveLength(0);
+  expect(document.querySelector('[role="log"]')!.textContent).not.toContain("Private system choice");
+  expect(document.querySelector<HTMLTextAreaElement>("textarea")!.value).toBe("Preserve this later chat message");
+  expect(f.execute.mock.calls.filter(([call]) => call.payload.kind === "answer-question")).toHaveLength(1);
+  expect(f.execute.mock.calls.some(([call]) => ["submit", "decide", "stop"].includes(call.payload.kind))).toBe(false);
+});
+
+test("the original drawer live status announces sending, unknown answer, cancellation and expiry", async () => {
+  const f = fixtureWithQuestion(), {question, base} = f, wait = held<unknown>();
+  await f.render(); await click("Open AI assistant");
+  const status = () => document.querySelector(".ui-assistant-drawer__connection [role='status']")!.textContent;
+  expect(status()).toContain("Waiting for your answer");
+  await act(async () => {const field = document.querySelector<HTMLInputElement>('input[id$="-name"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "Synthetic choice");
+    field.dispatchEvent(new Event("input", {bubbles: true}));});
+  f.reply(async input => input.payload.kind === "answer-question" ? wait.promise : createFrontierAssistantSuccess(input, f.state(input)));
+  await act(async () => document.querySelector<HTMLFormElement>(".ui-assistant-question form")!.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true})));
+  expect(status()).toContain("Sending your answer"); await act(async () => wait.resolve(undefined));
+  expect(status()).toContain("answer was not confirmed");
+  f.reply(async input => {
+    if (input.payload.kind !== "answer-question") return createFrontierAssistantSuccess(input, f.state(input));
+    expect(input.payload.answer.kind).toBe("cancel");
+    const next: FrontierAssistantView = {...f.state(input), revision: 3, phase: "running", question: {state: "cancelled", question}};
+    f.states.set(base.workspaceId, next);
+    return createFrontierAssistantSuccess(input, {...next, questionReceipt: {kind: "recorded", target: question.target, status: "cancelled"}});
+  });
+  await click("Check status"); expect(status()).toContain("Waiting for your answer"); await click("Cancel question");
+  expect(status()).toContain("This question was cancelled");
+  const next = {...question, expiresAt: Date.now() + 1000, target: {...question.target, requestId: randomUUID(), revision: 2}};
+  f.states.set(base.workspaceId, {...f.states.get(base.workspaceId)!, revision: 4, phase: "input-required", question: {state: "pending", question: next}});
+  await click("Check status"); await act(async () => vi.advanceTimersByTimeAsync(2000));
+  expect(status()).toContain("This question has expired");
+  expect(Array.from(document.querySelectorAll<HTMLButtonElement>(".ui-assistant-question button")).every(button => button.disabled)).toBe(true);
+  expect(f.execute.mock.calls.filter(([call]) => call.payload.kind === "answer-question")).toHaveLength(2);
+  expect(f.execute.mock.calls.some(([call]) => ["submit", "decide", "stop"].includes(call.payload.kind))).toBe(false);
+});
 
 test("original task controls remain after hiding a stopped chat, without opening another session", async () => {
   const f = fixture(); await f.render(); await click("Open AI assistant");

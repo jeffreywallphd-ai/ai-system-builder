@@ -4663,3 +4663,31 @@ an original deadline, resume a model or authorize external disclosure. Original
 shared-broker creation/wait/resume, drawer/A2UI and real host journeys are later
 qualification tasks. Rollback removes the unselected optional seam without
 changing original authorization, model admission, approvals or backend custody.
+
+## Drawer question delivery
+
+Use the existing assistant drawer and native app controls for the neutral
+question contract. Keep private question drafts separate from the message draft
+and transcript. Bound one current request's volatile input to 8 KiB per workspace
+controller. Hiding the drawer preserves input; actual document retirement,
+supersession or confirmed resolution clears it. Render labels as text and use
+fixed controls with required/default/limit information and field-specific feedback.
+Only an explicit Submit/Cancel action dispatches the exact current answer; local
+expiry and validation grant no host authority. Secret setup stays in Settings.
+
+Capture current app connection, selected workspace and complete immutable
+question before dispatch and recheck across waits. Do not convert form values
+into existing permission decisions. Retain unknown delivery against its original
+request; a later authoritative status or exact acknowledgement can recover it
+without an automatic answer retry. An earlier pending read cannot unlock another
+submission. Treat receipts as response-local confirmation, outside comparable
+stored views. A newer question keeps its own input despite an older receipt.
+
+Reuse existing shell, notifications, draft/focus/scroll behavior and task/approval
+surfaces. The existing drawer live region owns question announcements; field
+errors use associated descriptions and explicit validation focus, without a
+second alert/status producer. A hidden drawer is not Stop. Controlled component/controller and legacy
+shell/client checks qualify this UI seam only. Production broker creation and
+original wait/resume, A2UI, exact approval-reference controls and actual host
+journeys remain later tasks. Rollback hides the new card and preserves backend
+ownership, original permission controls and ordinary chat.
