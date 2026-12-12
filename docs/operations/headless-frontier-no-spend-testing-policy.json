@@ -1,0 +1,78 @@
+{
+  "schema_version": "headless-frontier-testing-policy-v1",
+  "policy_id": "headless-frontier-no-spend-testing-policy-v1",
+  "authority_ref": "user-headless-live-compatibility-offline-20261212",
+  "roadmap_id": "headless-skills-ui-takeover",
+  "increment_id": "in-app-frontier-assistant",
+  "purpose": "Qualify the software with automated, no-cost provider simulations and real app workflows. The user tests live-service compatibility separately.",
+  "automated_acceptance": [
+    "Exercise the original OpenAI, Anthropic and Google Gemini adapters against explicit deterministic protocol fixtures. Do not substitute mocked adapter methods for the real parser and request construction.",
+    "Check streamed text, tool arguments and result correlation, termination, refusals, authentication/rate/network failures, bounds, serial admission, withdrawal and original cleanup.",
+    "Retain actual Desktop and authenticated Managed/browser journeys through protected Settings, the drawer, the shared broker, both approval modes/channels, meaningful system creation/build/test, isolation and revocation.",
+    "Retain current candidate-bound receipt and independent security/technical review, every implementation task, and final combined roadmap qualification after all increments are implemented."
+  ],
+  "user_owned_offline_acceptance": {
+    "status": "unperformed",
+    "description": "The user may test compatibility with the actual OpenAI, Anthropic and Google Gemini services when they choose. This requires their own accounts and keys and may incur charges.",
+    "technical_roadmap_gate": false,
+    "live_compatibility_claimed": false
+  },
+  "superseded_requirements": [
+    "Mandatory paid or account/key-dependent live-service requests as a condition of automated roadmap closure.",
+    "Three unfinished live-provider qualification tasks and the conditional live-provider completion-test clause; preserve their exact original definitions in roadmap history, without completion records.",
+    "increment.verification[3]: Real bounded authorized provider checks (live-service-only portion; retained clauses remain required).",
+    "plan.steps[-1]: Verify the three providers with separately authorized small requests (live-service-only portion; retained clauses remain required).",
+    "plan.documentation[2]: secure bounded real-provider evidence collection (live-service-only portion; retained clauses remain required).",
+    "plan.completionTests[2]: Collect each real provider contract result only within separately granted account/key/data/spend authority and predeclared small limits (live-service-only portion; retained clauses remain required)."
+  ],
+  "retained_controls": [
+    "No key readback, renderer persistence, plaintext secret fallback or protected payload in artifacts.",
+    "Original actor, organization, workspace, credential-currentness, scoped approvals, spend/transfer authorization and original task custody.",
+    "Request/response/context/token/time/history/retry bounds, one automation/model call at a time, fail-closed decoding and original native cleanup.",
+    "No real provider request, external source transfer, purchase, download, model accuracy rerun or new dependency is authorized by this testing policy.",
+    "All earlier failures, evidence, completed task definitions/proofs, approval history and unrelated pending technical gaps remain preserved."
+  ],
+  "security_impact": {
+    "classification": "security-relevant",
+    "scope": "Qualification integrity only. No production permission, credential, transport, admission, resource or cleanup behavior changes.",
+    "review_requirement": "Independently compare the exact user direction, old/revised criterion and task/approval history. A fixture pass must never be described as a live-service pass."
+  },
+  "reference_sources": [
+    {
+      "title": "OpenAI SDK testing guide",
+      "url": "https://github.com/openai/openai-node/blob/main/.github/CONTRIBUTING.md",
+      "checked_on": "2026-12-12"
+    },
+    {
+      "title": "Anthropic SDK testing guide",
+      "url": "https://github.com/anthropics/anthropic-sdk-typescript/blob/main/CONTRIBUTING.md",
+      "checked_on": "2026-12-12"
+    }
+  ],
+  "precedence": {
+    "rule": "This user-approved testing policy supersedes only the listed live-service-only requirements in the retained original roadmap/plan wording. Actual app/native/security checks, conditional authorization controls, failure history and final combined qualification remain required. No live-service pass is asserted.",
+    "owning_guidance": "docs/diagnostics/ai-development-control-plane.md",
+    "live_only_clauses": [
+      {
+        "location": "increment.verification[3]",
+        "text": "Real bounded authorized provider checks",
+        "retained": "Actual Desktop/Managed stdio/browser journeys and original environment/native gap reporting."
+      },
+      {
+        "location": "plan.steps[-1]",
+        "text": "Verify the three providers with separately authorized small requests",
+        "retained": "Automated verification of the real three provider adapters through local protocol fixtures."
+      },
+      {
+        "location": "plan.documentation[2]",
+        "text": "secure bounded real-provider evidence collection",
+        "retained": "Hidden one-app-at-a-time commands, every prior/failed record and tested independently reviewed task commits."
+      },
+      {
+        "location": "plan.completionTests[2]",
+        "text": "Collect each real provider contract result only within separately granted account/key/data/spend authority and predeclared small limits",
+        "retained": "Label injected fixtures separately, preserve actual native/environment failures and keep live compatibility explicitly unverified offline."
+      }
+    ]
+  }
+}

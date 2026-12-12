@@ -1,3 +1,17 @@
+## Current Headless provider testing policy
+
+For Headless increment 10, use the [no-spend testing policy](../operations/headless-frontier-no-spend-testing-policy.json).
+The user owns live-service compatibility testing offline. No provider account,
+API key or paid request is required for automated roadmap closure. Live-service
+compatibility remains unverified; local simulations never claim a live pass.
+
+This policy supersedes only the live-service portions of the retained increment
+verification instructions, final provider-request planning step, real-provider
+evidence-collection documentation item and conditional completion-test clause.
+The policy lists their exact locations. Keep all real Desktop/Managed app,
+native ownership/cleanup, original adapter, security and final combined tests.
+Older progress notes below and preserved plans do not override this current policy.
+
 ## Complete controller qualification
 
 The `assistant-read-drain-*` component checks exercise the original Desktop Root
