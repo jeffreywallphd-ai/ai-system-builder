@@ -3414,6 +3414,231 @@
           "Run the complete affected feature files and type checks. Do not change the app or run a model."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "question-contract",
+      "source_definition_digest": "07c8ecc23bef4d0bb87806b8a90a3805b4688c984b52e95694c06f800fe3df04",
+      "user_description": {
+        "title": "Define bounded questions and answers",
+        "purpose": "Give the app a checked format for questions and answers.",
+        "scope": [
+          "Check request details, field limits, answer types and expiry.",
+          "Reject unsupported fields, unsafe controls and requests for passwords or API keys."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "question-feature-checks",
+      "source_definition_digest": "4dbf6f5eb374bd102882647a73728cc14af6009e04f304fa5d52ce8f6517192f",
+      "user_description": {
+        "title": "Register focused question checks",
+        "purpose": "Run focused tests for each part of the question feature.",
+        "scope": [
+          "Keep the tests for each changed feature and its related behavior visible.",
+          "Missing implementation or test files must stay unavailable; registering a test is not a pass."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "pending-question-owner",
+      "source_definition_digest": "26283c2c7f2fd3223c978c4d61cd5784e24aaa31f06e3c5eb318a81761a74c7d",
+      "user_description": {
+        "title": "Keep track of pending questions",
+        "purpose": "Keep each question attached to its original request.",
+        "scope": [
+          "Track waiting, expiry and replacement with clear limits.",
+          "Keep private answers out of general settings and logs; waiting starts no model call."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "trusted-question-answers",
+      "source_definition_digest": "11bdfbd781fcf208dae5533b8083f7105abe6ddafb855c82e23ca1b5c6e29d49",
+      "user_description": {
+        "title": "Validate and record user answers",
+        "purpose": "Accept valid answers only for the current request.",
+        "scope": [
+          "Check the user, workspace, session and question version before accepting an answer.",
+          "Reject stale or conflicting answers and prevent repeated effects. An answer gives no permission to act."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "question-app-transports",
+      "source_definition_digest": "00d4ed24170f283274be3f3b8fe5c10263ff1b426cf7d861b7ad004b8801b9c9",
+      "user_description": {
+        "title": "Connect questions to the app",
+        "purpose": "Let both apps read and answer their own questions safely.",
+        "scope": [
+          "Reuse the Desktop and server apps' existing sign-in and request checks.",
+          "Reject another user's question and show a safe message for invalid requests."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "drawer-question-controls",
+      "source_definition_digest": "8a2445ab0107b049182865e9b0a2a0dba409ad6099c1f3f560101b112967eeff",
+      "user_description": {
+        "title": "Show clear questions in the drawer",
+        "purpose": "Show clear choices and short forms in the chat drawer.",
+        "scope": [
+          "Show what is needed, why it is needed, required fields, defaults and limits.",
+          "Reuse accessible controls and preserve the chat draft, focus and scroll position."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "drawer-question-submission",
+      "source_definition_digest": "534a90ae28023c65ba1a91a80fa70143a4f988752e0bbe3245996d5104a4ddae",
+      "user_description": {
+        "title": "Submit and cancel drawer answers",
+        "purpose": "Send an answer or cancel without losing the chat draft.",
+        "scope": [
+          "Show field errors and the submitted or waiting status.",
+          "Closing the drawer does not approve an action or cancel independent work."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "a2ui-question-projection",
+      "source_definition_digest": "1cd3c34015aec23c170db43b9b2016f550cf65f395e2e028b4168d88d8df6188",
+      "user_description": {
+        "title": "Translate questions into safe A2UI data",
+        "purpose": "Convert checked questions into a safe, fixed A2UI format.",
+        "scope": [
+          "Use the reviewed version and only app-owned controls.",
+          "Reject code, remote content, unsupported controls and links that could navigate elsewhere."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "a2ui-question-renderer",
+      "source_definition_digest": "db8670646fccdf225e19a1bb0b393e13d08ef223b6c4c96746486496fb5a5c04",
+      "user_description": {
+        "title": "Render A2UI with an app-control fallback",
+        "purpose": "Show the same questions when A2UI is unavailable.",
+        "scope": [
+          "Use existing app controls as the fallback and test both displays the same way.",
+          "Both displays must keep the same validation, answer and permission checks."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "shared-question-tool",
+      "source_definition_digest": "909fef1f1c3e02a579ec30c0ce76187e4fc0240b68de895fbfabb5fe895dbf86",
+      "user_description": {
+        "title": "Ask questions through shared tools",
+        "purpose": "Let the assistant request needed input through the shared tools.",
+        "scope": [
+          "Use approved question types and resources the user can access.",
+          "The model cannot choose a trusted user, an execution path, a secret field or a permission."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "original-question-wait",
+      "source_definition_digest": "3dfc947346ebaad9c67aed85c195111be22b76058bd55fabf33cafbd084281ee",
+      "user_description": {
+        "title": "Keep the original automation while waiting",
+        "purpose": "Wait for an answer without starting another automation.",
+        "scope": [
+          "Keep the original request and its existing time and permission limits.",
+          "Waiting cannot free uncertain work or cancel another accepted task."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "original-question-resume",
+      "source_definition_digest": "54ebb4c6b5cbe7ccb800ce3dc633880945ed2b3aa35304826b70318ca80769ee",
+      "user_description": {
+        "title": "Resume the exact request after an answer",
+        "purpose": "Continue the exact request after a valid answer.",
+        "scope": [
+          "Check the answer, current user, remaining time and limits before continuing.",
+          "Reuse existing data-sharing and permission checks; ask for new approval if the scope changes."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "question-workspace-handoff",
+      "source_definition_digest": "2dbd753dd9d17fa98c9ee900f26fd1600a0a3bc70559f91acbf86546a74a4257",
+      "user_description": {
+        "title": "Use a different workspace safely",
+        "purpose": "Use another workspace through a fresh app request.",
+        "scope": [
+          "Use the app's normal workspace switch and a new current session when needed.",
+          "Do not carry old questions, approvals or private results into another workspace."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "question-approval-references",
+      "source_definition_digest": "c60a9143b96a4aa877e1c82b9b97577650d63ab9bee870238a0a7cbd02164e22",
+      "user_description": {
+        "title": "Reuse the existing permission controls",
+        "purpose": "Show permissions through the existing approval controls.",
+        "scope": [
+          "List the actions, destinations, limits and expiry before approval.",
+          "Keep form answers separate from approval; support both existing approval modes and channels."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "external-question-handoff",
+      "source_definition_digest": "12a1d057acfe9c1f4458e5c01fb51ed26e5ccb451446e84ebd3b96bf8daa1e71",
+      "user_description": {
+        "title": "Support external chat questions",
+        "purpose": "Support simple questions in compatible external chat clients.",
+        "scope": [
+          "Check the actual client support and keep returned values separate from permission.",
+          "If the client cannot show the question or prove the required user action, open the exact question in the app."
+        ]
+      }
     }
   ]
 }

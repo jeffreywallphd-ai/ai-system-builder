@@ -2,8 +2,8 @@
 
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
-- Status: `ready`
-- Updated: `2026-12-12T20:26:22Z`
+- Status: `executing`
+- Updated: `2026-12-12T20:42:55Z`
 
 ## Objective
 
@@ -144,7 +144,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `completed` |
 | 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `completed` |
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `completed` |
-| 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `pending` |
+| 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `implementing` |
 | 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `pending` |
 | 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `pending` |
 
@@ -818,7 +818,7 @@ Disable new assistant/provider advertisement and drawer entry without changing o
 ## Increment 11: Answer chatbot questions with buttons and short forms
 
 - Id: `structured-chat-user-input`
-- Status: `pending`
+- Status: `implementing`
 - Dependencies: `in-app-frontier-assistant`
 
 Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation.
@@ -830,6 +830,33 @@ Let users supply required bounded inputs and exact approval decisions through cl
 - **Render through a replaceable A2UI adapter** (`a2ui-and-fallback`): Review/pin A2UI, translate only validated internal requests into the fixed safe catalog and implement an equivalent adapter using existing app controls. Prove both with the same contract and behavior cases.
 - **Return answers through the original workflow** (`broker-response-and-recovery`): Integrate exact response validation, approval references, expiry/replay/reconnect, one-call ownership and supported external-client capabilities. Route secrets to Settings and unsupported interaction displays to the exact app request.
 - **Qualify the full input-request journey** (`interaction-host-qualification`): Run focused contract/owner/adapter/security cases and real automated Desktop/browser drawer journeys, then include this feature in final roadmap-wide qualification.
+
+### Tasks by story
+
+Task counts show implementation tracking. Technical qualification remains separate.
+
+- **Define and own structured input requests**: 0 of 4 tasks complete
+  - Define bounded questions and answers (`question-contract`): planned
+  - Register focused question checks (`question-feature-checks`): planned
+  - Keep track of pending questions (`pending-question-owner`): planned
+  - Validate and record user answers (`trusted-question-answers`): planned
+- **Make questions simple in the chatbot drawer**: 0 of 2 tasks complete
+  - Show clear questions in the drawer (`drawer-question-controls`): planned
+  - Submit and cancel drawer answers (`drawer-question-submission`): planned
+- **Render through a replaceable A2UI adapter**: 0 of 2 tasks complete
+  - Translate questions into safe A2UI data (`a2ui-question-projection`): planned
+  - Render A2UI with an app-control fallback (`a2ui-question-renderer`): planned
+- **Return answers through the original workflow**: 0 of 7 tasks complete
+  - Connect questions to the app (`question-app-transports`): planned
+  - Ask questions through shared tools (`shared-question-tool`): planned
+  - Keep the original automation while waiting (`original-question-wait`): planned
+  - Resume the exact request after an answer (`original-question-resume`): planned
+  - Use a different workspace safely (`question-workspace-handoff`): planned
+  - Reuse the existing permission controls (`question-approval-references`): planned
+  - Support external chat questions (`external-question-handoff`): planned
+- **Qualify the full input-request journey**: 0 of 2 tasks complete
+  - Test question workflows in the real Desktop app (`desktop-question-workflow`): planned
+  - Test question workflows in the server-based app (`managed-question-workflow`): planned
 
 ### Deliverables
 
