@@ -9701,7 +9701,19 @@ it cannot settle native work or release the original automation lease.
 
 The host must authorize each entry/delivery and resolve authorized resource
 choices. The private owner is not authentication or proof of a human answer.
-No answer log, persistent retention, provider, timer, renderer or public host is
-enabled. Whole owner tests cover current publication, revisions, scope mutation,
-capacity, bad clocks/IDs, reentry, hostile objects and withdrawal. Rollback
+Only its original trusted capability can submit a closed answer/cancel DTO.
+Validate the full original context/revision, current fields and deadline before
+recording or delivery. At most32 volatile reply records per original turn retain
+immutable originals for exact decoded JSON replay. Conflicts and stale or foreign
+submissions refuse. Capacity refuses new publication without discarding earlier
+history. Public-style reads expose question/status only; private result reads
+revalidate the complete exact target and currentness. No answer/cancellation can
+approve, revoke, disclose to a provider or settle native work.
+
+No general answer log, persistent retention, provider, timer, renderer or public
+host is enabled. Withdrawal clears private replies without touching accepted
+backend custody. Whole owner tests cover publication, answer/replay/conflict,
+private reads, revisions, scope mutation, capacity, bad clocks/IDs, reentry,
+hostile objects and withdrawal. Actual app authentication, human channel proof,
+outbound consent and original broker continuation remain pending. Rollback
 disables the unselected owner while preserving original permissions/custody.

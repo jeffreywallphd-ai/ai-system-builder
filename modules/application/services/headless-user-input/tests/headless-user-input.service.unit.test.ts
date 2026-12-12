@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
-import type {HeadlessHostIncarnationId} from "../../../../contracts/headless";
+import {HEADLESS_USER_INPUT_VERSION, type HeadlessHostIncarnationId, type HeadlessUserInputTarget} from "../../../../contracts/headless";
 import type {HeadlessUserInputOwner} from "../../../ports/headless-user-input";
-import {createHeadlessUserInputService, HEADLESS_USER_INPUT_OWNER_CAPACITY} from "../headless-user-input.service";
+import {createHeadlessUserInputService, HEADLESS_USER_INPUT_OWNER_CAPACITY, HEADLESS_USER_INPUT_REPLY_CAPACITY} from "../headless-user-input.service";
 
 const uuid = (n: number) => `${n.toString(16).padStart(8, "0")}-2222-4222-8222-222222222222`;
 function fixture() {
@@ -71,7 +71,7 @@ test("expired, withdrawn and closed presentation never resumes or settles backen
   assert.deepEqual(second.read(), {kind: "unavailable"}); assert.equal(g.service.bind(g.owner), undefined);
   const h = fixture(), third = h.service.bind(h.owner); assert.ok(third); third.publish(form()); h.service.close(); h.service.close();
   assert.deepEqual(third.read(), {kind: "unavailable"}); assert.equal(h.service.bind({...h.owner, key: {}}), undefined);
-  assert.deepEqual(Object.keys(third).sort(), ["publish", "read", "withdraw"]);
+  assert.deepEqual(Object.keys(third).sort(), ["publish", "read", "readAnswer", "submit", "withdraw"]);
 });
 
 test("current identity, plan fields and captured methods remain exact after binding", () => {
@@ -160,4 +160,112 @@ test("constructor and original callbacks reject unknown, throwing and asynchrono
   assert.equal(g.service.bind(g.owner), undefined);
   const h = fixture(); h.state.clockHook = () => {throw new Error("Synthetic private failure");};
   assert.equal(h.service.bind(h.owner), undefined);
+});
+
+const response = (target: HeadlessUserInputTarget, value = "all") => ({version: HEADLESS_USER_INPUT_VERSION,
+  target, kind: "answer", values: [{fieldId: "license", value}]});
+
+test("current original answers are recorded once with private immutable results and inert acknowledgements", () => {
+  const f = fixture(), port = f.service.bind(f.owner); assert.ok(port);
+  const shown = port.publish(form()); assert.equal(shown.kind, "pending"); if (shown.kind !== "pending") return;
+  assert.deepEqual(port.readAnswer(shown.question.target), {kind: "pending"});
+  const raw = response(shown.question.target), first = port.submit(raw);
+  assert.deepEqual(first, {kind: "recorded", target: shown.question.target, status: "answered"});
+  assert.ok(Object.isFrozen(first)); assert.equal("values" in first, false); assert.equal("permissions" in first, false);
+  assert.equal(port.read().kind, "answered");
+  raw.values[0].value = "open";
+  const stored = port.readAnswer(shown.question.target); assert.equal(stored.kind, "resolved"); if (stored.kind !== "resolved") return;
+  assert.deepEqual(stored.answer, response(shown.question.target)); assert.ok(Object.isFrozen(stored.answer));
+  if (stored.answer.kind === "answer") assert.ok(Object.isFrozen(stored.answer.values) && stored.answer.values.every(Object.isFrozen));
+  assert.deepEqual(port.submit(response(shown.question.target)), {kind: "replayed", target: shown.question.target, status: "answered"});
+  assert.deepEqual(port.submit(response(shown.question.target, "open")), {kind: "conflict"});
+  assert.deepEqual(port.readAnswer(shown.question.target), stored);
+});
+
+test("stale pending responses refuse while exact historical retries cannot replace a newer question", () => {
+  const f = fixture(), port = f.service.bind(f.owner); assert.ok(port);
+  const first = port.publish(form()); assert.equal(first.kind, "pending"); if (first.kind !== "pending") return;
+  const second = port.publish({...form(), title: "Choose the revised sources"}); assert.equal(second.kind, "pending"); if (second.kind !== "pending") return;
+  assert.deepEqual(port.submit(response(first.question.target)), {kind: "stale"});
+  assert.deepEqual(port.readAnswer(first.question.target), {kind: "unavailable"});
+  assert.equal(port.submit(response(second.question.target)).kind, "recorded");
+  const third = port.publish({...form(), title: "Choose the final sources"}); assert.equal(third.kind, "pending");
+  assert.equal(port.submit(response(second.question.target)).kind, "replayed");
+  assert.deepEqual(port.read(), third);
+  assert.equal(port.submit(response(second.question.target, "open")).kind, "conflict"); assert.deepEqual(port.read(), third);
+});
+
+test("complete original target, required values and current actor precede any answer record", () => {
+  const f = fixture(), port = f.service.bind(f.owner); assert.ok(port);
+  const shown = port.publish(form()); assert.equal(shown.kind, "pending"); if (shown.kind !== "pending") return;
+  const original = response(shown.question.target);
+  for (const extra of [{values: []}, {values: [{fieldId: "license", value: "unknown"}]},
+    {values: [{fieldId: "license", value: "all"}, {fieldId: "license", value: "all"}]},
+    {approved: true}, {actor: "admin"}, {decision: "approve"}, {kind: "approve"}])
+    assert.equal(port.submit({...original, ...extra}).kind, "invalid");
+  for (const change of [{hostIncarnationId: uuid(99)}, {workspaceId: createWorkspaceId("other")},
+    {clientId: uuid(99)}, {sessionId: uuid(99)}, {turnId: uuid(99)}, {requestId: uuid(99)}, {revision: 2},
+    {plan: {fingerprint: "a".repeat(64), revision: 1, step: 1}}, {actor: "admin"}]) {
+    const changedTarget: Record<string, unknown> = {...shown.question.target, ...change};
+    assert.ok(["invalid", "stale"].includes(port.submit({...original, target: changedTarget}).kind));
+    assert.deepEqual(port.readAnswer(changedTarget), {kind: "unavailable"});
+  }
+  assert.equal(port.read().kind, "pending"); assert.deepEqual(port.readAnswer(shown.question.target), {kind: "pending"});
+  Object.assign(f.owner, {principalId: "changed"});
+  assert.deepEqual(port.submit(original), {kind: "unavailable"}); assert.deepEqual(port.readAnswer(shown.question.target), {kind: "unavailable"});
+});
+
+test("cancelling a form or approval-reference question records no permission or backend Stop", () => {
+  for (const input of [form(), {kind: "approval-reference", title: "Review requested permissions",
+    explanation: "Use the original approval control.", reference: {kind: "plan-review", fingerprint: "b".repeat(64), revision: 2}}]) {
+    const f = fixture(), port = f.service.bind(f.owner); assert.ok(port);
+    const shown = port.publish(input); assert.equal(shown.kind, "pending"); if (shown.kind !== "pending") return;
+    if (shown.question.kind === "approval-reference") assert.equal(port.submit(response(shown.question.target)).kind, "invalid");
+    const cancel = {version: HEADLESS_USER_INPUT_VERSION, target: shown.question.target, kind: "cancel"};
+    assert.deepEqual(port.submit(cancel), {kind: "recorded", target: shown.question.target, status: "cancelled"});
+    assert.deepEqual(port.submit(cancel), {kind: "replayed", target: shown.question.target, status: "cancelled"});
+    assert.equal(port.read().kind, "cancelled");
+    assert.deepEqual(port.readAnswer(shown.question.target), {kind: "resolved", answer: cancel});
+    assert.equal(port.submit(response(shown.question.target)).kind, shown.question.kind === "form" ? "conflict" : "invalid");
+    assert.equal("stop" in port, false); assert.equal("approve" in port, false); assert.equal("revoke" in port, false);
+  }
+});
+
+test("bounded reply history refuses further publication without evicting exact replay or old private results", () => {
+  const f = fixture(), port = f.service.bind(f.owner); assert.ok(port);
+  const targets: HeadlessUserInputTarget[] = [];
+  for (let n = 0; n < HEADLESS_USER_INPUT_REPLY_CAPACITY; n++) {
+    const shown = port.publish(form()); assert.equal(shown.kind, "pending"); if (shown.kind !== "pending") return;
+    targets.push(shown.question.target); assert.equal(port.submit(response(shown.question.target)).kind, "recorded");
+  }
+  assert.deepEqual(port.publish(form()), {kind: "capacity"});
+  for (const target of [targets[0], targets[targets.length - 1]]) {
+    assert.equal(port.submit(response(target)).kind, "replayed"); assert.equal(port.readAnswer(target).kind, "resolved");
+  }
+  port.withdraw(); assert.deepEqual(port.readAnswer(targets[0]), {kind: "unavailable"});
+});
+
+test("expired or withdrawn original context prevents submission, replay and private result disclosure", () => {
+  const f = fixture(), port = f.service.bind(f.owner); assert.ok(port);
+  const shown = port.publish(form()); assert.equal(shown.kind, "pending"); if (shown.kind !== "pending") return;
+  assert.equal(port.submit(response(shown.question.target)).kind, "recorded"); f.state.now = 4000;
+  assert.deepEqual(port.submit(response(shown.question.target)), {kind: "unavailable"});
+  assert.deepEqual(port.readAnswer(shown.question.target), {kind: "unavailable"});
+  const g = fixture(), other = g.service.bind(g.owner); assert.ok(other);
+  const second = other.publish(form()); assert.equal(second.kind, "pending"); if (second.kind !== "pending") return;
+  g.state.currentHook = () => {g.service.close(); return true;};
+  assert.deepEqual(other.submit(response(second.question.target)), {kind: "unavailable"});
+  assert.deepEqual(other.readAnswer(second.question.target), {kind: "unavailable"});
+});
+
+test("answer ingress denies nested proxy/getter payloads without invoking traps or replacing pending data", () => {
+  const f = fixture(), port = f.service.bind(f.owner); assert.ok(port);
+  const shown = port.publish(form()); assert.equal(shown.kind, "pending"); if (shown.kind !== "pending") return;
+  let reads = 0;
+  const proxied = new Proxy(response(shown.question.target).values[0], {getPrototypeOf() {reads++; throw new Error("Synthetic private failure");}});
+  const getter = Object.defineProperty(response(shown.question.target), "values", {enumerable: true, get() {reads++; return [];}});
+  for (const value of [getter, {...response(shown.question.target), values: [proxied]},
+    {...response(shown.question.target), values: [{fieldId: "license", value: "x".repeat(20000)}]}])
+    assert.deepEqual(port.submit(value), {kind: "invalid"});
+  assert.equal(reads, 0); assert.deepEqual(port.read(), shown);
 });

@@ -1,2 +1,3 @@
 export type {HeadlessUserInputOwner, HeadlessPendingQuestionOutcome, HeadlessUserInputTurnPort,
-  HeadlessUserInputPort} from "./headless-user-input.port";
+  HeadlessUserInputPort, HeadlessUserInputAcknowledgement, HeadlessUserInputSubmissionOutcome,
+  HeadlessUserInputAnswerOutcome} from "./headless-user-input.port";

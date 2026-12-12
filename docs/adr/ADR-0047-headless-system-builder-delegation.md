@@ -4628,5 +4628,14 @@ The host remains responsible for current authorization before entry and delivery
 and for authorized resource choices. Node ingress rejects nested proxies before
 pure contract reflection. The service retains only bounded volatile questions;
 it starts no provider, timer, storage writer or automation lease. Withdrawal and
-close affect question presentation only. Trusted answer provenance/replay, UI,
-transport and original broker continuation remain separate pending work.
+close affect question presentation only.
+
+Record ordinary answers/cancellation within that original private binding, using
+the neutral codec and current owner/deadline fences. Retain at most32 volatile
+original-turn reply records. Exact decoded JSON retries return their original
+acknowledgement; conflicts and stale/foreign values refuse. A full ledger prevents
+new publication without evicting old results. Private reads recheck the complete
+original target, including historical replies. No value or question cancellation
+is an approval, disclosure grant, backend Stop or settlement. The host remains
+responsible for the actual authenticated submission channel and human provenance.
+UI, transports and original broker waits/continuation remain pending.

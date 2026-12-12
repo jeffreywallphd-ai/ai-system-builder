@@ -8,8 +8,15 @@ delivery. Currentness is a captured private assertion, never a model or renderer
 claim. The question owner injects request IDs, revisions and the remaining
 original deadline. A proposal cannot replace that context or grant permission.
 
-The turn binding publishes, reads and withdraws pending presentation data only.
-Answers, trusted human provenance, replay, app transports, UI and broker waits
-remain separate implementation tasks. Withdrawal supplies no native Stop,
+The original binding validates ordinary answers and question cancellation against
+the exact target and current fields. A recorded acknowledgement carries status
+and identifiers only. An exact decoded retry returns that acknowledgement without
+another record; a conflicting answer refuses. Private result reads revalidate
+the complete original target and current authority. The host must authenticate
+and authorize submissions; the capability and DTO do not prove a human click.
+
+The volatile reply ledger is bounded. It neither logs answers nor provides an
+outbound disclosure grant. App transports, trusted human channels, UI and original
+broker waits/resumption remain separate tasks. Withdrawal supplies no native Stop,
 approval revocation, lease release or physical-settlement proof. No provider,
 renderer, A2UI, database or SDK types cross this port.

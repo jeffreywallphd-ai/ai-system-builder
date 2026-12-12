@@ -3,12 +3,16 @@ import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contract
 import {isOrganizationId} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import {isHeadlessHostIncarnationId, HEADLESS_USER_INPUT_VERSION, HEADLESS_MAX_BUILD_PLAN_STEPS,
-  readHeadlessUserInputQuestion, type HeadlessUserInputTarget, type HeadlessUserInputQuestion} from "../../../contracts/headless";
+  readHeadlessUserInputQuestion, readHeadlessUserInputAnswer, type HeadlessUserInputTarget,
+  type HeadlessUserInputQuestion, type HeadlessUserInputAnswer} from "../../../contracts/headless";
 import type {HeadlessUserInputOwner, HeadlessUserInputPort, HeadlessUserInputTurnPort,
-  HeadlessPendingQuestionOutcome} from "../../ports/headless-user-input";
+  HeadlessPendingQuestionOutcome, HeadlessUserInputAcknowledgement, HeadlessUserInputSubmissionOutcome,
+  HeadlessUserInputAnswerOutcome} from "../../ports/headless-user-input";
 
 /** Same bounded private-session class as the original in-app document owner. */
 export const HEADLESS_USER_INPUT_OWNER_CAPACITY = 8;
+/** Bounded volatile replies only; this grants no larger runtime/call budget. */
+export const HEADLESS_USER_INPUT_REPLY_CAPACITY = 32;
 const unavailable = Object.freeze({kind: "unavailable"} as const), empty = Object.freeze({kind: "empty"} as const);
 const invalid = (): never => {throw new Error("The original question owner is unavailable.");};
 const integer = (v: unknown, min = 0): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= min;
@@ -18,7 +22,7 @@ function passive(raw: unknown, keys: readonly string[]) {
   return readStrictPassiveRecord(raw, keys);
 }
 /** Reject nested proxies before the browser-neutral descriptor copier can reflect. */
-function proposal(raw: unknown) {
+function inert(raw: unknown) {
   let nodes = 0;
   const ancestors = new Set<object>();
   function inspect(value: unknown, depth: number): void {
@@ -39,8 +43,18 @@ function proposal(raw: unknown) {
     } finally {ancestors.delete(value);}
   }
   inspect(raw, 0);
-  return readStrictPassiveRecord(copyBoundedPassiveData(raw), ["kind", "purpose", "title", "explanation", "fields", "reference"]);
+  return copyBoundedPassiveData(raw);
 }
+function proposal(raw: unknown) {
+  return readStrictPassiveRecord(inert(raw), ["kind", "purpose", "title", "explanation", "fields", "reference"]);
+}
+const targetKeys = ["hostIncarnationId", "workspaceId", "clientId", "sessionId", "turnId", "requestId", "revision", "plan"];
+function selector(raw: unknown) {
+  const value = passive(raw, targetKeys);
+  if (!isHeadlessHostIncarnationId(value.requestId) || !integer(value.revision, 1)) return invalid();
+  return value as Record<string, unknown> & {requestId: string; revision: number};
+}
+const targetKey = (target: {requestId: string; revision: number}) => `${target.requestId}:${target.revision}`;
 const ownerKeys = ["key", "hostIncarnationId", "organizationId", "principalId", "workspaceId", "registeredClientId",
   "sessionId", "turnId", "plan", "deadline", "isCurrent"];
 function capture(raw: HeadlessUserInputOwner) {
@@ -73,7 +87,10 @@ function capture(raw: HeadlessUserInputOwner) {
     current: () => {try {return fixed() && Reflect.apply(f.isCurrent as Function, raw, []) === true && fixed();} catch {return false;}}};
 }
 type CapturedOwner = ReturnType<typeof capture>;
-type Slot = {owner: CapturedOwner; retired: boolean; revision: number; question?: HeadlessUserInputQuestion; port: HeadlessUserInputTurnPort};
+type Reply = {question: HeadlessUserInputQuestion; answer: HeadlessUserInputAnswer;
+  fingerprint: string; acknowledgement: HeadlessUserInputAcknowledgement};
+type Slot = {owner: CapturedOwner; retired: boolean; revision: number; question?: HeadlessUserInputQuestion;
+  replies: Map<string, Reply>; port: HeadlessUserInputTurnPort};
 
 /** No provider, storage, timer, host registration or approval implementation. */
 export function createHeadlessUserInputService(options: {readonly now: () => number; readonly issueId: () => string}): HeadlessUserInputPort {
@@ -95,7 +112,7 @@ export function createHeadlessUserInputService(options: {readonly now: () => num
     } catch {return;}
   };
   function remove(slot: Slot) {
-    slot.question = undefined; slot.retired = true; retired.add(slot.owner.key);
+    slot.question = undefined; slot.replies.clear(); slot.retired = true; retired.add(slot.owner.key);
     if (slots.get(slot.owner.key) === slot) slots.delete(slot.owner.key);
     epoch++;
   }
@@ -113,6 +130,7 @@ export function createHeadlessUserInputService(options: {readonly now: () => num
       let now = current(slot, generation);
       if (now === undefined) {remove(slot); return unavailable;}
       if (input) {
+        if (slot.replies.size >= HEADLESS_USER_INPUT_REPLY_CAPACITY) return Object.freeze({kind: "capacity"});
         const fields = proposal(input.proposal);
         const requestId: unknown = Reflect.apply(dependencies.issueId as Function, options, []);
         if (!isHeadlessHostIncarnationId(requestId) || slot.question?.target.requestId === requestId ||
@@ -130,7 +148,48 @@ export function createHeadlessUserInputService(options: {readonly now: () => num
       now = current(slot, generationNow); if (now === undefined) return unavailable;
       const question = readHeadlessUserInputQuestion(slot.question,
         {target: slot.question.target, now, deadline: slot.owner.deadline});
-      return question && current(slot, generationNow) !== undefined ? Object.freeze({kind: "pending", question}) : unavailable;
+      const recorded = slot.replies.get(targetKey(slot.question.target));
+      return question && current(slot, generationNow) !== undefined ? Object.freeze({
+        kind: recorded?.acknowledgement.status ?? "pending", question}) : unavailable;
+    } catch {return unavailable;}
+    finally {busy = false;}
+  }
+  function submit(slot: Slot, raw: unknown): HeadlessUserInputSubmissionOutcome {
+    if (busy) return unavailable;
+    busy = true;
+    try {
+      const generation = epoch, now = current(slot, generation);
+      if (now === undefined) {remove(slot); return unavailable;}
+      const wire = passive(inert(raw), ["version", "target", "kind", "values"]);
+      const target = selector(wire.target), key = targetKey(target), previous = slot.replies.get(key);
+      const question = previous?.question ?? (slot.question && targetKey(slot.question.target) === key ? slot.question : undefined);
+      if (!question) return Object.freeze({kind: "stale"});
+      const answer = readHeadlessUserInputAnswer(wire, question, {target: question.target, now, deadline: slot.owner.deadline});
+      if (!answer) return Object.freeze({kind: "invalid"});
+      const fingerprint = JSON.stringify(answer);
+      if (current(slot, generation) === undefined) return unavailable;
+      if (previous) return previous.fingerprint === fingerprint ? Object.freeze({...previous.acknowledgement, kind: "replayed"}) :
+        Object.freeze({kind: "conflict"});
+      if (slot.replies.size >= HEADLESS_USER_INPUT_REPLY_CAPACITY) return Object.freeze({kind: "capacity"});
+      const acknowledgement = Object.freeze({kind: "recorded", target: answer.target,
+        status: answer.kind === "answer" ? "answered" : "cancelled"} as const);
+      slot.replies.set(key, {question, answer, fingerprint, acknowledgement}); epoch++;
+      return current(slot, epoch) !== undefined ? acknowledgement : unavailable;
+    } catch {return Object.freeze({kind: "invalid"});}
+    finally {busy = false;}
+  }
+  function readAnswer(slot: Slot, raw: unknown): HeadlessUserInputAnswerOutcome {
+    if (busy) return unavailable;
+    busy = true;
+    try {
+      const generation = epoch, now = current(slot, generation);
+      if (now === undefined) {remove(slot); return unavailable;}
+      const target = selector(inert(raw)), key = targetKey(target), recorded = slot.replies.get(key);
+      const question = recorded?.question ?? (slot.question && targetKey(slot.question.target) === key ? slot.question : undefined);
+      if (!question || !readHeadlessUserInputQuestion({...question, target}, {target: question.target, now, deadline: slot.owner.deadline})) return unavailable;
+      if (!recorded) return current(slot, generation) !== undefined ? Object.freeze({kind: "pending"}) : unavailable;
+      const answer = readHeadlessUserInputAnswer(recorded.answer, question, {target: question.target, now, deadline: slot.owner.deadline});
+      return answer && current(slot, generation) !== undefined ? Object.freeze({kind: "resolved", answer}) : unavailable;
     } catch {return unavailable;}
     finally {busy = false;}
   }
@@ -156,8 +215,9 @@ export function createHeadlessUserInputService(options: {readonly now: () => num
         const beforePublish = epoch, latest = clock();
         if (latest === undefined || latest >= owner.deadline || !owner.current() || beforePublish !== epoch ||
             !accepting || !owner.fixed() || !fixed()) return;
-        const slot: Slot = {owner, retired: false, revision: 0, port: undefined!};
+        const slot: Slot = {owner, retired: false, revision: 0, replies: new Map(), port: undefined!};
         slot.port = Object.freeze({publish: (value: unknown) => operate(slot, {proposal: value}), read: () => operate(slot),
+          submit: (value: unknown) => submit(slot, value), readAnswer: (value: unknown) => readAnswer(slot, value),
           withdraw: () => {if (!slot.retired) remove(slot);}});
         slots.set(owner.key, slot); epoch++; return slot.port;
       } catch {return;}
