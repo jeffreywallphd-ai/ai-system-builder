@@ -160,6 +160,8 @@ test(`${host} ${channel} ${mode} ${kind} ${original} separately builds, saves an
     const queryFinishes = new Map<string, () => void>();
     const originalRuntimeCaps: {closed: boolean; physical: boolean}[] = [];
     const retained: HeadlessAutomationInvocation<unknown>[] = [];
+    const foreground: HeadlessAutomationInvocation<unknown>[] = [];
+    const originalNative = new WeakSet<HeadlessAutomationInvocation<unknown>>();
     let originalFactories = 0;
     const queryRuntime = {async inspectSource() {assert.fail("No ordinary source inspection.");}, async query() {assert.fail("No ordinary query or new authority.");}, async inspectArtifact() {assert.fail("No ordinary inspection.");},
         async queryAdmitted(input: {query: string}, admission: ApprovedContextQueryAdmission) {
@@ -325,10 +327,21 @@ test(`${host} ${channel} ${mode} ${kind} ${original} separately builds, saves an
       const getOriginalContextQueryStart = original === "missing" ? undefined : async () => {
         originalFactories++;
         if (original === "async-factory") return (async () => undefined) as never;
-        return queryBrowser.prepareOriginalAdmittedContextQueryInvocation.bind(queryBrowser);
+        const prepare = queryBrowser.prepareOriginalAdmittedContextQueryInvocation.bind(queryBrowser);
+        return (...args: Parameters<typeof prepare>) => {
+          const invocation = prepare(...args);
+          if (invocation) originalNative.add(invocation);
+          return invocation;
+        };
       };
       const registrationOptions = {getOriginalContextQueryStart,
         originalModelInvocationCapture: {retainOriginalInvocation(invocation: HeadlessAutomationInvocation<unknown>) {
+          // Keep real foreground requests out of the native-only fault mode.
+          // Native identity comes from the original fixture factory, not status.
+          if (!originalNative.has(invocation)) {
+            assert.ok(!foreground.includes(invocation)); foreground.push(invocation); return true;
+          }
+          assert.ok(!foreground.includes(invocation));
           if (original === "declined") return false;
           if (original === "async-retain") return Promise.resolve(true) as never;
           retained.push(invocation); return true;
@@ -353,12 +366,17 @@ test(`${host} ${channel} ${mode} ${kind} ${original} separately builds, saves an
       const queryPlan = await propose([queryStep]); assert.ok(queryPlan.result.ok, JSON.stringify(queryPlan));
       assert.equal(queryOwnerLoads + queryStarts + queryReads, 0, "Proposal must not initialize any execution owner.");
       await approve(queryPlan.fingerprint);
-      const queryRun = (fingerprint: string, question?: string) => {
+      const queryRun = async (fingerprint: string, question?: string) => {
         const request: HeadlessPlanStepRequest = {version: version as typeof version, operation: "plan.run-step", input: {hostIncarnationId, workspaceId,
           fingerprint, approvalRevision: 2, step: 1}, ...(question === undefined ? {} : {transient: {contextQuery: question}})};
         const queryGrant = {...grant, isCurrent: () => current && queryRequestLive};
-        return host === "Desktop" ? queryDesktop.runStep!(request, queryGrant, async () => queryGrant)
-          : queryManaged.runStep!(request, {...registration, isCurrent: () => current && queryRequestLive}, () => current && queryRequestLive);
+        const reply = host === "Desktop" ? await queryDesktop.runStep!(request, queryGrant, async () => queryGrant)
+          : await queryManaged.runStep!(request, {...registration, isCurrent: () => current && queryRequestLive}, () => current && queryRequestLive);
+        if (original !== "legacy") {
+          assert.ok(foreground.length > 0);
+          for (const originalRequest of foreground) assert.equal(await originalRequest.isSettled(), true, "Original request closure does not settle native work.");
+        }
+        return reply;
       };
       assert.equal((await queryRun(queryPlan.fingerprint)).result.ok, false);
       assert.equal((await queryRun(queryPlan.fingerprint, "Substituted question")).result.ok, false);

@@ -18,12 +18,10 @@ import {systemTestExecutionFixture} from "./headless-system-test-execution.fixtu
 import {composeHeadlessSystemTestExecution} from "../headlessSystemTestExecution";
 
 async function participants(kind: "Desktop" | "Managed", retained: HeadlessAutomationInvocation<unknown>[]) {
-  assert.equal(retained.length, kind === "Desktop" ? 2 : 1);
+  assert.equal(retained.length, 2, `${kind} retains the original foreground and native participants.`);
   const native = retained.at(-1)!;
-  if (kind === "Desktop") {
-    assert.notEqual(retained[0], native);
-    assert.equal(await retained[0].isSettled(), true, "Only the foreground method has closed.");
-  }
+  assert.notEqual(retained[0], native);
+  assert.equal(await retained[0].isSettled(), true, "Only the foreground method has closed.");
   return {native, async allSettled() {
     return (await Promise.all(retained.map(value => value.isSettled()))).every(value => value === true);
   }};
@@ -71,23 +69,29 @@ for(const kind of ["Desktop","Managed"] as const) {
       assert.equal(reply?.result.ok,false);assert.equal(registrations,1);assert.equal(f.publicState.factories,0);assert.equal(f.state.writes,0);
     } finally {desktop.closeSystemBuildAdmission();managed.closeSystemBuildAdmission();await f.cleanup();}
   });
-  if (kind === "Desktop") test("Desktop foreground admission cannot bypass rejected native build registration", async t => {
+  test(`${kind} foreground admission cannot bypass rejected native build registration`, async t => {
     const f = await publicSystemBuildFixture(t, kind, "Core"), attempted: HeadlessAutomationInvocation<unknown>[] = [];
-    const desktop = composeDesktopHeadlessPlanReview({...f.configuration, identity: f.identity, isOpen: f.current,
+    const configuration = {...f.configuration,
       originalModelInvocationCapture: {retainOriginalInvocation(invocation: HeadlessAutomationInvocation<unknown>) {
         assert.equal(f.publicState.factories, 0); attempted.push(invocation); return attempted.length === 1;
-      }}});
+      }}};
+    const desktop = composeDesktopHeadlessPlanReview({...configuration, identity: f.identity, isOpen: f.current});
+    const managed = composeManagedHeadlessPlanReview({...configuration, contexts: f.contexts, placement: f.placement});
     try {
       assert.ok((await f.submit()).ok); assert.ok((await f.decide({kind: "approve", mode: "whole-plan"}, "app-popup")).ok);
       const status = await f.status(); assert.ok(status.ok);
       const request: HeadlessPlanStepRequest = {version, operation: "plan.run-step", input: {hostIncarnationId: f.host,
         workspaceId: f.scope.workspaceId, fingerprint: f.fingerprint, approvalRevision: status.value.revision, step: 1}};
-      const reply = await desktop.runStep!(request, f.grant, async () => f.grant);
+      const reply = kind === "Desktop" ? await desktop.runStep!(request, f.grant, async () => f.grant)
+        : await managed.runStep!(request, f.registration, f.current);
       assert.equal(reply.result.ok, false);
       const originals = await participants(kind, attempted);
       assert.equal(await originals.native.isSettled(), false); assert.equal(await originals.allSettled(), false);
       assert.equal(f.publicState.factories, 0); assert.equal(f.state.writes, 0);
-    } finally {desktop.closeSystemBuildAdmission(); await desktop.waitForSystemBuildIdle(); await f.cleanup();}
+    } finally {
+      desktop.closeSystemBuildAdmission(); managed.closeSystemBuildAdmission();
+      await Promise.all([desktop.waitForSystemBuildIdle(), managed.waitForSystemBuildIdle()]); await f.cleanup();
+    }
   });
   test(`${kind} registers the actual eight-case test owner through final evidence and cleanup`,async t=>{
     const f=await publicSystemTestFixture(t,kind,"Core"),retained:HeadlessAutomationInvocation<unknown>[]=[];

@@ -84,6 +84,8 @@ async function contextHostCase(host: Host, channel: "app-popup" | "authenticated
     let forceNonstart = false, nonstartCalls = 0;
     let rawOwnerResolutions = 0, physical = false, factories = 0;
     const retained: HeadlessAutomationInvocation<unknown>[] = [];
+    const foreground: HeadlessAutomationInvocation<unknown>[] = [];
+    const originalNative = new WeakSet<HeadlessAutomationInvocation<unknown>>();
     const scope = {organizationId, principalId, workspaceId, registeredClientId};
     const registration = {...scope, purpose: "plan-review" as const, isCurrent: () => current};
     const grant = {...scope, planReview: true as const, operations: [], workspaceIds: [workspaceId] as const, isCurrent: () => current};
@@ -123,6 +125,12 @@ async function contextHostCase(host: Host, channel: "app-popup" | "authenticated
     const resolveContextStart = async () => {ownerResolutions++; rawOwnerResolutions++; return getContextStart();};
     const capture = {retainOriginalInvocation(invocation: HeadlessAutomationInvocation<unknown>) {
       assert.equal(this, capture);
+      // Metadata and run-step requests have their own original lifetime. Only
+      // the exact native factory result is the subject of the denial cases.
+      if (!originalNative.has(invocation)) {
+        assert.ok(!foreground.includes(invocation)); foreground.push(invocation); return true;
+      }
+      assert.ok(!foreground.includes(invocation));
       if (original === "declined") return false;
       if (original === "async-retain") return Promise.resolve(true) as never;
       retained.push(invocation); return true;
@@ -136,6 +144,7 @@ async function contextHostCase(host: Host, channel: "app-popup" | "authenticated
           if (entered) throw new Error("One original invocation only."); entered = true;
           try {return await start(...args);} finally {closed = true;}
         }, isSettled: async () => entered && closed && physical});
+        originalNative.add(invocation);
         return original === "async-factory" ? Promise.resolve(invocation) as never : invocation;
       };
     };
@@ -171,8 +180,15 @@ async function contextHostCase(host: Host, channel: "app-popup" | "authenticated
     assert.doesNotMatch(JSON.stringify(submitted), /contextModels|recordDigest|private\/model/);
     const step = {version: HEADLESS_CONTRACT_VERSION, operation: "plan.run-step" as const,
       input: {hostIncarnationId, workspaceId, fingerprint, step: 1, approvalRevision: 2}} as const;
-    const run = () => host === "Desktop" ? desktop.runStep!(step, grant, async () => grant)
-      : managed.runStep!(step, registration, () => current);
+    const run = async () => {
+      const reply = host === "Desktop" ? await desktop.runStep!(step, grant, async () => grant)
+        : await managed.runStep!(step, registration, () => current);
+      if (original !== "legacy") {
+        assert.ok(foreground.length > 0);
+        for (const request of foreground) assert.equal(await request.isSettled(), true, "Original request closure is separate from native completion.");
+      }
+      return reply;
+    };
     assert.equal((await run()).result.ok, false); assert.equal(starts, 0);
     const reviews = createStructuredHeadlessPlanReviewRepository(platform, async () => current);
     const app = new HeadlessBuildPlanReviewUseCase(reviews, Date.now);

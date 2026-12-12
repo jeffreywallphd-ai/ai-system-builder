@@ -59,6 +59,20 @@ function composeControlFixtureOwners(options: Parameters<typeof composeDesktopHe
   return {captured: composeDesktopHeadlessPlanReview(options), metadata: Object.freeze({execute: ordinary.execute})};
 }
 
+function composeManagedControlFixtureOwners(options: Parameters<typeof composeManagedHeadlessPlanReview>[0]) {
+  const {originalModelInvocationCapture: _capture, ...ordinaryOptions} = options;
+  const ordinary = composeManagedHeadlessPlanReview(ordinaryOptions);
+  // Match the ordinary Desktop ledger source. The separately fenced read has
+  // no native entry; execution and task controls retain their captured owner.
+  // This fixture does not supply actual-host or native-execution qualification.
+  return {captured: composeManagedHeadlessPlanReview(options), metadata: Object.freeze({
+    execute(...args: Parameters<typeof ordinary>) {
+      assert.equal(args[0].operation, "plan.status", "This fixture surface is metadata-only.");
+      return ordinary(...args);
+    },
+  })};
+}
+
 test("actual approved training shares external admission and original controls without another model call", {timeout: 20_000}, async t => {
   const f = await trainingFixture(t, "Core"), book = createOriginalHeadlessTrainingTaskOwner();
   const {retainTask: _ownedByBook, ...options} = await f.makeOptions();
@@ -284,6 +298,7 @@ async function fixture(t: TestContext, kind: "Desktop" | "Managed") {
   let assembly!: ReturnType<typeof composeHeadlessHostAutomation>, prepared: PreparedFrontierAssistant | undefined;
   let desktop!: ReturnType<typeof composeDesktopHeadlessPlanReview>, managed!: ReturnType<typeof composeManagedHeadlessPlanReview>;
   let desktopLedger!: ReturnType<typeof composeControlFixtureOwners>["metadata"];
+  let managedLedger!: ReturnType<typeof composeManagedControlFixtureOwners>["metadata"];
   let hostRead!: DesktopHeadlessReadHandler;
   assembly = composeHeadlessHostAutomation({host: {documents: f.platform, hostIncarnationId: f.host,
     isHostCurrent: () => true, isAdmissionReady: () => true},
@@ -295,7 +310,7 @@ async function fixture(t: TestContext, kind: "Desktop" | "Managed") {
         // This fixed ledger-only path prohibits background work before the
         // original Root read; it is not the generic read-result wire contract.
         assert.equal(assembly.originals.fenceBackgroundWork(), true);
-        return kind === "Desktop" ? desktopLedger.execute(request, await getGrant(), getGrant) : managed(request, f.registration, f.current);
+        return kind === "Desktop" ? desktopLedger.execute(request, await getGrant(), getGrant) : managedLedger.execute(request, f.registration, f.current);
       }
       if (request.operation === "plan.run-step") {
         state.starts++;
@@ -323,7 +338,8 @@ async function fixture(t: TestContext, kind: "Desktop" | "Managed") {
   const configuration = {...f.configuration, originalModelInvocationCapture: assembly.originals};
   const desktopOwners = composeControlFixtureOwners({...configuration, identity: f.identity, isOpen: f.current});
   desktop = desktopOwners.captured; desktopLedger = desktopOwners.metadata;
-  managed = composeManagedHeadlessPlanReview({...configuration, contexts: f.contexts, placement: f.placement});
+  const managedOwners = composeManagedControlFixtureOwners({...configuration, contexts: f.contexts, placement: f.placement});
+  managed = managedOwners.captured; managedLedger = managedOwners.metadata;
   hostRead = composeDesktopHeadlessReads({hostIncarnationId: f.host, identity: f.identity, workspaceRepository: f.workspaces,
     authorization: f.authorization, getUseCases() {assert.fail("Host metadata cannot initialize features.");}, isOpen: f.current,
     originalModelInvocationCapture: assembly.originals});

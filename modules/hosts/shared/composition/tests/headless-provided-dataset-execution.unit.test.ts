@@ -56,6 +56,8 @@ async function hostCase(t: TestContext, host: "Desktop" | "Managed", channel: "a
     sizeBytes: f.sourceSizeBytes, mediaType: "text/csv", rawArtifactKey: "source.one", capturedAt: at}));
   let hostLive = true, callerLive = true, rawLoads = 0, factories = 0;
   const retained: HeadlessAutomationInvocation<unknown>[] = [];
+  const foreground: HeadlessAutomationInvocation<unknown>[] = [];
+  const originalNative = new WeakSet<HeadlessAutomationInvocation<unknown>>();
   const current = () => hostLive && callerLive, scope = {organizationId, principalId, workspaceId, registeredClientId};
   const grant = {...scope, planReview: true as const, operations: [], workspaceIds: [workspaceId] as const, isCurrent: current};
   const registration = {...scope, purpose: "plan-review" as const, isCurrent: current};
@@ -63,10 +65,22 @@ async function hostCase(t: TestContext, host: "Desktop" | "Managed", channel: "a
   const getOriginalDatasetStart = async () => {
     factories++;
     if (mode === "async-factory") return (async () => undefined) as never;
-    return f.useCase.prepareOriginalAdmittedLocalProvidedDatasetInvocation.bind(f.useCase);
+    const prepare = f.useCase.prepareOriginalAdmittedLocalProvidedDatasetInvocation.bind(f.useCase);
+    return (...args: Parameters<typeof prepare>) => {
+      const invocation = prepare(...args);
+      if (invocation) originalNative.add(invocation);
+      return invocation;
+    };
   };
   const capture = {retainOriginalInvocation(invocation: HeadlessAutomationInvocation<unknown>) {
-    assert.equal(this, capture); assert.equal(f.calls.bytes + f.calls.prepare + f.calls.start, 0, "Retain before effects.");
+    assert.equal(this, capture);
+    // The original factory identity distinguishes native work from metadata
+    // and request lifetimes, including requests made after native completion.
+    if (!originalNative.has(invocation)) {
+      assert.ok(!foreground.includes(invocation)); foreground.push(invocation); return true;
+    }
+    assert.ok(!foreground.includes(invocation));
+    assert.equal(f.calls.bytes + f.calls.prepare + f.calls.start, 0, "Retain before effects.");
     if (mode === "declined") return false;
     if (mode === "async-retain") return Promise.resolve(true) as never;
     retained.push(invocation); return true;
@@ -97,7 +111,15 @@ async function hostCase(t: TestContext, host: "Desktop" | "Managed", channel: "a
     ? {kind: "approve", mode: approvalMode} : {kind: "approve", mode: approvalMode, step: 1}},
     hostIncarnationId, scope, {...identity, channel, isCurrent: current, canDecide: async () => current()})).ok, true);
   const request: HeadlessPlanStepRequest = {version, operation: "plan.run-step", input: {hostIncarnationId, workspaceId, fingerprint, approvalRevision: 2, step: 1}};
-  const run = () => host === "Desktop" ? desktop.runStep!(request, grant, async () => grant) : managed.runStep!(request, registration, current);
+  const run = async () => {
+    const reply = host === "Desktop" ? await desktop.runStep!(request, grant, async () => grant)
+      : await managed.runStep!(request, registration, current);
+    if (mode !== "legacy") {
+      assert.ok(foreground.length > 0);
+      for (const originalRequest of foreground) assert.equal(await originalRequest.isSettled(), true, "Original request closure is separate from native cleanup.");
+    }
+    return reply;
+  };
   if (mode === "caller-ended") f.state.startWait = deferredDataset();
   const starting = run();
   if (mode === "caller-ended") {
