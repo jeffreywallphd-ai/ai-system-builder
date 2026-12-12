@@ -13,6 +13,14 @@ feature checkpoint, not full controller or roadmap qualification. Its exact scop
 requires an explicit feature opt-in and fresh regular support files; partial,
 mixed, unknown or explicit generic work keeps the original full gate.
 
+The existing `host-setup-policy` profile owns the qualification reporter and its
+whole unit file alongside the original lifecycle and Settings tests. It also
+names the exact assistant service README used by startup documentation changes.
+The collector profile accepts an exact six-file metadata checkpoint only with
+both named checks, fresh regular supports, the intended profile extension and
+unchanged legacy catalog code. All other profiles, original tests, runner limits,
+explicit full/generic requests and unknown-scope fallback remain intact.
+
 The fixed `assistant-read-drain-*` cohort checks first-call original Desktop
 shutdown with a real held authorization, whole shared document/service behavior,
 bounded timeout and late IO, callback reentry, post-close denial and independently

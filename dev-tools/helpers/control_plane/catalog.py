@@ -195,6 +195,53 @@ COLLECTOR_SUPPORT_REQUIRED = COLLECTOR_SUPPORT_SCOPE + (
 )
 
 
+COLLECTOR_METADATA_SCOPE = ('dev-tools/config/contributor-check-profiles.json',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_delivery.py',
+ 'dev-tools/helpers/tests/test_control_plane_collector_support.py',
+ 'dev-tools/README.md',
+ 'dev-tools/helpers/tests/test_control_plane_settings_public_identity_profile.py')
+COLLECTOR_METADATA_EXPECTED_HOST_SETUP = {'test_paths': ['dev-tools/scripts/qualification/tests/visual-composer-host-lifecycle.unit.test.mjs',
+                'dev-tools/scripts/qualification/tests/settings-public-identity.unit.test.mjs',
+                'dev-tools/helpers/tests/test_control_plane_settings_public_identity_profile.py',
+                'dev-tools/scripts/qualification/tests/settings-host-listener.unit.test.mjs',
+                'dev-tools/scripts/qualification/tests/sanitized-qualification-reporter.unit.test.mjs'],
+ 'source_paths': ['dev-tools/scripts/qualification/visual-composer/visual-composer-qualification-environment.mjs',
+                  'dev-tools/scripts/qualification/tests/visual-composer-host-lifecycle.unit.test.mjs',
+                  'dev-tools/scripts/qualification/visual-composer/visual-composer-global-setup.mjs',
+                  'dev-tools/scripts/qualification/visual-composer/provided-dataset-qualification.md',
+                  'dev-tools/helpers/control_plane/catalog.py',
+                  'dev-tools/config/contributor-check-profiles.json',
+                  'dev-tools/helpers/tests/test_control_plane_delivery.py',
+                  'docs/diagnostics/ai-development-control-plane.md',
+                  'docs/security/ai-development-control-plane-threat-model.md',
+                  'dev-tools/scripts/qualification/tests/settings-public-identity.unit.test.mjs',
+                  'dev-tools/helpers/tests/test_control_plane_settings_public_identity_profile.py',
+                  'dev-tools/scripts/qualification/visual-composer/settings-host-server-entry.ts',
+                  'dev-tools/scripts/qualification/visual-composer/settings-host-listener.mjs',
+                  'dev-tools/scripts/qualification/visual-composer/settings-host-listener.d.mts',
+                  'dev-tools/scripts/qualification/tests/settings-host-listener.unit.test.mjs',
+                  'dev-tools/scripts/qualification/visual-composer/sanitized-qualification-reporter.mjs',
+                  'dev-tools/scripts/qualification/tests/sanitized-qualification-reporter.unit.test.mjs',
+                  'modules/application/services/frontier-assistant/README.md']}
+COLLECTOR_METADATA_OTHER_PROFILES_DIGEST = '11f2a31dc9567570503d735759f1ad138385b13434189db152b62e0d6a847a90'
+COLLECTOR_METADATA_REQUIRED = tuple(dict.fromkeys((*COLLECTOR_SUPPORT_REQUIRED, *COLLECTOR_METADATA_SCOPE)))
+
+
+def _collector_metadata_only(root):
+    try:
+        value = read_json(confined_path(root, "dev-tools/config/contributor-check-profiles.json"))
+        if (not isinstance(value, dict) or set(value) != {"schema_version", "profiles"}
+                or value["schema_version"] != "contributor-check-profiles-v1"
+                or not isinstance(value["profiles"], dict)
+                or value["profiles"].get("host-setup-policy") != COLLECTOR_METADATA_EXPECTED_HOST_SETUP):
+            return False
+        other = {key: item for key, item in value["profiles"].items() if key != "host-setup-policy"}
+        return digest(other) == COLLECTOR_METADATA_OTHER_PROFILES_DIGEST
+    except (OSError, ValueError, TypeError, ControlError):
+        return False
+
+
 def _collector_catalog_only(root):
     # Preserve every unrelated catalog branch byte-for-byte. Region markers must
     # be complete unique lines; malformed, duplicate or changed legacy code fails.
@@ -203,7 +250,7 @@ def _collector_catalog_only(root):
         if path.stat().st_size > 8 * 1024 * 1024:
             return False
         lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-        for label in ("DECLARATIONS", "CHECK", "ROUTING"):
+        for label in ("DECLARATIONS", "CHECK", "ROUTING", "PROFILE METADATA"):
             begin = "# BEGIN COLLECTOR SUPPORT " + label + "\n"
             end = "# END COLLECTOR SUPPORT " + label + "\n"
             if lines.count(begin) != 1 or lines.count(end) != 1:
@@ -44782,7 +44829,7 @@ PUBLISHED_FORM_CHECKS = {
     },
 # BEGIN COLLECTOR SUPPORT CHECK
     "collector-support-unit": {
-        "interpreter": "python", "sources": COLLECTOR_SUPPORT_SCOPE, "automatic_sources": (),
+        "interpreter": "python", "sources": tuple(dict.fromkeys((*COLLECTOR_SUPPORT_SCOPE, *COLLECTOR_METADATA_SCOPE))), "automatic_sources": (),
         "command": ("dev-tools/helpers/run_control_plane_tests.py", "--profile", "collector-support"), "timeout": 600,
     },
 # END COLLECTOR SUPPORT CHECK
@@ -62001,6 +62048,10 @@ PUBLISHED_FORM_CHECKS.update({
 })
 # END MANAGED ASSISTANT JOURNEY CHECKS
 
+# BEGIN COLLECTOR SUPPORT PROFILE METADATA
+QUALIFICATION_PROFILE_PATTERNS["host-setup-policy"].append("dev-tools/scripts/qualification/visual-composer/sanitized-qualification-reporter.mjs")
+QUALIFICATION_PROFILE_PATTERNS["host-setup-policy"].append("dev-tools/scripts/qualification/tests/sanitized-qualification-reporter.unit.test.mjs")
+# END COLLECTOR SUPPORT PROFILE METADATA
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -66501,8 +66552,13 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
 # BEGIN COLLECTOR SUPPORT ROUTING
     collector_opt_in = ("collector-support-unit" in explicit_required or
         {"controller-environment-unit", "scoped-roadmaps-view"} <= explicit_required)
-    if (collector_opt_in and len(paths) == len(COLLECTOR_SUPPORT_SCOPE)
-            and set(paths) == set(COLLECTOR_SUPPORT_SCOPE)
+    collector_metadata_opt_in = {"collector-support-unit", "host-setup-policy"} <= explicit_required
+    collector_original_scope = (collector_opt_in and len(paths) == len(COLLECTOR_SUPPORT_SCOPE)
+        and set(paths) == set(COLLECTOR_SUPPORT_SCOPE))
+    collector_metadata_scope = (collector_metadata_opt_in and len(paths) == len(COLLECTOR_METADATA_SCOPE)
+        and set(paths) == set(COLLECTOR_METADATA_SCOPE)
+        and _DeferredSupport(root, COLLECTOR_METADATA_REQUIRED) and _collector_metadata_only(root))
+    if ((collector_original_scope or collector_metadata_scope)
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)
             and _DeferredSupport(root, COLLECTOR_SUPPORT_REQUIRED)
             and _collector_catalog_only(root)):
@@ -66510,10 +66566,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             and not (check["id"] == "review-site" and "review-site" not in explicit_required)]
         if not any(check["id"] == "collector-support-unit" for check in selected):
             selected.append(next(check for check in checks if check["id"] == "collector-support-unit"))
-    elif collector_opt_in and any(path in paths for path in COLLECTOR_SUPPORT_SCOPE
-            if path.startswith("dev-tools/helpers/")):
-        # Earlier colocated profiles must not lend a smaller controller command
-        # when this feature's complete source/support proof is unavailable.
+    elif ((collector_opt_in and any(path in paths for path in COLLECTOR_SUPPORT_SCOPE
+                if path.startswith("dev-tools/helpers/")))
+            or (collector_metadata_opt_in and set(paths).intersection(COLLECTOR_METADATA_SCOPE))):
+        # Missing metadata proof cannot borrow another colocated feature's gate,
+        # even for a config-only or README-only partial request.
         controller = next((check for check in selected if check["id"] == "control-plane"), None)
         if controller is None:
             controller = next(check for check in checks if check["id"] == "control-plane")

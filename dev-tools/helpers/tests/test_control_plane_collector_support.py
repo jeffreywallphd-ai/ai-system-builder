@@ -1,5 +1,7 @@
 """Finite collector verification cannot stand in for shared or final coverage."""
 from pathlib import Path
+import copy
+import json
 import sys
 import tempfile
 import unittest
@@ -74,7 +76,9 @@ class CollectorSupportRoutingTests(unittest.TestCase):
         original = (ROOT / "dev-tools/helpers/control_plane/catalog.py").read_text(encoding="utf-8")
         variants = (original.replace('"Trusted command identities', '"Changed command identities', 1),
                     original + "# BEGIN COLLECTOR SUPPORT CHECK\n",
-                    original.replace("# END COLLECTOR SUPPORT CHECK\n", "", 1))
+                    original.replace("# END COLLECTOR SUPPORT CHECK\n", "", 1),
+                    original + "# BEGIN COLLECTOR SUPPORT PROFILE METADATA\n",
+                    original.replace("# END COLLECTOR SUPPORT PROFILE METADATA\n", "", 1))
         with tempfile.TemporaryDirectory(prefix="collector-routing-") as directory:
             root = Path(directory)
             target = root / "dev-tools/helpers/control_plane/catalog.py"
@@ -107,6 +111,96 @@ class CollectorSupportRoutingTests(unittest.TestCase):
                 self.assert_full([*catalog.COLLECTOR_SUPPORT_SCOPE, unsafe])
             except ControlError as error:
                 self.assertIn(error.code, ("verification.unclassified-impact", "input.path"))
+
+    metadata_required = ("collector-support-unit", "host-setup-policy", "documentation", "agent-support", "architecture")
+
+    def test_exact_metadata_alias_reuses_original_runner_and_whole_host_setup_consumers(self):
+        rows = self.selected(catalog.COLLECTOR_METADATA_SCOPE, self.metadata_required)
+        self.assertEqual(rows["collector-support-unit"]["argv"], [sys.executable, "-B",
+            "dev-tools/helpers/run_control_plane_tests.py", "--profile", "collector-support"])
+        self.assertEqual(rows["collector-support-unit"]["timeout"], 600)
+        self.assertEqual(rows["host-setup-policy"]["argv"], [sys.executable, "-B",
+            "dev-tools/helpers/run_focused_checks.py", "--profile", "host-setup-policy"])
+        self.assertTrue(catalog._collector_metadata_only(ROOT))
+        self.assertTrue(catalog._collector_catalog_only(ROOT))
+        for name in ("control-plane", "focused-tests", "review-site"):
+            self.assertNotIn(name, rows)
+        original = self.selected(catalog.COLLECTOR_SUPPORT_SCOPE)
+        self.assertNotIn("control-plane", original)
+        self.assertEqual(original["collector-support-unit"]["argv"], rows["collector-support-unit"]["argv"])
+
+    def test_metadata_partial_config_readme_unknown_duplicate_and_explicit_full_keep_original_coverage(self):
+        scope = list(catalog.COLLECTOR_METADATA_SCOPE)
+        variants = [[path] for path in scope]
+        variants += [[path for path in scope if path != omitted] for omitted in scope]
+        variants += [scope + [scope[0]], scope + ["modules/unknown.ts"],
+                     scope + ["dev-tools/helpers/control_plane/work.py"]]
+        for paths in variants:
+            with self.subTest(paths=paths):
+                self.assert_full(paths, self.metadata_required)
+        for checks in (("collector-support-unit", "documentation"), ("host-setup-policy", "documentation"),
+                       (*self.metadata_required, "control-plane"), (*self.metadata_required, "focused-tests")):
+            with self.subTest(checks=checks):
+                rows = self.assert_full(scope, checks)
+                if "focused-tests" in checks:
+                    self.assertIn("focused-tests", rows)
+
+    def test_metadata_alias_rechecks_all_supports_and_the_original_catalog_proof(self):
+        original = catalog._automatic_files_available
+        for missing in catalog.COLLECTOR_METADATA_REQUIRED:
+            with self.subTest(missing=missing), patch.object(catalog, "_automatic_files_available",
+                    side_effect=lambda root, check, missing=missing:
+                        False if missing in check.get("automatic_required_files", ()) else original(root, check)):
+                self.assert_full(catalog.COLLECTOR_METADATA_SCOPE, self.metadata_required)
+        for guard in ("_collector_catalog_only", "_collector_metadata_only"):
+            with self.subTest(guard=guard), patch.object(catalog, guard, return_value=False):
+                self.assert_full(catalog.COLLECTOR_METADATA_SCOPE, self.metadata_required)
+
+    def test_changed_deleted_or_reordered_profile_records_cannot_borrow_metadata_admission(self):
+        config = ROOT / "dev-tools/config/contributor-check-profiles.json"
+        current = json.loads(config.read_text())
+        other = next(key for key, value in current["profiles"].items()
+                     if key != "host-setup-policy" and len(value["test_paths"]) > 1)
+        variants = []
+        deleted = copy.deepcopy(current)
+        del deleted["profiles"][other]
+        variants.append(deleted)
+        reordered = copy.deepcopy(current)
+        reordered["profiles"][other]["test_paths"].reverse()
+        variants.append(reordered)
+        changed = copy.deepcopy(current)
+        changed["profiles"][other]["source_paths"].append("modules/unknown.ts")
+        variants.append(changed)
+        for key in ("test_paths", "source_paths"):
+            reordered = copy.deepcopy(current)
+            reordered["profiles"]["host-setup-policy"][key].reverse()
+            variants.append(reordered)
+        dropped = copy.deepcopy(current)
+        dropped["profiles"]["host-setup-policy"]["test_paths"].pop(0)
+        variants.append(dropped)
+        read = catalog.read_json
+        for index, value in enumerate(variants):
+            with self.subTest(index=index), patch.object(catalog, "read_json", side_effect=lambda path, *args,
+                    value=value, **kwargs: copy.deepcopy(value) if Path(path) == config else read(path, *args, **kwargs)):
+                self.assertFalse(catalog._collector_metadata_only(ROOT))
+                self.assert_full(catalog.COLLECTOR_METADATA_SCOPE, self.metadata_required)
+
+    def test_invalid_or_missing_profile_shapes_refuse_without_qualifying(self):
+        config = ROOT / "dev-tools/config/contributor-check-profiles.json"
+        current = json.loads(config.read_text())
+        missing = copy.deepcopy(current)
+        del missing["profiles"]["host-setup-policy"]
+        unknown = copy.deepcopy(current)
+        unknown["schema_version"] = "unknown"
+        extra = copy.deepcopy(current)
+        extra["unknown"] = True
+        read = catalog.read_json
+        for index, value in enumerate((missing, unknown, extra)):
+            with self.subTest(index=index), patch.object(catalog, "read_json", side_effect=lambda path, *args,
+                    value=value, **kwargs: copy.deepcopy(value) if Path(path) == config else read(path, *args, **kwargs)):
+                self.assertFalse(catalog._collector_metadata_only(ROOT))
+                with self.assertRaises(ControlError):
+                    self.selected(catalog.COLLECTOR_METADATA_SCOPE, self.metadata_required)
 
 
 if __name__ == "__main__":
