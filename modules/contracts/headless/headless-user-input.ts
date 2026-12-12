@@ -57,6 +57,12 @@ export type HeadlessUserInputAnswer =
   | {readonly version: typeof HEADLESS_USER_INPUT_VERSION; readonly target: HeadlessUserInputTarget; readonly kind: "cancel"}
   | {readonly version: typeof HEADLESS_USER_INPUT_VERSION; readonly target: HeadlessUserInputTarget; readonly kind: "answer";
       readonly values: readonly Readonly<{fieldId: string; value: HeadlessUserInputValue}>[]};
+/** Inert acknowledgement only: no private values, permission or execution proof. */
+export interface HeadlessUserInputReceipt {
+  readonly kind: "recorded" | "replayed";
+  readonly target: HeadlessUserInputTarget;
+  readonly status: "answered" | "cancelled";
+}
 /** Supplied by the original owner, never derived from a renderer or model claim. */
 export interface HeadlessUserInputContext {
   readonly target: HeadlessUserInputTarget;
@@ -172,14 +178,15 @@ function readField(v: unknown): HeadlessUserInputField {
   return Object.freeze(result);
 }
 
-export function readHeadlessUserInputQuestion(value: unknown, context: HeadlessUserInputContext): HeadlessUserInputQuestion | undefined {
+/** Presentation syntax only. The original owner must separately prove current
+ * identity, expiry and deadline before publishing or accepting any answer. */
+export function readHeadlessUserInputQuestionPresentation(value: unknown): HeadlessUserInputQuestion | undefined {
   try {
     const r = readStrictPassiveRecord(boundedCopy(value, C.requestBytes),
       ["version", "target", "kind", "title", "explanation", "expiresAt", "purpose", "fields", "reference"]);
     if (r.version !== HEADLESS_USER_INPUT_VERSION || !display(r.title, C.titleCharacters) ||
-        !display(r.explanation, C.explanationCharacters) || !integer(context.now) || !integer(context.deadline, context.now + 1) ||
-        !integer(r.expiresAt, context.now + 1, context.deadline)) return;
-    const base = {version: HEADLESS_USER_INPUT_VERSION, target: correlatedTarget(r.target, context), title: r.title,
+        !display(r.explanation, C.explanationCharacters) || !integer(r.expiresAt, 1)) return;
+    const base = {version: HEADLESS_USER_INPUT_VERSION, target: readTarget(r.target), title: r.title,
       explanation: r.explanation, expiresAt: r.expiresAt};
     if (r.kind === "form") {
       if (own(r, "reference") || r.purpose !== "preferences" && r.purpose !== "configuration" && r.purpose !== "resource-selection" ||
@@ -195,14 +202,56 @@ export function readHeadlessUserInputQuestion(value: unknown, context: HeadlessU
   } catch {return;}
 }
 
+export function readHeadlessUserInputQuestion(value: unknown, context: HeadlessUserInputContext): HeadlessUserInputQuestion | undefined {
+  try {
+    const question = readHeadlessUserInputQuestionPresentation(value);
+    if (!question || !integer(context.now) || !integer(context.deadline, context.now + 1) ||
+        !integer(question.expiresAt, context.now + 1, context.deadline)) return;
+    correlatedTarget(question.target, context); return question;
+  } catch {return;}
+}
+
+/** Transport syntax only; does not validate an answer against an actual form. */
+export function readHeadlessUserInputAnswerData(value: unknown): HeadlessUserInputAnswer | undefined {
+  try {
+    const r = readStrictPassiveRecord(boundedCopy(value, C.answerBytes), ["version", "target", "kind", "values"]);
+    if (r.version !== HEADLESS_USER_INPUT_VERSION) return;
+    const base = {version: HEADLESS_USER_INPUT_VERSION, target: readTarget(r.target)};
+    if (r.kind === "cancel" && !own(r, "values")) return Object.freeze({...base, kind: r.kind});
+    if (r.kind !== "answer" || !Array.isArray(r.values) || r.values.length > C.fields) return;
+    const seen = new Set<string>();
+    const values = r.values.map(item => {
+      const entry = readStrictPassiveRecord(item, ["fieldId", "value"]);
+      if (!identifier(entry.fieldId) || seen.has(entry.fieldId)) return invalid();
+      seen.add(entry.fieldId);
+      const v = entry.value;
+      if (!(typeof v === "boolean" || typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= Number.MAX_SAFE_INTEGER ||
+          unicode(v, C.textCharacters, true) && !hasKnownPassiveCredential(v) ||
+          Array.isArray(v) && v.length <= C.choices && v.every(identifier) && new Set(v).size === v.length)) return invalid();
+      return Object.freeze({fieldId: entry.fieldId, value: Array.isArray(v) ? Object.freeze([...v]) : v as HeadlessUserInputValue});
+    });
+    return Object.freeze({...base, kind: r.kind, values: Object.freeze(values)});
+  } catch {return;}
+}
+
+export function readHeadlessUserInputReceipt(value: unknown, expected?: HeadlessUserInputTarget): HeadlessUserInputReceipt | undefined {
+  try {
+    const r = readStrictPassiveRecord(boundedCopy(value, C.answerBytes), ["kind", "target", "status"]);
+    if (r.kind !== "recorded" && r.kind !== "replayed" || r.status !== "answered" && r.status !== "cancelled") return;
+    const target = readTarget(r.target);
+    if (expected && JSON.stringify(target) !== JSON.stringify(readTarget(copyBoundedPassiveData(expected)))) return;
+    return Object.freeze({kind: r.kind, target, status: r.status});
+  } catch {return;}
+}
+
 /** No defaults are silently submitted. Cancellation neither revokes nor grants approval. */
 export function readHeadlessUserInputAnswer(value: unknown, question: HeadlessUserInputQuestion,
   context: HeadlessUserInputContext): HeadlessUserInputAnswer | undefined {
   try {
     const current = readHeadlessUserInputQuestion(question, context);
     if (!current) return;
-    const r = readStrictPassiveRecord(boundedCopy(value, C.answerBytes), ["version", "target", "kind", "values"]);
-    if (r.version !== HEADLESS_USER_INPUT_VERSION) return;
+    const r = readHeadlessUserInputAnswerData(value);
+    if (!r) return;
     const base = {version: HEADLESS_USER_INPUT_VERSION, target: correlatedTarget(r.target, context)};
     if (r.kind === "cancel" && !own(r, "values")) return Object.freeze({...base, kind: r.kind});
     if (r.kind !== "answer" || current.kind !== "form" || !Array.isArray(r.values) || r.values.length > current.fields.length) return;

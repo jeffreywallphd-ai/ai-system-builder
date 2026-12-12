@@ -1,4 +1,5 @@
-import type {HeadlessHostIncarnationId, HeadlessPlanReviewDecisionChoice} from "../../../contracts/headless";
+import type {HeadlessHostIncarnationId, HeadlessPlanReviewDecisionChoice, HeadlessUserInputAnswer} from "../../../contracts/headless";
+import type {HeadlessPendingQuestionOutcome, HeadlessUserInputSubmissionOutcome} from "../headless-user-input";
 import type {OrganizationId} from "../../../contracts/organization";
 import type {WorkspaceId} from "../../../contracts/workspace";
 import type {AssistantModelSelection} from "../../../contracts/settings";
@@ -46,6 +47,10 @@ export interface InAppAssistantPreparedSource {
    * business/task authority is independent of a stopped or expired provider turn. */
   readTasks?(control: HeadlessToolCallContext): Promise<InAppAssistantTaskOutcome>;
   controlTask?(selection: AssistantTaskControl, control: HeadlessToolCallContext): Promise<InAppAssistantTaskOutcome>;
+  /** Paired capabilities of this original question owner. Answers are data,
+   * never approvals. The owner retains expiry, field and currentness checks. */
+  readQuestion?(control: HeadlessToolCallContext): Promise<HeadlessPendingQuestionOutcome>;
+  submitQuestion?(answer: HeadlessUserInputAnswer, control: HeadlessToolCallContext): Promise<HeadlessUserInputSubmissionOutcome>;
 }
 export type InAppAssistantPreparationOutcome =
   | {readonly kind: "prepared"; readonly source: InAppAssistantPreparedSource}
@@ -56,6 +61,8 @@ export interface InAppAssistantSourceFactory {
    * onApproval displays original permission facts; resolving it grants nothing.
    * The original review owner re-reads its actual decision. */
   prepare(caller: InAppAssistantCaller, control: {
+    /** Original app session, minted before preparation. Never renderer input. */
+    readonly sessionId?: string;
     readonly signal: AbortSignal;
     readonly isCurrent: () => boolean;
     readonly onApproval: (view: FrontierAssistantPublicApproval, turnId: string) => Promise<void>;

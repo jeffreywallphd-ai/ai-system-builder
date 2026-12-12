@@ -28,3 +28,13 @@ source. Family labels, progress, cancellation acknowledgment, recorded numeric
 review facts and physical settlement are distinct. Retry availability prepares
 a message for a new approved plan; it cannot replay a mutation. Readers reject
 contradictory Stop/retry flags, unbounded lists, foreign IDs and unknown fields.
+
+`answer-question` carries one bounded Headless answer/cancel DTO through this
+same operation. Normal `read` presents a question and its pending, answered or
+cancelled state. Pending input uses `input-required` only for a running original
+turn without an outbound approval. The complete host/workspace/session/turn and
+answer target are correlated. A values-free receipt appears only in its exact
+answer response; a historical replay can coexist with a newer pending question.
+These codecs prove neither freshness nor a human click. Actual authorization,
+expiry, field validity and original source ownership remain application checks.
+An answer cannot select a tool, approve a transfer or certify native completion.

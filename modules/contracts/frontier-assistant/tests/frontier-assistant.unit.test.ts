@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {test} from "node:test";
 import {createWorkspaceId} from "../../workspace";
-import {isHeadlessHostIncarnationId} from "../../headless";
+import {isHeadlessHostIncarnationId, HEADLESS_USER_INPUT_VERSION, type HeadlessUserInputQuestion} from "../../headless";
 import {createFrontierAssistantApiRequest, readFrontierAssistantApiRequest, FRONTIER_ASSISTANT_API_PATH} from "../../api";
 import {createDesktopFrontierAssistantRequest, readDesktopFrontierAssistantRequest, DESKTOP_FRONTIER_ASSISTANT_CHANNELS,
   createDesktopFrontierAssistantResponse, readDesktopFrontierAssistantResponse} from "../../ipc";
@@ -17,6 +17,39 @@ const base = {version, workspaceId}, selected = {...base, sessionId};
 const open = () => createFrontierAssistantRequest({...base, kind: "open"}, randomUUID(), randomUUID());
 const view = (): FrontierAssistantView => ({...base, hostIncarnationId, sessionId, provider: "openai", modelId: "fixture-model", revision: 1, phase: "idle"});
 const serialize = (value: unknown) => JSON.parse(JSON.stringify(value));
+
+const originalQuestion = (): HeadlessUserInputQuestion => ({version: HEADLESS_USER_INPUT_VERSION,
+  target: {hostIncarnationId, workspaceId, clientId: randomUUID(), sessionId, turnId, requestId: randomUUID(), revision: 1},
+  kind: "form", purpose: "configuration", title: "Choose a name", explanation: "This prepares a draft only.",
+  expiresAt: 1000, fields: [{id: "name", label: "System name", required: true, kind: "text", minLength: 1, maxLength: 80}]});
+
+test("questions and values-free receipts correlate one original turn without granting approvals", () => {
+  const question = originalQuestion(), running = {...view(), phase: "input-required", turn: {turnId, phase: "running"},
+    question: {state: "pending", question}};
+  const read = createFrontierAssistantRequest({...selected, kind: "read"}, randomUUID());
+  assert.ok(readFrontierAssistantView(running, read));
+  const answer = {version: HEADLESS_USER_INPUT_VERSION, target: question.target, kind: "answer" as const,
+    values: [{fieldId: "name", value: "Reference system"}]};
+  const request = createFrontierAssistantRequest({...selected, kind: "answer-question", answer}, randomUUID());
+  assert.deepEqual(readFrontierAssistantRequest(serialize(request)), request);
+  const replied = {...running, phase: "running", question: {state: "answered", question},
+    questionReceipt: {kind: "recorded", target: question.target, status: "answered"}};
+  const response = createFrontierAssistantSuccess(request, replied);
+  assert.ok(readFrontierAssistantResponse(serialize(response), request));
+  const newer = {...question, target: {...question.target, requestId: randomUUID(), revision: 2}};
+  assert.ok(readFrontierAssistantView({...replied, phase: "input-required", question: {state: "pending", question: newer}}, request));
+  assert.equal(readFrontierAssistantView(replied, read), undefined);
+  for (const bad of [{...replied, questionReceipt: undefined}, {...replied, questionReceipt: {...replied.questionReceipt, status: "cancelled"}},
+    {...replied, questionReceipt: {...replied.questionReceipt, target: {...question.target, requestId: randomUUID()}}},
+    {...running, phase: "running"}, {...running, phase: "unconfirmed"}, {...running, question: {...running.question, permission: true}},
+    {...running, question: {...running.question, question: {...question, target: {...question.target, turnId: randomUUID()}}}}])
+    assert.equal(readFrontierAssistantView(bad, request), undefined);
+  assert.equal(readFrontierAssistantRequest({...request, payload: {...request.payload, answer: {...answer,
+    target: {...question.target, sessionId: randomUUID()}}}}), undefined);
+  let getters = 0;
+  assert.equal(readFrontierAssistantView({...running, question: Object.defineProperty({}, "question", {enumerable: true,
+    get() {getters++; return question;}})}), undefined); assert.equal(getters, 0);
+});
 
 test("all finite app commands round-trip without owner, credential or executor selection", () => {
   const commands: FrontierAssistantCommand[] = [{...base, kind: "open"}, {...selected, kind: "read"}, {...selected, kind: "stop"},

@@ -5,6 +5,7 @@ import {FRONTIER_ASSISTANT_WIRE_LIMITS as C, createFrontierAssistantFailure, rea
 import {DESKTOP_FRONTIER_ASSISTANT_CHANNELS, readDesktopFrontierAssistantRequest, createDesktopFrontierAssistantResponse} from "../../../../contracts/ipc";
 import type {InAppAssistantHostPort, InAppAssistantCaller} from "../../../../application/ports/frontier-assistant";
 import type {IpcMainHandlePort} from "../ipcMainHandlePort";
+import {hasPassiveQuestionRequest, hasPassiveQuestionResponse} from "../../shared/headless-user-input-boundary";
 
 const callerFields = ["key", "hostIncarnationId", "organizationId", "principalId", "workspaceId", "registeredClientId", "isCurrent", "authorize"] as const;
 /** Snapshot passive original identity before execution; a current callback alone
@@ -50,6 +51,7 @@ export function registerFrontierAssistantIpc(options: {
         }
       }
     }
+    if (!hasPassiveQuestionRequest(raw)) return denied();
     const request = readDesktopFrontierAssistantRequest(raw);
     if (!request || Buffer.byteLength(JSON.stringify(request), "utf8") > C.requestBytes) return denied();
     if (!open || pending >= 8 || options.getService !== getService || options.resolveCaller !== resolveCaller) return denied(request);
@@ -65,6 +67,7 @@ export function registerFrontierAssistantIpc(options: {
       if (!caller || !current()) return denied(request);
       const rawResult = await Reflect.apply(execute, service, [request, caller]);
       if (!current() || await captured!.authorize() !== true || !current()) return denied(request);
+      if (!hasPassiveQuestionResponse(rawResult)) return denied(request);
       const result = readFrontierAssistantResponse(rawResult, request);
       if (!result || Buffer.byteLength(JSON.stringify(result), "utf8") > C.responseBytes || !current()) return denied(request);
       return createDesktopFrontierAssistantResponse(result);

@@ -1,5 +1,14 @@
 # In-app assistant HTTP
 
+Question read and `answer-question` reuse this route, the original private
+browser document proof and current actor/organization/workspace authorization.
+No answer can mint document proof, approve a transfer or start another turn.
+Before copying a private source response, the Node boundary rejects nested
+proxies/accessors in question and receipt fields. Closed contract readers still
+enforce all correlation and byte limits. Values do not appear in public receipts.
+Focused tests compose the actual application/question owners through loopback
+HTTP with synthetic trusted sources; they do not qualify production broker waits.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 Register exact `POST /api/assistant` after existing TLS, authentication and organization middleware. The Root resolves the original authenticated browser document. A bearer token, organization or workspace selection alone does not supply this capability. No global caller fallback is allowed. The service repeats business authorization.

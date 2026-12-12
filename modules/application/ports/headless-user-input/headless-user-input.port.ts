@@ -1,4 +1,4 @@
-import type {HeadlessHostIncarnationId, HeadlessUserInputQuestion, HeadlessUserInputTarget, HeadlessUserInputAnswer} from "../../../contracts/headless";
+import type {HeadlessHostIncarnationId, HeadlessUserInputQuestion, HeadlessUserInputTarget, HeadlessUserInputAnswer, HeadlessUserInputReceipt} from "../../../contracts/headless";
 import type {HeadlessOperationScope} from "../system-builder";
 
 /** Trusted composition only. key identifies this original turn, not a wire ID.
@@ -15,11 +15,7 @@ export interface HeadlessUserInputOwner extends HeadlessOperationScope {
 export type HeadlessPendingQuestionOutcome =
   | {readonly kind: "pending" | "answered" | "cancelled"; readonly question: HeadlessUserInputQuestion}
   | {readonly kind: "empty" | "unavailable" | "capacity"};
-export interface HeadlessUserInputAcknowledgement {
-  readonly kind: "recorded" | "replayed";
-  readonly target: HeadlessUserInputTarget;
-  readonly status: "answered" | "cancelled";
-}
+export type HeadlessUserInputAcknowledgement = HeadlessUserInputReceipt;
 export type HeadlessUserInputSubmissionOutcome = HeadlessUserInputAcknowledgement |
   {readonly kind: "invalid" | "stale" | "conflict" | "unavailable" | "capacity"};
 export type HeadlessUserInputAnswerOutcome =

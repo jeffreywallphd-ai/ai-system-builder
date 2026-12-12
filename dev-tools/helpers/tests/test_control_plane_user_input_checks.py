@@ -171,6 +171,31 @@ class QuestionCheckTests(unittest.TestCase):
             selected, _ = feature.refine(ROOT, changed_paths, changed_required, checks, original, {})
             self.assertEqual(selected, original)
 
+    def test_transport_uses_all_actual_related_files_and_conservative_fallbacks(self):
+        paths = list(dict.fromkeys(feature.TRANSPORT_SCOPE))
+        required = {"user-input-transport-unit", "user-input-transport-types", "user-input-controller-unit",
+            "documentation", "agent-support", "architecture"}
+        plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+        self.assertEqual({c["id"] for c in plan["selected"]}, required | feature.TRANSPORT_BUILDS)
+        self.assertEqual(set(plan["coverage"]), set(paths))
+        self.assertEqual(len(feature.COHORTS["transport"]), 8)
+        for name in feature.COHORTS["transport"]:
+            self.assertTrue((ROOT / name).is_file(), name)
+        checks = catalog.definitions(ROOT); original = [c for c in checks if c["id"] == "control-plane"]
+        source = feature._text
+        for missing in (*feature.OWNER_FILES, *feature.TRANSPORT_FILES):
+            def read(root, name):
+                if name == missing: raise OSError("Synthetic missing transport support")
+                return source(root, name)
+            with patch.object(feature, "_text", side_effect=read):
+                selected, _ = feature.refine(ROOT, paths, required, checks, original, {})
+            self.assertEqual(selected, original, missing)
+        for changed_paths, changed_required in [(paths + ["modules/domain/unrelated.ts"], required),
+            (paths, required | {"completion-all"}), (paths, required | {"focused-tests"}),
+            (paths, required | {"control-plane"}), (paths, required | {"contract-family-surface-unit"})]:
+            selected, _ = feature.refine(ROOT, changed_paths, changed_required, checks, original, {})
+            self.assertEqual(selected, original)
+
 
 if __name__ == "__main__":
     unittest.main()

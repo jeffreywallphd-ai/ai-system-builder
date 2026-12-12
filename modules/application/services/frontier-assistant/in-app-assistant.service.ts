@@ -1,6 +1,7 @@
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
+import {isHeadlessHostIncarnationId, readHeadlessUserInputQuestionPresentation, readHeadlessUserInputReceipt,
+  type HeadlessUserInputAnswer, type HeadlessUserInputReceipt} from "../../../contracts/headless";
 import {isOrganizationId} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import {normalizeAssistantModelSelection} from "../../../contracts/settings";
@@ -17,6 +18,33 @@ const NativePromise = Promise, then = Promise.prototype.then;
 const species = Object.getOwnPropertyDescriptor(NativePromise, Symbol.species);
 function passive(raw: unknown, keys: readonly string[]) {
   if (types.isProxy(raw)) throw fail(); return readStrictPassiveRecord(raw, keys);
+}
+/** The inner application must also protect direct private ingress. Adapter
+ * guards cannot be imported inward. Only question data uses these small limits. */
+function questionData(raw: unknown): unknown {
+  let nodes = 0;
+  const ancestors = new Set<object>();
+  const visit = (v: unknown, depth: number): unknown => {
+    if (++nodes > 4096 || depth > 12 || types.isProxy(v)) throw fail();
+    if (v === null || typeof v === "boolean") return v;
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    if (typeof v === "string" && v.length <= 2048) return v;
+    if (!v || typeof v !== "object" || ancestors.has(v)) throw fail();
+    ancestors.add(v);
+    try {
+      const array = Array.isArray(v), prototype = Object.getPrototypeOf(v), keys = Reflect.ownKeys(v);
+      if (array ? prototype !== Array.prototype || v.length > 128 || keys.length !== v.length + 1 :
+          prototype !== Object.prototype && prototype !== null || keys.length > 128) throw fail();
+      const pairs = keys.filter(key => !(array && key === "length")).map(key => {
+        if (typeof key !== "string" || ["__proto__", "prototype", "constructor"].includes(key)) throw fail();
+        const field = Object.getOwnPropertyDescriptor(v, key);
+        if (!field || !("value" in field) || !field.enumerable) throw fail();
+        return [key, visit(field.value, depth + 1)] as const;
+      });
+      return array ? pairs.map((pair, index) => {if (pair[0] !== String(index)) throw fail(); return pair[1];}) : Object.fromEntries(pairs);
+    } finally {ancestors.delete(v);}
+  };
+  return visit(raw, 0);
 }
 /** Node source ingress rejects nested proxies before any reflection. Contracts
  * stay browser-neutral; only a bounded inert copy reaches their pure reader. */
@@ -108,14 +136,17 @@ function captureSource(result: unknown) {
   const methods = Object.fromEntries(keys.map(key => [key, method(source, key)])) as Record<typeof keys[number], Function>;
   const native = {readTasks: optionalMethod(source, "readTasks"), controlTask: optionalMethod(source, "controlTask")};
   if (!!native.readTasks !== !!native.controlTask) throw fail();
+  const questions = {read: optionalMethod(source, "readQuestion"), submit: optionalMethod(source, "submitQuestion")};
+  if (!!questions.read !== !!questions.submit) throw fail();
   const fixed = () => {try {
     const parent = passive(result, ["kind", "source"]), field = Object.getOwnPropertyDescriptor(source, "selection");
     if (Object.keys(parent).length !== 2 || parent.kind !== "prepared" || parent.source !== source || !field || !("value" in field) || field.value !== selectionField.value || types.isProxy(field.value)) return false;
     const now = normalizeAssistantModelSelection(field.value);
     return now?.provider === selected.provider && now.modelId === selected.modelId && keys.every(key => method(source, key) === methods[key]) &&
-      optionalMethod(source, "readTasks") === native.readTasks && optionalMethod(source, "controlTask") === native.controlTask;
+      optionalMethod(source, "readTasks") === native.readTasks && optionalMethod(source, "controlTask") === native.controlTask &&
+      optionalMethod(source, "readQuestion") === questions.read && optionalMethod(source, "submitQuestion") === questions.submit;
   } catch {return false;}};
-  return {source, selected: Object.freeze(selected), fixed, methods, native};
+  return {source, selected: Object.freeze(selected), fixed, methods, native, questions};
 }
 type Source = ReturnType<typeof captureSource>;
 interface Turn {readonly id: string; readonly input: string; value: FrontierAssistantPublicTurn}
@@ -125,6 +156,7 @@ interface Entry {
   stopped: boolean; stopCalled: boolean; unbound: boolean; latest?: Turn;
   approval?: FrontierAssistantPublicApproval; finishReview?: () => void; observing: boolean;
   tasks?: readonly AssistantOwnedTask[]; taskPending: boolean;
+  question?: FrontierAssistantView["question"]; questionPending: boolean;
 }
 
 /** App delivery/correlation only. The original controller, broker, approval
@@ -138,22 +170,23 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
   const seenSources = new WeakSet<object>();
   let accepting = true, closing = false, observing = false;
   const business = (entry: Entry) => !closing && !entry.unbound && factoryFixed() && entry.owner.current();
-  const snapshot = (entry: Entry): FrontierAssistantView => {
+  const snapshot = (entry: Entry, receipt?: HeadlessUserInputReceipt): FrontierAssistantView => {
     if (!entry.source) throw fail();
     const value = readFrontierAssistantView({version, hostIncarnationId: host, workspaceId: entry.owner.fields.workspaceId,
       sessionId: entry.id, ...entry.source.selected, revision: entry.revision, phase: entry.phase,
       ...(entry.latest ? {turn: entry.latest.value} : {}), ...(entry.approval ? {approval: entry.approval} : {}),
-      ...(entry.tasks ? {tasks: entry.tasks} : {})});
+      ...(entry.tasks ? {tasks: entry.tasks} : {}), ...(entry.question ? {question: entry.question} : {}),
+      ...(receipt ? {questionReceipt: receipt} : {})});
     if (!value) throw fail(); return value;
   };
   const uncertain = (entry: Entry) => {
     entry.phase = "unconfirmed"; entry.revision++;
     if (entry.latest) entry.latest.value = Object.freeze({turnId: entry.latest.id, phase: "unconfirmed", code: "assistant.unavailable"});
-    entry.approval = undefined; entry.finishReview?.(); entry.finishReview = undefined;
+    entry.question = undefined; entry.approval = undefined; entry.finishReview?.(); entry.finishReview = undefined;
   };
   const stop = (entry: Entry) => {
     const unknown = entry.phase === "unconfirmed";
-    entry.stopped = true; entry.abort.abort(); entry.finishReview?.(); entry.finishReview = undefined; entry.approval = undefined;
+    entry.stopped = true; entry.abort.abort(); entry.question = undefined; entry.finishReview?.(); entry.finishReview = undefined; entry.approval = undefined;
     if (!entry.stopCalled && entry.source) {
       entry.stopCalled = true;
       try {
@@ -163,20 +196,58 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
         if (result !== undefined || !entry.source.fixed()) throw fail();
       } catch {entry.unbound = true;}
     }
-    if (entry.pending || entry.taskPending || entry.unbound || unknown) uncertain(entry);
+    if (entry.pending || entry.taskPending || entry.questionPending || entry.unbound || unknown) uncertain(entry);
     else {entry.phase = "closed"; entry.revision++;
       if (entry.latest && entry.latest.value.phase !== "completed") entry.latest.value = Object.freeze({turnId: entry.latest.id, phase: "stopped", code: "assistant.unavailable"});}
   };
   const settled = async (entry: Entry) => {
-    if (entry.pending || entry.taskPending || entry.unbound || entry.observing || !entry.source) return false;
+    if (entry.pending || entry.taskPending || entry.questionPending || entry.unbound || entry.observing || !entry.source) return false;
     entry.observing = true;
     try {
       if (!entry.source.fixed()) throw fail();
       const proof = await observed(() => Reflect.apply(entry.source!.methods.observeOriginalSettlement, entry.source!.source, []));
       if (!proof.ok || typeof proof.value !== "boolean" || !entry.source.fixed()) throw fail();
-      return proof.value === true && !entry.pending && !entry.taskPending && !entry.unbound;
+      return proof.value === true && !entry.pending && !entry.taskPending && !entry.questionPending && !entry.unbound;
     } catch {entry.unbound = true; return false;}
     finally {entry.observing = false;}
+  };
+  const questionAction = async (entry: Entry, answer?: HeadlessUserInputAnswer): Promise<HeadlessUserInputReceipt | true | undefined> => {
+    const source = entry.source, turn = entry.latest, invoke = answer ? source?.questions.submit : source?.questions.read;
+    if (!source || !invoke || !turn || entry.stopped || entry.unbound || entry.questionPending || entry.observing || !business(entry) || !source.fixed()) return;
+    const owns = (target: HeadlessUserInputAnswer["target"]) => target.hostIncarnationId === host &&
+      target.workspaceId === entry.owner.fields.workspaceId && target.clientId === entry.owner.fields.registeredClientId &&
+      target.sessionId === entry.id && target.turnId === turn.id;
+    if (answer && !owns(answer.target)) return;
+    entry.questionPending = true;
+    try {
+      const active = Object.freeze({signal: entry.abort.signal,
+        isCurrent: () => business(entry) && !entry.stopped && entry.latest === turn && source.fixed()});
+      const result = await observed(() => Reflect.apply(invoke, source.source, answer ? [answer, active] : [active]));
+      if (!result.ok || !source.fixed()) throw fail();
+      if (!active.isCurrent()) return;
+      const out = passive(result.value, answer ? ["kind", "target", "status"] : ["kind", "question"]);
+      if (answer) {
+        if (["invalid", "stale", "conflict", "unavailable", "capacity"].includes(out.kind as string) && Object.keys(out).length === 1) return;
+        const receipt = readHeadlessUserInputReceipt(questionData(out), answer.target);
+        if (!receipt || receipt.status !== (answer.kind === "cancel" ? "cancelled" : "answered") || !active.isCurrent()) throw fail();
+        return receipt;
+      }
+      let question: FrontierAssistantView["question"];
+      if (out.kind === "empty" && Object.keys(out).length === 1) question = undefined;
+      else if (["unavailable", "capacity"].includes(out.kind as string) && Object.keys(out).length === 1) return;
+      else {
+        if (!["pending", "answered", "cancelled"].includes(out.kind as string) || Object.keys(out).length !== 2) throw fail();
+        const data = readHeadlessUserInputQuestionPresentation(questionData(out.question));
+        if (!data || !owns(data.target) || out.kind === "pending" && (!entry.pending || entry.approval ||
+            !["queued", "running"].includes(turn.value.phase)) || !active.isCurrent()) throw fail();
+        question = Object.freeze({state: out.kind as "pending" | "answered" | "cancelled", question: data});
+      }
+      if (JSON.stringify(entry.question) !== JSON.stringify(question)) {entry.question = question; entry.revision++;}
+      if (question?.state === "pending") entry.phase = "input-required";
+      else if (entry.phase === "input-required") entry.phase = "running";
+      return true;
+    } catch {entry.unbound = true; uncertain(entry); return;}
+    finally {entry.questionPending = false;}
   };
   const taskAction = async (entry: Entry, selected?: AssistantTaskControl): Promise<"observed" | "not-dispatched" | "unconfirmed"> => {
     const source = entry.source, invoke = selected ? source?.native.controlTask : source?.native.readTasks;
@@ -206,7 +277,7 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
   };
   const review = (entry: Entry, raw: unknown, turnId: string): Promise<void> => {
     try {
-      if (!entry.source?.fixed() || !entry.pending || !entry.latest || entry.latest.id !== turnId || entry.stopped || entry.unbound || !business(entry) || entry.approval) throw fail();
+      if (!entry.source?.fixed() || !entry.pending || !entry.latest || entry.latest.id !== turnId || entry.stopped || entry.unbound || !business(entry) || entry.approval || entry.question?.state === "pending") throw fail();
       const row = passive(raw, ["fingerprint", "revision", "step", "inputKind", "inputBytes", "permissions"]);
       const permissions = passive(row.permissions, ["provider", "modelId", "workspaceId", "messages", "toolNames", "maximumProviderCalls", "maximumAllocatedOutputTokens", "maximumInputBytes", "maximumTurnDurationMs", "expiresAt"]);
       if (types.isProxy(permissions.toolNames)) throw fail();
@@ -235,13 +306,20 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
       } else throw fail();
       entry.revision++;
     } catch {uncertain(entry);}
-    finally {entry.pending = false; entry.approval = undefined; entry.finishReview?.(); entry.finishReview = undefined;}
+    finally {entry.pending = false; if (entry.question?.state === "pending") entry.question = undefined;
+      entry.approval = undefined; entry.finishReview?.(); entry.finishReview = undefined;}
   };
   return Object.freeze({
     async execute(raw: FrontierAssistantRequest, rawCaller: InAppAssistantCaller): Promise<FrontierAssistantResponse> {
       let request: FrontierAssistantRequest | undefined, owner: Caller | undefined;
       try {
         if (types.isProxy(raw)) return createFrontierAssistantFailure("assistant.invalid-request");
+        const rawPayload = raw && typeof raw === "object" ? Object.getOwnPropertyDescriptor(raw, "payload") : undefined;
+        if (rawPayload && "value" in rawPayload && rawPayload.value && typeof rawPayload.value === "object") {
+          if (types.isProxy(rawPayload.value)) return createFrontierAssistantFailure("assistant.invalid-request");
+          const answer = Object.getOwnPropertyDescriptor(rawPayload.value, "answer");
+          if (answer && "value" in answer) questionData(answer.value);
+        }
         request = readFrontierAssistantRequest(raw); if (!request) return createFrontierAssistantFailure("assistant.invalid-request");
         owner = caller(rawCaller);
         if (owner.fields.hostIncarnationId !== host || owner.fields.workspaceId !== request.payload.workspaceId) return createFrontierAssistantFailure("assistant.unavailable", request);
@@ -252,6 +330,7 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
         const allowed = await owner.authorize(request.payload.kind);
         if (!allowed.ok || allowed.value !== true || !current()) return createFrontierAssistantFailure("assistant.unavailable", request);
         const input = request.payload;
+        let questionReceipt: HeadlessUserInputReceipt | undefined;
         let entry = input.kind === "open" ? byOwner.get(owner.key) : entries.get(input.sessionId);
         if (entry && (!sameOwner(entry.owner, owner) || !entry.owner.current())) return createFrontierAssistantFailure("assistant.unavailable", request);
         if (input.kind === "open") {
@@ -261,10 +340,10 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
             if (entries.size >= IN_APP_ASSISTANT_SESSION_CAPACITY) return createFrontierAssistantFailure("assistant.limit", request);
             const id: unknown = Reflect.apply(issue, options, []); if (!isHeadlessHostIncarnationId(id) || entries.has(id)) throw fail();
             entry = {id, owner, abort: new AbortController(), turns: new Map(), phase: "idle", revision: 1, pending: true,
-              stopped: false, stopCalled: false, unbound: false, observing: false, taskPending: false};
+              stopped: false, stopCalled: false, unbound: false, observing: false, taskPending: false, questionPending: false};
             entries.set(id, entry); byOwner.set(owner.key, entry);
             const original = entry;
-            const prepared = await observed(() => Reflect.apply(prepare, factory, [owner!.raw, Object.freeze({signal: original.abort.signal,
+            const prepared = await observed(() => Reflect.apply(prepare, factory, [owner!.raw, Object.freeze({sessionId: original.id, signal: original.abort.signal,
               isCurrent: () => accepting && !original.stopped && business(original), onApproval: (view: FrontierAssistantPublicApproval, id: string) => review(original, view, id)})]));
             original.pending = false;
             if (!prepared.ok) {original.unbound = true; uncertain(original); throw fail();}
@@ -284,19 +363,26 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
           }
         } else {
           if (!entry?.source || entry.unbound || !entry.source.fixed()) return createFrontierAssistantFailure("assistant.unavailable", request);
-          if (input.kind === "task") {
+          if (input.kind === "answer-question") {
+            const receipt = await questionAction(entry, input.answer);
+            if (!receipt || receipt === true) return createFrontierAssistantFailure("assistant.unavailable", request);
+            questionReceipt = receipt;
+            if (await questionAction(entry) !== true) return createFrontierAssistantFailure("assistant.unavailable", request);
+          } else if (input.kind === "task") {
             if (await taskAction(entry, input.control) !== "observed") return createFrontierAssistantFailure("assistant.unavailable", request);
-          } else if (input.kind === "read" && entry.source.native.readTasks) {
-            if (await taskAction(entry) !== "observed") return createFrontierAssistantFailure("assistant.unavailable", request);
+          } else if (input.kind === "read") {
+            if (entry.source.native.readTasks && await taskAction(entry) !== "observed") return createFrontierAssistantFailure("assistant.unavailable", request);
+            if (!entry.stopped && entry.latest && entry.source.questions.read && await questionAction(entry) !== true)
+              return createFrontierAssistantFailure("assistant.unavailable", request);
           } else if (input.kind === "submit") {
             const duplicate = entry.turns.get(input.turnId);
             if (duplicate) {
               if (duplicate.input !== input.text || entry.latest !== duplicate) return createFrontierAssistantFailure("assistant.invalid-request", request);
             } else {
-              if (entry.stopped || entry.phase !== "idle" || entry.pending) return createFrontierAssistantFailure("assistant.busy", request);
+              if (entry.stopped || entry.phase !== "idle" || entry.pending || entry.questionPending) return createFrontierAssistantFailure("assistant.busy", request);
               if (entry.turns.size >= C.providerCalls) return createFrontierAssistantFailure("assistant.limit", request);
               const turn: Turn = {id: input.turnId, input: input.text, value: Object.freeze({turnId: input.turnId, phase: "queued"})};
-              entry.latest = turn; entry.turns.set(turn.id, turn); entry.phase = "running"; entry.revision++;
+              entry.latest = turn; entry.turns.set(turn.id, turn); entry.question = undefined; entry.phase = "running"; entry.revision++;
               void run(entry, turn);
             }
           } else if (input.kind === "stop") stop(entry);
@@ -313,7 +399,7 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
           }
         }
         if (!entry?.source || !current() || !entry.owner.current() || !entry.source.fixed()) return createFrontierAssistantFailure("assistant.unavailable", request);
-        return createFrontierAssistantSuccess(request, snapshot(entry));
+        return createFrontierAssistantSuccess(request, snapshot(entry, questionReceipt));
       } catch {return createFrontierAssistantFailure("assistant.unavailable", request);}
       finally {if (owner && actions.get(owner.key) === owner) actions.delete(owner.key);}
     },

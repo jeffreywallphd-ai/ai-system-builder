@@ -1,5 +1,16 @@
 # Bounded frontier assistant loop
 
+The in-app service can deliver original questions through a captured paired
+source capability. It rechecks exact current caller, host, workspace, client,
+session, turn and methods across the original read/answer wait. It exposes the
+question/status and exact values-free receipt, not private answers. Historical
+answer replay cannot erase a newer question. Unsupported, stale or withdrawn
+sources refuse without a provider submit, approval, alternate owner or retry.
+Question calls remain counted through close and cannot substitute for original
+provider/native settlement. Stop clears presentation without claiming cleanup.
+The normal factory is still question-unconfigured: later broker/wait/resume
+tasks must bind actual production creation, original deadlines and continuation.
+
 Retain the exact captured original durable lease through an uncertain response.
 Clear prior-turn custody before the next turn requests admission. A previously
 retired turn cannot certify a new unknown reservation or lost acknowledgement.

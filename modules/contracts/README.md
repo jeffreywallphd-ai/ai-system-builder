@@ -2,6 +2,11 @@
 
 ## Neutral questions and answers
 
+Question presentation and answer syntax readers are passive transport codecs.
+They prove no current actor, remaining deadline or valid response to a particular
+form. Only the original question owner applies those checks. Values-free receipts
+correlate exact accepted replies; they are not approval or execution proof.
+
 The Headless family exports a versioned, provider-neutral question contract.
 Forms support choices, multiple selections, yes/no values, bounded text and
 numbers, and opaque resource choices supplied by the original owner. Labels,

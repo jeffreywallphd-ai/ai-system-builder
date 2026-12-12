@@ -8,6 +8,7 @@ import {FRONTIER_ASSISTANT_WIRE_LIMITS as C, createFrontierAssistantFailure, typ
 import type {InAppAssistantCaller, InAppAssistantHostPort} from "../../../../application/ports/frontier-assistant";
 import {getExpressAuthContext} from "../security/expressAuthContext";
 import {getExpressOrganizationContext} from "../security/expressOrganizationContext";
+import {hasPassiveQuestionResponse} from "../../shared/headless-user-input-boundary";
 
 /** Private adapter-to-Root delivery context. Only the Root mints/validates an
  * original document. A supplied header or operation kind grants no permission. */
@@ -95,6 +96,7 @@ export function registerFrontierAssistantApiRoutes(app: Pick<Application, "post"
         if (!caller || !owned()) return fail(403);
         const result = await Reflect.apply(execute, service, [input, caller]);
         if (!owned() || await captured!.authorize() !== true || !owned()) return fail(403);
+        if (!hasPassiveQuestionResponse(result)) return fail(503);
         const copied = readFrontierAssistantApiResponse(result, input);
         if (!copied || Buffer.byteLength(JSON.stringify(copied), "utf8") > C.responseBytes || !owned()) return fail(503);
         if (issuedProof !== undefined) {

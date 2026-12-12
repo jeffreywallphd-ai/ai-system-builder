@@ -9717,3 +9717,30 @@ private reads, revisions, scope mutation, capacity, bad clocks/IDs, reentry,
 hostile objects and withdrawal. Actual app authentication, human channel proof,
 outbound consent and original broker continuation remain pending. Rollback
 disables the unselected owner while preserving original permissions/custody.
+
+## App question transport boundary
+
+Threats include foreign document/session answers, changed callers or source
+methods during IO, stale targets, replay conflicts, nested active payloads,
+private answer disclosure and false completion of a still-running original task.
+The app reuses the authenticated document/current-frame path and fresh current
+actor, organization, workspace and publication permission. The original question
+owner enforces actual fields, currentness and expiry. The app further correlates
+host, workspace, client, session and turn before invoking captured paired source
+methods. Unknown or replaced capabilities refuse; they cannot choose another
+owner or executor. Direct private app ingress and both Node transports reject
+nested active question fields before browser-neutral reflection.
+
+Receipts expose only exact target/status. They are response-local, values-free
+and not human, permission, outbound consent or native settlement evidence.
+Historical replay cannot clear a newer pending question. Held source calls remain
+counted across shutdown/withdrawal; Stop clears presentation without certifying
+cleanup. Ordinary chat remains bounded by its original larger text ceilings.
+Whole related tests include actual application/question owners behind trusted
+synthetic source fixtures and normal HTTP/IPC adapters, plus denial/failure paths.
+
+Production broker question creation and original wait/resume/deadline binding,
+trusted human submission controls, drawer/A2UI and actual host workflows remain
+pending in their own tasks. This seam adds no credential lookup, provider call,
+storage, model download, new lease or permission policy. Rollback disables the
+optional unselected source pair while retaining original guards and custody.

@@ -3,12 +3,62 @@ import {randomUUID} from "node:crypto";
 import {test} from "node:test";
 import {createOrganizationId} from "../../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../../contracts/workspace";
-import type {HeadlessHostIncarnationId} from "../../../../../contracts/headless";
+import {HEADLESS_USER_INPUT_VERSION, type HeadlessHostIncarnationId} from "../../../../../contracts/headless";
 import {FRONTIER_ASSISTANT_VERSION as version, createFrontierAssistantSuccess} from "../../../../../contracts/frontier-assistant";
 import {DESKTOP_FRONTIER_ASSISTANT_CHANNELS as channels, createDesktopFrontierAssistantRequest, readDesktopFrontierAssistantResponse} from "../../../../../contracts/ipc";
 import type {InAppAssistantHostPort, InAppAssistantCaller} from "../../../../../application/ports/frontier-assistant";
 import type {IpcMainHandleListener} from "../../ipcMainHandlePort";
 import {registerFrontierAssistantIpc} from "../registerFrontierAssistantIpc";
+import {createInAppAssistantService} from "../../../../../application/services/frontier-assistant/in-app-assistant.service";
+import {createHeadlessUserInputService} from "../../../../../application/services/headless-user-input/headless-user-input.service";
+import type {HeadlessUserInputTurnPort} from "../../../../../application/ports/headless-user-input";
+
+test("actual IPC and original app/question owners round-trip answers only for the current main frame", async t => {
+  const workspaceId = createWorkspaceId("ipc-question"), hostIncarnationId = randomUUID() as HeadlessHostIncarnationId,
+    organizationId = createOrganizationId("ipc-question"), event = {}, wait = Promise.withResolvers<void>();
+  const state = {current: true, allowed: true, submits: 0, stops: 0};
+  const caller: InAppAssistantCaller = {key: {}, hostIncarnationId, workspaceId, organizationId,
+    principalId: "synthetic-operator", registeredClientId: randomUUID(), isCurrent: () => state.current, authorize: async () => state.allowed};
+  const store = createHeadlessUserInputService({now: () => 1000, issueId: randomUUID}); let port!: HeadlessUserInputTurnPort;
+  const service = createInAppAssistantService({hostIncarnationId, issueId: randomUUID, factory: {async prepare(original, control) {
+    assert.equal(original, caller); assert.ok(control.sessionId);
+    return {kind: "prepared", source: {selection: {provider: "openai", modelId: "synthetic-no-provider"},
+      async submit(turn, active) {state.submits++; const bound = store.bind({key: {}, hostIncarnationId, organizationId, workspaceId,
+        principalId: caller.principalId, registeredClientId: caller.registeredClientId, sessionId: control.sessionId!,
+        turnId: turn.turnId, deadline: 5000, isCurrent: active.isCurrent}); assert.ok(bound); port = bound;
+        assert.equal(port.publish({kind: "form", purpose: "configuration", title: "Name the system",
+          explanation: "This answer prepares a draft only.", fields: [{id: "name", kind: "text", label: "System name",
+            required: true, minLength: 1, maxLength: 80}]}).kind, "pending");
+        await wait.promise; return {kind: "message", text: "Prepared."};},
+      stop() {state.stops++; wait.resolve();}, async observeOriginalSettlement() {return true;}, isPublicText: () => true,
+      async decide() {assert.fail("A question cannot approve.");}, async readQuestion() {return port.read();},
+      async submitQuestion(answer) {return port.submit(answer);}}};
+  }}});
+  let handler!: IpcMainHandleListener;
+  const retire = registerFrontierAssistantIpc({ipcMain: {handle(_channel, callback) {handler = callback as IpcMainHandleListener;}},
+    getService: () => service, async resolveCaller(actual, selected) {return actual === event && selected === workspaceId ? caller : undefined;}});
+  t.after(async () => {retire(); service.close(); wait.resolve(); await new Promise<void>(done => setImmediate(done)); store.close();});
+  const invoke = async (command: Record<string, unknown>, actual = event) => {
+    const request = createDesktopFrontierAssistantRequest({version, workspaceId, ...command} as never, randomUUID());
+    return readDesktopFrontierAssistantResponse(await handler(actual, request), request);
+  };
+  const opened = await invoke({kind: "open"}); assert.ok(opened?.ok); const sessionId = opened.value.sessionId;
+  assert.ok((await invoke({kind: "submit", sessionId, turnId: randomUUID(), text: "Prepare a system."}))?.ok);
+  const read = await invoke({kind: "read", sessionId}); assert.ok(read?.ok && read.value.question);
+  const answer = {version: HEADLESS_USER_INPUT_VERSION, target: read.value.question.question.target,
+    kind: "answer", values: [{fieldId: "name", value: "Synthetic private choice"}]};
+  assert.equal((await invoke({kind: "answer-question", sessionId, answer}, {}))?.ok, false);
+  const accepted = await invoke({kind: "answer-question", sessionId, answer}); assert.ok(accepted?.ok);
+  assert.equal(accepted.value.questionReceipt?.kind, "recorded"); assert.equal(accepted.value.question?.state, "answered");
+  assert.doesNotMatch(JSON.stringify(accepted), /Synthetic private choice/);
+  const replay = await invoke({kind: "answer-question", sessionId, answer}); assert.ok(replay?.ok);
+  assert.equal(replay.value.questionReceipt?.kind, "replayed");
+  let traps = 0; const proxy = new Proxy({}, {ownKeys() {traps++; return [];}, getPrototypeOf() {traps++; return null;}});
+  const request = createDesktopFrontierAssistantRequest({version, workspaceId, kind: "answer-question", sessionId, answer} as never, randomUUID());
+  assert.equal((await handler(event, {...request, payload: {...request.payload, answer: {...answer, target: proxy}}}) as any).ok, false);
+  assert.equal(traps, 0); state.allowed = false; assert.equal((await invoke({kind: "answer-question", sessionId, answer}))?.ok, false);
+  assert.equal(state.submits, 1); assert.equal(state.stops, 0); assert.equal(await service.observeOriginalSettlement(), false);
+});
 
 function fixture() {
   const workspaceId = createWorkspaceId("ipc-assistant"), hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;

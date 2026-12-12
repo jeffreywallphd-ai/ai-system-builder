@@ -5,7 +5,7 @@ import {test} from "node:test";
 import express from "express";
 import {createOrganizationId} from "../../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../../contracts/workspace";
-import type {HeadlessHostIncarnationId} from "../../../../../contracts/headless";
+import {HEADLESS_USER_INPUT_VERSION, type HeadlessHostIncarnationId} from "../../../../../contracts/headless";
 import {FRONTIER_ASSISTANT_VERSION as version, createFrontierAssistantSuccess, FRONTIER_ASSISTANT_WIRE_LIMITS, readAssistantOwnedTask} from "../../../../../contracts/frontier-assistant";
 import {FRONTIER_ASSISTANT_API_PATH as path, FRONTIER_ASSISTANT_DOCUMENT_HEADER as documentHeader,
   createFrontierAssistantApiRequest, readFrontierAssistantApiResponse} from "../../../../../contracts/api";
@@ -13,6 +13,70 @@ import type {InAppAssistantHostPort, InAppAssistantCaller} from "../../../../../
 import {setExpressAuthContext} from "../../security/expressAuthContext";
 import {setExpressOrganizationContext} from "../../security/expressOrganizationContext";
 import {registerFrontierAssistantApiRoutes} from "../registerFrontierAssistantApiRoutes";
+import {createInAppAssistantService} from "../../../../../application/services/frontier-assistant/in-app-assistant.service";
+import {createHeadlessUserInputService} from "../../../../../application/services/headless-user-input/headless-user-input.service";
+import type {HeadlessUserInputTurnPort} from "../../../../../application/ports/headless-user-input";
+
+test("actual HTTP and original app/question owners require the original authenticated document for answers", {timeout: 15000}, async t => {
+  const app = express(), workspaceId = createWorkspaceId("api-question"), organizationId = createOrganizationId("api-question"),
+    hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, proof = "q".repeat(43), wait = Promise.withResolvers<void>();
+  const state = {allowed: true, submits: 0, answers: 0};
+  app.use((request, _response, next) => {
+    setExpressAuthContext(request, {authenticated: true, authMethod: "external", principal: {principalId: "synthetic-operator",
+      kind: "user", roles: [], scopes: ["workspace:read", "provider-credential:use"]}});
+    setExpressOrganizationContext(request, {organizationId, principalId: "synthetic-operator"}); next();
+  });
+  const caller: InAppAssistantCaller = {key: {}, hostIncarnationId, workspaceId, organizationId,
+    principalId: "synthetic-operator", registeredClientId: randomUUID(), isCurrent: () => true, authorize: async () => state.allowed};
+  const store = createHeadlessUserInputService({now: () => 1000, issueId: randomUUID}); let port!: HeadlessUserInputTurnPort;
+  const service = createInAppAssistantService({hostIncarnationId, issueId: randomUUID, factory: {async prepare(original, control) {
+    assert.equal(original, caller); assert.ok(control.sessionId);
+    return {kind: "prepared", source: {selection: {provider: "openai", modelId: "synthetic-no-provider"},
+      async submit(turn, active) {state.submits++; const bound = store.bind({key: {}, hostIncarnationId, organizationId, workspaceId,
+        principalId: caller.principalId, registeredClientId: caller.registeredClientId, sessionId: control.sessionId!,
+        turnId: turn.turnId, deadline: 5000, isCurrent: active.isCurrent}); assert.ok(bound); port = bound;
+        assert.equal(port.publish({kind: "form", purpose: "configuration", title: "Name the system",
+          explanation: "This prepares a draft only.", fields: [{id: "name", kind: "text", label: "System name", required: true,
+            minLength: 1, maxLength: 80}]}).kind, "pending");
+        await wait.promise; return {kind: "message", text: "Prepared."};},
+      stop() {wait.resolve();}, async observeOriginalSettlement() {return true;}, isPublicText: () => true,
+      async decide() {assert.fail("An answer cannot approve.");}, async readQuestion() {return port.read();},
+      async submitQuestion(answer) {state.answers++; return port.submit(answer);}}};
+  }}});
+  const retire = registerFrontierAssistantApiRoutes(app, {getService: () => service, async resolveCaller(_request, selected, document) {
+    if (selected !== workspaceId) return;
+    if (document.kind === "open" && document.proof === undefined) return document.publishProof(proof) ? caller : undefined;
+    return document.proof === proof ? caller : undefined;
+  }});
+  const server = app.listen(0, "127.0.0.1"); await once(server, "listening");
+  t.after(async () => {retire(); service.close(); wait.resolve(); await new Promise<void>(done => setImmediate(done)); store.close();
+    server.closeAllConnections(); await new Promise<void>((done, reject) => server.close(error => error ? reject(error) : done()));});
+  const address = server.address(); assert.ok(address && typeof address !== "string");
+  const post = async (command: Record<string, unknown>, selected: string | undefined = proof, org = organizationId) => {
+    const request = createFrontierAssistantApiRequest({version, workspaceId, ...command} as never, randomUUID());
+    const response = await fetch(`http://127.0.0.1:${address.port}${path}`, {method: "POST", headers: {
+      "content-type": "application/json", "x-organization-id": org, ...(selected ? {[documentHeader]: selected} : {})}, body: JSON.stringify(request)});
+    return {response, result: readFrontierAssistantApiResponse(await response.json(), request)};
+  };
+  const open = await post({kind: "open"}, ""); assert.equal(open.response.status, 200); assert.ok(open.result?.ok);
+  const sessionId = open.result.value.sessionId;
+  assert.ok((await post({kind: "submit", sessionId, turnId: randomUUID(), text: "Prepare a system."})).result?.ok);
+  const read = await post({kind: "read", sessionId}); assert.ok(read.result?.ok && read.result.value.question);
+  const answer = {version: HEADLESS_USER_INPUT_VERSION, target: read.result.value.question.question.target,
+    kind: "answer", values: [{fieldId: "name", value: "Synthetic private choice"}]};
+  for (const [selected, org] of [["f".repeat(43), organizationId], [proof, createOrganizationId("other")]] as const) {
+    assert.equal((await post({kind: "answer-question", sessionId, answer}, selected, org)).response.status, 403);
+  }
+  assert.equal(state.answers, 0);
+  const accepted = await post({kind: "answer-question", sessionId, answer}); assert.ok(accepted.result?.ok);
+  assert.equal(accepted.result.value.questionReceipt?.kind, "recorded"); assert.equal(accepted.response.headers.get(documentHeader), null);
+  assert.doesNotMatch(JSON.stringify(accepted.result), /Synthetic private choice/);
+  const replay = await post({kind: "answer-question", sessionId, answer}); assert.ok(replay.result?.ok);
+  assert.equal(replay.result.value.questionReceipt?.kind, "replayed");
+  state.allowed = false; const withdrawn = await post({kind: "answer-question", sessionId, answer});
+  assert.equal(withdrawn.response.status, 403); assert.equal(withdrawn.result, undefined);
+  assert.equal(state.submits, 1); assert.equal(await service.observeOriginalSettlement(), false);
+});
 
 test("HTTP task controls keep the original document proof, exact selection and fresh publication permission", {timeout: 15000}, async t => {
   const app = express(), workspaceId = createWorkspaceId("api-task-document"), organizationId = createOrganizationId("api-task-document"),

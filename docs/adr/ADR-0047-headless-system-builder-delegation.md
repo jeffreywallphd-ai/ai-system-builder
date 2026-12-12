@@ -4639,3 +4639,27 @@ original target, including historical replies. No value or question cancellation
 is an approval, disclosure grant, backend Stop or settlement. The host remains
 responsible for the actual authenticated submission channel and human provenance.
 UI, transports and original broker waits/continuation remain pending.
+
+## App question delivery
+
+Extend the existing finite app assistant operation with one answer/cancel command
+and bounded question/status/receipt presentation. Reuse authenticated HTTP and
+current-main-frame IPC; add no alternate public route, source or executor.
+Presentation/answer-syntax codecs are passive, not freshness or human provenance
+proof. The original private owner still validates actual fields, current actor,
+exact target/revision and expiry. Public receipts contain no answer values.
+
+Only paired captured methods on the original prepared source can read or submit
+questions. The app mints its session before preparation and supplies that ID
+privately. It pins receiver/methods and complete current caller/session/turn across
+waits. Held question calls remain independently counted through withdrawal and
+shutdown; no answer or status can certify provider/native settlement. Ordinary
+chat remains compatible without question support and answer commands refuse.
+Node ingress rejects nested proxies before pure reflection, applying small
+question limits only to question fields. Original chat text limits remain intact.
+
+This component checkpoint does not configure production question creation, invent
+an original deadline, resume a model or authorize external disclosure. Original
+shared-broker creation/wait/resume, drawer/A2UI and real host journeys are later
+qualification tasks. Rollback removes the unselected optional seam without
+changing original authorization, model admission, approvals or backend custody.

@@ -4,6 +4,7 @@ import {createWorkspaceId} from "../../workspace";
 import {
   HEADLESS_USER_INPUT_LIMITS as limits, HEADLESS_USER_INPUT_VERSION as version,
   readHeadlessUserInputAnswer as answer, readHeadlessUserInputQuestion as question,
+  readHeadlessUserInputQuestionPresentation, readHeadlessUserInputAnswerData, readHeadlessUserInputReceipt,
   type HeadlessHostIncarnationId, type HeadlessUserInputContext,
 } from "..";
 
@@ -38,6 +39,24 @@ const reply = () => ({version, target: structuredClone(target), kind: "answer", 
 const parsed = () => {const result = question(form(), context); assert.ok(result); return result;};
 const withField = (change: object, index = 0) => {const candidate = form(); Object.assign(candidate.fields[index], change); return candidate;};
 const withValue = (value: unknown, fieldId = "name") => {const r = reply(); (r.values.find(f => f.fieldId === fieldId) as {value: unknown}).value = value; return r;};
+
+test("presentation and answer syntax never replace actual owner field, identity and time checks", () => {
+  const raw = form(); raw.expiresAt = 1;
+  assert.ok(readHeadlessUserInputQuestionPresentation(raw)); assert.equal(question(raw, context), undefined);
+  const syntax = {...reply(), values: [{fieldId: "unknown-field", value: false}]};
+  assert.ok(readHeadlessUserInputAnswerData(syntax)); assert.equal(answer(syntax, parsed(), context), undefined);
+  for (const values of [[{fieldId: "name", value: "\ud800"}], [{fieldId: "name", value: Infinity}],
+    [{fieldId: "name", value: ["same", "same"]}], [{fieldId: "name", value: {run: true}}],
+    [{fieldId: "name", value: "hf_" + "A".repeat(32)}], [{fieldId: "name", value: "x".repeat(1025)}],
+    [{fieldId: "name", value: true}, {fieldId: "name", value: false}]])
+    assert.equal(readHeadlessUserInputAnswerData({...reply(), values}), undefined);
+  const receipt = {kind: "recorded", target, status: "answered"};
+  const decoded = readHeadlessUserInputReceipt(receipt, target); assert.deepEqual(decoded, receipt);
+  assert.ok(Object.isFrozen(decoded) && Object.isFrozen(decoded?.target));
+  assert.equal(readHeadlessUserInputReceipt({...receipt, values: []}), undefined);
+  assert.equal(readHeadlessUserInputReceipt(receipt, {...target, turnId: uuid(8)}), undefined);
+  assert.equal(readHeadlessUserInputAnswerData({version, target, kind: "cancel", values: []}), undefined);
+});
 
 test("real configuration questions preserve all six control types, defaults and private Unicode answers", () => {
   const raw = form(), result = question(raw, context); assert.deepEqual(result, raw); assert.ok(result);

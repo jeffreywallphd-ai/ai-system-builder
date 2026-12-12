@@ -749,3 +749,12 @@ strict types to the original contract checks. One known owner section may follow
 the schema documentation while all older content remains unchanged. Actual
 owner source, port and tests must exist before narrowing; no future answer file
 is assumed. The original full, mixed and unavailable-support fallbacks remain.
+
+The installed app-transport slice runs eight whole related contract, owner,
+application, HTTP, IPC and passive-boundary test files plus their strict types.
+It reuses the existing server build, thin-client types and thin-client production
+build checks. Complete current source/support is mandatory. Its two known app
+delivery documentation sections may follow the owner sections; all earlier
+non-question content stays exact. Explicit broad checks and unknown, mixed or
+missing support retain normal selection. This proves the component delivery
+seam only; production broker creation/wait/resume and host workflows stay separate.

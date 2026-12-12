@@ -74,6 +74,14 @@ actual UI/provider checks remain pending after component tests.
 
 The in-app host port owns a private session ledger. Caller keys are original frame/document capabilities supplied by the host, never IDs from request bodies. Selection and source preparation stay host-owned. Requests can open, submit, read, stop and decide the original outbound review. Display or form answers grant no provider or tool permission. Original settlement remains separate after delivery or authority ends.
 
+Paired optional `readQuestion`/`submitQuestion` methods belong to that same
+prepared source. The app captures the receiver and both methods; a partial or
+replaced pair is unavailable. Preparation receives the original app session ID
+minted before the factory is called. Question data cannot select another owner
+or deadline. The original private question owner still checks currentness,
+actual fields and expiry. A source without the pair preserves ordinary chat and
+refuses answer commands. Production broker creation/wait/resume is separate.
+
 An original source may supply paired `readTasks` and `controlTask` methods. The
 application captures both methods and their receiver before use. Every read or
 Stop needs current business authority and an exact issued task/revision. Its
