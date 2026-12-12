@@ -1,0 +1,149 @@
+"""Closed I11 whole-file cohorts; registration never grants product readiness."""
+from __future__ import annotations
+
+import hashlib
+import stat
+import sys
+
+from .contracts import ControlError
+from .storage import confined_path
+
+CATALOG = "dev-tools/helpers/control_plane/catalog.py"
+SELF = "dev-tools/helpers/control_plane/user_input_checks.py"
+CONTROLLER_TEST = "dev-tools/helpers/tests/test_control_plane_user_input_checks.py"
+HELPER_README = "dev-tools/helpers/README.md"
+CONTRACT = "modules/contracts/headless/headless-user-input.ts"
+CONTRACT_TEST = "modules/contracts/headless/tests/headless-user-input.unit.test.ts"
+CONTRACT_SCOPE = (CONTRACT, CONTRACT_TEST, "modules/contracts/headless/index.ts", "modules/contracts/README.md",
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md", "docs/security/headless-system-builder-threat-model.md")
+SUPPORT_SCOPE = (CATALOG, SELF, CONTROLLER_TEST, HELPER_README)
+REGIONS = ("IMPORT", "COMPATIBILITY", "DEFINITIONS", "ROUTING")
+BASE_CATALOG_SHA256 = "eb7628d96d43e5d42b849c1dec78d02043b626f88778101dd1790a5dbf9b3a26"
+# Future test names are a finite inventory, not a claim those features exist.
+COHORTS = {
+    "contract": (CONTRACT_TEST,),
+    "owner": ("modules/application/services/headless-user-input/tests/headless-user-input.service.unit.test.ts",
+        "modules/application/services/headless-user-input/tests/headless-user-input-answer.unit.test.ts"),
+    "transport": ("modules/contracts/headless/tests/headless-user-input-transport.unit.test.ts",
+        "modules/hosts/shared/composition/tests/headless-user-input-transport.unit.test.ts"),
+    "renderer": ("modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
+        "modules/ui/shared/assistant/tests/assistant-user-input-fallback.ui.test.tsx"),
+}
+ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
+    "dev-tools/helpers/tests/test_control_plane_collector_support.py")
+SHARED_ADDITIONS = {
+    "modules/contracts/headless/index.ts": ("export * from \"./headless-user-input\";\n", None,
+        "7bf1a2be59067af5c2f9c0f4284cd7f9eb3833ef80564e1b72b6d52b02ba5fa3"),
+    "modules/contracts/README.md": ("## Neutral questions and answers\n", "The security provider-credential family",
+        "ab70155a165e41c06c811c12ea3c5e5c835c4785a1f0f9963fd40dcaece52c6f"),
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md": ("## Neutral bounded input data\n", None,
+        "d0cc8af22c08967e665ecd8b09376db04d9bfcdf7d2ea2e1a80e2313a77e7adc"),
+    "docs/security/headless-system-builder-threat-model.md": ("## Neutral input schema boundary\n", None,
+        "5d59872a0f2b17d05fd4d035c11e35f477d81c6f98b40660596b8c6440ea0233"),
+    HELPER_README: ("## Structured question check cohorts\n", None,
+        "b3ade98ee640aa894befb40de209235e1401e0897b8e4218ff1431949c5cf29f"),
+}
+
+
+def legacy_catalog_lines(lines):
+    """Remove only unique complete owned regions; preserve all older routing."""
+    lines = list(lines)
+    for region in REGIONS:
+        first = "# BEGIN USER INPUT PROFILE " + region + "\n"
+        last = "# END USER INPUT PROFILE " + region + "\n"
+        if lines.count(first) != 1 or lines.count(last) != 1:
+            raise ValueError("Question profile markers are invalid.")
+        start, end = lines.index(first), lines.index(last)
+        if start >= end:
+            raise ValueError("Question profile markers are invalid.")
+        del lines[start:end + 1]
+    return lines
+
+
+def _text(root, name):
+    # Exact regular files only, including every parent. No aliases/reparse nodes.
+    path = confined_path(root, name)
+    current = root
+    for index, part in enumerate(name.split("/")):
+        current = current / part
+        facts = current.lstat()
+        if stat.S_ISLNK(facts.st_mode) or getattr(facts, "st_file_attributes", 0) & 0x400:
+            raise ValueError("Question profile support is unavailable.")
+        if not (stat.S_ISREG(facts.st_mode) if index == len(name.split("/")) - 1 else stat.S_ISDIR(facts.st_mode)):
+            raise ValueError("Question profile support is unavailable.")
+    if path.stat().st_size > 8 * 1024 * 1024:
+        raise ValueError("Question profile support is unavailable.")
+    return path.read_text(encoding="utf-8")
+
+
+def _shared_only(root):
+    catalog = "".join(legacy_catalog_lines(_text(root, CATALOG).splitlines(keepends=True)))
+    if hashlib.sha256(catalog.encode()).hexdigest() != BASE_CATALOG_SHA256:
+        return False
+    for name, (start, end, expected) in SHARED_ADDITIONS.items():
+        text = _text(root, name)
+        if text.count(start) != 1:
+            return False
+        first = text.index(start)
+        if name.endswith("index.ts"):
+            restored = text.replace(start, "", 1)
+        elif end:
+            if text.count(end) != 1 or text.index(end) <= first:
+                return False
+            restored = text[:first] + text[text.index(end):]
+        else:
+            # Markdown append adds one separating blank line.
+            if any(line.startswith("## ") for line in text[first + len(start):].splitlines()):
+                return False
+            restored = text[:first]
+            if restored.endswith("\n\n"):
+                restored = restored[:-1]
+        if hashlib.sha256(restored.encode()).hexdigest() != expected:
+            return False
+    return True
+
+
+def definitions(root):
+    result = []
+    for family, tests in COHORTS.items():
+        unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family == "renderer" else
+            ["node", "--import", "tsx", "--test", "--test-concurrency=1", "--", *tests])
+        types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM",
+            *(["--jsx", "react-jsx"] if family == "renderer" else []), *tests]
+        for suffix, argv in (("unit", unit), ("types", types)):
+            result.append({"id": "user-input-" + family + "-" + suffix, "patterns": [], "argv": argv,
+                "timeout": 180, "automatic_required_files": list(tests)})
+    result.append({"id": "user-input-controller-unit", "patterns": [], "argv": [sys.executable, "-B", "-m", "unittest",
+        "dev-tools.helpers.tests.test_control_plane_user_input_checks", "dev-tools.helpers.tests.test_control_plane_focused",
+        "dev-tools.helpers.tests.test_control_plane_collector_support"], "timeout": 300,
+        "automatic_required_files": [SELF, CONTROLLER_TEST, *ORIGINAL_CONTROLLERS]})
+    return result
+
+
+def refine(root, paths, explicit_required, checks, selected, covered):
+    """Narrow only the original schema slice. Future cohorts stay explicit-only."""
+    core = {"user-input-contract-unit", "user-input-contract-types"}
+    support = {"user-input-controller-unit"}
+    allowed = {"documentation", "agent-support", "architecture", *core, *support}
+    scope = set(paths)
+    if (not paths or len(paths) != len(scope) or not scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE)
+            or not explicit_required <= allowed):
+        return selected, covered
+    try:
+        for name in (*CONTRACT_SCOPE, *SUPPORT_SCOPE, *ORIGINAL_CONTROLLERS):
+            _text(root, name)
+        if not _shared_only(root):
+            return selected, covered
+    except (OSError, ValueError, UnicodeError, ControlError):
+        return selected, covered
+    chosen = allowed if scope.intersection(SUPPORT_SCOPE) else allowed - support
+    by_id = {c["id"]: c for c in checks}
+    if not chosen <= set(by_id):
+        return selected, covered
+    result = [c for c in checks if c["id"] in chosen]
+    coverage = {}
+    for name in paths:
+        relevant = {"documentation"} if name.endswith(".md") else support if name.endswith(".py") else core
+        coverage[name] = sorted((set(covered.get(name, ())) & chosen) | relevant)
+    return result, coverage

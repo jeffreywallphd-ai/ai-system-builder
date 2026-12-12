@@ -1,0 +1,147 @@
+"""Question profiles prove only exact current source; future cohorts are not readiness."""
+from pathlib import Path
+import copy
+import hashlib
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "dev-tools/helpers"))
+from control_plane import catalog, user_input_checks as feature
+from control_plane.contracts import ControlError
+
+
+class QuestionCheckTests(unittest.TestCase):
+    def definitions(self):
+        return {c["id"]: c for c in catalog.definitions(ROOT)}
+
+    def refine(self, paths=None, required=None):
+        checks = catalog.definitions(ROOT)
+        original = [c for c in checks if c["id"] in {"documentation", "control-plane", "focused-tests", "system-window-transport-server-build"}]
+        coverage = {p: ["control-plane", "focused-tests"] for p in (paths or feature.CONTRACT_SCOPE)}
+        return feature.refine(ROOT, list(feature.CONTRACT_SCOPE if paths is None else paths),
+            set({"documentation", "architecture", "agent-support"} if required is None else required), checks, original, coverage), original, coverage
+
+    def test_current_shared_additions_preserve_all_original_content_and_routing(self):
+        self.assertTrue(feature._shared_only(ROOT))
+        restored = "".join(feature.legacy_catalog_lines((ROOT / feature.CATALOG).read_text(encoding="utf-8").splitlines(keepends=True)))
+        self.assertEqual(hashlib.sha256(restored.encode()).hexdigest(), feature.BASE_CATALOG_SHA256)
+        self.assertTrue(catalog._collector_catalog_only(ROOT), "Keep the pre-existing collector profile guard intact.")
+
+    def test_inventory_is_finite_whole_file_and_contains_no_execution_filters(self):
+        definitions = feature.definitions(ROOT)
+        self.assertEqual(len(definitions), 9)
+        self.assertEqual(len({c["id"] for c in definitions}), 9)
+        for family, tests in feature.COHORTS.items():
+            for suffix in ("unit", "types"):
+                check = next(c for c in definitions if c["id"] == f"user-input-{family}-{suffix}")
+                self.assertEqual(check["automatic_required_files"], list(tests))
+                self.assertEqual(check["argv"][-len(tests):], list(tests))
+                self.assertEqual(check["patterns"], [])
+                self.assertFalse(any("test-name" in arg or "test-skip" in arg or "grep" in arg for arg in check["argv"]))
+                self.assertTrue(all(t.endswith((".unit.test.ts", ".ui.test.tsx")) for t in tests))
+                self.assertEqual(check["timeout"], 180)
+        unit = next(c for c in definitions if c["id"] == "user-input-controller-unit")
+        self.assertEqual(unit["argv"][4:], ["dev-tools.helpers.tests.test_control_plane_user_input_checks",
+            "dev-tools.helpers.tests.test_control_plane_focused", "dev-tools.helpers.tests.test_control_plane_collector_support"])
+
+    def test_schema_and_combined_scopes_select_only_complete_owned_checks(self):
+        for paths in [feature.CONTRACT_SCOPE, (feature.CONTRACT,), feature.CONTRACT_SCOPE + feature.SUPPORT_SCOPE]:
+            (selected, coverage), _, _ = self.refine(paths)
+            ids = {c["id"] for c in selected}
+            expected = {"documentation", "agent-support", "architecture", "user-input-contract-unit", "user-input-contract-types"}
+            if set(paths).intersection(feature.SUPPORT_SCOPE):
+                expected.add("user-input-controller-unit")
+            self.assertEqual(ids, expected)
+            self.assertEqual(set(coverage), set(paths))
+            for path, owners in coverage.items():
+                self.assertTrue(owners and set(owners) <= expected, path)
+
+    def test_explicit_broad_or_unrelated_requested_checks_are_never_removed(self):
+        for required in [{"control-plane"}, {"focused-tests"}, {"completion-all"}, {"system-window-transport-server-build"},
+            {"user-input-owner-unit"}, {"user-input-renderer-unit"}, {"contract-family-surface-unit"}]:
+            (selected, coverage), original, before = self.refine(required=required)
+            self.assertEqual(selected, original); self.assertEqual(coverage, before)
+
+    def test_mixed_unknown_empty_and_duplicate_scopes_retain_original_selection(self):
+        for paths in [(), (*feature.CONTRACT_SCOPE, "modules/domain/unrelated.ts"),
+            (*feature.CONTRACT_SCOPE, feature.CONTRACT), ("modules/ui/shared/assistant/assistantClient.ts",)]:
+            (selected, coverage), original, before = self.refine(paths)
+            self.assertEqual(selected, original); self.assertEqual(coverage, before)
+
+    def test_missing_changed_or_aliased_support_cannot_narrow(self):
+        source = feature._text
+        for missing in (*feature.CONTRACT_SCOPE, *feature.SUPPORT_SCOPE, *feature.ORIGINAL_CONTROLLERS):
+            def read(root, name):
+                if name == missing:
+                    raise OSError("Synthetic missing support")
+                return source(root, name)
+            with patch.object(feature, "_text", side_effect=read):
+                (selected, coverage), original, before = self.refine()
+            self.assertEqual(selected, original); self.assertEqual(coverage, before)
+        for name in [feature.CATALOG, *feature.SHARED_ADDITIONS]:
+            def read(root, current):
+                text = source(root, current)
+                return "# changed base\n" + text if current == name else text
+            with patch.object(feature, "_text", side_effect=read):
+                self.assertFalse(feature._shared_only(ROOT), name)
+        for name in [feature.HELPER_README, "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+            "docs/security/headless-system-builder-threat-model.md"]:
+            def read(root, current):
+                text = source(root, current)
+                return text + "\n## Unrelated new feature\n" if current == name else text
+            with patch.object(feature, "_text", side_effect=read):
+                self.assertFalse(feature._shared_only(ROOT), name)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); (root / "file.py").write_text("pass\n", encoding="utf-8")
+            self.assertEqual(feature._text(root, "file.py"), "pass\n")
+            (root / "directory.py").mkdir()
+            with self.assertRaises(ValueError): feature._text(root, "directory.py")
+            try: (root / "alias.py").symlink_to(root / "file.py")
+            except OSError: pass
+            else:
+                with self.assertRaises((ValueError, ControlError)): feature._text(root, "alias.py")
+
+    def test_incomplete_or_duplicate_markers_refuse_legacy_compatibility(self):
+        original = (ROOT / feature.CATALOG).read_text(encoding="utf-8")
+        for region in feature.REGIONS:
+            first = f"# BEGIN USER INPUT PROFILE {region}\n"
+            last = f"# END USER INPUT PROFILE {region}\n"
+            for changed in [original.replace(first, "", 1), original.replace(last, "", 1),
+                original + first, original.replace(first, last, 1).replace(last, first, 1)]:
+                # The last permutation can leave the original unchanged; only
+                # malformed permutations must refuse.
+                if changed == original: continue
+                with self.assertRaises(ValueError): feature.legacy_catalog_lines(changed.splitlines(keepends=True))
+                with patch.object(feature, "legacy_catalog_lines", side_effect=ValueError("Synthetic invalid markers")):
+                    self.assertFalse(catalog._collector_catalog_only(ROOT))
+
+    def test_future_and_missing_cohorts_do_not_supply_current_readiness(self):
+        checks = self.definitions()
+        for family in ("owner", "transport", "renderer"):
+            check = checks[f"user-input-{family}-unit"]
+            with tempfile.TemporaryDirectory() as folder:
+                self.assertFalse(catalog._automatic_files_available(Path(folder), check))
+            (selected, _), _, _ = self.refine()
+            self.assertNotIn(check["id"], {c["id"] for c in selected})
+        current = checks["user-input-contract-unit"]
+        self.assertTrue(catalog._automatic_files_available(ROOT, current))
+        modified = copy.deepcopy(current); modified["automatic_required_files"].append("missing.test.ts")
+        self.assertFalse(catalog._automatic_files_available(ROOT, modified))
+
+    def test_actual_catalog_admits_feature_and_preserves_explicit_full_requests(self):
+        paths = list(feature.CONTRACT_SCOPE + feature.SUPPORT_SCOPE)
+        plan = catalog.plan(ROOT, paths, ["documentation", "agent-support", "architecture"], "a" * 64)
+        self.assertEqual({c["id"] for c in plan["selected"]}, {"documentation", "agent-support", "architecture",
+            "user-input-contract-unit", "user-input-contract-types", "user-input-controller-unit"})
+        self.assertEqual(set(plan["coverage"]), set(paths))
+        full = catalog.plan(ROOT, paths, ["control-plane"], "a" * 64)
+        original = self.definitions()["control-plane"]
+        self.assertEqual(next(c for c in full["selected"] if c["id"] == "control-plane")["argv"], original["argv"])
+        self.assertNotIn("completion-all", {c["id"] for c in full["selected"]})
+
+
+if __name__ == "__main__":
+    unittest.main()

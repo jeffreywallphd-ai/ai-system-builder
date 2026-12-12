@@ -4593,3 +4593,21 @@ requesting workspace/provider-use permission before stopped-live reclamation.
 Pin original authorization/repository methods and current document/browser/frame
 across waits. A request-generation fence rejects proof crossed by a read or new
 session; ordinary withdrawn-owner cleanup remains physically governed.
+
+## Neutral bounded input data
+
+Keep structured questions and answers in the existing Headless contract family.
+Provider protocols and A2UI types stay outside this boundary. The first contract
+defines closed field types, validated defaults, bounded labels and private
+values, exact original context/revision, and expiry within the original trusted
+deadline. The existing turn duration is not restarted when a question is shown.
+Question and answer JSON remain within existing envelope ceilings; accepted
+nested data is detached and frozen. Resource choices are opaque identifiers
+from the original owner, never arbitrary paths or new resource authority.
+
+Ordinary answers are values only. References to existing plan-review or outbound
+disclosure records open their original trusted controls; the input codec cannot
+accept approval decisions. Cancellation is distinct from revocation and native
+Stop. Actor authorization, human provenance, current ownership, outbound consent,
+replay handling and physical settlement remain with their original owners.
+This schema checkpoint adds no public operation, renderer, tool or provider call.

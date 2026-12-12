@@ -1,5 +1,31 @@
 # Contracts
 
+## Neutral questions and answers
+
+The Headless family exports a versioned, provider-neutral question contract.
+Forms support choices, multiple selections, yes/no values, bounded text and
+numbers, and opaque resource choices supplied by the original owner. Labels,
+explanations, optional defaults and field rules are validated. Defaults are
+display data; an omitted required answer is never submitted automatically.
+Questions fit 8 KiB and answers fit 4 KiB of serialized UTF8 JSON, within the
+existing envelope ceilings. Accepted nested data is copied and frozen.
+
+The original host supplies the exact host, workspace, client, session, turn,
+request, revision and optional plan-step context, plus its current clock and
+remaining deadline. The codec compares every coordinate and refuses expiry.
+These fields establish correlation, not authentication or trusted human origin.
+The application owner must still check current authorization and revision.
+
+Approval references point to the existing plan-review or outbound-disclosure
+controls. They accept no ordinary form answer and carry no permission decision.
+Cancel closes only the question; it neither revokes an approval nor stops an
+independently accepted task. Text values stay private, untrusted data. Explicit
+credential-entry shapes and known credential representations are refused;
+unknown secrets or covert requests cannot be identified by a codec. Trusted
+question creation must keep credentials in secure Settings. Node ingress must
+reject proxies before pure contract reflection, as for other contract families.
+This contract enables no tool, route, UI, storage, model call or execution grant.
+
 The security provider-credential family composes the existing Hugging Face
 provider with the three finite assistant providers from the settings family.
 This shared vocabulary grants no adapter or provider capability. Legacy

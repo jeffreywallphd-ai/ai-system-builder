@@ -729,3 +729,17 @@ consumed approval, held metadata frames, unknown lower entry and lost dispatch.
 Complete confined regular support is required for narrowing; missing, mixed,
 partial or explicitly broad scopes retain normal coverage. No model-quality,
 provider, download or whole-product run is selected by this component cohort.
+
+## Structured question check cohorts
+
+The finite I11 profiles register whole-file contract, question-owner, app-transport
+and renderer cohorts. The latter three are prospective: missing test files cannot
+pass and never qualify an unfinished feature. They accept no caller commands.
+The schema-only profile validates the complete current contract test file and
+strict types through the family barrel. Shared documentation changes narrow only
+when their original content is unchanged outside the single question additions.
+The catalog likewise preserves all older code outside four unique owned regions.
+Controller checks include the whole new routing file and original focused and
+collector regression modules. Unknown/mixed scopes, missing support, changed base
+content and explicit broad checks retain original selection. Registration grants
+no app, UI, provider, approval, runtime or parent roadmap qualification.

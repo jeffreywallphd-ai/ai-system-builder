@@ -11,6 +11,9 @@ from pathlib import Path
 from .common import digest, fields, read_json, relative, refuse
 from .storage import confined_path
 from .contracts import ControlError
+# BEGIN USER INPUT PROFILE IMPORT
+from . import user_input_checks
+# END USER INPUT PROFILE IMPORT
 
 # The exact regression executor already admits only a tracked test. Keep these
 # two form checks separate so one host does not select the other application's tests.
@@ -250,6 +253,12 @@ def _collector_catalog_only(root):
         if path.stat().st_size > 8 * 1024 * 1024:
             return False
         lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+# BEGIN USER INPUT PROFILE COMPATIBILITY
+        try:
+            lines = user_input_checks.legacy_catalog_lines(lines)
+        except ValueError:
+            return False
+# END USER INPUT PROFILE COMPATIBILITY
         for label in ("DECLARATIONS", "CHECK", "ROUTING", "PROFILE METADATA"):
             begin = "# BEGIN COLLECTOR SUPPORT " + label + "\n"
             end = "# END COLLECTOR SUPPORT " + label + "\n"
@@ -53937,6 +53946,9 @@ def definitions(root: Path) -> list[dict]:
     node = "node"
     py = sys.executable
     return [
+# BEGIN USER INPUT PROFILE DEFINITIONS
+        *user_input_checks.definitions(root),
+# END USER INPUT PROFILE DEFINITIONS
         {"id": "frontier-drawer-controller", "patterns": [], "argv": [py, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_frontier_drawer", "dev-tools.helpers.tests.test_control_plane_focused"], "timeout": 180},
         {"id": "completion-standardande2e", "patterns": [], "argv": [node, "dev-tools/scripts/testing/run-test-suite.mjs", "--suite=standardande2e"], "timeout": 2100},
         {"id": "completion-all", "patterns": [], "argv": [node, "dev-tools/scripts/testing/run-test-suite.mjs", "--suite=all"], "timeout": 1800},
@@ -66585,6 +66597,9 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             check["timeout"] = min(check["timeout"], 1200)
         if check["id"] == "review-site" and check["argv"] != generic_review_argv:
             check["timeout"] = min(check["timeout"], 1260)
+# BEGIN USER INPUT PROFILE ROUTING
+    selected, covered = user_input_checks.refine(root, paths, explicit_required, checks, selected, covered)
+# END USER INPUT PROFILE ROUTING
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

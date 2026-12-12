@@ -9653,3 +9653,31 @@ Both fixed Managed facades use one constructor-owned original training book and
 its existing aggregate 256-entry limit. Private reads select the matching facade.
 Only factory-original books are accepted; unknown, copied or rebound proof cannot
 supply ownership. Unsupported profiles keep training unavailable.
+
+## Neutral input schema boundary
+
+Structured question text and answers are private untrusted data. Protect the
+original client/session/turn/workspace, question revision and permission boundary
+against substitution, malformed objects, stale replies, oversize forms, unsafe
+defaults and answers presented as approval. The pure Headless codecs require
+exact original context, a current owner-supplied clock and remaining deadline,
+closed field kinds, finite numeric rules, bounded choices and actual serialized
+UTF8 byte limits. Descriptor-based copying refuses accessors, unknown fields,
+cycles and non-passive objects. Accepted nested data is detached and frozen.
+Node ingress must separately refuse proxies before pure reflection.
+
+Required answers are explicit; defaults never silently approve or submit them.
+Opaque resource choices require the original owner's authorized inventory.
+Approval references contain only exact existing record coordinates and cannot
+accept ordinary values as permission. Question cancellation grants no task Stop,
+revocation or physical-settlement proof. Existing application authorization,
+original approval channels, output projection and native ownership still apply.
+
+Explicit credential-entry fields, obvious credential requests and known credential
+representations refuse. Semantic detection of all secrets or covert instructions
+is not possible here. Trusted question creation must use approved purposes and
+keep secret setup in secure Settings; answers must not enter general diagnostics
+or storage. Whole contract tests cover all supported controls, context changes,
+expiry, field/default errors, aggregate limits and inert malformed data. This
+schema alone enables no UI, A2UI execution, transport, retention or provider call.
+Rollback removes unused schemas; original authority remains unchanged.
