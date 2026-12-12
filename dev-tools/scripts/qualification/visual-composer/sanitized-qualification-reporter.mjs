@@ -29,6 +29,13 @@ function browserLaunchReason(message) {
   return "cause undetermined";
 }
 
+function missingPackagedNpmPrerequisite(message) {
+  if (typeof message !== "string") return false;
+  const firstLine = message.slice(0, 8192).split(/\r?\n/, 1)[0];
+  const expected = "Packaged desktop qualification requires an absolute npm executable path.";
+  return firstLine === expected || firstLine === `Error: ${expected}`;
+}
+
 export default class SanitizedQualificationReporter {
   constructor(options = {}) {
     this.options = options;
@@ -36,6 +43,7 @@ export default class SanitizedQualificationReporter {
     this.checks = [];
     this.globalErrorCount = 0;
     this.globalBrowserLaunchReasons = new Map();
+    this.missingPackagedNpmPrerequisite = false;
   }
 
   onTestEnd(test, result) {
@@ -57,7 +65,9 @@ export default class SanitizedQualificationReporter {
     // Global errors may contain credentials, user payloads or source paths.
     // Retain only a bounded count; the runner's failure still prevents a pass.
     this.globalErrorCount = Math.min(this.globalErrorCount + 1, 1_000_000);
-    const reason = browserLaunchReason(error?.message ?? error?.value);
+    const message = error?.message ?? error?.value;
+    const reason = browserLaunchReason(message);
+    if (missingPackagedNpmPrerequisite(message)) this.missingPackagedNpmPrerequisite = true;
     if (reason) this.globalBrowserLaunchReasons.set(reason, Math.min((this.globalBrowserLaunchReasons.get(reason) ?? 0) + 1, 1_000_000));
   }
 
@@ -72,7 +82,10 @@ export default class SanitizedQualificationReporter {
         status: "failed",
         durationMs: 0,
         diagnostic: `Runner status: ${status}; global errors: ${this.globalErrorCount}; executed tests: ${this.checks.length}.` +
-          (launchReasons ? ` Browser startup reports: ${launchReasons}.` : ""),
+          (launchReasons ? ` Browser startup reports: ${launchReasons}.` : "") +
+          (this.missingPackagedNpmPrerequisite
+            ? " Desktop packaging needs the installed npm launcher's absolute path. Start this check through npm, or set npm_execpath to that installed absolute path."
+            : ""),
       });
     }
     const repoRoot = process.cwd();

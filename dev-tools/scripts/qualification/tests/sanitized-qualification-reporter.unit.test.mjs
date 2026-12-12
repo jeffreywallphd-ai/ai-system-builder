@@ -7,6 +7,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import Reporter from "../visual-composer/sanitized-qualification-reporter.mjs";
+import { buildPackagedDesktopFromCurrentWorktree } from "../visual-composer/visual-composer-global-setup.mjs";
+import { createVisualComposerHostLaunchPlan } from "../visual-composer/visual-composer-host-lifecycle.mjs";
 
 const require = createRequire(import.meta.url);
 function fixture(run) {
@@ -137,4 +139,56 @@ test("actual Playwright teardown failure cannot publish passing evidence", { tim
   assert.equal(recorded.status, "failed");
   assert.ok(recorded.checks.some(check => check.id.includes("passing synthetic child") && check.status === "passed"));
   assert.ok(recorded.checks.some(check => check.id === "visual-composer.runner-completion" && check.status === "failed"));
+}));
+
+test("the original missing npm guard reports only fixed actionable startup guidance", () => fixture(root => {
+  const reporter = new Reporter(); child(reporter);
+  const plan = createVisualComposerHostLaunchPlan({ repoRoot: root, runId: "reporter-npm-prerequisite" });
+  let spawned = false;
+  assert.throws(() => buildPackagedDesktopFromCurrentWorktree(plan, {
+    platform: "win32", npmExecPath: "", spawnProcess: () => { spawned = true; return { status: 0 }; },
+  }), error => { reporter.onError(error); return /absolute npm executable path/.test(error.message); });
+  assert.equal(spawned, false);
+  const exact = "Packaged desktop qualification requires an absolute npm executable path.";
+  reporter.onError({ value: exact });
+  reporter.onError({ message: null, value: exact });
+  reporter.onError({ message: `Error: ${exact}\r\nPrivate startup marker R331N1` });
+  reporter.onError({ message: `${exact}\n${"private-R331N2".repeat(9000)}` });
+  assert.deepEqual(reporter.onEnd({ status: "passed" }), { status: "failed" });
+  const result = evidence(root);
+  assert.equal(result.status, "failed");
+  assert.equal(result.checks[0].status, "passed");
+  assert.equal(result.checks[1].status, "failed");
+  assert.match(result.checks[1].diagnostic, /global errors: 5; executed tests: 1/);
+  assert.match(result.checks[1].diagnostic, /Start this check through npm, or set npm_execpath/);
+  assert.doesNotMatch(JSON.stringify(result), /R331N1|R331N2|reporter-npm-prerequisite/);
+}));
+
+test("npm prerequisite lookalikes and nonstrings never copy error text or invent guidance", () => fixture(root => {
+  const reporter = new Reporter(); child(reporter);
+  const exact = "Packaged desktop qualification requires an absolute npm executable path.";
+  const errors = [
+    { message: `unrecognized prefix ${exact}` }, { message: `${exact} private-R331N3` },
+    { message: `Error:${exact}` }, { message: `Other error\n${exact}` },
+    { message: `${"x".repeat(8192)}${exact}` }, { message: exact.toLowerCase() },
+    { message: 42 }, { message: { toString() { throw new Error("must not coerce"); } } },
+    { message: "", value: exact }, { message: 42, value: exact },
+    { message: null }, { value: `${exact} suffix` }, {},
+  ];
+  for (const error of errors) reporter.onError(error);
+  assert.deepEqual(reporter.onEnd({ status: "passed" }), { status: "failed" });
+  const result = evidence(root);
+  assert.match(result.checks[1].diagnostic, new RegExp(`global errors: ${errors.length}; executed tests: 1`));
+  assert.doesNotMatch(JSON.stringify(result), /npm_execpath|private-R331N3|must not coerce|unrecognized prefix/);
+}));
+
+test("known npm prerequisite cannot turn zero executed tests into a passing run", () => fixture(root => {
+  const reporter = new Reporter();
+  reporter.onError({ value: "Packaged desktop qualification requires an absolute npm executable path." });
+  assert.deepEqual(reporter.onEnd({ status: "passed" }), { status: "failed" });
+  const result = evidence(root);
+  assert.equal(result.status, "failed");
+  assert.equal(result.checks.length, 1);
+  assert.match(result.checks[0].diagnostic, /global errors: 1; executed tests: 0/);
+  assert.match(result.checks[0].diagnostic, /npm_execpath/);
 }));

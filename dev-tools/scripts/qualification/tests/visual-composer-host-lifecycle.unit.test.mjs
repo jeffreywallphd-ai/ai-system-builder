@@ -138,20 +138,22 @@ test("packaged qualification rejects an unbounded npm command source", () => {
     repoRoot: path.resolve("C:/work/ai-system-builder"),
     runId: "package-reject-relative-npm",
   });
-  let spawned = false;
-  assert.throws(
-    () =>
-      buildPackagedDesktopFromCurrentWorktree(plan, {
-        platform: "win32",
-        npmExecPath: "npm-cli.js",
-        spawnProcess: () => {
-          spawned = true;
-          return { status: 0 };
-        },
-      }),
-    /absolute npm executable path/,
-  );
-  assert.equal(spawned, false);
+  for (const npmExecPath of ["npm-cli.js", ""]) {
+    let spawned = false;
+    assert.throws(
+      () =>
+        buildPackagedDesktopFromCurrentWorktree(plan, {
+          platform: "win32",
+          npmExecPath,
+          spawnProcess: () => {
+            spawned = true;
+            return { status: 0 };
+          },
+        }),
+      /absolute npm executable path/,
+    );
+    assert.equal(spawned, false);
+  }
 });
 
 test("visual composer readiness retries transient failures and rejects non-loopback targets", async () => {

@@ -21,7 +21,9 @@ exact current evidence; a session component alone cannot qualify them.
 selects no SDK, provider endpoint, transport, credential store or runtime. A host
 must supply its original normalized provider, finite broker, durable admission,
 approved outbound projection and original tool-invocation/completion owner.
-Construction is inert. Production has not selected this component yet.
+Construction is inert. The original Desktop and Managed composition roots now
+select this service through the shared frontier-assistant controller. Component
+evidence alone does not qualify host wiring or actual provider service.
 
 The session captures exact host/actor/client/organization/workspace/automation
 lineage, provider/model, opaque key/grant revisions, original methods and copied

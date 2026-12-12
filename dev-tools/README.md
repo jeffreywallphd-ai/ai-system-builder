@@ -68,7 +68,10 @@ sharing uses a new chat source rather than reusing an earlier whole-plan grant.
 
 Run the registered `desktop-assistant-journey-*` feature checks with the existing
 authorized Desktop decision-focus preference. Run from npm, or supply the
-installed absolute `npm_execpath` for the existing package preflight. These
+installed absolute `npm_execpath` for the existing package preflight. A missing
+path fails before packaging and produces fixed startup guidance in qualification
+evidence, without copying the raw error. Use the existing installed launcher;
+this does not require a dependency or Node version change. These
 checks retain whole original chat/admission and System-task custody regressions,
 strict changed-dependency types and one exact UI case, with one worker and no
 automatic retries. Real provider accounts and final roadmap qualification stay
