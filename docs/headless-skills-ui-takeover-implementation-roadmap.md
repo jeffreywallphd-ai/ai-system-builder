@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-11T17:38:40Z`
+- Updated: `2026-12-12T13:01:13Z`
 
 ## Objective
 
@@ -734,12 +734,12 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Verify OpenAI with authorized small requests (`authorized-real-provider-contracts`): planned
   - Verify Anthropic with authorized small requests (`authorized-real-provider-contracts-anthropic`): planned
   - Verify Google Gemini with authorized small requests (`authorized-real-provider-contracts-gemini`): planned
-- **Open the assistant from the top-right menu**: 4 of 5 tasks complete
+- **Open the assistant from the top-right menu**: 5 of 5 tasks complete
   - Open an accessible assistant drawer from the top-right menu (`accessible-assistant-drawer`): complete
   - Approve exact plans and manage pending work in the drawer (`trusted-drawer-approval-and-recovery`): complete
   - Test the complete assistant workflow in the real Desktop app (`desktop-assistant-workflow`): complete
   - Connect the server app to its assistant controller (`managed-default-assistant-activation`): complete
-  - Test the assistant workflow in the server-based app (`managed-assistant-workflow`): planned
+  - Test the assistant workflow in the server-based app (`managed-assistant-workflow`): complete
 - **Run one automation at a time**: 25 of 25 tasks complete
   - Connect normal Desktop model work to one host reservation (`desktop-normal-host-admission`): complete
   - Connect normal server model work to one host reservation (`managed-normal-host-admission`): complete
