@@ -3346,6 +3346,40 @@
           "Test local synthetic files without external collection or data transfers."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "shared-task-control-metadata-fixture",
+      "source_definition_digest": "05a096c0b45af1cd9c587d78895b65c5262a3d70a12e98caf622562fc5e513ee",
+      "user_description": {
+        "title": "Fix the shared task-control tests",
+        "purpose": "Use the correct server read path for plan status while preserving the original controls for running work.",
+        "scope": [
+          "Reproduce the two failed server cases with the local test connections available.",
+          "Use the original authorized read path for plan status. Keep starts, task status, cancellation and confirmed cleanup with their original owners.",
+          "Run the focused task-control, host and type checks. Keep restricted-environment failures separate.",
+          "Do not relax a production security guard or run a model."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "desktop-qualification-build-prerequisite",
+      "source_definition_digest": "65d5c579c5d34be2db9a2c2b974683267bd49596412b22a3a81cae2e56cd3e1c",
+      "user_description": {
+        "title": "Fix Desktop test startup",
+        "purpose": "Supply the required npm build tool and explain a missing setup value before the app starts.",
+        "scope": [
+          "Keep the existing build guard and installed dependency versions.",
+          "Report the missing npm path with a clear, safe error. Test that refusal starts neither packaging nor the app.",
+          "Use the verified existing npm installation to build the current Desktop package and run the original assistant workflow.",
+          "Confirm that the test app and its temporary profile close and clean up. Make no paid provider request or model accuracy check."
+        ]
+      }
     }
   ]
 }

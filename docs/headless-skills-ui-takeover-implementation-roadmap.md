@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-12T13:14:53Z`
+- Updated: `2026-12-12T14:13:42Z`
 
 ## Objective
 
@@ -143,7 +143,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 7: Manage models, fine-tune and generate outputs | Select, download and verify an appropriate supported local model. Fine-tune and evaluate it from an approved dataset, and run supported generation workflows within checked resource limits. | rag-and-context | `completed` |
 | 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `completed` |
 | 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `completed` |
-| 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `verifying` |
+| 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `implementing` |
 | 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `pending` |
 | 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `pending` |
 | 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `pending` |
@@ -704,7 +704,7 @@ Disable new delegated lifecycle entry points and end their presentation. Retain 
 ## Increment 10: Use a frontier assistant from a right-side chat drawer
 
 - Id: `in-app-frontier-assistant`
-- Status: `verifying`
+- Status: `implementing`
 - Dependencies: `compose-build-test-publish`
 
 Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time.
@@ -731,13 +731,14 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Run a bounded written-request and tool loop (`bounded-shared-assistant-turn-owner`): complete
   - Expose the assistant through trusted app transports (`assistant-host-api-ipc`): complete
   - Finish assistant local and provider file previews safely (`ordinary-data-preview-io`): complete
-- **Open the assistant from the top-right menu**: 5 of 5 tasks complete
+- **Open the assistant from the top-right menu**: 5 of 6 tasks complete
   - Open an accessible assistant drawer from the top-right menu (`accessible-assistant-drawer`): complete
   - Approve exact plans and manage pending work in the drawer (`trusted-drawer-approval-and-recovery`): complete
   - Test the complete assistant workflow in the real Desktop app (`desktop-assistant-workflow`): complete
   - Connect the server app to its assistant controller (`managed-default-assistant-activation`): complete
   - Test the assistant workflow in the server-based app (`managed-assistant-workflow`): complete
-- **Run one automation at a time**: 25 of 25 tasks complete
+  - Start Desktop qualification with its verified build prerequisite (`desktop-qualification-build-prerequisite`): planned
+- **Run one automation at a time**: 25 of 26 tasks complete
   - Connect normal Desktop model work to one host reservation (`desktop-normal-host-admission`): complete
   - Connect normal server model work to one host reservation (`managed-normal-host-admission`): complete
   - Keep approved chat downloads reserved through original completion (`headless-original-download-registration`): complete
@@ -763,6 +764,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Keep model-backed dataset preparation reserved (`dataset-preparation-model-work-ownership`): complete
   - Preserve uncertain ownership through interruption and restart (`uncertain-automation-restart-custody`): complete
   - Finish assistant download and training cancellation requests safely (`ordinary-model-cancellation-io`): complete
+  - Use the proper metadata owner in shared task-control tests (`shared-task-control-metadata-fixture`): planned
 
 ### Deliverables
 
