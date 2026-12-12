@@ -3380,6 +3380,40 @@
           "Confirm that the test app and its temporary profile close and clean up. Make no paid provider request or model accuracy check."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "context-dataset-capture-fixtures",
+      "source_definition_digest": "4ffa656c0af74c076fa2d89166a51675d43fc82c7e2e4ef318b2ccb13a66f0bd",
+      "user_description": {
+        "title": "Check Context and Dataset task owners",
+        "purpose": "Keep request completion separate from the background work in the regression tests.",
+        "scope": [
+          "Identify each background owner from the exact capability returned by its original test factory.",
+          "Accept and check request owners separately. Apply rejection tests to the intended background owner.",
+          "Keep the existing permission, source, replay, cleanup and failure checks on both hosts.",
+          "Run the complete affected feature files and related checks. Do not run a model or change a production guard."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "in-app-frontier-assistant",
+      "record_id": "managed-system-two-participant-fixture",
+      "source_definition_digest": "52fbec59d969a8ef1f805536a9f9d7e96073072bd8885c44da2c4576a3f17ba2",
+      "user_description": {
+        "title": "Check both server System task owners",
+        "purpose": "Verify that the request can finish while its original background System task remains active.",
+        "scope": [
+          "Require two distinct owners on Desktop and the server: the request and its original background task.",
+          "Confirm that the request is finished after its reply. Keep the task pending until its own cleanup is confirmed.",
+          "Preserve checks for denied operations, caller withdrawal and refusal before effects.",
+          "Run the complete affected feature files and type checks. Do not change the app or run a model."
+        ]
+      }
     }
   ]
 }
