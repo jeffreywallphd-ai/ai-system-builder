@@ -227,9 +227,35 @@ class CompletedArchiveTests(unittest.TestCase):
 
     def test_audit_capacity_matches_existing_archive_object_ceiling(self):
         self.assertEqual(MAX_ARCHIVE_EVENTS, MAX_ARCHIVES)
-        self.assertEqual(MAX_ARCHIVE_EVENTS, 1024)
+        self.assertEqual(MAX_ARCHIVE_EVENTS, 2048)
         self.assertEqual(MAX_JSON, 8 * 1024 * 1024)
         self.assertEqual(MAX_ARCHIVE_INPUT_BYTES, 64 * 1024 * 1024)
+
+    def test_2048_archives_preserve_history_and_the_next_object_cannot_publish(self):
+        self.assertEqual(MAX_ARCHIVES, 2048)
+        self.records.mutate(lambda state: state['work_items'].update({
+            f'capacity-{index:04d}': completed(f'capacity-{index:04d}')
+            for index in range(MAX_ARCHIVES - 1)
+        }))
+        before = self.records.load()
+        identities = sorted(before['work_items'])
+        self.assertEqual(len(identities), MAX_ARCHIVES + 1)
+        for offset in range(0, MAX_ARCHIVES, 128):
+            self.archive(identities[offset:min(offset + 128, MAX_ARCHIVES)])
+        self.assertEqual(self.records.load()['work_items'], before['work_items'])
+        wire = self.wire()
+        self.assertEqual(sum(value.get('schema_version') == ARCHIVE_SCHEMA
+            for value in wire['state']['work_items'].values()), MAX_ARCHIVES)
+        state_bytes, index_bytes = self.records.path.read_bytes(), self.records.index.read_bytes()
+        objects = {p.name: p.read_bytes() for p in self.records._archive_directory().glob('*.json')}
+        self.assertEqual(len(objects), MAX_ARCHIVES)
+        with self.assertRaises(ControlError) as error:
+            self.archive([identities[-1]])
+        self.assertEqual(error.exception.code, 'archive.capacity')
+        self.assertEqual(self.records.path.read_bytes(), state_bytes)
+        self.assertEqual(self.records.index.read_bytes(), index_bytes)
+        self.assertFalse(self.records.journal.exists())
+        self.assertEqual({p.name: p.read_bytes() for p in self.records._archive_directory().glob('*.json')}, objects)
 
     def test_archive_appends_after_legacy_audit_limit_without_rewriting_history(self):
         self.archive()

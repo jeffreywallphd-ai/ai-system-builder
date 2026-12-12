@@ -59852,6 +59852,7 @@ ARCHIVE_ALLOWANCE_REQUIRED = tuple(dict.fromkeys(ARCHIVE_ALLOWANCE_SCOPE + tuple
     name.replace('.', '/') + '.py' for name in ARCHIVE_ALLOWANCE_CONTROLLERS)))
 ARCHIVE_ALLOWANCE_GUARDS = {'dev-tools/helpers/control_plane/records.py': (
     '24bbe8700342178d3a5525fa4f202a5fece1432b88964a391d6f731191f7bfb1', (
+        ('MAX_ARCHIVES = 2048', 'MAX_ARCHIVES = 1024'),
         ('MAX_ARCHIVE_INPUT_BYTES = 64 * 1024 * 1024', 'MAX_ARCHIVE_INPUT_BYTES = 32 * 1024 * 1024'),
         ('        72 MiB does not increase any individual JSON,', '        40 MiB does not increase any individual JSON,')))}
 

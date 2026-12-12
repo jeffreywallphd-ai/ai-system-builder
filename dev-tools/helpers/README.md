@@ -204,12 +204,14 @@ formatting does not grant qualification or remove old work. Capacity and
 interrupted-recovery regressions are in
 `tests/test_control_plane_journal_capacity.py`.
 
-Completed history can occupy at most 64 MiB across 1,024 immutable archive
+Completed history can occupy at most 64 MiB across 2,048 immutable archive
 objects. Each object, physical state file, snapshot and recovery journal still
 has an 8 MiB limit. A full logical read therefore admits at most 72 MiB of
 serialized state and archive input. Archival preserves every record, inner
 digest and failed attempt; it does not grant a test pass. Aggregate overflow is
 refused before history hydration or archive publication.
+The archive audit ceiling also remains equal to the object ceiling. The count
+increase does not raise any byte limit or permit removal of previous history.
 
 Roadmap state is separate from that local store. Its unchanged one-MiB physical
 limit can use v1 container pooling and v2 string-value pooling for repeated full

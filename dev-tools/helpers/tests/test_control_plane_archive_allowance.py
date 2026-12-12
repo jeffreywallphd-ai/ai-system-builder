@@ -1,4 +1,4 @@
-"""Approved aggregate-only delta keeps exact routing and conservative fallback."""
+"""Approved bounded count/aggregate delta keeps conservative routing."""
 from pathlib import Path
 import shutil
 import sys
@@ -83,9 +83,11 @@ class ArchiveAllowanceRoutingTests(unittest.TestCase):
                     target.write_bytes(original)
             target = root / RECORDS
             original = target.read_bytes()
-            for replacement in (b'MAX_ARCHIVE_BATCH = 129', b'MAX_ARCHIVES = 2048'):
-                target.write_bytes(original.replace(
-                    b'MAX_ARCHIVE_BATCH = 128' if b'BATCH' in replacement else b'MAX_ARCHIVES = 1024', replacement))
+            for old, replacement in ((b'MAX_ARCHIVE_BATCH = 128', b'MAX_ARCHIVE_BATCH = 129'),
+                    (b'MAX_ARCHIVES = 2048', b'MAX_ARCHIVES = 4096'),
+                    (b'MAX_ARCHIVES = 2048', b'MAX_ARCHIVES = 1024')):
+                self.assertIn(old, original)
+                target.write_bytes(original.replace(old, replacement))
                 self.normal_or_refused(root)
             target.write_bytes(original)
 

@@ -185,7 +185,7 @@ It performs no model download, accuracy or full-system run and grants no Root,
 global retirement/restart, native, Task5 or parent qualification.
 
 Completed control-plane archives have a user-approved 64 MiB aggregate allowance.
-Individual files and journals remain capped at 8 MiB; at most 1,024 archive objects
+Individual files and journals remain capped at 8 MiB; at most 2,048 archive objects
 are admitted. The exact capacity-only check profile runs lossless history above
 the former 32 MiB limit, boundary/overflow, integrity, recovery and delivery tests.
 Unknown, partial, mixed or explicitly broad changes retain the normal controller.
@@ -2585,8 +2585,8 @@ Archival preserves every work ID, event, receipt, review and completion value.
 Content-addressed objects publish before journaled references. The logical
 `Records.load()` API stays unchanged; a physical envelope has its own integrity
 digest. Individual JSON documents and journals retain their 8 MiB limit. Archive
-input is also limited to 8 MiB in total and 1,024 objects; full loading reads at
-most 8 MiB of hot input plus 8 MiB of archive input. This is an input-size bound,
+input is also limited to 64 MiB in total and 2,048 objects; full loading reads at
+most 8 MiB of hot input plus 64 MiB of archive input. This is an input-size bound,
 not a claim about measured process memory. No model or runtime limit changes.
 
 A full store cannot register its own repair. Such recovery needs an explicit
