@@ -774,3 +774,12 @@ One known A2UI section may follow the drawer section while all original
 non-question content is unchanged. Missing support or explicitly broader scope
 still keeps normal selection; no command/test filter or legacy assertion is
 removed. The original drawer Node/UI/type/build groups execute unchanged.
+
+The installed question-broker slice adds six whole related broker, original
+owner, bounded frontier loop, original controller, original tool broker and
+portable-skill modules plus strict types. Contract/owner checks and the full
+question/focused/collector controller regressions remain selected. Complete
+current source, template guide and the known broker documentation sections
+are required. Unknown/mixed scopes, missing support and explicit broad requests
+retain normal selection. These checks enable no production wait, provider call,
+external registration, host or parent qualification.

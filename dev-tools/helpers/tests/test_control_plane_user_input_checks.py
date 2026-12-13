@@ -32,8 +32,8 @@ class QuestionCheckTests(unittest.TestCase):
 
     def test_inventory_is_finite_whole_file_and_contains_no_execution_filters(self):
         definitions = feature.definitions(ROOT)
-        self.assertEqual(len(definitions), 9)
-        self.assertEqual(len({c["id"] for c in definitions}), 9)
+        self.assertEqual(len(definitions), 11)
+        self.assertEqual(len({c["id"] for c in definitions}), 11)
         for family, tests in feature.COHORTS.items():
             for suffix in ("unit", "types"):
                 check = next(c for c in definitions if c["id"] == f"user-input-{family}-{suffix}")
@@ -152,6 +152,38 @@ class QuestionCheckTests(unittest.TestCase):
         self.assertEqual(owner["argv"][-1], feature.COHORTS["owner"][0])
         self.assertEqual(len(feature.COHORTS["owner"]), 1, "Do not require unimplemented future answer files.")
         self.assertEqual(set(plan["coverage"]), set(paths))
+
+    def test_broker_uses_whole_related_modules_and_the_existing_contract_owner_guards(self):
+        paths = list(dict.fromkeys(feature.BROKER_SCOPE))
+        required = {"documentation", "agent-support", "architecture", "user-input-contract-unit", "user-input-contract-types",
+            "user-input-owner-unit", "user-input-owner-types", "user-input-controller-unit"}
+        plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+        expected = required | {"user-input-broker-unit", "user-input-broker-types"}
+        self.assertEqual({c["id"] for c in plan["selected"]}, expected)
+        self.assertEqual(set(plan["coverage"]), set(paths))
+        self.assertEqual(len(feature.COHORTS["broker"]), 6)
+        self.assertIn("modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts", feature.COHORTS["broker"])
+        self.assertIn("dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts", feature.COHORTS["broker"])
+        unit = next(c for c in plan["selected"] if c["id"] == "user-input-broker-unit")
+        self.assertEqual(unit["argv"][-6:], list(feature.COHORTS["broker"]))
+        self.assertTrue(feature._shared_only(ROOT))
+
+    def test_broker_unavailable_support_or_broader_scope_keeps_original_selection(self):
+        paths = list(dict.fromkeys(feature.BROKER_SCOPE)); checks = catalog.definitions(ROOT)
+        required = {"user-input-contract-unit", "user-input-contract-types", "user-input-owner-unit", "user-input-owner-types"}
+        original = [c for c in checks if c["id"] == "control-plane"]; source = feature._text
+        for missing in (*feature.OWNER_FILES, *feature.BROKER_FILES, *feature.COHORTS["broker"]):
+            def read(root, name):
+                if name == missing: raise OSError("Synthetic missing question-broker support")
+                return source(root, name)
+            with patch.object(feature, "_text", side_effect=read):
+                selected, _ = feature.refine(ROOT, paths, required, checks, original, {})
+            self.assertEqual(selected, original, missing)
+        for changed_paths, changed_required in [(paths + ["modules/domain/unrelated.ts"], required), (paths + [paths[0]], required),
+            (paths, required | {"completion-all"}), (paths, required | {"control-plane"}), (paths, required | {"focused-tests"}),
+            (paths, required | {"contract-family-surface-unit"})]:
+            selected, _ = feature.refine(ROOT, changed_paths, changed_required, checks, original, {})
+            self.assertEqual(selected, original)
 
     def test_owner_missing_support_mixed_scope_and_explicit_full_requests_keep_fallback(self):
         checks = catalog.definitions(ROOT); original = [c for c in checks if c["id"] == "control-plane"]

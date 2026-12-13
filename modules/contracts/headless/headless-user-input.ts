@@ -53,6 +53,9 @@ export type HeadlessUserInputQuestion =
   | QuestionBase & {readonly kind: "form"; readonly purpose: "preferences" | "configuration" | "resource-selection";
       readonly fields: readonly HeadlessUserInputField[]}
   | QuestionBase & {readonly kind: "approval-reference"; readonly reference: HeadlessUserInputApprovalReference};
+/** Host-defined form content only; no target, expiry, decision or authority. */
+export type HeadlessUserInputFormProposal = Pick<Extract<HeadlessUserInputQuestion, {kind: "form"}>,
+  "kind" | "purpose" | "title" | "explanation" | "fields">;
 export type HeadlessUserInputAnswer =
   | {readonly version: typeof HEADLESS_USER_INPUT_VERSION; readonly target: HeadlessUserInputTarget; readonly kind: "cancel"}
   | {readonly version: typeof HEADLESS_USER_INPUT_VERSION; readonly target: HeadlessUserInputTarget; readonly kind: "answer";
@@ -178,6 +181,19 @@ function readField(v: unknown): HeadlessUserInputField {
   return Object.freeze(result);
 }
 
+/** Passive host template syntax only. Publication still needs the actual owner. */
+export function readHeadlessUserInputFormProposal(value: unknown): HeadlessUserInputFormProposal | undefined {
+  try {
+    const r = readStrictPassiveRecord(boundedCopy(value, C.requestBytes), ["kind", "purpose", "title", "explanation", "fields"]);
+    if (r.kind !== "form" || r.purpose !== "preferences" && r.purpose !== "configuration" && r.purpose !== "resource-selection" ||
+        !display(r.title, C.titleCharacters) || !display(r.explanation, C.explanationCharacters) ||
+        !Array.isArray(r.fields) || r.fields.length < 1 || r.fields.length > C.fields) return;
+    const fields = r.fields.map(readField);
+    if (new Set(fields.map(f => f.id)).size !== fields.length) return;
+    return Object.freeze({kind: r.kind, purpose: r.purpose, title: r.title, explanation: r.explanation, fields: Object.freeze(fields)});
+  } catch {return;}
+}
+
 /** Presentation syntax only. The original owner must separately prove current
  * identity, expiry and deadline before publishing or accepting any answer. */
 export function readHeadlessUserInputQuestionPresentation(value: unknown): HeadlessUserInputQuestion | undefined {
@@ -189,11 +205,10 @@ export function readHeadlessUserInputQuestionPresentation(value: unknown): Headl
     const base = {version: HEADLESS_USER_INPUT_VERSION, target: readTarget(r.target), title: r.title,
       explanation: r.explanation, expiresAt: r.expiresAt};
     if (r.kind === "form") {
-      if (own(r, "reference") || r.purpose !== "preferences" && r.purpose !== "configuration" && r.purpose !== "resource-selection" ||
-          !Array.isArray(r.fields) || r.fields.length < 1 || r.fields.length > C.fields) return;
-      const fields = r.fields.map(readField);
-      if (new Set(fields.map(f => f.id)).size !== fields.length) return;
-      return Object.freeze({...base, kind: r.kind, purpose: r.purpose, fields: Object.freeze(fields)});
+      if (own(r, "reference")) return;
+      const proposal = readHeadlessUserInputFormProposal({kind: r.kind, purpose: r.purpose, title: r.title,
+        explanation: r.explanation, fields: r.fields});
+      return proposal ? Object.freeze({...base, ...proposal}) : undefined;
     }
     if (r.kind !== "approval-reference" || own(r, "fields") || own(r, "purpose")) return;
     const ref = readStrictPassiveRecord(r.reference, ["kind", "fingerprint", "revision"]);

@@ -1,5 +1,6 @@
+import {copyOriginalHeadlessUserInputData} from "./headless-user-input-data";
 import {types} from "node:util";
-import {copyBoundedPassiveData, readStrictPassiveRecord} from "../../../contracts/shared";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {isOrganizationId} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import {isHeadlessHostIncarnationId, HEADLESS_USER_INPUT_VERSION, HEADLESS_MAX_BUILD_PLAN_STEPS,
@@ -21,32 +22,8 @@ function passive(raw: unknown, keys: readonly string[]) {
   if (types.isProxy(raw)) return invalid();
   return readStrictPassiveRecord(raw, keys);
 }
-/** Reject nested proxies before the browser-neutral descriptor copier can reflect. */
-function inert(raw: unknown) {
-  let nodes = 0;
-  const ancestors = new Set<object>();
-  function inspect(value: unknown, depth: number): void {
-    if (++nodes > 4096 || depth > 12 || types.isProxy(value)) return invalid();
-    if (!value || typeof value !== "object") return;
-    if (ancestors.has(value)) return invalid();
-    ancestors.add(value);
-    try {
-      const array = Array.isArray(value), prototype = Object.getPrototypeOf(value);
-      if (array ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null) return invalid();
-      const keys = Reflect.ownKeys(value);
-      if (keys.length > (array ? 1025 : 128)) return invalid();
-      for (const key of keys) {
-        const field = Object.getOwnPropertyDescriptor(value, key);
-        if (!field || !("value" in field)) return invalid();
-        inspect(field.value, depth + 1);
-      }
-    } finally {ancestors.delete(value);}
-  }
-  inspect(raw, 0);
-  return copyBoundedPassiveData(raw);
-}
 function proposal(raw: unknown) {
-  return readStrictPassiveRecord(inert(raw), ["kind", "purpose", "title", "explanation", "fields", "reference"]);
+  return readStrictPassiveRecord(copyOriginalHeadlessUserInputData(raw), ["kind", "purpose", "title", "explanation", "fields", "reference"]);
 }
 const targetKeys = ["hostIncarnationId", "workspaceId", "clientId", "sessionId", "turnId", "requestId", "revision", "plan"];
 function selector(raw: unknown) {
@@ -160,7 +137,7 @@ export function createHeadlessUserInputService(options: {readonly now: () => num
     try {
       const generation = epoch, now = current(slot, generation);
       if (now === undefined) {remove(slot); return unavailable;}
-      const wire = passive(inert(raw), ["version", "target", "kind", "values"]);
+      const wire = passive(copyOriginalHeadlessUserInputData(raw), ["version", "target", "kind", "values"]);
       const target = selector(wire.target), key = targetKey(target), previous = slot.replies.get(key);
       const question = previous?.question ?? (slot.question && targetKey(slot.question.target) === key ? slot.question : undefined);
       if (!question) return Object.freeze({kind: "stale"});
@@ -184,7 +161,7 @@ export function createHeadlessUserInputService(options: {readonly now: () => num
     try {
       const generation = epoch, now = current(slot, generation);
       if (now === undefined) {remove(slot); return unavailable;}
-      const target = selector(inert(raw)), key = targetKey(target), recorded = slot.replies.get(key);
+      const target = selector(copyOriginalHeadlessUserInputData(raw)), key = targetKey(target), recorded = slot.replies.get(key);
       const question = recorded?.question ?? (slot.question && targetKey(slot.question.target) === key ? slot.question : undefined);
       if (!question || !readHeadlessUserInputQuestion({...question, target}, {target: question.target, now, deadline: slot.owner.deadline})) return unavailable;
       if (!recorded) return current(slot, generation) !== undefined ? Object.freeze({kind: "pending"}) : unavailable;

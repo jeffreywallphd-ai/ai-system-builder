@@ -5,6 +5,7 @@ import {
   HEADLESS_USER_INPUT_LIMITS as limits, HEADLESS_USER_INPUT_VERSION as version,
   readHeadlessUserInputAnswer as answer, readHeadlessUserInputQuestion as question,
   readHeadlessUserInputQuestionPresentation, readHeadlessUserInputAnswerData, readHeadlessUserInputReceipt,
+  readHeadlessUserInputFormProposal,
   type HeadlessHostIncarnationId, type HeadlessUserInputContext,
 } from "..";
 
@@ -39,6 +40,21 @@ const reply = () => ({version, target: structuredClone(target), kind: "answer", 
 const parsed = () => {const result = question(form(), context); assert.ok(result); return result;};
 const withField = (change: object, index = 0) => {const candidate = form(); Object.assign(candidate.fields[index], change); return candidate;};
 const withValue = (value: unknown, fieldId = "name") => {const r = reply(); (r.values.find(f => f.fieldId === fieldId) as {value: unknown}).value = value; return r;};
+
+test("host form proposals reuse all field semantics without minting identity or authority", () => {
+  const {version: _version, target: _target, expiresAt: _expiry, ...proposal} = form();
+  const decoded = readHeadlessUserInputFormProposal(proposal); assert.ok(decoded);
+  assert.deepEqual(decoded.fields, parsed().kind === "form" ? fields : []);
+  assert(Object.isFrozen(decoded) && Object.isFrozen(decoded.fields));
+  proposal.fields[0].label = "Changed source label";
+  assert.equal(decoded.fields[0].label, fields[0].label);
+  for (const extra of [{target}, {expiresAt: 5000}, {version}, {approved: true}, {permissions: ["all"]}, {reference: {}},
+    {kind: "approval-reference"}, {title: "Enter an API key"}, {fields: [{...fields[0], default: "foreign"}]}])
+    assert.equal(readHeadlessUserInputFormProposal({...proposal, ...extra}), undefined);
+  let getters = 0;
+  const active = Object.defineProperty({...proposal}, "fields", {enumerable: true, get() {getters++; return fields;}});
+  assert.equal(readHeadlessUserInputFormProposal(active), undefined); assert.equal(getters, 0);
+});
 
 test("presentation and answer syntax never replace actual owner field, identity and time checks", () => {
   const raw = form(); raw.expiresAt = 1;

@@ -17,6 +17,18 @@ const catalog = JSON.parse(readFileSync("skills/control-ai-system-builder/refere
   modes: { mode: string; tools: string[] }[];
 };
 
+test("question guidance requires advertised support and separates bounded answers from authority", () => {
+  const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8").replace(/\s+/g, " ");
+  const guide = readFileSync("skills/control-ai-system-builder/references/user-input.md", "utf8").replace(/\s+/g, " ");
+  assert(skill.includes("references/user-input.md") && skill.includes("only when the current host advertises it"));
+  for (const template of ["workspace", "sources", "data-licenses", "training-settings", "system-details"]) assert(guide.includes('`' + template + '`'));
+  for (const expected of ["same repository revision", "subset", "Do not invent", "structured payload", "secure Settings",
+    "original workspace, session, turn, request, revision", "Do not start another automation or model call", "original reconciliation and settlement",
+    "cannot approve", "original outbound consent", "does not yet advertise", "separate qualification"])
+    assert(guide.includes(expected), expected);
+  assert(catalog.modes.every(mode => !mode.tools.includes("aisb_request_user_input")), "This component alone cannot enable external question dispatch.");
+});
+
 test("portable Managed conversation guidance distinguishes key setup, passive reads and exact approved retries", () => {
   const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8").replace(/\s+/g, " ");
   const guide = readFileSync("skills/control-ai-system-builder/references/models.md", "utf8").replace(/\s+/g, " ");

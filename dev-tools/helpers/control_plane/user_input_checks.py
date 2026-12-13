@@ -21,7 +21,8 @@ OWNER_FILES = ("modules/application/ports/headless-user-input/headless-user-inpu
     "modules/application/ports/headless-user-input/index.ts", "modules/application/ports/headless-user-input/README.md",
     "modules/application/services/headless-user-input/headless-user-input.service.ts",
     "modules/application/services/headless-user-input/tests/headless-user-input.service.unit.test.ts",
-    "modules/application/services/headless-user-input/README.md")
+    "modules/application/services/headless-user-input/README.md",
+    "modules/application/services/headless-user-input/headless-user-input-data.ts")
 OWNER_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## Original question owner\n",
     "docs/security/headless-system-builder-threat-model.md": "## Original question ownership\n"}
 OWNER_SCOPE = (*OWNER_FILES, *OWNER_DOC_SECTIONS)
@@ -50,6 +51,17 @@ RENDERER_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.m
     "docs/security/headless-system-builder-threat-model.md": "## Drawer question controls\n"}
 A2UI_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## Pinned A2UI question adapter\n",
     "docs/security/headless-system-builder-threat-model.md": "## A2UI question adapter boundary\n"}
+BROKER_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## Finite host question tools\n",
+    "docs/security/headless-system-builder-threat-model.md": "## Host question template boundary\n"}
+BROKER_FILES = ("modules/application/services/headless-user-input/headless-question-tool-broker.ts",
+    "modules/application/services/headless-user-input/tests/headless-question-tool-broker.unit.test.ts",
+    "modules/application/ports/headless-tools/headless-tool-broker.port.ts", "modules/application/ports/headless-tools/index.ts",
+    "modules/application/ports/headless-tools/README.md",
+    "modules/application/services/frontier-assistant/bounded-frontier-assistant.service.ts",
+    "modules/application/services/frontier-assistant/tests/bounded-frontier-assistant.service.unit.test.ts",
+    "modules/application/services/frontier-assistant/README.md", "skills/control-ai-system-builder/SKILL.md",
+    "skills/control-ai-system-builder/references/user-input.md", "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts")
+BROKER_SCOPE = (*CONTRACT_SCOPE, *OWNER_SCOPE, *SUPPORT_SCOPE, *BROKER_FILES, *BROKER_DOC_SECTIONS)
 RENDERER_FILES = ("modules/ui/shared/assistant/AssistantQuestionCard.tsx",
     "modules/ui/shared/assistant/assistantQuestionDraft.ts", "modules/ui/shared/assistant/AssistantDrawer.tsx",
     "modules/ui/shared/assistant/assistantDrawerController.ts", "modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
@@ -73,6 +85,11 @@ COHORTS = {
         TRANSPORT_FILES[10], TRANSPORT_FILES[13], TRANSPORT_FILES[16]),
     "renderer": ("modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
         "modules/ui/shared/assistant/tests/assistant-a2ui-protocol.unit.test.ts", "modules/ui/shared/assistant/tests/assistant-a2ui-renderer.ui.test.tsx"),
+    "broker": ("modules/application/services/headless-user-input/tests/headless-question-tool-broker.unit.test.ts", OWNER_FILES[4],
+        "modules/application/services/frontier-assistant/tests/bounded-frontier-assistant.service.unit.test.ts",
+        "modules/hosts/shared/composition/tests/frontier-assistant-controller.unit.test.ts",
+        "modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts",
+        "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts"),
 }
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
@@ -129,7 +146,7 @@ def _shared_only(root):
         text = _text(root, name)
         # The installed private owner may append its one known section. Keep all
         # earlier schema/base text exact and reject unrelated later headings.
-        for headings in (A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
+        for headings in (BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
             heading = headings.get(name)
             if heading and heading in text:
                 if text.count(heading) != 1:
@@ -167,7 +184,7 @@ def definitions(root):
         unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family == "renderer" else
             ["node", "--import", "tsx", "--test", "--test-concurrency=1", "--", *tests])
         types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
-            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer"} else "ES2021,DOM",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer", "broker"} else "ES2021,DOM",
             *(["--jsx", "react-jsx"] if family == "renderer" else []), *tests]
         for suffix, argv in (("unit", unit), ("types", types)):
             result.append({"id": "user-input-" + family + "-" + suffix, "patterns": [], "argv": argv,
@@ -187,14 +204,17 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     owner_scope = bool(scope.intersection(OWNER_FILES)) and scope <= set(OWNER_SCOPE + SUPPORT_SCOPE)
     transport_scope = bool(scope.intersection(TRANSPORT_FILES)) and scope <= set(TRANSPORT_SCOPE)
     renderer_scope = bool(scope.intersection(RENDERER_FILES)) and scope <= set(RENDERER_SCOPE)
+    broker_scope = bool(scope.intersection(BROKER_FILES)) and scope <= set(BROKER_SCOPE)
     if transport_scope:
         core = {"user-input-transport-unit", "user-input-transport-types", *TRANSPORT_BUILDS}
     if renderer_scope:
         core = {"user-input-renderer-unit", "user-input-renderer-types", *DRAWER_CHECKS}
     if owner_scope:
         core |= {"user-input-owner-unit", "user-input-owner-types"}
+    if broker_scope:
+        core |= {"user-input-owner-unit", "user-input-owner-types", "user-input-broker-unit", "user-input-broker-types"}
     allowed = {"documentation", "agent-support", "architecture", *core, *support}
-    if (not paths or len(paths) != len(scope) or not (renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
+    if (not paths or len(paths) != len(scope) or not (broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
         return selected, covered
     try:
@@ -204,6 +224,11 @@ def refine(root, paths, explicit_required, checks, selected, covered):
             for name in OWNER_FILES:
                 _text(root, name)
             if any(_text(root, name).count(heading) != 1 for name, heading in OWNER_DOC_SECTIONS.items()):
+                return selected, covered
+        if broker_scope:
+            for name in (*OWNER_FILES, *BROKER_FILES, *COHORTS["broker"]):
+                _text(root, name)
+            if any(_text(root, name).count(heading) != 1 for name, heading in BROKER_DOC_SECTIONS.items()):
                 return selected, covered
         if transport_scope:
             for name in (*OWNER_FILES, *TRANSPORT_FILES):

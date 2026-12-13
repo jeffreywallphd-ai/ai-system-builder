@@ -30,7 +30,40 @@ permission and still need the original outbound consent before provider use.
 Closing or withdrawing clears question and reply state only. It does not cancel,
 stop, settle or release original backend work. There are no timers, providers,
 general logs, storage writes or public host registration. The host must still
-authenticate/authorize the actual submission channel. App transport, drawer,
-A2UI and original broker continuation remain pending.
+authenticate/authorize the actual submission channel. App transport, drawer and
+A2UI components are implemented separately. Production question creation,
+original waiting and broker continuation remain separate qualification tasks.
 See [the port](../../ports/headless-user-input/README.md) and the
 [owning threat model](../../../../docs/security/headless-system-builder-threat-model.md).
+
+## Host-defined question tool
+
+`createHeadlessQuestionToolBroker` privately decorates the actual finite broker
+and original question turn. Installed host code supplies copied neutral forms
+for workspace, sources, data licenses, training settings or system details.
+Their purpose must match that fixed template kind. The model selects only a
+template ID; fields, labels, resource choices, defaults and limits come from
+the host. Approval references and credential entry are excluded from templates.
+The shared Node passive-data fence preserves the existing owner ingress checks.
+
+The optional tool returns values-free pending metadata. Actual inputs remain
+in the original owner and drawer. Repeated asks can read the same exact pending
+question without replacing it; a different or independently created pending
+question is not adopted. Pending input prevents further model-tool effects.
+The facade serializes original calls, preserves their exact outcomes and fences
+unknown dispatch without a reset, retry, Stop or settlement claim. Original
+backend controls remain with their actual business owner.
+After publication entry, an unavailable or incomplete acknowledgement can still
+follow a saved pending question. It retains the uncertainty fence. Only the
+original owner's exact capacity refusal proves publication did not occur.
+
+Existing discovery metadata is copied without schema changes. The measured
+largest original mode has 34 tools and 204602 serialized bytes. One extra card
+fits the unchanged 256KiB limit; the application ceiling is 35. Larger, duplicate,
+malformed or active catalogs remain unavailable. Source methods and current
+callbacks stay pinned; expiry and private reply capacity remain owner checks.
+
+Production Roots do not select this component yet. The following tasks must
+bind the original asynchronous wait, exact answer continuation and outbound
+consent, then qualify external and actual host flows. This component adds no
+provider request, timer, external MCP registration or persistence.

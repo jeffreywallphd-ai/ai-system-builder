@@ -9809,3 +9809,32 @@ optional omission, fallback, injection and callback lifetime, plus original
 drawer/client/shell regression groups. No SDK installation, remote fetch or new
 permission/retention policy is added. Actual broker/approval/host and final
 qualification remain separate. Rollback disables only the optional adapter.
+
+## Host question template boundary
+
+Treat a model's template selection as untrusted data. The original host supplies
+only a finite copied catalog of neutral forms with bounded safe labels, choices,
+defaults and field rules. Fixed purposes distinguish workspace/source selection,
+license preferences, training settings and system details. Deny model-defined
+fields, actors, target IDs, executors, expiry, secrets and permission flags.
+Approval references require the original trusted review task, not this template
+path. Neutral proposal syntax proves no actor, permission or publication.
+
+Keep templates detached from mutable caller data. Node ingress rejects nested
+proxies before reflection and shares the original question-owner limits. Pin
+the original broker, question methods and current source. Copy only passive
+metadata and preserve all original schemas, annotations, guides and outcomes.
+One optional card raises only decorated/application count admission from 34 to 35;
+256KiB discovery and all call/token/deadline/runtime limits remain unchanged.
+Original external catalogs stay capped at 34 and receive no new registration.
+
+Pending replies contain correlation metadata, never private answer values,
+resource labels or permission. A pending question prevents other model tools;
+an existing unrelated question cannot be adopted or superseded by a lookalike.
+Retain serial calls and fence uncertain dispatch. No new reset, retry, Stop,
+native-settlement claim, persistence or provider authority is added. Actual
+answer disclosure still requires the original outbound consent and caller.
+Keep production Roots unavailable for questions until original wait/resume
+composition qualifies. Focused tests and separate review must cover malformed
+input, source change, expiry, concurrency, catalog/history bounds and original
+delegation; later host/final qualification stays pending.

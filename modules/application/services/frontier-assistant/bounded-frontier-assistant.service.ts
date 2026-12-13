@@ -8,14 +8,15 @@ import {isWorkspaceId} from "../../../contracts/workspace";
 import type {HeadlessAutomationOwner, HeadlessAutomationInvocation, HeadlessAutomationCallOutcome,
   DurableAutomationAdmissionPort, DurableAutomationLease} from "../../ports/headless-automation";
 import type {HeadlessToolBrokerPort, HeadlessToolDescription, HeadlessToolCallContext, HeadlessToolCallOutcome} from "../../ports/headless-tools";
+import {HEADLESS_TOOL_BROKER_LIMITS} from "../../ports/headless-tools";
 import type {FrontierAssistantProviderPort, FrontierAssistantConversationDefinition, FrontierAssistantInput,
   FrontierAssistantReplyControl, FrontierAssistantSessionLimits, FrontierAssistantOutboundContext,
   FrontierAssistantOutboundProjectionPort, FrontierAssistantToolInvocationPort, FrontierAssistantSession,
   FrontierAssistantSessionOutcome, FrontierAssistantFailureCode} from "../../ports/frontier-assistant";
 import type {FrontierAssistantToolResultOrigin} from "../../ports/frontier-assistant/frontier-assistant-session.port";
 
-export const ASSISTANT_LOOP_CEILINGS = Object.freeze({contextBytes: 256 * 1024, userBytes: 32 * 1024,
-  textBytes: 64 * 1024, argumentBytes: 16 * 1024, resultBytes: 128 * 1024, tools: 34,
+export const ASSISTANT_LOOP_CEILINGS = Object.freeze({contextBytes: HEADLESS_TOOL_BROKER_LIMITS.discoveryBytes, userBytes: 32 * 1024,
+  textBytes: 64 * 1024, argumentBytes: 16 * 1024, resultBytes: 128 * 1024, tools: HEADLESS_TOOL_BROKER_LIMITS.tools,
   providerCalls: 32, toolSteps: 31, allocatedOutputTokens: 32 * 8192, outputTokensPerCall: 8192, turnMs: 180_000});
 const identityKeys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "automationId"] as const;
 const invalid = () => new Error("Assistant request is unavailable.");

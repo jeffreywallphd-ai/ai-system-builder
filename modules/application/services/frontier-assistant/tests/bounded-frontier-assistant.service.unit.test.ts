@@ -6,6 +6,7 @@ import {DurableAutomationAdmissionService} from "../../headless-automation/durab
 import {createStructuredAutomationAdmissionStateAdapter} from "../../../../adapters/persistence/headless-automation";
 import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
 import {createHeadlessToolBroker} from "../../../../adapters/transport/headless-mcp/createHeadlessToolBroker";
+import {HEADLESS_QUESTION_TOOL_DESCRIPTION} from "../../headless-user-input/headless-question-tool-broker";
 import {isHeadlessHostIncarnationId} from "../../../../contracts/headless";
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
@@ -571,4 +572,21 @@ test("valid broker arguments between eight and sixteen KiB retain their original
   const f = fixture(), args = "{" + " ".repeat(9 * 1024) + "}";
   f.respond(async input => input.kind === "user" ? toolCall("large-call", "aisb_host_describe", args) : message());
   assert.equal((await f.create().submit("Inspect.", control())).kind, "message"); assert.equal(f.counts().forwards, 1); assert.equal(f.inputs.length, 2);
+});
+
+test("the measured34-tool catalog plus one question fits35; a36th tool never reaches a provider", async () => {
+  const original = createHeadlessToolBroker({enablePlanReview: true, enableModelTaskControl: true});
+  assert.equal(original.listTools()!.length, 34);
+  assert.equal(ASSISTANT_LOOP_CEILINGS.tools, 35); assert.equal(ASSISTANT_LOOP_CEILINGS.contextBytes, 256 * 1024);
+  assert.equal(ASSISTANT_LOOP_CEILINGS.providerCalls, 32); assert.equal(ASSISTANT_LOOP_CEILINGS.toolSteps, 31);
+  assert.equal(ASSISTANT_LOOP_CEILINGS.turnMs, 180000); assert.equal(ASSISTANT_LOOP_CEILINGS.allocatedOutputTokens, 32 * 8192);
+  for (const count of [35, 36]) {
+    const f = fixture(), descriptions = Object.freeze([...original.listTools()!, HEADLESS_QUESTION_TOOL_DESCRIPTION,
+      ...(count === 36 ? [{...HEADLESS_QUESTION_TOOL_DESCRIPTION, name: "aisb_excess_question"}] : [])]);
+    const broker = {...original, listTools: () => descriptions};
+    const session = createBoundedFrontierAssistantSession({...f.options, broker, definition: {...f.definition, tools: descriptions}});
+    assert.equal(Boolean(session), count === 35);
+    if (session) {assert.equal((await session.submit("Inspect.", control())).kind, "message"); session.close();}
+    assert.equal(f.inputs.length, count === 35 ? 1 : 0);
+  }
 });

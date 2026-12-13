@@ -11,6 +11,13 @@ provider/native settlement. Stop clears presentation without claiming cleanup.
 The normal factory is still question-unconfigured: later broker/wait/resume
 tasks must bind actual production creation, original deadlines and continuation.
 
+The application tool ceiling now accommodates the measured 34 original tools
+and one explicitly composed question card. Its35-tool bound shares the neutral
+broker limit; 256KiB context, provider/tool/token counters and turn deadlines keep
+their values. Tests admit the exact 35-card set and deny 36 before provider entry.
+The production factory remains question-unconfigured until the original wait
+and resume tasks qualify; the optional component grants no disclosure or spend.
+
 Retain the exact captured original durable lease through an uncertain response.
 Clear prior-turn custody before the next turn requests admission. A previously
 retired turn cannot certify a new unknown reservation or lost acknowledgement.

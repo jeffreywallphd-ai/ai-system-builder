@@ -7,6 +7,11 @@ They prove no current actor, remaining deadline or valid response to a particula
 form. Only the original question owner applies those checks. Values-free receipts
 correlate exact accepted replies; they are not approval or execution proof.
 
+The form-proposal reader reuses these same field/default/secret rules for
+host-defined templates. A proposal contains form content only: no actor, target,
+expiry, permission or approval reference. It is copied and bounded before the
+original owner supplies its actual identity, revision and remaining deadline.
+
 The Headless family exports a versioned, provider-neutral question contract.
 Forms support choices, multiple selections, yes/no values, bounded text and
 numbers, and opaque resource choices supplied by the original owner. Labels,

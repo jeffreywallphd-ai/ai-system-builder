@@ -26,3 +26,12 @@ Public guides use fixed identifiers and host-provided public text. The broker
 cannot load a model-selected file or resource. Provider disclosure, host admission,
 background-task settlement and approval UI remain separate application concerns.
 
+The application discovery ceiling permits the existing 34-tool catalog plus one
+explicitly composed question tool, for 35 total. The 256KiB discovery bound stays
+unchanged. Original MCP catalogs retain their 34-tool ceiling; this constant
+does not enable a new external tool, model call, connection or production source.
+The optional question decorator preserves original descriptions, schemas,
+annotations, guides and ordinary outcomes. It accepts only host-defined form
+templates. Actual waiting and provider continuation require their own original
+lifetime and outbound approval composition.
+

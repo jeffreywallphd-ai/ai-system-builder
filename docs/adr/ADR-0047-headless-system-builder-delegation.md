@@ -4727,3 +4727,31 @@ input. Broker creation/original wait/resume, trusted approval-reference handoff,
 external-client mapping and actual host workflows retain separate qualification.
 Rollback disables A2UI and preserves native controls, current drafts, approvals
 and accepted original backend ownership.
+
+## Finite host question tools
+
+Compose one optional question tool around the existing framework-neutral broker
+and original private question turn. Host-defined copied form templates cover
+workspace, sources, license preferences, bounded training settings and system
+details. Model input selects a fixed template ID only. The host owns labels,
+resource choices, field rules and defaults; the original owner supplies actor,
+request/revision and remaining deadline. Reuse neutral form validation and the
+existing Node passive-data fence. Ordinary templates exclude approval references.
+
+Preserve original tool schemas, annotations, order, public guides and outcomes.
+The measured largest original catalog has 34 tools and 204602 serialized bytes.
+One extra question card fits the existing 256KiB limit; the decorated/application
+ceiling is 35. Original MCP modes remain capped at 34 until their separately
+qualified mapping. Provider/tool/token/deadline and serial-admission limits do
+not change. Discovery is metadata and grants no dispatch or permission.
+
+Return only bounded values-free pending question metadata. Do not replace or
+adopt another pending question. The private facade serializes original calls,
+withholds further model tools while input is pending and fences unknown dispatch
+without an ownership reset. It supplies no Stop or physical-settlement method.
+Existing backend controls retain their original business owner.
+
+Production Roots remain question-unconfigured. Original asynchronous waiting,
+exact answer continuation/outbound consent, permission references, external
+mapping and actual host journeys remain separate tasks. Rollback omits this
+decorator while keeping original broker, input state and existing app controls.
