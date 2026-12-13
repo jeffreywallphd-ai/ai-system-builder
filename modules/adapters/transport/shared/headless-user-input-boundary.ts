@@ -2,7 +2,7 @@ import {types} from "node:util";
 
 /** Node ingress only. Apply to question fields, never ordinary 32 KiB chat.
  * Pure contracts subsequently validate their complete closed data schemas. */
-function inert(value: unknown): boolean {
+export function isPassiveHeadlessQuestionData(value: unknown): boolean {
   let nodes = 0;
   const seen = new Set<object>();
   const visit = (v: unknown, depth: number): boolean => {
@@ -36,7 +36,7 @@ export function hasPassiveQuestionRequest(raw: unknown): boolean {
   try {
     const payload = field(raw, "payload"); if (!payload?.present) return false;
     const answer = field(payload.value, "answer");
-    return !!answer && (!answer.present || inert(answer.value));
+    return !!answer && (!answer.present || isPassiveHeadlessQuestionData(answer.value));
   } catch {return false;}
 }
 export function hasPassiveQuestionResponse(raw: unknown): boolean {
@@ -44,6 +44,6 @@ export function hasPassiveQuestionResponse(raw: unknown): boolean {
     const value = field(raw, "value"); if (!value) return false;
     if (!value.present) return true; // The complete codec checks failure envelopes.
     const question = field(value.value, "question"), receipt = field(value.value, "questionReceipt");
-    return !!question && !!receipt && (!question.present || inert(question.value)) && (!receipt.present || inert(receipt.value));
+    return !!question && !!receipt && (!question.present || isPassiveHeadlessQuestionData(question.value)) && (!receipt.present || isPassiveHeadlessQuestionData(receipt.value));
   } catch {return false;}
 }

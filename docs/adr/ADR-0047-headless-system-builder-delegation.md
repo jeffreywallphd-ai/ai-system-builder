@@ -4812,3 +4812,27 @@ authority must withhold continuation. Public acknowledgements stay values-free.
 Workspace/approval/external mapping and installed host journeys stay separately
 qualified. Rollback omits the private option while preserving the ordinary app
 source, external catalogs, existing question data and backend controls.
+## Codex question form codec
+
+The optional outer MCP codec translates existing `aisb-user-input-v1` forms; it
+does not introduce another question model or application policy. It selects only
+reviewed modern request capabilities, never a client name. All six field kinds
+preserve their display data and typed limits. The original neutral codec remains
+authoritative for every candidate answer, including rules a restricted client
+schema cannot fully express. Defaults are not automatic answers.
+
+Core forms use the restricted MCP schema. Explicitly advertised OpenAI forms
+use the documented modern extension envelope and an ordered field group. Legacy,
+unknown or unsupported clients receive the exact original app target without
+partial form content. Approval references use the original app review. No legacy
+elicitation request, generic UI graph, custom permission action or SDK shim is
+introduced.
+
+Candidate answers are ordinary untrusted data. They prove no independently
+verified human action, approval, Stop or backend effect. The host must separately
+authorize question disclosure and record an answer through its authenticated
+original owner. This pure adapter creates no owner, transport, registration,
+timer or provider request. External channel/continuation integration and actual
+host/client display remain separate pending tasks. Local compatibility fixtures
+pin MCP `2026-07-28` form vocabulary and installed official SDK `2.4.0` schemas;
+they are not a real Codex UI qualification.

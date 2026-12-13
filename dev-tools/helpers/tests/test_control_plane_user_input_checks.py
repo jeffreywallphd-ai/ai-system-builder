@@ -32,8 +32,8 @@ class QuestionCheckTests(unittest.TestCase):
 
     def test_inventory_is_finite_whole_file_and_contains_no_execution_filters(self):
         definitions = feature.definitions(ROOT)
-        self.assertEqual(len(definitions), 13)
-        self.assertEqual(len({c["id"] for c in definitions}), 13)
+        self.assertEqual(len(definitions), 15)
+        self.assertEqual(len({c["id"] for c in definitions}), 15)
         for family, tests in feature.COHORTS.items():
             for suffix in ("unit", "types"):
                 check = next(c for c in definitions if c["id"] == f"user-input-{family}-{suffix}")
@@ -58,6 +58,33 @@ class QuestionCheckTests(unittest.TestCase):
             self.assertEqual(set(coverage), set(paths))
             for path, owners in coverage.items():
                 self.assertTrue(owners and set(owners) <= expected, path)
+
+    def test_codex_codec_keeps_neutral_and_original_boundary_checks_without_product_trials(self):
+        paths = (*feature.CODEX_FILES, *feature.SUPPORT_SCOPE, *feature.CODEX_DOC_SECTIONS)
+        (selected, coverage), _, _ = self.refine(paths)
+        expected = {"documentation", "agent-support", "architecture", "user-input-contract-unit", "user-input-contract-types",
+                    "user-input-codex-unit", "user-input-codex-types", "user-input-controller-unit"}
+        self.assertEqual({c["id"] for c in selected}, expected)
+        self.assertEqual(set(coverage), set(paths))
+        unit = next(c for c in selected if c["id"] == "user-input-codex-unit")
+        self.assertEqual(unit["argv"][-3:], list(feature.COHORTS["codex"]))
+        self.assertTrue(all(c["timeout"] <= 300 for c in selected if c["id"].startswith("user-input-")))
+
+    def test_codex_missing_support_unknown_scope_or_explicit_broad_checks_retain_original_gates(self):
+        paths = (*feature.CODEX_FILES, *feature.SUPPORT_SCOPE, *feature.CODEX_DOC_SECTIONS)
+        read = feature._text
+        for missing in (*feature.CODEX_FILES, feature.CONTRACT_TEST):
+            def source(root, name):
+                if name == missing:
+                    raise OSError("Synthetic missing codec support")
+                return read(root, name)
+            with patch.object(feature, "_text", side_effect=source):
+                (selected, coverage), original, before = self.refine(paths)
+            self.assertEqual(selected, original); self.assertEqual(coverage, before)
+        for scope, required in [(paths + ("modules/domain/unrelated.ts",), None),
+                                (paths, {"completion-all"}), (paths, {"focused-tests"})]:
+            (selected, coverage), original, before = self.refine(scope, required)
+            self.assertEqual(selected, original); self.assertEqual(coverage, before)
 
     def test_explicit_broad_or_unrelated_requested_checks_are_never_removed(self):
         for required in [{"control-plane"}, {"focused-tests"}, {"completion-all"}, {"system-window-transport-server-build"},

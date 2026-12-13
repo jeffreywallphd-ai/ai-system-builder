@@ -803,3 +803,12 @@ older non-question catalog and documentation remain exact. Missing support,
 mixed/unknown scope and explicit broad requests keep the normal fallback.
 This is feature-focused lifetime evidence. It selects no whole-product, real
 provider, training or model-accuracy trial and grants no parent qualification.
+
+The optional Codex form-codec slice runs the complete codec, unchanged neutral
+contract and shared Node-ingress test modules with strict types. Neutral and
+original controller checks remain selected. Its finite scope admits only the
+codec, shared fence, nearest documentation and known control-plane support.
+Missing support, unrelated/mixed scope and explicit broad checks keep the
+original gates. It registers no production tool or provider and starts no
+product host, model, training task or full-system trial. A codec pass proves
+neither actual Codex display nor an authenticated external question owner.

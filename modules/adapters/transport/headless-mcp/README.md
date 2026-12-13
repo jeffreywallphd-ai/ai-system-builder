@@ -1,5 +1,42 @@
 # Headless tools over MCP
 
+## Optional question form codec
+
+`codexQuestionForm.ts` is a pure, replaceable outer codec. It does not register a
+tool or send a request. Give it the original current question/context and this
+actual request's `protocolVersion` and `requestMeta`. It accepts only the reviewed
+modern `2026-07-28` protocol and per-request core form support. Client names and
+earlier connection metadata cannot select a form.
+If request metadata explicitly includes a protocol version, it must match the
+supplied SDK request version. Conflicting or malformed values use app handoff.
+
+All six neutral field kinds retain ordered generated keys, labels, help,
+required membership, defaults, numeric/text/cardinality bounds and exact opaque
+resource choices. Defaults are display hints and are never silently submitted.
+The restricted client schema is not an authoritative validator: the unchanged
+neutral codec also enforces unique choices, required nonblank text, Unicode,
+secret exclusion, expiry and exact target. Unknown fields or lossy/oversized
+projections refuse entirely. Unsupported clients receive only a fixed reason
+and the exact original app-question target, with no question content.
+
+Advertised `openai/elicitation.form` plus explicit core form support selects the
+documented modern extension envelope: empty core schema, actual schema in
+extension metadata and one ordered field group. No custom accept action, URL,
+file picker, A2UI or legacy server request is emitted. Otherwise supported core
+forms use the ordinary schema. The codec returns validated **candidate data**,
+not a submitted answer or permission. Accept, decline and cancel remain distinct
+reported actions. Cancelling a question does not stop backend work. Permission
+references always hand off to existing app controls.
+
+The whole codec tests use the installed official MCP core `2.4.0` schemas and
+the [2026-07-28 form specification](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation).
+The optional envelope follows the
+[OpenAI form extension](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#openai-form-elicitation),
+reviewed on 2026-12-13. These local fixtures do not prove actual Codex display.
+Original-client authentication/disclosure, retained owner, modern continuation
+and real host activation are separate integration work. No model/provider call,
+credential handling, timer, persistence, SDK shim or new permission is added.
+
 ## Plain catalog type boundary
 
 `headlessCatalogForwarding.ts` contains only the original finite passive request,

@@ -76,6 +76,15 @@ WAIT_FILES = ("modules/application/services/headless-user-input/headless-user-in
     "modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts",
     "modules/hosts/shared/composition/README.md", "modules/application/ports/frontier-assistant/README.md")
 WAIT_SCOPE = (*BROKER_SCOPE, *WAIT_FILES, *WAIT_DOC_SECTIONS)
+CODEX_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## Codex question form codec\n",
+    "docs/security/headless-system-builder-threat-model.md": "## External question form codec boundary\n"}
+CODEX_FILES = ("modules/adapters/transport/headless-mcp/codexQuestionForm.ts",
+    "modules/adapters/transport/headless-mcp/tests/codex-question-form.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/README.md",
+    "modules/adapters/transport/shared/headless-user-input-boundary.ts",
+    "modules/adapters/transport/shared/tests/headless-user-input-boundary.unit.test.ts",
+    "modules/adapters/transport/shared/README.md")
+CODEX_SCOPE = (*CODEX_FILES, *CONTRACT_SCOPE, *SUPPORT_SCOPE, *CODEX_DOC_SECTIONS)
 RENDERER_FILES = ("modules/ui/shared/assistant/AssistantQuestionCard.tsx",
     "modules/ui/shared/assistant/assistantQuestionDraft.ts", "modules/ui/shared/assistant/AssistantDrawer.tsx",
     "modules/ui/shared/assistant/assistantDrawerController.ts", "modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
@@ -116,6 +125,7 @@ COHORTS = {
         "modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts",
         "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts"),
     "wait": (WAIT_FILES[1], WAIT_FILES[3], WAIT_FILES[5], WAIT_FILES[7], WAIT_FILES[9], TRANSPORT_FILES[7]),
+    "codex": (CODEX_FILES[1], CONTRACT_TEST, CODEX_FILES[4]),
 }
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
@@ -172,7 +182,7 @@ def _shared_only(root):
         text = _text(root, name)
         # The installed private owner may append its one known section. Keep all
         # earlier schema/base text exact and reject unrelated later headings.
-        for headings in (WAIT_DOC_SECTIONS, BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
+        for headings in (CODEX_DOC_SECTIONS, WAIT_DOC_SECTIONS, BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
             heading = headings.get(name)
             if heading and heading in text:
                 if text.count(heading) != 1:
@@ -210,7 +220,7 @@ def definitions(root):
         unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family == "renderer" else
             ["node", "--import", "tsx", "--test", "--test-concurrency=1", "--", *tests])
         types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
-            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer", "broker", "wait"} else "ES2021,DOM",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer", "broker", "wait", "codex"} else "ES2021,DOM",
             *(["--jsx", "react-jsx"] if family == "renderer" else []), *tests]
         for suffix, argv in (("unit", unit), ("types", types)):
             result.append({"id": "user-input-" + family + "-" + suffix, "patterns": [], "argv": argv,
@@ -234,6 +244,7 @@ def refine(root, paths, explicit_required, checks, selected, covered):
         not permission_scope or PERMISSION_OPT_IN <= explicit_required)
     broker_scope = bool(scope.intersection(BROKER_FILES)) and scope <= set(BROKER_SCOPE)
     wait_scope = bool(scope.intersection(WAIT_FILES)) and scope <= set(WAIT_SCOPE)
+    codex_scope = bool(scope.intersection(CODEX_FILES)) and scope <= set(CODEX_SCOPE)
     if transport_scope:
         core = {"user-input-transport-unit", "user-input-transport-types", *TRANSPORT_BUILDS}
     if renderer_scope:
@@ -246,13 +257,20 @@ def refine(root, paths, explicit_required, checks, selected, covered):
         core |= {"user-input-owner-unit", "user-input-owner-types", "user-input-broker-unit", "user-input-broker-types"}
     if wait_scope:
         core |= {"user-input-wait-unit", "user-input-wait-types"}
+    if codex_scope:
+        core |= {"user-input-codex-unit", "user-input-codex-types"}
     allowed = {"documentation", "agent-support", "architecture", *core, *support}
-    if (not paths or len(paths) != len(scope) or not (wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
+    if (not paths or len(paths) != len(scope) or not (codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
         return selected, covered
     try:
         for name in (*CONTRACT_SCOPE, *SUPPORT_SCOPE, *ORIGINAL_CONTROLLERS):
             _text(root, name)
+        if codex_scope:
+            for name in (*CODEX_FILES, *COHORTS["codex"]):
+                _text(root, name)
+            if any(_text(root, name).count(heading) != 1 for name, heading in CODEX_DOC_SECTIONS.items()):
+                return selected, covered
         if owner_scope:
             for name in OWNER_FILES:
                 _text(root, name)

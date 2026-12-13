@@ -9905,3 +9905,34 @@ The source retires its question only after its original submit Promise returns.
 This clears stale presentation on refusal/limit without settling any retained
 provider/native work. Pending sharing keeps the original reply ledger for exact
 retry; no new owner or successful cleanup is inferred from its withdrawal.
+## External question form codec boundary
+
+Security disposition: **security-relevant**. Protected assets are private
+question/answer data, authorized opaque choices, original target/currentness and
+separate action permissions. Capability metadata, schemas and returned actions
+are untrusted input. Display capability is not authentication or disclosure
+consent; only the future original authenticated host channel can supply those.
+
+The pure outer codec reuses the existing Node passive-input fence before any
+reflection and the unchanged bounded neutral codecs. It emits only fixed core
+or explicitly advertised OpenAI modern form schemas. Unknown versions, malformed
+capabilities and unsupported forms hand off entirely. Invalid originals return
+fixed unavailable data. Neither outcome echoes private field values or detailed
+errors. Generated keys are local field positions, not paths, expressions or
+external resource locators. Choices retain only their exact authorized opaque
+IDs and labels. Form request/response bytes stay within existing 8/4 KiB limits.
+
+Answer decoding recomputes from the original question/context, rejects unknown
+keys and coercion, preserves optional omission/false/zero, and validates all
+neutral bounds, uniqueness, Unicode, credential exclusion and expiry. Defaults
+are never auto-submitted. Reported accept/decline/cancel remain candidate data,
+not independently verified human intent. Permission references always use the
+original app controls. There is no decision/Stop call, outgoing provider request,
+logging, persistence, URL, secret form, owner or SDK legacy execution.
+
+Focused schema/round-trip/refusal fixtures qualify this codec only. Production
+external authentication/disclosure, original-owner lifetime, continuation replay
+and actual client display remain integration obligations. Rollback removes the
+unregistered codec and leaves existing app forms, approvals and accepted backend
+custody intact. No parent, physical cleanup or provider compatibility pass is
+inferred.
