@@ -18,3 +18,11 @@ key failures. Local disposal aborts only delivery and clears private proof; it
 does not Stop accepted work or assert physical settlement. Controlled Vite tests
 exercise this ES-module client. Actual server/browser and live-provider checks
 remain separate qualification.
+
+## Questions from an external assistant
+
+The drawer receives its question client from `useManagedBrowserTakeover` after
+original registration. It reuses current tenant, bearer and private document
+proof without delivery/plan flags, provider key or focus permission. Workspace,
+organization, token or document retirement removes the old port. Private request
+errors are replaced with fixed notification text.

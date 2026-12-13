@@ -7,6 +7,9 @@ import type {SavedWindowContents} from "../../../../../../modules/ui/shared/take
 import {createWindowDraftHandoffRegistry} from "../../../../../../modules/ui/shared/takeover/windowDraftHandoffRegistry";
 import type { HeadlessPlanApprovalClient } from "../../../../../../modules/ui/shared/headless/HeadlessPlanApprovalDialog";
 import type { GuidedHeadlessFileClient } from "../../../../../../modules/ui/shared/data-management/GuidedIngestionTaskPanel";
+import type {ConnectedQuestionClient} from "../../../../../../modules/ui/shared/assistant/connectedQuestionClient";
+import {HEADLESS_CONTRACT_VERSION, HEADLESS_EXTERNAL_USER_INPUT_OPERATION, readHeadlessAppQuestionSnapshot, readUiControlWindow,
+  sameManagedBrowserDocument, type HeadlessAppUserInputRequest} from "../../../../../../modules/contracts/headless";
 import { UI_PRESENTATION_LIMITS, viewForUiPresentationIntent, isUiSystemPresentationIntent, type UiPresentationContext, type UiPresentationDetail,
   type UiPresentationIntent, type UiPresentationReceipt } from "../../../../../../modules/contracts/headless";
 import { isWorkspaceId, type WorkspaceId } from "../../../../../../modules/contracts/workspace";
@@ -22,7 +25,7 @@ type Client = ReturnType<typeof createManagedBrowserConsentClient>;
 type Tab = Extract<Awaited<ReturnType<Client["register"]>>, {status: "registered"}>["tab"];
 type Scope = {readonly client: Client; readonly tab: Tab;
   readonly signal: AbortSignal; readonly isCurrent: () => boolean; readonly sameBearer: () => boolean;
-  delivery: boolean; planApprovals?: ApprovalClients};
+  delivery: boolean; planApprovals?: ApprovalClients; questions?: ConnectedQuestionClient};
 type ApprovalClients = {readonly client: HeadlessPlanApprovalClient; readonly chatClient?: HeadlessPlanApprovalClient;
   readonly fileClient: GuidedHeadlessFileClient};
 type PlanApprovals = ApprovalClients & {readonly workspaceId: WorkspaceId; readonly documentId: string; readonly isCurrent: () => boolean};
@@ -37,6 +40,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
   const [presented, setPresented] = useState<{readonly intent: UiPresentationIntent; readonly detail: UiPresentationDetail;
     readonly isCurrent: () => boolean}>();
   const [planApprovals, setPlanApprovals] = useState<PlanApprovals>();
+  const [questions, setQuestions] = useState<{readonly workspaceId: WorkspaceId; readonly organizationId: string; readonly client: ConnectedQuestionClient}>();
   const presentedElement = useRef<HTMLElement | null>(null);
   const selection = useRef<UiPresentationIntent | undefined>(undefined);
   useLayoutEffect(() => {
@@ -74,6 +78,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
   useLayoutEffect(() => {
     if (!isWorkspaceId(workspaceId) || !isOrganizationId(organizationId)) return;
     const selectedWorkspace = workspaceId;
+    const selectedOrganization = organizationId;
     const client = createManagedBrowserConsentClient(organizationId);
     const controller = control.controller;
     let live = true;
@@ -86,6 +91,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
       const previous = currentTab.current;
       currentTab.current = undefined;
       if (previous?.planApprovals) setPlanApprovals(undefined);
+      if (previous?.questions) setQuestions(undefined);
       attachment?.abort();
       attachment = undefined;
       controller.revoke();
@@ -133,6 +139,30 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
       scope.planApprovals = port;
       setPlanApprovals({workspaceId:tab.target.workspaceId, documentId:tab.target.uiIncarnationId, ...port, isCurrent});
     }
+    function attachQuestions(scope: Scope) {
+      const userInput = client.userInput, {tab, signal} = scope, document = readUiControlWindow(tab.target), proof = tab.proof;
+      if (typeof userInput !== "function" || !document) return;
+      const isCurrent = () => currentTab.current === scope && scope.questions === port && scope.client === client && scope.tab === tab &&
+        tab.proof === proof && sameManagedBrowserDocument(tab.target, document) && client.userInput === userInput && scope.isCurrent() && scope.sameBearer();
+      const request = async (input: HeadlessAppUserInputRequest) => {
+        if (!isCurrent()) return;
+        const result = await Reflect.apply(userInput, client, [tab, input, signal]);
+        return isCurrent() ? result : undefined;
+      };
+      const port: ConnectedQuestionClient = Object.freeze({isCurrent,
+        async list(id) {
+          if (id !== document.workspaceId || !isCurrent()) return;
+          const result = await request({version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
+            input: {action: "list", hostIncarnationId: document.hostIncarnationId, workspaceId: id}});
+          return isCurrent() ? readHeadlessAppQuestionSnapshot({version: HEADLESS_CONTRACT_VERSION,
+            hostIncarnationId: document.hostIncarnationId, workspaceId: id, result}, id) : undefined;
+        },
+        read: target => request({version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION, input: {action: "read", target}}),
+        submit: answer => request({version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION, input: {action: "answer", answer}}),
+      } satisfies ConnectedQuestionClient);
+      scope.questions = port;
+      setQuestions({workspaceId: document.workspaceId, organizationId: selectedOrganization, client: port});
+    }
     function attach() {
       if (!live || !pageActive.current || document.hidden || attachment || timer !== undefined) return;
       const bearer = pairedDeviceTokenStore.captureToken();
@@ -150,6 +180,7 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
             if (result.status !== "registered") return;
             scope = currentTab.current = {client, tab: result.tab, signal: lease.signal, isCurrent: valid,
               sameBearer: bearer.isCurrent, delivery: false};
+            attachQuestions(scope);
           }
           const apply = controller.beginObservation();
           const state = await client.observe(scope.tab, lease.signal);
@@ -324,5 +355,6 @@ export function useManagedBrowserTakeover(workspaceId: string | undefined, organ
   }, [control, workspaceId, assetStaging, drafts]);
 
   return {...control, presented: presented?.isCurrent() ? presented : undefined, presentedElement, assetStaging,
-    planApprovals:planApprovals?.isCurrent() && planApprovals.workspaceId === workspaceId ? planApprovals : undefined};
+    planApprovals:planApprovals?.isCurrent() && planApprovals.workspaceId === workspaceId ? planApprovals : undefined,
+    questions: questions && questions.workspaceId === workspaceId && questions.organizationId === organizationId && questions.client.isCurrent() ? questions.client : undefined};
 }

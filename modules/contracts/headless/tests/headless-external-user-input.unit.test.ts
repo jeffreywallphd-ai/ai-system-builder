@@ -7,6 +7,7 @@ import {HEADLESS_CONTRACT_VERSION, HEADLESS_EXTERNAL_INPUT_TEMPLATE_IDS, HEADLES
   readHeadlessAppUserInputRequest as appRequest, readHeadlessAppUserInputResult as appResult,
   readHeadlessExternalUserInputRequest as agentRequest, readHeadlessExternalUserInputResult as agentResult,
   readHeadlessUserInputQuestionPresentation, readManagedAppUserInputEnvelope,
+  readDesktopCurrentQuestionsRequest, readHeadlessAppQuestionSnapshot, DESKTOP_CURRENT_QUESTIONS_CHANNEL,
   type HeadlessExternalUserInputRequest, type HeadlessUserInputQuestion, type HeadlessUserInputTarget} from "..";
 
 const host = randomUUID(); assert(isHeadlessHostIncarnationId(host));
@@ -27,6 +28,34 @@ const submit = request({action: "answer", answer});
 const consume = request({action: "result", target});
 const list = request({action: "list", hostIncarnationId: host, workspaceId});
 const success = (value: unknown) => ({ok: true, version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION, value});
+
+test("Desktop current-question discovery takes only a workspace and correlates bounded ordinary list data", () => {
+  assert.equal(DESKTOP_CURRENT_QUESTIONS_CHANNEL, "aisb:headless:user-input:current");
+  assert.deepEqual(readDesktopCurrentQuestionsRequest({workspaceId}), {workspaceId});
+  for (const raw of [{}, {workspaceId, hostIncarnationId: host}, {workspaceId, operation: "approve"}, {workspaceId: ""}])
+    assert.equal(readDesktopCurrentQuestionsRequest(raw), undefined);
+  const raw = {version: HEADLESS_CONTRACT_VERSION, hostIncarnationId: host, workspaceId, result: success({kind: "questions", questions: [question]})};
+  const parsed = readHeadlessAppQuestionSnapshot(raw, workspaceId); assert(parsed?.result.ok);
+  assert.equal(parsed.hostIncarnationId, host); assert(Object.isFrozen(parsed)); assert.equal(parsed.result.value.kind, "questions");
+  assert.deepEqual(readHeadlessAppQuestionSnapshot({...raw, result: success({kind: "questions", questions: []})}, workspaceId)?.result,
+    success({kind: "questions", questions: []}));
+  for (const bad of [{...raw, version: "other"}, {...raw, hostIncarnationId: randomUUID()}, {...raw, workspaceId: "other"},
+    {...raw, credential: "unexpected"}, {...raw, result: success({kind: "resolved", answer})},
+    {...raw, result: success({kind: "questions", questions: Array.from({length: 9}, () => question)})}])
+    assert.equal(readHeadlessAppQuestionSnapshot(bad, workspaceId), undefined);
+  assert.equal(readHeadlessAppQuestionSnapshot(raw, createWorkspaceId("other")), undefined);
+});
+
+test("Desktop current-question snapshots do not execute accessors or expose answer values", () => {
+  let reads = 0;
+  const request = Object.defineProperty({}, "workspaceId", {enumerable: true, get() {reads++; return workspaceId;}});
+  assert.equal(readDesktopCurrentQuestionsRequest(request), undefined);
+  const snapshot = Object.defineProperty({version: HEADLESS_CONTRACT_VERSION, hostIncarnationId: host, workspaceId}, "result",
+    {enumerable: true, get() {reads++; return success({kind: "questions", questions: [question]});}});
+  assert.equal(readHeadlessAppQuestionSnapshot(snapshot, workspaceId), undefined); assert.equal(reads, 0);
+  assert.equal(readHeadlessAppQuestionSnapshot({version: HEADLESS_CONTRACT_VERSION, hostIncarnationId: host, workspaceId,
+    result: success({kind: "questions", questions: [{...question, values: answer.values}]})}, workspaceId), undefined);
+});
 
 test("Managed app envelopes bind only ordinary question actions to the exact original document workspace", () => {
   const document = {hostIncarnationId: host, workspaceId, windowId: randomUUID(), uiIncarnationId: randomUUID()};

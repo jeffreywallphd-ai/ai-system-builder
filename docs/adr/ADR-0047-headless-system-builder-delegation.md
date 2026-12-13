@@ -4927,3 +4927,20 @@ No public contract, executor, provider, permission, resource limit or storage
 boundary changes. The source repository's existing organization-wide scan before
 its output limit remains; storage pagination is outside this activation.
 Actual installed UI/client journeys and final qualification stay separate.
+
+## Connected assistant questions in the app
+
+External ordinary questions reuse the assistant drawer and neutral question
+surface. Desktop discovers the original host through a fixed trusted-main-frame
+preload operation. Managed reuses its authenticated browser registration and
+private document proof. Neither needs an internal provider key, takeover delivery
+flag or window-focus grant. Original backend actor/resource checks still apply.
+
+The UI retains volatile answers only for the selected workspace and original
+host/document. It pins definitions and targets, checks expiry and fences earlier
+reads after an answer. A lost reply permits no automatic resend. An authoritative
+pending read permits an explicit identical retry; an exact receipt resolves the
+draft. Scope replacement retires presentation without stopping backend work.
+Sharing, plan approval and native task controls keep their original owners.
+Focused client/component checks do not replace Desktop/Managed installed-host
+journeys, actual Codex display evidence or final roadmap qualification.

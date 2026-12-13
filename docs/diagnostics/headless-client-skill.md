@@ -778,3 +778,16 @@ The adapter uses the existing connector/HTTPS setup. No new service, secret
 setting, model download or paid request is needed. Protocol tests do not prove
 that Codex Desktop displays forms; verify actual client capability separately.
 Answers remain ordinary untrusted data and do not approve work or Stop it.
+
+## Answer an app handoff
+
+Open the assistant drawer in the question's workspace. Use Check connected questions
+if needed. Fill in the form and choose Submit answers, or cancel the question.
+No internal provider key or window-control grant is needed. An answer does not
+approve changes or Stop a job.
+
+For uncertain delivery, check the same question. Use Resend the same answer
+only when offered; do not create a replacement question. App recording does not
+prove the external client received the result. Resume the original external
+request with its unchanged target. Actual Codex display and installed-host
+journeys need separate evidence.

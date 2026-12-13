@@ -863,3 +863,13 @@ test("portable question guidance keeps lazy saved imports and training preferenc
   assert(diagnostic.includes("Other chat turns do not load the source list"));
   assert(diagnostic.includes("Training preferences do not change app limits"));
 });
+
+test("portable question handoff uses the original app form and keeps uncertainty separate from authority", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/user-input.md", "utf8").replace(/\s+/g, " ");
+  for (const phrase of ["Check connected questions", "No internal provider key", "data only", "grant no plan, sharing, focus or Stop permission",
+    "not retried automatically", "Resend the same answer", "unchanged `resumeTarget`", "not external delivery or native cleanup"])
+    assert(guide.includes(phrase), phrase);
+  const diagnostic = readFileSync("docs/diagnostics/headless-client-skill.md", "utf8").replace(/\s+/g, " ");
+  assert(diagnostic.includes("do not create a replacement question"));
+  assert(diagnostic.includes("Actual Codex display and installed-host journeys need separate evidence"));
+});

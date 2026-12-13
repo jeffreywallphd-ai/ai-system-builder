@@ -12,6 +12,9 @@ import { MANAGED_BROWSER_PLAN_APPROVAL_MAX_RESULT_BYTES, MANAGED_BROWSER_PLAN_AP
   readManagedBrowserPlanApprovalValue, type ManagedBrowserPlanApprovalRequest } from "../../../../../../modules/contracts/headless";
 import type { DesktopPlanApprovalDecision, DesktopPlanApprovalListEntry, DesktopPlanApprovalSelection, DesktopPlanApprovalView } from "../../../../../../modules/contracts/headless";
 import { readAppHeadlessLocalFileSelectionValue, type DesktopLocalFileSelectionInput } from "../../../../../../modules/contracts/headless";
+import {MANAGED_BROWSER_USER_INPUT_PATH, HEADLESS_APP_USER_INPUT_RESULT_BYTES, isManagedBrowserDocumentProof,
+  readHeadlessAppUserInputRequest, readHeadlessAppUserInputResult, readManagedAppUserInputEnvelope,
+  type HeadlessAppUserInputRequest} from "../../../../../../modules/contracts/headless";
 import { secureFetch } from "../../../security/secureFetch";
 
 const MAX_RESPONSE = 4_096;
@@ -20,6 +23,7 @@ type ApprovalState = DesktopPlanApprovalView["state"];
 type Payload = {readonly status: number; readonly body?: unknown; readonly delivery?: boolean;
   readonly planApprovals?: boolean; readonly planChat?: boolean};
 type ApprovalPath = typeof MANAGED_BROWSER_PLAN_APPROVAL_PATH | typeof MANAGED_BROWSER_PLAN_CHAT_PATH;
+type QuestionRequest = NonNullable<ReturnType<typeof readManagedAppUserInputEnvelope>>;
 type Request = {readonly operation: "register"; readonly workspaceId: string} |
   {readonly operation: "observe" | "disconnect"; readonly document: Registration["target"]} |
   {readonly operation: "accept" | "ready" | "revoke"; readonly document: Registration["target"]; readonly target: UiControlAttempt | UiControlLeaseTarget};
@@ -42,18 +46,19 @@ const browserPaths = {
 };
 
 export function createManagedBrowserConsentClient(organizationId: string, fetch = secureFetch) {
-  async function send(request: Request | PresentationRequest | ManagedBrowserPlanApprovalRequest,
+  async function send(request: Request | PresentationRequest | ManagedBrowserPlanApprovalRequest | QuestionRequest,
     options: {readonly proof?: Registration["proof"]; readonly signal?: AbortSignal; readonly keepalive?: boolean;
-      readonly approvalPath?: ApprovalPath} = {}): Promise<Payload> {
+      readonly approvalPath?: ApprovalPath; readonly userInput?: true} = {}): Promise<Payload> {
     const headers: Record<string, string> = {"Content-Type": "application/json", "x-organization-id": organizationId};
     if (options.proof) headers[MANAGED_BROWSER_DOCUMENT_HEADER] = options.proof;
     const timeout = AbortSignal.timeout(4_000);
     const signal = options.signal ? AbortSignal.any([timeout, options.signal]) : timeout;
-    const path = options.approvalPath ??
-      (request.operation in browserPaths ? browserPaths[request.operation as keyof typeof browserPaths] : MANAGED_BROWSER_CONSENT_PATH);
-    const responseLimit = options.approvalPath ? MANAGED_BROWSER_PLAN_APPROVAL_MAX_RESULT_BYTES :
-      request.operation === "asset-contents" ? MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES :
-      request.operation === "system-contents" ? MANAGED_BROWSER_SYSTEM_CONTENTS_MAX_RESULT_BYTES : MAX_RESPONSE;
+    const operation = "operation" in request ? request.operation : undefined;
+    const path = options.userInput ? MANAGED_BROWSER_USER_INPUT_PATH : options.approvalPath ??
+      (operation && operation in browserPaths ? browserPaths[operation as keyof typeof browserPaths] : MANAGED_BROWSER_CONSENT_PATH);
+    const responseLimit = options.userInput ? HEADLESS_APP_USER_INPUT_RESULT_BYTES : options.approvalPath ? MANAGED_BROWSER_PLAN_APPROVAL_MAX_RESULT_BYTES :
+      operation === "asset-contents" ? MANAGED_BROWSER_ASSET_CONTENTS_MAX_RESULT_BYTES :
+      operation === "system-contents" ? MANAGED_BROWSER_SYSTEM_CONTENTS_MAX_RESULT_BYTES : MAX_RESPONSE;
     const response = await fetch(path, {
       method: "POST", body: JSON.stringify(request), headers, credentials: "same-origin", mode: "same-origin",
       cache: "no-store", redirect: "error", signal, keepalive: options.keepalive,
@@ -94,6 +99,24 @@ export function createManagedBrowserConsentClient(organizationId: string, fetch 
         allowContextPackGeneration:true, allowContextRagGeneration:true, allowContextResultSave:true, allowContextQuery:true, allowModelDownload:true, allowModelReferenceSave:true, allowModelTraining:true, allowModelTrainingSave:true, allowAssetPlanChanges:true, allowAssetDraftChanges:true, allowAssetDraftTransitions: true, allowSystemDesignChanges: true, allowSystemBuilds: true, allowSystemTests: true, allowSystemReleases: true, allowSystemOperations: true});
   }
   return {
+    /** Ordinary questions share the existing authenticated browser document.
+     * No focus, window-delivery, internal provider or approval flag is required. */
+    async userInput(tab: Registration, raw: HeadlessAppUserInputRequest, signal: AbortSignal) {
+      try {
+        const target = tab.target, proof = tab.proof, request = readHeadlessAppUserInputRequest(raw);
+        const envelope = request && readManagedAppUserInputEnvelope({document: target, request});
+        const current = () => !signal.aborted && tab.target === target && tab.proof === proof &&
+          !!envelope && sameManagedBrowserDocument(target, envelope.document);
+        if (!request || !envelope || !isManagedBrowserDocumentProof(proof) || !current()) return;
+        const response = await send(envelope, {proof, signal, userInput: true});
+        if (!current()) return;
+        // A current HTTP authorization denial is authoritative, even when its
+        // body is intentionally discarded. Preserve private-state retirement
+        // without exposing an error body or changing other browser transports.
+        const body = response.status === 401 || response.status === 403 ? {ok: false, code: "headless.forbidden"} : response.body;
+        return readHeadlessAppUserInputResult(body, request);
+      } catch {return;} // Delivery failure is not native cancellation or cleanup.
+    },
     async register(workspaceId: string, signal: AbortSignal) {
       const response = await send({operation: "register", workspaceId}, {signal});
       if (response.status === 429 || response.status >= 500) return {status: "retry"} as const;

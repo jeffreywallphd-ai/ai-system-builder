@@ -1,5 +1,7 @@
 import type {IpcMainHandlePort} from "../../../../modules/adapters/transport/ipc-electron/ipcMainHandlePort";
-import {DESKTOP_HEADLESS_USER_INPUT_CHANNELS, readHeadlessAppUserInputRequest, readHeadlessAppUserInputResult} from "../../../../modules/contracts/headless";
+import {DESKTOP_HEADLESS_USER_INPUT_CHANNELS, readHeadlessAppUserInputRequest, readHeadlessAppUserInputResult,
+  DESKTOP_CURRENT_QUESTIONS_CHANNEL, HEADLESS_CONTRACT_VERSION, HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
+  readDesktopCurrentQuestionsRequest, readHeadlessAppQuestionSnapshot} from "../../../../modules/contracts/headless";
 import type {composeDesktopHeadlessUserInput} from "../../../../modules/hosts/desktop/composition/composeDesktopHeadlessUserInput";
 import {isPassiveHeadlessQuestionData} from "../../../../modules/adapters/transport/shared/headless-user-input-boundary";
 import {captureExternalQuestionPublication} from "../../../../modules/application/services/headless-user-input/headless-external-question-channel";
@@ -30,4 +32,25 @@ export function registerDesktopHeadlessUserInputIpc(options: {
       } catch {return unavailable;} finally {active--;}
     });
   }
+  options.ipcMain.handle(DESKTOP_CURRENT_QUESTIONS_CHANNEL, async (event, raw) => {
+    const selected = isPassiveHeadlessQuestionData(raw) ? readDesktopCurrentQuestionsRequest(raw) : undefined;
+    if (!selected || active >= 4) return unavailable;
+    const document = options.resolveDocument(event), service = options.getQuestions();
+    if (!document?.isCurrent() || !service) return unavailable;
+    const hostIncarnationId = service.hostIncarnationId;
+    const current = () => document.isCurrent() && options.getQuestions() === service && service.hostIncarnationId === hostIncarnationId;
+    // The trusted original Root supplies the identifier. The existing backend
+    // list action still authorizes this document and workspace on every read.
+    const input = readHeadlessAppUserInputRequest({version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
+      input: {action: "list", hostIncarnationId, workspaceId: selected.workspaceId}});
+    if (!input || !current()) return unavailable;
+    active++;
+    try {
+      const publication = captureExternalQuestionPublication(await service.executeApp(input, Object.freeze({key: document.key, isCurrent: current})));
+      if (!publication) return unavailable;
+      const snapshot = readHeadlessAppQuestionSnapshot({version: HEADLESS_CONTRACT_VERSION, hostIncarnationId,
+        workspaceId: selected.workspaceId, result: publication.result}, selected.workspaceId);
+      return snapshot && current() && publication.canPublish() && current() ? snapshot : unavailable;
+    } catch {return unavailable;} finally {active--;}
+  });
 }

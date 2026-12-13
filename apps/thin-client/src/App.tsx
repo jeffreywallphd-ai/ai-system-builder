@@ -239,7 +239,7 @@ function WorkspaceAwareThinClientApp() {
           activePage={routeBoundary.visibleActivePage}
           pages={thinClientPageDefinitions}
           onNavigate={setRoute}
-          assistantControls={<AssistantDrawer client={assistantClient} workspaceId={notificationWorkspaceId}
+          assistantControls={<AssistantDrawer client={assistantClient} questionClient={takeover.questions} workspaceId={notificationWorkspaceId}
             workspaceName={workspace.activeWorkspace?.displayName} planApprovals={takeover.planApprovals}
             onOpenSettings={() => {
               const status = takeover.controller.getSnapshot().status;

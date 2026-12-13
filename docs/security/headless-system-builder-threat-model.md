@@ -10054,3 +10054,36 @@ genuine async wrapper is not evidence that its underlying source was a genuine
 unmodified Promise. Paired Root tests require zero then hooks, no question and
 no settlement witness for unknown returns; known rejected/invalid data and
 revocation remain distinct from uncertain I/O.
+
+## Connected app question boundary
+
+Security-relevant: untrusted external questions and late requests could cross a
+workspace, tenant, document or host replacement. Answers could otherwise leak
+into chat, approvals or diagnostics. Original backend authorization stays in force.
+
+Desktop current-list discovery accepts only a bounded workspace selector through
+the trusted original main frame and shared IPC counter. The actual host/service
+and document are rechecked after IO. The renderer cannot choose an incarnation
+or permission. Managed uses its existing same-origin authenticated registration,
+tenant header and private document-proof header, never proof in the body.
+
+Bounded passive snapshots and exact result targets are validated. Captured bridge
+methods, scope, immutable definition and expiry are checked before/after waits.
+Terminal state cannot revert to pending. Earlier reads cannot unlock uncertain
+answers. Only an authoritative pending read permits explicit same-answer retry.
+There is no automatic retry. Drafts/retry values are volatile, absent from logs,
+storage, notifications and transcripts. Notifications use fixed generic text;
+quiet initial discovery avoids startup noise. Explicit failures use the center
+without private transport errors or answer values.
+
+On the original current Managed document, HTTP 401/403 produces a fixed
+authorization denial and clears private question drafts and unknown-answer
+retry data. Its body is discarded. A replaced document cannot publish that
+denial. Network and server errors remain uncertain rather than claiming a
+confirmed rejection or safe resend.
+
+Answer/cancel grants no sharing, plan, model, focus or native Stop permission.
+Retiring UI delivery cannot prove native cleanup; app recording cannot prove
+external receipt. Focused denial/race/privacy tests cover these boundaries.
+Installed-host and final roadmap qualification remain separate; no live provider
+compatibility or model quality is asserted by this change.

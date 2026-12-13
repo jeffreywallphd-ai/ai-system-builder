@@ -569,3 +569,12 @@ an execution grant. Managed app envelopes bind the exact document host/workspace
 to the ordinary request. App and public acknowledgements omit private answers;
 only the original external result action can carry a validated answer. No codec
 asserts authentication, human action, native cleanup or client UI support.
+
+## Current app question snapshot
+
+The fixed Desktop current-question request accepts only the selected workspace.
+The trusted host returns its actual incarnation with the existing bounded app
+list result. The shared reader correlates both scopes and accepts no answers,
+permissions or executable content. Its fixed metadata allowance does not raise
+question or answer limits. Host IDs identify an owner; they grant no authority.
+Managed composition uses this internal snapshot after its authenticated request.

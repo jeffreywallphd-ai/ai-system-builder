@@ -32,12 +32,12 @@ class QuestionCheckTests(unittest.TestCase):
 
     def test_inventory_is_finite_whole_file_and_contains_no_execution_filters(self):
         definitions = feature.definitions(ROOT)
-        self.assertEqual(len(definitions), 21)
-        self.assertEqual(len({c["id"] for c in definitions}), 21)
+        self.assertEqual(len(definitions), 25)
+        self.assertEqual(len({c["id"] for c in definitions}), 25)
         for family, tests in feature.COHORTS.items():
             for suffix in ("unit", "types"):
                 check = next(c for c in definitions if c["id"] == f"user-input-{family}-{suffix}")
-                roots = feature.MCP_TYPE_ROOTS if family == "mcp" and suffix == "types" else tests
+                roots = (feature.MCP_TYPE_ROOTS if family == "mcp" else feature.APP_NODE_TYPE_ROOTS if family == "app-node" else tests) if suffix == "types" else tests
                 self.assertEqual(check["automatic_required_files"], list(roots))
                 self.assertEqual(check["argv"][-len(roots):], list(roots))
                 self.assertEqual(check["patterns"], [])
@@ -345,6 +345,34 @@ class QuestionCheckTests(unittest.TestCase):
         (selected, _), _, _ = self.refine([feature.RENDERER_FILES[2]], required)
         self.assertEqual({check["id"] for check in selected}, required | set(feature.DRAWER_CHECKS))
         self.assertTrue(set(feature.PERMISSION_CHECKS).isdisjoint(check["id"] for check in selected))
+
+    def test_connected_app_keeps_whole_original_drawer_permission_and_host_checks(self):
+        paths = list(feature.APP_SCOPE)
+        required = {"documentation", "agent-support", "architecture", "user-input-controller-unit"}
+        expected = required | feature.APP_CHECKS | {"user-input-contract-unit", "user-input-contract-types"}
+        plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+        self.assertEqual({c["id"] for c in plan["selected"]}, expected)
+        self.assertEqual(set(plan["coverage"]), set(paths))
+        by_id = self.definitions()
+        for name in feature.DRAWER_CHECKS | feature.PERMISSION_CHECKS:
+            self.assertEqual(next(c for c in plan["selected"] if c["id"] == name)["argv"], by_id[name]["argv"])
+        self.assertIn("apps/desktop/src/preload/tests/exposedApi.unit.test.ts", feature.COHORTS["app-node"])
+        self.assertIn("apps/desktop/src/preload/exposedApi.ts", feature.APP_NODE_TYPE_ROOTS)
+        self.assertEqual(by_id["user-input-app-ui-unit"]["argv"][1:3], ["dev-tools/helpers/run_vitest_checks.mjs", "--"])
+        checks = catalog.definitions(ROOT); original = [c for c in checks if c["id"] == "control-plane"]
+        source = feature._text
+        for missing in set((*feature.APP_FILES, *feature.COHORTS["app-node"], *feature.COHORTS["app-ui"],
+            "modules/contracts/headless/headless-training-resource-policy.ts")):
+            def read(root, name):
+                if name == missing: raise OSError("Synthetic missing connected-app support")
+                return source(root, name)
+            with patch.object(feature, "_text", side_effect=read):
+                selected, _ = feature.refine(ROOT, paths, required, checks, original, {})
+            self.assertEqual(selected, original, missing)
+        for changed, requested in [(paths + ["modules/domain/unrelated.ts"], required), (paths + [paths[0]], required),
+            (paths, required | {"completion-all"}), (paths, required | {"focused-tests"}), (paths, required | {"control-plane"})]:
+            selected, _ = feature.refine(ROOT, changed, requested, checks, original, {})
+            self.assertEqual(selected, original)
 
 
     def test_original_wait_uses_whole_current_source_and_independent_completion_checks(self):

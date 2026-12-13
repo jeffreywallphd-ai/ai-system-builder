@@ -355,3 +355,11 @@ observation, cancellation and expiry continue while the view loads. A failed
 acknowledgment retries the same receipt; it does not repeat an app change.
 
 The existing browser consent client decodes exact v22 standalone release previews in popup and chat modes. It preserves same-origin credentials, document proof, request correlation and closed fields. The server must publish each preview and decision through its original stable-read permission fence. User approval is distinct from build, test, deployment and runtime Start.
+
+## Answer external assistant questions
+
+The assistant drawer shows questions through the current signed-in browser
+connection without an internal provider key or takeover focus permission.
+Select the owning workspace and use Check connected questions. Answers grant no
+permission and stop no jobs. Changing workspace or signing out retires the
+old view without cancelling backend work.

@@ -592,6 +592,10 @@ export interface DesktopPythonRuntimeApi {
 }
 
 interface DesktopApiBridge {
+  readCurrentHeadlessQuestions?: (workspaceId: string) =>
+    Promise<import("../../../../../modules/contracts/headless").HeadlessAppQuestionSnapshot | undefined>;
+  headlessUserInput?: (request: import("../../../../../modules/contracts/headless").HeadlessAppUserInputRequest) =>
+    Promise<import("../../../../../modules/contracts/headless").HeadlessAppUserInputResult | undefined>;
   executeAssistant?: (request: import("../../../../../modules/contracts/frontier-assistant").FrontierAssistantRequest) =>
     Promise<import("../../../../../modules/contracts/frontier-assistant").FrontierAssistantResponse>;
   readRecentHeadlessChatTasks?: (workspaceId: string) => Promise<import("../../../../../modules/contracts/headless/desktop-headless-chat-tasks").DesktopHeadlessChatTasks>;

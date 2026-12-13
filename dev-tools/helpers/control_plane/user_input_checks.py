@@ -247,6 +247,58 @@ COHORTS["templates"] = (
     "modules/application/services/headless-user-input/tests/headless-question-tool-broker.unit.test.ts")
 TEMPLATE_SCOPE = tuple(dict.fromkeys((*TEMPLATE_FILES, *COHORTS["templates"], *TEMPLATE_DOC_SECTIONS, *SUPPORT_SCOPE)))
 TEMPLATE_BUILDS = {"headless-original-system-desktop-types", "assistant-managed-settings-server-build"}
+APP_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## Connected assistant questions in the app\n",
+    "docs/security/headless-system-builder-threat-model.md": "## Connected app question boundary\n",
+    "modules/contracts/README.md": "## Current app question snapshot\n"}
+APP_FILES = (
+    "modules/contracts/headless/headless-external-user-input.ts",
+    "modules/contracts/headless/tests/headless-external-user-input.unit.test.ts",
+    "modules/contracts/README.md", "apps/desktop/README.md", "apps/thin-client/README.md",
+    "apps/desktop/src/main/desktopHeadlessUserInputIpc.ts",
+    "apps/desktop/src/main/tests/desktop-headless-user-input-ipc.unit.test.ts",
+    "apps/desktop/src/preload/exposedApi.ts", "apps/desktop/src/preload/tests/exposedApi.unit.test.ts",
+    "apps/desktop/src/renderer/lib/desktopApi.ts", "apps/desktop/src/renderer/App.tsx",
+    "apps/desktop/src/renderer/features/assistant/api/desktopQuestionClient.ts",
+    "apps/desktop/src/renderer/features/assistant/tests/desktop-question-client.unit.test.ts",
+    "apps/desktop/src/renderer/features/assistant/tests/assistant-shell.ui.test.tsx",
+    "apps/desktop/src/renderer/features/assistant/README.md", "apps/thin-client/src/App.tsx",
+    "apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts",
+    "apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts",
+    "apps/thin-client/src/features/workspace/api/tests/managed-browser-user-input.unit.test.ts",
+    "apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts",
+    "apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx",
+    "apps/thin-client/src/features/assistant/tests/assistant-shell.ui.test.tsx",
+    "apps/thin-client/src/features/assistant/README.md",
+    "modules/ui/shared/assistant/connectedQuestionClient.ts", "modules/ui/shared/assistant/connectedQuestionController.ts",
+    "modules/ui/shared/assistant/ConnectedQuestionPanel.tsx",
+    "modules/ui/shared/assistant/tests/connected-question-controller.unit.test.ts",
+    "modules/ui/shared/assistant/tests/connected-question-panel.ui.test.tsx",
+    "modules/ui/shared/assistant/AssistantDrawer.tsx", "modules/ui/shared/assistant/tests/AssistantDrawer.ui.test.tsx",
+    "modules/ui/shared/assistant/README.md", "docs/diagnostics/headless-client-skill.md",
+    "skills/control-ai-system-builder/references/user-input.md",
+    "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts",
+    "docs/context/packs/desktop-implementation.pack.md", "docs/context/packs/server-host.pack.md")
+COHORTS["app-node"] = (
+    "apps/desktop/src/renderer/features/assistant/tests/desktop-question-client.unit.test.ts",
+    "apps/desktop/src/main/tests/desktop-headless-user-input-ipc.unit.test.ts",
+    "apps/desktop/src/preload/tests/exposedApi.unit.test.ts",
+    "modules/ui/shared/assistant/tests/connected-question-controller.unit.test.ts")
+# The complete legacy preload runtime fixture still runs; production preload
+# types are checked directly and by the unchanged original Desktop type gate.
+APP_NODE_TYPE_ROOTS = (*COHORTS["app-node"][:2], COHORTS["app-node"][3], "apps/desktop/src/preload/exposedApi.ts")
+COHORTS["app-ui"] = (
+    "modules/ui/shared/assistant/tests/connected-question-panel.ui.test.tsx",
+    "modules/ui/shared/assistant/tests/AssistantDrawer.ui.test.tsx",
+    "apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx",
+    "apps/thin-client/src/features/workspace/api/tests/managed-browser-user-input.unit.test.ts",
+    "apps/thin-client/src/features/workspace/tests/managed-browser-consent-client.unit.test.ts",
+    "apps/thin-client/src/features/workspace/api/tests/managed-browser-plan-approval.unit.test.ts",
+    "apps/desktop/src/renderer/features/assistant/tests/assistant-shell.ui.test.tsx",
+    "apps/thin-client/src/features/assistant/tests/assistant-shell.ui.test.tsx")
+APP_SCOPE = tuple(dict.fromkeys((*APP_FILES, *APP_DOC_SECTIONS, *SUPPORT_SCOPE)))
+APP_CHECKS = {"user-input-app-node-unit", "user-input-app-node-types", "user-input-app-ui-unit", "user-input-app-ui-types",
+    "user-input-renderer-unit", "user-input-renderer-types", "user-input-external-unit", "user-input-external-types",
+    *DRAWER_CHECKS, *PERMISSION_CHECKS, *EXTERNAL_BUILDS, *TRANSPORT_BUILDS}
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
 SHARED_ADDITIONS = {
@@ -302,7 +354,7 @@ def _shared_only(root):
         text = _text(root, name)
         # The installed private owner may append its one known section. Keep all
         # earlier schema/base text exact and reject unrelated later headings.
-        for headings in (TEMPLATE_DOC_SECTIONS, MCP_DOC_SECTIONS, EXTERNAL_DOC_SECTIONS, CODEX_DOC_SECTIONS, WAIT_DOC_SECTIONS, BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
+        for headings in (APP_DOC_SECTIONS, TEMPLATE_DOC_SECTIONS, MCP_DOC_SECTIONS, EXTERNAL_DOC_SECTIONS, CODEX_DOC_SECTIONS, WAIT_DOC_SECTIONS, BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
             heading = headings.get(name)
             if heading and heading in text:
                 if text.count(heading) != 1:
@@ -342,14 +394,20 @@ def _shared_only(root):
 def definitions(root):
     result = []
     for family, tests in COHORTS.items():
-        type_roots = MCP_TYPE_ROOTS if family == "mcp" else tests
+        type_roots = MCP_TYPE_ROOTS if family == "mcp" else APP_NODE_TYPE_ROOTS if family == "app-node" else tests
         module = "NodeNext" if family == "mcp" else "commonjs"
         resolution = "NodeNext" if family == "mcp" else "node"
-        unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family == "renderer" else
+        unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family in {"renderer", "app-ui"} else
             ["node", "--import", "tsx", "--test", "--test-concurrency=1", "--", *tests])
         types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
             "--module", module, "--moduleResolution", resolution, "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer", "broker", "wait", "codex", "external", "mcp", "templates"} else "ES2021,DOM",
             *(["--jsx", "react-jsx"] if family == "renderer" else []), *type_roots]
+        if family == "app-node":
+            types[types.index("--lib") + 1] = "ES2024,DOM"
+        if family == "app-ui":
+            types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+                "--module", "ES2022", "--moduleResolution", "Bundler", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable",
+                "--types", "node,vite/client", *type_roots]
         for suffix, argv in (("unit", unit), ("types", types)):
             result.append({"id": "user-input-" + family + "-" + suffix, "patterns": [], "argv": argv,
                 "timeout": 180, "automatic_required_files": list(type_roots if suffix == "types" else tests)})
@@ -376,6 +434,7 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     external_scope = bool(scope.intersection(EXTERNAL_TRIGGERS)) and scope <= set(EXTERNAL_SCOPE)
     mcp_scope = bool(scope.intersection(MCP_TRIGGERS)) and scope <= set(MCP_SCOPE)
     template_scope = TEMPLATE_FILES[0] in scope and scope <= set(TEMPLATE_SCOPE)
+    app_scope = "modules/ui/shared/assistant/connectedQuestionController.ts" in scope and scope <= set(APP_SCOPE)
     if transport_scope:
         core = {"user-input-transport-unit", "user-input-transport-types", *TRANSPORT_BUILDS}
     if renderer_scope:
@@ -399,13 +458,27 @@ def refine(root, paths, explicit_required, checks, selected, covered):
         core |= {"user-input-templates-unit", "user-input-templates-types", "user-input-owner-unit", "user-input-owner-types",
             "user-input-broker-unit", "user-input-broker-types", "user-input-wait-unit", "user-input-wait-types",
             "user-input-codex-unit", "user-input-codex-types", "user-input-external-unit", "user-input-external-types", *TEMPLATE_BUILDS}
+    if app_scope:
+        core |= APP_CHECKS
     allowed = {"documentation", "agent-support", "architecture", *core, *support}
-    if (not paths or len(paths) != len(scope) or not (template_scope or mcp_scope or external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
+    if (not paths or len(paths) != len(scope) or not (app_scope or template_scope or mcp_scope or external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
         return selected, covered
     try:
         for name in (*CONTRACT_SCOPE, *SUPPORT_SCOPE, *ORIGINAL_CONTROLLERS):
             _text(root, name)
+        if app_scope:
+            for name in (*APP_FILES, *COHORTS["app-node"], *APP_NODE_TYPE_ROOTS, *COHORTS["app-ui"], *COHORTS["renderer"], *COHORTS["external"]):
+                _text(root, name)
+            if any(_text(root, name).count(heading) != 1 for name, heading in APP_DOC_SECTIONS.items()):
+                return selected, covered
+            # Retain complete pre-existing drawer and native permission gates.
+            # No training, model download, physical focus or provider run occurs.
+            for check in checks:
+                if check["id"] in DRAWER_CHECKS | PERMISSION_CHECKS:
+                    for name in (*check.get("automatic_required_files", ()), *check["argv"]):
+                        if name.startswith(("modules/", "apps/")) and name.endswith((".ts", ".tsx", ".json", ".js", ".mjs", ".cjs")):
+                            _text(root, name)
         if template_scope:
             for name in (*TEMPLATE_FILES, *COHORTS["templates"], *COHORTS["external"], *COHORTS["wait"], *COHORTS["broker"], *COHORTS["codex"], *OWNER_FILES):
                 _text(root, name)

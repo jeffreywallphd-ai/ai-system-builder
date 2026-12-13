@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import {AssistantDrawer} from "../../../../modules/ui/shared/assistant/AssistantDrawer";
 import {createDesktopAssistantClient} from "./features/assistant/api/desktopAssistantClient";
+import {createDesktopQuestionClient} from "./features/assistant/api/desktopQuestionClient";
 import {HeadlessPlanApprovals} from "./features/settings/components/HeadlessPlanApprovals";
 import {isWorkspaceId} from "../../../../modules/contracts/workspace";
 import { WindowTakeoverProvider } from "../../../../modules/ui/shared/takeover/WindowTakeoverControls";
@@ -93,6 +94,7 @@ export function WorkspaceAwareDesktopApp({
 }: WorkspaceAwareDesktopAppProps = {}) {
   const { activePage, setActivePage } = useDesktopPage();
   const assistantClient = useMemo(() => createDesktopAssistantClient(), []);
+  const questionClient = useMemo(() => createDesktopQuestionClient(), []);
   const workspace = useActiveWorkspace();
   const notifications = useNotificationCenter();
   const setNotificationWorkspace = notifications.setActiveWorkspaceId;
@@ -297,7 +299,7 @@ export function WorkspaceAwareDesktopApp({
           onNavigate={navigateByUser}
           pages={desktopPageDefinitions}
           takeoverWorkspaceLabel={workspace.activeWorkspace?.displayName}
-          assistantControls={<AssistantDrawer client={assistantClient} workspaceId={notificationWorkspaceId}
+          assistantControls={<AssistantDrawer client={assistantClient} questionClient={questionClient} workspaceId={notificationWorkspaceId}
             workspaceName={workspace.activeWorkspace?.displayName}
             planControls={assistantClient.isCurrent() && isWorkspaceId(notificationWorkspaceId) ? reference =>
               <HeadlessPlanApprovals workspaceId={notificationWorkspaceId} workspaceName={workspace.activeWorkspace?.displayName ?? "This workspace"}

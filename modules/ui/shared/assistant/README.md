@@ -135,3 +135,24 @@ Permitted explicit empty selections keep their original meaning. Longer or
 multiline text uses a textarea so its shown value matches the submitted value.
 Native and A2UI parity tests cover these cases alongside fallback/privacy and
 existing drawer, client, shell, notification and approval behavior.
+
+## Answer a connected assistant
+
+`ConnectedQuestionPanel` reuses `AssistantQuestionSurface` in the drawer's
+scrollable message area. Open the drawer and answer the shown form, or use Check
+for questions. This works without an internal API key or focus permission.
+Background discovery is quiet when the connection is unavailable. Notifications
+contain generic text, never question labels or answers.
+
+`connectedQuestionController` pins the original scope, host, target and definition.
+Refresh preserves field nodes and private drafts. Scope retirement clears this
+presentation without backend Stop. An uncertain submission stays locked until
+an authoritative read. Resend the same answer appears only when the original
+question is confirmed pending; no resend is automatic. Receipt copy describes
+app recording only. Ordinary cancel leaves other work unchanged.
+
+A known pending question prevents opening an internal model connection and
+disables Send message. Otherwise existing setup/chat behavior remains. Closing
+preserves safe drafts and disables retained callbacks. StrictMode and workspace
+changes cannot dispose a live shared client. Focused controller, field, drawer
+and connection tests are separate from installed-host journeys.

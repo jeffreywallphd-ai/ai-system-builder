@@ -12,6 +12,9 @@ import {createAssetWindowContentsFixture} from "../../../../../../../modules/app
 import {designFixture} from "../../../../../../../modules/application/use-cases/system-builder/tests/headless-system-design-preparation.fixture";
 import type {SavedSystemWindowContents} from "../../../../../../../modules/ui/shared/takeover/savedWindowContents";
 import {normalizeSystemBuildId} from "../../../../../../../modules/contracts/system-build";
+import {HEADLESS_CONTRACT_VERSION, HEADLESS_EXTERNAL_USER_INPUT_OPERATION, HEADLESS_USER_INPUT_VERSION, MANAGED_BROWSER_USER_INPUT_PATH,
+  type HeadlessHostIncarnationId, type HeadlessUserInputQuestion} from "../../../../../../../modules/contracts/headless";
+import {createWorkspaceId} from "../../../../../../../modules/contracts/workspace";
 
 const id = (suffix: number) => `00000000-0000-4000-8000-${String(suffix).padStart(12, "0")}`;
 const target = {hostIncarnationId: id(1), windowId: id(2), uiIncarnationId: id(3), workspaceId: "workspace.fixture"};
@@ -19,6 +22,63 @@ const attempt = {...target, requestId: id(4), attemptId: id(5)};
 const grant = {target: {...attempt, leaseId: id(7), generation: 1}, remainingMs: 10_000};
 const pending = {target: attempt, status: "pending", agentSessionId: id(8), taskId: id(9), expiresAt: 50_000};
 const proof = "a".repeat(43);
+
+it("ordinary browser question controls use the existing document without delivery flags, focus or a provider key", async () => {
+  hide(false); vi.spyOn(document, "hasFocus").mockReturnValue(false); pairedDeviceTokenStore.setToken("fixture-browser-token");
+  const question: Extract<HeadlessUserInputQuestion, {kind: "form"}> = {version: HEADLESS_USER_INPUT_VERSION,
+    target: {hostIncarnationId: target.hostIncarnationId as HeadlessHostIncarnationId, workspaceId: createWorkspaceId(target.workspaceId),
+      clientId: id(61), sessionId: id(62), turnId: id(63), requestId: id(64), revision: 1},
+    kind: "form", purpose: "configuration", title: "Name the connected system", explanation: "An ordinary answer grants no permission.",
+    expiresAt: Date.now() + 60_000, fields: [{id: "name", kind: "text", label: "System name", required: true, minLength: 1, maxLength: 40}]};
+  const calls: Record<string, any>[] = [], answers: unknown[] = [];
+  vi.stubGlobal("fetch", async (input: string | URL | Request, options: RequestInit) => {
+    const body = JSON.parse(String(options.body)); calls.push(body);
+    if (body.operation === "register") return reply({target: {...target, workspaceId: body.workspaceId}, proof});
+    if (body.operation === "observe") return reply({status: "ready"}); // No delivery, plan or chat capability headers.
+    if (body.operation === "disconnect") return reply({ok: true});
+    expect(input instanceof Request ? input.url : String(input)).toContain(MANAGED_BROWSER_USER_INPUT_PATH);
+    expect(new Headers(options.headers).get("x-aisb-headless-document")).toBe(proof);
+    expect(Object.keys(body)).toEqual(["document", "request"]); expect(body.document).toEqual(target);
+    const action = body.request.input.action;
+    if (action === "list") return reply({ok: true, version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
+      value: {kind: "questions", questions: [question]}});
+    if (action === "read") return reply({ok: true, version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
+      value: {kind: "pending", question}});
+    answers.push(body.request.input.answer);
+    return reply({ok: true, version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
+      value: {kind: "acknowledged", receipt: {kind: "recorded", target: question.target, status: "answered"}}});
+  });
+  const container = document.createElement("div"); document.body.append(container); const root = createRoot(container);
+  let current!: ReturnType<typeof useManagedBrowserTakeover>;
+  function Fixture({workspace = target.workspaceId, organization = "fixture-org"}) {
+    current = useManagedBrowserTakeover(workspace, organization, false); return <input aria-label="Existing manual draft" defaultValue="Keep the manual draft"/>;
+  }
+  try {
+    await act(async () => root.render(<Fixture/>)); await vi.waitFor(() => expect(current.questions).toBeDefined());
+    expect(current.planApprovals).toBeUndefined(); const port = current.questions!;
+    const snapshot = await port.list(createWorkspaceId(target.workspaceId)); expect(snapshot?.result.ok).toBe(true);
+    expect((await port.read(question.target))?.ok).toBe(true);
+    const answer = {version: HEADLESS_USER_INPUT_VERSION, target: question.target, kind: "answer" as const, values: [{fieldId: "name", value: "Invoice helper"}]};
+    expect((await port.submit(answer))?.ok).toBe(true); expect(answers).toEqual([answer]);
+    expect(calls.some(body => ["accept", "ready", "revoke"].includes(body.operation))).toBe(false);
+    const before = calls.length;
+    await act(async () => root.render(<Fixture workspace="workspace.other"/>));
+    expect(port.isCurrent()).toBe(false); expect(await port.list(createWorkspaceId(target.workspaceId))).toBeUndefined();
+    expect(answers).toHaveLength(1); expect(calls.slice(before).some(body => body.request)).toBe(false);
+    expect(container.querySelector<HTMLInputElement>('input')!.value).toBe("Keep the manual draft");
+  } finally {await act(async () => root.unmount()); container.remove(); vi.restoreAllMocks();}
+});
+
+it("a browser with no selected workspace exposes no question port and starts no registration", async () => {
+  hide(false); pairedDeviceTokenStore.setToken("fixture-browser-token"); const fetch = vi.fn<typeof globalThis.fetch>(); vi.stubGlobal("fetch", fetch);
+  const container = document.createElement("div"); document.body.append(container); const root = createRoot(container);
+  let current!: ReturnType<typeof useManagedBrowserTakeover>;
+  function Fixture() {current = useManagedBrowserTakeover(undefined, "fixture-org", false); return <p>Choose a workspace</p>;}
+  try {
+    await act(async () => root.render(<Fixture/>)); expect(current.questions).toBeUndefined(); expect(fetch).not.toHaveBeenCalled();
+    expect(container.textContent).toBe("Choose a workspace");
+  } finally {await act(async () => root.unmount()); container.remove();}
+});
 
 async function nativeManagedFixture(index: number, fault?: "missing" | "wrong-target" | "dirty" | "busy" | "held", systemView?: "open-system" | "select-component" | "show-validation" | "build") {
   hide(false); pairedDeviceTokenStore.setToken("fixture-browser-token");

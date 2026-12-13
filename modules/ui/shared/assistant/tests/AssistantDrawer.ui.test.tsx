@@ -8,6 +8,9 @@ import {createFrontierAssistantSuccess, createFrontierAssistantFailure, createFr
   readAssistantOwnedTask, type FrontierAssistantRequest, type FrontierAssistantView} from "../../../../contracts/frontier-assistant";
 import {isHeadlessHostIncarnationId, HEADLESS_USER_INPUT_VERSION, type HeadlessUserInputQuestion} from "../../../../contracts/headless";
 import type {AssistantClient} from "../assistantClient";
+import type {ConnectedQuestionClient} from "../connectedQuestionClient";
+import {HEADLESS_CONTRACT_VERSION, HEADLESS_EXTERNAL_USER_INPUT_OPERATION, type HeadlessAppUserInputResult,
+  type HeadlessUserInputAnswer, type HeadlessHostIncarnationId} from "../../../../contracts/headless";
 import {createHash, randomUUID} from "node:crypto";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {parseHeadlessBuildPlanProposal, readDesktopPlanApprovalView} from "../../../../contracts/headless";
@@ -60,6 +63,77 @@ async function draft(value: string) {
   });
 }
 function held<T>() {let resolve!: (value: T) => void; const promise = new Promise<T>(done => {resolve = done;}); return {promise, resolve};}
+
+function connectedQuestionFixture() {
+  const workspaceId = createWorkspaceId("workspace.a"), hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
+  const question: Extract<HeadlessUserInputQuestion, {kind: "form"}> = {version: HEADLESS_USER_INPUT_VERSION,
+    target: {hostIncarnationId, workspaceId, clientId: randomUUID(), sessionId: randomUUID(), turnId: randomUUID(), requestId: randomUUID(), revision: 1},
+    kind: "form", purpose: "configuration", title: "Name the connected assistant's system", explanation: "This ordinary answer grants no permission.",
+    expiresAt: Date.now() + 60_000, fields: [{id: "name", kind: "text", label: "System name", required: true, minLength: 1, maxLength: 40}]};
+  const state = {live: true, lostList: false, disposed: 0, sent: [] as HeadlessUserInputAnswer[],
+    status: "pending" as "pending" | "answered" | "cancelled"};
+  const result = (value: unknown) => ({ok: true, version: HEADLESS_CONTRACT_VERSION,
+    operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION, value}) as HeadlessAppUserInputResult;
+  const questionClient: ConnectedQuestionClient = {isCurrent: () => state.live,
+    async list(id) {if (state.lostList) return; return {version: HEADLESS_CONTRACT_VERSION, hostIncarnationId, workspaceId: id,
+      result: result({kind: "questions", questions: id === workspaceId ? [question] : []})};},
+    async read() {return result({kind: state.status, question});},
+    async submit(answer) {state.sent.push(structuredClone(answer)); state.status = answer.kind === "answer" ? "answered" : "cancelled";
+      return result({kind: "acknowledged", receipt: {kind: "recorded", target: answer.target, status: state.status}});},
+    dispose() {state.disposed++; state.live = false;},
+  };
+  const execute = vi.fn<AssistantClient["execute"]>(async request => createFrontierAssistantFailure("assistant.key-required", request));
+  const chat: AssistantClient = {isCurrent: () => true, execute};
+  return {question, state, execute, async render(id = "workspace.a", strict = false) {
+    await act(async () => {
+      const content = <NotificationProvider><NoticeProbe workspaceId={id}/><input aria-label="Preserved canvas draft" defaultValue="Keep the canvas"/>
+        <AssistantDrawer client={chat} questionClient={questionClient} workspaceId={id} onOpenSettings={() => true}/></NotificationProvider>;
+      root.render(strict ? <StrictMode>{content}</StrictMode> : content);
+    });
+  }};
+}
+
+test("the drawer answers a connected assistant without a key, focus permission or internal assistant request", async () => {
+  vi.spyOn(document, "hasFocus").mockReturnValue(false); vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const f = connectedQuestionFixture(); await f.render("workspace.a", true);
+  expect(f.state.disposed).toBe(0); expect(notifications.records.some(record => record.title === "Assistant needs an answer")).toBe(true);
+  const manual = container.querySelector('[aria-label="Preserved canvas draft"]');
+  await act(async () => (document.querySelector('[aria-label="Open AI assistant"]') as HTMLButtonElement).click());
+  const section = document.querySelector('[aria-label="Questions from a connected assistant"]')!;
+  expect(section).not.toBeNull(); expect(document.body.textContent).toContain("without setting up in-app chat");
+  expect(document.body.textContent).not.toContain("Set up API keys in Settings"); expect(f.execute).not.toHaveBeenCalled();
+  await act(async () => {
+    const input = section.querySelector<HTMLInputElement>('input[type="text"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Invoice helper");
+    input.dispatchEvent(new Event("input", {bubbles: true}));
+  });
+  await act(async () => section.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+  expect(f.state.sent).toEqual([{version: HEADLESS_USER_INPUT_VERSION, target: f.question.target, kind: "answer",
+    values: [{fieldId: "name", value: "Invoice helper"}]}]);
+  expect(f.execute).not.toHaveBeenCalled(); expect(document.body.textContent).toContain("The app recorded an answer");
+  expect(container.querySelector('[aria-label="Preserved canvas draft"]')).toBe(manual);
+  expect((manual as HTMLInputElement).value).toBe("Keep the canvas");
+});
+
+test("switching workspace removes connected question drafts and retires old controls", async () => {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const f = connectedQuestionFixture(); await f.render();
+  await act(async () => (document.querySelector('[aria-label="Open AI assistant"]') as HTMLButtonElement).click());
+  const oldButton = document.querySelector<HTMLButtonElement>('[aria-label="Questions from a connected assistant"] button[type="submit"]')!;
+  expect(oldButton).not.toBeNull(); await f.render("workspace.b");
+  expect(document.querySelector('[aria-label="Questions from a connected assistant"]')).toBeNull();
+  await act(async () => oldButton.click()); expect(f.state.sent).toHaveLength(0); expect(f.state.disposed).toBe(0);
+  expect(container.querySelector<HTMLInputElement>('[aria-label="Preserved canvas draft"]')?.value).toBe("Keep the canvas");
+});
+
+test("unavailable background question discovery stays quiet and preserves normal internal chat setup", async () => {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const f = connectedQuestionFixture(); f.state.lostList = true; await f.render();
+  expect(notifications.records.some(record => record.source === "Connected assistant")).toBe(false);
+  await act(async () => (document.querySelector('[aria-label="Open AI assistant"]') as HTMLButtonElement).click());
+  expect(f.execute).toHaveBeenCalledTimes(1); expect(document.body.textContent).toContain("Set up API keys in Settings");
+  expect(notifications.records.some(record => record.message.includes("Add an API key"))).toBe(true);
+});
 
 function fixtureWithQuestion() {
   const f = fixture(), request = createFrontierAssistantRequest({version: FRONTIER_ASSISTANT_VERSION,

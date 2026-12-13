@@ -116,3 +116,9 @@ list/read/answer without focus or provider credentials. Preserve original
 registration/deadline and independent native drain. Task18 activates shared
 current question templates through lazy original reads; Task19 adds app controls,
 and Tasks20/21 retain the installed-host journey qualification.
+
+Connected app questions now reuse the drawer's neutral form surface. The fixed
+trusted-main-frame current-list operation supplies the real host incarnation;
+`desktopQuestionClient` captures original preload methods and selected workspace.
+No internal provider key or focus grant is needed. Exact-target retry and volatile
+draft rules live in the shared controller. Installed-host journeys remain separate.

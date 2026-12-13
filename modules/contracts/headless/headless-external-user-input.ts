@@ -18,6 +18,9 @@ export const MANAGED_BROWSER_USER_INPUT_PATH = "/api/headless/browser/user-input
 export const DESKTOP_HEADLESS_USER_INPUT_CHANNELS = Object.freeze({
   list: "aisb:headless:user-input:list", read: "aisb:headless:user-input:read", answer: "aisb:headless:user-input:answer",
 });
+/** Data-only discovery through the trusted current Desktop document. This
+ * constructs the existing authorized list operation; it grants no authority. */
+export const DESKTOP_CURRENT_QUESTIONS_CHANNEL = "aisb:headless:user-input:current";
 export const HEADLESS_EXTERNAL_QUESTION_RECORDS = 8;
 export const HEADLESS_APP_USER_INPUT_RESULT_BYTES = C.requestBytes * HEADLESS_EXTERNAL_QUESTION_RECORDS + C.answerBytes;
 export const HEADLESS_EXTERNAL_USER_INPUT_OPERATION = "questions.interact" as const;
@@ -57,6 +60,14 @@ export type HeadlessAppUserInputResult = Extract<HeadlessExternalUserInputResult
   Readonly<{ok: true; version: typeof version; operation: typeof HEADLESS_EXTERNAL_USER_INPUT_OPERATION;
     value: Exclude<HeadlessExternalUserInputValue, {kind: "prepared" | "waiting" | "resolved"}> |
       Readonly<{kind: "questions"; questions: readonly Form[]}>}>;
+export interface DesktopCurrentQuestionsRequest {readonly workspaceId: WorkspaceId}
+export interface HeadlessAppQuestionSnapshot {
+  readonly version: typeof version;
+  readonly hostIncarnationId: HeadlessHostIncarnationId;
+  readonly workspaceId: WorkspaceId;
+  readonly result: HeadlessAppUserInputResult;
+}
+export const HEADLESS_APP_QUESTION_SNAPSHOT_BYTES = HEADLESS_APP_USER_INPUT_RESULT_BYTES + 512;
 const failureCodes = ["headless.invalid-request", "headless.host-changed", "headless.forbidden", "headless.not-found",
   "headless.stale", "headless.unavailable", "headless.busy"] as const;
 function invalid(): never {throw new Error("Question channel data is invalid.");}
@@ -230,5 +241,30 @@ export function readHeadlessAppUserInputResult(raw: unknown, requestRaw: unknown
     });
     return Object.freeze({ok: true, version, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
       value: Object.freeze({kind: "questions", questions: Object.freeze(questions)})});
+  } catch {return;}
+}
+
+export function readDesktopCurrentQuestionsRequest(raw: unknown): DesktopCurrentQuestionsRequest | undefined {
+  try {
+    const request = exact(raw, ["workspaceId"]);
+    // This one-scalar selector needs no deep copy. Check cheap primitive bounds
+    // before encoding; no supplied object/string conversion can run here.
+    if (typeof request.workspaceId !== "string" || request.workspaceId.length > C.requestBytes || !isWorkspaceId(request.workspaceId) ||
+        new TextEncoder().encode(JSON.stringify({workspaceId: request.workspaceId})).length > C.requestBytes) return;
+    return Object.freeze({workspaceId: request.workspaceId});
+  } catch {return;}
+}
+
+/** The original app client pins this host identifier. It is correlation data,
+ * never a substitute for the backend's current document/workspace checks. */
+export function readHeadlessAppQuestionSnapshot(raw: unknown, workspaceId: WorkspaceId): HeadlessAppQuestionSnapshot | undefined {
+  try {
+    const snapshot = exact(copy(raw, HEADLESS_APP_QUESTION_SNAPSHOT_BYTES), ["version", "hostIncarnationId", "workspaceId", "result"]);
+    if (!isWorkspaceId(workspaceId) || snapshot.version !== version || snapshot.workspaceId !== workspaceId ||
+        !isHeadlessHostIncarnationId(snapshot.hostIncarnationId)) return;
+    const result = readHeadlessAppUserInputResult(snapshot.result, {version, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
+      input: {action: "list", hostIncarnationId: snapshot.hostIncarnationId, workspaceId}});
+    if (!result || result.ok && result.value.kind !== "questions") return;
+    return Object.freeze({version, hostIncarnationId: snapshot.hostIncarnationId, workspaceId, result});
   } catch {return;}
 }

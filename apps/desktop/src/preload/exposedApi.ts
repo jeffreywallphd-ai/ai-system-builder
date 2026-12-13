@@ -6,7 +6,8 @@ import { DESKTOP_HEADLESS_CHAT_TASKS_CHANNEL, DESKTOP_HEADLESS_CHAT_TASKS_UNAVAI
 import { DESKTOP_HEADLESS_PAIRING_CHANNELS, DESKTOP_SYSTEM_CHANGE_POLL_CHANNEL, readDesktopHeadlessPairingStatus, readDesktopSystemChangePoll, readDesktopSystemChangeWatermark, type DesktopHeadlessClientAccess, type DesktopHeadlessPairingResult, type DesktopHeadlessPairingStatus, type DesktopHeadlessRevokeResult, type DesktopHeadlessStartResult, type DesktopSystemChangeWatermark } from "../../../../modules/contracts/headless";
 import {createDesktopFrontierAssistantRequest, readDesktopFrontierAssistantResponse, DESKTOP_FRONTIER_ASSISTANT_CHANNELS} from "../../../../modules/contracts/ipc/desktop-frontier-assistant-contract";
 import {DESKTOP_HEADLESS_USER_INPUT_CHANNELS, readHeadlessAppUserInputRequest, readHeadlessAppUserInputResult,
-  type HeadlessAppUserInputRequest, type HeadlessAppUserInputResult} from "../../../../modules/contracts/headless";
+  DESKTOP_CURRENT_QUESTIONS_CHANNEL, readDesktopCurrentQuestionsRequest, readHeadlessAppQuestionSnapshot,
+  type HeadlessAppQuestionSnapshot, type HeadlessAppUserInputRequest, type HeadlessAppUserInputResult} from "../../../../modules/contracts/headless";
 import {readFrontierAssistantRequest, createFrontierAssistantFailure, type FrontierAssistantRequest,
   type FrontierAssistantResponse} from "../../../../modules/contracts/frontier-assistant";
 import {
@@ -782,6 +783,7 @@ type DesktopSystemDeploymentContextInput = {
 };
 
 export interface DesktopPreloadApi {
+  readCurrentHeadlessQuestions?: (workspaceId: string) => Promise<HeadlessAppQuestionSnapshot | undefined>;
   headlessUserInput?: (request: HeadlessAppUserInputRequest) => Promise<HeadlessAppUserInputResult | undefined>;
   executeAssistant: (request: FrontierAssistantRequest) => Promise<FrontierAssistantResponse>;
   memoryDiagnosticsEnabled: boolean;
@@ -2286,6 +2288,11 @@ export function createDesktopPreloadApi(
         const reply = readStrictPassiveRecord(raw, ["ok", "value"]);
         if (reply.ok === true) return readAppHeadlessLocalFileSelectionValue(reply.value, input);
       } catch { return undefined; }
+    },
+    async readCurrentHeadlessQuestions(workspaceId) {
+      const request = readDesktopCurrentQuestionsRequest({workspaceId}); if (!request) return;
+      try {return readHeadlessAppQuestionSnapshot(await dependencies.ipcRenderer.invoke(
+        DESKTOP_CURRENT_QUESTIONS_CHANNEL, request), request.workspaceId);} catch {return;}
     },
     async headlessUserInput(raw) {
       const request = readHeadlessAppUserInputRequest(raw); if (!request) return;

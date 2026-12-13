@@ -173,3 +173,9 @@ the original question invocation. Shared template preparation rechecks current
 tenant/workspace policy and projects bounded saved-import IDs/names. Ordinary
 chat and training-preference questions do not scan ingestion metadata. This
 activation supplies no installed-browser or parent qualification.
+
+Connected app questions reuse the current authenticated browser registration,
+tenant and private document-proof header. The hook exposes only the current
+workspace's data-only question port to the shared drawer, independent of delivery
+flags/provider keys. Original scope retirement and backend authorization remain.
+Focused tests do not replace installed-host or final roadmap qualification.

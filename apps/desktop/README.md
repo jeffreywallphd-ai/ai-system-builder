@@ -397,3 +397,11 @@ Hugging Face snapshot layout. Only these owned copies are removed after confirme
 native app/worker shutdown. Borrowed weights and failed audit files are retained.
 The separate Form case owns its full lifecycle and six saved-view checks; the
 Model case reuses the same design/build owners without repeating that work.
+
+## Answer external assistant questions
+
+Open the assistant drawer to answer an existing external connection's question.
+No internal provider key or window-control permission is needed. Check for
+questions refreshes the selected workspace. Answers are data, not approval.
+Sharing, plan and task Stop controls stay separate. Recording does not prove
+external delivery or job completion.

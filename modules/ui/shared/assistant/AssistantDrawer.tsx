@@ -12,14 +12,20 @@ import type {AssistantClient} from "./assistantClient";
 import {createAssistantDrawerController, type AssistantDrawerController, type AssistantDrawerSnapshot} from "./assistantDrawerController";
 import {AssistantTaskList} from "./AssistantTaskList";
 import {AssistantQuestionSurface} from "./AssistantQuestionSurface";
+import {ConnectedQuestionPanel} from "./ConnectedQuestionPanel";
+import {createConnectedQuestionController, type ConnectedQuestionSnapshot} from "./connectedQuestionController";
+import {CONNECTED_QUESTION_MESSAGES, CONNECTED_QUESTION_POLL_MS, type ConnectedQuestionClient} from "./connectedQuestionClient";
 
 const EMPTY: AssistantDrawerSnapshot = Object.freeze({draft: "", messages: Object.freeze([]),
   earlierMessagesHidden: false, busy: false, stopping: false, uncertain: false, retired: false});
 const empty = () => EMPTY;
 const noSubscription = () => () => {};
+const EMPTY_QUESTIONS: ConnectedQuestionSnapshot = Object.freeze({entries: Object.freeze([]), loading: false, retired: false, pendingCount: 0});
+const emptyQuestions = () => EMPTY_QUESTIONS;
 const MIN_WIDTH = 320;
 export interface AssistantDrawerProps {
   readonly client: AssistantClient;
+  readonly questionClient?: ConnectedQuestionClient;
   readonly workspaceId?: string;
   readonly workspaceName?: string;
   readonly onOpenSettings: () => boolean;
@@ -34,7 +40,7 @@ export interface AssistantDrawerProps {
 
 /** Mounted beside both normal shells, outside manual-editor suspension. Only
  * this portal is hidden on close; original editors and backend work stay owned. */
-export function AssistantDrawer({client, workspaceId, workspaceName = "this workspace", onOpenSettings, planApprovals, planControls}: AssistantDrawerProps) {
+export function AssistantDrawer({client, questionClient, workspaceId, workspaceName = "this workspace", onOpenSettings, planApprovals, planControls}: AssistantDrawerProps) {
   const notifications = useNotificationCenter();
   const notificationsRef = useRef(notifications.publish); notificationsRef.current = notifications.publish;
   const registry = useMemo(() => new Map<string, AssistantDrawerController>(), [client]);
@@ -60,6 +66,55 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
   const snapshot = useSyncExternalStore(controller?.subscribe ?? noSubscription, controller?.getSnapshot ?? empty, empty);
   const pendingTasks = snapshot.view?.tasks?.some(task => task.sourceStatus !== "current" || task.settlement !== "confirmed");
   const [open, setOpen] = useState(false), [width, setWidth] = useState(440);
+  const openRef = useRef(open);
+  useLayoutEffect(() => {openRef.current = open;}, [open]);
+  const questionScope = useRef({client: questionClient, workspaceId});
+  if (questionScope.current.client !== questionClient || questionScope.current.workspaceId !== workspaceId)
+    questionScope.current = {client: questionClient, workspaceId};
+  const selectedQuestionScope = questionScope.current;
+  const questionController = useMemo(() => {
+    if (!questionClient || !isWorkspaceId(workspaceId)) return;
+    return createConnectedQuestionController({workspaceId, client: questionClient,
+      isSelected: () => questionScope.current === selectedQuestionScope,
+      canAnswer: () => questionScope.current === selectedQuestionScope && openRef.current,
+      notify: code => notificationsRef.current({source: "Connected assistant", workspaceId, title: "Question needs attention",
+        tone: code === "uncertain" ? "warning" : "error", dedupeKey: `connected-question:${workspaceId}:${code}`, message: CONNECTED_QUESTION_MESSAGES[code]}),
+      onQuestion: target => notificationsRef.current({source: "Connected assistant", workspaceId, title: "Assistant needs an answer", tone: "info",
+        dedupeKey: `connected-question:${workspaceId}:${target.requestId}:${target.revision}`,
+        message: "Open the assistant drawer to answer the connected assistant's question. No in-app API key is needed."}),
+    });
+  }, [questionClient, workspaceId, selectedQuestionScope]);
+  const questionSnapshot = useSyncExternalStore(questionController?.subscribe ?? noSubscription,
+    questionController?.getSnapshot ?? emptyQuestions, emptyQuestions);
+  const connectedQuestionId = questionSnapshot.entries.find(entry => entry.state === "pending")?.question.target.requestId;
+  const hasConnectedQuestion = connectedQuestionId !== undefined;
+  const lastConnectedQuestion = useRef<string | undefined>(undefined);
+  const questionLease = useRef<{controller: typeof questionController} | undefined>(undefined);
+  const questionClientLease = useRef<{client: typeof questionClient} | undefined>(undefined);
+  useEffect(() => {
+    const mine = {controller: questionController}; questionLease.current = mine;
+    return () => {queueMicrotask(() => {
+      if (questionLease.current !== mine && questionLease.current?.controller === questionController) return;
+      questionController?.retire();
+    });};
+  }, [questionController]);
+  useEffect(() => {
+    const mine = {client: questionClient}; questionClientLease.current = mine;
+    return () => {queueMicrotask(() => {
+      if (questionClientLease.current !== mine && questionClientLease.current?.client === questionClient) return;
+      try {questionClient?.dispose?.();} catch { /* Delivery retirement is not backend Stop. */ }
+    });};
+  }, [questionClient]);
+  useEffect(() => {
+    if (!questionController) return;
+    let live = true, timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async () => {
+      if (!document.hidden) await questionController.refresh();
+      if (live && !questionController.getSnapshot().retired) timer = setTimeout(() => {void poll();}, CONNECTED_QUESTION_POLL_MS);
+    };
+    void poll();
+    return () => {live = false; clearTimeout(timer);};
+  }, [questionController]);
   const [viewport, setViewport] = useState(() => window.innerWidth);
   const [sharing, setSharing] = useState<AssistantDisclosureSelection>();
   const trigger = useRef<HTMLButtonElement>(null), drawer = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null);
@@ -104,8 +159,15 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
     if (open && follow.current && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
   }, [open, controller, snapshot.messages, snapshot.view?.question?.question.target.requestId,
     snapshot.view?.approval?.fingerprint, snapshot.view?.approval?.revision, snapshot.view?.approval?.step]);
+  useLayoutEffect(() => {
+    if (open && connectedQuestionId && lastConnectedQuestion.current !== connectedQuestionId && follow.current && transcript.current) {
+      transcript.current.scrollTop = 0; follow.current = false;
+    }
+    lastConnectedQuestion.current = connectedQuestionId;
+  }, [open, connectedQuestionId]);
 
   const close = useCallback((restore = true) => {
+    openRef.current = false;
     const focused = document.activeElement;
     const returnFocus = restore && document.hasFocus() && (focused === trigger.current || !!drawer.current?.contains(focused));
     setOpen(false); setSharing(undefined); drag.current = undefined;
@@ -125,7 +187,10 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
   }, [open, close]);
   const show = () => {
     if (open) {close(); return;}
-    focusOnOpen.current = true; follow.current = true; setOpen(true);
+    focusOnOpen.current = true; follow.current = !hasConnectedQuestion; setOpen(true);
+    if (questionController && hasConnectedQuestion) {
+      void questionController.refresh(); return;
+    }
     if (controller) void controller.open(); else if (isWorkspaceId(workspaceId)) notify("assistant.limit");
   };
   const settings = () => {if (onOpenSettings()) close(false); else notify("assistant.busy");};
@@ -197,14 +262,17 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
         <button type="button" aria-label="Close assistant drawer" onClick={() => close()}><ApplicationIcon name="close" /></button>
       </header>
       <div className="ui-assistant-drawer__connection">
+        {hasConnectedQuestion ? <p>You can answer connected-assistant questions without setting up in-app chat.</p> : <>
         {view ? <p>{ASSISTANT_PROVIDER_LABELS[view.provider]} · <span>{view.modelId}</span></p> : null}
         <p id={statusId} role="status" aria-live="polite">{snapshot.busy || view?.phase === "running" ? <LoadingSpinner label="Assistant request in progress" /> : null}{status}</p>
         {!isWorkspaceId(workspaceId) ? <p>Choose a workspace in the header to use the assistant.</p> : null}
         <button type="button" onClick={settings}>Set up API keys in Settings</button>
         {controller && !view && !snapshot.busy && !snapshot.uncertain ? <button type="button" onClick={() => void controller.open()}>Connect assistant</button> : null}
+        </>}
       </div>
       <div className="ui-assistant-drawer__transcript" ref={transcript} role="log" aria-label="Chat messages" aria-live="polite"
         onScroll={event => {const node = event.currentTarget; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48;}}>
+        {questionController ? <ConnectedQuestionPanel controller={questionController} snapshot={questionSnapshot} enabled={open}/> : null}
         {snapshot.earlierMessagesHidden ? <p>Earlier messages are hidden to keep this chat responsive.</p> : null}
         {snapshot.messages.map(message => <article key={message.id} className={`ui-assistant-message ui-assistant-message--${message.role}`}>
           <h3>{message.role === "user" ? "You" : "AI assistant"}</h3><p>{message.text || "The assistant returned an empty message."}</p>
@@ -253,7 +321,7 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
           <textarea id={inputId} value={snapshot.draft} disabled={!controller || snapshot.retired} rows={3}
             maxLength={FRONTIER_ASSISTANT_WIRE_LIMITS.userBytes} aria-describedby={statusId}
             onChange={event => controller?.setDraft(event.currentTarget.value)} placeholder="Describe what you want to build…" />
-          <button type="submit" disabled={!controller || snapshot.busy || snapshot.stopping || snapshot.taskBusyId !== undefined || snapshot.uncertain || view?.phase !== "idle" || !snapshot.draft.trim()}>Send message</button>
+          <button type="submit" disabled={hasConnectedQuestion || !controller || snapshot.busy || snapshot.stopping || snapshot.taskBusyId !== undefined || snapshot.uncertain || view?.phase !== "idle" || !snapshot.draft.trim()}>Send message</button>
         </form>
       </div>
       <AssistantDisclosureDialog selection={visibleSharing} view={view} workspaceName={workspaceName} busy={snapshot.busy}

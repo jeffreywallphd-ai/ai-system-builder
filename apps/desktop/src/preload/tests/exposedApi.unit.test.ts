@@ -1,3 +1,6 @@
+import {randomUUID} from "node:crypto";
+import {DESKTOP_CURRENT_QUESTIONS_CHANNEL, HEADLESS_CONTRACT_VERSION, HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
+  type HeadlessHostIncarnationId} from "../../../../../modules/contracts/headless";
 import {
   describe,
   expect,
@@ -2123,5 +2126,34 @@ describe("desktop preload derived-customization bridge", () => {
       requestId: "request-1",
       payload: { workspaceId: "workspace-a", text: "button" },
     });
+  });
+});
+
+describe("desktop preload current question discovery", () => {
+  it("uses only the fixed channel and a selected workspace, with no renderer-supplied host or grant", async () => {
+    const workspaceId = "workspace-question-preload", hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
+    const snapshot = {version: HEADLESS_CONTRACT_VERSION, workspaceId, hostIncarnationId,
+      result: {ok: true, version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
+        value: {kind: "questions", questions: []}}};
+    const invoke = testDouble.fn<IpcRendererInvokePort["invoke"]>().mockResolvedValue(snapshot);
+    const api = createDesktopPreloadApi({ipcRenderer: {invoke}});
+    expect(await api.readCurrentHeadlessQuestions?.(workspaceId)).toEqual(snapshot);
+    expect(invoke.mock.calls).toEqual([[DESKTOP_CURRENT_QUESTIONS_CHANNEL, {workspaceId}]]);
+    expect(await api.readCurrentHeadlessQuestions?.("")).toBeUndefined();
+    expect(invoke.mock.calls.length).toBe(1);
+  });
+
+  it("withholds foreign scopes, extra fields and private failures", async () => {
+    const workspaceId = "workspace-question-preload", hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
+    const snapshot = {version: HEADLESS_CONTRACT_VERSION, workspaceId, hostIncarnationId,
+      result: {ok: true, version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_EXTERNAL_USER_INPUT_OPERATION,
+        value: {kind: "questions", questions: []}}};
+    const invoke = testDouble.fn<IpcRendererInvokePort["invoke"]>().mockResolvedValue({...snapshot, workspaceId: "foreign-workspace"});
+    const api = createDesktopPreloadApi({ipcRenderer: {invoke}});
+    expect(await api.readCurrentHeadlessQuestions?.(workspaceId)).toBeUndefined();
+    invoke.mockResolvedValue({...snapshot, answer: "synthetic-private-value"});
+    expect(await api.readCurrentHeadlessQuestions?.(workspaceId)).toBeUndefined();
+    invoke.mockRejectedValue(Error("synthetic-private-error"));
+    expect(await api.readCurrentHeadlessQuestions?.(workspaceId)).toBeUndefined();
   });
 });

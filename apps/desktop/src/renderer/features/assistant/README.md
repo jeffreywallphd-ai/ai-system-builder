@@ -20,3 +20,11 @@ preload methods for popup and chat; no new IPC or authority is exposed. The
 reference/currentness callback stays in private UI composition and is never
 serialized to a model or transport. Native list/open and final authorization
 remain authoritative. Ordinary controls continue without a reference.
+
+## Questions from an external assistant
+
+`desktopQuestionClient` discovers the current host through original preload
+methods, then reads/answers only in the selected workspace. It captures bridge
+methods, pins the host and fences late replies after scope changes. No internal
+provider key or focus grant is required. Local timeouts/disposal end delivery
+waits, not backend work. Missing support invokes no alternate API.

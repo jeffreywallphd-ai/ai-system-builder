@@ -840,3 +840,14 @@ metadata is queried lazily by the original question tool, never discovery or an
 ordinary chat turn. Missing support, changed unrelated shared text, mixed scope
 or an explicit broad gate retains normal routing. This slice grants no installed
 UI, native model/training, live-provider or parent qualification.
+
+The finite `app-node`/`app-ui` question slice runs complete Desktop bridge,
+controller and Managed document client/hook/drawer/shell test modules. It retains
+neutral, external, renderer, original drawer, permission-type and actual host
+build/type commands. The complete legacy preload runtime fixture runs; its
+production source and original Desktop gate provide types. New UI fixtures get
+a strict Bundler type check. The closed inventory and appended documentation
+guards preserve normal routing for unknown/mixed scope, missing support or
+explicit broad checks. Permission checks are type-only: no training, model,
+paid provider or whole-system trial runs. Installed-host journeys and parent
+qualification remain separate.
