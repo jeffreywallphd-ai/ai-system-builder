@@ -9772,7 +9772,40 @@ expiry only disables controls. UI/component/controller and whole legacy
 drawer tests retain the existing single live-region owner. Field errors are
 associated with inputs and aggregate feedback receives explicit validation
 focus; the question card creates no independent notification producer. Whole
-drawer/shell/client tests cover these positive and refusal paths. A2UI, trusted
+drawer/shell/client tests cover these positive and refusal paths. Trusted
 human approval-reference binding, original broker continuation and actual host
 qualification remain separate. Rollback disables cards without relaxing guards
 or discarding accepted original backend custody.
+
+## A2UI question adapter boundary
+
+Treat protocol documents, component properties, bindings and action frames as
+untrusted data. Pin reviewed A2UI 1.0 sources and use only the bundled fixed
+catalog. Validate the complete bounded static graph against the exact neutral
+question and local activation. Duplicate/missing/dangling/cyclic nodes, unknown
+catalogs/fields/components, executable expressions/functions, HTML/imports,
+remote assets/navigation and changed original context refuse. Fixed generated
+local value paths do not enable general resolution or code evaluation.
+Node ingress still owns proxy denial before neutral copying; browser codecs
+cannot identify an arbitrary Proxy without its traps. The private renderer port
+accepts trusted installed UI code, never a callable from a model document.
+
+Projected documents contain no actual user drafts. Empty initial values and
+disabled automatic data-model transfer prevent implicit broadcasts. Events
+remain local and inert; exact host/workspace/client/session/turn/request/revision/
+plan, surface and source component correlation supplies no actor authentication
+or human provenance. Reject userMessage/RPC/unknown-context attempts to turn text
+into authority. Only fixed native handlers call original app controls; actual
+host authorization, expiry, field semantics and outbound consent remain required.
+No form input can approve publication/disclosure, invoke another model or prove
+native cleanup. The public Headless answer limit remains unchanged.
+
+Fallback uses the same validated neutral request and native controls; invalid
+neutral data invokes neither renderer. Committed activation/current enabled
+state, changed request, expiry and unmount fence retained callbacks. The original
+notification/live region remains the single lifecycle producer. Tests cover the
+whole graph/context, private data separation, all native/A2UI field behavior,
+optional omission, fallback, injection and callback lifetime, plus original
+drawer/client/shell regression groups. No SDK installation, remote fetch or new
+permission/retention policy is added. Actual broker/approval/host and final
+qualification remain separate. Rollback disables only the optional adapter.

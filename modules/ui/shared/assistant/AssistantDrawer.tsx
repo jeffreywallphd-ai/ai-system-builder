@@ -11,7 +11,7 @@ import {AssistantDisclosureDialog, type AssistantDisclosureSelection} from "./As
 import type {AssistantClient} from "./assistantClient";
 import {createAssistantDrawerController, type AssistantDrawerController, type AssistantDrawerSnapshot} from "./assistantDrawerController";
 import {AssistantTaskList} from "./AssistantTaskList";
-import {AssistantQuestionCard} from "./AssistantQuestionCard";
+import {AssistantQuestionSurface} from "./AssistantQuestionSurface";
 
 const EMPTY: AssistantDrawerSnapshot = Object.freeze({draft: "", messages: Object.freeze([]),
   earlierMessagesHidden: false, busy: false, stopping: false, uncertain: false, retired: false});
@@ -179,7 +179,7 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
         {snapshot.messages.map(message => <article key={message.id} className={`ui-assistant-message ui-assistant-message--${message.role}`}>
           <h3>{message.role === "user" ? "You" : "AI assistant"}</h3><p>{message.text || "The assistant returned an empty message."}</p>
         </article>)}
-        {view?.question ? <AssistantQuestionCard key={JSON.stringify(view.question.question.target)} card={view.question}
+        {view?.question ? <AssistantQuestionSurface key={JSON.stringify(view.question.question.target)} card={view.question}
           draft={snapshot.questionDraft ?? Object.freeze({})} busy={snapshot.questionBusy === true}
           unconfirmed={snapshot.questionUnconfirmed === true} disabled={snapshot.uncertain || snapshot.stopping || snapshot.busy || !!snapshot.taskBusyId}
           onChange={(question, fieldId, value) => controller?.setQuestionValue(question, fieldId, value) ?? false}

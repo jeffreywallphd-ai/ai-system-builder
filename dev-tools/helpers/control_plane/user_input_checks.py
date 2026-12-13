@@ -48,12 +48,19 @@ TRANSPORT_BUILDS = {"assistant-managed-settings-server-build", "assistant-manage
     "assistant-managed-settings-thin-build"}
 RENDERER_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## Drawer question delivery\n",
     "docs/security/headless-system-builder-threat-model.md": "## Drawer question controls\n"}
+A2UI_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## Pinned A2UI question adapter\n",
+    "docs/security/headless-system-builder-threat-model.md": "## A2UI question adapter boundary\n"}
 RENDERER_FILES = ("modules/ui/shared/assistant/AssistantQuestionCard.tsx",
     "modules/ui/shared/assistant/assistantQuestionDraft.ts", "modules/ui/shared/assistant/AssistantDrawer.tsx",
     "modules/ui/shared/assistant/assistantDrawerController.ts", "modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
     "modules/ui/shared/assistant/tests/AssistantDrawer.ui.test.tsx",
     "modules/ui/shared/assistant/tests/assistant-drawer-controller.unit.test.ts", "modules/ui/shared/assistant/README.md",
-    "modules/ui/shared/styles/components/assistant-drawer.css")
+    "modules/ui/shared/styles/components/assistant-drawer.css",
+    "modules/ui/shared/assistant/assistantQuestionDraft.ts", "modules/ui/shared/assistant/AssistantQuestionSurface.tsx",
+    "modules/ui/shared/assistant/a2ui/assistantA2uiProtocol.ts", "modules/ui/shared/assistant/a2ui/assistantA2uiProjection.ts",
+    "modules/ui/shared/assistant/a2ui/assistantA2uiEvents.ts", "modules/ui/shared/assistant/a2ui/source.json",
+    "modules/ui/shared/assistant/a2ui/README.md", "modules/ui/shared/assistant/tests/assistant-a2ui-protocol.unit.test.ts",
+    "modules/ui/shared/assistant/tests/assistant-a2ui-renderer.ui.test.tsx")
 RENDERER_SCOPE = (*RENDERER_FILES, *SUPPORT_SCOPE, *RENDERER_DOC_SECTIONS)
 DRAWER_CHECKS = {"frontier-drawer-node", "frontier-drawer-ui", "frontier-drawer-types", "frontier-drawer-thin-build"}
 REGIONS = ("IMPORT", "COMPATIBILITY", "DEFINITIONS", "ROUTING")
@@ -64,7 +71,8 @@ COHORTS = {
     "owner": ("modules/application/services/headless-user-input/tests/headless-user-input.service.unit.test.ts",),
     "transport": (CONTRACT_TEST, OWNER_FILES[4], TRANSPORT_FILES[1], TRANSPORT_FILES[6], TRANSPORT_FILES[7],
         TRANSPORT_FILES[10], TRANSPORT_FILES[13], TRANSPORT_FILES[16]),
-    "renderer": ("modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",),
+    "renderer": ("modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
+        "modules/ui/shared/assistant/tests/assistant-a2ui-protocol.unit.test.ts", "modules/ui/shared/assistant/tests/assistant-a2ui-renderer.ui.test.tsx"),
 }
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
@@ -121,7 +129,7 @@ def _shared_only(root):
         text = _text(root, name)
         # The installed private owner may append its one known section. Keep all
         # earlier schema/base text exact and reject unrelated later headings.
-        for headings in (RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
+        for headings in (A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
             heading = headings.get(name)
             if heading and heading in text:
                 if text.count(heading) != 1:
@@ -206,6 +214,8 @@ def refine(root, paths, explicit_required, checks, selected, covered):
             for name in RENDERER_FILES:
                 _text(root, name)
             if any(_text(root, name).count(heading) != 1 for name, heading in RENDERER_DOC_SECTIONS.items()):
+                return selected, covered
+            if any(_text(root, name).count(heading) != 1 for name, heading in A2UI_DOC_SECTIONS.items()):
                 return selected, covered
             # Require the complete installed legacy drawer check dependencies;
             # changing a profile never substitutes a filtered/smaller command.

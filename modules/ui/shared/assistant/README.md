@@ -89,5 +89,25 @@ API errors use the notification center; neither messages nor errors echo answers
 
 The focused component/controller and original shell/client regression tests use
 controlled protocol replies. Production question creation, original broker
-wait/resume, A2UI, trusted approval-reference handoff and actual host journeys
+wait/resume, trusted approval-reference handoff and actual host journeys
 remain their own pending tasks. No provider spend or model quality is qualified.
+
+`AssistantQuestionSurface` uses the private versioned renderer port to select the
+fixed [A2UI 1.0 adapter](a2ui/README.md) or the same native card. Invalid or
+unsupported optional rendering falls back with the same original question,
+draft and focused field. Invalid neutral data reaches neither renderer. The
+complete original surface/request/component graph and local event context are
+checked; no model data selects code, functions, catalogs or navigation.
+Private drafts are not projected into a data model or sent outside the app.
+Retained callbacks are fenced by the committed activation and current pending,
+enabled presentation. Busy/resolved/expired state and unmount cannot reactivate
+an old action. Source links/hashes document the reviewed specification; no
+executable SDK, remote schema loader or general agent UI engine is installed.
+
+Optional single-choice and Boolean fields offer No preference. An unanswered
+optional multiple selection can be omitted when its minimum applies only to
+provided values; required fields and supplied selections retain all constraints.
+Permitted explicit empty selections keep their original meaning. Longer or
+multiline text uses a textarea so its shown value matches the submitted value.
+Native and A2UI parity tests cover these cases alongside fallback/privacy and
+existing drawer, client, shell, notification and approval behavior.

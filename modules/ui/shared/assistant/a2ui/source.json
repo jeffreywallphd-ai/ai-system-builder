@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": "1.0",
+  "revision": "0ceb6de7831fef6e3028c7f6531ba9e9a7d0637e",
+  "catalogId": "aisb:structured-input-v1",
+  "license": {
+    "spdx": "Apache-2.0",
+    "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/0ceb6de7831fef6e3028c7f6531ba9e9a7d0637e/LICENSE"
+  },
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/0ceb6de7831fef6e3028c7f6531ba9e9a7d0637e/specification/v1_0/docs/a2ui_protocol.md",
+      "sha256": "e4d7f45631eb5a46f46dd47d11364b2b8f87fd535c06e28823598370a4c82713",
+      "bytes": 108239
+    },
+    {
+      "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/0ceb6de7831fef6e3028c7f6531ba9e9a7d0637e/specification/v1_0/json/common_types.json",
+      "sha256": "c4e78305be1de73eecb37f8179ba169730250611703683af291b18135a6430dc",
+      "bytes": 13111
+    },
+    {
+      "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/0ceb6de7831fef6e3028c7f6531ba9e9a7d0637e/specification/v1_0/json/agent_to_renderer.json",
+      "sha256": "2f575f783fdda0e4d175fe5d331661655e4a4901613262322792dae7e823761d",
+      "bytes": 8968
+    },
+    {
+      "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/0ceb6de7831fef6e3028c7f6531ba9e9a7d0637e/specification/v1_0/json/renderer_to_agent.json",
+      "sha256": "58ecde02101f0f37566b5e238dc6ef6af628c3ff312fce0e17ab7670b7215465",
+      "bytes": 5653
+    },
+    {
+      "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/0ceb6de7831fef6e3028c7f6531ba9e9a7d0637e/specification/v1_0/json/catalog_definition.json",
+      "sha256": "836a48b2deb7ae76c3b68cb4e79c2faa24cba36d4d5396474894796797364d44",
+      "bytes": 9997
+    },
+    {
+      "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/0ceb6de7831fef6e3028c7f6531ba9e9a7d0637e/catalogs/basic/v1/catalog.json",
+      "sha256": "929ff5b6cba3f73b3c57d9e418a5bc72fca5fe5b13a74853baf890225828ad71",
+      "bytes": 42376
+    }
+  ],
+  "runtime": {
+    "executablePackage": null,
+    "remoteSchemaOrCatalogLoading": false,
+    "automaticDataModelTransfer": false
+  },
+  "scope": "Read-only specification/schema provenance for a closed app-owned creation/action adapter. Upstream descriptions, schemas and executable code are not vendored or executed. The neutral owner, exact graph checks and original app controls remain mandatory."
+}

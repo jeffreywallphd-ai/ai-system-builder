@@ -203,6 +203,7 @@ class QuestionCheckTests(unittest.TestCase):
         plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
         self.assertEqual({c["id"] for c in plan["selected"]}, required)
         self.assertEqual(set(plan["coverage"]), set(paths))
+        self.assertEqual(len(feature.COHORTS["renderer"]), 3, "Native controls, complete A2UI protocol and renderer parity execute together.")
         by_id = self.definitions()
         for name in feature.DRAWER_CHECKS:
             self.assertEqual(next(c for c in plan["selected"] if c["id"] == name)["argv"], by_id[name]["argv"])

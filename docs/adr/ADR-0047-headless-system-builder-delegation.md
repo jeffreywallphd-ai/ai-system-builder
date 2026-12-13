@@ -4688,6 +4688,42 @@ surfaces. The existing drawer live region owns question announcements; field
 errors use associated descriptions and explicit validation focus, without a
 second alert/status producer. A hidden drawer is not Stop. Controlled component/controller and legacy
 shell/client checks qualify this UI seam only. Production broker creation and
-original wait/resume, A2UI, exact approval-reference controls and actual host
+original wait/resume, exact approval-reference controls and actual host
 journeys remain later tasks. Rollback hides the new card and preserves backend
 ownership, original permission controls and ordinary chat.
+
+## Pinned A2UI question adapter
+
+Keep A2UI types and rendering in the outer UI adapter. The authoritative neutral
+request and existing controller/host owners remain unchanged. Pin A2UI 1.0 at
+revision `0ceb6de7831fef6e3028c7f6531ba9e9a7d0637e`, with reviewed protocol/schema
+hashes and upstream license provenance. Add no executable SDK or automatic
+catalog/schema retrieval. Implement only the app-owned four-component catalog
+and bounded static creation/local-action subset. The component graph must match
+the exact original neutral request and locally minted activation, with complete
+node/reference checks. Object property and declaration order are immaterial;
+original field/child order is preserved. Unknown catalogs/components, functions,
+expressions, HTML, imports, remote assets and navigation refuse.
+
+Only generated fixed local value bindings are supported, without a general
+expression/path resolver. Projected data-model values stay empty; automatic data
+model transmission is false. Existing private drafts remain outside projected
+documents and external transfers. Local action frames carry exact original
+context and return inert change/submit/cancel data. A frame, timestamp, string or
+renderer default supplies no human proof, permission or original completion.
+Only trusted local handlers reach existing app callbacks and host checks.
+
+Use a private versioned renderer seam and the same native controls for A2UI and
+fallback. Unsupported, invalid, disabled or failed optional rendering cannot
+change the original question, draft or authority. Invalid neutral input invokes
+neither renderer. One committed activation fences retained callbacks across
+question changes, pending/enabled state, expiry and unmount. Static documents
+are declarative snapshots; re-renders send no protocol commands to an external
+engine. Any future SDK adapter must honor the same activation lifetime.
+
+Parity includes all supported field types, optional omission without weakening
+supplied-value constraints, multiline text, validation/focus, fallback and private
+input. Broker creation/original wait/resume, trusted approval-reference handoff,
+external-client mapping and actual host workflows retain separate qualification.
+Rollback disables A2UI and preserves native controls, current drafts, approvals
+and accepted original backend ownership.

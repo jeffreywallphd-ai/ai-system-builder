@@ -765,5 +765,12 @@ It requires current component/controller sources and all original local consumer
 test support. A single known drawer documentation section follows the app
 delivery section while older non-question text stays exact. Missing, mixed,
 unknown or explicitly broader scope keeps normal checks. The profile does not
-select whole-product, provider, model accuracy or native trials. A2UI rendering
-is a later independently tested slice rather than an invented required file.
+select whole-product, provider, model accuracy or native trials.
+
+The same installed renderer cohort now includes the whole native-card,
+A2UI protocol/graph and A2UI/native parity files. It requires actual current
+adapter sources, pinned provenance, private draft helper and documentation.
+One known A2UI section may follow the drawer section while all original
+non-question content is unchanged. Missing support or explicitly broader scope
+still keeps normal selection; no command/test filter or legacy assertion is
+removed. The original drawer Node/UI/type/build groups execute unchanged.

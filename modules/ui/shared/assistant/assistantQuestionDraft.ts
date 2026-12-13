@@ -46,6 +46,9 @@ export function validateQuestionDraft(question: HeadlessUserInputQuestion, draft
     const raw = safe[field.id];
     if (field.kind === "multiple-choice") {
       if (!Array.isArray(raw)) {errors[field.id] = "Choose from the listed options."; continue;}
+      // An optional unanswered field is absent, not a supplied value violating
+      // minItems. A permitted explicit empty selection keeps its prior meaning.
+      if (!field.required && raw.length === 0 && field.minItems > 0) continue;
       if (raw.length < Math.max(field.minItems, field.required ? 1 : 0) || raw.length > field.maxItems)
         errors[field.id] = `Choose ${Math.max(field.minItems, field.required ? 1 : 0)} to ${field.maxItems} options.`;
       else values.push({fieldId: field.id, value: raw});

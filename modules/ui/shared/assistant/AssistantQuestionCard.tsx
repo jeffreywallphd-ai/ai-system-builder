@@ -3,8 +3,7 @@ import {readHeadlessUserInputQuestionPresentation, type HeadlessUserInputQuestio
 import type {FrontierAssistantView} from "../../../contracts/frontier-assistant";
 import {questionKey, validateQuestionDraft, type AssistantQuestionDraft} from "./assistantQuestionDraft";
 
-/** Fixed app controls only. Data never chooses markup, functions or navigation. */
-export function AssistantQuestionCard({card, draft, busy, unconfirmed, disabled, onChange, onSubmit, onCancel}: {
+export interface AssistantQuestionCardProps {
   readonly card: NonNullable<FrontierAssistantView["question"]>;
   readonly draft: AssistantQuestionDraft;
   readonly busy: boolean;
@@ -13,7 +12,9 @@ export function AssistantQuestionCard({card, draft, busy, unconfirmed, disabled,
   readonly onChange: (question: HeadlessUserInputQuestion, fieldId: string, value: string | readonly string[]) => boolean;
   readonly onSubmit: (question: HeadlessUserInputQuestion) => void;
   readonly onCancel: (question: HeadlessUserInputQuestion) => void;
-}) {
+}
+/** Fixed app controls only. Data never chooses markup, functions or navigation. */
+export function AssistantQuestionCard({card, draft, busy, unconfirmed, disabled, onChange, onSubmit, onCancel}: AssistantQuestionCardProps) {
   const question = readHeadlessUserInputQuestionPresentation(card.question), id = useId(), form = useRef<HTMLFormElement>(null),
     feedback = useRef<HTMLParagraphElement>(null);
   const [attempted, setAttempted] = useState(false), [notice, setNotice] = useState<string>(), [now, setNow] = useState(Date.now);
@@ -53,10 +54,10 @@ export function AssistantQuestionCard({card, draft, busy, unconfirmed, disabled,
         const describedBy = error ? helpId + " " + errorId : helpId;
         const raw = draft[field.id], current = typeof raw === "string" ? raw : "";
         const label = `${field.label}${field.required ? " (Required)" : " (Optional)"}`;
-        const help = [field.help, field.kind === "text" ? `${field.minLength} to ${field.maxLength} characters.` :
+        const help = [field.help, field.kind === "text" ? `${field.required ? "Enter" : "Leave blank, or enter"} ${Math.max(field.minLength, field.required ? 1 : 0)} to ${field.maxLength} characters.` :
           field.kind === "number" ? `${field.integer ? "Whole numbers" : "Numbers"} from ${field.min} to ${field.max}.` :
-          field.kind === "multiple-choice" ? `Choose ${Math.max(field.minItems, field.required ? 1 : 0)} to ${field.maxItems} options.` :
-          "Choose one option.", field.default === undefined ? undefined : "A default is shown. You can change it."].filter(Boolean).join(" ");
+          field.kind === "multiple-choice" ? `${field.required ? "Choose" : "Leave blank, or choose"} ${Math.max(field.minItems, field.required ? 1 : 0)} to ${field.maxItems} options.` :
+          "Choose one option.", field.default === undefined ? undefined : "This field starts with a default. You can change it."].filter(Boolean).join(" ");
         let control;
         if (field.kind === "multiple-choice") control = <fieldset disabled={locked} aria-describedby={describedBy}>
           <legend>{label}</legend>{field.choices.map(choice => <label key={choice.id} className="ui-assistant-question__choice">
@@ -65,7 +66,8 @@ export function AssistantQuestionCard({card, draft, busy, unconfirmed, disabled,
                 set(field.id, event.currentTarget.checked ? [...selected, choice.id] : selected.filter(value => value !== choice.id));}}/>{choice.label}
           </label>)}</fieldset>;
         else if (field.kind === "boolean" || field.kind === "choice") {
-          const choices = field.kind === "boolean" ? [{id: "true", label: "Yes"}, {id: "false", label: "No"}] : field.choices;
+          const offered = field.kind === "boolean" ? [{id: "true", label: "Yes"}, {id: "false", label: "No"}] : field.choices;
+          const choices = field.required ? offered : [{id: "", label: "No preference"}, ...offered];
           control = <fieldset disabled={locked} aria-describedby={describedBy}><legend>{label}</legend>
             {choices.map(choice => <label key={choice.id} className="ui-assistant-question__choice">
               <input type="radio" name={fieldId} value={choice.id} checked={current === choice.id} aria-invalid={!!error}
@@ -75,6 +77,10 @@ export function AssistantQuestionCard({card, draft, busy, unconfirmed, disabled,
           <select id={fieldId} disabled={locked} value={current} aria-describedby={describedBy} aria-invalid={!!error}
             onChange={event => set(field.id, event.currentTarget.value)}><option value="">Choose a saved resource</option>
             {field.choices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}</select></>;
+        else if (field.kind === "text" && (field.maxLength > 160 || typeof field.default === "string" && /[\r\n]/.test(field.default)))
+          control = <><label htmlFor={fieldId}>{label}</label><textarea id={fieldId} disabled={locked} value={current} rows={3}
+            minLength={field.minLength} maxLength={field.maxLength} required={field.required} aria-describedby={describedBy} aria-invalid={!!error}
+            onChange={event => set(field.id, event.currentTarget.value)}/></>;
         else control = <><label htmlFor={fieldId}>{label}</label><input id={fieldId} disabled={locked}
           type={field.kind === "number" ? "number" : "text"} value={current} aria-describedby={describedBy} aria-invalid={!!error}
           required={field.required} {...(field.kind === "number" ? {min: field.min, max: field.max, step: field.integer ? 1 : "any"} :
