@@ -191,7 +191,16 @@ export function composeInAppFrontierAssistant(dependencies: {
               await control.onApproval(approval, turn.turnId);
               if (!live() || !positive(active.isCurrent)) throw new Error("Assistant review is unavailable.");
             }}, async () => await Reflect.apply(submit, session, [turn.text, active]));
-          } finally {pending = false;}})();
+          } finally {
+            pending = false;
+            if (createQuestions) {
+              // The original submit has returned. Retire only its question;
+              // original backend/task completion remains independently owned.
+              questionGeneration++;
+              const finished = questions; questions = undefined;
+              finished?.withdraw();
+            }
+          }})();
         },
         stop() {if (!stopped) {stopped = true; questionGeneration++; try {questions?.withdraw();} finally {Reflect.apply(close, session, []);}}},
         // Physical completion is deliberately independent of old app/key lifetime.

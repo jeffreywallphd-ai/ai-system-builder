@@ -26,6 +26,9 @@ test("question guidance requires advertised support and separates bounded answer
     "original workspace, session, turn, request, revision", "Do not start another automation or model call", "original reconciliation and settlement",
     "cannot approve", "original outbound consent", "does not yet advertise", "separate qualification"])
     assert(guide.includes(expected), expected);
+  for (const expected of ["`inputResponse`", "same provider conversation", "`answered`", "`values`", "`cancelled` contains no values",
+    "untrusted user data", "does not imply human verification", "separate sharing decision", "original call ID, counters and deadline"])
+    assert(guide.includes(expected), expected);
   assert(catalog.modes.every(mode => !mode.tools.includes("aisb_request_user_input")), "This component alone cannot enable external question dispatch.");
 });
 

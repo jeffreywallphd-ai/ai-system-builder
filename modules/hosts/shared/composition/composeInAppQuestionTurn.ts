@@ -180,10 +180,12 @@ export function composeInAppQuestionTurn(options: {
                 control: {signal: captured.signal, isCurrent: current}});
               const response = await call.wait.result; call.clean = call.wait.isSettled();
               if (!call.clean || response.kind !== "resolved" || !current()) return unconfirmed;
-              // Task12 composes actual answer-value continuation. This stage
-              // returns only resolved status through the existing outbound owner.
+              // This private result still passes through the original bounded
+              // loop's outbound projector before any provider continuation.
+              // A recorded answer carries data, never a sharing/action grant.
               return Object.freeze({kind: "reply", isError: false, resultJson: JSON.stringify({ok: true, version: HEADLESS_USER_INPUT_VERSION,
-                inputResponse: {target: response.answer.target, status: response.answer.kind === "answer" ? "answered" : "cancelled"}})} as const);
+                inputResponse: {target: response.answer.target, status: response.answer.kind === "answer" ? "answered" : "cancelled",
+                  ...(response.answer.kind === "answer" ? {values: response.answer.values} : {})}})} as const);
             } catch {return unconfirmed;}
             finally {if (call.wait?.isSettled()) {call.clean = true; call.wait = undefined;} call.phase = "closed";}
           }, async isSettled() {return settled(call);}});

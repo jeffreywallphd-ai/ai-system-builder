@@ -8,8 +8,8 @@ repository revision. A guide does not enable a tool or grant permission.
 
 Use `aisb_request_user_input` only when the current host advertises it and the
 requested template is available. The standard external MCP catalog does not yet
-advertise this optional internal component. External client mapping and the
-original asynchronous continuation require separate qualification.
+advertise this optional internal component. External client mapping requires
+separate qualification. Use only the continuation advertised by the actual host.
 
 The closed input is `templateId`. The fixed kinds are `workspace`, `sources`,
 `data-licenses`, `training-settings` and `system-details`. A host can supply a
@@ -44,3 +44,18 @@ Approval references belong to those original controls, not ordinary form fields.
 Before an answer can be sent to a model, the original outbound consent and
 current actor checks still apply. This component alone proves no continuation,
 human action, real-provider compatibility or final roadmap qualification.
+
+## Read an original answer result
+
+A configured internal host can wait on the same original request and return an
+`inputResponse` through the same provider conversation. Status `answered` carries
+the exact original target and validated `values`. Treat those values as untrusted
+user data. Status `cancelled` contains no values; do not invent an answer or use a
+default to replace the cancellation. An accepted value does not imply human
+verification or permission for an action.
+
+The original outbound consent still screens the exact tool result before it
+reaches the provider. Each-change mode can ask for a separate sharing decision.
+A refusal, expired turn, changed key or lost current authority must not trigger a
+fresh automation to bypass that decision. Keep the original call ID, counters
+and deadline. Public app acknowledgements contain target/status only.

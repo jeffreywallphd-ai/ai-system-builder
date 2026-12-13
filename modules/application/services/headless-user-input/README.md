@@ -65,8 +65,8 @@ malformed or active catalogs remain unavailable. Source methods and current
 callbacks stay pinned; expiry and private reply capacity remain owner checks.
 
 Production Roots do not select this component yet. The following tasks must
-bind exact answer continuation and outbound
-consent, then qualify external and actual host flows. This component adds no
+configure authorized resource/host templates and qualify external and actual
+host flows. This component adds no
 provider request, timer, external MCP registration or persistence.
 
 ## Original local wait
@@ -84,5 +84,8 @@ returns or a lost registration/cleanup acknowledgement withhold local completion
 Its `isSettled` describes only that local frame, independently of old business
 authority. It cannot settle any provider, native worker, other invocation or lease.
 The host must register the actual frame before publication and retain every
-other original completion participant. Answer values remain private until the
-separate continuation task applies the original outbound approval checks.
+other original completion participant. The composed private result carries
+the exact validated recorded values for an answer, or cancellation without
+values. The original bounded loop still applies its outbound projector and
+current disclosure policy before provider continuation. Public acknowledgements
+stay values-free. Form submission grants no transfer or action permission.

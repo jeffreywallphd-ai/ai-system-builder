@@ -4772,8 +4772,13 @@ Bind the owner to the captured caller/session/turn and existing turn duration.
 Pending input keeps serial admission. Cancellation or withdrawal cannot settle
 any other native/provider participant or grant permissions.
 
-Production Roots remain unconfigured. This stage delivers values-free resolved
-status through the existing outbound owner. Actual answer-value continuation,
-workspace/approval/external mapping and installed host journeys stay separately
+Production Roots remain unconfigured. The private resolved tool result contains
+the validated recorded values for an answer and no values for cancellation.
+The same original bounded loop projects the exact result through its existing
+outbound owner before provider continuation. Keep original call ID, conversation,
+remaining counters/deadline and sharing decisions. Form answers cannot grant
+disclosure, spend or execution. Refusal, protected content, expiry and changed
+authority must withhold continuation. Public acknowledgements stay values-free.
+Workspace/approval/external mapping and installed host journeys stay separately
 qualified. Rollback omits the private option while preserving the ordinary app
 source, external catalogs, existing question data and backend controls.

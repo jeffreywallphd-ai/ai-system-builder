@@ -9858,7 +9858,17 @@ Every independent original provider/native participant remains mandatory.
 Tests retain a deliberately unfinished participant and reject overlapping calls.
 
 App answers reach the same private owner under existing source/actor checks.
-This stage returns only target/status; no values, permission, credentials, native
-Stop proof or new provider request. Production Roots stay unconfigured pending
-the separate answer/outbound continuation task and actual host qualification.
-Synthetic protocol tests do not claim real provider compatibility.
+Private tool continuation contains only the actual validated original answer
+target/status/values; cancellation contains no values. The original bounded loop
+must apply its existing protected-content/disclosure/spend projector to that
+exact result and original call before another provider request. Public app
+acknowledgements still carry no values. Question submission/replay grants no
+permission or native Stop proof and must not reset original counters/deadline.
+Test whole-plan and each-change sharing, denied transfer, protected source/key,
+changed authority, expiry, Stop, exact/conflicting replay and exhausted calls.
+Production Roots remain unconfigured pending authorized host templates and actual
+host qualification. Synthetic protocols prove no live-provider compatibility.
+The source retires its question only after its original submit Promise returns.
+This clears stale presentation on refusal/limit without settling any retained
+provider/native work. Pending sharing keeps the original reply ledger for exact
+retry; no new owner or successful cleanup is inferred from its withdrawal.

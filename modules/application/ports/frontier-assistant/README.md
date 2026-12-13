@@ -82,8 +82,11 @@ or deadline. The original private question owner still checks currentness,
 actual fields and expiry. A source without the pair preserves ordinary chat and
 refuses answer commands. A controlled Root can compose an original question wait
 behind that pair. It retains the same turn signal, deadline and admission and
-supplies no other native completion proof. Production answer-value continuation
-and host qualification remain separate.
+supplies no other native completion proof. Private answer results return through
+the same provider conversation and original outbound projection. The existing
+call/token/time budgets and sharing decisions still apply; an ordinary answer
+grants no permission. Production host templates and host qualification remain
+separate.
 
 An original source may supply paired `readTasks` and `controlTask` methods. The
 application captures both methods and their receiver before use. Every read or

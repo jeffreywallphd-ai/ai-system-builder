@@ -1101,7 +1101,23 @@ Question cancellation or withdrawal closes only the local frame; all independent
 native/provider participants still need their original completion evidence.
 Unknown observer cleanup cannot become a pass through later retirement.
 
-This task returns values-free answer status only. Production activation, answer
-values and outbound review, workspace/approval references, external mapping and
-actual Desktop/Managed journeys remain later tasks. Controlled synthetic-provider
-tests establish the composed lifetime, not live-provider compatibility.
+The private answer result includes the actual validated recorded values. A
+cancellation includes target/status only. The same original bounded loop sends
+that result to its existing outbound projector before any provider call. It
+retains the original call ID, provider conversation, counters and deadline.
+Each-change sharing still waits for its own decision; form submission cannot
+grant disclosure, paid work or app effects. Protected content, refusal, expiry,
+changed key/current actor and Stop prevent transfer. Public question receipts
+remain values-free; exact replay cannot create another continuation.
+
+After the original submit Promise returns, its source withdraws only that turn's
+question. This lets terminal refusal/limit status remain readable and keeps a
+stale question from hiding the result. A pending sharing decision still retains
+the original question/replay ledger. Question withdrawal supplies no backend
+completion proof; every retained native/task participant remains independently
+required.
+
+Production host/resource template activation, workspace/approval references,
+external mapping and actual Desktop/Managed journeys remain later tasks.
+Controlled synthetic-provider tests establish the composed behavior, not
+live-provider compatibility.
