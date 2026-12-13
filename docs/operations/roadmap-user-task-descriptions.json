@@ -3676,6 +3676,41 @@
           "Test the connection; check real Codex display separately."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "host-question-template-activation",
+      "source_definition_digest": "9efacc5c79b296740c9b4bcf900978900b9598d2bd95d12066526591d49063d3",
+      "user_description": {
+        "title": "Connect saved choices to app questions",
+        "purpose": "Use current app data to prepare the available questions.",
+        "scope": [
+          "Show the current workspace, saved source choices and license preferences.",
+          "Use the existing limits for training-setting questions.",
+          "Check access to each saved item before showing it.",
+          "An answer prepares input only. It does not run or approve work."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "external-question-app-controls",
+      "source_definition_digest": "c2db0f36b2b2f1f103281f48cfd63a2bdb8767ba65d1631851a8cd107d8407ea",
+      "user_description": {
+        "title": "Answer connected-assistant questions in the app",
+        "purpose": "Show questions from a connected assistant in the chat drawer.",
+        "scope": [
+          "Use the same question in the selected workspace.",
+          "Keep the existing form controls and optional form adapter.",
+          "Allow answers without an internal model API key.",
+          "Keep answers separate from permissions and background Stop controls.",
+          "Recover an uncertain answer without creating another question."
+        ]
+      }
     }
   ]
 }
