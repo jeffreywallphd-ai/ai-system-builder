@@ -87,6 +87,18 @@ Receipts remain response-local, outside stored comparable views, so a later
 equal-revision read is valid. Earlier receipts cannot replace a newer question.
 API errors use the notification center; neither messages nor errors echo answers.
 
+Resource-selection questions identify their owning workspace and give fixed
+instructions to use the existing workspace selector in the app header. A field
+label, selected resource or form answer cannot switch the app or move its owner.
+After a trusted workspace change, the destination uses its own current assistant
+session. The original question, private draft, approvals and accepted work stay
+with the original workspace. Switching does not Stop them. A delayed old answer
+cannot replace the destination view; return to the original workspace and check
+status to recover its authoritative result. Resource options are exactly those
+in the current immutable form; the host still authorizes the original resource.
+Controlled drawer/controller regressions establish this presentation boundary,
+not actual installed-host journeys or production resource-catalog completeness.
+
 The focused component/controller and original shell/client regression tests use
 controlled protocol replies. Production question creation, original broker
 wait/resume, trusted approval-reference handoff and actual host journeys

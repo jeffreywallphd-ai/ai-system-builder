@@ -4692,6 +4692,18 @@ original wait/resume, exact approval-reference controls and actual host
 journeys remain later tasks. Rollback hides the new card and preserves backend
 ownership, original permission controls and ordinary chat.
 
+Resource questions identify the original workspace and direct the person to the
+existing trusted workspace selector in the app header. No form value, model label
+or adapter event performs navigation. The destination uses its own current
+session; the old question, draft, permissions, accepted task custody and private
+result are not transferred. Switching presentation does not Stop old work.
+Late answer delivery stays with its original controller and cannot replace the
+destination view. Returning to the original workspace recovers its authoritative
+status rather than replaying the answer. Resource choices must remain in the
+exact original form; current host resource authorization remains mandatory.
+Controlled component/controller tests qualify this presentation seam. Actual
+Desktop/Managed journeys and production template selection remain separate.
+
 ## Pinned A2UI question adapter
 
 Keep A2UI types and rendering in the outer UI adapter. The authoritative neutral

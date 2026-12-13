@@ -104,6 +104,72 @@ test("drawer questions preserve private input and chat draft across hide/reopen 
   expect(f.execute.mock.calls.some(([call]) => ["submit", "decide", "stop"].includes(call.payload.kind))).toBe(false);
 });
 
+test("resource questions use fixed workspace guidance and submit only the original workspace choice", async () => {
+  const f = fixtureWithQuestion(), {base} = f;
+  const question: HeadlessUserInputQuestion = {...f.question, purpose: "resource-selection", fields: [
+    {id: "source", label: "Saved source", kind: "resource", required: true,
+      choices: [{id: "source-a", label: "Research notes"}, {id: "source-other", label: "Use another workspace"}]}]};
+  f.states.set(base.workspaceId, {...f.states.get(base.workspaceId)!, question: {state: "pending", question}});
+  await f.render(); await click("Open AI assistant");
+  const guidance = document.querySelector('[aria-label="Workspace for this question"]')!;
+  expect(guidance.textContent).toContain("This question belongs to workspace.a");
+  expect(guidance.textContent).toContain("select it in the app header");
+  expect(guidance.textContent).toContain("Changing workspace does not stop it");
+  expect(guidance.querySelector("a,button")).toBeNull();
+  const field = document.querySelector<HTMLSelectElement>('.ui-assistant-question select')!;
+  await act(async () => {field.value = "source-other"; field.dispatchEvent(new Event("change", {bubbles: true}));});
+  f.reply(async input => {
+    if (input.payload.kind !== "answer-question") return createFrontierAssistantSuccess(input, f.state(input));
+    expect(input.payload.workspaceId).toBe(base.workspaceId); expect(input.payload.sessionId).toBe(base.sessionId);
+    expect(input.payload.answer.target).toEqual(question.target);
+    if (input.payload.answer.kind !== "answer") throw new Error("Expected ordinary source data.");
+    expect(input.payload.answer.values).toEqual([{fieldId: "source", value: "source-other"}]);
+    const next: FrontierAssistantView = {...f.state(input), revision: 3, phase: "running", question: {state: "answered", question}};
+    f.states.set(base.workspaceId, next);
+    return createFrontierAssistantSuccess(input, {...next, questionReceipt: {kind: "recorded", target: question.target, status: "answered"}});
+  });
+  await act(async () => document.querySelector<HTMLFormElement>(".ui-assistant-question form")!.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true})));
+  expect(document.querySelector('[aria-label="Workspace for this question"]')).toBeNull();
+  expect(f.execute.mock.calls.every(([input]) => input.payload.workspaceId === base.workspaceId)).toBe(true);
+  expect(f.execute.mock.calls.filter(([input]) => input.payload.kind === "answer-question")).toHaveLength(1);
+  expect(f.execute.mock.calls.some(([input]) => ["submit", "decide", "stop"].includes(input.payload.kind))).toBe(false);
+  expect(f.states.has("workspace.b")).toBe(false);
+});
+
+test("a new workspace uses its own session and cannot adopt a pending question or delayed answer", async () => {
+  const f = fixtureWithQuestion(), {base, question} = f, wait = held<unknown>();
+  await f.render(); await click("Open AI assistant");
+  await act(async () => {const field = document.querySelector<HTMLInputElement>('input[id$="-name"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "Private answer for A");
+    field.dispatchEvent(new Event("input", {bubbles: true}));});
+  let original: FrontierAssistantRequest | undefined;
+  f.reply(async input => {if (input.payload.kind === "answer-question") {original = input; return wait.promise;}
+    return createFrontierAssistantSuccess(input, f.state(input));});
+  await act(async () => document.querySelector<HTMLFormElement>(".ui-assistant-question form")!.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true})));
+  expect(original?.payload.kind).toBe("answer-question");
+  await f.render("workspace.b");
+  expect(document.querySelector(".ui-assistant-question")).toBeNull();
+  expect(f.execute.mock.calls.some(([input]) => input.payload.workspaceId === "workspace.b")).toBe(false);
+  await click("Connect assistant"); await draft("Keep B's draft");
+  const destination = f.states.get("workspace.b")!;
+  expect(destination.sessionId).not.toBe(base.sessionId); expect(destination.question).toBeUndefined(); expect(destination.approval).toBeUndefined();
+  expect(f.execute.mock.calls.filter(([input]) => input.payload.workspaceId === "workspace.b" && input.payload.kind === "open")).toHaveLength(1);
+  const answered: FrontierAssistantView = {...f.states.get(base.workspaceId)!, revision: 3, phase: "running", question: {state: "answered", question}};
+  f.states.set(base.workspaceId, answered);
+  await act(async () => wait.resolve(createFrontierAssistantSuccess(original!, {...answered,
+    questionReceipt: {kind: "recorded", target: question.target, status: "answered"}})));
+  expect(document.querySelector<HTMLTextAreaElement>("textarea")!.value).toBe("Keep B's draft");
+  expect(document.querySelector('[role="log"]')!.textContent).not.toContain("Private answer for A");
+  expect(document.querySelector(".ui-assistant-question")).toBeNull();
+  expect(f.execute.mock.calls.some(([input]) => input.payload.workspaceId === "workspace.b" && input.payload.kind === "answer-question")).toBe(false);
+  f.reply(async input => createFrontierAssistantSuccess(input, f.state(input)));
+  await f.render("workspace.a"); await click("Check status");
+  expect(document.querySelector(".ui-assistant-question")!.textContent).toContain("Your answer was received");
+  expect(document.querySelector('.ui-assistant-question input')).toBeNull();
+  expect(f.execute.mock.calls.filter(([input]) => input.payload.kind === "answer-question")).toHaveLength(1);
+  expect(f.execute.mock.calls.some(([input]) => ["submit", "decide", "stop"].includes(input.payload.kind))).toBe(false);
+});
+
 test("the original drawer live status announces sending, unknown answer, cancellation and expiry", async () => {
   const f = fixtureWithQuestion(), {question, base} = f, wait = held<unknown>();
   await f.render(); await click("Open AI assistant");

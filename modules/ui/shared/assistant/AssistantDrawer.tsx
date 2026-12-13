@@ -179,6 +179,11 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
         {snapshot.messages.map(message => <article key={message.id} className={`ui-assistant-message ui-assistant-message--${message.role}`}>
           <h3>{message.role === "user" ? "You" : "AI assistant"}</h3><p>{message.text || "The assistant returned an empty message."}</p>
         </article>)}
+        {view?.question?.state === "pending" && view.question.question.kind === "form" &&
+            view.question.question.purpose === "resource-selection" ? <p aria-label="Workspace for this question">
+          This question belongs to {workspaceName}. To use another workspace, select it in the app header,
+          then open its assistant. This request stays in its original workspace. Changing workspace does not stop it.
+        </p> : null}
         {view?.question ? <AssistantQuestionSurface key={JSON.stringify(view.question.question.target)} card={view.question}
           draft={snapshot.questionDraft ?? Object.freeze({})} busy={snapshot.questionBusy === true}
           unconfirmed={snapshot.questionUnconfirmed === true} disabled={snapshot.uncertain || snapshot.stopping || snapshot.busy || !!snapshot.taskBusyId}

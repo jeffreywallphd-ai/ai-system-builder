@@ -37,6 +37,41 @@ async function asking(isQuestionCurrent?: () => boolean) {
   assert.equal(await f.controller.open(), true); return Object.assign(f, {question});
 }
 
+test("resource answers cannot substitute another workspace, session or unoffered source", async () => {
+  let selected = true; const f = await asking(() => selected);
+  const question: HeadlessUserInputQuestion = {...f.question, purpose: "resource-selection",
+    target: {...f.question.target, requestId: randomUUID(), revision: 2}, fields: [
+      {id: "source", label: "Saved source", kind: "resource", required: true,
+        choices: [{id: "source-a", label: "Research notes"}]}]};
+  f.view = {...f.view, revision: 3, question: {state: "pending", question}};
+  assert.equal(await f.controller.refresh(), true); const before = f.calls.length;
+  assert.equal(f.controller.setQuestionValue(question, "source", "source-from-another-workspace"), false);
+  assert.equal(await f.controller.answerQuestion(question), false);
+  assert.equal(f.controller.setQuestionValue(question, "source", "source-a"), true);
+  for (const target of [{...question.target, workspaceId: "workspace.foreign" as WorkspaceId},
+    {...question.target, sessionId: randomUUID()}]) {
+    const foreign: HeadlessUserInputQuestion = {...question, target};
+    assert.equal(f.controller.setQuestionValue(foreign, "source", "source-a"), false);
+    assert.equal(await f.controller.answerQuestion(foreign), false);
+  }
+  selected = false; assert.equal(await f.controller.answerQuestion(question), false);
+  assert.equal(f.calls.length, before); assert.equal(f.controller.getSnapshot().questionDraft?.source, "source-a");
+  selected = true;
+  f.reply(async request => {
+    assert.equal(request.payload.kind, "answer-question");
+    if (request.payload.kind !== "answer-question") throw new Error("Wrong request.");
+    assert.equal(request.payload.workspaceId, workspaceId); assert.equal(request.payload.sessionId, question.target.sessionId);
+    assert.deepEqual(request.payload.answer, {version: HEADLESS_USER_INPUT_VERSION, target: question.target,
+      kind: "answer", values: [{fieldId: "source", value: "source-a"}]});
+    f.view = {...f.view, revision: 4, phase: "running", question: {state: "answered", question}};
+    return createFrontierAssistantSuccess(request, {...f.view,
+      questionReceipt: {kind: "recorded", target: question.target, status: "answered"}});
+  });
+  assert.equal(await f.controller.answerQuestion(question), true);
+  assert.equal(f.calls.length, before + 1); assert.equal(f.controller.getSnapshot().questionDraft, undefined);
+  assert.equal(f.calls.some(call => ["submit", "decide", "stop"].includes(call.payload.kind)), false);
+});
+
 test("question answers preserve message drafts, typed false/zero and private values while receipts remain response-local", async () => {
   const f = await asking(); f.controller.setDraft("Keep my later message.");
   assert.equal(f.controller.setQuestionValue(f.question, "name", "Private research choice"), true);

@@ -9777,6 +9777,19 @@ human approval-reference binding, original broker continuation and actual host
 qualification remain separate. Rollback disables cards without relaxing guards
 or discarding accepted original backend custody.
 
+Resource-selection cards add fixed guidance for the existing header workspace
+selector. An option label or value cannot become a switch command or destination
+route. The original selected-workspace controller and exact target remain the
+answer boundary. A new workspace uses its own session, without adopting the old
+question, private draft, approval or native task. Late old acknowledgements cannot
+replace the destination view or supply a cancellation/settlement proof. Recovery
+reads the authoritative original state only after returning to that workspace.
+Focused tests deny foreign workspace/session targets and unoffered source IDs,
+and check delayed answer isolation and exact authorized-option submission.
+These controlled UI fixtures do not establish production resource inventory or
+actual installed-host qualification. Original host authorization, outbound
+disclosure controls and backend custody remain unchanged.
+
 ## A2UI question adapter boundary
 
 Treat protocol documents, component properties, bindings and action frames as
