@@ -15,9 +15,12 @@ import organization from "../../../contracts/organization/index.js";
 import loopback from "../headless-loopback/index.js";
 import managedWindow from "../../../contracts/headless/managed-headless-window.js";
 import {HEADLESS_TOOL_RESULT_BYTES} from "./headlessToolCatalogLimits.js";
+import questionBoundary from "../shared/headless-user-input-boundary.js";
+import type {HeadlessExternalUserInputRequest, HeadlessExternalUserInputResult} from "../../../contracts/headless/index.js";
 import type {HeadlessPlanReviewForwardRequest, HeadlessCatalogForwardRequest as ForwardRequest,
   HeadlessCatalogForwardResult as ForwardResult} from "./headlessCatalogForwarding.js";
 export type {HeadlessPlanReviewForwardRequest} from "./headlessCatalogForwarding.js";
+export type HeadlessQuestionForward = (request: HeadlessExternalUserInputRequest, signal?: AbortSignal) => Promise<HeadlessExternalUserInputResult>;
 
 const { HEADLESS_CONTRACT_VERSION, HEADLESS_READ_OPERATIONS, isDesktopHeadlessEndpoint, isDesktopHeadlessFingerprint, isHeadlessHostIncarnationId } = headless;
 const { SYSTEM_BUILDER_TEMPLATE_IDS, isSystemBuilderSystemId, isSystemBuilderStatus, normalizeSystemBuilderRevisionId } = systemBuilder;
@@ -174,6 +177,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   try { origin = new URL(httpsOrigin); } catch { return undefined; }
   if (origin.protocol !== "https:" || origin.origin !== httpsOrigin) return undefined;
   const address = new URL("/api/headless/agent/read", origin);
+  const questionAddress = !enablePlanReview ? new URL(headless.MANAGED_HEADLESS_USER_INPUT_AGENT_PATH, origin) : undefined;
   const authoringAddress = new URL("/api/headless/agent/author", origin);
   const conversationAddress = new URL(headless.MANAGED_HEADLESS_APPROVED_TURN_PATH, origin);
   const presentationAddress = new URL(managedWindow.MANAGED_HEADLESS_AGENT_WINDOW_PATH, origin);
@@ -207,6 +211,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
           allowedReads.some(operation => operation === input.operation))));
   };
   const forward = createForwarder({address, authoringAddress, conversationAddress, presentationAddress,
+    questionAddress, questionWorkspaceId: workspaceId,
     planReviewAddress, planStepAddress, modelTaskControlAddress, localFilePreviewAddress, providerFilePreviewAddress, agent, authorization: `Bearer ${credential}`,
     allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, allowSystemBuilds: enablePlanReview, allowSystemTests: enablePlanReview, allowSystemReleases: enablePlanReview, allowSystemOperations: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enableConsent,
@@ -214,7 +219,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
     // actor policy. Default Managed readers keep their previous closed shape.
     allowApprovedSessionIds: !enablePlanReview && enableConversation,
     headers, presentationHeaders, managedSemanticApply: true});
-  return async (input: ForwardRequest, signal?: AbortSignal): Promise<ForwardResult> => {
+  const managedForward = async (input: ForwardRequest, signal?: AbortSignal): Promise<ForwardResult> => {
     if (input.operation === "context.preview-query") {
       const copied = headless.readHeadlessContextQueryPreviewRequest(input, input.input.hostIncarnationId);
       if (!copied.ok) return {ok: false, code: "headless.invalid-request"};
@@ -236,6 +241,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
     }
     return result;
   };
+  return Object.freeze(Object.assign(managedForward, {questions: forward.questions}));
 }
 
 function resultHasOperation(result: ForwardResult, operation: HeadlessReadRequest["operation"]): result is ReadResult & { ok: true } {
@@ -249,6 +255,7 @@ export function createHeadlessMcpReadForwarder(endpoint: unknown, fingerprint: u
   // Build fixed paths locally. The pinned Agent attaches HTTP only to
   // the exact verified TLS socket; no proxy or redirect changes the target.
   const address = new URL("/aisb-headless/v1/read", endpoint);
+  const questionAddress = !enablePlanReview ? new URL(headless.HEADLESS_USER_INPUT_AGENT_PATH, endpoint) : undefined;
   const authoringAddress = new URL("/aisb-headless/v1/author", endpoint);
   const conversationAddress = new URL(headless.HEADLESS_APPROVED_TURN_PATH, endpoint);
   const presentationAddress = new URL(headless.HEADLESS_WINDOW_CONTROL_PATH, endpoint);
@@ -260,6 +267,7 @@ export function createHeadlessMcpReadForwarder(endpoint: unknown, fingerprint: u
   const agent = loopback.createDesktopPinnedLoopbackAgent(endpoint, fingerprint);
   const authorization = `Bearer ${credential}`;
   return createForwarder({address, authoringAddress, conversationAddress, presentationAddress, planReviewAddress, planStepAddress, modelTaskControlAddress,
+    questionAddress,
     localFilePreviewAddress, providerFilePreviewAddress,
     agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, allowSystemBuilds: enablePlanReview, allowSystemTests: enablePlanReview, allowSystemReleases: enablePlanReview, allowSystemOperations: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enablePresentation,
@@ -268,6 +276,8 @@ export function createHeadlessMcpReadForwarder(endpoint: unknown, fingerprint: u
 
 function createForwarder(options: {
   address: URL; authoringAddress: URL; conversationAddress: URL; presentationAddress: URL;
+  questionAddress?: URL;
+  questionWorkspaceId?: string;
   planReviewAddress?: URL;
   planStepAddress?: URL;
   modelTaskControlAddress?: URL;
@@ -299,7 +309,7 @@ function createForwarder(options: {
   const {address, authoringAddress, conversationAddress, presentationAddress,
     agent, authorization, headers, presentationHeaders, enableAuthoring, enableConversation, enablePresentation} = options;
   let active = 0;
-  return async (suppliedInput: ForwardRequest, signal?: AbortSignal): Promise<ForwardResult> => {
+  const forward = async (suppliedInput: ForwardRequest, signal?: AbortSignal): Promise<ForwardResult> => {
     let workflowRequest: HeadlessReadRequest | undefined;
     if (suppliedInput.operation === "workflows.list" || suppliedInput.operation === "workflows.prepare" || suppliedInput.operation === "conversation-tasks.read") {
       try {
@@ -837,6 +847,26 @@ function createForwarder(options: {
       active--;
     }
   };
+  // Same validated connection, credentials, TLS Agent, POST decoder and active
+  // budget. A question creates no second network lane or plan-review permission.
+  const questions: HeadlessQuestionForward | undefined = options.questionAddress ? async (raw, signal) => {
+    const denied = {ok: false, code: "headless.unavailable"} as const;
+    if (!questionBoundary.isPassiveHeadlessQuestionData(raw)) return denied;
+    const input = headless.readHeadlessExternalUserInputRequest(raw);
+    if (!input || active >= MAX_ACTIVE || signal?.aborted) return denied;
+    const target = "workspaceId" in input.input ? input.input : input.input.action === "answer" ? input.input.answer.target : input.input.target;
+    if (options.questionWorkspaceId !== undefined && target.workspaceId !== options.questionWorkspaceId) return {ok: false, code: "headless.forbidden"};
+    active++;
+    try {
+      const {status, raw: body} = await sendRead(options.questionAddress!, agent, authorization, input, signal, headers);
+      if (signal?.aborted || !questionBoundary.isPassiveHeadlessQuestionData(body)) return denied;
+      const result = headless.readHeadlessExternalUserInputResult(body, input);
+      if (!result || JSON.stringify(result).includes(authorization.slice("Bearer ".length))) return denied;
+      if (status === 200 || !result.ok && [400, 403, 404, 409, 503].includes(status)) return result;
+      return denied;
+    } catch {return denied;} finally {active--;}
+  } : undefined;
+  return Object.freeze(Object.assign(forward, {questions}));
 }
 
 function isPlanReview(input: ForwardRequest): input is HeadlessPlanReviewForwardRequest {

@@ -751,3 +751,26 @@ Result details contain a bounded summary; recorded facts do not recheck files.
 Prepare retry message fills an editable draft. Review it and approve a new plan
 before it runs. If a status or Stop is not confirmed, check status instead of
 repeating the action. Start a new chat asks the app to check whether it is safe.
+
+## Install external question forms
+
+Refresh the whole portable skill and generated catalog from this revision.
+Use the ordinary agent connection for `aisb_request_user_input`; the separate
+plan-review connection does not expose it. No internal provider key or app
+window-control permission is required. Existing registration and workspace
+access are still required. The host currently supplies workspace confirmation,
+data-license and system-description forms; source and training templates remain
+unavailable until their original host inventories are composed.
+
+The modern client must advertise core form support on the actual request.
+Explicit OpenAI form support selects that format. A legacy or unsupported client
+receives an exact app handoff. Answer that question in the app, then use the
+same tool and arguments with the complete returned `resumeTarget`. Do not start
+another question to recover an uncertain result. Do not alter protected state
+or send a structured payload manually. The portable question guide explains
+accept, decline, cancel and same-request continuation limits.
+
+The adapter uses the existing connector/HTTPS setup. No new service, secret
+setting, model download or paid request is needed. Protocol tests do not prove
+that Codex Desktop displays forms; verify actual client capability separately.
+Answers remain ordinary untrusted data and do not approve work or Stop it.

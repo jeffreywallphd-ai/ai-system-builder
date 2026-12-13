@@ -47,7 +47,7 @@ export interface RootExternalHeadlessQuestionOptions {
  * templates that need a host resource inventory stay unavailable until that
  * inventory is supplied; no model can substitute arbitrary fields or choices. */
 export function defaultExternalQuestionTemplate(templateId: HeadlessExternalInputTemplateId, workspaceLabel: string): HeadlessQuestionToolTemplate | undefined {
-  const explanation = "Your answer supplies settings only. It does not approve an action or share data with a model provider.";
+  const explanation = "Your answer goes to the connected assistant. It does not approve actions or grant permission to send data to an app-managed model provider.";
   if (templateId === "workspace") return {id: templateId, proposal: {kind: "form", purpose: "resource-selection",
     title: "Confirm the workspace", explanation, fields: [{id: "workspace", kind: "choice", required: true,
       label: "Workspace", choices: [{id: "current", label: workspaceLabel}]}]}};

@@ -65,6 +65,7 @@ const hostIncarnationId = "d5ed1db7-f069-4c48-bbc4-815697889c5d";
 assert.ok(isHeadlessHostIncarnationId(hostIncarnationId));
 const expectedTools = ["aisb_host_describe", "aisb_list_systems", "aisb_list_templates", "aisb_list_workflows", "aisb_list_workspaces",
   "aisb_prepare_workflow", "aisb_read_conversation_task", "aisb_read_system", "aisb_saved_system_changes", "aisb_saved_system_snapshot"];
+const agentTools = [...expectedTools, "aisb_request_user_input"].sort();
 const authoringTools = ["aisb_apply_edits", "aisb_clone_system", "aisb_create_system", "aisb_plan_capabilities",
   "aisb_preview_build_plan", "aisb_preview_edits", "aisb_rename_system"];
 const planReviewTools = ["aisb_asset_metadata", "aisb_model_workflow", "aisb_model_metadata", "aisb_context_models", "aisb_preview_context_generation", "aisb_preview_context_rebuild", "aisb_preview_context_query", "aisb_context_task", "aisb_read_context", "aisb_build_plan_approval_status", "aisb_plan_capabilities", "aisb_preview_build_plan",
@@ -457,7 +458,7 @@ test("managed stdio binds one verified TLS origin and exact organization and wor
     }
     const client = await connect({NODE_EXTRA_CA_CERTS: ca});
     assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(),
-      ["aisb_host_describe", "aisb_list_templates", "aisb_read_system", "aisb_list_workflows", "aisb_prepare_workflow", "aisb_read_conversation_task", "aisb_send_approved_turn", ...authoringTools].sort());
+      ["aisb_host_describe", "aisb_list_templates", "aisb_read_system", "aisb_list_workflows", "aisb_prepare_workflow", "aisb_read_conversation_task", "aisb_send_approved_turn", "aisb_request_user_input", ...authoringTools].sort());
     assert.equal(requests.length, 0);
     const discover = async (connection: Client) => resultText(await connection.callTool({name: "aisb_host_describe", arguments: {}}));
     assert.equal((await discover(client)).ok, true);
@@ -1595,12 +1596,12 @@ test("the portable reference matches the exact credential-free SDK discovery cat
   assert.equal(JSON.stringify(reference, null, 2) + "\n", saved.replaceAll("\r\n", "\n"));
   const conversation = "aisb_send_approved_turn";
   assert.deepEqual(reference.modes, [
-    { mode: "read", tools: expectedTools },
-    { mode: "authoring", tools: [...expectedTools, ...authoringTools].sort() },
-    { mode: "conversation", tools: [...expectedTools, conversation].sort() },
-    { mode: "authoring-and-conversation", tools: [...expectedTools, ...authoringTools, conversation].sort() },
-    { mode: "presentation", tools: [...expectedTools, ...presentationTools].sort() },
-    { mode: "all", tools: [...expectedTools, ...authoringTools, conversation, ...presentationTools].sort() },
+    { mode: "read", tools: agentTools },
+    { mode: "authoring", tools: [...agentTools, ...authoringTools].sort() },
+    { mode: "conversation", tools: [...agentTools, conversation].sort() },
+    { mode: "authoring-and-conversation", tools: [...agentTools, ...authoringTools, conversation].sort() },
+    { mode: "presentation", tools: [...agentTools, ...presentationTools].sort() },
+    { mode: "all", tools: [...agentTools, ...authoringTools, conversation, ...presentationTools].sort() },
     { mode: "plan-review", tools: [...expectedTools, ...planReviewTools, desktopDataPreviewTool, desktopProviderPreviewTool].sort() },
     { mode: "managed-plan-review", tools: ["aisb_host_describe", "aisb_list_templates", "aisb_read_system",
       ...planReviewTools, desktopDataPreviewTool, desktopProviderPreviewTool].sort() },
@@ -1625,6 +1626,7 @@ test("the portable reference matches the exact credential-free SDK discovery cat
   const base = [...savedSystem, "baseRecordRevision", "baseRevisionId"];
   const namedEdit = [...base, "idempotencyKey", "name"];
   assertExactObject("aisb_host_describe", []);
+  assertExactObject("aisb_request_user_input", [...workspace, "templateId"], ["resumeTarget"]);
   assertExactObject("aisb_list_workspaces", host);
   for (const name of ["aisb_list_systems", "aisb_list_templates", "aisb_saved_system_snapshot"]) assertExactObject(name, workspace);
   assertExactObject("aisb_read_system", workspace, ["systemId", "lifecycle", "designChange", "buildRequest", "systemTest", "releaseRequest", "releaseComparison", "publishedStatus", "operationRequest"]);
@@ -1829,7 +1831,7 @@ test("the opt-in stdio tool requires a separately granted, exact approved turn",
     });
     await client.connect(transport);
     const name = "aisb_send_approved_turn";
-    assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(), [...expectedTools, name].sort());
+    assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(), [...agentTools, name].sort());
     const args = { hostIncarnationId, workspaceId, planId: "fixture-plan", planRevision: "revision-1",
       snapshotRevision: "snapshot-1", sessionId: "fixture-session", key: "a6f56324-2051-462c-b45b-d9b49bf6dd4a", text: "Synthetic turn" };
     const invoke = async (input: Record<string, unknown> = args) => resultText(await client.callTool({ name, arguments: input }));
@@ -1910,7 +1912,7 @@ test("official stdio opt-in lists only finite authoring tools and forwards witho
     });
     await client.connect(transport);
     const listed = await client.listTools();
-    assert.deepEqual(listed.tools.map(({ name }) => name).sort(), [...expectedTools, ...authoringTools].sort());
+    assert.deepEqual(listed.tools.map(({ name }) => name).sort(), [...agentTools, ...authoringTools].sort());
     assert.equal(calls, 0);
     const args = { hostIncarnationId, workspaceId, templateId: "reference.secured-data-review@1.0.0",
       name: "Synthetic system", idempotencyKey: "a6f56324-2051-462c-b45b-d9b49bf6dd4a" };
@@ -2006,7 +2008,7 @@ test("official stdio client finds finite read tools and uses the already running
         const prior = reads;
         await client.connect(transport);
         const listed = await client.listTools();
-        assert.deepEqual(listed.tools.map(({ name }) => name).sort(), expectedTools);
+        assert.deepEqual(listed.tools.map(({ name }) => name).sort(), agentTools);
         assert.equal(reads, prior);
         const negotiated = client.getNegotiatedProtocolVersion();
         assert.equal(negotiated, mode === "auto" ? "2026-07-28" : "2025-11-25");

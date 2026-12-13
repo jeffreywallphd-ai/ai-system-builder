@@ -1,5 +1,40 @@
 # Headless tools over MCP
 
+## Original question continuation
+
+Agent modes register `aisb_request_user_input` separately from the business tool
+catalog. Plan-review mode does not register it and retains its 34-tool bound.
+The tool uses the configured connection's existing authenticated question route,
+TLS/pin validation, fixed JSON decoder and shared four-request admission limit.
+Managed requests retain the configured organization and workspace. Registration
+and tool discovery alone grant no native ownership, action or disclosure rights.
+
+`registerHeadlessQuestionTool.mts` is an outer SDK adapter over the neutral form
+codec and original question channel. Actual per-request modern protocol and form
+capabilities select core or OpenAI presentation. The official SDK signs only a
+nonsecret random locator with an ephemeral per-process key. Private records bind
+that locator to the original arguments, target, question, reply and native
+deadline. Process restart cannot reconstruct an owner. There are at most eight
+records, 16 cumulative host calls and eight tool rounds per original request.
+The original 60-second native deadline never resets; initial transport delay is
+bounded separately. No private answer or credential enters request state.
+
+The SDK legacy shim is disabled. Legacy or unsupported clients receive the exact
+app handoff with no partial fields. They can read that original outcome using
+`resumeTarget`; it is not an owner-creation path. Unrelated business tools reject
+all question continuation fields before dispatch. Exact replay and uncertain
+answer acknowledgements use the same record. Cancellation ends an ordinary
+question; it does not Stop business work or approve an action. Source calls and
+final publications require current original authority. Session closure or map
+expiry never supplies native retirement proof.
+
+The focused tests use the actual pinned SDK and native question owner, modern
+core/OpenAI and legacy/unsupported clients, production hidden stdio plus pinned
+TLS, and negative replay/state/argument/value/expiry/concurrency cases. These are
+protocol and local transport checks. Actual Codex display, installed app UI
+journeys, live provider compatibility and final roadmap qualification remain
+separate. See the portable `references/user-input.md` guide for client use.
+
 ## Optional question form codec
 
 `codexQuestionForm.ts` is a pure, replaceable outer codec. It does not register a

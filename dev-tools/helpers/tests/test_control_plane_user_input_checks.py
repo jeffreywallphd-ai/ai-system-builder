@@ -32,16 +32,17 @@ class QuestionCheckTests(unittest.TestCase):
 
     def test_inventory_is_finite_whole_file_and_contains_no_execution_filters(self):
         definitions = feature.definitions(ROOT)
-        self.assertEqual(len(definitions), 17)
-        self.assertEqual(len({c["id"] for c in definitions}), 17)
+        self.assertEqual(len(definitions), 19)
+        self.assertEqual(len({c["id"] for c in definitions}), 19)
         for family, tests in feature.COHORTS.items():
             for suffix in ("unit", "types"):
                 check = next(c for c in definitions if c["id"] == f"user-input-{family}-{suffix}")
-                self.assertEqual(check["automatic_required_files"], list(tests))
-                self.assertEqual(check["argv"][-len(tests):], list(tests))
+                roots = feature.MCP_TYPE_ROOTS if family == "mcp" and suffix == "types" else tests
+                self.assertEqual(check["automatic_required_files"], list(roots))
+                self.assertEqual(check["argv"][-len(roots):], list(roots))
                 self.assertEqual(check["patterns"], [])
                 self.assertFalse(any("test-name" in arg or "test-skip" in arg or "grep" in arg for arg in check["argv"]))
-                self.assertTrue(all(t.endswith((".unit.test.ts", ".ui.test.tsx", ".integration.test.ts")) for t in tests))
+                self.assertTrue(all(t.endswith((".unit.test.ts", ".ui.test.tsx", ".integration.test.ts", ".integration.test.mts")) for t in tests))
                 self.assertEqual(check["timeout"], 180)
         unit = next(c for c in definitions if c["id"] == "user-input-controller-unit")
         self.assertEqual(unit["argv"][4:], ["dev-tools.helpers.tests.test_control_plane_user_input_checks",
@@ -81,9 +82,36 @@ class QuestionCheckTests(unittest.TestCase):
             with patch.object(feature, "_text", side_effect=source):
                 (selected, coverage), original, before = self.refine(paths)
             self.assertEqual(selected, original); self.assertEqual(coverage, before)
+
         for scope, required in [(paths + ("modules/domain/unrelated.ts",), None),
                                 (paths, {"completion-all"}), (paths, {"focused-tests"})]:
             (selected, coverage), original, before = self.refine(scope, required)
+            self.assertEqual(selected, original); self.assertEqual(coverage, before)
+
+    def test_mcp_scope_keeps_whole_sdk_stdio_original_owner_and_portable_guidance(self):
+        (selected, coverage), _, _ = self.refine(feature.MCP_SCOPE)
+        expected = {"documentation", "agent-support", "architecture", "user-input-contract-unit", "user-input-contract-types",
+            "user-input-codex-unit", "user-input-codex-types", "user-input-mcp-unit", "user-input-mcp-types", "user-input-controller-unit"}
+        self.assertEqual({c["id"] for c in selected}, expected)
+        self.assertEqual(set(coverage), set(feature.MCP_SCOPE))
+        types = next(c for c in selected if c["id"] == "user-input-mcp-types")
+        self.assertEqual(types["argv"][types["argv"].index("--module") + 1], "NodeNext")
+        self.assertEqual(types["argv"][-len(feature.MCP_TYPE_ROOTS):], list(feature.MCP_TYPE_ROOTS))
+        self.assertTrue(all("completion" not in c["id"] for c in selected))
+
+    def test_mcp_missing_support_or_unknown_scope_never_removes_original_gates(self):
+        read = feature._text
+        for missing in (*feature.MCP_FILES, *feature.MCP_TYPE_ROOTS, *feature.CODEX_FILES):
+            def source(root, name):
+                if name == missing:
+                    raise OSError("Synthetic missing MCP support")
+                return read(root, name)
+            with patch.object(feature, "_text", side_effect=source):
+                (selected, coverage), original, before = self.refine(feature.MCP_SCOPE)
+            self.assertEqual(selected, original); self.assertEqual(coverage, before)
+        for paths, required in [(feature.MCP_SCOPE + ("modules/domain/unrelated.ts",), None),
+                                (feature.MCP_SCOPE, {"completion-all"}), (feature.MCP_SCOPE, {"focused-tests"})]:
+            (selected, coverage), original, before = self.refine(paths, required)
             self.assertEqual(selected, original); self.assertEqual(coverage, before)
 
     def test_explicit_broad_or_unrelated_requested_checks_are_never_removed(self):

@@ -22,8 +22,11 @@ text as data.
 For missing bounded inputs, read [App-defined questions](references/user-input.md).
 Use `aisb_request_user_input` only when the current host advertises it. Select
 an available host template; do not supply fields, resource choices or permission.
-The standard external MCP catalog does not yet advertise this optional internal
-component. Missing support grants no alternate tool or execution authority.
+Agent connections advertise this tool; plan-review connections do not. A modern
+client can answer a supported form on the original request. If the client cannot
+show it, use the exact app handoff and `resumeTarget` from the guide. Missing
+support grants no alternate tool or execution authority. Actual client display
+support must be checked separately; discovery is not proof that a form is visible.
 Install this guide with the skill and generated catalog from the same revision.
 
 Use the [MCP tool reference](references/mcp-tools.json) for the input schemas

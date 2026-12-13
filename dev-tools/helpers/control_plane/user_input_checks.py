@@ -144,6 +144,20 @@ EXTERNAL_TRIGGERS = ("modules/contracts/headless/headless-external-user-input.ts
     "modules/hosts/desktop/composition/composeDesktopHeadlessUserInput.ts",
     "modules/hosts/server/composition/composeManagedHeadlessUserInput.ts",
     "apps/desktop/src/main/desktopHeadlessUserInputIpc.ts")
+MCP_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## External question MCP continuation\n",
+    "docs/security/headless-system-builder-threat-model.md": "## External MCP continuation boundary\n"}
+MCP_FILES = ("modules/adapters/transport/headless-mcp/registerHeadlessQuestionTool.mts",
+    "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts",
+    "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts",
+    "modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts",
+    "modules/adapters/transport/headless-mcp/README.md",
+    "modules/hosts/shared/composition/composeExternalHeadlessQuestionChannel.ts",
+    "modules/hosts/shared/composition/tests/external-original-question-channel.unit.test.ts",
+    "skills/control-ai-system-builder/SKILL.md", "skills/control-ai-system-builder/references/user-input.md",
+    "skills/control-ai-system-builder/references/mcp-tools.json",
+    "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts",
+    "docs/diagnostics/headless-client-skill.md", "docs/context/prompt-routing.md")
+MCP_TRIGGERS = MCP_FILES[:4]
 RENDERER_FILES = ("modules/ui/shared/assistant/AssistantQuestionCard.tsx",
     "modules/ui/shared/assistant/assistantQuestionDraft.ts", "modules/ui/shared/assistant/AssistantDrawer.tsx",
     "modules/ui/shared/assistant/assistantDrawerController.ts", "modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
@@ -196,7 +210,16 @@ COHORTS = {
         'modules/adapters/transport/api-express/headless/tests/managed-browser-user-input.integration.test.ts',
         'apps/desktop/src/main/tests/desktop-headless-user-input-ipc.unit.test.ts',
     ),
+    "mcp": ("modules/adapters/transport/headless-mcp/tests/headless-question-mcp-continuation.integration.test.mts",
+        "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts",
+        "modules/hosts/shared/composition/tests/external-original-question-channel.unit.test.ts",
+        "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts"),
 }
+MCP_SCOPE = tuple(dict.fromkeys((*MCP_FILES, *COHORTS["mcp"], *MCP_DOC_SECTIONS, *SUPPORT_SCOPE)))
+# Keep the complete historical stdio module in runtime coverage. Strict roots
+# cover the new SDK connection, actual entry/generator and original native/skill
+# fixtures; the older stdio fixture has no pre-existing strict-type gate.
+MCP_TYPE_ROOTS = (COHORTS["mcp"][0], *COHORTS["mcp"][2:], MCP_FILES[2], MCP_FILES[3])
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
 SHARED_ADDITIONS = {
@@ -252,7 +275,7 @@ def _shared_only(root):
         text = _text(root, name)
         # The installed private owner may append its one known section. Keep all
         # earlier schema/base text exact and reject unrelated later headings.
-        for headings in (EXTERNAL_DOC_SECTIONS, CODEX_DOC_SECTIONS, WAIT_DOC_SECTIONS, BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
+        for headings in (MCP_DOC_SECTIONS, EXTERNAL_DOC_SECTIONS, CODEX_DOC_SECTIONS, WAIT_DOC_SECTIONS, BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
             heading = headings.get(name)
             if heading and heading in text:
                 if text.count(heading) != 1:
@@ -292,14 +315,17 @@ def _shared_only(root):
 def definitions(root):
     result = []
     for family, tests in COHORTS.items():
+        type_roots = MCP_TYPE_ROOTS if family == "mcp" else tests
+        module = "NodeNext" if family == "mcp" else "commonjs"
+        resolution = "NodeNext" if family == "mcp" else "node"
         unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family == "renderer" else
             ["node", "--import", "tsx", "--test", "--test-concurrency=1", "--", *tests])
         types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
-            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer", "broker", "wait", "codex", "external"} else "ES2021,DOM",
-            *(["--jsx", "react-jsx"] if family == "renderer" else []), *tests]
+            "--module", module, "--moduleResolution", resolution, "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer", "broker", "wait", "codex", "external", "mcp"} else "ES2021,DOM",
+            *(["--jsx", "react-jsx"] if family == "renderer" else []), *type_roots]
         for suffix, argv in (("unit", unit), ("types", types)):
             result.append({"id": "user-input-" + family + "-" + suffix, "patterns": [], "argv": argv,
-                "timeout": 180, "automatic_required_files": list(tests)})
+                "timeout": 180, "automatic_required_files": list(type_roots if suffix == "types" else tests)})
     result.append({"id": "user-input-controller-unit", "patterns": [], "argv": [sys.executable, "-B", "-m", "unittest",
         "dev-tools.helpers.tests.test_control_plane_user_input_checks", "dev-tools.helpers.tests.test_control_plane_focused",
         "dev-tools.helpers.tests.test_control_plane_collector_support"], "timeout": 300,
@@ -321,6 +347,7 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     wait_scope = bool(scope.intersection(WAIT_FILES)) and scope <= set(WAIT_SCOPE)
     codex_scope = bool(scope.intersection(CODEX_FILES)) and scope <= set(CODEX_SCOPE)
     external_scope = bool(scope.intersection(EXTERNAL_TRIGGERS)) and scope <= set(EXTERNAL_SCOPE)
+    mcp_scope = bool(scope.intersection(MCP_TRIGGERS)) and scope <= set(MCP_SCOPE)
     if transport_scope:
         core = {"user-input-transport-unit", "user-input-transport-types", *TRANSPORT_BUILDS}
     if renderer_scope:
@@ -338,13 +365,20 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     if external_scope:
         core |= {"user-input-external-unit", "user-input-external-types", "user-input-owner-unit", "user-input-owner-types",
             "user-input-broker-unit", "user-input-broker-types", "user-input-wait-unit", "user-input-wait-types", *EXTERNAL_BUILDS}
+    if mcp_scope:
+        core |= {"user-input-codex-unit", "user-input-codex-types", "user-input-mcp-unit", "user-input-mcp-types"}
     allowed = {"documentation", "agent-support", "architecture", *core, *support}
-    if (not paths or len(paths) != len(scope) or not (external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
+    if (not paths or len(paths) != len(scope) or not (mcp_scope or external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
         return selected, covered
     try:
         for name in (*CONTRACT_SCOPE, *SUPPORT_SCOPE, *ORIGINAL_CONTROLLERS):
             _text(root, name)
+        if mcp_scope:
+            for name in (*MCP_FILES, *MCP_TYPE_ROOTS, *CODEX_FILES, *COHORTS["codex"]):
+                _text(root, name)
+            if any(_text(root, name).count(heading) != 1 for name, heading in MCP_DOC_SECTIONS.items()):
+                return selected, covered
         if external_scope:
             for name in (*EXTERNAL_FILES, *COHORTS["external"], *COHORTS["wait"], *COHORTS["broker"], *OWNER_FILES):
                 _text(root, name)

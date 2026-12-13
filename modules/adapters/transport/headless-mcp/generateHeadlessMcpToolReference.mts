@@ -41,8 +41,8 @@ export async function collectHeadlessMcpToolReference() {
     try {
       await client.connect(transport, { timeout: 10_000 });
       const listed = await client.listTools(undefined, { timeout: 10_000 });
-      // The fixed catalog adds one read-only Asset tool to the existing 33
-      // control-mode entries. Keep the single-page and byte limits unchanged.
+      // Agent modes include the ordinary-question tool. The separate plan-review
+      // mode stays at 34 entries and excludes it. Keep all discovery bounds.
       if (listed.nextCursor !== undefined || listed.tools.length > 34) {
         throw new Error("The finite MCP catalog exceeded its discovery bound.");
       }

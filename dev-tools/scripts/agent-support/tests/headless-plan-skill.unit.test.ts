@@ -24,12 +24,16 @@ test("question guidance requires advertised support and separates bounded answer
   for (const template of ["workspace", "sources", "data-licenses", "training-settings", "system-details"]) assert(guide.includes('`' + template + '`'));
   for (const expected of ["same repository revision", "subset", "Do not invent", "structured payload", "secure Settings",
     "original workspace, session, turn, request, revision", "Do not start another automation or model call", "original reconciliation and settlement",
-    "cannot approve", "original outbound consent", "does not yet advertise", "separate qualification"])
+    "cannot approve", "original outbound consent", "Agent MCP connections advertise", "separate qualification"])
     assert(guide.includes(expected), expected);
   for (const expected of ["`inputResponse`", "same provider conversation", "`answered`", "`values`", "`cancelled` contains no values",
     "untrusted user data", "does not imply human verification", "separate sharing decision", "original call ID, counters and deadline"])
     assert(guide.includes(expected), expected);
-  assert(catalog.modes.every(mode => !mode.tools.includes("aisb_request_user_input")), "This component alone cannot enable external question dispatch.");
+  for (const mode of catalog.modes)
+    assert.equal(mode.tools.includes("aisb_request_user_input"), !mode.mode.includes("plan-review") && !mode.mode.includes("task-control"));
+  for (const expected of ["2026-07-28", "resumeTarget", "requestState", "original tool name", "No server-initiated elicitation",
+    "complete handoff target", "Closing the MCP process proves no native cleanup"])
+    assert(guide.includes(expected), expected);
 });
 
 test("portable Managed conversation guidance distinguishes key setup, passive reads and exact approved retries", () => {
@@ -82,7 +86,7 @@ test("portable release support keeps separate exact approval on existing tools a
     assert.ok(release); assert.equal(release.additionalProperties, false); assert.equal(release.properties.resources.maxItems, 64);
     assert.equal(release.properties.requiredScopes.minItems, 5); assert.equal(release.properties.summary.additionalProperties, false);
   }
-  assert.equal(data.tools.length, 47); assert.equal(data.modes.length, 10); assert.ok(data.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
+  assert.equal(data.tools.length, 48); assert.equal(data.modes.length, 10); assert.ok(data.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
 });
 
 test("portable fixed System-test examples use original scoped status and Stop without new tool authority", () => {
@@ -103,7 +107,7 @@ test("portable fixed System-test examples use original scoped status and Stop wi
     entityType: "service-request", profileId: HEADLESS_SYSTEM_TEST_PROFILE.id}]}, hostIncarnationId, {allowLocalFileSave: false, allowSystemTests: true});
   assert.ok(plan.ok); assert.equal(plan.preview.version, "aisb-build-plan-preview-v21");
   const data = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
-  assert.equal(data.tools.length, 47); assert.equal(data.modes.length, 10); assert.ok(data.modes.every((mode: {tools: string[]}) => mode.tools.length <= 34));
+  assert.equal(data.tools.length, 48); assert.equal(data.modes.length, 10); assert.ok(data.modes.every((mode: {tools: string[]}) => mode.tools.length <= 34));
   const read = data.tools.find((tool: {name: string}) => tool.name === "aisb_read_system"), run = data.tools.find((tool: {name: string}) => tool.name === "aisb_run_approved_build_step");
   assert.ok(read.inputSchema.properties.systemTest); assert.ok(run.inputSchema.properties.cancelTestTaskId);
   const text = guide.replace(/\s+/g, " ");
@@ -124,7 +128,7 @@ test("portable design preparation examples use the existing read-system card wit
   const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
   const tool = reference.tools.find((row: {name: string}) => row.name === "aisb_read_system");
   assert.ok(tool.inputSchema.properties.designChange); assert.ok(tool.inputSchema.properties.lifecycle); assert.ok(tool.inputSchema.properties.systemId);
-  assert.equal(reference.tools.length, 47); assert.equal(reference.modes.length, 10);
+  assert.equal(reference.tools.length, 48); assert.equal(reference.modes.length, 10);
 });
 
 test("portable System lifecycle examples use the exact passive codec and existing read-system card", () => {
@@ -774,7 +778,7 @@ test("portable build preparation is a bounded passive selector without executabl
   const tool = reference.tools.find((row: {name: string}) => row.name === "aisb_read_system"); assert.ok(tool);
   const input = tool.inputSchema.properties.buildRequest; assert.equal(input.additionalProperties, false);
   assert.deepEqual(Object.keys(input.properties).sort(), ["baseRecordRevision", "baseRevisionId", "idempotencyKey", "systemId"]);
-  assert.equal(reference.tools.length, 47); assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
+  assert.equal(reference.tools.length, 48); assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
 });
 
 test("portable original build steps retain exact approvals and report accepted custody separately from success", () => {
@@ -805,7 +809,7 @@ test("portable Cancel stays within the original step tool and separates acknowle
   assert.equal(tool.inputSchema.additionalProperties, false); assert.equal(tool.inputSchema.properties.cancelBuildId.minLength, 36);
   assert.equal(tool.inputSchema.properties.cancelBuildId.maxLength, 36);
   assert.equal(tool.inputSchema.required.includes("cancelBuildId"), false);
-  assert.equal(reference.tools.length, 47); assert.equal(reference.modes.length, 10);
+  assert.equal(reference.tools.length, 48); assert.equal(reference.modes.length, 10);
   assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
 });
 
@@ -824,7 +828,7 @@ test("portable published lifecycle selectors keep original permissions and grant
     tool = reference.tools.find((row: {name: string}) => row.name === "aisb_read_system"); assert.ok(tool);
   for (const key of ["publishedStatus", "operationRequest"]) assert.equal(tool.inputSchema.properties[key].additionalProperties, false);
   assert.deepEqual(tool.inputSchema.properties.operationRequest.properties.action.enum, ["install", "activate", "deactivate", "start", "stop", "uninstall"]);
-  assert.equal(reference.tools.length, 47); assert.equal(reference.modes.length, 10);
+  assert.equal(reference.tools.length, 48); assert.equal(reference.modes.length, 10);
   assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
   const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8");
   assert.ok(skill.includes("publishedStatus") && skill.includes("operationRequest"));
@@ -846,6 +850,6 @@ test("portable original System actions use separate consent and the matching fin
       "selectedRunDigest", "relatedRelease", "resources", "limits", "expectedRevision", "idempotencyKey"])
       assert.ok(variant.required.includes(field), field);
   }
-  assert.equal(reference.tools.length, 47); assert.equal(reference.modes.length, 10);
+  assert.equal(reference.tools.length, 48); assert.equal(reference.modes.length, 10);
   assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
 });

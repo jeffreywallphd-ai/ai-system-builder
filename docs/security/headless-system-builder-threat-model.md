@@ -9983,3 +9983,40 @@ its neutral byte/correlation reader and current service/handler fence. Browser
 and sandboxed preload codecs stay Node-free. Focused direct-Proxy tests assert
 zero traps and no authorization/native dispatch, and actual transport fixtures
 reject active results before encoding them.
+
+## External MCP continuation boundary
+
+The SDK form adapter crosses untrusted protocol state and ordinary input with
+the original authenticated local question channel. Protected assets are private
+answers, exact original ownership, workspace isolation and the shared automation
+lane. Per-request capabilities choose format only; client names and echoed
+state are never identity, permission or independently verified human action.
+
+Only a random nonsecret locator enters SDK-protected state. The ephemeral key
+is never returned or persisted. Verification is necessary but insufficient:
+the original private record, exact tool arguments, full target/schema, current
+registration/workspace and native deadline must still match. A restart, stale
+token, foreign key, altered argument, extra/wrapped response or conflicting
+answer cannot create a replacement owner. Unrelated business tools reject all
+question continuation data before dispatch. Candidate validation remains in
+the neutral codec and original answer owner; exact replay recovers uncertain
+acknowledgements without repeating an effect.
+
+The original four-request HTTP lane, TLS pin/origin/credential checks, JSON byte
+limits, bounded stdio drop/write controls and 34-tool discovery ceiling remain.
+Plan-review mode excludes this optional question tool. Eight volatile records,
+sixteen cumulative source calls and eight tool rounds bound retries. Expiry,
+revocation, cancellation and process closure refuse publication; none proves
+native retirement. The SDK legacy shim is explicitly disabled; unsupported
+clients receive a complete exact app target without partial question fields.
+No server-initiated elicitation, sampling, provider call or arbitrary executor
+is introduced. Ordinary cancellation is not Stop authority.
+
+The fixed question states that its answer goes to the connected assistant and
+does not grant sharing permission for an app-managed provider. An external
+client remains responsible for its own downstream provider controls. Focused
+official-SDK, actual original native owner and production hidden stdio/pinned
+TLS fixtures cover modern core/OpenAI, app recovery, tampering, replay, lost
+acknowledgement, expiry and bounded concurrency. Actual Codex rendering and
+installed Desktop/Managed question journeys remain separate qualification;
+live provider compatibility remains unverified. No model-quality claim is made.

@@ -4,6 +4,7 @@ import { createHeadlessMcpReadForwarder, createManagedHeadlessMcpReadForwarder }
 import { boundHeadlessMcpStdio } from "./boundHeadlessMcpStdio.mjs";
 import { registerHeadlessToolCatalog } from "./registerHeadlessToolCatalog.js";
 import type {z} from "zod/v4";
+import {createHeadlessQuestionMcpSession, hasHeadlessQuestionContinuation} from "./registerHeadlessQuestionTool.mjs";
 
 const requestedMode = process.env.AISB_HEADLESS_MODE;
 const managed = requestedMode === "managed";
@@ -25,17 +26,24 @@ const forward = managed ? createManagedHeadlessMcpReadForwarder({
 ) : undefined;
 delete process.env.AISB_HEADLESS_CREDENTIAL;
 delete process.env.AISB_HEADLESS_MANAGED_CREDENTIAL;
+const questions = createHeadlessQuestionMcpSession({forward: !enablePlanReview ? forward?.questions : undefined});
+process.stdin.once("close", () => questions.close());
+process.stdout.once("close", () => questions.close());
 
 serveStdio(() => {
   const host = managed ? "managed" : "desktop";
   const mode = enablePlanReview ? "plan-review" : enableAuthoring ? "authoring" : "read";
-  const server = new McpServer({ name: `ai-system-builder-${host}-${mode}`, version: "1.0.0" }, { capabilities: { tools: {} } });
+  const server = new McpServer({ name: `ai-system-builder-${host}-${mode}`, version: "1.0.0" }, { capabilities: { tools: {} }, ...questions.serverOptions });
   registerHeadlessToolCatalog({registerTool: (name, definition, callback) => {
     const inputSchema: z.ZodType = definition.inputSchema;
-    server.registerTool(name, {...definition, inputSchema}, (input, context) => callback(definition.inputSchema.parse(input),
-      {mcpReq: {signal: context.mcpReq.signal}}));
+    server.registerTool(name, {...definition, inputSchema}, (input, context) => hasHeadlessQuestionContinuation(context)
+      ? {content: [{type: "text", text: JSON.stringify({ok: false, code: "headless.invalid-request"})}], isError: true}
+      : callback(definition.inputSchema.parse(input), {mcpReq: {signal: context.mcpReq.signal}}));
   }}, {managed, enablePlanReview, enableModelTaskControl, enableAuthoring, enableConversation,
     enableManagedConsent, enableManagedDelivery, enablePresentation, forward});
+  // Agent modes stay below the original 34-tool discovery bound. The separate
+  // 34-tool plan-review catalog receives no ordinary-question registration.
+  if (!enablePlanReview) questions.register(server);
   return server;
 }, {
   transport: boundHeadlessMcpStdio(process.stdin, process.stdout, () => {

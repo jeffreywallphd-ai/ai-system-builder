@@ -4872,3 +4872,35 @@ Focused channel/Root/native-IPC/TLS/HTTP fixtures qualify this connection. Moder
 MCP continuation is the next task; installed Desktop/Managed question UI journeys
 and actual client display remain separate. No paid compatibility, model download,
 training, model accuracy or whole-product qualification is asserted here.
+
+## External question MCP continuation
+
+The SDK-facing ordinary-question tool now composes the original authenticated
+channel with the qualified form codec. This supersedes the preceding component's
+pending MCP-integration statement, without qualifying installed product UI or
+actual Codex form display. It is available in agent modes only. The separate
+plan-review mode keeps its original catalog and permissions.
+
+Actual per-request modern protocol and capabilities select presentation. The
+official SDK protects an opaque nonsecret locator with an ephemeral per-process
+key. The locator indexes an existing bounded private record; it cannot rebuild
+identity or ownership. That record retains exact arguments, question/target,
+answer replay, cumulative counters and the original native deadline. Loss of
+the process makes an old token unusable. This is integrity protection, not a
+persisted credential or an alternative authorization boundary.
+
+The forwarder reuses its existing origin, pin, credential, decoder and shared
+four-request ceiling for fixed question POSTs. Managed workspace binding remains.
+Modern responses use one fixed core or explicit OpenAI form and same-request
+input responses; the SDK legacy shim is disabled. Unsupported clients receive
+only the exact app handoff and can later read that original outcome using its
+complete target. No standalone server request or sampling is sent.
+
+All unrelated tools reject question continuation fields before dispatch. Ordinary
+answers grant no action, Stop, human proof or sharing permission. The fixed form
+names the connected assistant as recipient; app-managed provider transfers keep
+their existing outbound controls. At most eight private records, sixteen host
+calls and eight tool rounds are permitted. No retry renews the native deadline.
+Removing a record or closing stdio proves no native cleanup. Focused SDK/native,
+production hidden stdio/TLS and denial tests remain separate from installed app,
+live-provider and final roadmap qualification.

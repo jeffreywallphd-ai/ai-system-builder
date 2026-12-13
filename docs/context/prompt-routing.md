@@ -324,3 +324,14 @@ Headless, System Builder and Security packs, ADR0047 and the portable
 `control-ai-system-builder/references/build-plans.md` guide. Reuse original saved
 readers, exact delivery proof and native staging; window consent is not backend
 authority, and summaries are not connected-view readiness.
+
+## External chat question continuation
+
+For native external question forms, load the Headless and Security packs and
+read ADR0047, the headless threat model, MCP README and portable user-input guide.
+Keep the SDK adapter outermost: actual request envelope/input responses and
+verified nonsecret state map to the original authenticated question channel.
+Preserve original arguments/target/deadline, cumulative limits, replay, native
+retirement and separate action/disclosure controls. Legacy/unsupported clients
+use exact app recovery. Keep actual Codex display and installed app journeys
+separate from official-SDK and pinned loopback evidence.

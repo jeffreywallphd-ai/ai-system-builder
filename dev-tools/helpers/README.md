@@ -820,3 +820,14 @@ strict types and Managed server build. Every support file and canonical appended
 boundary section must exist. Unknown scope, missing support, modified unrelated
 shared text or an explicitly requested broad gate retains normal full routing.
 The cohort grants no installed-host/client display or final product pass.
+
+The finite `mcp` question slice adds whole official-SDK continuation, production
+hidden stdio/pinned TLS, original native-question and portable-skill modules.
+Its NodeNext type check covers the new SDK integration, production stdio entry
+point and generator, and original native/skill fixtures. The complete legacy
+stdio runtime file remains selected; it has no earlier strict-type gate. Neutral,
+form-codec and original controller checks remain selected. Its closed source
+allowlist and known appended boundary sections preserve all earlier catalog and
+documentation hashes. Missing support, unknown/mixed paths or explicitly broad
+requests retain normal routing. It runs no model, provider, training or whole
+product trial and grants no installed-client display or parent qualification.

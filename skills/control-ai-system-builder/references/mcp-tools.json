@@ -12,6 +12,7 @@
         "aisb_prepare_workflow",
         "aisb_read_conversation_task",
         "aisb_read_system",
+        "aisb_request_user_input",
         "aisb_saved_system_changes",
         "aisb_saved_system_snapshot"
       ]
@@ -34,6 +35,7 @@
         "aisb_read_conversation_task",
         "aisb_read_system",
         "aisb_rename_system",
+        "aisb_request_user_input",
         "aisb_saved_system_changes",
         "aisb_saved_system_snapshot"
       ]
@@ -49,6 +51,7 @@
         "aisb_prepare_workflow",
         "aisb_read_conversation_task",
         "aisb_read_system",
+        "aisb_request_user_input",
         "aisb_saved_system_changes",
         "aisb_saved_system_snapshot",
         "aisb_send_approved_turn"
@@ -72,6 +75,7 @@
         "aisb_read_conversation_task",
         "aisb_read_system",
         "aisb_rename_system",
+        "aisb_request_user_input",
         "aisb_saved_system_changes",
         "aisb_saved_system_snapshot",
         "aisb_send_approved_turn"
@@ -92,6 +96,7 @@
         "aisb_read_system",
         "aisb_release_window",
         "aisb_renew_window",
+        "aisb_request_user_input",
         "aisb_request_window",
         "aisb_saved_system_changes",
         "aisb_saved_system_snapshot",
@@ -121,6 +126,7 @@
         "aisb_release_window",
         "aisb_rename_system",
         "aisb_renew_window",
+        "aisb_request_user_input",
         "aisb_request_window",
         "aisb_saved_system_changes",
         "aisb_saved_system_snapshot",
@@ -14588,6 +14594,112 @@
           "workspaceId",
           "fingerprint",
           "steps"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "aisb_request_user_input",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hostIncarnationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string",
+            "enum": [
+              "workspace",
+              "sources",
+              "data-licenses",
+              "training-settings",
+              "system-details"
+            ]
+          },
+          "resumeTarget": {
+            "type": "object",
+            "properties": {
+              "hostIncarnationId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "workspaceId": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "sessionId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "turnId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "requestId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "revision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "plan": {
+                "type": "object",
+                "properties": {
+                  "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "step": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 8
+                  }
+                },
+                "required": [
+                  "fingerprint",
+                  "revision",
+                  "step"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "hostIncarnationId",
+              "workspaceId",
+              "clientId",
+              "sessionId",
+              "turnId",
+              "requestId",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "hostIncarnationId",
+          "workspaceId",
+          "templateId"
         ],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
