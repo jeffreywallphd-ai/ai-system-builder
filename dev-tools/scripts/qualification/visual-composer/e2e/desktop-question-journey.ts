@@ -1,22 +1,17 @@
 /** Actual packaged app + original TLS/MCP; all input data is synthetic. */
 import assert from "node:assert/strict";
-import {randomUUID} from "node:crypto";
 import {writeFileSync} from "node:fs";
 import {expect, type Locator, type Page, type TestInfo} from "@playwright/test";
 import {_electron as electron, type ElectronApplication} from "playwright";
 import {isWorkspaceId} from "../../../../../modules/contracts/workspace";
 import {HEADLESS_CONTRACT_VERSION, HEADLESS_EXTERNAL_USER_INPUT_OPERATION, readHeadlessAppUserInputResult,
-  readHeadlessPreparedAssetDraftChange, readHeadlessPreparedAssetDraftTransition, readHeadlessPlanReviewAgentResult,
-  readHeadlessAssetDraftInputs, type HeadlessAssetDraftChange, type HeadlessAssetDraftTransition,
-  type HeadlessAppUserInputRequest,
-  isHeadlessHostIncarnationId, type HeadlessExternalInputTemplateId, type HeadlessUserInputAnswer,
-  type HeadlessUserInputTarget} from "../../../../../modules/contracts/headless";
+  isHeadlessHostIncarnationId, type HeadlessAppUserInputRequest, type HeadlessExternalInputTemplateId,
+  type HeadlessUserInputAnswer, type HeadlessUserInputTarget} from "../../../../../modules/contracts/headless";
 import type {DesktopPreloadApi} from "../../../../../apps/desktop/src/preload/exposedApi";
-import {normalizeAssetId} from "../../../../../modules/contracts/asset";
 import {connectDesktopQuestionClient, desktopQuestionFailure, desktopQuestionReport, readDesktopQuestionHandoff,
   readDesktopQuestionResolution, readDesktopQuestionDenial, requireDesktopQuestionFocusConsent, DESKTOP_QUESTION_FACTS} from "../desktop-question-workflow-profile";
-import {callAssetFeatureTool, assetValue, assetApprovalUi, saveApprovedAssetStep,
-  type AssetScope, type AssetToolCall} from "../headless-asset-workflow-journey";
+import {callAssetFeatureTool, assetValue} from "../headless-asset-workflow-journey";
+import {qualifyQuestionPublicationApprovals} from "../headless-question-approval-journey";
 import {desktopAssetToolCaller} from "../desktop-asset-workflow-profile";
 import {prepareHeadlessDesktopProfile, installPairingDialogDriver, exchangePairing, takePairingCode} from "./headless-desktop-fixture";
 import {createFormWorkspace} from "./form-composer-authoring-journey";
@@ -26,89 +21,6 @@ type Facts = Partial<Record<typeof DESKTOP_QUESTION_FACTS[number], boolean>>;
 const titles: Record<HeadlessExternalInputTemplateId, string> = {workspace: "Confirm the workspace", sources: "Choose saved imports",
   "data-licenses": "Choose source licenses", "training-settings": "Choose training preferences", "system-details": "Describe the system"};
 const field = (answer: HeadlessUserInputAnswer, id: string) => answer.kind === "answer" ? answer.values.find(row => row.fieldId === id)?.value : undefined;
-
-async function qualifyPublicationApprovals(page: Page, call: AssetToolCall, scope: AssetScope, focus: () => Promise<void>,
-  checkpoint: (stage: string) => void, facts: Facts) {
-  // Create/review a harmless declarative draft through the original approvals.
-  // Publication itself is never dispatched: this case qualifies permission UI.
-  let prefix = "asset-create";
-  const popup = assetApprovalUi(page, phase => checkpoint(`${prefix}.${phase}`));
-  const ui = {...popup,
-    async approve(fingerprint: string) {await focus(); await popup.approve(fingerprint);},
-    async withdraw() {await focus(); await popup.withdraw();},
-    async close() {await focus(); await popup.close();},
-  };
-  const definitionRef = {kind: "asset-definition-version" as const, id: normalizeAssetId(`qualification.question.${randomUUID()}`), version: "1.0.0"};
-  const change: HeadlessAssetDraftChange = {kind: "create-studio", definitionRef,
-    semanticDefinition: {assetType: "ui-component", assetFamily: "structural", displayName: "Synthetic question notice",
-      description: "A declarative notice used only for this permission test.",
-      configurationSchema: {strict: true, fields: [{fieldId: "text", valueKind: "string", label: "Notice", required: true}]},
-      defaultConfiguration: {text: "Review the requested permissions before approving."}}};
-  const createInput = {...scope, idempotencyKey: randomUUID(), change};
-  const prepared = readHeadlessPreparedAssetDraftChange(assetValue(await call("aisb_asset_metadata", {...scope,
-    selection: {kind: "prepare-draft-change", idempotencyKey: createInput.idempotencyKey, change}})),
-    {version: HEADLESS_CONTRACT_VERSION, operation: "assets.prepare-draft-change", input: createInput});
-  const created = await saveApprovedAssetStep(call, scope, prepared.proposal, ui, phase => checkpoint(`${prefix}.${phase}`));
-  assert("operation" in created && created.operation === "assets.change-draft" && created.reference.kind === "studio");
-  prefix = "asset-review";
-  const review: HeadlessAssetDraftTransition = {kind: "review-studio", draftId: created.reference.draftId, expectedRevision: created.reference.revision};
-  const reviewInput = {...scope, idempotencyKey: randomUUID(), change: review};
-  const reviewPlan = readHeadlessPreparedAssetDraftTransition(assetValue(await call("aisb_asset_metadata", {...scope,
-    selection: {kind: "prepare-draft-transition", idempotencyKey: reviewInput.idempotencyKey, change: review}})),
-    {version: HEADLESS_CONTRACT_VERSION, operation: "assets.prepare-draft-transition", input: reviewInput});
-  const reviewed = await saveApprovedAssetStep(call, scope, reviewPlan.proposal, ui, phase => checkpoint(`${prefix}.${phase}`));
-  assert("operation" in reviewed && reviewed.operation === "assets.transition-draft" && reviewed.reference.kind === "studio" && reviewed.reference.draftStatus === "reviewed");
-  const reference = reviewed.reference;
-  for (const item of [
-    {surface: "popup", mode: "whole-plan", fact: "publication_popup_whole"},
-    {surface: "popup", mode: "each-change", fact: "publication_popup_each"},
-    {surface: "chat", mode: "whole-plan", fact: "publication_chat_whole"},
-    {surface: "chat", mode: "each-change", fact: "publication_chat_each"},
-  ] as const) {
-    const label = `publication-${item.surface}-${item.mode}`; checkpoint(`${label}.prepare`);
-    const publish: HeadlessAssetDraftTransition = {kind: "publish-studio", draftId: reference.draftId, expectedRevision: reference.revision};
-    const input = {...scope, idempotencyKey: randomUUID(), change: publish};
-    const prepared = readHeadlessPreparedAssetDraftTransition(assetValue(await call("aisb_asset_metadata", {...scope,
-      selection: {kind: "prepare-draft-transition", idempotencyKey: input.idempotencyKey, change: publish}})),
-      {version: HEADLESS_CONTRACT_VERSION, operation: "assets.prepare-draft-transition", input});
-    const steps = [prepared.proposal], preview = assetValue(await call("aisb_preview_build_plan", {...scope, steps}));
-    assert(typeof preview.fingerprint === "string" && /^[a-f0-9]{64}$/.test(preview.fingerprint));
-    const fingerprint = preview.fingerprint;
-    const pending = readHeadlessPlanReviewAgentResult(await call("aisb_request_build_plan_approval", {...scope, fingerprint, steps}), fingerprint, 1);
-    assert(pending.ok && pending.value.status === "pending" && pending.value.approvedSteps === 0);
-    await focus(); checkpoint(`${label}.open`);
-    await page.locator('button.ui-shell__settings-button[aria-label="Settings"]').click();
-    const surface = item.surface === "popup" ? page.getByRole("dialog", {name: "Review plan requests", exact: true}) :
-      page.getByRole("region", {name: "Plan approval chat", exact: true});
-    await page.getByRole("button", {name: item.surface === "popup" ? "Review plan requests" : "Open plan approval chat", exact: true}).click();
-    await surface.getByRole("button", {name: new RegExp("^Review request " + fingerprint.slice(0, 8) + " from Client ")}).click();
-    const changes = surface.getByRole("list", {name: "Requested changes", exact: true});
-    await expect(changes).toContainText("Publish a reviewed asset definition"); await expect(changes).toContainText(reference.draftId);
-    await expect(changes).toContainText(`Saved revision: ${reference.revision}`);
-    await expect(surface.getByRole("list", {name: "Permissions and limits", exact: true})).toContainText(/Limit of 1 (?:saved )?change for this plan\./);
-    checkpoint(`${label}.approve`);
-    await surface.getByRole("radio", {name: item.mode === "whole-plan" ? "Approve all listed changes" : "Approve each change separately", exact: true}).check();
-    await focus(); await surface.getByRole("button", {name: item.mode === "whole-plan" ? "Approve all changes" : "Approve change 1", exact: true}).click();
-    await expect.poll(async () => {
-      const current = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
-      return current.ok ? `${current.value.status}:${current.value.mode}:${current.value.approvedSteps}` : "unavailable";
-    }).toBe(`approved:${item.mode}:1`);
-    // A recorded permission is not publication. The original saved draft is
-    // still reviewed and has the same revision; no approved-step call is made.
-    const selection = {kind: "studio-draft" as const, draftId: reference.draftId};
-    const draft = readHeadlessAssetDraftInputs(assetValue(await call("aisb_asset_metadata", {...scope,
-      selection: {kind: "draft-inputs", query: selection}})),
-      {version: HEADLESS_CONTRACT_VERSION, operation: "assets.draft-inputs", input: {...scope, selection}});
-    assert(draft.kind === "studio-draft" && draft.draft.draftStatus === "reviewed" && draft.draft.revision === reference.revision);
-    checkpoint(`${label}.withdraw`); await focus(); await surface.getByRole("button", {name: "Withdraw approval", exact: true}).click();
-    await expect.poll(async () => {
-      const current = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
-      return current.ok ? current.value.status : "unavailable";
-    }).toBe("revoked");
-    await surface.getByRole("button", {name: item.surface === "popup" ? "Close plan review" : "Close plan approval chat", exact: true}).click();
-    await expect(surface).toBeHidden(); facts[item.fact] = true;
-  }
-}
 
 export async function runDesktopQuestionJourney(info: TestInfo) {
   const source = process.env.VISUAL_COMPOSER_QUALIFICATION_SOURCE_REVISION ?? "";
@@ -258,6 +170,7 @@ export async function runDesktopQuestionJourney(info: TestInfo) {
 
     checkpoint("workspace-and-concurrency");
     const workspace = await ask("workspace");
+    await expect(workspace.form.locator("xpath=ancestor::*[@data-question-renderer][1]")).toHaveAttribute("data-question-renderer", "a2ui");
     await drawer.getByLabel("Message", {exact: true}).fill("Keep this private manual draft.");
     await workspace.form.getByRole("radio").first().focus(); await workspace.form.getByRole("radio").first().press("Space");
     checkpoint("concurrent-question-refused");
@@ -317,6 +230,7 @@ export async function runDesktopQuestionJourney(info: TestInfo) {
       Object.defineProperty(crypto, "randomUUID", {configurable: true, value: () => {root.__aisbQuestionUuidFailures!++; throw Error("Fixed optional renderer unavailable.");}});
     });
     const fallback = await ask("system-details");
+    await expect(fallback.form.locator("xpath=ancestor::*[@data-question-renderer][1]")).toHaveAttribute("data-question-renderer", "native");
     assert.ok(await page.evaluate(() => (window as typeof window & {__aisbQuestionUuidFailures?: number}).__aisbQuestionUuidFailures! > 0));
     await page.evaluate(() => (window as typeof window & {__aisbQuestionUuidRestore?: () => void}).__aisbQuestionUuidRestore?.());
     await fallback.form.getByLabel("System name (Required)", {exact: true}).fill("Discard this draft");
@@ -388,7 +302,7 @@ export async function runDesktopQuestionJourney(info: TestInfo) {
         await expect.poll(() => original.evaluate(window => window.isFocused()), {timeout: 5000}).toBe(true);
       } finally {await original.dispose();}
     };
-    await qualifyPublicationApprovals(page, desktopAssetToolCaller(connection.client), scope, focus, checkpoint, facts);
+    await qualifyQuestionPublicationApprovals(page, desktopAssetToolCaller(connection.client), scope, focus, checkpoint, facts);
     checkpoint("feature-assertions-complete");
     passed = true;
   } catch (error) {

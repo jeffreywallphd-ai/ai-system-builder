@@ -865,3 +865,14 @@ after restoring the renderer clock; it does not revive an expired presentation
 or change the host deadline. Missing support or broader scope retains normal
 routing. The metadata-only app fixture uses the existing native-exit observer
 before removing fresh storage. No model or live-provider qualification is granted.
+
+The finite `managed-host` question profile retains the complete Desktop and app
+checks and adds the original authenticated server, isolated PostgreSQL and
+background Chrome journey. Both hosts reuse passive evidence readers and the
+same publication permission controls. Existing server, worker, database and
+native process owners must remain unchanged for narrow routing. Missing or
+changed owners, mixed scope and explicit broad requests keep normal checks.
+Strict Managed fixture types infer the original JavaScript helpers with
+`allowJs`; existing Desktop and production type commands stay unchanged.
+The browser uses natural expiry and its original document proof. No provider,
+model, training, publication or full-system qualification follows from this test.

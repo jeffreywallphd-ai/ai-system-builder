@@ -808,3 +808,14 @@ permission to reactivate an expired presentation. A pending client disconnect
 preserves the question; a new MCP process cannot take over its continuation.
 Separate popup and chat reviews exercise whole-plan and per-change publication
 permissions. The fixture withdraws those permissions without publishing.
+
+### Test the app handoff in the server-based app
+
+Use the [focused browser command](../../apps/thin-client/README.md#answer-external-assistant-questions).
+It reuses the existing local HTTPS/OIDC/PostgreSQL fixture and original browser
+registration. The fixture never extracts the private document proof. Bounded
+response observations retain only correlation, expiry and status facts. It
+checks the five original templates, both renderers, real expiry, replacement
+client refusal, revoked membership and separate popup/chat permissions. Original
+native client, host/worker, browser and database cleanup remain required. These
+software checks grant no model, provider or parent roadmap qualification.

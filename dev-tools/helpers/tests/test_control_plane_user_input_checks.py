@@ -32,18 +32,19 @@ class QuestionCheckTests(unittest.TestCase):
 
     def test_inventory_is_finite_whole_file_and_contains_no_execution_filters(self):
         definitions = feature.definitions(ROOT)
-        self.assertEqual(len(definitions), 28)
-        self.assertEqual(len({c["id"] for c in definitions}), 28)
+        self.assertEqual(len(definitions), 31)
+        self.assertEqual(len({c["id"] for c in definitions}), 31)
         for family, tests in feature.COHORTS.items():
             for suffix in ("unit", "types"):
                 check = next(c for c in definitions if c["id"] == f"user-input-{family}-{suffix}")
                 roots = (feature.MCP_TYPE_ROOTS if family == "mcp" else feature.APP_NODE_TYPE_ROOTS if family == "app-node" else
-                    feature.DESKTOP_QUESTION_TYPE_ROOTS if family == "desktop-host" else tests) if suffix == "types" else tests
+                    feature.DESKTOP_QUESTION_TYPE_ROOTS if family == "desktop-host" else
+                    feature.MANAGED_QUESTION_TYPE_ROOTS if family == "managed-host" else tests) if suffix == "types" else tests
                 self.assertEqual(check["automatic_required_files"], list(roots))
                 self.assertEqual(check["argv"][-len(roots):], list(roots))
                 self.assertEqual(check["patterns"], [])
                 self.assertFalse(any("test-name" in arg or "test-skip" in arg or "grep" in arg for arg in check["argv"]))
-                self.assertTrue(all(t.endswith((".unit.test.ts", ".ui.test.tsx", ".integration.test.ts", ".integration.test.mts")) for t in tests))
+                self.assertTrue(all(t.endswith((".unit.test.ts", ".unit.test.mjs", ".ui.test.tsx", ".integration.test.ts", ".integration.test.mts")) for t in tests))
                 self.assertEqual(check["timeout"], 180)
         unit = next(c for c in definitions if c["id"] == "user-input-controller-unit")
         self.assertEqual(unit["argv"][4:], ["dev-tools.helpers.tests.test_control_plane_user_input_checks",
@@ -395,6 +396,44 @@ class QuestionCheckTests(unittest.TestCase):
             self.assertEqual(selected, original, missing)
         for scope, requested in [(paths + [paths[0]], required), (paths + ["modules/domain/unrelated.ts"], required),
             (paths, required | {"completion-all"}), (paths, required | {"control-plane"}), (paths, required | {"focused-tests"})]:
+            selected, _ = feature.refine(ROOT, scope, requested, checks, original, {})
+            self.assertEqual(selected, original)
+
+    def test_managed_question_profile_keeps_both_real_hosts_and_all_original_checks(self):
+        paths = list(dict.fromkeys(feature.MANAGED_QUESTION_SCOPE))
+        required = {"documentation", "agent-support", "architecture", "user-input-controller-unit"}
+        plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+        expected = required | feature.APP_CHECKS | feature.DESKTOP_QUESTION_CHECKS | feature.MANAGED_QUESTION_CHECKS | {
+            "user-input-contract-unit", "user-input-contract-types"}
+        self.assertEqual({c["id"] for c in plan["selected"]}, expected)
+        by_id = self.definitions()
+        for check in plan["selected"]:
+            self.assertEqual(check["argv"], by_id[check["id"]]["argv"])
+        actual = by_id["user-input-managed-host-journey"]
+        self.assertEqual(actual["argv"], ["node", "--import", "tsx", feature.MANAGED_QUESTION_FILES[0]])
+        self.assertEqual(actual["timeout"], 900)
+        self.assertIn("--allowJs", by_id["user-input-managed-host-types"]["argv"])
+        self.assertNotIn("--allowJs", by_id["user-input-desktop-host-types"]["argv"])
+        self.assertEqual(set(plan["coverage"]), set(paths))
+
+    def test_managed_question_unknown_scope_missing_or_changed_original_owners_keep_normal_gates(self):
+        paths = list(dict.fromkeys(feature.MANAGED_QUESTION_SCOPE)); required = {"documentation", "agent-support", "architecture"}
+        checks = catalog.definitions(ROOT); original = [c for c in checks if c["id"] == "control-plane"]; source = feature._text
+        for missing in (*feature.MANAGED_QUESTION_TYPE_ROOTS, *feature.MANAGED_QUESTION_GUARDS,
+            "modules/ui/shared/assistant/AssistantDrawer.tsx", "modules/contracts/headless/headless-training-resource-policy.ts"):
+            def read(root, name):
+                if name == missing: raise OSError("Synthetic missing Managed support")
+                return source(root, name)
+            with patch.object(feature, "_text", side_effect=read):
+                selected, _ = feature.refine(ROOT, paths, required, checks, original, {})
+            self.assertEqual(selected, original, missing)
+        for changed in feature.MANAGED_QUESTION_GUARDS:
+            def read(root, name): return source(root, name) + ("\n// changed original owner\n" if name == changed else "")
+            with patch.object(feature, "_text", side_effect=read):
+                selected, _ = feature.refine(ROOT, paths, required, checks, original, {})
+            self.assertEqual(selected, original, changed)
+        for scope, requested in [(paths + [paths[0]], required), (paths + ["modules/domain/unrelated.ts"], required),
+            (paths, required | {"focused-tests"}), (paths, required | {"completion-all"}), (paths, required | {"control-plane"})]:
             selected, _ = feature.refine(ROOT, scope, requested, checks, original, {})
             self.assertEqual(selected, original)
 

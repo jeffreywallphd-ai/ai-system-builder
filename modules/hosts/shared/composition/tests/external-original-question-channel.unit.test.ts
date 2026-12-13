@@ -76,6 +76,19 @@ test("the factory acknowledges only actual shared busy admission and never start
   assert.equal(await f.channel.observeOriginalSettlement(), true, "Actual cancelled wait and original lease have closed.");
   f.assembly.stopAdmission();
 });
+
+test("host close joins the entered local question's original retirement without deferred test ticks", {timeout: 5000}, async t => {
+  const f = fixture(); t.after(() => f.assembly.stopAdmission());
+  const prepared = await f.channel.factory.prepare(f.owner, "data-licenses", f.control);
+  assert.equal(prepared.kind, "prepared"); if (prepared.kind !== "prepared") assert.fail();
+  await tick(); assert.equal(prepared.source.read().kind, "pending");
+  assert.equal(await f.channel.observeOriginalSettlement(), false, "An open wait remains an immediate observation.");
+  f.channel.close();
+  assert.equal(await f.channel.observeOriginalSettlement(), true, "Host close must join the actual original call and lease, without ticks after close.");
+  assert.equal((await f.assembly.inspect()).phase, "idle");
+  assert.deepEqual(prepared.source.result(), {kind: "unavailable"});
+  assert.equal(f.state.forwards + f.state.reads + f.state.policies + f.state.reviews, 0);
+});
 test("template IO stays in original custody when the short response is gone or the owner expires", {timeout: 5000}, async t => {
   let finish!: () => void; const held = new Promise<void>(resolve => {finish = resolve;});
   const f = fixture(async () => {await held; return {id: "data-licenses", proposal: proposal()};});
@@ -84,6 +97,7 @@ test("template IO stays in original custody when the short response is gone or t
   if (prepared.kind !== "prepared") assert.fail(); assert.deepEqual(prepared.source.read(), {kind: "empty"});
   assert.equal(await f.channel.observeOriginalSettlement(), false);
   f.expire(); assert.equal(await f.channel.observeOriginalSettlement(), false);
+  f.channel.close(); assert.equal(await f.channel.observeOriginalSettlement(), false, "Host close cannot join or certify unfinished template I/O.");
   assert.equal((await f.assembly.inspect()).phase, "issued", "Abort is not template IO closure.");
   finish(); await tick(); await tick();
   assert.equal(await f.channel.observeOriginalSettlement(), true);
@@ -106,4 +120,46 @@ test("a finished local question cannot release another original native participa
   await tick(); nativeDone = true; assert.equal(await f.channel.observeOriginalSettlement(), true);
   assert.equal(prepared.source.result().kind, "resolved", "Only the actual original retirement permits the private continuation.");
   assert.equal((await f.assembly.inspect()).phase, "idle"); f.assembly.stopAdmission();
+});
+
+test("host close retains an independent original participant until that participant settles", {timeout: 5000}, async t => {
+  let nativeDone = false, retain!: () => void;
+  const f = fixture(async () => {retain(); return {id: "data-licenses", proposal: proposal()};});
+  t.after(() => {nativeDone = true; f.assembly.stopAdmission();});
+  retain = () => assert.equal(f.assembly.originals.retainOriginalInvocation({async invoke() {assert.fail("No second invocation.");},
+    async isSettled() {return nativeDone;}}), true);
+  const prepared = await f.channel.factory.prepare(f.owner, "data-licenses", f.control);
+  assert.equal(prepared.kind, "prepared"); if (prepared.kind !== "prepared") assert.fail();
+  await tick(); assert.equal(prepared.source.read().kind, "pending"); f.channel.close();
+  assert.equal(await f.channel.observeOriginalSettlement(), false);
+  assert.notEqual((await f.assembly.inspect()).phase, "idle");
+  assert.deepEqual(prepared.source.result(), {kind: "unavailable"});
+  nativeDone = true; assert.equal(await f.channel.observeOriginalSettlement(), true);
+  assert.equal((await f.assembly.inspect()).phase, "idle");
+});
+
+test("a participant cannot be the first observer and wait for its own original completion", {timeout: 5000}, async t => {
+  let retain!: () => void, first = true, observed: boolean | undefined, entered!: () => void;
+  const entry = new Promise<void>(resolve => {entered = resolve;});
+  const f = fixture(async () => {retain(); return {id: "data-licenses", proposal: proposal()};});
+  t.after(() => f.assembly.stopAdmission());
+  retain = () => assert.equal(f.assembly.originals.retainOriginalInvocation({async invoke() {assert.fail("No second invocation.");},
+    async isSettled() {if (first) {first = false; f.channel.close(); observed = await f.channel.observeOriginalSettlement(); entered();} return true;}}), true);
+  const prepared = await f.channel.factory.prepare(f.owner, "data-licenses", f.control);
+  assert.equal(prepared.kind, "prepared"); if (prepared.kind !== "prepared") assert.fail();
+  await tick(); const state = prepared.source.read(); assert.equal(state.kind, "pending"); if (state.kind !== "pending") assert.fail();
+  prepared.source.submit({version, kind: "cancel", target: state.question.target});
+  await entry; assert.equal(observed, false, "A same-call observer must refuse rather than self-join.");
+  assert.equal(await f.channel.observeOriginalSettlement(), true);
+  assert.equal((await f.assembly.inspect()).phase, "idle");
+});
+
+test("host close refuses a modified template promise without calling its active then", {timeout: 5000}, async t => {
+  const f = fixture(() => Object.defineProperty(Promise.resolve({id: "data-licenses" as const, proposal: proposal()}), "then",
+    {value() {assert.fail("An active then cannot supply original completion.");}}));
+  t.after(() => f.assembly.stopAdmission());
+  const prepared = await f.channel.factory.prepare(f.owner, "data-licenses", f.control);
+  assert.equal(prepared.kind, "prepared"); f.channel.close();
+  assert.equal(await f.channel.observeOriginalSettlement(), false);
+  assert.notEqual((await f.assembly.inspect()).phase, "idle");
 });

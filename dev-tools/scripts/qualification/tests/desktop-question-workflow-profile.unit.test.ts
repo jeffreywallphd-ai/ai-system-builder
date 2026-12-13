@@ -44,6 +44,16 @@ test("malformed or active SDK output executes no hooks and grants no result", ()
   assert.equal(hooks, 0);
 });
 
+test("shared evidence retains every original neutral denial code through the Desktop exports", () => {
+  for (const code of ["headless.invalid-request", "headless.host-changed", "headless.forbidden", "headless.not-found",
+    "headless.stale", "headless.unavailable", "headless.busy"]) {
+    const denied = {content: [{type: "text", text: JSON.stringify({ok: false, code})}]};
+    assert.equal(readDesktopQuestionDenial(denied), code);
+    try {readDesktopQuestionHandoff(denied, target); assert.fail("A denial cannot become a handoff.");}
+    catch (error) {assert.equal(desktopQuestionFailure(error).code, code);}
+  }
+});
+
 test("a passing bounded report needs every fixed observation and cannot contain raw payloads", () => {
   const source = "source." + "a".repeat(64), facts = Object.fromEntries(DESKTOP_QUESTION_FACTS.map(key => [key, true]));
   const report = desktopQuestionReport(source, "finished", true, facts);

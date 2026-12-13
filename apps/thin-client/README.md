@@ -363,3 +363,11 @@ connection without an internal provider key or takeover focus permission.
 Select the owning workspace and use Check connected questions. Answers grant no
 permission and stop no jobs. Changing workspace or signing out retires the
 old view without cancelling backend work.
+
+The focused original-host test uses a disposable local database and background
+Chrome with synthetic data. Run
+`node --import tsx dev-tools/scripts/qualification/visual-composer/managed-question-workflow.ts`
+from the repository root with the supported Node runtime and existing local
+Docker test image. It builds the current client, uses the real HTTPS app and
+requires original host, client and database cleanup. It downloads no model,
+contacts no provider and publishes no asset. Failures remain unqualified.

@@ -179,3 +179,10 @@ tenant and private document-proof header. The hook exposes only the current
 workspace's data-only question port to the shared drawer, independent of delivery
 flags/provider keys. Original scope retirement and backend authorization remain.
 Focused tests do not replace installed-host or final roadmap qualification.
+
+The focused Managed question journey uses the original browser proof and
+synthetic saved imports without an internal provider key. Shared passive test
+readers and permission controls serve both hosts. Natural expiry, disconnected
+client refusal and membership retirement keep original ownership. Original
+host/worker/database and SDK process cleanup is required; no provider or model
+qualification is implied.

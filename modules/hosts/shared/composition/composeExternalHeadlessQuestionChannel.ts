@@ -1,4 +1,5 @@
 import {types} from "node:util";
+import {AsyncLocalStorage} from "node:async_hooks";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {HEADLESS_EXTERNAL_QUESTION_RECORDS, HEADLESS_USER_INPUT_VERSION, HEADLESS_USER_INPUT_LIMITS, readHeadlessUserInputAnswer,
   type HeadlessExternalInputTemplateId, type HeadlessUserInputAnswer} from "../../../contracts/headless";
@@ -86,15 +87,23 @@ export function composeExternalHeadlessQuestionChannel(options: {
     } catch {return false;}
   };
   type Frame = {callClosed: boolean; unknown: boolean; observing: boolean; client: OriginalHeadlessAutomationClient;
-    stop(): void; retired(): void};
+    completion?: Promise<unknown>; localWaitEntered(): boolean; stop(): void; retired(): void};
   const frames = new Set<Frame>();
+  const originalCall = new AsyncLocalStorage<Frame>();
   let open = true;
   const live = () => open && fixed() && positive(options.isCurrent) && fixed();
   async function settle(frame: Frame): Promise<boolean> {
     if (!frames.has(frame)) return true;
-    if (!frame.callClosed || frame.unknown || frame.observing) return false;
+    if (frame.unknown || frame.observing) return false;
+    // Live observation is a snapshot. Host close may join only the exact
+    // entered local wait's original completion, never held template I/O or a
+    // participant observing from inside the call it would be waiting for.
+    if (!frame.callClosed && (open || !frame.completion || !frame.localWaitEntered() || originalCall.getStore() === frame)) return false;
     frame.observing = true;
     try {
+      if (!frame.callClosed) await frame.completion;
+      if (frame.unknown || !frame.callClosed) return false;
+      if (!frames.has(frame)) return true;
       const pending = observe(frame.client.observeOriginalSettlement());
       if (!pending || (await pending).value !== true || frame.unknown || !frame.callClosed) return false;
       frame.retired(); frames.delete(frame); return true;
@@ -154,6 +163,7 @@ export function composeExternalHeadlessQuestionChannel(options: {
       } catch { /* Unknown original data never creates a continuation. */ }
     };
     const frame: Frame = {callClosed: false, unknown: false, observing: false, client,
+      localWaitEntered: () => preparationKnown && !!inner,
       stop: () => {local.abort(); turn?.withdraw();}, retired: publishRetired};
     frames.add(frame);
     const source = Object.freeze<HeadlessExternalQuestionSource>({
@@ -212,10 +222,10 @@ export function composeExternalHeadlessQuestionChannel(options: {
     const timer = setTimeout(() => {local.abort(); resolveReady(sourceUnconfirmed);}, Math.max(1, owner.deadline - options.now()));
     timer.unref();
     try {
-      const raw = options.run(invocation, () => client.call(ask, nativeControl));
+      const raw = originalCall.run(frame, () => options.run(invocation, () => client.call(ask, nativeControl)));
       const pending = observe(raw);
       if (!pending) {frame.unknown = true; resolveReady(sourceUnconfirmed);}
-      else void Promise.prototype.then.call(pending, boxed => {
+      else frame.completion = Promise.prototype.then.call(pending, boxed => {
         frame.callClosed = true;
         try {
           const outcome = record(copy(boxed.value), ["kind", "code", "resultJson", "isError"]);

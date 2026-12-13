@@ -312,6 +312,26 @@ DESKTOP_QUESTION_TYPE_ROOTS = tuple(dict.fromkeys((*COHORTS["desktop-host"], *DE
 DESKTOP_QUESTION_SCOPE = (*APP_SCOPE, *DESKTOP_QUESTION_FILES)
 DESKTOP_QUESTION_CHECKS = {"user-input-desktop-host-unit", "user-input-desktop-host-types", "user-input-desktop-host-journey",
     "user-input-mcp-unit", "user-input-mcp-types", "user-input-codex-unit", "user-input-codex-types"}
+MANAGED_QUESTION_FILES = (
+    "dev-tools/scripts/qualification/visual-composer/managed-question-workflow.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-question-workflow-profile.ts",
+    "dev-tools/scripts/qualification/visual-composer/headless-question-workflow-codec.ts",
+    "dev-tools/scripts/qualification/visual-composer/headless-question-approval-journey.ts",
+    "dev-tools/scripts/qualification/tests/managed-question-workflow-profile.unit.test.ts")
+MANAGED_QUESTION_GUARDS = {
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts": "80ac0bba7d5d770dbf5a5c0b33a58b60a167e25572b20d7cf52874569cf264c5",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-lifecycle.mjs": "59f1d528b66eb4220f4619e3903c8ba43d6e391b3efe40ee3ad72f02e059c7b1",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-database.mjs": "5266514e660e58b0bec2574124624b4aee052a5417bdb011775052b38dc3e233",
+    "dev-tools/scripts/qualification/visual-composer/visual-composer-owned-process.mjs": "4548c0d9b1db7aa2a71c7c9fc68f00403b27c10489f18d992d458a9861396452",
+    "dev-tools/scripts/qualification/visual-composer/owned-native-process-exit.mjs": "cb914748e02dde82aacff3eb10e67ef9b47c94092260a1e865dd28257cf47d55"}
+COHORTS["managed-host"] = (MANAGED_QUESTION_FILES[4], DESKTOP_QUESTION_FILES[3],
+    "dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs",
+    "dev-tools/scripts/qualification/tests/managed-reference-database.unit.test.mjs")
+MANAGED_QUESTION_TYPE_ROOTS = tuple(dict.fromkeys((*COHORTS["managed-host"], *MANAGED_QUESTION_FILES,
+    *DESKTOP_QUESTION_FILES, *MANAGED_QUESTION_GUARDS)))
+MANAGED_QUESTION_SCOPE = (*DESKTOP_QUESTION_SCOPE, *MANAGED_QUESTION_FILES, *MANAGED_QUESTION_GUARDS,
+    "dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs")
+MANAGED_QUESTION_CHECKS = {"user-input-managed-host-unit", "user-input-managed-host-types", "user-input-managed-host-journey"}
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
 SHARED_ADDITIONS = {
@@ -408,7 +428,7 @@ def definitions(root):
     result = []
     for family, tests in COHORTS.items():
         type_roots = (MCP_TYPE_ROOTS if family == "mcp" else APP_NODE_TYPE_ROOTS if family == "app-node" else
-            DESKTOP_QUESTION_TYPE_ROOTS if family == "desktop-host" else tests)
+            DESKTOP_QUESTION_TYPE_ROOTS if family == "desktop-host" else MANAGED_QUESTION_TYPE_ROOTS if family == "managed-host" else tests)
         module = "NodeNext" if family == "mcp" else "commonjs"
         resolution = "NodeNext" if family == "mcp" else "node"
         unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family in {"renderer", "app-ui"} else
@@ -418,10 +438,12 @@ def definitions(root):
             *(["--jsx", "react-jsx"] if family == "renderer" else []), *type_roots]
         if family == "app-node":
             types[types.index("--lib") + 1] = "ES2024,DOM"
-        if family in {"app-ui", "desktop-host"}:
+        if family in {"app-ui", "desktop-host", "managed-host"}:
             types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
                 "--module", "ES2022", "--moduleResolution", "Bundler", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable",
                 "--types", "node,vite/client", *type_roots]
+            if family == "managed-host":
+                types.insert(3, "--allowJs")
         for suffix, argv in (("unit", unit), ("types", types)):
             result.append({"id": "user-input-" + family + "-" + suffix, "patterns": [], "argv": argv,
                 "timeout": 180, "automatic_required_files": list(type_roots if suffix == "types" else tests)})
@@ -430,6 +452,8 @@ def definitions(root):
         "--project=packaged-desktop", "--workers=1", "--retries=0", "--forbid-only",
         "--grep=packaged Desktop answers connected questions through original app controls$", "packaged-desktop-questions.e2e.spec.ts"],
         "timeout": 900, "automatic_required_files": list(DESKTOP_QUESTION_TYPE_ROOTS)})
+    result.append({"id": "user-input-managed-host-journey", "patterns": [], "argv": ["node", "--import", "tsx", MANAGED_QUESTION_FILES[0]],
+        "timeout": 900, "automatic_required_files": list(MANAGED_QUESTION_TYPE_ROOTS)})
     result.append({"id": "user-input-controller-unit", "patterns": [], "argv": [sys.executable, "-B", "-m", "unittest",
         "dev-tools.helpers.tests.test_control_plane_user_input_checks", "dev-tools.helpers.tests.test_control_plane_focused",
         "dev-tools.helpers.tests.test_control_plane_collector_support"], "timeout": 300,
@@ -455,6 +479,11 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     template_scope = TEMPLATE_FILES[0] in scope and scope <= set(TEMPLATE_SCOPE)
     app_scope = "modules/ui/shared/assistant/connectedQuestionController.ts" in scope and scope <= set(APP_SCOPE)
     desktop_question_scope = DESKTOP_QUESTION_FILES[1] in scope and scope <= set(DESKTOP_QUESTION_SCOPE)
+    managed_question_scope = bool(scope.intersection(MANAGED_QUESTION_FILES)) and scope <= set(MANAGED_QUESTION_SCOPE)
+    if managed_question_scope:
+        # Shared test helpers affect both real hosts. Preserve every Desktop
+        # and original app/module check, not just the newly added browser case.
+        desktop_question_scope = True
     if transport_scope:
         core = {"user-input-transport-unit", "user-input-transport-types", *TRANSPORT_BUILDS}
     if renderer_scope:
@@ -482,6 +511,8 @@ def refine(root, paths, explicit_required, checks, selected, covered):
         core |= APP_CHECKS
     if desktop_question_scope:
         core |= DESKTOP_QUESTION_CHECKS
+    if managed_question_scope:
+        core |= MANAGED_QUESTION_CHECKS
     allowed = {"documentation", "agent-support", "architecture", *core, *support}
     if (not paths or len(paths) != len(scope) or not (desktop_question_scope or app_scope or template_scope or mcp_scope or external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
@@ -492,6 +523,11 @@ def refine(root, paths, explicit_required, checks, selected, covered):
         if desktop_question_scope:
             for name in (*DESKTOP_QUESTION_FILES, *DESKTOP_QUESTION_TYPE_ROOTS, *COHORTS["mcp"], *MCP_TYPE_ROOTS, *COHORTS["codex"]):
                 _text(root, name)
+        if managed_question_scope:
+            for name in MANAGED_QUESTION_TYPE_ROOTS:
+                _text(root, name)
+            if any(hashlib.sha256(_text(root, name).encode()).hexdigest() != expected for name, expected in MANAGED_QUESTION_GUARDS.items()):
+                return selected, covered
         if app_scope or desktop_question_scope:
             for name in (*APP_FILES, *COHORTS["app-node"], *APP_NODE_TYPE_ROOTS, *COHORTS["app-ui"], *COHORTS["renderer"], *COHORTS["external"]):
                 _text(root, name)

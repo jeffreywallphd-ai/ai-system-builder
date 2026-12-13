@@ -1,5 +1,13 @@
 # Shared host composition
 
+After the external question channel closes admission and withdraws its local
+wait, its settlement observer can join that exact original call's completion.
+Live observation remains a snapshot. Held template reads, modified promises,
+unknown results and independent participants still cannot prove retirement.
+A private async call identity refuses same-call reentry, and the observation
+fence stays set throughout the join. The unchanged original lease checks follow
+completion; cancellation alone never supplies a pass or a late answer.
+
 The app-document owner retains original admitted resolver and request completion
 before entering callbacks. Its host-only `drainOriginalRequests` requires closed
 admission and waits at most five seconds for that fixed original set. A timeout
