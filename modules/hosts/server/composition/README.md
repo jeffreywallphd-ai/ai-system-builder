@@ -895,3 +895,9 @@ workspace policy authorize each access. The existing browser document service
 exposes ordinary list/read/answer even when takeover delivery is disabled.
 Provider credentials and privileged decisions remain separate. Native question
 retirement joins the existing server shutdown checks.
+
+The actual Root supplies `composeHeadlessQuestionTemplates` to external questions
+and its internal lazy `questionTemplateResolver`. It captures the original
+tenant/principal and uses only that organization's ingestion store. It rechecks
+current context and workspace/source policy after asynchronous reads. Other
+chat turns do not list Data. Training preferences cannot override runtime limits.

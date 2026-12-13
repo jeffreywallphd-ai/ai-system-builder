@@ -113,5 +113,6 @@ Reopening the drawer only reads; a new chat is an explicit backend request.
 External ordinary questions use `composeDesktopHeadlessUserInput` and the
 existing TLS registration/global automation owner. The trusted main frame may
 list/read/answer without focus or provider credentials. Preserve original
-registration/deadline and independent native drain; Task17 MCP continuation and
-Tasks18/19 installed-host journeys remain distinct qualification scopes.
+registration/deadline and independent native drain. Task18 activates shared
+current question templates through lazy original reads; Task19 adds app controls,
+and Tasks20/21 retain the installed-host journey qualification.

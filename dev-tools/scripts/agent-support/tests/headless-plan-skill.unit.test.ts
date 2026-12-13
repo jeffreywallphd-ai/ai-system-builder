@@ -853,3 +853,13 @@ test("portable original System actions use separate consent and the matching fin
   assert.equal(reference.tools.length, 48); assert.equal(reference.modes.length, 10);
   assert.ok(reference.modes.every((mode: {tools: unknown[]}) => mode.tools.length <= 34));
 });
+
+test("portable question guidance keeps lazy saved imports and training preferences separate from authority", () => {
+  const guide = readFileSync("skills/control-ai-system-builder/references/user-input.md", "utf8").replace(/\s+/g, " ");
+  for (const phrase of ["up to twelve recent completed imports", "saved import IDs", "ingestion-status", "Training preferences are draft settings",
+    "active app limits", "do not load the source list", "no collection, file access or transfer permission"])
+    assert(guide.includes(phrase), phrase);
+  const diagnostic = readFileSync("docs/diagnostics/headless-client-skill.md", "utf8").replace(/\s+/g, " ");
+  assert(diagnostic.includes("Other chat turns do not load the source list"));
+  assert(diagnostic.includes("Training preferences do not change app limits"));
+});

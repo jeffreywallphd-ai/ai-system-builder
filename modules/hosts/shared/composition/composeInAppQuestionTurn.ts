@@ -9,7 +9,7 @@ import type {InAppAssistantCaller} from "../../../application/ports/frontier-ass
 import type {HeadlessUserInputPort, HeadlessUserInputOwner, HeadlessPendingQuestionOutcome,
   HeadlessUserInputSubmissionOutcome} from "../../../application/ports/headless-user-input";
 import {createHeadlessQuestionToolBroker, extendHeadlessQuestionToolCatalog, HEADLESS_QUESTION_TOOL_NAME,
-  type HeadlessQuestionToolTemplate} from "../../../application/services/headless-user-input/headless-question-tool-broker";
+  type HeadlessQuestionToolTemplate, type HeadlessQuestionTemplateResolver, type HeadlessQuestionTemplateId} from "../../../application/services/headless-user-input/headless-question-tool-broker";
 import {createOriginalHeadlessUserInputWait, type OriginalHeadlessUserInputWait} from "../../../application/services/headless-user-input/headless-user-input-wait";
 import {copyOriginalHeadlessUserInputData as copy} from "../../../application/services/headless-user-input/headless-user-input-data";
 
@@ -53,6 +53,8 @@ export interface InAppQuestionTurnContext extends HeadlessToolCallContext {
 export type InAppQuestionTurnFactory = (caller: InAppAssistantCaller, context: InAppQuestionTurnContext) => Promise<InAppQuestionTurn | undefined>;
 export type InAppQuestionTemplateSource = (caller: InAppAssistantCaller, control: HeadlessToolCallContext) =>
   readonly HeadlessQuestionToolTemplate[] | undefined | Promise<readonly HeadlessQuestionToolTemplate[] | undefined>;
+export type InAppQuestionTemplateResolver = (caller: InAppAssistantCaller, id: HeadlessQuestionTemplateId, control: HeadlessToolCallContext) =>
+  ReturnType<HeadlessQuestionTemplateResolver>;
 
 /** Metadata-only view for the in-app controller. Calls still go to the same
  * original assembly broker and original invocation registry. No new executor. */
@@ -105,12 +107,14 @@ export function composeInAppQuestionToolView(original: HeadlessToolBrokerPort, c
 export function composeInAppQuestionTurn(options: {
   readonly store: HeadlessUserInputPort; readonly owner: HeadlessUserInputOwner;
   readonly broker: HeadlessToolBrokerPort; readonly templates: readonly HeadlessQuestionToolTemplate[]; readonly now: () => number;
+  readonly resolveTemplate?: HeadlessQuestionTemplateResolver;
 }): InAppQuestionTurn | undefined {
   try {
-    const config = record(options, ["store", "owner", "broker", "templates", "now"]);
+    const configKeys = ["store", "owner", "broker", "templates", "now", "resolveTemplate"];
+    const config = record(options, configKeys);
     const ownerKeys = ["key", "hostIncarnationId", "organizationId", "principalId", "workspaceId", "registeredClientId", "sessionId", "turnId", "plan", "deadline", "isCurrent"];
     const original = record(options.owner, ownerKeys), source = record(options.store, ["bind", "close"]);
-    if (Object.keys(config).length !== 5 || typeof original.isCurrent !== "function" || types.isProxy(original.isCurrent) ||
+    if (Object.keys(config).length !== 5 + (Object.prototype.hasOwnProperty.call(config, "resolveTemplate") ? 1 : 0) || typeof original.isCurrent !== "function" || types.isProxy(original.isCurrent) ||
         typeof config.now !== "function" || types.isProxy(config.now) || typeof source.bind !== "function") return;
     let closed = false, retired = false, preparing = false, lastNow = 0;
     let active: ReturnType<typeof captureControl>;
@@ -121,8 +125,8 @@ export function composeInAppQuestionTurn(options: {
       return call.phase === "closed" && call.clean && (!call.unknownPublication || retired);
     };
     const fixed = () => {
-      const latest = record(options, ["store", "owner", "broker", "templates", "now"]), currentOwner = record(options.owner, ownerKeys);
-      return Object.keys(latest).length === 5 && Object.entries(config).every(([key, value]) => latest[key] === value) &&
+      const latest = record(options, configKeys), currentOwner = record(options.owner, ownerKeys);
+      return Object.keys(latest).length === Object.keys(config).length && Object.entries(config).every(([key, value]) => latest[key] === value) &&
         Object.keys(currentOwner).length === Object.keys(original).length && Object.entries(original).every(([key, value]) => currentOwner[key] === value) &&
         Object.entries(source).every(([key, value]) => record(options.store, ["bind", "close"])[key] === value);
     };
@@ -143,7 +147,8 @@ export function composeInAppQuestionTurn(options: {
     const owner = Object.freeze({...original, isCurrent: current}) as unknown as HeadlessUserInputOwner;
     const turn = Reflect.apply(source.bind as Function, options.store, [owner]) as ReturnType<HeadlessUserInputPort["bind"]>;
     if (!turn) return;
-    const facade = createHeadlessQuestionToolBroker({broker: options.broker, turn, templates: options.templates, isCurrent: current});
+    const facade = createHeadlessQuestionToolBroker({broker: options.broker, turn, templates: options.templates, isCurrent: current,
+      ...(Object.prototype.hasOwnProperty.call(config, "resolveTemplate") ? {resolveTemplate: config.resolveTemplate as HeadlessQuestionTemplateResolver} : {})});
     if (!facade) {turn.withdraw(); return;}
     return Object.freeze({
       read(control) {try {return !closed && captureControl(control)?.current() ? turn.read() : inputUnavailable;} catch {return inputUnavailable;}},

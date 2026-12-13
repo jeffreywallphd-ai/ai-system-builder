@@ -24,6 +24,14 @@ question through the supported chat channel if appropriate. Do not ask the
 person to type a structured payload. Credentials belong in secure Settings;
 never request them through a form, chat, tool result or log.
 
+Sources offers up to twelve recent completed imports from the current workspace.
+The selected values are saved import IDs. Use the existing ingestion-status
+tools to inspect current files before preparing processing; a selection grants
+no collection, file access or transfer permission. Use Data to find another
+import when it is not listed. Training preferences are draft settings. The
+original training preview still validates the model and active app limits.
+Ordinary chat and training preferences do not load the source list.
+
 ## Keep the original request
 
 Pending metadata identifies the original question. It contains no answer values

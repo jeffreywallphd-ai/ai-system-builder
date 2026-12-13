@@ -272,23 +272,26 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       if (appRoot) return appRoot.options === options && appRoot.mode === mode && appRoot.current() ? appRoot.factory : undefined;
       if (!forward || !admissionReady() || mode !== "production" && mode !== "controlled-qualification" ||
           mode === "production" && fetch !== undefined || types.isProxy(options)) return;
-      const keys = ["credentials", "containsProtectedContent", "policy", "getDefaultSelection", "forward", "questionTemplates"] as const;
+      const keys = ["credentials", "containsProtectedContent", "policy", "getDefaultSelection", "forward", "questionTemplates", "questionTemplateResolver"] as const;
       const captured = readStrictPassiveRecord(options, keys);
       const rootProtect = originalModelMethod(options, "containsProtectedContent", unavailable),
-        rootPolicy = originalModelMethod(options, "policy", unavailable), templates = originalModelMethod(options, "questionTemplates", unavailable);
-      if (Object.keys(captured).length !== 5 + (Object.prototype.hasOwnProperty.call(captured, "questionTemplates") ? 1 : 0) ||
-          captured.questionTemplates !== undefined && !templates || !captured.credentials || !rootProtect || !rootPolicy ||
+        rootPolicy = originalModelMethod(options, "policy", unavailable), templates = originalModelMethod(options, "questionTemplates", unavailable),
+        resolver = originalModelMethod(options, "questionTemplateResolver", unavailable);
+      if (Object.keys(captured).length !== 5 + (Object.prototype.hasOwnProperty.call(captured, "questionTemplates") ? 1 : 0) + (Object.prototype.hasOwnProperty.call(captured, "questionTemplateResolver") ? 1 : 0) ||
+          Object.prototype.hasOwnProperty.call(captured, "questionTemplates") && (!templates || Object.prototype.hasOwnProperty.call(captured, "questionTemplateResolver")) ||
+          Object.prototype.hasOwnProperty.call(captured, "questionTemplateResolver") && !resolver || !captured.credentials || !rootProtect || !rootPolicy ||
           !originalModelMethod(options, "getDefaultSelection", unavailable) || !originalModelMethod(options, "forward", unavailable)) return;
       const sameRootOptions = identityGuard(options, keys, captured);
       const current = () => {
         try {return admissionReady() && sameRootOptions();} catch {return false;}
       };
-      const appBroker = templates ? composeInAppQuestionToolView(broker, current) : broker;
+      const hasQuestions = !!(templates || resolver);
+      const appBroker = hasQuestions ? composeInAppQuestionToolView(broker, current) : broker;
       if (!appBroker) return;
       const tools = appBroker.listTools(); if (!tools || !current()) return;
       const questionClock = now ? () => Reflect.apply(now, assistant, []) as number : Date.now;
-      const questionStore = templates ? createHeadlessUserInputService({now: questionClock, issueId: randomUUID}) : undefined;
-      const createQuestions: InAppQuestionTurnFactory | undefined = templates && questionStore ? async (caller, control) => {
+      const questionStore = hasQuestions ? createHeadlessUserInputService({now: questionClock, issueId: randomUUID}) : undefined;
+      const createQuestions: InAppQuestionTurnFactory | undefined = hasQuestions && questionStore ? async (caller, control) => {
         try {
           if (types.isProxy(caller)) return;
           const actorKeys = ["key", "hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "isCurrent", "authorize"];
@@ -301,13 +304,23 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
             originalModelPositive(() => Reflect.apply(callerCurrent, caller, [])) && sameActor() && current();
           if (!live() || !Number.isSafeInteger(control.maximumTurnDurationMs) || control.maximumTurnDurationMs < 1000 ||
               control.maximumTurnDurationMs > ASSISTANT_LOOP_CEILINGS.turnMs) return;
-          const selected = await Reflect.apply(templates, options, [caller, Object.freeze({signal: control.signal, isCurrent: live})]);
+          // Legacy composition remains supported. Actual Roots use the lazy
+          // resolver below, so ordinary turn preparation performs no Data scan.
+          const selected = templates ? await Reflect.apply(templates, options, [caller, Object.freeze({signal: control.signal, isCurrent: live})]) : [];
           if (!selected || !live()) return;
           const started = questionClock(), deadline = started + control.maximumTurnDurationMs;
           if (!Number.isSafeInteger(started) || started < 0 || !Number.isSafeInteger(deadline)) return;
           // Created immediately before original session.submit. This bound is
           // no later than that controller's existing native turn timer.
           return composeInAppQuestionTurn({store: questionStore, broker, templates: selected, now: questionClock,
+            ...(resolver ? {resolveTemplate(id, active) {
+              if (!live()) return Promise.resolve(undefined);
+              // Return the original Promise directly. The application facade
+              // observes it without assimilating foreign then hooks and keeps
+              // it inside the original registered question invocation.
+              return Reflect.apply(resolver, options, [caller, id, Object.freeze({signal: active.signal,
+                isCurrent: () => live() && originalModelPositive(active.isCurrent)})]);
+            }} : {}),
             owner: Object.freeze({key: {}, hostIncarnationId: host.hostIncarnationId, organizationId: caller.organizationId,
               principalId: caller.principalId, workspaceId: caller.workspaceId, registeredClientId: caller.registeredClientId,
               sessionId: control.sessionId, turnId: control.turnId, deadline, isCurrent: live})});

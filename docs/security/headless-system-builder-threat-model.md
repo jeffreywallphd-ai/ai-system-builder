@@ -10020,3 +10020,37 @@ TLS fixtures cover modern core/OpenAI, app recovery, tampering, replay, lost
 acknowledgement, expiry and bounded concurrency. Actual Codex rendering and
 installed Desktop/Managed question journeys remain separate qualification;
 live provider compatibility remains unverified. No model-quality claim is made.
+
+## Current question metadata boundary
+
+Security-relevant assets are workspace/import names and IDs, tenant isolation,
+workspace/source permissions and original question-call custody. Model-selected
+template IDs cannot select a storage scope, actor, executor, limit or credential.
+Only current Root-owned workspace and organization-scoped ingestion repositories
+prepare choices. Use canonical workspace/asset read checks and `ingestion.task.list`
+with artifact-read permission; check policy and original context again after reads.
+
+Project only saved opaque import IDs and bounded file basenames. Do not expose
+paths, output keys, provider URLs, file bytes or credentials. Reject proxies and
+accessors before reflection, incompatible IDs, malformed/oversized inventories
+and stale/foreign results. Keep twelve-choice, eight-field, 8 KiB question and
+4 KiB answer limits. Training form values are preferences, never approval or a
+runtime-limit override. All effect, outbound-transfer and Stop gates remain.
+
+Internal metadata resolution occurs only within the original admitted tool call,
+with captured callback identities, exclusivity, deadline and currentness. Do not
+assimilate foreign thenables. Unknown/modified Promise returns remain pending;
+closing a question cannot prove read or native cleanup. Known failures publish
+no source choices. Ordinary chat performs no ingestion scan. Explicit Sources
+still uses the existing adapter's organization scan before its output limit;
+this is not a bounded physical-store scan or scale qualification claim.
+Rollback removes optional activation without erasing owners or evidence.
+Focused positive/denial/lifetime and host-build checks supply component evidence;
+installed Desktop/Managed UI, actual Codex rendering and final closure stay separate.
+
+The optional provider seam in each external Root observes the original Promise
+before any await and returns only copied, validated neutral fulfillment. A
+genuine async wrapper is not evidence that its underlying source was a genuine
+unmodified Promise. Paired Root tests require zero then hooks, no question and
+no settlement witness for unknown returns; known rejected/invalid data and
+revocation remain distinct from uncertain I/O.

@@ -220,6 +220,33 @@ MCP_SCOPE = tuple(dict.fromkeys((*MCP_FILES, *COHORTS["mcp"], *MCP_DOC_SECTIONS,
 # cover the new SDK connection, actual entry/generator and original native/skill
 # fixtures; the older stdio fixture has no pre-existing strict-type gate.
 MCP_TYPE_ROOTS = (COHORTS["mcp"][0], *COHORTS["mcp"][2:], MCP_FILES[2], MCP_FILES[3])
+TEMPLATE_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## Current host question choices\n",
+    "docs/security/headless-system-builder-threat-model.md": "## Current question metadata boundary\n"}
+TEMPLATE_FILES = (
+    "modules/hosts/shared/composition/composeHeadlessQuestionTemplates.ts",
+    "modules/hosts/shared/composition/composeInAppQuestionTurn.ts",
+    "modules/hosts/shared/composition/composeInAppFrontierAssistant.ts",
+    "modules/hosts/shared/composition/composeHeadlessHostAutomation.ts",
+    "modules/hosts/shared/composition/README.md",
+    "modules/hosts/desktop/composition/composeDesktopHeadlessUserInput.ts",
+    "modules/hosts/desktop/composition/composeDesktopHost.ts", "modules/hosts/desktop/composition/README.md",
+    "modules/hosts/server/composition/composeManagedHeadlessUserInput.ts",
+    "modules/hosts/server/composition/composeServerHost.ts", "modules/hosts/server/composition/README.md",
+    "modules/application/services/headless-user-input/headless-question-tool-broker.ts",
+    "modules/application/services/headless-user-input/README.md",
+    "docs/context/packs/desktop-implementation.pack.md", "docs/context/packs/server-host.pack.md",
+    "docs/diagnostics/headless-client-skill.md", "skills/control-ai-system-builder/references/user-input.md",
+    "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts")
+COHORTS["templates"] = (
+    "modules/hosts/shared/composition/tests/headless-question-templates.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-user-input.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-headless-user-input.unit.test.ts",
+    "modules/hosts/shared/composition/tests/in-app-original-question-wait.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts",
+    "modules/hosts/shared/composition/tests/in-app-frontier-assistant.unit.test.ts",
+    "modules/application/services/headless-user-input/tests/headless-question-tool-broker.unit.test.ts")
+TEMPLATE_SCOPE = tuple(dict.fromkeys((*TEMPLATE_FILES, *COHORTS["templates"], *TEMPLATE_DOC_SECTIONS, *SUPPORT_SCOPE)))
+TEMPLATE_BUILDS = {"headless-original-system-desktop-types", "assistant-managed-settings-server-build"}
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
 SHARED_ADDITIONS = {
@@ -275,7 +302,7 @@ def _shared_only(root):
         text = _text(root, name)
         # The installed private owner may append its one known section. Keep all
         # earlier schema/base text exact and reject unrelated later headings.
-        for headings in (MCP_DOC_SECTIONS, EXTERNAL_DOC_SECTIONS, CODEX_DOC_SECTIONS, WAIT_DOC_SECTIONS, BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
+        for headings in (TEMPLATE_DOC_SECTIONS, MCP_DOC_SECTIONS, EXTERNAL_DOC_SECTIONS, CODEX_DOC_SECTIONS, WAIT_DOC_SECTIONS, BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
             heading = headings.get(name)
             if heading and heading in text:
                 if text.count(heading) != 1:
@@ -321,7 +348,7 @@ def definitions(root):
         unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family == "renderer" else
             ["node", "--import", "tsx", "--test", "--test-concurrency=1", "--", *tests])
         types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
-            "--module", module, "--moduleResolution", resolution, "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer", "broker", "wait", "codex", "external", "mcp"} else "ES2021,DOM",
+            "--module", module, "--moduleResolution", resolution, "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer", "broker", "wait", "codex", "external", "mcp", "templates"} else "ES2021,DOM",
             *(["--jsx", "react-jsx"] if family == "renderer" else []), *type_roots]
         for suffix, argv in (("unit", unit), ("types", types)):
             result.append({"id": "user-input-" + family + "-" + suffix, "patterns": [], "argv": argv,
@@ -348,6 +375,7 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     codex_scope = bool(scope.intersection(CODEX_FILES)) and scope <= set(CODEX_SCOPE)
     external_scope = bool(scope.intersection(EXTERNAL_TRIGGERS)) and scope <= set(EXTERNAL_SCOPE)
     mcp_scope = bool(scope.intersection(MCP_TRIGGERS)) and scope <= set(MCP_SCOPE)
+    template_scope = TEMPLATE_FILES[0] in scope and scope <= set(TEMPLATE_SCOPE)
     if transport_scope:
         core = {"user-input-transport-unit", "user-input-transport-types", *TRANSPORT_BUILDS}
     if renderer_scope:
@@ -367,13 +395,22 @@ def refine(root, paths, explicit_required, checks, selected, covered):
             "user-input-broker-unit", "user-input-broker-types", "user-input-wait-unit", "user-input-wait-types", *EXTERNAL_BUILDS}
     if mcp_scope:
         core |= {"user-input-codex-unit", "user-input-codex-types", "user-input-mcp-unit", "user-input-mcp-types"}
+    if template_scope:
+        core |= {"user-input-templates-unit", "user-input-templates-types", "user-input-owner-unit", "user-input-owner-types",
+            "user-input-broker-unit", "user-input-broker-types", "user-input-wait-unit", "user-input-wait-types",
+            "user-input-codex-unit", "user-input-codex-types", "user-input-external-unit", "user-input-external-types", *TEMPLATE_BUILDS}
     allowed = {"documentation", "agent-support", "architecture", *core, *support}
-    if (not paths or len(paths) != len(scope) or not (mcp_scope or external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
+    if (not paths or len(paths) != len(scope) or not (template_scope or mcp_scope or external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
         return selected, covered
     try:
         for name in (*CONTRACT_SCOPE, *SUPPORT_SCOPE, *ORIGINAL_CONTROLLERS):
             _text(root, name)
+        if template_scope:
+            for name in (*TEMPLATE_FILES, *COHORTS["templates"], *COHORTS["external"], *COHORTS["wait"], *COHORTS["broker"], *COHORTS["codex"], *OWNER_FILES):
+                _text(root, name)
+            if any(_text(root, name).count(heading) != 1 for name, heading in TEMPLATE_DOC_SECTIONS.items()):
+                return selected, covered
         if mcp_scope:
             for name in (*MCP_FILES, *MCP_TYPE_ROOTS, *CODEX_FILES, *COHORTS["codex"]):
                 _text(root, name)

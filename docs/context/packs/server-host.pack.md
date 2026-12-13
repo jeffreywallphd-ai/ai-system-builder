@@ -167,3 +167,9 @@ uses the existing authenticated document proof and works without takeover
 delivery/provider credentials. Public acknowledgement is not private result,
 permission or native retirement proof. Actual installed-host question journeys
 and modern MCP continuation have separate qualification tasks.
+
+The Root's `questionTemplateResolver` loads only the fixed requested form, within
+the original question invocation. Shared template preparation rechecks current
+tenant/workspace policy and projects bounded saved-import IDs/names. Ordinary
+chat and training-preference questions do not scan ingestion metadata. This
+activation supplies no installed-browser or parent qualification.

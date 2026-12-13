@@ -831,3 +831,12 @@ allowlist and known appended boundary sections preserve all earlier catalog and
 documentation hashes. Missing support, unknown/mixed paths or explicitly broad
 requests retain normal routing. It runs no model, provider, training or whole
 product trial and grants no installed-client display or parent qualification.
+
+The finite `templates` question slice requires the shared current-template
+source, its closed actual Root/source allowlist and complete template, original
+wait, broker and Root test modules. It also keeps neutral, owner, codec, external
+transport, controller, Desktop strict types and Managed build checks. Source
+metadata is queried lazily by the original question tool, never discovery or an
+ordinary chat turn. Missing support, changed unrelated shared text, mixed scope
+or an explicit broad gate retains normal routing. This slice grants no installed
+UI, native model/training, live-provider or parent qualification.

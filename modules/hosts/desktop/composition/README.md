@@ -1028,3 +1028,9 @@ identity, current connector registration and workspace authorization. Its narrow
 app path uses a trusted current main-frame document without requiring focus or
 an internal provider key. The TLS request fence remains separate from original
 native lifetime. Shutdown closes presentation and observes the original drain.
+
+The actual Root supplies `composeHeadlessQuestionTemplates` to its external
+question path and its internal lazy `questionTemplateResolver`. Workspace policy
+and organization-scoped ingestion metadata supply current saved-import choices.
+The source list runs only when Sources is requested. Training preferences use
+the supported parameter schema and cannot override active runtime limits.

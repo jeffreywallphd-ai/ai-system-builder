@@ -164,7 +164,7 @@ function stream(serial: number, tool = serial === 1, call = ask) {
     {type: "response.completed", response: {id: `response-${serial}`, status: "completed", output: [item]}}];
   return new Response(events.map((event, sequence_number) => `data: ${JSON.stringify({...event, sequence_number})}\n\n`).join(""), {headers: {"content-type": "text/event-stream"}});
 }
-function rootFixture(textForm = false) {
+function rootFixture(textForm = false, lazy = false) {
   const f = hostAutomationFixture(), state = {current: true, allowed: true, now: 1000, providers: 0, external: 0, templates: 0, askUntil: 1,
     bodies: [] as {input: {type?: string; call_id?: string; output?: string}[]}[]};
   const templateId = textForm ? "system-details" as const : "data-licenses" as const;
@@ -186,8 +186,12 @@ function rootFixture(textForm = false) {
   const options = {credentials, containsProtectedContent: (text: string) => text.includes("synthetic-private-source"), policy: async () => state.allowed,
     async getDefaultSelection() {return {provider: "openai" as const, modelId: "fixture-model"};},
     async forward() {assert.fail("A local question must not use another backend executor."); return {ok: false, code: "headless.forbidden"} as const;},
-    questionTemplates(who: InAppAssistantCaller) {assert.equal(who.workspaceId, caller.workspaceId); assert.equal(who.registeredClientId, caller.registeredClientId);
-      state.templates++; return [{id: templateId, proposal}];}};
+    ...(lazy ? {async questionTemplateResolver(who: InAppAssistantCaller, id: string, active: HeadlessToolCallContext) {
+      assert.equal(who, caller); assert.equal(id, templateId); assert(active.isCurrent());
+      assert(state.providers > 0, "Metadata reads start inside the actual tool call, after the provider asks.");
+      state.templates++; return {id: templateId, proposal};
+    }} : {questionTemplates(who: InAppAssistantCaller) {assert.equal(who.workspaceId, caller.workspaceId); assert.equal(who.registeredClientId, caller.registeredClientId);
+      state.templates++; return [{id: templateId, proposal}];}})};
   const factory = original.createRootInAppSource(options, "controlled-qualification"); assert.ok(factory);
   const service = createInAppAssistantService({hostIncarnationId: f.owner.hostIncarnationId, factory, issueId: randomUUID});
   const execute = (command: Record<string, unknown>, actor = caller) => service.execute(createFrontierAssistantRequest(
@@ -259,6 +263,38 @@ test("the recorded answer resumes the same approved conversation and leaves publ
   const output = f.state.bodies[1].input.filter(item => item.type === "function_call_output");
   assert.equal(output.length, 1); assert.equal(output[0].call_id, "input-call-1");
   assert.deepEqual(JSON.parse(output[0].output!), {ok: true, version, inputResponse: {target: original.question.target, status: "answered", values}});
+});
+
+test("the actual Root lazy resolver performs no metadata read on ordinary chat turns", {timeout: 20000}, async t => {
+  const f = rootFixture(false, true); f.state.askUntil = 0; t.after(() => closeQuestion(f));
+  const opened = await f.execute({kind: "open"}); assert(opened.ok); const sessionId = opened.value.sessionId;
+  assert.equal(f.state.templates, 0);
+  assert((await f.execute({kind: "submit", sessionId, turnId: randomUUID(), text: "Explain the app."})).ok);
+  const review = await f.until(sessionId, view => !!view.approval); assert.equal(f.state.templates, 0);
+  assert((await f.decide(review)).ok);
+  await f.until(sessionId, view => view.turn?.phase === "completed");
+  assert.equal(f.state.providers, 1); assert.equal(f.state.templates + f.state.external, 0);
+});
+
+test("the actual Root resolves one original question lazily and resumes the same approved turn", {timeout: 20000}, async t => {
+  const f = rootFixture(false, true); t.after(() => closeQuestion(f)); const original = await openQuestion(f);
+  assert.equal(f.state.templates, 1); assert.equal(await f.service.observeOriginalSettlement(), false);
+  assert((await f.execute({kind: "answer-question", sessionId: original.sessionId, answer: {version, target: original.question.target,
+    kind: "answer", values: [{fieldId: "licenses", value: "open"}]}})).ok);
+  await f.until(original.sessionId, view => view.turn?.phase === "completed");
+  assert.equal(f.state.providers, 2); assert.equal(f.state.templates, 1); assert.equal(f.state.external, 0);
+});
+
+test("an original question cannot retire while its lazy metadata read is still pending", async () => {
+  const f = hostAutomationFixture(), store = createHeadlessUserInputService({now: () => 1000, issueId: randomUUID});
+  const {automationId: _automation, ...scopeOwner} = f.owner;
+  let finish!: (value: undefined) => void;
+  const runtime = composeInAppQuestionTurn({store, owner: {...scopeOwner, key: {}, sessionId: randomUUID(), turnId: randomUUID(), deadline: 4000},
+    broker: createHeadlessToolBroker({}), templates: [], resolveTemplate: () => new Promise(resolve => {finish = resolve;}), now: () => 1000})!;
+  assert(runtime); const invocation = runtime.prepare(ask, control())!; const result = invocation.invoke(); await tick();
+  assert.equal(await invocation.isSettled(), false); runtime.withdraw();
+  assert.equal(await invocation.isSettled(), false, "Closing metadata ownership cannot prove original read completion.");
+  finish(undefined); assert.equal((await result).kind, "not-dispatched"); assert.equal(await invocation.isSettled(), true); store.close();
 });
 
 test("each-change sharing pauses the exact recorded answer and replay cannot create another continuation", {timeout: 20000}, async t => {

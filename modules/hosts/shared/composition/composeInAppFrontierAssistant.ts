@@ -17,7 +17,7 @@ import {copyHeadlessModelPlanData} from "./headlessModelDownloadReview";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import type {InAppQuestionTurn, InAppQuestionTurnFactory, InAppQuestionTemplateSource} from "./composeInAppQuestionTurn";
+import type {InAppQuestionTurn, InAppQuestionTurnFactory, InAppQuestionTemplateSource, InAppQuestionTemplateResolver} from "./composeInAppQuestionTurn";
 
 /** Trusted Root composition only. Neither a request nor a model can provide
  * these functions. forward must call the Root's existing authorized handlers. */
@@ -34,6 +34,8 @@ export interface RootInAppFrontierAssistantOptions extends InAppFrontierAssistan
   /** Trusted host data only. Public Roots select this only after continuation
    * qualification; no renderer/model supplies a template factory. */
   readonly questionTemplates?: InAppQuestionTemplateSource;
+  /** Lazy trusted Root metadata. Mutually exclusive with the legacy source. */
+  readonly questionTemplateResolver?: InAppQuestionTemplateResolver;
 }
 export interface InAppFrontierInvocation {
   readonly caller: InAppAssistantCaller;

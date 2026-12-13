@@ -758,9 +758,13 @@ Refresh the whole portable skill and generated catalog from this revision.
 Use the ordinary agent connection for `aisb_request_user_input`; the separate
 plan-review connection does not expose it. No internal provider key or app
 window-control permission is required. Existing registration and workspace
-access are still required. The host currently supplies workspace confirmation,
-data-license and system-description forms; source and training templates remain
-unavailable until their original host inventories are composed.
+access are still required. The host supplies workspace confirmation, data-license
+and system-description forms, training preferences and current saved-import
+choices when available. Sources lists up to twelve recent completed imports.
+An import selection uses its saved ID; use existing ingestion-status tools to
+inspect its files before proposing processing. Missing permission, no completed
+imports or incompatible saved IDs leave that template unavailable. Other chat
+turns do not load the source list. Training preferences do not change app limits.
 
 The modern client must advertise core form support on the actual request.
 Explicit OpenAI form support selects that format. A legacy or unsupported client

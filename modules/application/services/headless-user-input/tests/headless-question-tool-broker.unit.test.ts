@@ -240,3 +240,57 @@ test("separate workspace owners cannot alias questions or receive another owner'
   assert.equal(other.turn.readAnswer(first.target).kind, "unavailable"); assert.deepEqual(pending(other), second);
   assert.equal(f.state.forwards + other.state.forwards, 0);
 });
+
+test("lazy metadata is read only for the requested fixed question and pending replay does not re-read", async () => {
+  const f = fixture(); let reads = 0;
+  const lazy = compose({...f.options, templates: [], async resolveTemplate(id, active) {
+    assert(active.isCurrent()); assert.equal(id, "sources"); reads++; return {id, proposal: source()};
+  }})!; assert(lazy);
+  assert(lazy.listTools()); assert(lazy.describe({toolNames: [name], guideIds: []})); assert.equal(reads, 0);
+  assert.equal((await lazy.call(request("unknown"), control())).kind, "not-dispatched"); assert.equal(reads, 0);
+  assert.equal((await lazy.call(request("sources"), control())).kind, "reply"); assert.equal(reads, 1);
+  assert.equal((await lazy.call(request("sources"), control())).kind, "reply"); assert.equal(reads, 1);
+  assert.equal(pending(f).target.workspaceId, f.owner.workspaceId);
+  assert.equal(compose({...f.options, async resolveTemplate() {return undefined;}}), undefined, "Two metadata sources are ambiguous.");
+  assert.equal(f.state.forwards, 0); cancel(f);
+});
+
+test("an in-flight lazy read holds exclusivity and cannot publish after revocation or resolver substitution", async () => {
+  for (const mode of ["revoke", "replace"] as const) {
+    const f = fixture(); let finish!: (value: {id: "sources"; proposal: ReturnType<typeof source>}) => void, reads = 0;
+    const options = {...f.options, templates: [], resolveTemplate: () => {reads++; return new Promise<{id: "sources"; proposal: ReturnType<typeof source>}>(resolve => {finish = resolve;});}};
+    const lazy = compose(options)!; const first = lazy.call(request("sources"), control());
+    assert.equal(reads, 1); assert.deepEqual(await lazy.call(request("sources"), control()), {kind: "not-dispatched", code: "headless.busy"});
+    if (mode === "revoke") f.state.current = false;
+    else options.resolveTemplate = () => {assert.fail("A replaced resolver cannot run.");};
+    finish({id: "sources", proposal: source()}); assert.equal((await first).kind, "not-dispatched");
+    assert.equal(f.state.ids, 0); assert.equal(f.turn.read().kind, mode === "revoke" ? "unavailable" : "empty");
+  }
+});
+
+test("known missing or rejected metadata and wrong/active templates publish nothing", async () => {
+  for (const mode of ["missing", "rejected", "wrong-id", "active"] as const) {
+    const f = fixture(); let traps = 0;
+    const lazy = compose({...f.options, templates: [], async resolveTemplate() {
+      if (mode === "rejected") throw Error("Synthetic denied metadata.");
+      if (mode === "missing") return;
+      if (mode === "active") return new Proxy({id: "sources" as const, proposal: source()}, {ownKeys() {traps++; return [];}});
+      return {id: "data-licenses", proposal: licenses()};
+    }})!;
+    assert.equal((await lazy.call(request("sources"), control())).kind, "not-dispatched");
+    assert.equal(f.state.ids + f.state.forwards + traps, 0); assert.equal(f.turn.read().kind, "empty");
+  }
+});
+
+test("foreign or modified metadata promises never invoke then hooks or manufacture settlement", async () => {
+  for (const mode of ["foreign", "own-then"] as const) {
+    const f = fixture(); let hooks = 0, complete = false;
+    const unresolved = mode === "foreign" ? {then() {hooks++;}} : Object.defineProperty(Promise.resolve({id: "sources", proposal: source()}), "then", {value() {hooks++;}});
+    const lazy = compose({...f.options, templates: [], resolveTemplate: (() => unresolved) as never})!;
+    void lazy.call(request("sources"), control()).then(() => {complete = true;});
+    await new Promise<void>(resolve => setImmediate(resolve));
+    assert.equal(complete, false); assert.equal(hooks, 0); assert.equal(f.state.ids, 0);
+    assert.deepEqual(await lazy.call(request("sources"), control()), {kind: "not-dispatched", code: "headless.busy"});
+    f.service.close(); // This pure fixture started no process or native I/O.
+  }
+});

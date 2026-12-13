@@ -32,8 +32,8 @@ class QuestionCheckTests(unittest.TestCase):
 
     def test_inventory_is_finite_whole_file_and_contains_no_execution_filters(self):
         definitions = feature.definitions(ROOT)
-        self.assertEqual(len(definitions), 19)
-        self.assertEqual(len({c["id"] for c in definitions}), 19)
+        self.assertEqual(len(definitions), 21)
+        self.assertEqual(len({c["id"] for c in definitions}), 21)
         for family, tests in feature.COHORTS.items():
             for suffix in ("unit", "types"):
                 check = next(c for c in definitions if c["id"] == f"user-input-{family}-{suffix}")
@@ -59,6 +59,23 @@ class QuestionCheckTests(unittest.TestCase):
             self.assertEqual(set(coverage), set(paths))
             for path, owners in coverage.items():
                 self.assertTrue(owners and set(owners) <= expected, path)
+
+    def test_current_host_templates_keep_original_owner_and_host_gates(self):
+        paths = feature.TEMPLATE_SCOPE
+        (selected, coverage), _, _ = self.refine(paths, {"user-input-contract-unit", "user-input-contract-types",
+            "user-input-codex-unit", "user-input-codex-types", "user-input-controller-unit", *feature.TEMPLATE_BUILDS,
+            "documentation", "agent-support", "architecture"})
+        expected = {"documentation", "agent-support", "architecture", "user-input-controller-unit", *feature.TEMPLATE_BUILDS}
+        expected |= {f"user-input-{family}-{suffix}" for family in ("contract", "owner", "broker", "wait", "codex", "external", "templates") for suffix in ("unit", "types")}
+        self.assertEqual({c["id"] for c in selected}, expected)
+        self.assertEqual(set(coverage), set(paths))
+        (broad, _), original, _ = self.refine(paths, {"focused-tests"})
+        self.assertEqual(broad, original)
+        (mixed, _), original, _ = self.refine((*paths, "modules/domain/unrelated.ts"))
+        self.assertEqual(mixed, original)
+        with patch.object(feature, "_text", side_effect=FileNotFoundError("Synthetic missing current templates")):
+            (missing, _), original, _ = self.refine(paths)
+            self.assertEqual(missing, original)
 
     def test_codex_codec_keeps_neutral_and_original_boundary_checks_without_product_trials(self):
         paths = (*feature.CODEX_FILES, *feature.SUPPORT_SCOPE, *feature.CODEX_DOC_SECTIONS)

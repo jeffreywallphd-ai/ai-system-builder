@@ -103,3 +103,11 @@ boundary before neutral decoding: exact own data fields, no proxy/accessor or
 active nested value, detached result and captured strict synchronous publication
 fence. It is neither authorization nor native cleanup evidence. Pure contracts
 and the sandboxed preload remain Node-free.
+
+The question broker also accepts a trusted private `resolveTemplate` instead of
+static forms. An empty static array is required in that mode. It runs only for
+one of the five fixed template IDs, under the original call's exclusivity,
+deadline and currentness checks. Discovery reads no metadata. A resolved form is
+copied and validated before publication; an unavailable source publishes nothing.
+Unknown or modified Promise returns stay pending without invoking then hooks or
+claiming original read completion. Ordinary answers still grant no permission.

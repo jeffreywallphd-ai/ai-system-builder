@@ -1117,10 +1117,10 @@ the original question/replay ledger. Question withdrawal supplies no backend
 completion proof; every retained native/task participant remains independently
 required.
 
-Production host/resource template activation, workspace/approval references,
-external mapping and actual Desktop/Managed journeys remain later tasks.
-Controlled synthetic-provider tests establish the composed behavior, not
-live-provider compatibility.
+Actual Desktop and Managed Roots now select the shared current-template reader.
+Original workspace policy controls five fixed ordinary question kinds. Installed
+Desktop/Managed journeys remain separate. Controlled synthetic-provider tests
+establish the composed behavior, not live-provider compatibility.
 
 `composeExternalHeadlessQuestionChannel` reuses the actual external client,
 shared durable admission and original invocation registry. A private context
@@ -1128,3 +1128,25 @@ selects the existing local question frame. Template I/O and original wait remain
 owned after HTTP closes; only actual lease retirement releases private results.
 Unknown native work stays retained through shutdown. The Root supplies fixed
 ordinary templates under current workspace policy; no provider is called.
+
+`composeHeadlessQuestionTemplates` reads only current authorized workspace and
+completed ingestion metadata. The Roots supply organization-scoped stores.
+Internal `questionTemplateResolver` runs only inside the original admitted tool
+call; discovery, ordinary chat and training preferences do not list Data. The
+legacy private `questionTemplates` source remains supported, but the two sources
+cannot be combined. A delayed read remains in its original invocation until its
+actual Promise settles; withdrawal alone is no completion witness.
+
+Both external Root wrappers reuse `readOriginalQuestionTemplate` before awaiting
+the optional provider. It boxes original native fulfillment and returns only
+copied, validated neutral templates. Neither a foreign/modified Promise nor an
+active fulfilled value can execute then hooks through an async wrapper. Unknown
+original returns retain custody; known rejected/invalid metadata yields no form.
+
+Sources expose at most twelve recent completed imports with saved IDs and short
+file names. Selecting an import prepares a draft; the assistant must inspect its
+current status and files through existing authorized tools. Nonrepresentable
+IDs, paths, stale/foreign/active data and unavailable permissions yield no choice.
+The existing repository applies its limit after an organization-wide list; this
+change avoids that read on normal chat turns, but does not redesign its storage
+pagination. Training numbers are draft preferences, not runtime limit overrides.

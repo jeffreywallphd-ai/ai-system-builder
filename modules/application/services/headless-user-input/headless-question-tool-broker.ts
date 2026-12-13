@@ -11,6 +11,10 @@ export const HEADLESS_QUESTION_TOOL_NAME = "aisb_request_user_input";
 export const HEADLESS_QUESTION_TEMPLATE_IDS = Object.freeze(["workspace", "sources", "data-licenses", "training-settings", "system-details"] as const);
 export type HeadlessQuestionTemplateId = typeof HEADLESS_QUESTION_TEMPLATE_IDS[number];
 export interface HeadlessQuestionToolTemplate {readonly id: HeadlessQuestionTemplateId; readonly proposal: unknown}
+/** Trusted application composition only. No wire-supplied fields or executors.
+ * The original question invocation owns this metadata read until it settles. */
+export type HeadlessQuestionTemplateResolver = (id: HeadlessQuestionTemplateId, control: HeadlessToolCallContext) =>
+  Promise<HeadlessQuestionToolTemplate | undefined>;
 const purposes = {workspace: "resource-selection", sources: "resource-selection", "data-licenses": "preferences",
   "training-settings": "configuration", "system-details": "configuration"} as const;
 const inputSchemaJson = JSON.stringify({type: "object", properties: {templateId: {type: "string", enum: HEADLESS_QUESTION_TEMPLATE_IDS}},
@@ -24,6 +28,27 @@ const busy = Object.freeze({kind: "not-dispatched", code: "headless.busy"} as co
 const uncertain = Object.freeze({kind: "unconfirmed", code: "headless.unavailable"} as const);
 const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")?.get;
 const turnKeys = ["publish", "read", "submit", "readAnswer", "withdraw", "observeChanges"] as const;
+const configKeys = ["broker", "turn", "templates", "isCurrent", "resolveTemplate"] as const;
+const NativePromise = Promise, originalThen = Promise.prototype.then;
+const originalSpecies = Object.getOwnPropertyDescriptor(NativePromise, Symbol.species);
+/** Box fulfillment before resolution. An unknown/modified return stays pending;
+ * it supplies neither a then-hook execution nor a settlement witness. */
+function resolvedTemplate(read: () => unknown): Promise<{ok: true; value: unknown} | {ok: false}> {
+  return new NativePromise(resolve => {
+    try {
+      const pending = read();
+      if (!pending || types.isProxy(pending) || !types.isPromise(pending) || Object.getPrototypeOf(pending) !== NativePromise.prototype) return;
+      const own = Object.getOwnPropertyDescriptor(pending, "constructor"), inherited = Object.getOwnPropertyDescriptor(NativePromise.prototype, "constructor"),
+        species = Object.getOwnPropertyDescriptor(NativePromise, Symbol.species);
+      if (own && (!("value" in own) || own.value !== undefined && own.value !== NativePromise) || !inherited || !("value" in inherited) ||
+          inherited.value !== NativePromise || !species || species.get !== originalSpecies?.get || species.set !== originalSpecies?.set ||
+          species.value !== originalSpecies?.value) return;
+      const modified = !!Object.getOwnPropertyDescriptor(pending, "then");
+      Reflect.apply(originalThen, pending, [(value: unknown) => {if (!modified) resolve({ok: true, value});},
+        () => {if (!modified) resolve({ok: false});}]);
+    } catch {resolve({ok: false});}
+  });
+}
 function record(raw: unknown, keys: readonly string[]) {
   if (types.isProxy(raw)) throw Error("Question tools are unavailable.");
   return readStrictPassiveRecord(raw, keys);
@@ -65,22 +90,24 @@ export function extendHeadlessQuestionToolCatalog(raw: unknown): readonly Headle
   } catch {return;}
 }
 
-/** Private application composition. No production Root selects this component
- * until the original wait/resume tasks qualify. No SDK, provider or transport.
+/** Private application composition. No SDK, provider or transport.
  * Host templates are copied forms, never model-selected executors or grants. */
 export function createHeadlessQuestionToolBroker(options: {
   readonly broker: HeadlessToolBrokerPort; readonly turn: HeadlessUserInputTurnPort;
   readonly templates: readonly HeadlessQuestionToolTemplate[]; readonly isCurrent: () => boolean;
+  readonly resolveTemplate?: HeadlessQuestionTemplateResolver;
 }): HeadlessToolBrokerPort | undefined {
   try {
-    const config = record(options, ["broker", "turn", "templates", "isCurrent"]);
+    const config = record(options, configKeys), resolver = config.resolveTemplate;
     const broker = options.broker, turn = options.turn;
     const original = record(broker, ["listTools", "describe", "call"]), owner = record(turn, turnKeys);
-    if (Object.keys(config).length !== 4 || Object.keys(original).length !== 3 || ![5, 6].includes(Object.keys(owner).length) ||
+    if (Object.keys(config).length !== 4 + (Object.prototype.hasOwnProperty.call(config, "resolveTemplate") ? 1 : 0) ||
+        Object.prototype.hasOwnProperty.call(config, "resolveTemplate") && (typeof resolver !== "function" || types.isProxy(resolver)) ||
+        Object.keys(original).length !== 3 || ![5, 6].includes(Object.keys(owner).length) ||
         turnKeys.slice(0, 5).some(key => typeof owner[key] !== "function") ||
         [config.isCurrent, ...Object.values(original), ...Object.values(owner)].some(value => typeof value !== "function" || types.isProxy(value))) return;
     const source = array(config.templates, HEADLESS_QUESTION_TEMPLATE_IDS.length);
-    if (source.length < 1) return;
+    if (resolver ? source.length !== 0 : source.length < 1) return;
     const templates = new Map<HeadlessQuestionTemplateId, HeadlessUserInputFormProposal>();
     for (const item of source) {
       const selected = record(item, ["id", "proposal"]), id = selected.id as HeadlessQuestionTemplateId;
@@ -90,9 +117,9 @@ export function createHeadlessQuestionToolBroker(options: {
     }
     const fixed = () => {
       try {
-        const latest = record(options, ["broker", "turn", "templates", "isCurrent"]);
+        const latest = record(options, configKeys);
         const latestOwner = record(turn, turnKeys);
-        return Object.keys(latest).length === 4 && Object.entries(config).every(([key, value]) => latest[key] === value) &&
+        return Object.keys(latest).length === Object.keys(config).length && Object.entries(config).every(([key, value]) => latest[key] === value) &&
           Object.entries(original).every(([key, value]) => record(broker, ["listTools", "describe", "call"])[key] === value) &&
           Object.keys(latestOwner).length === Object.keys(owner).length && Object.entries(owner).every(([key, value]) => latestOwner[key] === value);
       } catch {return false;}
@@ -162,7 +189,7 @@ export function createHeadlessQuestionToolBroker(options: {
             if (typeof args.argumentsJson !== "string" || Buffer.byteLength(args.argumentsJson, "utf8") > HEADLESS_USER_INPUT_LIMITS.requestBytes) return invalid;
             const selection = record(JSON.parse(args.argumentsJson), ["templateId"]);
             id = selection.templateId as HeadlessQuestionTemplateId;
-            if (Object.keys(selection).length !== 1 || !templates.has(id)) return invalid;
+            if (Object.keys(selection).length !== 1 || !HEADLESS_QUESTION_TEMPLATE_IDS.includes(id) || !resolver && !templates.has(id)) return invalid;
           }
           const status = read(); if (!current() || !status || status.kind === "unavailable" || status.kind === "capacity") return refused;
           if (args.name !== HEADLESS_QUESTION_TOOL_NAME) {
@@ -178,8 +205,19 @@ export function createHeadlessQuestionToolBroker(options: {
           }
           if (!id) return invalid;
           if (status.kind === "pending") return pending?.templateId === id && JSON.stringify(status.question) === JSON.stringify(pending.question) ? metadata(id, status.question!) : busy;
+          let proposal = templates.get(id);
+          if (resolver) {
+            const resolved = await resolvedTemplate(() => Reflect.apply(resolver as Function, options, [id, Object.freeze({signal: control.signal, isCurrent: current})]));
+            if (!current() || !resolved.ok || resolved.value === undefined) return refused;
+            const selected = record(resolved.value, ["id", "proposal"]);
+            proposal = readHeadlessUserInputFormProposal(copy(selected.proposal));
+            if (Object.keys(selected).length !== 2 || selected.id !== id || !proposal || proposal.purpose !== purposes[id]) return invalid;
+            const latest = read();
+            if (!current() || !latest || latest.kind !== status.kind) return refused;
+          }
+          if (!proposal) return invalid;
           entered = true;
-          const published = record(copy(Reflect.apply(owner.publish as Function, turn, [templates.get(id)])), ["kind", "question"]);
+          const published = record(copy(Reflect.apply(owner.publish as Function, turn, [proposal])), ["kind", "question"]);
           if (!current()) return unconfirmed();
           // Only capacity is returned by the original owner before mutation.
           // Even unavailable can follow publication and a final source change.
@@ -187,7 +225,7 @@ export function createHeadlessQuestionToolBroker(options: {
           if (published.kind !== "pending" || Object.keys(published).length !== 2) return unconfirmed();
           const question = readHeadlessUserInputQuestionPresentation(published.question);
           if (!question || question.kind !== "form" || JSON.stringify({kind: question.kind, purpose: question.purpose, title: question.title,
-            explanation: question.explanation, fields: question.fields}) !== JSON.stringify(templates.get(id))) return unconfirmed();
+            explanation: question.explanation, fields: question.fields}) !== JSON.stringify(proposal)) return unconfirmed();
           pending = {templateId: id, question};
           return metadata(id, question);
         } catch {return entered ? unconfirmed() : invalid;} finally {asking = false;}

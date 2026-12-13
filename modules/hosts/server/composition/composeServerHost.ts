@@ -1,5 +1,6 @@
 import {captureOriginalHeadlessHostAssembly, type OriginalHeadlessHostAssemblySelection} from "../../shared/composition/originalModelInvocationScope";
 import {composeManagedContextManagementFeature} from "./composeManagedContextManagementFeature";
+import {composeHeadlessQuestionTemplates, type HeadlessQuestionTemplateScope} from "../../shared/composition/composeHeadlessQuestionTemplates";
 import {composeManagedNormalModelAdmission, type ManagedModelAutomationAdmission} from "./composeManagedNormalModelAdmission";
 import type {OrdinaryConversationAdmission} from "../../shared/composition/composeOrdinaryConversationInvocation";
 import {createWorkspaceId} from "../../../contracts/workspace";
@@ -2074,8 +2075,25 @@ export function composeServerHost(
                 comparisons: new CompareDatasetVersionsUseCase(dependencies)});
             } : undefined,
           });
+        const questionScopeCurrent = (scope: HeadlessQuestionTemplateScope) => {
+          const current = contexts.getCurrentOrganizationContext();
+          return !hostRetired && sharedHeadlessAutomation?.isCurrent() === true && current?.organizationId === scope.organizationId &&
+            current.principalId === scope.principalId;
+        };
+        const questionTemplates = sharedHeadlessAutomation ? composeHeadlessQuestionTemplates({hostIncarnationId,
+          workspaces, authorization: workspaceAuthorization, isCurrent: questionScopeCurrent,
+          ...(organizationDocuments ? {async readSources(scope: HeadlessQuestionTemplateScope, limit: number, current: () => boolean) {
+            if (!current() || !questionScopeCurrent(scope)) throw new Error("Current source choices are unavailable.");
+            const {createStructuredIngestionAcquisitionRepository} = await import("../../../adapters/persistence/ingestion");
+            if (!current() || !questionScopeCurrent(scope)) throw new Error("Current source choices are unavailable.");
+            const sources = createStructuredIngestionAcquisitionRepository(organizationDocuments.forOrganization(scope.organizationId));
+            const result = await sources.listTasks(scope.workspaceId, limit);
+            if (!current() || !questionScopeCurrent(scope)) throw new Error("Current source choices are unavailable.");
+            return result;
+          }} : {})}) : undefined;
         if (sharedHeadlessAutomation) headlessUserInput = composeManagedHeadlessUserInput({hostIncarnationId, workspaces, contexts,
           authorization: workspaceAuthorization, createNative: sharedHeadlessAutomation.createRootExternalQuestions,
+          ...(questionTemplates ? {getTemplate: questionTemplates.getTemplate} : {}),
           isOpen: () => !hostRetired && sharedHeadlessAutomation.isCurrent()});
         managedHeadlessAgent = {hostIncarnationId, workflowReads: true, author: authoring.execute,
           ...(headlessUserInput ? {userInput: headlessUserInput.execute} : {}),
@@ -2125,6 +2143,7 @@ export function composeServerHost(
           if (forward) {
             const factory = sharedHeadlessAutomation.createRootInAppSource(Object.freeze<RootInAppFrontierAssistantOptions>({
               credentials: assistantSettings.secrets,
+              ...(questionTemplates ? {questionTemplateResolver: questionTemplates.getTemplate} : {}),
               containsProtectedContent: (text: string) => frontierAssistant?.containsProtectedContent(text) ?? false,
               async getDefaultSelection(caller) {
                 if (!originalAppCaller(caller) || !await caller.authorize("open")) return;

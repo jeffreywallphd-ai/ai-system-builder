@@ -4904,3 +4904,26 @@ calls and eight tool rounds are permitted. No retry renews the native deadline.
 Removing a record or closing stdio proves no native cleanup. Focused SDK/native,
 production hidden stdio/TLS and denial tests remain separate from installed app,
 live-provider and final roadmap qualification.
+
+## Current host question choices
+
+Desktop and Managed Roots reuse a shared metadata-only reader for the existing
+five ordinary question templates. Workspace/source authorization and current
+tenant/principal checks run before and after asynchronous reads. Sources offers
+at most twelve recent completed imports using saved IDs and short file names;
+missing permissions, incompatible IDs or stale/foreign data remain unavailable.
+Training parameters are bounded draft preferences; the existing training preview
+and runtime policy still decide whether a proposed operation is valid.
+
+The private application broker can resolve one fixed template within the original
+admitted question invocation. Actual internal Roots use that lazy path; discovery,
+ordinary chat and training preferences do not list source metadata. Existing
+static-template consumers remain supported, but ambiguous simultaneous sources
+are refused. Unknown/modified Promise returns keep original custody pending.
+Both external Root wrappers fence the original provider Promise and copy/validate
+its boxed fulfillment before returning, so an async wrapper cannot hide active
+then hooks or manufacture a native source-settlement witness.
+No public contract, executor, provider, permission, resource limit or storage
+boundary changes. The source repository's existing organization-wide scan before
+its output limit remains; storage pagination is outside this activation.
+Actual installed UI/client journeys and final qualification stay separate.

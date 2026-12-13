@@ -11,6 +11,8 @@ import {readHeadlessAppUserInputRequest, readHeadlessExternalUserInputRequest,
   type HeadlessHostIncarnationId, type HeadlessAppUserInputRequest, type HeadlessExternalUserInputRequest} from "../../../contracts/headless";
 import {defaultExternalQuestionTemplate, type RootExternalHeadlessQuestionOptions,
   type composeExternalHeadlessQuestionChannel} from "../../shared/composition/composeExternalHeadlessQuestionChannel";
+import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {readOriginalQuestionTemplate} from "../../shared/composition/composeHeadlessQuestionTemplates";
 import type {ManagedHeadlessAuthoringRegistration} from "./composeManagedHeadlessAuthoring";
 
 type Principal = Pick<OrganizationRequestContext, "organizationId" | "principalId">;
@@ -28,10 +30,13 @@ export function composeManagedHeadlessUserInput(options: {
   readonly contexts: OrganizationRequestContextProviderPort;
   readonly authorization: WorkspaceOperationAuthorizationPort;
   readonly createNative: (options: RootExternalHeadlessQuestionOptions) => ReturnType<typeof composeExternalHeadlessQuestionChannel> | undefined;
+  readonly getTemplate?: RootExternalHeadlessQuestionOptions["getTemplate"];
   readonly isOpen: () => boolean;
   readonly now?: () => number;
 }) {
   const {hostIncarnationId, workspaces, contexts, authorization, isOpen, now = Date.now} = options;
+  const getTemplate = originalModelMethod(options, "getTemplate", () => new Error("Original question templates are unavailable."));
+  const sameTemplate = () => originalModelMethod(options, "getTemplate", () => new Error("Original question templates are unavailable.")) === getTemplate;
   let open = true;
   const live = () => open && isOpen() === true;
   const contextMatches = (principal: Principal) => {
@@ -46,8 +51,13 @@ export function composeManagedHeadlessUserInput(options: {
     return contextMatches(principal) && current() ? record : undefined;
   }
   const native = options.createNative(Object.freeze<RootExternalHeadlessQuestionOptions>({async getTemplate(owner, templateId, control) {
+    if (!sameTemplate()) return;
     const selected = await allowed(owner, owner.workspaceId, () => owner.isCurrent() && control.isCurrent());
-    return selected ? defaultExternalQuestionTemplate(templateId, selected.displayName) : undefined;
+    if (!selected || !sameTemplate()) return;
+    if (!getTemplate) return defaultExternalQuestionTemplate(templateId, selected.displayName);
+    const result = await readOriginalQuestionTemplate(templateId,
+      () => Reflect.apply(getTemplate, options, [owner, templateId, control]) as ReturnType<RootExternalHeadlessQuestionOptions["getTemplate"]>);
+    return sameTemplate() && await allowed(owner, owner.workspaceId, () => owner.isCurrent() && control.isCurrent()) && sameTemplate() ? result : undefined;
   }}));
   if (!native) return;
   const channel = createHeadlessExternalQuestionChannel({hostIncarnationId, factory: native.factory, now, issueId: randomUUID,

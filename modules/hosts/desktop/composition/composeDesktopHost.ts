@@ -1,6 +1,7 @@
 import {captureOriginalHeadlessHostAssembly, captureOriginalTrainingInvocationRegistration, type OriginalHeadlessHostAssemblySelection,
   type CapturedOriginalHeadlessHostAssembly} from "../../shared/composition/originalModelInvocationScope";
 import {composeDesktopFrontierAssistant} from "./composeDesktopFrontierAssistant";
+import {composeHeadlessQuestionTemplates, type HeadlessQuestionTemplateScope} from "../../shared/composition/composeHeadlessQuestionTemplates";
 import {composeInAppHeadlessForward} from "../../shared/composition/composeInAppHeadlessForward";
 import {composeOriginalHeadlessReadLifetime, composeOriginalHeadlessLocalFilePreviewLifetime,
   composeOriginalHeadlessProviderFilePreviewLifetime} from "../../shared/composition/composeOriginalHeadlessReadLifetime";
@@ -2961,9 +2962,23 @@ export function composeDesktopHost(
               execute: async (request, grant) => headlessLocalFileSelection?.preview(request, grant) ?? {result: {ok: false, code: "headless.unavailable"}},
               executeProvider: async (request, grant) => headlessLocalFileSelection?.previewProvider(request, grant) ?? {result: {ok: false, code: "headless.unavailable"}},
             } : undefined;
+            const questionScopeCurrent = (scope: HeadlessQuestionTemplateScope) => !headlessReadAdmissionClosed &&
+              sharedHeadlessAutomation?.isCurrent() === true && scope.organizationId === identity.organizationId && scope.principalId === identity.principalId;
+            const questionTemplates = sharedHeadlessAutomation ? composeHeadlessQuestionTemplates({hostIncarnationId,
+              workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization, isCurrent: questionScopeCurrent,
+              ...(organizationDocuments ? {async readSources(scope: HeadlessQuestionTemplateScope, limit: number, current: () => boolean) {
+                if (!current() || !questionScopeCurrent(scope)) throw new Error("Current source choices are unavailable.");
+                const {createStructuredIngestionAcquisitionRepository} = await import("../../../adapters/persistence/ingestion");
+                if (!current() || !questionScopeCurrent(scope)) throw new Error("Current source choices are unavailable.");
+                const sources = createStructuredIngestionAcquisitionRepository(organizationDocuments.forOrganization(scope.organizationId));
+                const result = await sources.listTasks(scope.workspaceId, limit);
+                if (!current() || !questionScopeCurrent(scope)) throw new Error("Current source choices are unavailable.");
+                return result;
+              }} : {})}) : undefined;
             if (sharedHeadlessAutomation) headlessUserInput = composeDesktopHeadlessUserInput({hostIncarnationId, identity,
               workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
               createNative: sharedHeadlessAutomation.createRootExternalQuestions,
+              ...(questionTemplates ? {getTemplate: questionTemplates.getTemplate} : {}),
               isOpen: () => !headlessReadAdmissionClosed && sharedHeadlessAutomation.isCurrent()});
             headlessConnection = composeDesktopHeadlessConnection({
               documents: organizationDocuments,
@@ -3004,6 +3019,7 @@ export function composeDesktopHost(
                 }});
               const forward: typeof appForward = (...args) => inAppEntry.run(true, () => appForward(...args));
               const factory = sharedHeadlessAutomation.createRootInAppSource(Object.freeze<RootInAppFrontierAssistantOptions>({credentials: applicationSecrets,
+                ...(questionTemplates ? {questionTemplateResolver: questionTemplates.getTemplate} : {}),
                 // This entry adds no private instruction source. The outbound
                 // validator and captured original Root key remain screened.
                 containsProtectedContent: (_text: string) => false,
