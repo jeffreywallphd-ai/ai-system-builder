@@ -66,8 +66,9 @@ function capture(raw: HeadlessUserInputOwner) {
 type CapturedOwner = ReturnType<typeof capture>;
 type Reply = {question: HeadlessUserInputQuestion; answer: HeadlessUserInputAnswer;
   fingerprint: string; acknowledgement: HeadlessUserInputAcknowledgement};
+type Observer = {readonly listener: () => void; active: boolean; queued: boolean};
 type Slot = {owner: CapturedOwner; retired: boolean; revision: number; question?: HeadlessUserInputQuestion;
-  replies: Map<string, Reply>; port: HeadlessUserInputTurnPort};
+  replies: Map<string, Reply>; port: HeadlessUserInputTurnPort; observer?: Observer};
 
 /** No provider, storage, timer, host registration or approval implementation. */
 export function createHeadlessUserInputService(options: {readonly now: () => number; readonly issueId: () => string}): HeadlessUserInputPort {
@@ -89,9 +90,32 @@ export function createHeadlessUserInputService(options: {readonly now: () => num
     } catch {return;}
   };
   function remove(slot: Slot) {
+    const observer = slot.observer; slot.observer = undefined;
     slot.question = undefined; slot.replies.clear(); slot.retired = true; retired.add(slot.owner.key);
     if (slots.get(slot.owner.key) === slot) slots.delete(slot.owner.key);
-    epoch++;
+    epoch++; notify(observer);
+  }
+  function notify(observer: Observer | undefined) {
+    if (!observer?.active || observer.queued) return;
+    observer.queued = true;
+    try {queueMicrotask(() => {
+      observer.queued = false;
+      if (!observer.active) return;
+      try {
+        const returned: unknown = Reflect.apply(observer.listener, undefined, []);
+        if (returned !== undefined) observer.active = false;
+        if (types.isPromise(returned)) void Promise.prototype.then.call(returned, undefined, () => {});
+      } catch {observer.active = false;}
+    });} catch {observer.queued = false; observer.active = false;}
+  }
+  function observeChanges(slot: Slot, listener: () => void): (() => void) | undefined {
+    if (busy || typeof listener !== "function" || types.isProxy(listener) || types.isAsyncFunction(listener)) return;
+    busy = true;
+    try {
+      if (current(slot, epoch) === undefined || slot.observer?.active) return;
+      const observer: Observer = {listener, active: true, queued: false}; slot.observer = observer;
+      return () => {observer.active = false; if (slot.observer === observer) slot.observer = undefined;};
+    } catch {return;} finally {busy = false;}
   }
   function current(slot: Slot, generation: number) {
     if (!accepting || slot.retired || slots.get(slot.owner.key) !== slot || !fixed() || !slot.owner.current()) return;
@@ -118,7 +142,7 @@ export function createHeadlessUserInputService(options: {readonly now: () => num
         const question = readHeadlessUserInputQuestion({version: HEADLESS_USER_INPUT_VERSION, target,
           expiresAt: slot.owner.deadline, ...fields}, {target, now, deadline: slot.owner.deadline});
         if (!question || current(slot, generation) === undefined) return unavailable;
-        slot.question = question; slot.revision++; epoch++;
+        slot.question = question; slot.revision++; epoch++; notify(slot.observer);
       }
       if (!slot.question) return empty;
       const generationNow = epoch;
@@ -150,7 +174,7 @@ export function createHeadlessUserInputService(options: {readonly now: () => num
       if (slot.replies.size >= HEADLESS_USER_INPUT_REPLY_CAPACITY) return Object.freeze({kind: "capacity"});
       const acknowledgement = Object.freeze({kind: "recorded", target: answer.target,
         status: answer.kind === "answer" ? "answered" : "cancelled"} as const);
-      slot.replies.set(key, {question, answer, fingerprint, acknowledgement}); epoch++;
+      slot.replies.set(key, {question, answer, fingerprint, acknowledgement}); epoch++; notify(slot.observer);
       return current(slot, epoch) !== undefined ? acknowledgement : unavailable;
     } catch {return Object.freeze({kind: "invalid"});}
     finally {busy = false;}
@@ -195,6 +219,7 @@ export function createHeadlessUserInputService(options: {readonly now: () => num
         const slot: Slot = {owner, retired: false, revision: 0, replies: new Map(), port: undefined!};
         slot.port = Object.freeze({publish: (value: unknown) => operate(slot, {proposal: value}), read: () => operate(slot),
           submit: (value: unknown) => submit(slot, value), readAnswer: (value: unknown) => readAnswer(slot, value),
+          observeChanges: (listener: () => void) => observeChanges(slot, listener),
           withdraw: () => {if (!slot.retired) remove(slot);}});
         slots.set(owner.key, slot); epoch++; return slot.port;
       } catch {return;}

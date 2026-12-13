@@ -31,6 +31,9 @@ export interface HeadlessUserInputTurnPort {
   submit(answer: unknown): HeadlessUserInputSubmissionOutcome;
   /** Private values for original orchestration only. Outbound consent is separate. */
   readAnswer(target: unknown): HeadlessUserInputAnswerOutcome;
+  /** Optional private data-free mutation signal. One listener per original
+   * binding; disposal ends observation only, never backend work or authority. */
+  observeChanges?(listener: () => void): (() => void) | undefined;
   /** Withdraw presentation only; this supplies no task Stop or settlement proof. */
   withdraw(): void;
 }

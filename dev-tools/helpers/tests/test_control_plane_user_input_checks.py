@@ -32,8 +32,8 @@ class QuestionCheckTests(unittest.TestCase):
 
     def test_inventory_is_finite_whole_file_and_contains_no_execution_filters(self):
         definitions = feature.definitions(ROOT)
-        self.assertEqual(len(definitions), 11)
-        self.assertEqual(len({c["id"] for c in definitions}), 11)
+        self.assertEqual(len(definitions), 13)
+        self.assertEqual(len({c["id"] for c in definitions}), 13)
         for family, tests in feature.COHORTS.items():
             for suffix in ("unit", "types"):
                 check = next(c for c in definitions if c["id"] == f"user-input-{family}-{suffix}")
@@ -252,6 +252,35 @@ class QuestionCheckTests(unittest.TestCase):
         for changed_paths, changed_required in [(paths + ["modules/domain/unrelated.ts"], required),
             (paths, required | {"completion-all"}), (paths, required | {"focused-tests"}),
             (paths, required | {"control-plane"}), (paths, required | {"contract-family-surface-unit"})]:
+            selected, _ = feature.refine(ROOT, changed_paths, changed_required, checks, original, {})
+            self.assertEqual(selected, original)
+
+
+    def test_original_wait_uses_whole_current_source_and_independent_completion_checks(self):
+        paths = list(dict.fromkeys(feature.WAIT_SCOPE))
+        required = {"user-input-contract-unit", "user-input-contract-types", "user-input-owner-unit", "user-input-owner-types",
+            "user-input-broker-unit", "user-input-broker-types", "user-input-controller-unit", "documentation", "agent-support", "architecture"}
+        plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+        self.assertEqual({c["id"] for c in plan["selected"]}, required | {"user-input-wait-unit", "user-input-wait-types"})
+        self.assertEqual(set(plan["coverage"]), set(paths))
+        self.assertEqual(len(feature.COHORTS["wait"]), 6)
+        check = next(c for c in plan["selected"] if c["id"] == "user-input-wait-unit")
+        self.assertEqual(check["argv"][-6:], list(feature.COHORTS["wait"]))
+
+    def test_original_wait_never_hides_broader_or_unavailable_support(self):
+        paths = list(dict.fromkeys(feature.WAIT_SCOPE)); checks = catalog.definitions(ROOT)
+        required = {"user-input-contract-unit", "user-input-contract-types", "user-input-owner-unit", "user-input-owner-types"}
+        original = [c for c in checks if c["id"] == "control-plane"]; source = feature._text
+        for missing in (*feature.WAIT_FILES, *feature.COHORTS["wait"]):
+            def read(root, name):
+                if name == missing: raise OSError("Synthetic missing original-wait support")
+                return source(root, name)
+            with patch.object(feature, "_text", side_effect=read):
+                selected, _ = feature.refine(ROOT, paths, required, checks, original, {})
+            self.assertEqual(selected, original, missing)
+        for changed_paths, changed_required in [(paths + ["modules/domain/unrelated.ts"], required), (paths + [paths[0]], required),
+            (paths, required | {"completion-all"}), (paths, required | {"control-plane"}), (paths, required | {"focused-tests"}),
+            (paths, required | {"contract-family-surface-unit"})]:
             selected, _ = feature.refine(ROOT, changed_paths, changed_required, checks, original, {})
             self.assertEqual(selected, original)
 

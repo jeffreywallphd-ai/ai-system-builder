@@ -783,3 +783,12 @@ current source, template guide and the known broker documentation sections
 are required. Unknown/mixed scopes, missing support and explicit broad requests
 retain normal selection. These checks enable no production wait, provider call,
 external registration, host or parent qualification.
+
+The installed original-question-wait slice adds six whole local wait, composed
+Root, original app source, assembly, invocation registry and app question files
+plus strict types. The contract/owner/broker/controller checks remain selected.
+Its complete current sources and known wait documentation sections are required;
+older non-question catalog and documentation remain exact. Missing support,
+mixed/unknown scope and explicit broad requests keep the normal fallback.
+This is feature-focused lifetime evidence. It selects no whole-product, real
+provider, training or model-accuracy trial and grants no parent qualification.

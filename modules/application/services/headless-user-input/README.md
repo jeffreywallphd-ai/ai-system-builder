@@ -32,7 +32,8 @@ stop, settle or release original backend work. There are no timers, providers,
 general logs, storage writes or public host registration. The host must still
 authenticate/authorize the actual submission channel. App transport, drawer and
 A2UI components are implemented separately. Production question creation,
-original waiting and broker continuation remain separate qualification tasks.
+broker continuation remain separate qualification tasks. Original waiting is
+composed separately from the timer-free owner as described below.
 See [the port](../../ports/headless-user-input/README.md) and the
 [owning threat model](../../../../docs/security/headless-system-builder-threat-model.md).
 
@@ -64,6 +65,24 @@ malformed or active catalogs remain unavailable. Source methods and current
 callbacks stay pinned; expiry and private reply capacity remain owner checks.
 
 Production Roots do not select this component yet. The following tasks must
-bind the original asynchronous wait, exact answer continuation and outbound
+bind exact answer continuation and outbound
 consent, then qualify external and actual host flows. This component adds no
 provider request, timer, external MCP registration or persistence.
+
+## Original local wait
+
+The owner supplies one private, coalesced change listener per original turn.
+Notifications contain no question or answer data. The separate
+`createOriginalHeadlessUserInputWait` rereads the actual owner and exact original
+target. It uses the captured native signal and the remaining original deadline,
+one listener and one timer. It does not poll, call a provider or mint admission.
+Already-recorded answers need no subscription. Supersession, expiry, withdrawal,
+changed methods/context and invalid answers cannot resume the wait.
+
+The wait removes its own observer, abort listener and timer. Unsupported source
+returns or a lost registration/cleanup acknowledgement withhold local completion.
+Its `isSettled` describes only that local frame, independently of old business
+authority. It cannot settle any provider, native worker, other invocation or lease.
+The host must register the actual frame before publication and retain every
+other original completion participant. Answer values remain private until the
+separate continuation task applies the original outbound approval checks.

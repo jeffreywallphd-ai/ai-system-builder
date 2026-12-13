@@ -25,6 +25,35 @@ const form = () => ({kind: "form", purpose: "preferences", title: "Choose data s
       choices: [{id: "open", label: "Open licenses only"}, {id: "all", label: "All sources, with license labels"}], default: "open"},
   ]});
 
+test("one private observer coalesces real mutations and carries no answer data", async () => {
+  const f = fixture(), port = f.service.bind(f.owner)!; let notifications = 0, argumentsSeen = -1;
+  const dispose = port.observeChanges!(function(...args: unknown[]) {notifications++; argumentsSeen = args.length;}); assert.ok(dispose);
+  assert.equal(port.observeChanges!(() => {throw Error("A second observer must not run.");}), undefined);
+  port.publish(form()); const pending = port.publish({...form(), title: "Choose revised sources"}); assert.equal(pending.kind, "pending");
+  if (pending.kind !== "pending") return;
+  port.submit({version: HEADLESS_USER_INPUT_VERSION, target: pending.question.target, kind: "cancel"}); port.read();
+  assert.equal(notifications, 0, "Never invoke a listener within the mutation frame.");
+  await Promise.resolve(); assert.equal(notifications, 1); assert.equal(argumentsSeen, 0);
+  dispose(); dispose(); port.publish(form()); await Promise.resolve(); assert.equal(notifications, 1);
+  const next = port.observeChanges!(() => {notifications++; assert.deepEqual(port.read(), {kind: "unavailable"});}); assert.ok(next);
+  f.service.close(); await Promise.resolve(); assert.equal(notifications, 2); next();
+});
+
+test("observation disposal, bad listeners and retirement cannot leak queued callbacks", async () => {
+  const f = fixture(), port = f.service.bind(f.owner)!; let calls = 0, traps = 0;
+  assert.equal(port.observeChanges!(async () => {calls++;}), undefined);
+  assert.equal(port.observeChanges!(new Proxy(() => {}, {apply() {traps++;}})), undefined);
+  const dispose = port.observeChanges!(() => {calls++;}); assert.ok(dispose);
+  port.publish(form()); dispose(); await Promise.resolve(); assert.equal(calls + traps, 0);
+  const throwing = port.observeChanges!(() => {calls++; throw Error("Private observer failure.");}); assert.ok(throwing);
+  port.publish(form()); await Promise.resolve(); assert.equal(calls, 1);
+  const latest = port.observeChanges!(() => {calls++;}); assert.ok(latest); throwing();
+  f.state.now = f.owner.deadline; assert.deepEqual(port.read(), {kind: "unavailable"});
+  await Promise.resolve(); assert.equal(calls, 2); latest();
+  assert.equal(port.observeChanges!(() => {calls++;}), undefined);
+  port.read(); await Promise.resolve(); assert.equal(calls, 2);
+});
+
 test("original trusted binding publishes, safely reads and supersedes one bounded question", () => {
   const f = fixture(), port = f.service.bind(f.owner); assert.ok(port); assert.equal(f.service.bind(f.owner), port);
   assert.deepEqual(port.read(), {kind: "empty"}); assert.ok(Object.isFrozen(port));
@@ -71,7 +100,7 @@ test("expired, withdrawn and closed presentation never resumes or settles backen
   assert.deepEqual(second.read(), {kind: "unavailable"}); assert.equal(g.service.bind(g.owner), undefined);
   const h = fixture(), third = h.service.bind(h.owner); assert.ok(third); third.publish(form()); h.service.close(); h.service.close();
   assert.deepEqual(third.read(), {kind: "unavailable"}); assert.equal(h.service.bind({...h.owner, key: {}}), undefined);
-  assert.deepEqual(Object.keys(third).sort(), ["publish", "read", "readAnswer", "submit", "withdraw"]);
+  assert.deepEqual(Object.keys(third).sort(), ["observeChanges", "publish", "read", "readAnswer", "submit", "withdraw"]);
 });
 
 test("current identity, plan fields and captured methods remain exact after binding", () => {

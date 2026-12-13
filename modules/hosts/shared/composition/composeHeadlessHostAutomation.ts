@@ -1,4 +1,5 @@
 import {types} from "node:util";
+import {randomUUID} from "node:crypto";
 import {hasFrozenOwnDataValues} from "./frozenSourceRecord";
 import {AsyncLocalStorage} from "node:async_hooks";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
@@ -16,6 +17,10 @@ import {composeHeadlessAutomationClient} from "./composeHeadlessAutomationClient
 import {composeRetainedHeadlessAutomation} from "./composeRetainedHeadlessAutomation";
 import {composeInAppFrontierAssistant, type InAppFrontierAssistantOptions, type RootInAppFrontierAssistantOptions, type InAppFrontierInvocation} from "./composeInAppFrontierAssistant";
 import type {InAppAssistantSourceFactory} from "../../../application/ports/frontier-assistant";
+import {createHeadlessUserInputService} from "../../../application/services/headless-user-input/headless-user-input.service";
+import {ASSISTANT_LOOP_CEILINGS} from "../../../application/services/frontier-assistant/bounded-frontier-assistant.service";
+import {HEADLESS_QUESTION_TOOL_NAME} from "../../../application/services/headless-user-input/headless-question-tool-broker";
+import {composeInAppQuestionToolView, composeInAppQuestionTurn, type InAppQuestionTurnFactory} from "./composeInAppQuestionTurn";
 
 type Catalog = Parameters<typeof createHeadlessToolBroker>[0];
 type Assistant = Omit<Parameters<typeof composeFrontierAssistantController>[0], "documents" | "broker" | "tools" | "admission">;
@@ -137,7 +142,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     }
     guides = Object.freeze({...rows}) as Catalog["guides"];
   }
-  const dispatches = new AsyncLocalStorage<{forwarded: boolean}>();
+  const dispatches = new AsyncLocalStorage<{forwarded: boolean; questionEntered: boolean}>();
   const appInvocations = new AsyncLocalStorage<InAppFrontierInvocation>();
   let finite: HeadlessToolBrokerPort;
   const captureCaller = (control: HeadlessToolCallContext) => {
@@ -160,18 +165,34 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
   const broker = Object.freeze<HeadlessToolBrokerPort>({
     listTools: () => finite.listTools(), describe: selection => finite.describe(selection),
     async call(request, control) {
-      const parent = dispatches.getStore(), dispatch = parent ?? {forwarded: false};
+      const parent = dispatches.getStore(), dispatch = parent ?? {forwarded: false, questionEntered: false};
       // Install before any liveness callback: it can reenter this same broker.
       // All nested entry must belong to the same original nonentry observation.
       return dispatches.run(dispatch, async () => {
         const active = captureCaller(control);
         try {
           if (!active?.isCurrent()) return {kind: "not-dispatched" as const, code: "headless.unavailable" as const};
+          let selected: Record<string, unknown>;
+          try {
+            if (types.isProxy(request)) throw unavailable();
+            selected = readStrictPassiveRecord(request, ["name", "argumentsJson"]);
+            if (Object.keys(selected).length !== 2 || typeof selected.name !== "string" || typeof selected.argumentsJson !== "string") throw unavailable();
+          } catch {return {kind: "not-dispatched" as const, code: "headless.invalid-request" as const};}
+          const app = appInvocations.getStore();
+          if (selected.name === HEADLESS_QUESTION_TOOL_NAME && app?.questions) {
+            const invocation = app.questions.prepare(request, active);
+            if (!invocation || !originals.retainOriginalInvocation(invocation))
+              return {kind: "not-dispatched" as const, code: "headless.unavailable" as const};
+            // This actual owned local frame replaces no native participant.
+            // A model name or pending reply cannot set this marker.
+            dispatch.questionEntered = true;
+            return await invocation.invoke();
+          }
           return await finite.call(request, active);
         } finally {
           // Actual forward entry, never a tool hint, reply or task status.
           // Nested calls share this marker even before finite validation.
-          if (!parent && !dispatch.forwarded) originals.fenceBackgroundWork();
+          if (!parent && !dispatch.forwarded && !dispatch.questionEntered) originals.fenceBackgroundWork();
         }
       });
     },
@@ -246,22 +267,52 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       if (appRoot) return appRoot.options === options && appRoot.mode === mode && appRoot.current() ? appRoot.factory : undefined;
       if (!forward || !admissionReady() || mode !== "production" && mode !== "controlled-qualification" ||
           mode === "production" && fetch !== undefined || types.isProxy(options)) return;
-      const keys = ["credentials", "containsProtectedContent", "policy", "getDefaultSelection", "forward"] as const;
+      const keys = ["credentials", "containsProtectedContent", "policy", "getDefaultSelection", "forward", "questionTemplates"] as const;
       const captured = readStrictPassiveRecord(options, keys);
       const rootProtect = originalModelMethod(options, "containsProtectedContent", unavailable),
-        rootPolicy = originalModelMethod(options, "policy", unavailable);
-      if (Object.keys(captured).length !== keys.length || !captured.credentials || !rootProtect || !rootPolicy ||
+        rootPolicy = originalModelMethod(options, "policy", unavailable), templates = originalModelMethod(options, "questionTemplates", unavailable);
+      if (Object.keys(captured).length !== 5 + (Object.prototype.hasOwnProperty.call(captured, "questionTemplates") ? 1 : 0) ||
+          captured.questionTemplates !== undefined && !templates || !captured.credentials || !rootProtect || !rootPolicy ||
           !originalModelMethod(options, "getDefaultSelection", unavailable) || !originalModelMethod(options, "forward", unavailable)) return;
       const sameRootOptions = identityGuard(options, keys, captured);
       const current = () => {
         try {return admissionReady() && sameRootOptions();} catch {return false;}
       };
-      const tools = broker.listTools(); if (!tools || !current()) return;
+      const appBroker = templates ? composeInAppQuestionToolView(broker, current) : broker;
+      if (!appBroker) return;
+      const tools = appBroker.listTools(); if (!tools || !current()) return;
+      const questionClock = now ? () => Reflect.apply(now, assistant, []) as number : Date.now;
+      const questionStore = templates ? createHeadlessUserInputService({now: questionClock, issueId: randomUUID}) : undefined;
+      const createQuestions: InAppQuestionTurnFactory | undefined = templates && questionStore ? async (caller, control) => {
+        try {
+          if (types.isProxy(caller)) return;
+          const actorKeys = ["key", "hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "isCurrent", "authorize"];
+          const actor = readStrictPassiveRecord(caller, actorKeys), callerCurrent = originalModelMethod(caller, "isCurrent", unavailable);
+          const sameActor = () => {
+            const latest = readStrictPassiveRecord(caller, actorKeys);
+            return Object.keys(latest).length === Object.keys(actor).length && Object.entries(actor).every(([key, value]) => latest[key] === value);
+          };
+          const live = () => current() && sameActor() && originalModelPositive(control.isCurrent) && !!callerCurrent &&
+            originalModelPositive(() => Reflect.apply(callerCurrent, caller, [])) && sameActor() && current();
+          if (!live() || !Number.isSafeInteger(control.maximumTurnDurationMs) || control.maximumTurnDurationMs < 1000 ||
+              control.maximumTurnDurationMs > ASSISTANT_LOOP_CEILINGS.turnMs) return;
+          const selected = await Reflect.apply(templates, options, [caller, Object.freeze({signal: control.signal, isCurrent: live})]);
+          if (!selected || !live()) return;
+          const started = questionClock(), deadline = started + control.maximumTurnDurationMs;
+          if (!Number.isSafeInteger(started) || started < 0 || !Number.isSafeInteger(deadline)) return;
+          // Created immediately before original session.submit. This bound is
+          // no later than that controller's existing native turn timer.
+          return composeInAppQuestionTurn({store: questionStore, broker, templates: selected, now: questionClock,
+            owner: Object.freeze({key: {}, hostIncarnationId: host.hostIncarnationId, organizationId: caller.organizationId,
+              principalId: caller.principalId, workspaceId: caller.workspaceId, registeredClientId: caller.registeredClientId,
+              sessionId: control.sessionId, turnId: control.turnId, deadline, isCurrent: live})});
+        } catch {return;}
+      } : undefined;
       // This is the same controller implementation and original broker, lane
       // and custody registry. Its key/policy owner is the actual connected Root,
       // not another Settings wrapper or an external client registration.
       const rootController = composeFrontierAssistantController(Object.freeze({documents: host.documents,
-        credentials: captured.credentials as RootInAppFrontierAssistantOptions["credentials"], broker, tools: originals.tools, admission,
+        credentials: captured.credentials as RootInAppFrontierAssistantOptions["credentials"], broker: appBroker, tools: originals.tools, admission,
         retainOriginal: original => retained.retainOriginal(original),
         containsProtectedContent(text) {
           if (!current()) return true;
@@ -284,6 +335,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       }));
       const factory = composeInAppFrontierAssistant({hostIncarnationId: host.hostIncarnationId, controller: rootController,
         tools, options, taskReads: originals, isCurrent: current, run: (invocation, action) => appInvocations.run(invocation, action),
+        ...(createQuestions ? {createQuestions} : {}),
         ...(now ? {now: () => Reflect.apply(now, assistant, [])} : {})});
       if (!current()) return;
       appRoot = Object.freeze({options, mode, current, factory}); return factory;

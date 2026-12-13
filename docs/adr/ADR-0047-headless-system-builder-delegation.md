@@ -4755,3 +4755,25 @@ Production Roots remain question-unconfigured. Original asynchronous waiting,
 exact answer continuation/outbound consent, permission references, external
 mapping and actual host journeys remain separate tasks. Rollback omits this
 decorator while keeping original broker, input state and existing app controls.
+
+## Original question wait
+
+Keep one event-driven local wait on the original question owner. Its coalesced
+private observer sends no data; the consumer rereads and validates the exact
+question/answer and original target. Capture the original native signal and
+remaining deadline. Remove only the local listener/timer; no polling, extra
+provider call, new admission, executor or replacement budget is permitted.
+Unsupported registration or unknown cleanup withholds even local completion.
+
+The trusted controlled Root can supply host templates through a private option.
+Its app-only metadata view retains the original broker, schemas, guides and
+completion registry. Register the actual local invocation before publication.
+Bind the owner to the captured caller/session/turn and existing turn duration.
+Pending input keeps serial admission. Cancellation or withdrawal cannot settle
+any other native/provider participant or grant permissions.
+
+Production Roots remain unconfigured. This stage delivers values-free resolved
+status through the existing outbound owner. Actual answer-value continuation,
+workspace/approval/external mapping and installed host journeys stay separately
+qualified. Rollback omits the private option while preserving the ordinary app
+source, external catalogs, existing question data and backend controls.

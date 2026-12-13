@@ -17,6 +17,10 @@ and authorize submissions; the capability and DTO do not prove a human click.
 
 The volatile reply ledger is bounded. It neither logs answers nor provides an
 outbound disclosure grant. App transports, trusted human channels, UI and original
-broker waits/resumption remain separate tasks. Withdrawal supplies no native Stop,
+broker resumption remain separate tasks. An optional private `observeChanges`
+method accepts one synchronous listener per original turn. Notifications carry
+no data and run after mutation; the consumer must read the actual owner again.
+The returned disposer removes only that registration. No timer or provider is
+part of the owner. Withdrawal supplies no native Stop,
 approval revocation, lease release or physical-settlement proof. No provider,
 renderer, A2UI, database or SDK types cross this port.

@@ -9838,3 +9838,27 @@ Keep production Roots unavailable for questions until original wait/resume
 composition qualifies. Focused tests and separate review must cover malformed
 input, source change, expiry, concurrency, catalog/history bounds and original
 delegation; later host/final qualification stays pending.
+
+## Original question wait boundary
+
+The wait is a private original-source participant, not a human assertion or
+generic settlement witness. Pin the original source methods, target, native
+signal, monotonic clock and remaining deadline. Reject active/proxy data,
+supersession, changed authority and forged resolved answers. Notifications are
+data-free and deferred outside owner mutation; one observer per turn is bounded.
+The waiter owns one timer/abort listener and must acknowledge its own cleanup.
+A missing or unsupported registration result can follow a side effect and must
+not certify cleanup. Retirement cannot replace that missing evidence.
+
+The app-only controlled Root option is trusted composition, never request/model
+input. Its metadata view preserves the original external catalog and delegates
+all execution to the same assembly. Register the actual wait before publication;
+never apply a zero-forward completion fence to an entered question participant.
+Every independent original provider/native participant remains mandatory.
+Tests retain a deliberately unfinished participant and reject overlapping calls.
+
+App answers reach the same private owner under existing source/actor checks.
+This stage returns only target/status; no values, permission, credentials, native
+Stop proof or new provider request. Production Roots stay unconfigured pending
+the separate answer/outbound continuation task and actual host qualification.
+Synthetic protocol tests do not claim real provider compatibility.

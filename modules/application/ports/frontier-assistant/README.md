@@ -80,7 +80,10 @@ replaced pair is unavailable. Preparation receives the original app session ID
 minted before the factory is called. Question data cannot select another owner
 or deadline. The original private question owner still checks currentness,
 actual fields and expiry. A source without the pair preserves ordinary chat and
-refuses answer commands. Production broker creation/wait/resume is separate.
+refuses answer commands. A controlled Root can compose an original question wait
+behind that pair. It retains the same turn signal, deadline and admission and
+supplies no other native completion proof. Production answer-value continuation
+and host qualification remain separate.
 
 An original source may supply paired `readTasks` and `controlTask` methods. The
 application captures both methods and their receiver before use. Every read or

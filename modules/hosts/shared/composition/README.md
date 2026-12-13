@@ -1083,3 +1083,25 @@ Both fixed Managed facades use one constructor-owned original training book and
 its existing aggregate 256-entry limit. Private reads select the matching facade.
 Only factory-original books are accepted; unknown, copied or rebound proof cannot
 supply ownership. Unsupported profiles keep training unavailable.
+
+## Original app question wait
+
+The controlled Root option `questionTemplates` selects copied host-owned forms
+for the same app caller/session/turn. Production Desktop and Managed Roots do
+not configure it yet. A private metadata view adds the finite question card;
+the external catalog and existing tool schemas/guides stay unchanged. Calls
+still enter the same original assembly broker and completion registry.
+
+The source binds one original question owner immediately before its existing
+turn starts, using the same captured duration and native signal. The actual
+local wait is registered before publication. Pending input keeps the original
+provider turn and serial reservation occupied, without another provider call,
+executor, lease or deadline reset. App submissions read/write that same owner.
+Question cancellation or withdrawal closes only the local frame; all independent
+native/provider participants still need their original completion evidence.
+Unknown observer cleanup cannot become a pass through later retirement.
+
+This task returns values-free answer status only. Production activation, answer
+values and outbound review, workspace/approval references, external mapping and
+actual Desktop/Managed journeys remain later tasks. Controlled synthetic-provider
+tests establish the composed lifetime, not live-provider compatibility.

@@ -23,6 +23,7 @@ const invalid = Object.freeze({kind: "not-dispatched", code: "headless.invalid-r
 const busy = Object.freeze({kind: "not-dispatched", code: "headless.busy"} as const);
 const uncertain = Object.freeze({kind: "unconfirmed", code: "headless.unavailable"} as const);
 const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")?.get;
+const turnKeys = ["publish", "read", "submit", "readAnswer", "withdraw", "observeChanges"] as const;
 function record(raw: unknown, keys: readonly string[]) {
   if (types.isProxy(raw)) throw Error("Question tools are unavailable.");
   return readStrictPassiveRecord(raw, keys);
@@ -53,6 +54,17 @@ function trueNow(run: () => unknown): boolean {
 }
 const fits = (value: unknown) => Buffer.byteLength(JSON.stringify(value), "utf8") <= HEADLESS_TOOL_BROKER_LIMITS.discoveryBytes;
 
+/** Pure metadata for the same optional question tool, without constructing a
+ * question owner or an executor. Original transport catalogs remain unchanged. */
+export function extendHeadlessQuestionToolCatalog(raw: unknown): readonly HeadlessToolDescription[] | undefined {
+  try {
+    const original = array(raw, HEADLESS_TOOL_BROKER_LIMITS.tools - 1).map(description);
+    if (new Set(original.map(tool => tool.name)).size !== original.length || original.some(tool => tool.name === HEADLESS_QUESTION_TOOL_NAME)) return;
+    const result = Object.freeze([...original, HEADLESS_QUESTION_TOOL_DESCRIPTION]);
+    return fits(result) ? result : undefined;
+  } catch {return;}
+}
+
 /** Private application composition. No production Root selects this component
  * until the original wait/resume tasks qualify. No SDK, provider or transport.
  * Host templates are copied forms, never model-selected executors or grants. */
@@ -63,8 +75,9 @@ export function createHeadlessQuestionToolBroker(options: {
   try {
     const config = record(options, ["broker", "turn", "templates", "isCurrent"]);
     const broker = options.broker, turn = options.turn;
-    const original = record(broker, ["listTools", "describe", "call"]), owner = record(turn, ["publish", "read", "submit", "readAnswer", "withdraw"]);
-    if (Object.keys(config).length !== 4 || Object.keys(original).length !== 3 || Object.keys(owner).length !== 5 ||
+    const original = record(broker, ["listTools", "describe", "call"]), owner = record(turn, turnKeys);
+    if (Object.keys(config).length !== 4 || Object.keys(original).length !== 3 || ![5, 6].includes(Object.keys(owner).length) ||
+        turnKeys.slice(0, 5).some(key => typeof owner[key] !== "function") ||
         [config.isCurrent, ...Object.values(original), ...Object.values(owner)].some(value => typeof value !== "function" || types.isProxy(value))) return;
     const source = array(config.templates, HEADLESS_QUESTION_TEMPLATE_IDS.length);
     if (source.length < 1) return;
@@ -78,9 +91,10 @@ export function createHeadlessQuestionToolBroker(options: {
     const fixed = () => {
       try {
         const latest = record(options, ["broker", "turn", "templates", "isCurrent"]);
+        const latestOwner = record(turn, turnKeys);
         return Object.keys(latest).length === 4 && Object.entries(config).every(([key, value]) => latest[key] === value) &&
           Object.entries(original).every(([key, value]) => record(broker, ["listTools", "describe", "call"])[key] === value) &&
-          Object.entries(owner).every(([key, value]) => record(turn, ["publish", "read", "submit", "readAnswer", "withdraw"])[key] === value);
+          Object.keys(latestOwner).length === Object.keys(owner).length && Object.entries(owner).every(([key, value]) => latestOwner[key] === value);
       } catch {return false;}
     };
     const live = () => fixed() && trueNow(() => Reflect.apply(config.isCurrent as Function, options, [])) && fixed();
@@ -88,11 +102,8 @@ export function createHeadlessQuestionToolBroker(options: {
     const unconfirmed = () => {uncertainCall = true; return uncertain;};
     let pending: {templateId: HeadlessQuestionTemplateId; question: HeadlessUserInputQuestion} | undefined;
     const toolList = () => {
-      const value = array(Reflect.apply(original.listTools as Function, broker, []), HEADLESS_TOOL_BROKER_LIMITS.tools - 1).map(description);
-      // Copy passive metadata without changing any original schema or annotation.
-      if (new Set(value.map(tool => tool.name)).size !== value.length || value.some(tool => tool.name === HEADLESS_QUESTION_TOOL_NAME)) return;
-      const result = Object.freeze([...value, HEADLESS_QUESTION_TOOL_DESCRIPTION]);
-      return fits(result) && live() ? result as readonly HeadlessToolDescription[] : undefined;
+      const result = extendHeadlessQuestionToolCatalog(Reflect.apply(original.listTools as Function, broker, []));
+      return result && live() ? result : undefined;
     };
     const read = () => {
       const result = record(copy(Reflect.apply(owner.read as Function, turn, [])), ["kind", "question"]);
