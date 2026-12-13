@@ -15,9 +15,9 @@ export interface ConnectedQuestionClient {
 
 export type ConnectedQuestionNotice = "unavailable" | "forbidden" | "stale" | "uncertain";
 export const CONNECTED_QUESTION_MESSAGES: Readonly<Record<ConnectedQuestionNotice, string>> = Object.freeze({
-  unavailable: "The connected assistant's questions could not be loaded. Check the connection and try Check status.",
+  unavailable: "The connected assistant's questions could not be loaded. Check the connection, then choose Check connected questions.",
   forbidden: "You cannot access this question in the selected workspace. Check your workspace access.",
-  stale: "This question has changed or expired. Check status for the current request.",
-  uncertain: "The app could not confirm your answer. Check status before trying again. Your answer has not been sent again.",
+  stale: "This question has changed or expired. Choose Check connected questions to load the current request.",
+  uncertain: "The app could not confirm your answer. Choose Check connected questions before trying again. Your answer has not been sent again.",
 });
 export const CONNECTED_QUESTION_POLL_MS = 3000;

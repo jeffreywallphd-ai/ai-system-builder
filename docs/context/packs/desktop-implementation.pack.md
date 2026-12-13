@@ -114,7 +114,7 @@ External ordinary questions use `composeDesktopHeadlessUserInput` and the
 existing TLS registration/global automation owner. The trusted main frame may
 list/read/answer without focus or provider credentials. Preserve original
 registration/deadline and independent native drain. Task18 activates shared
-current question templates through lazy original reads; Task19 adds app controls,
+current question templates through lazy original reads; Task19 provides app controls,
 and Tasks20/21 retain the installed-host journey qualification.
 
 Connected app questions now reuse the drawer's neutral form surface. The fixed

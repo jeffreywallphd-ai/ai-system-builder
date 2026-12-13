@@ -401,7 +401,30 @@ Model case reuses the same design/build owners without repeating that work.
 ## Answer external assistant questions
 
 Open the assistant drawer to answer an existing external connection's question.
-No internal provider key or window-control permission is needed. Check for
+No internal provider key or window-control permission is needed. Check connected
 questions refreshes the selected workspace. Answers are data, not approval.
 Sharing, plan and task Stop controls stay separate. Recording does not prove
 external delivery or job completion.
+
+### Focused Desktop question test
+
+The fixed `packaged-desktop-questions.e2e.spec.ts` journey uses the real app and
+paired local connector with small synthetic imports. Native pairing uses the
+existing explicit test-window focus preference. Ordinary form interactions then
+run in an unfocused background window. The test checks original-client continuation and
+native shutdown before removing its fresh app profile. It does not use model
+inference, paid providers or live publication. Its bounded report distinguishes
+UI expiry from backend expiry, and input from action permission.
+
+From PowerShell, opt in to the separate test window and select only this test:
+
+```powershell
+$env:AISB_QUALIFICATION_ALLOW_ASSET_FOCUS = '1'
+$env:VISUAL_COMPOSER_MODEL_WINDOW_NODE_SEED = '1'
+npm run test:visual-composer -- --project=packaged-desktop --workers=1 --retries=0 --forbid-only packaged-desktop-questions.e2e.spec.ts
+```
+
+The filename has one fixed journey. This is feature evidence; it does not grant
+an installed-Codex, live-provider, publication or full-roadmap pass.
+The existing Node seed option changes metadata preparation only. It does not
+create a model, change the app executable or start inference.

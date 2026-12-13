@@ -851,3 +851,17 @@ guards preserve normal routing for unknown/mixed scope, missing support or
 explicit broad checks. Permission checks are type-only: no training, model,
 paid provider or whole-system trial runs. Installed-host journeys and parent
 qualification remain separate.
+
+The finite `desktop-host` question profile adds the actual paired Desktop
+question journey, strict fixture types and whole profile regressions. It keeps
+all app/drawer/native-permission checks plus the original MCP and form-codec
+modules. One worker runs one fixed test, with no automatic retries. The existing
+explicit Desktop focus preference is needed for native pairing; ordinary input
+then runs in an unfocused background window. A pending disconnect keeps the
+original question and private draft; a replacement MCP process cannot adopt its
+continuation. Publication permission reviews cover both approval modes through
+popup and chat, without publishing. Synthetic UI expiry uses normal rediscovery
+after restoring the renderer clock; it does not revive an expired presentation
+or change the host deadline. Missing support or broader scope retains normal
+routing. The metadata-only app fixture uses the existing native-exit observer
+before removing fresh storage. No model or live-provider qualification is granted.

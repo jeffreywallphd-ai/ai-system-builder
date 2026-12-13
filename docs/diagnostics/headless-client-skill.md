@@ -791,3 +791,20 @@ only when offered; do not create a replacement question. App recording does not
 prove the external client received the result. Resume the original external
 request with its unchanged target. Actual Codex display and installed-host
 journeys need separate evidence.
+
+### Test the app handoff on Desktop
+
+The focused Desktop question test pairs the original connector and uses the
+same request target to retrieve answers from the app drawer. It exercises saved
+imports, license preferences, training preferences and system descriptions with
+synthetic data. It runs no model inference or paid API request. See the
+[Desktop test command](../../apps/desktop/README.md#focused-desktop-question-test).
+Native pairing retains its focus check; ordinary answers need no window-control
+grant. A renderer-clock expiry case proves the UI lock only. Backend expiry and
+action permissions keep their original owners and independent checks.
+The test restores the renderer clock and uses normal workspace selection to
+rediscover the same live host question. It does not treat a clock rollback as
+permission to reactivate an expired presentation. A pending client disconnect
+preserves the question; a new MCP process cannot take over its continuation.
+Separate popup and chat reviews exercise whole-plan and per-change publication
+permissions. The fixture withdraws those permissions without publishing.

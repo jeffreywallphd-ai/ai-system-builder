@@ -139,7 +139,7 @@ export async function exchangePairing(address: string, fingerprint: string, pair
 }
 
 export async function connectMcp(address: string, fingerprint: string, credential: string, onDroppedCommittedCreate?: () => void,
-  mode: HeadlessFixturePairing = "author") {
+  mode: HeadlessFixturePairing = "author", onProcessIdentity?: (identity: Readonly<{readPid(): number | null}>) => void) {
   const client = new Client({ name: "packaged-headless-fixture", version: "1.0.0" });
   const transport = new StdioClientTransport({
     command: process.execPath, args: ["--import", "tsx", "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts"],
@@ -150,7 +150,7 @@ export async function connectMcp(address: string, fingerprint: string, credentia
         : { AISB_HEADLESS_ENABLE_AUTHORING: "1" }), TSX_DISABLE_CACHE: "1" },
     stderr: "ignore", maxBufferSize: 256 * 1024,
   });
-  try { await client.connect(transport); }
+  try { await client.connect(transport); onProcessIdentity?.(Object.freeze({readPid: () => transport.pid})); }
   catch { await client.close(); throw new Error("The owned MCP process did not connect."); }
   if (onDroppedCommittedCreate) {
     let createRequestId: string | number | undefined;

@@ -32,12 +32,13 @@ class QuestionCheckTests(unittest.TestCase):
 
     def test_inventory_is_finite_whole_file_and_contains_no_execution_filters(self):
         definitions = feature.definitions(ROOT)
-        self.assertEqual(len(definitions), 25)
-        self.assertEqual(len({c["id"] for c in definitions}), 25)
+        self.assertEqual(len(definitions), 28)
+        self.assertEqual(len({c["id"] for c in definitions}), 28)
         for family, tests in feature.COHORTS.items():
             for suffix in ("unit", "types"):
                 check = next(c for c in definitions if c["id"] == f"user-input-{family}-{suffix}")
-                roots = (feature.MCP_TYPE_ROOTS if family == "mcp" else feature.APP_NODE_TYPE_ROOTS if family == "app-node" else tests) if suffix == "types" else tests
+                roots = (feature.MCP_TYPE_ROOTS if family == "mcp" else feature.APP_NODE_TYPE_ROOTS if family == "app-node" else
+                    feature.DESKTOP_QUESTION_TYPE_ROOTS if family == "desktop-host" else tests) if suffix == "types" else tests
                 self.assertEqual(check["automatic_required_files"], list(roots))
                 self.assertEqual(check["argv"][-len(roots):], list(roots))
                 self.assertEqual(check["patterns"], [])
@@ -372,6 +373,29 @@ class QuestionCheckTests(unittest.TestCase):
         for changed, requested in [(paths + ["modules/domain/unrelated.ts"], required), (paths + [paths[0]], required),
             (paths, required | {"completion-all"}), (paths, required | {"focused-tests"}), (paths, required | {"control-plane"})]:
             selected, _ = feature.refine(ROOT, changed, requested, checks, original, {})
+            self.assertEqual(selected, original)
+
+    def test_desktop_question_profile_keeps_real_host_and_original_client_coverage(self):
+        paths = list(dict.fromkeys(feature.DESKTOP_QUESTION_SCOPE)); required = {"documentation", "agent-support", "architecture", "user-input-controller-unit"}
+        plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+        expected = required | feature.APP_CHECKS | feature.DESKTOP_QUESTION_CHECKS | {"user-input-contract-unit", "user-input-contract-types"}
+        self.assertEqual({c["id"] for c in plan["selected"]}, expected)
+        real = next(c for c in plan["selected"] if c["id"] == "user-input-desktop-host-journey")
+        self.assertEqual(real["timeout"], 900)
+        self.assertIn("--workers=1", real["argv"]); self.assertIn("--retries=0", real["argv"])
+        self.assertEqual(real["argv"][-1], "packaged-desktop-questions.e2e.spec.ts")
+        checks = catalog.definitions(ROOT); original = [c for c in checks if c["id"] == "control-plane"]; source = feature._text
+        for missing in (*feature.DESKTOP_QUESTION_TYPE_ROOTS, feature.MCP_TYPE_ROOTS[0],
+            "modules/contracts/headless/headless-training-resource-policy.ts", "modules/ui/shared/assistant/AssistantDrawer.tsx"):
+            def read(root, name):
+                if name == missing: raise OSError("Synthetic missing Desktop question support")
+                return source(root, name)
+            with patch.object(feature, "_text", side_effect=read):
+                selected, _ = feature.refine(ROOT, paths, required, checks, original, {})
+            self.assertEqual(selected, original, missing)
+        for scope, requested in [(paths + [paths[0]], required), (paths + ["modules/domain/unrelated.ts"], required),
+            (paths, required | {"completion-all"}), (paths, required | {"control-plane"}), (paths, required | {"focused-tests"})]:
+            selected, _ = feature.refine(ROOT, scope, requested, checks, original, {})
             self.assertEqual(selected, original)
 
 

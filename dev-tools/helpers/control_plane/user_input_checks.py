@@ -299,6 +299,19 @@ APP_SCOPE = tuple(dict.fromkeys((*APP_FILES, *APP_DOC_SECTIONS, *SUPPORT_SCOPE))
 APP_CHECKS = {"user-input-app-node-unit", "user-input-app-node-types", "user-input-app-ui-unit", "user-input-app-ui-types",
     "user-input-renderer-unit", "user-input-renderer-types", "user-input-external-unit", "user-input-external-types",
     *DRAWER_CHECKS, *PERMISSION_CHECKS, *EXTERNAL_BUILDS, *TRANSPORT_BUILDS}
+DESKTOP_QUESTION_FILES = (
+    "dev-tools/scripts/qualification/visual-composer/desktop-question-workflow-profile.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/desktop-question-journey.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-questions.e2e.spec.ts",
+    "dev-tools/scripts/qualification/tests/desktop-question-workflow-profile.unit.test.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts")
+COHORTS["desktop-host"] = (DESKTOP_QUESTION_FILES[3],
+    "dev-tools/scripts/qualification/tests/desktop-asset-workflow-profile.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts")
+DESKTOP_QUESTION_TYPE_ROOTS = tuple(dict.fromkeys((*COHORTS["desktop-host"], *DESKTOP_QUESTION_FILES)))
+DESKTOP_QUESTION_SCOPE = (*APP_SCOPE, *DESKTOP_QUESTION_FILES)
+DESKTOP_QUESTION_CHECKS = {"user-input-desktop-host-unit", "user-input-desktop-host-types", "user-input-desktop-host-journey",
+    "user-input-mcp-unit", "user-input-mcp-types", "user-input-codex-unit", "user-input-codex-types"}
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
 SHARED_ADDITIONS = {
@@ -394,7 +407,8 @@ def _shared_only(root):
 def definitions(root):
     result = []
     for family, tests in COHORTS.items():
-        type_roots = MCP_TYPE_ROOTS if family == "mcp" else APP_NODE_TYPE_ROOTS if family == "app-node" else tests
+        type_roots = (MCP_TYPE_ROOTS if family == "mcp" else APP_NODE_TYPE_ROOTS if family == "app-node" else
+            DESKTOP_QUESTION_TYPE_ROOTS if family == "desktop-host" else tests)
         module = "NodeNext" if family == "mcp" else "commonjs"
         resolution = "NodeNext" if family == "mcp" else "node"
         unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family in {"renderer", "app-ui"} else
@@ -404,13 +418,18 @@ def definitions(root):
             *(["--jsx", "react-jsx"] if family == "renderer" else []), *type_roots]
         if family == "app-node":
             types[types.index("--lib") + 1] = "ES2024,DOM"
-        if family == "app-ui":
+        if family in {"app-ui", "desktop-host"}:
             types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
                 "--module", "ES2022", "--moduleResolution", "Bundler", "--jsx", "react-jsx", "--lib", "ES2024,DOM,DOM.Iterable",
                 "--types", "node,vite/client", *type_roots]
         for suffix, argv in (("unit", unit), ("types", types)):
             result.append({"id": "user-input-" + family + "-" + suffix, "patterns": [], "argv": argv,
                 "timeout": 180, "automatic_required_files": list(type_roots if suffix == "types" else tests)})
+    result.append({"id": "user-input-desktop-host-journey", "patterns": [], "argv": ["node",
+        "node_modules/@playwright/test/cli.js", "test", "--config=dev-tools/config/playwright.visual-composer.config.ts",
+        "--project=packaged-desktop", "--workers=1", "--retries=0", "--forbid-only",
+        "--grep=packaged Desktop answers connected questions through original app controls$", "packaged-desktop-questions.e2e.spec.ts"],
+        "timeout": 900, "automatic_required_files": list(DESKTOP_QUESTION_TYPE_ROOTS)})
     result.append({"id": "user-input-controller-unit", "patterns": [], "argv": [sys.executable, "-B", "-m", "unittest",
         "dev-tools.helpers.tests.test_control_plane_user_input_checks", "dev-tools.helpers.tests.test_control_plane_focused",
         "dev-tools.helpers.tests.test_control_plane_collector_support"], "timeout": 300,
@@ -435,6 +454,7 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     mcp_scope = bool(scope.intersection(MCP_TRIGGERS)) and scope <= set(MCP_SCOPE)
     template_scope = TEMPLATE_FILES[0] in scope and scope <= set(TEMPLATE_SCOPE)
     app_scope = "modules/ui/shared/assistant/connectedQuestionController.ts" in scope and scope <= set(APP_SCOPE)
+    desktop_question_scope = DESKTOP_QUESTION_FILES[1] in scope and scope <= set(DESKTOP_QUESTION_SCOPE)
     if transport_scope:
         core = {"user-input-transport-unit", "user-input-transport-types", *TRANSPORT_BUILDS}
     if renderer_scope:
@@ -458,16 +478,21 @@ def refine(root, paths, explicit_required, checks, selected, covered):
         core |= {"user-input-templates-unit", "user-input-templates-types", "user-input-owner-unit", "user-input-owner-types",
             "user-input-broker-unit", "user-input-broker-types", "user-input-wait-unit", "user-input-wait-types",
             "user-input-codex-unit", "user-input-codex-types", "user-input-external-unit", "user-input-external-types", *TEMPLATE_BUILDS}
-    if app_scope:
+    if app_scope or desktop_question_scope:
         core |= APP_CHECKS
+    if desktop_question_scope:
+        core |= DESKTOP_QUESTION_CHECKS
     allowed = {"documentation", "agent-support", "architecture", *core, *support}
-    if (not paths or len(paths) != len(scope) or not (app_scope or template_scope or mcp_scope or external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
+    if (not paths or len(paths) != len(scope) or not (desktop_question_scope or app_scope or template_scope or mcp_scope or external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
         return selected, covered
     try:
         for name in (*CONTRACT_SCOPE, *SUPPORT_SCOPE, *ORIGINAL_CONTROLLERS):
             _text(root, name)
-        if app_scope:
+        if desktop_question_scope:
+            for name in (*DESKTOP_QUESTION_FILES, *DESKTOP_QUESTION_TYPE_ROOTS, *COHORTS["mcp"], *MCP_TYPE_ROOTS, *COHORTS["codex"]):
+                _text(root, name)
+        if app_scope or desktop_question_scope:
             for name in (*APP_FILES, *COHORTS["app-node"], *APP_NODE_TYPE_ROOTS, *COHORTS["app-ui"], *COHORTS["renderer"], *COHORTS["external"]):
                 _text(root, name)
             if any(_text(root, name).count(heading) != 1 for name, heading in APP_DOC_SECTIONS.items()):

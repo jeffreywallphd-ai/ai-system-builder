@@ -164,10 +164,19 @@ test("question forwarding shares the original four-request lane and keeps Manage
 });
 
 test("official SDK rejects altered protected state before the original answer dispatcher", {timeout: 10_000}, async t => {
+  let alterations = 0;
   const f = await fixture(t, "core", "accept", {mutate(params) {
-    if (typeof params.requestState === "string") params.requestState = params.requestState.slice(0, -1) + (params.requestState.endsWith("a") ? "b" : "a");
+    if (typeof params.requestState !== "string") return;
+    const original = params.requestState, separator = original.lastIndexOf("."), tag = original.slice(separator + 1);
+    assert(separator > 0 && /^[A-Za-z0-9_-]{4,}$/.test(tag));
+    // Change protected bytes, not unused bits in the final encoded character.
+    // Retain the original envelope and length so this still tests integrity.
+    const altered = (tag[0] === "a" ? "b" : "a") + tag.slice(1);
+    assert.notDeepEqual(Buffer.from(altered, "base64url"), Buffer.from(tag, "base64url"));
+    params.requestState = original.slice(0, separator + 1) + altered; alterations++;
   }});
   await assert.rejects(f.ask(), /Invalid or expired requestState/);
+  assert.equal(alterations, 1);
   assert.equal(f.calls.filter(call => call.input.action === "answer").length, 0);
   assert.equal(f.calls.filter(call => call.input.action === "prepare").length, 1); assert.equal(f.standaloneRequests(), 0);
 });

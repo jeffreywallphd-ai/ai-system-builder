@@ -139,8 +139,8 @@ existing drawer, client, shell, notification and approval behavior.
 ## Answer a connected assistant
 
 `ConnectedQuestionPanel` reuses `AssistantQuestionSurface` in the drawer's
-scrollable message area. Open the drawer and answer the shown form, or use Check
-for questions. This works without an internal API key or focus permission.
+scrollable message area. Open the drawer and answer the shown form, or choose
+Check connected questions. No internal API key or focus permission is needed.
 Background discovery is quiet when the connection is unavailable. Notifications
 contain generic text, never question labels or answers.
 
