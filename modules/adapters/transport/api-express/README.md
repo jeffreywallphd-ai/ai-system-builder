@@ -219,3 +219,12 @@ approval or window grant authorizes an action. Uninstall retains System data;
 unsupported rollback remains denied. This transport integration uses the
 original host step owners; production Root/native activation and installed-host
 qualification remain separate pending work.
+
+The exact POST routes `/api/headless/agent/user-input` and
+`/api/headless/browser/user-input` retain centralized workspace/asset read policy.
+The agent path requires its registered agent purpose; the browser path requires
+same-origin headers and its existing authenticated document proof. Only ordinary
+list/read/answer is available in the browser envelope. Both routes detach and
+validate bounded results before the final original delivery fence. They enable
+no provider request, window takeover, approval, arbitrary endpoint or private app
+result read.

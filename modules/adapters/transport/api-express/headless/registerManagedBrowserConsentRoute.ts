@@ -1,4 +1,8 @@
 import { raw, type Application, type Request, type RequestHandler, type Response } from "express";
+import {MANAGED_BROWSER_USER_INPUT_PATH, HEADLESS_APP_USER_INPUT_RESULT_BYTES, readManagedAppUserInputEnvelope,
+  readHeadlessAppUserInputResult, type HeadlessAppUserInputRequest, type HeadlessAppUserInputResult} from "../../../../contracts/headless";
+import type {HeadlessQuestionPublication} from "../../../../application/ports/headless-user-input";
+import {captureExternalQuestionPublication} from "../../../../application/services/headless-user-input/headless-external-question-channel";
 
 import { isUiControlId, readUiControlObservation, readUiControlTimedGrant, readUiPresentationPullResult, sameUiControlLease,
   type HeadlessHostIncarnationId, type UiControlObservation, type UiControlTimedGrant } from "../../../../contracts/headless";
@@ -22,7 +26,7 @@ const CALL_MS = 5_000;
 
 type Document<Identity> = { readonly identity: Identity; readonly target: unknown; readonly proof: unknown };
 type Current = () => boolean;
-type Lane = "consent" | "observe" | "plan-approval" | "plan-chat" | ManagedBrowserPresentationOperation;
+type Lane = "consent" | "observe" | "plan-approval" | "plan-chat" | "user-input" | ManagedBrowserPresentationOperation;
 type ApprovalChannel = "app-popup" | "authenticated-chat";
 type LeaseResponse = {readonly result: unknown; readonly canPublish: Current};
 
@@ -37,6 +41,8 @@ export type ManagedBrowserConsentHandlers<Identity> = {
   readonly consent: (document: Document<Identity>, target: unknown, phase: "accept" | "ready", current: Current) => Promise<UiControlTimedGrant | undefined>;
   readonly revoke: (document: Document<Identity>, target: unknown, current: Current) => Promise<boolean>;
   readonly disconnect: (document: Document<Identity>) => boolean;
+  readonly userInput?: (document: Document<Identity>, request: HeadlessAppUserInputRequest, current: Current) =>
+    Promise<HeadlessQuestionPublication<HeadlessAppUserInputResult> | undefined>;
   readonly planApproval?: (document: Document<Identity>, request: ManagedBrowserPlanApprovalRequest, current: Current,
     channel: ApprovalChannel) => Promise<{readonly value:unknown; readonly canPublish:Current;
       readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>} | undefined>;
@@ -60,8 +66,9 @@ export function registerManagedBrowserConsentRoute<Identity>(app: Pick<Applicati
     const handlers = open && origin && getHandlers();
     if (!handlers) return error(response, 404);
     const planReview = lane === "plan-approval" || lane === "plan-chat";
+    if (lane === "user-input" && !handlers.userInput) return error(response, 404);
     if (planReview && !handlers.planApproval) return error(response, 404);
-    if (lane !== "consent" && lane !== "observe" && !planReview && !handlers.deliveryEnabled) return error(response, 404);
+    if (lane !== "consent" && lane !== "observe" && lane !== "user-input" && !planReview && !handlers.deliveryEnabled) return error(response, 404);
     if (request.headers.origin !== origin || request.headers["sec-fetch-site"] !== "same-origin") return error(response, 403);
     const identity = handlers.identify({auth: getExpressAuthContext(request), organization: getExpressOrganizationContext(request),
       organizationHeader: request.headers["x-organization-id"]});
@@ -86,6 +93,7 @@ export function registerManagedBrowserConsentRoute<Identity>(app: Pick<Applicati
   app.post(MANAGED_BROWSER_OBSERVE_PATH, attach(MANAGED_BROWSER_OBSERVE_PATH, "observe"));
   app.post(MANAGED_BROWSER_PLAN_APPROVAL_PATH, attach(MANAGED_BROWSER_PLAN_APPROVAL_PATH, "plan-approval"));
   app.post(MANAGED_BROWSER_PLAN_CHAT_PATH, attach(MANAGED_BROWSER_PLAN_CHAT_PATH, "plan-chat"));
+  app.post(MANAGED_BROWSER_USER_INPUT_PATH, attach(MANAGED_BROWSER_USER_INPUT_PATH, "user-input"));
   app.post(MANAGED_BROWSER_DELIVERY_PATH, attach(MANAGED_BROWSER_DELIVERY_PATH, "pull"));
   app.post(MANAGED_BROWSER_ACKNOWLEDGE_PATH, attach(MANAGED_BROWSER_ACKNOWLEDGE_PATH, "acknowledge"));
   app.post(MANAGED_BROWSER_CONTEXT_PATH, attach(MANAGED_BROWSER_CONTEXT_PATH, "challenge"));
@@ -111,6 +119,19 @@ async function respond<Identity>(request: Request, response: Response, handlers:
   identity: Identity, current: Current, lane: Lane) {
   if (!current()) return error(response, 403);
   const raw = readBody(request.body);
+  if (lane === "user-input") {
+    const input = readManagedAppUserInputEnvelope(raw), proof = request.headers[MANAGED_BROWSER_DOCUMENT_HEADER];
+    if (!input) return error(response, 400);
+    if (!isManagedBrowserDocumentProof(proof) || input.document.hostIncarnationId !== handlers.hostIncarnationId) return error(response, 403);
+    const original = handlers.userInput;
+    if (!original) return error(response, 404);
+    const publication = captureExternalQuestionPublication(await original.call(handlers, {identity, target: input.document, proof}, input.request, current));
+    if (!publication || !current()) return error(response, 403);
+    const result = readHeadlessAppUserInputResult(publication.result, input.request);
+    if (!result || Buffer.byteLength(JSON.stringify(result), "utf8") > HEADLESS_APP_USER_INPUT_RESULT_BYTES) return error(response, 503);
+    if (!current() || handlers.userInput !== original || !publication.canPublish()) return error(response, 403);
+    return response.json(result);
+  }
   if (lane === "plan-approval" || lane === "plan-chat")
     return respondPlanApproval(raw, request, response, handlers, identity, current, lane === "plan-chat" ? "authenticated-chat" : "app-popup");
   if (lane !== "consent" && lane !== "observe") return respondPresentation(raw, lane, request, response, handlers, identity, current);

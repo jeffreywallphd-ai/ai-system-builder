@@ -109,3 +109,9 @@ Separate chat Stop, job Stop, result history and physical settlement. After
 positive original retirement, metadata reads still use fresh Root permission
 and retain actual original read IO. Retry fills a draft for a new approved plan.
 Reopening the drawer only reads; a new chat is an explicit backend request.
+
+External ordinary questions use `composeDesktopHeadlessUserInput` and the
+existing TLS registration/global automation owner. The trusted main frame may
+list/read/answer without focus or provider credentials. Preserve original
+registration/deadline and independent native drain; Task17 MCP continuation and
+Tasks18/19 installed-host journeys remain distinct qualification scopes.

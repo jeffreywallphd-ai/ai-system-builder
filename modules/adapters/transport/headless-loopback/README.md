@@ -75,3 +75,9 @@ approval or window grant authorizes an action. Uninstall retains System data;
 unsupported rollback remains denied. This transport integration uses the
 original host step owners; production Root/native activation and installed-host
 qualification remain separate pending work.
+
+The optional `/aisb-headless/v1/user-input` endpoint uses the existing pinned TLS
+connector, credential verification, byte/concurrency/rate limits and final Root
+publication fence. A credential's original lifetime owns the question; socket or
+response closure only ends that delivery. No new pairing permission or generic
+execution endpoint is introduced.

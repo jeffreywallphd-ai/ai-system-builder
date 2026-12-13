@@ -303,6 +303,7 @@ import { composeManagedHeadlessAuthoring } from "./composeManagedHeadlessAuthori
 import { composeManagedHeadlessPlanReview } from "./composeManagedHeadlessPlanReview";
 import { ReadHeadlessDatasetMetadataUseCase } from "../../../application/use-cases/dataset-version/headless-dataset-metadata.use-case";
 import { composeManagedHeadlessPlanApprovals } from "./composeManagedHeadlessPlanApprovals";
+import {composeManagedHeadlessUserInput} from "./composeManagedHeadlessUserInput";
 import type { HeadlessHostIncarnationId } from "../../../contracts/headless";
 import type { TenantPlacementConfig } from "../../../contracts/config";
 import { composeSystemBuild, type ComposeSystemBuildOptions } from "../../shared/composition/composeSystemBuild";
@@ -713,6 +714,7 @@ export interface ServerHostComposition {
     readonly workflowReads?: true;
     readonly read: ReturnType<typeof composeManagedAgentReads>;
     readonly author: ReturnType<typeof composeManagedHeadlessAuthoring>["execute"];
+    readonly userInput?: NonNullable<ReturnType<typeof composeManagedHeadlessUserInput>>["execute"];
     readonly conversation?: ReturnType<typeof composeManagedHeadlessConversation>["execute"];
     readonly planReview?: ReturnType<typeof composeManagedHeadlessPlanReview> & {
       readonly allowModelDownload?: true; readonly allowModelReferenceSave?: true;
@@ -827,6 +829,7 @@ export function composeServerHost(
   let managedSavedState: ReturnType<typeof composeManagedSavedState> | undefined;
   let managedBrowserConsent: ReturnType<ServerHostComposition["getManagedBrowserConsent"]>;
   let frontierAssistant: ReturnType<typeof composeManagedFrontierAssistant> | undefined;
+  let headlessUserInput: ReturnType<typeof composeManagedHeadlessUserInput>;
   let managedHeadlessAgent: ReturnType<ServerHostComposition["getManagedHeadlessAgent"]>;
   let headlessSystemBuildOptions: ComposeSystemBuildOptions | undefined;
   let headlessSystemOperationNativePorts: HeadlessSystemOperationNativePorts | undefined;
@@ -848,6 +851,7 @@ export function composeServerHost(
   function retireHost() {
     frontierAssistant?.port.stopAdmission();
     frontierAssistant?.port.close();
+    headlessUserInput?.close();
     sharedHeadlessAutomation?.stopAdmission();
     for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
     // Retirement is monotonic and precedes every asynchronous startup/cleanup
@@ -2070,7 +2074,11 @@ export function composeServerHost(
                 comparisons: new CompareDatasetVersionsUseCase(dependencies)});
             } : undefined,
           });
+        if (sharedHeadlessAutomation) headlessUserInput = composeManagedHeadlessUserInput({hostIncarnationId, workspaces, contexts,
+          authorization: workspaceAuthorization, createNative: sharedHeadlessAutomation.createRootExternalQuestions,
+          isOpen: () => !hostRetired && sharedHeadlessAutomation.isCurrent()});
         managedHeadlessAgent = {hostIncarnationId, workflowReads: true, author: authoring.execute,
+          ...(headlessUserInput ? {userInput: headlessUserInput.execute} : {}),
           ...(messageKeys ? { conversation: (input, registration, current) => managedConversations
             ? managedConversations.execute(input, registration, current)
             : Promise.resolve({ ok: false, code: "headless.unavailable" } as const) } : {}),
@@ -2269,6 +2277,7 @@ export function composeServerHost(
             nativeSystemPresentation: true, systemWindowContents,
             authorizeSystemResources: (principal, workspaceId, scopes) => authorize(workspaceAuthorization, [...readScopes, ...scopes])(principal, workspaceId),
             authorize: authorize(workspaceAuthorization),
+            userInput: headlessUserInput,
             authorizeObservation: authorize(observation),
             async resolvePresentation(principal, workspaceId, intent, {passive, target, isCurrent}) {
               if (intent.action === "show-asset") {
@@ -2651,6 +2660,8 @@ export function composeServerHost(
           await managedConversations?.drain();
           if (frontierAssistant && !await frontierAssistant.port.observeOriginalSettlement())
             throw new Error("Original server assistant retirement is unavailable.");
+          if (headlessUserInput && !await headlessUserInput.observeOriginalSettlement())
+            throw new Error("Original server question retirement is unavailable.");
           if (normalModelOwners && !await normalModelOwners.observe())
             throw new Error("Original server model retirement is unavailable.");
         }

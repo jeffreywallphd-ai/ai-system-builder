@@ -23,6 +23,7 @@ export function composeDesktopHeadlessConnection(dependencies: {
   readonly conversation?: ReturnType<typeof composeDesktopHeadlessConversation>;
   readonly presentation?: Parameters<typeof startDesktopHeadlessLoopback>[0]["presentation"];
   readonly planReview?: Parameters<typeof startDesktopHeadlessLoopback>[0]["planReview"];
+  readonly userInput?: Parameters<typeof startDesktopHeadlessLoopback>[0]["userInput"];
   readonly modelTaskControl?: Parameters<typeof startDesktopHeadlessLoopback>[0]["modelTaskControl"];
   readonly allowNewModelSourcePairings?: true;
   readonly dataPreview?: Parameters<typeof startDesktopHeadlessLoopback>[0]["dataPreview"];
@@ -94,6 +95,7 @@ export function composeDesktopHeadlessConnection(dependencies: {
       }, read: dependencies.read, authoring: dependencies.authoring, conversation: dependencies.conversation,
       presentation: dependencies.presentation,
       planReview: dependencies.planReview,
+      userInput: dependencies.userInput,
       modelTaskControl: dependencies.modelTaskControl,
       dataPreview: dependencies.dataPreview,
       isAdmitted: () => open && endpoint !== undefined,

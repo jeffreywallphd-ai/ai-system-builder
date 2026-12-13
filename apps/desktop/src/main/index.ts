@@ -24,6 +24,7 @@ import {registerDesktopFrontierAssistantIpc, isDesktopAssistantAppDocument} from
 import { DESKTOP_UI_CONTROL_RETIRED_EVENT } from "../../../../modules/contracts/headless";
 import { captureDesktopHeadlessPairingWindow, registerDesktopHeadlessPairingIpc } from "./desktopHeadlessPairingIpc";
 import { registerDesktopHeadlessPlanApprovalIpc } from "./desktopHeadlessPlanApprovalIpc";
+import {registerDesktopHeadlessUserInputIpc} from "./desktopHeadlessUserInputIpc";
 import { registerDesktopHeadlessLocalFileSelectionIpc } from "./desktopHeadlessLocalFileSelectionIpc";
 import { registerDesktopUiControlIpc } from "./desktopUiControlIpc";
 import { installDesktopMainWindowMenu } from "./desktopMainWindowMenu";
@@ -381,6 +382,19 @@ app.whenReady().then(async () => {
       }
     },
   }).retire;
+  registerDesktopHeadlessUserInputIpc({ipcMain, getQuestions: desktopHost.getHeadlessUserInput,
+    resolveDocument(event) {
+      for (const window of openWindows) {
+        const entry = MAIN_WINDOW_VITE_DEV_SERVER_URL ??
+          pathToFileURL(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`)).href;
+        const current = () => openWindows.has(window) && !window.isDestroyed() && !window.webContents.isDestroyed() &&
+          isTrustedIpcSender(event, [window]) && !window.webContents.isLoadingMainFrame() &&
+          isDesktopAssistantAppDocument(window.webContents.getURL(), entry);
+        if (!current()) continue;
+        const frame = window.webContents.mainFrame;
+        return {key: frame, isCurrent: () => current() && window.webContents.mainFrame === frame};
+      }
+    }});
   registerDesktopHeadlessPlanApprovalIpc({
     ipcMain,
     getApprovals: desktopHost.getHeadlessPlanApprovals,

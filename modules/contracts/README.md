@@ -560,3 +560,12 @@ enable no window action or tool. The manifest-bound report-body decoder reuses
 all original case/count/cleanup checks; the existing full-source decoder still
 validates its entire source before delegation. Neither codec grants read,
 publication, integrity or execution authority.
+
+## External original question protocol
+
+The Headless family exports the finite external question request/result and app
+list/read/answer codecs. Preparation produces a host-issued locator; it is not
+an execution grant. Managed app envelopes bind the exact document host/workspace
+to the ordinary request. App and public acknowledgements omit private answers;
+only the original external result action can carry a validated answer. No codec
+asserts authentication, human action, native cleanup or client UI support.

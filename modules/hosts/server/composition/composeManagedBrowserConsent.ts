@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {types} from "node:util";
+import type {composeManagedHeadlessUserInput} from "./composeManagedHeadlessUserInput";
+import type {HeadlessAppUserInputRequest} from "../../../contracts/headless";
 
 import { createUiControlAuthority, type UiControlAgent } from "../../../application/services/ui-control/ui-control-authority.service";
 import {
@@ -44,6 +46,7 @@ export function composeManagedBrowserConsent(options: {
   readonly authorize: (principal: Principal, workspaceId: WorkspaceId) => Promise<boolean>;
   readonly authorizeObservation?: (principal: Principal, workspaceId: WorkspaceId) => Promise<boolean>;
   readonly planApprovals?: ReturnType<typeof composeManagedHeadlessPlanApprovals>;
+  readonly userInput?: NonNullable<ReturnType<typeof composeManagedHeadlessUserInput>>;
   readonly nativeAssetPresentation?: boolean;
   readonly assetWindowContents?: Pick<ReadAssetWindowContentsUseCase, "execute">;
   readonly nativeSystemPresentation?: boolean;
@@ -183,6 +186,18 @@ export function composeManagedBrowserConsent(options: {
   }
 
   return {
+    ...(options.userInput ? {
+      async userInput(document: AuthenticatedDocument, request: HeadlessAppUserInputRequest, current: () => boolean) {
+        const authenticated = await authenticate(document, current);
+        if (!authenticated?.isCurrent() || !current()) return;
+        const input = request.input, workspaceId = "workspaceId" in input ? input.workspaceId :
+          input.action === "answer" ? input.answer.target.workspaceId : input.target.workspaceId;
+        if (authenticated.target.workspaceId !== workspaceId) return;
+        return options.userInput!.executeApp(request, Object.freeze({organizationId: authenticated.owner.organizationId,
+          principalId: authenticated.owner.principalId, key: authenticated.owner,
+          isCurrent: () => open && current() && authenticated.isCurrent()}));
+      },
+    } : {}),
     ...(options.planApprovals ? {
       async planApproval(document: AuthenticatedDocument, request: ManagedBrowserPlanApprovalRequest, current: () => boolean,
         channel: HeadlessPlanReviewChannel = "app-popup") {

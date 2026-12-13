@@ -888,3 +888,10 @@ Both fixed Managed facades use one constructor-owned original training book and
 its existing aggregate 256-entry limit. Private reads select the matching facade.
 Only factory-original books are accepted; unknown, copied or rebound proof cannot
 supply ownership. Unsupported profiles keep training unavailable.
+
+`composeManagedHeadlessUserInput` binds questions to the authenticated agent
+purpose, tenant/principal and original registration. Current request context and
+workspace policy authorize each access. The existing browser document service
+exposes ordinary list/read/answer even when takeover delivery is disabled.
+Provider credentials and privileged decisions remain separate. Native question
+retirement joins the existing server shutdown checks.

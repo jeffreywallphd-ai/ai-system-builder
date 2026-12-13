@@ -21,6 +21,8 @@ import {createHeadlessUserInputService} from "../../../application/services/head
 import {ASSISTANT_LOOP_CEILINGS} from "../../../application/services/frontier-assistant/bounded-frontier-assistant.service";
 import {HEADLESS_QUESTION_TOOL_NAME} from "../../../application/services/headless-user-input/headless-question-tool-broker";
 import {composeInAppQuestionToolView, composeInAppQuestionTurn, type InAppQuestionTurnFactory} from "./composeInAppQuestionTurn";
+import {composeExternalHeadlessQuestionChannel, type ExternalHeadlessQuestionInvocation,
+  type RootExternalHeadlessQuestionOptions} from "./composeExternalHeadlessQuestionChannel";
 
 type Catalog = Parameters<typeof createHeadlessToolBroker>[0];
 type Assistant = Omit<Parameters<typeof composeFrontierAssistantController>[0], "documents" | "broker" | "tools" | "admission">;
@@ -144,6 +146,9 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
   }
   const dispatches = new AsyncLocalStorage<{forwarded: boolean; questionEntered: boolean}>();
   const appInvocations = new AsyncLocalStorage<InAppFrontierInvocation>();
+  const externalQuestions = new AsyncLocalStorage<ExternalHeadlessQuestionInvocation>();
+  let externalRoot: {readonly options: RootExternalHeadlessQuestionOptions;
+    readonly channel: ReturnType<typeof composeExternalHeadlessQuestionChannel>; readonly closeStore: () => void} | undefined;
   let finite: HeadlessToolBrokerPort;
   const captureCaller = (control: HeadlessToolCallContext) => {
     try {
@@ -178,9 +183,9 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
             selected = readStrictPassiveRecord(request, ["name", "argumentsJson"]);
             if (Object.keys(selected).length !== 2 || typeof selected.name !== "string" || typeof selected.argumentsJson !== "string") throw unavailable();
           } catch {return {kind: "not-dispatched" as const, code: "headless.invalid-request" as const};}
-          const app = appInvocations.getStore();
-          if (selected.name === HEADLESS_QUESTION_TOOL_NAME && app?.questions) {
-            const invocation = app.questions.prepare(request, active);
+          const app = appInvocations.getStore(), questions = app?.questions ?? externalQuestions.getStore();
+          if (selected.name === HEADLESS_QUESTION_TOOL_NAME && questions) {
+            const invocation = questions.prepare(request, active);
             if (!invocation || !originals.retainOriginalInvocation(invocation))
               return {kind: "not-dispatched" as const, code: "headless.unavailable" as const};
             // This actual owned local frame replaces no native participant.
@@ -247,7 +252,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       } catch {return Promise.resolve(undefined);}
     }}),
     inspect: hostOwner.inspect,
-    stopAdmission() {accepting = false; hostOwner.stopAdmission();},
+    stopAdmission() {accepting = false; hostOwner.stopAdmission(); externalRoot?.channel.close(); externalRoot?.closeStore();},
   });
   const createInAppSource = (options: InAppFrontierAssistantOptions, mode: "production" | "controlled-qualification" = "production") => {
     // The public Roots always use production. Controlled injection is an
@@ -341,8 +346,23 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       appRoot = Object.freeze({options, mode, current, factory}); return factory;
     } catch {return;}
   };
+  const createRootExternalQuestions = (options: RootExternalHeadlessQuestionOptions) => {
+    try {
+      if (externalRoot) return externalRoot.options === options ? externalRoot.channel : undefined;
+      if (!fixed() || !physicalCurrent() || !accepting || types.isProxy(options)) return;
+      const fields = readStrictPassiveRecord(options, ["getTemplate"]);
+      if (Object.keys(fields).length !== 1 || !originalModelMethod(options, "getTemplate", unavailable)) return;
+      const clock = now ? () => Reflect.apply(now, assistant, []) as number : Date.now;
+      const store = createHeadlessUserInputService({now: clock, issueId: randomUUID});
+      const channel = composeExternalHeadlessQuestionChannel({broker, store, templates: options, now: clock,
+        isCurrent: () => fixed() && physicalCurrent() && accepting && originalRoot(),
+        createClient: owner => assembly.createExternalClient(owner), run: (invocation, action) => externalQuestions.run(invocation, action)});
+      externalRoot = Object.freeze({options, channel, closeStore: () => store.close()}); return channel;
+    } catch {return;}
+  };
   registerOriginalHeadlessHostAssembly(assembly, {documents: host.documents, hostIncarnationId: host.hostIncarnationId,
-    admission, originals, createInAppSource, createRootInAppSource, isCurrent: () => fixed() && physicalCurrent(), stopAdmission: assembly.stopAdmission,
+    admission, originals, createInAppSource, createRootInAppSource, createRootExternalQuestions,
+    isCurrent: () => fixed() && physicalCurrent(), stopAdmission: assembly.stopAdmission,
     connectRoot(current) {
       if (rootConnected || typeof current !== "function" || types.isProxy(current)) throw unavailable();
       rootCurrent = current; rootConnected = true;

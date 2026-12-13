@@ -502,6 +502,8 @@ export async function createServer(
         allowWorkflowReads: handlers.workflowReads === true,
         allowModelSourceRead: clientPolicy.modelSourceReadAvailable,
         read: handlers.read,
+        ...(handlers.userInput ? {userInput: async (input, agent, current) => agent.purpose === "agent"
+          ? handlers.userInput!(input, agent, current) : {result: denied, canPublish: () => false}} : {}),
         author: async (input, agent, current) => agent.purpose === "agent" ? handlers.author(input, agent, current) : denied,
         ...(sendApprovedTurn ? {
           conversation: async (input, agent, current) => agent.purpose === "agent"

@@ -32,8 +32,8 @@ class QuestionCheckTests(unittest.TestCase):
 
     def test_inventory_is_finite_whole_file_and_contains_no_execution_filters(self):
         definitions = feature.definitions(ROOT)
-        self.assertEqual(len(definitions), 15)
-        self.assertEqual(len({c["id"] for c in definitions}), 15)
+        self.assertEqual(len(definitions), 17)
+        self.assertEqual(len({c["id"] for c in definitions}), 17)
         for family, tests in feature.COHORTS.items():
             for suffix in ("unit", "types"):
                 check = next(c for c in definitions if c["id"] == f"user-input-{family}-{suffix}")
@@ -41,7 +41,7 @@ class QuestionCheckTests(unittest.TestCase):
                 self.assertEqual(check["argv"][-len(tests):], list(tests))
                 self.assertEqual(check["patterns"], [])
                 self.assertFalse(any("test-name" in arg or "test-skip" in arg or "grep" in arg for arg in check["argv"]))
-                self.assertTrue(all(t.endswith((".unit.test.ts", ".ui.test.tsx")) for t in tests))
+                self.assertTrue(all(t.endswith((".unit.test.ts", ".ui.test.tsx", ".integration.test.ts")) for t in tests))
                 self.assertEqual(check["timeout"], 180)
         unit = next(c for c in definitions if c["id"] == "user-input-controller-unit")
         self.assertEqual(unit["argv"][4:], ["dev-tools.helpers.tests.test_control_plane_user_input_checks",
@@ -328,6 +328,30 @@ class QuestionCheckTests(unittest.TestCase):
             (paths, required | {"completion-all"}), (paths, required | {"control-plane"}), (paths, required | {"focused-tests"}),
             (paths, required | {"contract-family-surface-unit"})]:
             selected, _ = feature.refine(ROOT, changed_paths, changed_required, checks, original, {})
+            self.assertEqual(selected, original)
+
+    def test_external_channel_requires_whole_original_owner_wait_and_real_boundary_files(self):
+        paths = list(dict.fromkeys(feature.EXTERNAL_SCOPE))
+        required = {"user-input-contract-unit", "user-input-contract-types", "user-input-controller-unit",
+            "headless-original-system-desktop-types", "assistant-managed-settings-server-build", "documentation", "agent-support", "architecture"}
+        plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+        expected = required | {"user-input-external-unit", "user-input-external-types", "user-input-owner-unit", "user-input-owner-types",
+            "user-input-broker-unit", "user-input-broker-types", "user-input-wait-unit", "user-input-wait-types"}
+        self.assertEqual({check["id"] for check in plan["selected"]}, expected)
+        self.assertEqual(set(plan["coverage"]), set(paths))
+        self.assertEqual(len(feature.COHORTS["external"]), 9)
+        checks = catalog.definitions(ROOT); original = [check for check in checks if check["id"] == "control-plane"]
+        read = feature._text
+        for missing in (*feature.EXTERNAL_FILES, *feature.COHORTS["wait"], *feature.COHORTS["broker"]):
+            def source(root, name):
+                if name == missing: raise OSError("Synthetic missing original-channel support")
+                return read(root, name)
+            with patch.object(feature, "_text", side_effect=source):
+                selected, _ = feature.refine(ROOT, paths, required, checks, original, {})
+            self.assertEqual(selected, original, missing)
+        for scope, requested in [(paths + ["modules/domain/unrelated.ts"], required), (paths + [paths[0]], required),
+            (paths, required | {"completion-all"}), (paths, required | {"focused-tests"}), (paths, required | {"control-plane"})]:
+            selected, _ = feature.refine(ROOT, scope, requested, checks, original, {})
             self.assertEqual(selected, original)
 
 

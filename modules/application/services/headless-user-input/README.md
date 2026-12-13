@@ -89,3 +89,17 @@ the exact validated recorded values for an answer, or cancellation without
 values. The original bounded loop still applies its outbound projector and
 current disclosure policy before provider continuation. Public acknowledgements
 stay values-free. Form submission grants no transfer or action permission.
+
+`headless-external-question-channel` retains at most eight volatile host-issued
+locators with their original owner/deadline. It accepts fixed template names,
+reauthorizes current callers, preserves exact replay and fences final delivery
+and submission after callbacks. Expired locators cannot reconstruct owners.
+The private host factory, not this bookkeeping service, proves native retirement.
+Known empty preparation is busy; unavailable or malformed source data is not
+reported as ordinary loading. App question access needs no model-provider key.
+
+The finite `captureExternalQuestionPublication` helper protects the Node result
+boundary before neutral decoding: exact own data fields, no proxy/accessor or
+active nested value, detached result and captured strict synchronous publication
+fence. It is neither authorization nor native cleanup evidence. Pure contracts
+and the sandboxed preload remain Node-free.

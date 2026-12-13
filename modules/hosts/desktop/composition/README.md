@@ -1022,3 +1022,9 @@ Desktop threads this profile only into its app adapter. Managed threads the
 same Root-owned capture into its private app forwarder. External routes retain
 their original separate composition. No request field selects this capability.
 Component evidence grants no import, provider transfer, native or parent pass.
+
+`composeDesktopHeadlessUserInput` binds external questions to the actual local
+identity, current connector registration and workspace authorization. Its narrow
+app path uses a trusted current main-frame document without requiring focus or
+an internal provider key. The TLS request fence remains separate from original
+native lifetime. Shutdown closes presentation and observes the original drain.

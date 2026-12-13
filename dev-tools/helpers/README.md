@@ -812,3 +812,11 @@ Missing support, unrelated/mixed scope and explicit broad checks keep the
 original gates. It registers no production tool or provider and starts no
 product host, model, training task or full-system trial. A codec pass proves
 neither actual Codex display nor an authenticated external question owner.
+
+The finite `external` question cohort runs complete protocol/service/native
+owner/Root/TLS/HTTP/main-preload test files and strict test types. Its closed
+source allowlist also requires the original owner/broker/wait cohorts, Desktop
+strict types and Managed server build. Every support file and canonical appended
+boundary section must exist. Unknown scope, missing support, modified unrelated
+shared text or an explicitly requested broad gate retains normal full routing.
+The cohort grants no installed-host/client display or final product pass.

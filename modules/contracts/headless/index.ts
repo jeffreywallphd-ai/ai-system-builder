@@ -164,3 +164,4 @@ export * from "./headless-system-release-reference";
 export * from "./headless-published-system-lifecycle";
 export * from "./headless-system-operation";
 export * from "./headless-user-input";
+export * from "./headless-external-user-input";

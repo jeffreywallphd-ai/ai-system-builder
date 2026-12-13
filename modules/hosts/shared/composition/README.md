@@ -1121,3 +1121,10 @@ Production host/resource template activation, workspace/approval references,
 external mapping and actual Desktop/Managed journeys remain later tasks.
 Controlled synthetic-provider tests establish the composed behavior, not
 live-provider compatibility.
+
+`composeExternalHeadlessQuestionChannel` reuses the actual external client,
+shared durable admission and original invocation registry. A private context
+selects the existing local question frame. Template I/O and original wait remain
+owned after HTTP closes; only actual lease retirement releases private results.
+Unknown native work stays retained through shutdown. The Root supplies fixed
+ordinary templates under current workspace policy; no provider is called.

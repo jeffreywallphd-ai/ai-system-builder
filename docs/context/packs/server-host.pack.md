@@ -160,3 +160,10 @@ Incomplete profiles keep base-host functionality with assistant unavailable;
 proxy and competing selections are refused. Same-store and concrete partitions
 keep only the original base host. Focused
 wiring evidence is separate from authenticated browser/provider qualification.
+
+External ordinary questions use `composeManagedHeadlessUserInput` under original
+agent purpose, tenant/workspace policy and native shared admission. Browser input
+uses the existing authenticated document proof and works without takeover
+delivery/provider credentials. Public acknowledgement is not private result,
+permission or native retirement proof. Actual installed-host question journeys
+and modern MCP continuation have separate qualification tasks.

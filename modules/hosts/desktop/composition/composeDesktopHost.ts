@@ -39,6 +39,7 @@ import { composeDesktopHeadlessAuthoring } from "./composeDesktopHeadlessAuthori
 import { composeDesktopHeadlessConversation } from "./composeDesktopHeadlessConversation";
 import { composeDesktopHeadlessPlanReview } from "./composeDesktopHeadlessPlanReview";
 import { composeDesktopHeadlessPlanApprovals } from "./composeDesktopHeadlessPlanApprovals";
+import {composeDesktopHeadlessUserInput} from "./composeDesktopHeadlessUserInput";
 import { composeDesktopHeadlessLocalFileSelection } from "./composeDesktopHeadlessLocalFileSelection";
 import { registerDesktopSystemChangePoll } from "./registerDesktopSystemChangePoll";
 import { registerDesktopHeadlessTaskList } from "./registerDesktopHeadlessTaskList";
@@ -401,6 +402,7 @@ export interface DesktopHostComposition {
   /** Interactive main-process entry point. Never expose the object to a renderer. */
   getHeadlessConnection: () => DesktopHeadlessConnection | undefined;
   getHeadlessPlanApprovals: () => ReturnType<typeof composeDesktopHeadlessPlanApprovals> | undefined;
+  getHeadlessUserInput: () => ReturnType<typeof composeDesktopHeadlessUserInput>;
   getHeadlessLocalFileSelection: () => ReturnType<typeof composeDesktopHeadlessLocalFileSelection> | undefined;
   getUiControlOwner: () => DesktopUiControlOwner | undefined;
   disableWindowTakeover: () => void;
@@ -847,6 +849,7 @@ export function composeDesktopHost(
 
   const taskReconciler = createOwnedTaskReconciler();
   let headlessReadHandler: DesktopHeadlessReadHandler | undefined;
+  let headlessUserInput: ReturnType<typeof composeDesktopHeadlessUserInput>;
   let frontierAssistant: ReturnType<typeof composeDesktopFrontierAssistant> | undefined;
   let headlessConnection: DesktopHeadlessConnection | undefined;
   let headlessPlanApprovals: ReturnType<typeof composeDesktopHeadlessPlanApprovals> | undefined;
@@ -879,6 +882,7 @@ export function composeDesktopHost(
       headlessReadAdmissionClosed = true;
       frontierAssistant?.port.stopAdmission();
       frontierAssistant?.port.close();
+      headlessUserInput?.close();
       sharedHeadlessAutomation?.stopAdmission();
       for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
       headlessPlanApprovals = undefined;
@@ -890,7 +894,7 @@ export function composeDesktopHost(
       closeImageAdmission?.();
       const failures: unknown[] = [];
       const failed = (stage: "connection" | "system-owners" | "owned-runtimes" | "conversation" |
-        "model-observers" | "app-observers" | "audit", error: unknown) => {
+        "model-observers" | "app-observers" | "question-observers" | "audit", error: unknown) => {
         failures.push(error);
         // Diagnostics cannot replace a failed owner or expose its exception.
         try {
@@ -917,6 +921,10 @@ export function composeDesktopHost(
           await frontierAssistant.drainOriginalRequests();
           if (!await frontierAssistant.port.observeOriginalSettlement()) throw observerFailure();
         } catch (error) {failed("app-observers", error);}
+      }
+      if (headlessUserInput) {
+        try {if (!await headlessUserInput.observeOriginalSettlement()) throw observerFailure();}
+        catch (error) {failed("question-observers", error);}
       }
       try {await headlessAudit?.close(); headlessAudit = undefined;} catch (error) {failed("audit", error);}
       if (failures.length) throw new AggregateError(failures, "Desktop background task shutdown remains unconfirmed.");
@@ -970,6 +978,7 @@ export function composeDesktopHost(
     getFrontierAssistant: () => frontierAssistant,
     getHeadlessConnection: () => headlessConnection,
     getHeadlessPlanApprovals: () => headlessPlanApprovals,
+    getHeadlessUserInput: () => headlessUserInput,
     getHeadlessLocalFileSelection: () => headlessLocalFileSelection,
     getUiControlOwner: () => uiControlOwner,
     disableWindowTakeover() {
@@ -2952,6 +2961,10 @@ export function composeDesktopHost(
               execute: async (request, grant) => headlessLocalFileSelection?.preview(request, grant) ?? {result: {ok: false, code: "headless.unavailable"}},
               executeProvider: async (request, grant) => headlessLocalFileSelection?.previewProvider(request, grant) ?? {result: {ok: false, code: "headless.unavailable"}},
             } : undefined;
+            if (sharedHeadlessAutomation) headlessUserInput = composeDesktopHeadlessUserInput({hostIncarnationId, identity,
+              workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
+              createNative: sharedHeadlessAutomation.createRootExternalQuestions,
+              isOpen: () => !headlessReadAdmissionClosed && sharedHeadlessAutomation.isCurrent()});
             headlessConnection = composeDesktopHeadlessConnection({
               documents: organizationDocuments,
               identity,
@@ -2959,6 +2972,7 @@ export function composeDesktopHost(
               workspaces: startupWorkspaceShell.workspaceRepository,
               authorization: workspaceAuthorization,
               read: headlessReadHandler,
+              userInput: headlessUserInput,
               conversation: headlessConversation,
               presentation: uiControlOwner,
               planReview: headlessPlanReview,

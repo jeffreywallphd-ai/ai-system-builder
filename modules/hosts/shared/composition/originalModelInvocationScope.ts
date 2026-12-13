@@ -13,6 +13,7 @@ import {HEADLESS_TOOL_INPUT_BYTES} from "../../../adapters/transport/headless-mc
 import {captureOriginalHeadlessTaskStep, captureOriginalHeadlessBuildControl, matchesOriginalHeadlessTaskControl,
   type OriginalHeadlessBuildControlBinding} from "./originalHeadlessTaskControlSelection";
 import type {InAppFrontierAssistantOptions, RootInAppFrontierAssistantOptions} from "./composeInAppFrontierAssistant";
+import type {composeExternalHeadlessQuestionChannel, RootExternalHeadlessQuestionOptions} from "./composeExternalHeadlessQuestionChannel";
 import type {InAppAssistantSourceFactory} from "../../../application/ports/frontier-assistant";
 import {HEADLESS_APPROVED_TURN_OPERATION, parseHeadlessApprovedTurnRequest, parseHeadlessReadRequest,
   readHeadlessApprovedTurnResult} from "../../../contracts/headless";
@@ -38,6 +39,7 @@ interface OriginalHeadlessHostAssembly {
   readonly originals: OriginalModelInvocationCapture;
   createInAppSource(options: InAppFrontierAssistantOptions, mode?: "production" | "controlled-qualification"): InAppAssistantSourceFactory | undefined;
   createRootInAppSource(options: RootInAppFrontierAssistantOptions, mode?: "production" | "controlled-qualification"): InAppAssistantSourceFactory | undefined;
+  createRootExternalQuestions(options: RootExternalHeadlessQuestionOptions): ReturnType<typeof composeExternalHeadlessQuestionChannel> | undefined;
   isCurrent(): boolean;
   stopAdmission(): void;
   connectRoot(isCurrent: () => boolean): void;
@@ -87,7 +89,7 @@ export function captureOriginalHeadlessHostAssembly(options: {
     registeredClientId: fields.registeredClientId, originals: binding.originals,
     isCurrent: () => same() && binding.isCurrent() === true && same(), stopAdmission: binding.stopAdmission,
     bindOriginalOwners: binding.bindOriginalOwners, createInAppSource: binding.createInAppSource,
-    createRootInAppSource: binding.createRootInAppSource});
+    createRootInAppSource: binding.createRootInAppSource, createRootExternalQuestions: binding.createRootExternalQuestions});
 }
 export type CapturedOriginalHeadlessHostAssembly = NonNullable<ReturnType<typeof captureOriginalHeadlessHostAssembly>>;
 type Method = (...args: any[]) => any;

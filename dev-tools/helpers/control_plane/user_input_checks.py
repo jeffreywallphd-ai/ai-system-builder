@@ -85,6 +85,65 @@ CODEX_FILES = ("modules/adapters/transport/headless-mcp/codexQuestionForm.ts",
     "modules/adapters/transport/shared/tests/headless-user-input-boundary.unit.test.ts",
     "modules/adapters/transport/shared/README.md")
 CODEX_SCOPE = (*CODEX_FILES, *CONTRACT_SCOPE, *SUPPORT_SCOPE, *CODEX_DOC_SECTIONS)
+EXTERNAL_DOC_SECTIONS = {"docs/adr/ADR-0047-headless-system-builder-delegation.md": "## External original question channel\n",
+    "docs/security/headless-system-builder-threat-model.md": "## External original question boundary\n",
+    "modules/contracts/README.md": "## External original question protocol\n"}
+EXTERNAL_FILES = (
+    'modules/contracts/headless/headless-external-user-input.ts',
+    'modules/contracts/headless/tests/headless-external-user-input.unit.test.ts',
+    'modules/contracts/headless/index.ts',
+    'modules/contracts/README.md',
+    'modules/application/ports/headless-user-input/headless-user-input.port.ts',
+    'modules/application/ports/headless-user-input/index.ts',
+    'modules/application/ports/headless-user-input/README.md',
+    'modules/application/services/headless-user-input/headless-external-question-channel.ts',
+    'modules/application/services/headless-user-input/tests/headless-external-question-channel.unit.test.ts',
+    'modules/application/services/headless-user-input/README.md',
+    'modules/hosts/shared/composition/composeExternalHeadlessQuestionChannel.ts',
+    'modules/hosts/shared/composition/tests/external-original-question-channel.unit.test.ts',
+    'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts',
+    'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+    'modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts',
+    'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+    'modules/hosts/shared/composition/README.md',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessUserInput.ts',
+    'modules/hosts/desktop/composition/tests/desktop-headless-user-input.unit.test.ts',
+    'modules/hosts/desktop/composition/composeDesktopHeadlessConnection.ts',
+    'modules/hosts/desktop/composition/composeDesktopHost.ts',
+    'modules/hosts/desktop/composition/README.md',
+    'modules/hosts/server/composition/composeManagedHeadlessUserInput.ts',
+    'modules/hosts/server/composition/tests/managed-headless-user-input.unit.test.ts',
+    'modules/hosts/server/composition/composeManagedBrowserConsent.ts',
+    'modules/hosts/server/composition/tests/managed-browser-consent.unit.test.ts',
+    'modules/hosts/server/composition/composeServerHost.ts',
+    'modules/hosts/server/composition/README.md',
+    'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts',
+    'modules/adapters/transport/headless-loopback/tests/desktop-headless-user-input.integration.test.ts',
+    'modules/adapters/transport/headless-loopback/README.md',
+    'modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-headless-user-input-routes.integration.test.ts',
+    'modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts',
+    'modules/adapters/transport/api-express/headless/tests/managed-browser-user-input.integration.test.ts',
+    'modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts',
+    'modules/adapters/transport/api-express/README.md',
+    'apps/desktop/src/main/desktopHeadlessUserInputIpc.ts',
+    'apps/desktop/src/main/tests/desktop-headless-user-input-ipc.unit.test.ts',
+    'apps/desktop/src/main/index.ts',
+    'apps/desktop/src/preload/exposedApi.ts',
+    'apps/server/src/createServer.ts',
+    'docs/adr/ADR-0047-headless-system-builder-delegation.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'docs/context/packs/desktop-implementation.pack.md',
+    'docs/context/packs/server-host.pack.md',
+)
+EXTERNAL_SCOPE = (*EXTERNAL_FILES, *CONTRACT_SCOPE, *SUPPORT_SCOPE)
+EXTERNAL_BUILDS = {"headless-original-system-desktop-types", "assistant-managed-settings-server-build"}
+EXTERNAL_TRIGGERS = ("modules/contracts/headless/headless-external-user-input.ts",
+    "modules/application/services/headless-user-input/headless-external-question-channel.ts",
+    "modules/hosts/shared/composition/composeExternalHeadlessQuestionChannel.ts",
+    "modules/hosts/desktop/composition/composeDesktopHeadlessUserInput.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessUserInput.ts",
+    "apps/desktop/src/main/desktopHeadlessUserInputIpc.ts")
 RENDERER_FILES = ("modules/ui/shared/assistant/AssistantQuestionCard.tsx",
     "modules/ui/shared/assistant/assistantQuestionDraft.ts", "modules/ui/shared/assistant/AssistantDrawer.tsx",
     "modules/ui/shared/assistant/assistantDrawerController.ts", "modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
@@ -126,6 +185,17 @@ COHORTS = {
         "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts"),
     "wait": (WAIT_FILES[1], WAIT_FILES[3], WAIT_FILES[5], WAIT_FILES[7], WAIT_FILES[9], TRANSPORT_FILES[7]),
     "codex": (CODEX_FILES[1], CONTRACT_TEST, CODEX_FILES[4]),
+    "external": (
+        'modules/contracts/headless/tests/headless-external-user-input.unit.test.ts',
+        'modules/application/services/headless-user-input/tests/headless-external-question-channel.unit.test.ts',
+        'modules/hosts/shared/composition/tests/external-original-question-channel.unit.test.ts',
+        'modules/hosts/desktop/composition/tests/desktop-headless-user-input.unit.test.ts',
+        'modules/hosts/server/composition/tests/managed-headless-user-input.unit.test.ts',
+        'modules/adapters/transport/headless-loopback/tests/desktop-headless-user-input.integration.test.ts',
+        'modules/adapters/transport/api-express/headless/tests/managed-headless-user-input-routes.integration.test.ts',
+        'modules/adapters/transport/api-express/headless/tests/managed-browser-user-input.integration.test.ts',
+        'apps/desktop/src/main/tests/desktop-headless-user-input-ipc.unit.test.ts',
+    ),
 }
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
@@ -182,7 +252,7 @@ def _shared_only(root):
         text = _text(root, name)
         # The installed private owner may append its one known section. Keep all
         # earlier schema/base text exact and reject unrelated later headings.
-        for headings in (CODEX_DOC_SECTIONS, WAIT_DOC_SECTIONS, BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
+        for headings in (EXTERNAL_DOC_SECTIONS, CODEX_DOC_SECTIONS, WAIT_DOC_SECTIONS, BROKER_DOC_SECTIONS, A2UI_DOC_SECTIONS, RENDERER_DOC_SECTIONS, TRANSPORT_DOC_SECTIONS, OWNER_DOC_SECTIONS):
             heading = headings.get(name)
             if heading and heading in text:
                 if text.count(heading) != 1:
@@ -193,6 +263,11 @@ def _shared_only(root):
                 text = text[:first_owner]
                 if text.endswith("\n\n"):
                     text = text[:-1]
+        if name == "modules/contracts/headless/index.ts":
+            external = 'export * from "./headless-external-user-input";\n'
+            if text.count(external) != 1:
+                return False
+            text = text.replace(external, "", 1)
         if text.count(start) != 1:
             return False
         first = text.index(start)
@@ -220,7 +295,7 @@ def definitions(root):
         unit = (["node", "dev-tools/helpers/run_vitest_checks.mjs", "--", *tests] if family == "renderer" else
             ["node", "--import", "tsx", "--test", "--test-concurrency=1", "--", *tests])
         types = ["node", "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
-            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer", "broker", "wait", "codex"} else "ES2021,DOM",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM" if family in {"transport", "renderer", "broker", "wait", "codex", "external"} else "ES2021,DOM",
             *(["--jsx", "react-jsx"] if family == "renderer" else []), *tests]
         for suffix, argv in (("unit", unit), ("types", types)):
             result.append({"id": "user-input-" + family + "-" + suffix, "patterns": [], "argv": argv,
@@ -245,6 +320,7 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     broker_scope = bool(scope.intersection(BROKER_FILES)) and scope <= set(BROKER_SCOPE)
     wait_scope = bool(scope.intersection(WAIT_FILES)) and scope <= set(WAIT_SCOPE)
     codex_scope = bool(scope.intersection(CODEX_FILES)) and scope <= set(CODEX_SCOPE)
+    external_scope = bool(scope.intersection(EXTERNAL_TRIGGERS)) and scope <= set(EXTERNAL_SCOPE)
     if transport_scope:
         core = {"user-input-transport-unit", "user-input-transport-types", *TRANSPORT_BUILDS}
     if renderer_scope:
@@ -259,13 +335,21 @@ def refine(root, paths, explicit_required, checks, selected, covered):
         core |= {"user-input-wait-unit", "user-input-wait-types"}
     if codex_scope:
         core |= {"user-input-codex-unit", "user-input-codex-types"}
+    if external_scope:
+        core |= {"user-input-external-unit", "user-input-external-types", "user-input-owner-unit", "user-input-owner-types",
+            "user-input-broker-unit", "user-input-broker-types", "user-input-wait-unit", "user-input-wait-types", *EXTERNAL_BUILDS}
     allowed = {"documentation", "agent-support", "architecture", *core, *support}
-    if (not paths or len(paths) != len(scope) or not (codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
+    if (not paths or len(paths) != len(scope) or not (external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
         return selected, covered
     try:
         for name in (*CONTRACT_SCOPE, *SUPPORT_SCOPE, *ORIGINAL_CONTROLLERS):
             _text(root, name)
+        if external_scope:
+            for name in (*EXTERNAL_FILES, *COHORTS["external"], *COHORTS["wait"], *COHORTS["broker"], *OWNER_FILES):
+                _text(root, name)
+            if any(_text(root, name).count(heading) != 1 for name, heading in EXTERNAL_DOC_SECTIONS.items()):
+                return selected, covered
         if codex_scope:
             for name in (*CODEX_FILES, *COHORTS["codex"]):
                 _text(root, name)

@@ -1,4 +1,8 @@
 import {readHeadlessSystemBuildCancellationRequest, readHeadlessSystemBuildCancellationResult, type HeadlessSystemBuildCancellationRequest, type HeadlessSystemBuildCancellationResult} from "../../../contracts/headless";
+import {HEADLESS_USER_INPUT_AGENT_PATH, readHeadlessExternalUserInputRequest, readHeadlessExternalUserInputResult,
+  type HeadlessExternalUserInputRequest, type HeadlessExternalUserInputResult} from "../../../contracts/headless";
+import type {HeadlessQuestionPublication} from "../../../application/ports/headless-user-input";
+import {captureExternalQuestionPublication} from "../../../application/services/headless-user-input/headless-external-question-channel";
 import {readHeadlessSystemTestTaskRequest, readHeadlessSystemTestCancellationRequest, readHeadlessSystemTestTaskResult,
   type HeadlessSystemTestTaskRequest, type HeadlessSystemTestCancellationRequest, type HeadlessSystemTestTaskResult} from "../../../contracts/headless";
 import {readHeadlessModelTrainingInputsRequest, readHeadlessModelTrainingInputsResult, type HeadlessModelTrainingInputsRequest,
@@ -83,6 +87,8 @@ export interface DesktopHeadlessLoopback {
 export async function startDesktopHeadlessLoopback(dependencies: {
   readonly registrations: Pick<Registration, "completePairing"> & { readonly verifyCredential: (credential: unknown) => Promise<Grant> };
   readonly read: (request: unknown, currentGrant: () => Promise<Grant>) => Promise<HeadlessReadResult>;
+  readonly userInput?: {execute(request: HeadlessExternalUserInputRequest, grant: DesktopHeadlessAuthoringWireGrant,
+    requestCurrent: () => boolean): Promise<HeadlessQuestionPublication<HeadlessExternalUserInputResult>>};
   readonly authoring?: {
     readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly execute: (request: AuthoringRequest, grant: DesktopHeadlessAuthoringWireGrant,
@@ -259,6 +265,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       return;
     }
     if (request.method !== "POST" || (request.url !== PAIR_PATH && request.url !== READ_PATH &&
+        (request.url !== HEADLESS_USER_INPUT_AGENT_PATH || !dependencies.userInput) &&
         (request.url !== AUTHOR_PATH || !dependencies.authoring) &&
         (request.url !== HEADLESS_PLAN_REVIEW_PATH || !dependencies.planReview) &&
         (request.url !== HEADLESS_PLAN_STEP_PATH || !dependencies.planReview?.runStep) &&
@@ -336,7 +343,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       return;
     }
     if (!admitting() || response.destroyed) return;
-    const requiresFence = request.url === AUTHOR_PATH || request.url === HEADLESS_PLAN_REVIEW_PATH ||
+    const requiresFence = request.url === HEADLESS_USER_INPUT_AGENT_PATH || request.url === AUTHOR_PATH || request.url === HEADLESS_PLAN_REVIEW_PATH ||
       request.url === HEADLESS_PLAN_STEP_PATH || request.url === HEADLESS_MODEL_TASK_CONTROL_PATH || request.url === HEADLESS_APPROVED_TURN_PATH ||
       request.url === HEADLESS_LOCAL_FILE_PREVIEW_PATH || request.url === HEADLESS_PROVIDER_FILE_PREVIEW_PATH ||
       request.url === HEADLESS_WINDOW_CONTROL_PATH || initialGrant.isCurrent !== undefined;
@@ -348,6 +355,21 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           !sameScope(current, initialGrant) || !grantIsCurrent(current, requiresFence)) return undefined;
       return current;
     };
+    if (request.url === HEADLESS_USER_INPUT_AGENT_PATH && dependencies.userInput) {
+      const decoded = readHeadlessExternalUserInputRequest(body);
+      if (!decoded) {fail(response, 400, "headless.invalid-request"); return;}
+      const verified = await currentGrant();
+      if (!verified?.isCurrent) {fail(response, 403, "headless.forbidden"); return;}
+      const original = dependencies.userInput;
+      const publication = captureExternalQuestionPublication(await original.execute(decoded, verified,
+        () => admitting() && !response.destroyed && grantIsCurrent(verified, true)));
+      if (!publication) {fail(response, 503, "headless.unavailable"); return;}
+      const result = readHeadlessExternalUserInputResult(publication.result, decoded, verified.registeredClientId);
+      const final = await currentGrant();
+      if (!admitting() || response.destroyed) return;
+      if (!result || !final || dependencies.userInput !== original || !publication.canPublish()) {fail(response, 403, "headless.forbidden"); return;}
+      send(response, 200, result); return;
+    }
     if (request.url === HEADLESS_WINDOW_CONTROL_PATH && dependencies.presentation) {
       if (!presentationIsCurrent(initialGrant)) { fail(response, 403, "headless.forbidden"); return; }
       const decoded = readHeadlessWindowRequest(body);

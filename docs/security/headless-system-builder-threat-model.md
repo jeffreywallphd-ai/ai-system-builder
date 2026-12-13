@@ -9936,3 +9936,50 @@ and actual client display remain integration obligations. Rollback removes the
 unregistered codec and leaves existing app forms, approvals and accepted backend
 custody intact. No parent, physical cleanup or provider compatibility pass is
 inferred.
+
+## External original question boundary
+
+Question inputs are untrusted ordinary data. The wire vocabulary is versioned,
+finite and bounded; Node ingress rejects proxies, accessors and active objects
+before reflection. Fixed host templates own the fields and authorized resource
+choices. A request key, template name, submitted value or asserted human action
+cannot construct identity, approval, Stop authority or an executor.
+
+Both transport and actual Root retain their original authentication fences. TLS
+connector grants supply credential lifetime independently of the response.
+Managed agent purpose and tenant identity come from verified middleware output;
+the browser uses its existing same-origin document proof. Desktop uses its
+trusted current main frame without borrowing privileged focus authority. Each
+request reauthorizes workspace read access. Neither app-provider credentials nor
+window-takeover delivery are prerequisites for ordinary input.
+
+One original owner/deadline covers preparation and execution. At most eight
+volatile reservations/native frames are retained. Only an actual known busy
+admission can permit a retry on the same reservation. Expiry withdraws the local
+presentation and signal; it does not establish worker, I/O or lease cleanup.
+Native template I/O and the original event wait must both settle. Another native
+participant keeps the shared lane held after a local answer. Shutdown preserves
+unknown ownership and reports an unconfirmed original drain instead of replacing
+it with a public receipt or empty metadata collection.
+
+Public reads and answer acknowledgements omit private values. Only the exact
+original authenticated continuation can consume a validated private result after
+native retirement. Exact ordinary-answer replay recovers acknowledgement loss;
+a changed candidate cannot overwrite the original answer or poison replay.
+The final delivery and synchronous submission fences recheck the actual current
+app document/request after clocks and other callbacks. Revocation, wrong tenant,
+wrong client, malformed data, expiry, conflicting answer and stale document are
+covered by focused denial tests. Controlled middleware/owner fixtures do not
+claim live issuer, installed product UI, actual Codex rendering or final roadmap
+qualification.
+
+Privileged Node Root/main request wrappers apply the existing passive-data fence
+before a neutral reader can reflect on data. Outward question publications use
+one finite application capture: reject a proxy container, own accessors, proxy
+callbacks and active nested results; retain the original callback/receiver and
+exact fields; detach data; require literal synchronous `true` through delivery.
+Unexpected promises/thenables grant no publication. Each consumer still applies
+its neutral byte/correlation reader and current service/handler fence. Browser
+and sandboxed preload codecs stay Node-free. Focused direct-Proxy tests assert
+zero traps and no authorization/native dispatch, and actual transport fixtures
+reject active results before encoding them.

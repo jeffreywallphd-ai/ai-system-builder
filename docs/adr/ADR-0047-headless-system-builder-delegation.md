@@ -4836,3 +4836,39 @@ timer or provider request. External channel/continuation integration and actual
 host/client display remain separate pending tasks. Local compatibility fixtures
 pin MCP `2026-07-28` form vocabulary and installed official SDK `2.4.0` schemas;
 they are not a real Codex UI qualification.
+
+## External original question channel
+
+Desktop and Managed Roots now provide a finite ordinary-question channel to an
+already authenticated registered client. Passive `prepare` mints an opaque host
+locator with one original owner and deadline. `begin` can consume only that
+retained locator; an expired or unknown key cannot reconstruct an owner. The
+idempotency key deduplicates preparation and grants no permission.
+
+Actual entry uses the existing original external client, durable global
+admission, broker and native invocation registry. A private composition context
+selects the same local question frame used by the in-app controller. Template
+reads and the event-based wait remain inside the admitted original frame. A
+short HTTP reply, disconnect, app answer, cancellation or expiry cannot prove
+native closure or admit a second automation. Unknown I/O remains in custody.
+Private answers become consumable only after genuine original lease retirement.
+
+The original registered-client lifetime is separate from request delivery.
+Current tenant, principal, workspace, registration, exact question target and
+original deadline are checked on every operation and before publication. Both
+hosts expose only list/read/answer to the authenticated original app document.
+Those ordinary actions require no provider key, takeover lease or focused-window
+human assertion. Public question/status/acknowledgement data contain no submitted
+values. Private results remain with the original external continuation.
+
+The current Roots supply fixed workspace-confirmation, data-license and system
+description forms. Resource-source and training-setting templates stay
+unavailable until their host inventories are composed; no arbitrary replacement
+form is accepted. Existing privileged approvals, Settings and outbound disclosure
+controls remain independent. The external channel does not make an app-controlled
+provider call or grant permission to transfer an answer.
+
+Focused channel/Root/native-IPC/TLS/HTTP fixtures qualify this connection. Modern
+MCP continuation is the next task; installed Desktop/Managed question UI journeys
+and actual client display remain separate. No paid compatibility, model download,
+training, model accuracy or whole-product qualification is asserted here.

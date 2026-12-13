@@ -13,6 +13,10 @@ import { raw, type Application, type Request, type Response } from "express";
 import {HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS} from "../../../../contracts/headless";
 import {createHash} from "node:crypto";
 import {types} from "node:util";
+import {readHeadlessExternalUserInputRequest, readHeadlessExternalUserInputResult,
+  type HeadlessExternalUserInputRequest, type HeadlessExternalUserInputResult} from "../../../../contracts/headless";
+import type {HeadlessQuestionPublication} from "../../../../application/ports/headless-user-input";
+import {captureExternalQuestionPublication} from "../../../../application/services/headless-user-input/headless-external-question-channel";
 import {readHeadlessTrainingTaskReadRequest, readHeadlessTrainingTaskReadResult, readHeadlessTrainingCompletionRequest, readHeadlessTrainingCompletionResult} from "../../../../contracts/headless";
 import {readHeadlessModelTaskRequest, readHeadlessModelTaskValue, readHeadlessModelTaskCancellationRequest,
   isHeadlessModelTaskReadOperation, readHeadlessModelDownloadReviewRequest, readHeadlessModelDownloadReviewResult,
@@ -134,6 +138,8 @@ export type ManagedAgentRouteHandlers<Agent> = {
   readonly identify: (request: AuthAdmission, kind: keyof typeof MANAGED_HEADLESS_AGENT_PATHS) => Agent | undefined;
   readonly isCurrent: (agent: Agent) => boolean;
   readonly read: (input: HeadlessReadRequest, agent: Agent, current: () => boolean) => Promise<HeadlessReadResult>;
+  readonly userInput?: (input: HeadlessExternalUserInputRequest, agent: Agent, current: () => boolean) =>
+    Promise<HeadlessQuestionPublication<HeadlessExternalUserInputResult>>;
   readonly allowWorkflowReads?: boolean;
   readonly author: (input: Authoring, agent: Agent, current: () => boolean) => Promise<unknown>;
   readonly conversation?: (input: HeadlessApprovedTurnInput, agent: Agent, current: () => boolean) => Promise<HeadlessApprovedTurnResult>;
@@ -210,6 +216,7 @@ export function registerManagedHeadlessAgentRoutes<Agent extends object>(
       if (request.method !== "POST" || request.originalUrl !== path) return failure(response, 400, "headless.invalid-request");
       const handlers = getHandlers();
       if (!open || !handlers) return failure(response, 404, "headless.unavailable");
+      if (kind === "user-input" && !handlers.userInput) return failure(response, 404, "headless.unavailable");
       if (kind === "window" && !handlers.window) return failure(response, 404, "headless.unavailable");
       if (kind === "plan-review" && !handlers.planReview) return failure(response, 404, "headless.unavailable");
       if (kind === "plan-step" && !handlers.planStep && !handlers.cancelSystemBuild && !handlers.readSystemTestTask && !handlers.cancelSystemTest) return failure(response, 404, "headless.unavailable");
@@ -275,6 +282,16 @@ async function respond<Agent>(
   if (!current()) return failure(response, 403, "headless.forbidden");
   const value = parseBody(incoming.body, kind === "plan-review" ? HEADLESS_PLAN_REVIEW_MAX_REQUEST_BYTES : MAX_REQUEST_BYTES, kind === "plan-step");
   if (!value) return failure(response, 400, "headless.invalid-request");
+  if (kind === "user-input") {
+    const input = readHeadlessExternalUserInputRequest(value);
+    if (!input) return failure(response, 400, "headless.invalid-request");
+    const original = handlers.userInput; if (!original) return failure(response, 404, "headless.unavailable");
+    const publication = captureExternalQuestionPublication(await original.call(handlers, input, agent, current));
+    if (!publication) return failure(response, 503, "headless.unavailable");
+    const result = readHeadlessExternalUserInputResult(publication.result, input);
+    if (!current() || handlers.userInput !== original || !publication.canPublish()) return failure(response, 403, "headless.forbidden");
+    return result ? send(response, result) : failure(response, 503, "headless.unavailable");
+  }
   const conversation = handlers.conversation?.bind(handlers);
   const conversationPermission = handlers.canConverse?.bind(handlers);
   const canConverse = () => {

@@ -12,6 +12,7 @@ import { MANAGED_HEADLESS_LOCAL_FILE_PREVIEW_PATH } from "../../../../contracts/
 import { MANAGED_HEADLESS_PROVIDER_FILE_PREVIEW_PATH } from "../../../../contracts/headless";
 import { MANAGED_HEADLESS_APPROVED_TURN_PATH } from "../../../../contracts/headless";
 import type { SecurityScope } from "../../../../contracts/security";
+import {MANAGED_HEADLESS_USER_INPUT_AGENT_PATH, MANAGED_BROWSER_USER_INPUT_PATH} from "../../../../contracts/headless";
 
 export interface ApiRoutePolicy {
   public: boolean;
@@ -28,6 +29,7 @@ export const MANAGED_SAVED_STATE_PATHS = {
 } as const;
 export const MANAGED_HEADLESS_AGENT_PATHS = {
   read: "/api/headless/agent/read",
+  "user-input": MANAGED_HEADLESS_USER_INPUT_AGENT_PATH,
   author: "/api/headless/agent/author",
   conversation: MANAGED_HEADLESS_APPROVED_TURN_PATH,
   "plan-review": MANAGED_HEADLESS_PLAN_REVIEW_PATH,
@@ -47,6 +49,7 @@ export const API_ROUTE_POLICIES: ReadonlyMap<string, ApiRoutePolicy> = new Map<
 >([
   [`POST ${FRONTIER_ASSISTANT_API_PATH}`, {public: false, scopes: ["workspace:read", "provider-credential:use"]}],
   [`POST ${MANAGED_BROWSER_CONSENT_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
+  [`POST ${MANAGED_BROWSER_USER_INPUT_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   [`POST ${MANAGED_BROWSER_OBSERVE_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   [`POST ${MANAGED_BROWSER_PLAN_APPROVAL_PATH}`, { public: false, scopes: ["workspace:read", "asset:read", "asset:write"] }],
   [`POST ${MANAGED_BROWSER_PLAN_CHAT_PATH}`, { public: false, scopes: ["workspace:read", "asset:read", "asset:write"] }],
@@ -57,6 +60,7 @@ export const API_ROUTE_POLICIES: ReadonlyMap<string, ApiRoutePolicy> = new Map<
   [`POST ${MANAGED_BROWSER_CONTEXT_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   [`POST ${MANAGED_BROWSER_PUBLISH_CONTEXT_PATH}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   [`POST ${MANAGED_HEADLESS_AGENT_PATHS.read}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
+  [`POST ${MANAGED_HEADLESS_AGENT_PATHS["user-input"]}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   // The authoring use case requires the write scope for mutations. Preview is a read.
   [`POST ${MANAGED_HEADLESS_AGENT_PATHS.author}`, { public: false, scopes: ["workspace:read", "asset:read"] }],
   [`POST ${MANAGED_HEADLESS_AGENT_PATHS.conversation}`, { public: false, scopes: ["workspace:read", "asset:read", "asset:write", "runtime:read", "model:read"] }],
