@@ -13,3 +13,10 @@ Eight local waits and a 14-second acknowledgment deadline keep the view
 responsive. Late host results remain observed. Expiry or disposal does not send
 Stop, replay a call or prove that original work ended.
 Focused tests are separate from actual Desktop and live-provider qualification.
+
+The Root's existing native plan-control slot can render an optional exact
+permission reference. It reuses `HeadlessPlanApprovals` and the same original
+preload methods for popup and chat; no new IPC or authority is exposed. The
+reference/currentness callback stays in private UI composition and is never
+serialized to a model or transport. Native list/open and final authorization
+remain authoritative. Ordinary controls continue without a reference.

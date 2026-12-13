@@ -2,7 +2,7 @@
 import {act, StrictMode, useEffect} from "react";
 import {createRoot, type Root} from "react-dom/client";
 import {afterEach, beforeEach, expect, test, vi} from "vitest";
-import {AssistantDrawer} from "../AssistantDrawer";
+import {AssistantDrawer, type AssistantDrawerProps} from "../AssistantDrawer";
 import {NotificationProvider, useNotificationCenter, type NotificationCenterApi} from "../../notifications/NotificationProvider";
 import {createFrontierAssistantSuccess, createFrontierAssistantFailure, createFrontierAssistantRequest, FRONTIER_ASSISTANT_VERSION,
   readAssistantOwnedTask, type FrontierAssistantRequest, type FrontierAssistantView} from "../../../../contracts/frontier-assistant";
@@ -11,7 +11,7 @@ import type {AssistantClient} from "../assistantClient";
 import {createHash, randomUUID} from "node:crypto";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {parseHeadlessBuildPlanProposal, readDesktopPlanApprovalView} from "../../../../contracts/headless";
-import type {HeadlessPlanApprovalClient} from "../../headless/HeadlessPlanApprovalDialog";
+import {HeadlessPlanApprovalDialog, type HeadlessPlanApprovalClient, type HeadlessPlanApprovalReference} from "../../headless/HeadlessPlanApprovalDialog";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root, container: HTMLDivElement, notifications: NotificationCenterApi;
@@ -41,9 +41,10 @@ function fixture() {
   const execute = vi.fn(async (request: FrontierAssistantRequest) => reply(request));
   const dispose = vi.fn(); const client: AssistantClient = {execute, isCurrent: () => true, dispose};
   const settings = vi.fn(() => true);
-  const render = async (workspace = "workspace.a", strict = false) => {
+  const render = async (workspace = "workspace.a", strict = false,
+    permissions: Pick<AssistantDrawerProps, "planApprovals" | "planControls"> = {}) => {
     const content = <NotificationProvider><NoticeProbe workspaceId={workspace}/><input aria-label="Original editor" defaultValue="keep my edits"/>
-      <AssistantDrawer client={client} workspaceId={workspace} workspaceName={workspace} onOpenSettings={settings}/></NotificationProvider>;
+      <AssistantDrawer client={client} workspaceId={workspace} workspaceName={workspace} onOpenSettings={settings} {...permissions}/></NotificationProvider>;
     await act(async () => root.render(strict ? <StrictMode>{content}</StrictMode> : content));
   };
   return {client, execute, dispose, state, states, settings, render, reply(value: typeof reply) {reply = value;}};
@@ -73,6 +74,103 @@ function fixtureWithQuestion() {
     question: {state: "pending", question}});
   return Object.assign(f, {base, question});
 }
+
+function fixtureWithPermissionReference() {
+  const f = fixtureWithQuestion(), {base} = f;
+  const proposal = parseHeadlessBuildPlanProposal({hostIncarnationId: base.hostIncarnationId, workspaceId: base.workspaceId, steps: [
+    {operation: "data.save-local-source", taskId: "ingestion.synthetic", fileId: "file.synthetic", taskRevision: 1, idempotencyKey: randomUUID()},
+  ]}, base.hostIncarnationId, {allowLocalFileSave: true});
+  if (!proposal.ok) throw Error("Invalid controlled permission plan.");
+  const selection = {workspaceId: base.workspaceId, fingerprint: createHash("sha256").update(JSON.stringify(proposal.preview)).digest("hex"),
+    registeredClientId: randomUUID()}, expiresAt = Date.now() + 60000;
+  const permissionView = readDesktopPlanApprovalView({selection, preview: proposal.preview, viewId: randomUUID(),
+    state: {fingerprint: selection.fingerprint, revision: 1, status: "pending", stepCount: 1, approvedSteps: 0, expiresAt}}, selection);
+  if (!permissionView) throw Error("Invalid controlled permission view.");
+  const question: HeadlessUserInputQuestion = {version: HEADLESS_USER_INPUT_VERSION,
+    target: {...f.question.target, clientId: selection.registeredClientId}, kind: "approval-reference", title: "Review the saved-source plan",
+    explanation: "Review the app permissions before deciding. This question cannot approve a change.", expiresAt,
+    reference: {kind: "plan-review", fingerprint: selection.fingerprint, revision: 1}};
+  f.states.set(base.workspaceId, {...f.states.get(base.workspaceId)!, question: {state: "pending", question}});
+  const native = {
+    list: vi.fn(async (workspace: Parameters<HeadlessPlanApprovalClient["list"]>[0]) => {
+      expect(workspace).toBe(base.workspaceId); return [{...selection, expiresAt}];}),
+    open: vi.fn(async (request: Parameters<HeadlessPlanApprovalClient["open"]>[0]): Promise<typeof permissionView | undefined> => {
+      expect(request).toEqual(selection); return permissionView;}),
+    decide: vi.fn(async (decision: Parameters<HeadlessPlanApprovalClient["decide"]>[0], displayed: Parameters<HeadlessPlanApprovalClient["decide"]>[1]) => {
+      expect(displayed).toBe(permissionView.state);
+      if (decision.decision.kind !== "approve") return;
+      return {...permissionView.state, revision: 2, status: "approved" as const, mode: decision.decision.mode, approvedSteps: 1};}),
+    dismiss: vi.fn(async (_viewId: string) => {}),
+  } satisfies HeadlessPlanApprovalClient;
+  const permissions = (host: "managed" | "desktop"): Pick<AssistantDrawerProps, "planApprovals" | "planControls"> => host === "managed" ?
+    {planApprovals: {workspaceId: base.workspaceId, client: native, chatClient: native, isCurrent: () => true}} :
+    {planControls: (reference?: HeadlessPlanApprovalReference) => <>
+      <HeadlessPlanApprovalDialog client={native} workspaceId={base.workspaceId} workspaceName="Reference workspace" reference={reference}/>
+      <HeadlessPlanApprovalDialog client={native} workspaceId={base.workspaceId} workspaceName="Reference workspace" reference={reference} surface="chat"/>
+    </>};
+  return {...f, question, native, permissionView, selection, permissions};
+}
+
+for (const host of ["managed", "desktop"] as const) for (const surface of ["popup", "chat"] as const)
+  test(`${host} drawer references use the original ${surface} permission controls without submitting a form answer`, async () => {
+    const f = fixtureWithPermissionReference(); await f.render("workspace.a", false, f.permissions(host)); await click("Open AI assistant");
+    const card = document.querySelector(".ui-assistant-question")!;
+    expect(card.querySelector("form")).toBeNull(); expect(card.textContent).toContain("A form answer cannot approve");
+    expect(f.native.open).not.toHaveBeenCalled(); expect(f.native.decide).not.toHaveBeenCalled();
+    const trigger = Array.from(card.querySelectorAll<HTMLButtonElement>("button")).find(button =>
+      button.textContent === (surface === "popup" ? "Review this plan" : "Open plan approval chat"))!;
+    await act(async () => trigger.click());
+    expect(document.querySelector('[aria-label="Permissions and limits"]')!.textContent).toContain("Save only the changes shown below");
+    expect(f.native.open).toHaveBeenCalledOnce(); expect(f.native.open).toHaveBeenCalledWith(f.selection); expect(f.native.decide).not.toHaveBeenCalled();
+    await click("Approve change 1");
+    expect(f.native.decide.mock.calls[0][0]).toEqual({selection: f.selection, viewId: f.permissionView.viewId,
+      expectedRevision: 1, decision: {kind: "approve", mode: "each-change", step: 1}});
+    expect(document.body.textContent).toContain("Your decision was recorded");
+    expect(f.execute.mock.calls.some(([input]) => ["answer-question", "decide", "stop", "submit"].includes(input.payload.kind))).toBe(false);
+  });
+
+test("a drawer reference cannot use another client's authorized plan even with its fingerprint", async () => {
+  const f = fixtureWithPermissionReference();
+  const foreign = {...f.question, target: {...f.question.target, clientId: randomUUID()}};
+  f.states.set(f.base.workspaceId, {...f.states.get(f.base.workspaceId)!, question: {state: "pending", question: foreign}});
+  await f.render("workspace.a", false, f.permissions("managed")); await click("Open AI assistant"); await click("Review this plan");
+  expect(document.body.textContent).toContain("request is unavailable");
+  expect(f.native.open).not.toHaveBeenCalled(); expect(f.native.decide).not.toHaveBeenCalled();
+  expect(document.querySelector('[aria-label="Permissions and limits"]')).toBeNull();
+});
+
+test("a workspace change retires an in-flight reference view without adopting its result or stopping work", async () => {
+  const f = fixtureWithPermissionReference(), wait = held<typeof f.permissionView>();
+  f.native.open.mockImplementation(async () => wait.promise);
+  await f.render("workspace.a", false, f.permissions("managed")); await click("Open AI assistant"); await click("Review this plan");
+  expect(f.native.open).toHaveBeenCalledOnce();
+  await f.render("workspace.b", false, f.permissions("managed"));
+  await act(async () => wait.resolve(f.permissionView));
+  expect(document.querySelector(".ui-assistant-question")).toBeNull();
+  expect(document.querySelector('[aria-label="Permissions and limits"]')).toBeNull();
+  expect(f.native.dismiss).toHaveBeenCalledOnce(); expect(f.native.dismiss).toHaveBeenCalledWith(f.permissionView.viewId); expect(f.native.decide).not.toHaveBeenCalled();
+  expect(f.execute.mock.calls.some(([input]) => ["answer-question", "decide", "stop", "submit"].includes(input.payload.kind))).toBe(false);
+});
+
+test("cancelling a reference dismisses its view without denying the plan or stopping accepted work", async () => {
+  const f = fixtureWithPermissionReference(); await f.render("workspace.a", false, f.permissions("managed")); await click("Open AI assistant");
+  const card = document.querySelector(".ui-assistant-question")!;
+  const trigger = Array.from(card.querySelectorAll<HTMLButtonElement>("button")).find(button => button.textContent === "Open plan approval chat")!;
+  await act(async () => trigger.click()); expect(f.native.open).toHaveBeenCalledOnce();
+  f.reply(async input => {
+    if (input.payload.kind !== "answer-question") return createFrontierAssistantSuccess(input, f.state(input));
+    expect(input.payload.answer.kind).toBe("cancel"); expect(input.payload.answer.target).toEqual(f.question.target);
+    const next: FrontierAssistantView = {...f.state(input), revision: 3, phase: "running", question: {state: "cancelled", question: f.question}};
+    f.states.set(f.base.workspaceId, next);
+    return createFrontierAssistantSuccess(input, {...next, questionReceipt: {kind: "recorded", target: f.question.target, status: "cancelled"}});
+  });
+  await click("Cancel question");
+  expect(document.querySelector('[aria-label="Permissions and limits"]')).toBeNull();
+  expect(f.native.dismiss).toHaveBeenCalledOnce(); expect(f.native.dismiss).toHaveBeenCalledWith(f.permissionView.viewId);
+  expect(f.native.decide).not.toHaveBeenCalled(); expect(f.permissionView.state.status).toBe("pending");
+  expect(f.execute.mock.calls.filter(([input]) => input.payload.kind === "answer-question")).toHaveLength(1);
+  expect(f.execute.mock.calls.some(([input]) => ["decide", "stop", "submit"].includes(input.payload.kind))).toBe(false);
+});
 
 test("drawer questions preserve private input and chat draft across hide/reopen and current status before exact submission", async () => {
   const f = fixtureWithQuestion(), {base, question} = f;

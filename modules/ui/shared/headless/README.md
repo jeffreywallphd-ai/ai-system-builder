@@ -7,6 +7,23 @@ the same existing controls and original view/selection/revision identity. Openin
 a request does not approve it. Per-change and whole-plan decisions preserve their
 existing permission and cancellation behavior.
 
+An optional `HeadlessPlanApprovalReference` is a private UI locator for one
+current question. It supplies no grant or human-action proof. The dialog first
+finds the exact workspace/client/fingerprint in its original authorized list,
+then opens only the three-field selection. List expiry metadata is not sent as
+an extra selection field. The original view must match the host and revision;
+both the question deadline/currentness and native permission expiry still apply.
+Unknown, changed, revoked or late references refuse without adopting a newer
+record. Popup and chat retain the original decision/view/revision and both modes.
+After a recorded decision, this reference shows confirmation instead of opening
+the next revision. A new request must identify that revision separately.
+
+Question cancellation and view dismissal do not deny a plan, revoke permission
+or Stop accepted work. Old read replies are dismissed after replacement, and an
+out-of-scope decision reply cannot update the new view or repeat its decision.
+The complete focused interaction file covers these paths with controlled data;
+it does not establish actual host actor authorization or physical task shutdown.
+
 Fixed-profile System-test previews show the exact saved build/revision, lock and
 manifest digests, test type, permissions, JSON quotas and report/case limits.
 Explain the reference-data-only scope and unchecked readiness. Stored JSON limits

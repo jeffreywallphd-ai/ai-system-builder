@@ -5,7 +5,7 @@ import {ASSISTANT_PROVIDER_LABELS} from "../../../contracts/settings";
 import {FRONTIER_ASSISTANT_MESSAGES, FRONTIER_ASSISTANT_WIRE_LIMITS, type FrontierAssistantCode} from "../../../contracts/frontier-assistant";
 import {ApplicationIcon} from "../components/ApplicationIcon";
 import {LoadingSpinner} from "../components/LoadingSpinner";
-import {HeadlessPlanApprovalDialog, type HeadlessPlanApprovalClient} from "../headless/HeadlessPlanApprovalDialog";
+import {HeadlessPlanApprovalDialog, type HeadlessPlanApprovalClient, type HeadlessPlanApprovalReference} from "../headless/HeadlessPlanApprovalDialog";
 import {useNotificationCenter} from "../notifications/NotificationProvider";
 import {AssistantDisclosureDialog, type AssistantDisclosureSelection} from "./AssistantDisclosureDialog";
 import type {AssistantClient} from "./assistantClient";
@@ -23,7 +23,7 @@ export interface AssistantDrawerProps {
   readonly workspaceId?: string;
   readonly workspaceName?: string;
   readonly onOpenSettings: () => boolean;
-  readonly planControls?: ReactNode;
+  readonly planControls?: ReactNode | ((reference?: HeadlessPlanApprovalReference) => ReactNode);
   readonly planApprovals?: {
     readonly workspaceId: string;
     readonly client: HeadlessPlanApprovalClient;
@@ -102,7 +102,8 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
   }, [open]);
   useLayoutEffect(() => {
     if (open && follow.current && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
-  }, [open, controller, snapshot.messages, snapshot.view?.question?.question.target.requestId]);
+  }, [open, controller, snapshot.messages, snapshot.view?.question?.question.target.requestId,
+    snapshot.view?.approval?.fingerprint, snapshot.view?.approval?.revision, snapshot.view?.approval?.step]);
 
   const close = useCallback((restore = true) => {
     const focused = document.activeElement;
@@ -146,6 +147,35 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
   try {approvalsCurrent = isWorkspaceId(workspaceId) && !!planApprovals && planApprovals.workspaceId === workspaceId && (planApprovals.isCurrent?.() ?? true) === true;} catch {}
   const visibleSharing = sharing && view && sharing.hostIncarnationId === view.hostIncarnationId &&
     sharing.sessionId === view.sessionId && sharing.approval.permissions.workspaceId === workspaceId ? sharing : undefined;
+  const ordinaryPlanControls = typeof planControls === "function" ? planControls() : planControls;
+  const question = view?.question?.question;
+  let questionPermissionControls: ReactNode;
+  if (controller && view?.question?.state === "pending" && question?.kind === "approval-reference" &&
+      question.reference.kind === "plan-review" && isWorkspaceId(workspaceId)) {
+    const original = JSON.stringify(question), generation = nativeScope.current.generation;
+    const reference: HeadlessPlanApprovalReference = {
+      requestKey: JSON.stringify([generation, question.target]), hostIncarnationId: question.target.hostIncarnationId,
+      selection: {workspaceId, registeredClientId: question.target.clientId, fingerprint: question.reference.fingerprint},
+      expectedRevision: question.reference.revision, expiresAt: question.expiresAt,
+      isCurrent() {
+        try {
+          const current = controller.getSnapshot();
+          return nativeScope.current.generation === generation && nativeScope.current.client === client &&
+            nativeScope.current.workspaceId === workspaceId && client.isCurrent() === true && !current.retired &&
+            !current.uncertain && !current.questionUnconfirmed && !current.busy && !current.stopping && !current.taskBusyId &&
+            current.view?.phase === "input-required" && current.view.question?.state === "pending" &&
+            JSON.stringify(current.view.question.question) === original &&
+            (!planApprovals || planApprovals.workspaceId === workspaceId && (planApprovals.isCurrent?.() ?? true) === true);
+        } catch {return false;}
+      },
+    };
+    if (typeof planControls === "function") questionPermissionControls = planControls(reference);
+    else if (approvalsCurrent && planApprovals) questionPermissionControls = <>
+      <HeadlessPlanApprovalDialog workspaceId={workspaceId} workspaceName={workspaceName} client={planApprovals.client} reference={reference}/>
+      {planApprovals.chatClient ? <HeadlessPlanApprovalDialog surface="chat" workspaceId={workspaceId} workspaceName={workspaceName}
+        client={planApprovals.chatClient} reference={reference}/> : null}
+    </>;
+  }
 
   return <>
     <button ref={trigger} type="button" className="ui-shell__settings-button" aria-label={open ? "Close AI assistant" : "Open AI assistant"}
@@ -185,27 +215,34 @@ export function AssistantDrawer({client, workspaceId, workspaceName = "this work
           then open its assistant. This request stays in its original workspace. Changing workspace does not stop it.
         </p> : null}
         {view?.question ? <AssistantQuestionSurface key={JSON.stringify(view.question.question.target)} card={view.question}
+          approvalControls={questionPermissionControls}
           draft={snapshot.questionDraft ?? Object.freeze({})} busy={snapshot.questionBusy === true}
           unconfirmed={snapshot.questionUnconfirmed === true} disabled={snapshot.uncertain || snapshot.stopping || snapshot.busy || !!snapshot.taskBusyId}
           onChange={(question, fieldId, value) => controller?.setQuestionValue(question, fieldId, value) ?? false}
           onSubmit={question => {void controller?.answerQuestion(question);}}
           onCancel={question => {void controller?.answerQuestion(question, true);}}/> : null}
+        {view?.approval ? <section className="ui-assistant-question" aria-label="Sharing permission request">
+          <h3>Review sharing permission</h3>
+          <p>The assistant needs permission before it sends {view.approval.inputKind === "user" ? "your message" : "app results"} to
+            {" "}{ASSISTANT_PROVIDER_LABELS[view.approval.permissions.provider]} in this workspace.</p>
+          <p>Review the exact model, data, tools and limits before deciding. App changes keep their separate permissions.</p>
+          <button type="button" disabled={snapshot.busy || snapshot.uncertain} onClick={() => setSharing({
+            hostIncarnationId: view.hostIncarnationId, sessionId: view.sessionId, approval: view.approval!})}>Review sharing permission</button>
+        </section> : null}
         {view?.tasks ? <AssistantTaskList tasks={view.tasks} busyId={snapshot.taskBusyId} unconfirmedStopIds={snapshot.unconfirmedStopIds}
           retryDisabled={snapshot.busy || snapshot.stopping || !!snapshot.draft.trim()}
           onControl={(task, action) => void controller?.controlTask({hostIncarnationId: view.hostIncarnationId, sessionId: view.sessionId, task}, action)}
           onPrepareRetry={task => {controller?.prepareRetry({hostIncarnationId: view.hostIncarnationId, sessionId: view.sessionId, task});}}/> : null}
       </div>
       <div className="ui-assistant-drawer__controls">
-        {view?.approval ? <button type="button" disabled={snapshot.busy || snapshot.uncertain} onClick={() => setSharing({
-          hostIncarnationId: view.hostIncarnationId, sessionId: view.sessionId, approval: view.approval!})}>Review sharing permission</button> : null}
         {view ? <div className="ui-assistant-drawer__actions">
           <button type="button" onClick={() => void controller?.refresh()}>Check status</button>
           {["closed", "unconfirmed"].includes(view.phase) ? <button type="button" disabled={snapshot.busy || snapshot.stopping || !!snapshot.taskBusyId} onClick={() => void controller?.startNewChat()}>Start a new chat</button> :
             <button type="button" disabled={snapshot.stopping} onClick={() => void controller?.stop()}>Stop this chat</button>}
         </div> : null}
-        {planControls || approvalsCurrent && planApprovals ? <section key={nativeScope.current.generation} className="ui-assistant-drawer__plan-controls" aria-label="App permissions">
+        {ordinaryPlanControls || approvalsCurrent && planApprovals ? <section key={nativeScope.current.generation} className="ui-assistant-drawer__plan-controls" aria-label="App permissions">
           <h3>App permissions</h3>
-          {planControls ?? (planApprovals ? <>
+          {ordinaryPlanControls ?? (planApprovals ? <>
             <HeadlessPlanApprovalDialog client={planApprovals.client} workspaceId={workspaceId as WorkspaceId} workspaceName={workspaceName}/>
             {planApprovals.chatClient ? <HeadlessPlanApprovalDialog surface="chat" client={planApprovals.chatClient}
               workspaceId={workspaceId as WorkspaceId} workspaceName={workspaceName}/> : null}

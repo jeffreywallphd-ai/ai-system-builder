@@ -4687,9 +4687,10 @@ Reuse existing shell, notifications, draft/focus/scroll behavior and task/approv
 surfaces. The existing drawer live region owns question announcements; field
 errors use associated descriptions and explicit validation focus, without a
 second alert/status producer. A hidden drawer is not Stop. Controlled component/controller and legacy
-shell/client checks qualify this UI seam only. Production broker creation and
-original wait/resume, exact approval-reference controls and actual host
-journeys remain later tasks. Rollback hides the new card and preserves backend
+shell/client checks qualify this UI seam only. Production question-template
+selection and actual installed-host journeys remain separate. Original broker
+continuation and native permission owners retain their own controls.
+Rollback hides the new card and preserves backend
 ownership, original permission controls and ordinary chat.
 
 Resource questions identify the original workspace and direct the person to the
@@ -4703,6 +4704,23 @@ status rather than replaying the answer. Resource choices must remain in the
 exact original form; current host resource authorization remains mandatory.
 Controlled component/controller tests qualify this presentation seam. Actual
 Desktop/Managed journeys and production template selection remain separate.
+
+Plan-reference cards receive only app-owned original permission controls through
+the private UI composition slot. A2UI data and ordinary forms cannot supply JSX,
+functions or grants. Resolve the exact authorized native workspace/client/plan
+selection, then require its actual host, current revision and expiry. Strip list
+metadata before the strict native open request. Reuse the original popup/chat
+decisions and both approval modes; a changed revision requires its own current
+reference, rather than automatic adoption after a decision. Capture the current
+question and app scope across waits. Dismissal/cancellation changes presentation
+only and supplies no native Stop, revocation or physical-settlement proof.
+
+Outbound sharing uses a transcript request card and the existing original modal,
+view correlation, permissions and decision path. Do not create a parallel approval
+or synthesize a question/grant to replace the original outbound review. Existing
+whole-plan/each-message consent, protected-content checks and runtime limits stay
+authoritative. These frontend seams leave original host actor/document checks
+and actual installed-host qualification separate.
 
 ## Pinned A2UI question adapter
 

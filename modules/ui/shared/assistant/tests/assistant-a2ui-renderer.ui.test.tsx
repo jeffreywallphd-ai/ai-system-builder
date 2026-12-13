@@ -57,6 +57,29 @@ const resource = async () => act(async () => {const field = container.querySelec
 const noPreference = (name: string) => Array.from(container.querySelectorAll("fieldset")).find(node => node.querySelector("legend")?.textContent?.startsWith(name))!
   .querySelector<HTMLInputElement>('input[value=""]')!;
 
+for (const mode of ["native", "a2ui", "fallback"] as const) {
+  test(`${mode} reference cards reuse app-owned permission controls without a form answer`, async () => {
+    const base = question(), reference: HeadlessUserInputQuestion = {version: base.version, target: base.target, expiresAt: base.expiresAt,
+      kind: "approval-reference", title: "Review app permissions", explanation: "Use the original app review before deciding.",
+      reference: {kind: "plan-review", fingerprint: "a".repeat(64), revision: 1}};
+    const open = vi.fn(), submit = vi.fn(), cancel = vi.fn();
+    const renderer = mode === "native" ? false : mode === "fallback" ? createAssistantA2uiRenderer({}) : undefined;
+    const render = async (displayed: HeadlessUserInputQuestion) => act(async () => root.render(<AssistantQuestionSurface
+      card={{state: "pending", question: displayed}} draft={createQuestionDraft(displayed)} renderer={renderer}
+      busy={false} unconfirmed={false} disabled={false} onChange={() => false} onSubmit={submit} onCancel={cancel}
+      approvalControls={<button type="button" onClick={open}>Open original permissions</button>}/>));
+    await render(reference);
+    expect(container.querySelector("[data-question-renderer]")!.getAttribute("data-question-renderer")).toBe(mode === "a2ui" ? "a2ui" : "native");
+    expect(container.querySelector("form")).toBeNull(); expect(container.textContent).toContain("A form answer cannot approve");
+    await click(button("Open original permissions")); expect(open).toHaveBeenCalledOnce(); expect(submit).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    expect(button("Open original permissions").matches(":disabled")).toBe(true);
+    await click(button("Open original permissions")); expect(open).toHaveBeenCalledOnce(); expect(cancel).not.toHaveBeenCalled();
+    await render({...base, expiresAt: 10000});
+    expect(button("Open original permissions")).toBeUndefined(); expect(submit).not.toHaveBeenCalled();
+  });
+}
+
 for (const mode of ["native", "a2ui"] as const) {
   test(`${mode} renders the same controls and submits typed bounded answers with optional omission`, async () => {
     const f = fixture(); await f.render({renderer: mode === "native" ? false : undefined});

@@ -1,4 +1,4 @@
-import {useEffect, useId, useRef, useState} from "react";
+import {useEffect, useId, useRef, useState, type ReactNode} from "react";
 import {readHeadlessUserInputQuestionPresentation, type HeadlessUserInputQuestion} from "../../../contracts/headless";
 import type {FrontierAssistantView} from "../../../contracts/frontier-assistant";
 import {questionKey, validateQuestionDraft, type AssistantQuestionDraft} from "./assistantQuestionDraft";
@@ -9,12 +9,14 @@ export interface AssistantQuestionCardProps {
   readonly busy: boolean;
   readonly unconfirmed: boolean;
   readonly disabled: boolean;
+  /** Original app controls supplied by trusted UI composition, never protocol data. */
+  readonly approvalControls?: ReactNode;
   readonly onChange: (question: HeadlessUserInputQuestion, fieldId: string, value: string | readonly string[]) => boolean;
   readonly onSubmit: (question: HeadlessUserInputQuestion) => void;
   readonly onCancel: (question: HeadlessUserInputQuestion) => void;
 }
 /** Fixed app controls only. Data never chooses markup, functions or navigation. */
-export function AssistantQuestionCard({card, draft, busy, unconfirmed, disabled, onChange, onSubmit, onCancel}: AssistantQuestionCardProps) {
+export function AssistantQuestionCard({card, draft, busy, unconfirmed, disabled, approvalControls, onChange, onSubmit, onCancel}: AssistantQuestionCardProps) {
   const question = readHeadlessUserInputQuestionPresentation(card.question), id = useId(), form = useRef<HTMLFormElement>(null),
     feedback = useRef<HTMLParagraphElement>(null);
   const [attempted, setAttempted] = useState(false), [notice, setNotice] = useState<string>(), [now, setNow] = useState(Date.now);
@@ -94,6 +96,9 @@ export function AssistantQuestionCard({card, draft, busy, unconfirmed, disabled,
         <button type="button" disabled={locked} onClick={() => onCancel(question)}>Cancel question</button></div>
     </form> : card.state === "pending" ? <>
       <p>This request uses the app’s original permission controls. A form answer cannot approve it.</p>
+      <p>Cancelling this question does not change any app permission or stop accepted work.</p>
+      {approvalControls ? <fieldset disabled={locked}><legend>Review permissions</legend>{approvalControls}</fieldset> :
+        <p>The matching permission review is not available here. Check the assistant status.</p>}
       <button type="button" disabled={locked} onClick={() => onCancel(question)}>Cancel question</button>
     </> : null}
   </section>;

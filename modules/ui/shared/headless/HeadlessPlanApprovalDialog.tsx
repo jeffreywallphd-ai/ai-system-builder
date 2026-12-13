@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { HeadlessPlanReviewDecisionChoice } from "../../../contracts/headless";
+import type { HeadlessHostIncarnationId, HeadlessPlanReviewDecisionChoice } from "../../../contracts/headless";
 import type {
   DesktopPlanApprovalDecision, DesktopPlanApprovalListEntry, DesktopPlanApprovalSelection, DesktopPlanApprovalView,
 } from "../../../contracts/headless";
@@ -9,7 +9,7 @@ import type {HeadlessModelTrainingSettings, HeadlessAssetPlanChange, HeadlessAss
 
 
 type Screen =
-  | { kind: "closed" | "loading" | "unavailable" }
+  | { kind: "closed" | "loading" | "unavailable" | "recorded" }
   | { kind: "list"; entries: readonly DesktopPlanApprovalListEntry[] }
   | { kind: "view"; view: DesktopPlanApprovalView };
 
@@ -19,6 +19,17 @@ export interface HeadlessPlanApprovalClient {
   decide(decision: DesktopPlanApprovalDecision, displayed: DesktopPlanApprovalView["state"]):
     Promise<DesktopPlanApprovalView["state"] | undefined> | undefined;
   dismiss(viewId: string): Promise<unknown> | undefined;
+}
+
+/** Private app UI locator, never a decision or a caller-supplied grant. The
+ * original client must still list/open/authorize the actual permission record. */
+export interface HeadlessPlanApprovalReference {
+  readonly requestKey: string;
+  readonly hostIncarnationId: HeadlessHostIncarnationId;
+  readonly selection: DesktopPlanApprovalSelection;
+  readonly expectedRevision: number;
+  readonly expiresAt: number;
+  readonly isCurrent: () => boolean;
 }
 
 function dismiss(client: HeadlessPlanApprovalClient, view: DesktopPlanApprovalView | undefined) {
@@ -34,11 +45,12 @@ function decisionMessage(decision: HeadlessPlanReviewDecisionChoice): string {
   }
 }
 
-export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client, surface = "popup" }: {
+export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client, surface = "popup", reference }: {
   readonly client: HeadlessPlanApprovalClient;
   readonly workspaceId: WorkspaceId;
   readonly workspaceName: string;
   readonly surface?: "popup" | "chat";
+  readonly reference?: HeadlessPlanApprovalReference;
 }) {
   const [screen, setScreen] = useState<Screen>({ kind: "closed" });
   const [notice, setNotice] = useState("");
@@ -46,6 +58,25 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
   const generation = useRef(0);
   const waitForDecision = useRef(false);
   const issued = useRef<DesktopPlanApprovalView | undefined>(undefined);
+  const referenceKey = reference ? JSON.stringify([reference.requestKey, reference.hostIncarnationId,
+    reference.selection.workspaceId, reference.selection.registeredClientId, reference.selection.fingerprint,
+    reference.expectedRevision, reference.expiresAt]) : "";
+  const latest = useRef({client, workspaceId, referenceKey, reference});
+  latest.current = {client, workspaceId, referenceKey, reference};
+  const [, refreshClock] = useState(0);
+  const current = () => {
+    const original = latest.current;
+    if (original.client !== client || original.workspaceId !== workspaceId || original.referenceKey !== referenceKey) return false;
+    if (!original.reference) return reference === undefined;
+    try {return original.reference.selection.workspaceId === workspaceId && original.reference.expiresAt > Date.now() &&
+      original.reference.isCurrent() === true && latest.current === original;} catch {return false;}
+  };
+  const matches = (selection: DesktopPlanApprovalSelection) => !reference ||
+    selection.workspaceId === reference.selection.workspaceId && selection.registeredClientId === reference.selection.registeredClientId &&
+    selection.fingerprint === reference.selection.fingerprint;
+  const matchesView = (view: DesktopPlanApprovalView) => matches(view.selection) && (!reference ||
+    view.preview.hostIncarnationId === reference.hostIncarnationId && view.preview.workspaceId === reference.selection.workspaceId &&
+    view.state.fingerprint === reference.selection.fingerprint && view.state.revision === reference.expectedRevision);
   const [reply, setReply] = useState("");
   const chatTrigger = useRef<HTMLButtonElement>(null);
   const chatHeading = useRef<HTMLHeadingElement>(null);
@@ -53,11 +84,16 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
   useEffect(() => {
     if (chatOpen) chatHeading.current?.focus();
   }, [chatOpen]);
-  useEffect(() => () => {
-    generation.current++;
-    dismiss(client, issued.current);
-    issued.current = undefined;
-  }, [client]);
+  useEffect(() => {
+    generation.current++; dismiss(client, issued.current); issued.current = undefined;
+    waitForDecision.current = false; setBusy(false); setScreen({kind: "closed"}); setNotice(""); setReply("");
+    return () => {generation.current++; dismiss(client, issued.current); issued.current = undefined;};
+  }, [client, workspaceId, referenceKey]);
+  useEffect(() => {
+    if (!reference || screen.kind === "closed") return;
+    const timer = window.setInterval(() => refreshClock(value => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [referenceKey, screen.kind === "closed"]);
 
   function close() {
     generation.current++;
@@ -74,8 +110,18 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
     dismiss(client, issued.current);
     issued.current = undefined;
     setScreen({ kind: "loading" });
-    const entries = await Promise.resolve().then(() => client.list(workspaceId)).catch(() => undefined);
-    if (ticket === generation.current) setScreen(entries ? { kind: "list", entries } : { kind: "unavailable" });
+    if (!current()) {setScreen({kind: "unavailable"}); return;}
+    const entries = await Promise.resolve().then(() => current() ? client.list(workspaceId) : undefined).catch(() => undefined);
+    if (ticket !== generation.current) return;
+    if (!current()) {setScreen({kind: "unavailable"}); return;}
+    if (reference) {
+      const matching = entries?.filter(entry => matches(entry) && entry.expiresAt > Date.now());
+      if (matching?.length === 1) {
+        const entry = matching[0];
+        await loadView({workspaceId: entry.workspaceId, registeredClientId: entry.registeredClientId, fingerprint: entry.fingerprint});
+      }
+      else setScreen({kind: "unavailable"});
+    } else setScreen(entries ? { kind: "list", entries } : { kind: "unavailable" });
   }
 
   async function loadView(selection: DesktopPlanApprovalSelection) {
@@ -83,12 +129,13 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
     dismiss(client, issued.current);
     issued.current = undefined;
     setScreen({ kind: "loading" });
-    const view = await Promise.resolve().then(() => client.open(selection)).catch(() => undefined);
+    if (!current() || !matches(selection)) {setScreen({kind: "unavailable"}); return;}
+    const view = await Promise.resolve().then(() => current() && matches(selection) ? client.open(selection) : undefined).catch(() => undefined);
     if (ticket !== generation.current) {
       dismiss(client, view);
       return;
     }
-    if (!view || (view.state.status !== "pending" && view.state.status !== "approved") ||
+    if (!view || !current() || !matchesView(view) || (view.state.status !== "pending" && view.state.status !== "approved") ||
         view.state.expiresAt <= Date.now() || !Number.isFinite(new Date(view.state.expiresAt).getTime())) {
       dismiss(client, view);
       setScreen({ kind: "unavailable" });
@@ -99,7 +146,7 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
   }
 
   async function decide(view: DesktopPlanApprovalView, decision: HeadlessPlanReviewDecisionChoice) {
-    if (issued.current !== view || waitForDecision.current) return;
+    if (issued.current !== view || waitForDecision.current || !current() || !matchesView(view)) return;
     if (view.state.expiresAt <= Date.now()) {
       await loadList();
       setNotice("This request expired. Ask the client to send it again.");
@@ -110,7 +157,7 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
     waitForDecision.current = true;
     setBusy(true);
     const state = await Promise.resolve().then(() => {
-      if (ticket !== generation.current || issued.current !== view) return;
+      if (ticket !== generation.current || issued.current !== view || !current() || !matchesView(view)) return;
       return client.decide({
         selection: view.selection, viewId: view.viewId, expectedRevision: view.state.revision, decision,
       }, view.state);
@@ -118,6 +165,7 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
     if (ticket !== generation.current) return;
     waitForDecision.current = false;
     setBusy(false);
+    if (!current()) {dismiss(client, view); issued.current = undefined; setScreen({kind: "unavailable"}); return;}
     if (!state) {
       setNotice("The app could not confirm your decision. Check the current request before trying again.");
       await loadList();
@@ -132,7 +180,10 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
       revoked: "Approval withdrawn.",
     };
     setNotice(status[state.status]);
-    if (state.status === "pending" || state.status === "approved") await loadView(view.selection);
+    // A successful decision changes the original record revision. A reference
+    // cannot silently adopt that newer record or approve its next change.
+    if (reference) setScreen({kind: "recorded"});
+    else if (state.status === "pending" || state.status === "approved") await loadView(view.selection);
     else await loadList();
   }
 
@@ -145,7 +196,8 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
         {busy ? <p role="status">Recording your decision…</p> : null}
         {screen.kind === "loading" ? <p role="status">Loading requests…</p> : null}
         {screen.kind === "unavailable" ? <>
-          <p role="status">The request is unavailable. It may have expired or the client may have lost access.</p>
+          <p role="status">{reference ? "The request is unavailable. It may have changed or expired. Check the assistant for its current request." :
+            "The request is unavailable. It may have expired or the client may have lost access."}</p>
           <button type="button" onClick={() => void loadList()}>Refresh requests</button>
         </> : null}
         {screen.kind === "list" ? <>
@@ -159,7 +211,8 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
             </li>)}</ul> : <p>No requests to review.</p>}
           <button type="button" onClick={() => void loadList()}>Refresh requests</button>
         </> : null}
-        {screen.kind === "view" ? <PlanApprovalDetails key={screen.view.viewId} view={screen.view} busy={busy}
+        {screen.kind === "recorded" ? <p>Your decision was recorded. Check the assistant for its next request.</p> : null}
+        {screen.kind === "view" ? <PlanApprovalDetails key={screen.view.viewId} view={screen.view} busy={busy || !current()}
           onBack={() => { setNotice(""); void loadList(); }} decide={choice => void decide(screen.view, choice)} /> : null}
       </div>
   );
@@ -175,7 +228,7 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
     </section> : null}
   </>;
   return <>
-    <button type="button" onClick={open}>Review plan requests</button>
+    <button type="button" onClick={open}>{reference ? "Review this plan" : "Review plan requests"}</button>
     <ModalDialog open={screen.kind !== "closed"} title="Review plan requests" onClose={close}
       closeLabel="Close plan review">
       {content}

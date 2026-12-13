@@ -767,6 +767,17 @@ delivery section while older non-question text stays exact. Missing, mixed,
 unknown or explicitly broader scope keeps normal checks. The profile does not
 select whole-product, provider, model accuracy or native trials.
 
+The native permission-reference extension admits only its listed existing UI
+consumers, including the Desktop control slot. It requires explicit renderer
+unit/type checks and `headless-training-resource-approval-types`. The latter
+compiles native approval/resource-policy software; it does not train or score a
+model. The existing whole drawer Node command already runs the native permission
+dialog interaction file. Both original commands, arguments and bounds remain
+unchanged. Every native type dependency must be present and regular before
+narrowing. Other edits to an app root, missing opt-in/support, unknown mixed
+paths and explicit full-suite checks retain normal selection. This routing
+supplies focused evidence only, with no new execution or approval authority.
+
 The same installed renderer cohort now includes the whole native-card,
 A2UI protocol/graph and A2UI/native parity files. It requires actual current
 adapter sources, pinned provenance, private draft helper and documentation.

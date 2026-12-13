@@ -1,5 +1,5 @@
 import type { WorkspaceId } from "../../../../../../../modules/contracts/workspace";
-import { HeadlessPlanApprovalDialog, type HeadlessPlanApprovalClient } from "../../../../../../../modules/ui/shared/headless/HeadlessPlanApprovalDialog";
+import { HeadlessPlanApprovalDialog, type HeadlessPlanApprovalClient, type HeadlessPlanApprovalReference } from "../../../../../../../modules/ui/shared/headless/HeadlessPlanApprovalDialog";
 import { getDesktopApi } from "../../../lib/desktopApi";
 
 const client: HeadlessPlanApprovalClient = {
@@ -15,13 +15,14 @@ const chatClient: HeadlessPlanApprovalClient = {
   dismiss: viewId => getDesktopApi().dismissHeadlessPlanChat?.(viewId),
 };
 
-export function HeadlessPlanApprovals({ workspaceId, workspaceName }: {
+export function HeadlessPlanApprovals({ workspaceId, workspaceName, reference }: {
   readonly workspaceId: WorkspaceId;
   readonly workspaceName: string;
+  readonly reference?: HeadlessPlanApprovalReference;
 }) {
   return <>
-    <HeadlessPlanApprovalDialog workspaceId={workspaceId} workspaceName={workspaceName} client={client} />
+    <HeadlessPlanApprovalDialog workspaceId={workspaceId} workspaceName={workspaceName} client={client} reference={reference}/>
     {getDesktopApi().openHeadlessPlanChat ? <HeadlessPlanApprovalDialog workspaceId={workspaceId} workspaceName={workspaceName}
-      client={chatClient} surface="chat" /> : null}
+      client={chatClient} surface="chat" reference={reference}/> : null}
   </>;
 }

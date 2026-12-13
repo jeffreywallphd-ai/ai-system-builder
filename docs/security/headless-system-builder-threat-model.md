@@ -9790,6 +9790,26 @@ These controlled UI fixtures do not establish production resource inventory or
 actual installed-host qualification. Original host authorization, outbound
 disclosure controls and backend custody remain unchanged.
 
+Permission references cannot turn a known fingerprint, model label or A2UI event
+into a grant. Private app composition supplies the original native UI controls;
+ordinary form requests cannot receive that slot. Open only the exact selection
+found in the original authorized list. Withhold a mismatched host/client/workspace,
+fingerprint, revision or expiry, and strip expiry metadata from the strict open
+selection. Current app/question scope and the existing view generation fence
+every asynchronous read/decision. Replaced read replies are dismissed; a late
+decision result cannot update another question or trigger a repeated decision.
+The original backend still authenticates/authorizes every actual native action.
+
+Both original native approval channels and modes remain available, with their
+actual permission/effect/destination/limit details shown before deciding. A
+decision advances the native revision; an old reference cannot silently adopt the
+next change. Question cancellation/dismissal never denies a plan, grants a scope,
+revokes permission or certifies accepted task shutdown. Sharing cards open the
+same original outbound modal and projector, with no parallel approval owner.
+Controlled component/codec/interaction tests do not establish human-action proof,
+actual installed-host compatibility or physical backend custody. Keep those
+owning checks independent; labels, ordinary input and renderer events remain data.
+
 ## A2UI question adapter boundary
 
 Treat protocol documents, component properties, bindings and action frames as

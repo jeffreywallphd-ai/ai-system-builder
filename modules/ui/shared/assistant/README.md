@@ -69,7 +69,12 @@ on the first invalid input or aggregate summary. It adds no competing alert or
 status producer. Existing API failure notifications stay in the notification center.
 Labels are text, not HTML, routes or commands. Obvious credential values refuse;
 secret setup stays in Settings. Approval references cannot submit approval values.
-Their exact original permission-control handoff is a separate integration task.
+App-owned native permission controls can accompany a plan reference. They are
+private UI composition, outside A2UI documents, labels and ordinary form fields.
+The exact authorized native record is opened before any original decision.
+Desktop supplies these controls through its existing private UI slot; Managed
+uses its existing native plan clients. Both retain popup/chat and whole-plan or
+each-change decisions. Closing the question does not change a plan's permission.
 
 Question drafts are private volatile controller state, bounded to 8 KiB for the
 one current request per workspace. They are separate from message drafts and the
@@ -100,9 +105,16 @@ Controlled drawer/controller regressions establish this presentation boundary,
 not actual installed-host journeys or production resource-catalog completeness.
 
 The focused component/controller and original shell/client regression tests use
-controlled protocol replies. Production question creation, original broker
-wait/resume, trusted approval-reference handoff and actual host journeys
-remain their own pending tasks. No provider spend or model quality is qualified.
+controlled protocol replies. Production question-template selection and actual
+installed-host journeys remain separate tasks. Original broker continuation,
+backend actor authorization and physical task custody remain independently owned.
+No provider spend or model quality is qualified by these frontend tests.
+
+An outbound-sharing request appears in the transcript and opens the existing
+sharing modal for its original host/session/fingerprint/revision. The modal shows
+the exact provider/model, data kind/size, tools, limits and expiry before a decision.
+It creates no second approval owner. New cards follow the existing near-bottom
+scroll preference, without moving focus or replacing the manual editor.
 
 `AssistantQuestionSurface` uses the private versioned renderer port to select the
 fixed [A2UI 1.0 adapter](a2ui/README.md) or the same native card. Invalid or

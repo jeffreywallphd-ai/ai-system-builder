@@ -57,6 +57,9 @@ export function AssistantQuestionSurface(props: AssistantQuestionCardProps & {re
       question.expiresAt > Date.now() && JSON.stringify(readHeadlessUserInputQuestionPresentation(displayed)) === definition;
   };
   const safe: AssistantQuestionCardProps = {...props, card: {state: props.card.state, question},
+    // Native permission controls are private app composition. Neither A2UI
+    // documents nor an ordinary form can select or manufacture these controls.
+    approvalControls: question.kind === "approval-reference" ? props.approvalControls : undefined,
     onChange: (displayed, fieldId, value) => ready(displayed) && latest.current.onChange(displayed, fieldId, value),
     onSubmit: displayed => {if (ready(displayed)) latest.current.onSubmit(displayed);}, onCancel: displayed => {if (ready(displayed)) latest.current.onCancel(displayed);}};
   const renderer = props.renderer === undefined ? defaultRenderer : props.renderer;

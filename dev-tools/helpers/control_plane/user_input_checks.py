@@ -87,7 +87,18 @@ RENDERER_FILES = ("modules/ui/shared/assistant/AssistantQuestionCard.tsx",
     "modules/ui/shared/assistant/a2ui/assistantA2uiEvents.ts", "modules/ui/shared/assistant/a2ui/source.json",
     "modules/ui/shared/assistant/a2ui/README.md", "modules/ui/shared/assistant/tests/assistant-a2ui-protocol.unit.test.ts",
     "modules/ui/shared/assistant/tests/assistant-a2ui-renderer.ui.test.tsx")
-RENDERER_SCOPE = (*RENDERER_FILES, *SUPPORT_SCOPE, *RENDERER_DOC_SECTIONS)
+PERMISSION_FILES = ("modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx",
+    "modules/ui/shared/headless/tests/HeadlessPlanApprovalDialog.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/README.md", "apps/desktop/src/renderer/App.tsx",
+    "apps/desktop/src/renderer/features/settings/components/HeadlessPlanApprovals.tsx",
+    "apps/desktop/src/renderer/features/assistant/README.md",
+    "apps/desktop/src/renderer/features/assistant/tests/assistant-shell.ui.test.tsx",
+    "apps/thin-client/src/features/assistant/tests/assistant-shell.ui.test.tsx")
+# Reuse the complete original native type command. Its name refers to software
+# resource-policy types, not a training run, model score or native qualification.
+PERMISSION_CHECKS = {"headless-training-resource-approval-types"}
+PERMISSION_OPT_IN = {*PERMISSION_CHECKS, "user-input-renderer-unit", "user-input-renderer-types"}
+RENDERER_SCOPE = (*RENDERER_FILES, *PERMISSION_FILES, *SUPPORT_SCOPE, *RENDERER_DOC_SECTIONS)
 DRAWER_CHECKS = {"frontier-drawer-node", "frontier-drawer-ui", "frontier-drawer-types", "frontier-drawer-thin-build"}
 REGIONS = ("IMPORT", "COMPATIBILITY", "DEFINITIONS", "ROUTING")
 BASE_CATALOG_SHA256 = "eb7628d96d43e5d42b849c1dec78d02043b626f88778101dd1790a5dbf9b3a26"
@@ -218,13 +229,17 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     scope = set(paths)
     owner_scope = bool(scope.intersection(OWNER_FILES)) and scope <= set(OWNER_SCOPE + SUPPORT_SCOPE)
     transport_scope = bool(scope.intersection(TRANSPORT_FILES)) and scope <= set(TRANSPORT_SCOPE)
-    renderer_scope = bool(scope.intersection(RENDERER_FILES)) and scope <= set(RENDERER_SCOPE)
+    permission_scope = bool(scope.intersection(PERMISSION_FILES))
+    renderer_scope = bool(scope.intersection((*RENDERER_FILES, *PERMISSION_FILES))) and scope <= set(RENDERER_SCOPE) and (
+        not permission_scope or PERMISSION_OPT_IN <= explicit_required)
     broker_scope = bool(scope.intersection(BROKER_FILES)) and scope <= set(BROKER_SCOPE)
     wait_scope = bool(scope.intersection(WAIT_FILES)) and scope <= set(WAIT_SCOPE)
     if transport_scope:
         core = {"user-input-transport-unit", "user-input-transport-types", *TRANSPORT_BUILDS}
     if renderer_scope:
         core = {"user-input-renderer-unit", "user-input-renderer-types", *DRAWER_CHECKS}
+        if permission_scope:
+            core |= PERMISSION_CHECKS
     if owner_scope:
         core |= {"user-input-owner-unit", "user-input-owner-types"}
     if broker_scope or wait_scope:
@@ -261,6 +276,9 @@ def refine(root, paths, explicit_required, checks, selected, covered):
         if renderer_scope:
             for name in RENDERER_FILES:
                 _text(root, name)
+            if permission_scope:
+                for name in PERMISSION_FILES:
+                    _text(root, name)
             if any(_text(root, name).count(heading) != 1 for name, heading in RENDERER_DOC_SECTIONS.items()):
                 return selected, covered
             if any(_text(root, name).count(heading) != 1 for name, heading in A2UI_DOC_SECTIONS.items()):
@@ -268,7 +286,7 @@ def refine(root, paths, explicit_required, checks, selected, covered):
             # Require the complete installed legacy drawer check dependencies;
             # changing a profile never substitutes a filtered/smaller command.
             for check in checks:
-                if check["id"] in DRAWER_CHECKS:
+                if check["id"] in DRAWER_CHECKS | (PERMISSION_CHECKS if permission_scope else set()):
                     for name in (*check.get("automatic_required_files", ()), *check["argv"]):
                         if name.startswith(("modules/", "apps/")) and name.endswith((".ts", ".tsx", ".json", ".js", ".mjs", ".cjs")):
                             _text(root, name)

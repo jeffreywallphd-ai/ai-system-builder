@@ -299,8 +299,9 @@ export function WorkspaceAwareDesktopApp({
           takeoverWorkspaceLabel={workspace.activeWorkspace?.displayName}
           assistantControls={<AssistantDrawer client={assistantClient} workspaceId={notificationWorkspaceId}
             workspaceName={workspace.activeWorkspace?.displayName}
-            planControls={assistantClient.isCurrent() && isWorkspaceId(notificationWorkspaceId) ?
-              <HeadlessPlanApprovals workspaceId={notificationWorkspaceId} workspaceName={workspace.activeWorkspace?.displayName ?? "This workspace"}/> : undefined}
+            planControls={assistantClient.isCurrent() && isWorkspaceId(notificationWorkspaceId) ? reference =>
+              <HeadlessPlanApprovals workspaceId={notificationWorkspaceId} workspaceName={workspace.activeWorkspace?.displayName ?? "This workspace"}
+                reference={reference}/> : undefined}
             onOpenSettings={() => {
               const status = takeover.controller.getSnapshot().status;
               if (status === "active" || status === "activating") return false;

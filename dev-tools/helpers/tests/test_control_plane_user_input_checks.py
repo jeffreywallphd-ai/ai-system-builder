@@ -231,17 +231,18 @@ class QuestionCheckTests(unittest.TestCase):
     def test_drawer_uses_whole_installed_component_and_original_controller_consumer_checks(self):
         paths = list(dict.fromkeys(feature.RENDERER_SCOPE))
         required = {"user-input-renderer-unit", "user-input-renderer-types", "user-input-controller-unit",
-            "documentation", "agent-support", "architecture", *feature.DRAWER_CHECKS}
+            "documentation", "agent-support", "architecture", *feature.DRAWER_CHECKS, *feature.PERMISSION_CHECKS}
         plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
         self.assertEqual({c["id"] for c in plan["selected"]}, required)
         self.assertEqual(set(plan["coverage"]), set(paths))
         self.assertEqual(len(feature.COHORTS["renderer"]), 3, "Native controls, complete A2UI protocol and renderer parity execute together.")
         by_id = self.definitions()
-        for name in feature.DRAWER_CHECKS:
+        for name in feature.DRAWER_CHECKS | feature.PERMISSION_CHECKS:
             self.assertEqual(next(c for c in plan["selected"] if c["id"] == name)["argv"], by_id[name]["argv"])
         checks = catalog.definitions(ROOT); original = [c for c in checks if c["id"] == "control-plane"]
         source = feature._text
-        for missing in (*feature.RENDERER_FILES, "modules/ui/shared/components/tests/ModalDialog.unit.test.tsx",
+        for missing in (*feature.RENDERER_FILES, *feature.PERMISSION_FILES, "modules/ui/shared/components/tests/ModalDialog.unit.test.tsx",
+            "modules/contracts/headless/headless-training-resource-policy.ts",
             "apps/thin-client/src/features/assistant/tests/assistant-shell.ui.test.tsx"):
             def read(root, name):
                 if name == missing: raise OSError("Synthetic missing drawer support")
@@ -254,6 +255,24 @@ class QuestionCheckTests(unittest.TestCase):
             (paths, required | {"control-plane"}), (paths, required | {"contract-family-surface-unit"})]:
             selected, _ = feature.refine(ROOT, changed_paths, changed_required, checks, original, {})
             self.assertEqual(selected, original)
+
+    def test_native_permission_consumers_require_the_explicit_renderer_and_native_type_opt_in(self):
+        required = {"documentation", "agent-support", "architecture", *feature.PERMISSION_OPT_IN}
+        paths = [feature.PERMISSION_FILES[0], feature.RENDERER_FILES[2]]
+        (selected, _), _, _ = self.refine(paths, required)
+        self.assertEqual({check["id"] for check in selected}, required | set(feature.DRAWER_CHECKS))
+        for missing in feature.PERMISSION_OPT_IN:
+            (selected, coverage), original, before = self.refine(paths, required - {missing})
+            self.assertEqual(selected, original); self.assertEqual(coverage, before)
+        for extra in ("completion-all", "completion-standardande2e", "control-plane", "focused-tests"):
+            (selected, coverage), original, before = self.refine(paths, required | {extra})
+            self.assertEqual(selected, original); self.assertEqual(coverage, before)
+
+    def test_ordinary_renderer_changes_do_not_borrow_permission_checks(self):
+        required = {"documentation", "agent-support", "architecture", "user-input-renderer-unit", "user-input-renderer-types"}
+        (selected, _), _, _ = self.refine([feature.RENDERER_FILES[2]], required)
+        self.assertEqual({check["id"] for check in selected}, required | set(feature.DRAWER_CHECKS))
+        self.assertTrue(set(feature.PERMISSION_CHECKS).isdisjoint(check["id"] for check in selected))
 
 
     def test_original_wait_uses_whole_current_source_and_independent_completion_checks(self):

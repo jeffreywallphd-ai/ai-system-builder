@@ -11,7 +11,7 @@ import {
 import { readDesktopPlanApprovalView, type DesktopPlanApprovalDecision } from "../../../../contracts/headless";
 import { readManagedBrowserPlanApprovalRequest, readManagedBrowserPlanApprovalValue } from "../../../../contracts/headless";
 import { createWorkspaceId } from "../../../../contracts/workspace";
-import { HeadlessPlanApprovalDialog, type HeadlessPlanApprovalClient } from "../HeadlessPlanApprovalDialog";
+import { HeadlessPlanApprovalDialog, type HeadlessPlanApprovalClient, type HeadlessPlanApprovalReference } from "../HeadlessPlanApprovalDialog";
 
 for (const variant of ["local", "provider", "dataset", "result", "context", "rag", "mixed-context", "context-save", "mixed-save", "context-rebuild", "rag-rebuild", "query", "query-alternate"]) test(variant === "query-alternate"
   ? "changing only the question hash changes its displayed approved identity in both channels and modes"
@@ -209,6 +209,149 @@ for (const variant of ["local", "provider", "dataset", "result", "context", "rag
   }
 });
 
+
+async function withPermissionReference(surface: "popup" | "chat", run: (fixture: {
+  reference: HeadlessPlanApprovalReference;
+  view: NonNullable<ReturnType<typeof readDesktopPlanApprovalView>>;
+  render: (reference?: HeadlessPlanApprovalReference) => Promise<void>;
+  open: () => Promise<void>;
+  button: (text: string) => HTMLButtonElement;
+  calls: {listed: number; opened: unknown[]; dismissed: string[]; decisions: DesktopPlanApprovalDecision[]};
+  state: {current: boolean; entries: readonly import("../../../../contracts/headless").DesktopPlanApprovalListEntry[];
+    afterDecision?: () => void;
+    open: () => Promise<NonNullable<ReturnType<typeof readDesktopPlanApprovalView>> | undefined>};
+  document: Document;
+}) => Promise<void>) {
+  const host = randomUUID(); assert.ok(isHeadlessHostIncarnationId(host));
+  const workspaceId = createWorkspaceId("workspace.permission-reference");
+  const parsed = parseHeadlessBuildPlanProposal({hostIncarnationId: host, workspaceId, steps: [
+    {operation: "data.save-local-source", taskId: "ingestion.synthetic", fileId: "file.synthetic", taskRevision: 1, idempotencyKey: randomUUID()},
+    {operation: "data.save-local-source", taskId: "ingestion.second", fileId: "file.second", taskRevision: 1, idempotencyKey: randomUUID()},
+  ]}, host, {allowLocalFileSave: true});
+  assert.ok(parsed.ok);
+  const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
+  const selection = {workspaceId, fingerprint, registeredClientId: randomUUID()}, expiresAt = Date.now() + 60000;
+  const view = readDesktopPlanApprovalView({selection, viewId: randomUUID(), preview: parsed.preview,
+    state: {fingerprint, revision: 1, stepCount: 2, approvedSteps: 0, expiresAt, status: "pending"}}, selection);
+  assert.ok(view);
+  const state = {current: true, entries: [{...selection, expiresAt}] as readonly import("../../../../contracts/headless").DesktopPlanApprovalListEntry[],
+    open: async (): Promise<typeof view | undefined> => view, afterDecision: undefined as (() => void) | undefined};
+  const calls = {listed: 0, opened: [] as unknown[], dismissed: [] as string[], decisions: [] as DesktopPlanApprovalDecision[]};
+  const client: HeadlessPlanApprovalClient = {
+    async list() {calls.listed++; return state.entries;},
+    async open(request) {calls.opened.push(request); return state.open();},
+    async dismiss(id) {calls.dismissed.push(id);},
+    async decide(decision, displayed) {
+      assert.equal(displayed, view.state); calls.decisions.push(decision);
+      state.afterDecision?.();
+      const choice = decision.decision;
+      assert.equal(choice.kind, "approve");
+      if (choice.kind !== "approve") throw Error("Unexpected controlled decision.");
+      return {...view.state, revision: 2, mode: choice.mode, approvedSteps: choice.mode === "whole-plan" ? 2 : 1,
+        status: choice.mode === "whole-plan" ? "approved" : "pending"};
+    },
+  };
+  const reference: HeadlessPlanApprovalReference = {requestKey: randomUUID(), hostIncarnationId: host, selection,
+    expectedRevision: 1, expiresAt, isCurrent: () => state.current};
+  const dom = new JSDOM("<body><div id='app'></div></body>", {pretendToBeVisual: true});
+  const globals = {window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true};
+  const originals = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  Object.assign(globalThis, globals);
+  const root = createRoot(dom.window.document.getElementById("app")!);
+  const button = (text: string) => {
+    const found = [...dom.window.document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent?.trim() === text);
+    assert.ok(found, "Missing expected action: " + text); return found;
+  };
+  const render = async (selected = reference) => act(async () => root.render(<HeadlessPlanApprovalDialog
+    workspaceId={workspaceId} workspaceName="Reference workspace" client={client} surface={surface} reference={selected}/>));
+  try {
+    await render();
+    await run({reference, view, state, calls, render, button, document: dom.window.document,
+      open: async () => act(async () => button(surface === "popup" ? "Review this plan" : "Open plan approval chat").click())});
+  } finally {
+    await act(async () => root.unmount());
+    for (const [key, descriptor] of Object.entries(originals)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key);
+    }
+    dom.window.close();
+  }
+}
+
+for (const surface of ["popup", "chat"] as const) for (const mode of ["whole-plan", "each-change"] as const)
+  test(`a permission reference opens only its original ${surface} review and preserves ${mode} decisions`, async () => {
+    await withPermissionReference(surface, async f => {
+      await f.open();
+      assert.equal(f.calls.listed, 1); assert.deepEqual(f.calls.opened, [f.view.selection]); assert.deepEqual(f.calls.decisions, []);
+      assert.ok(f.document.querySelector('[aria-label="Permissions and limits"]'));
+      assert.match(f.document.body.textContent ?? "", /File reference file\.synthetic/);
+      assert.match(f.document.body.textContent ?? "", /File reference file\.second/);
+      if (mode === "whole-plan") await act(async () => {
+        const radio = Array.from(f.document.querySelectorAll<HTMLInputElement>('input[type="radio"]'))
+          .find(node => node.parentElement?.textContent?.includes("Approve all listed changes")); assert.ok(radio); radio.click();
+      });
+      await act(async () => f.button(mode === "whole-plan" ? "Approve all changes" : "Approve change 1").click());
+      assert.deepEqual(f.calls.decisions, [{selection: f.view.selection, viewId: f.view.viewId, expectedRevision: 1,
+        decision: mode === "whole-plan" ? {kind: "approve", mode} : {kind: "approve", mode, step: 1}}]);
+      assert.match(f.document.body.textContent ?? "", /Your decision was recorded/);
+      assert.equal(f.calls.opened.length, 1, "A reference cannot automatically adopt the next revision.");
+      assert.ok(!Array.from(f.document.querySelectorAll("button")).some(node => /^Approve /.test(node.textContent?.trim() ?? "")));
+    });
+  });
+
+for (const failure of ["missing", "foreign-client", "foreign-workspace", "changed-host", "changed-selection", "changed-revision", "expired", "revoked-open", "lost-open"] as const)
+  test(`permission references with ${failure} state cannot display or decide another review`, async () => {
+    await withPermissionReference("popup", async f => {
+      if (failure === "missing") f.state.entries = [];
+      if (failure === "foreign-client") f.state.entries = [{...f.state.entries[0], registeredClientId: randomUUID()}];
+      if (failure === "foreign-workspace") f.state.entries = [{...f.state.entries[0], workspaceId: createWorkspaceId("workspace.foreign")}];
+      if (failure === "changed-host") f.state.open = async () => ({...f.view,
+        preview: {...f.view.preview, hostIncarnationId: "11111111-1111-4111-8111-111111111111" as typeof f.view.preview.hostIncarnationId}});
+      if (failure === "changed-selection") f.state.open = async () => ({...f.view, selection: {...f.view.selection, registeredClientId: randomUUID()}});
+      if (failure === "changed-revision") f.state.open = async () => ({...f.view, state: {...f.view.state, revision: 2}});
+      if (failure === "expired") await f.render({...f.reference, expiresAt: Date.now() - 1});
+      if (failure === "revoked-open") f.state.open = async () => {f.state.current = false; return f.view;};
+      if (failure === "lost-open") f.state.open = async () => undefined;
+      await f.open();
+      assert.match(f.document.body.textContent ?? "", /request is unavailable/);
+      assert.equal(f.document.querySelector('[aria-label="Permissions and limits"]'), null);
+      assert.deepEqual(f.calls.decisions, []);
+      if (["missing", "foreign-client", "foreign-workspace", "expired"].includes(failure)) assert.deepEqual(f.calls.opened, []);
+      if (failure === "expired") assert.equal(f.calls.listed, 0);
+      if (["changed-host", "changed-selection", "changed-revision", "revoked-open"].includes(failure))
+        assert.deepEqual(f.calls.dismissed, [f.view.viewId]);
+    });
+  });
+
+test("a withdrawn reference refuses an old approval click without a decision or automatic retry", async () => {
+  await withPermissionReference("popup", async f => {
+    await f.open(); f.state.current = false;
+    await act(async () => f.button("Approve change 1").click());
+    assert.deepEqual(f.calls.decisions, []); assert.equal(f.calls.listed, 1); assert.equal(f.calls.opened.length, 1);
+  });
+});
+
+test("a replacement question retires a held native permission view without adopting its reply", async () => {
+  await withPermissionReference("popup", async f => {
+    let resolve!: (view: typeof f.view) => void;
+    f.state.open = () => new Promise(done => {resolve = done;});
+    await f.open(); assert.equal(f.calls.opened.length, 1);
+    await f.render({...f.reference, requestKey: randomUUID()});
+    await act(async () => resolve(f.view));
+    assert.equal(f.document.querySelector('[aria-label="Permissions and limits"]'), null);
+    assert.deepEqual(f.calls.dismissed, [f.view.viewId]); assert.deepEqual(f.calls.decisions, []);
+  });
+});
+
+test("a decision reply after reference withdrawal is withheld without repeating the original decision", async () => {
+  await withPermissionReference("popup", async f => {
+    await f.open(); f.state.afterDecision = () => {f.state.current = false;};
+    await act(async () => f.button("Approve change 1").click());
+    assert.equal(f.calls.decisions.length, 1); assert.equal(f.calls.opened.length, 1); assert.equal(f.calls.listed, 1);
+    assert.deepEqual(f.calls.dismissed, [f.view.viewId]);
+    assert.match(f.document.body.textContent ?? "", /request is unavailable/);
+    assert.doesNotMatch(f.document.body.textContent ?? "", /Your decision was recorded/);
+  });
+});
 
 test("exact resource limits remain visible in both training approval channels and modes", async () => {
   const host = randomUUID(); assert.ok(isHeadlessHostIncarnationId(host));
