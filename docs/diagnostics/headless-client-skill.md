@@ -819,3 +819,18 @@ checks the five original templates, both renderers, real expiry, replacement
 client refusal, revoked membership and separate popup/chat permissions. Original
 native client, host/worker, browser and database cleanup remain required. These
 software checks grant no model, provider or parent roadmap qualification.
+
+The membership-loss case captures one original question poll first, then one
+original document-observation poll through bounded test-only browser gates. It forwards
+both requests unchanged and reads no private headers or bodies. The actual
+question request must receive HTTP 401 or 403, and its original form must leave
+the page. Every held read is released and joined, including on failure. Correct
+retirement can remove the refresh button; the test must not require that revoked
+control to remain enabled. Only its actual HTTP response can prove denial.
+An identity-matched browser `requestfinished` or `requestfailed` event closes the
+transport observation; cancellation supplies no backend or native proof. All
+original host/process cleanup is checked separately. Missing terminal evidence
+within the bound fails. See the [Playwright request lifecycle](https://playwright.dev/docs/api/class-request).
+The order preserves the original four-second app request timeout. A bounded
+diagnostic records only each read's fixed kind, status, timing and completion
+flags; it includes no private request data.

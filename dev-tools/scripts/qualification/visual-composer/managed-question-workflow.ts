@@ -5,10 +5,10 @@ import {lstatSync, realpathSync, writeFileSync} from "node:fs";
 import {mkdir, readFile} from "node:fs/promises";
 import path from "node:path";
 import {spawnSync} from "node:child_process";
-import {chromium, expect, type Browser, type Page, type Locator} from "@playwright/test";
+import {chromium, expect, type Browser, type Page, type Locator, type Route, type Response as BrowserResponse} from "@playwright/test";
 import {isWorkspaceId} from "../../../../modules/contracts/workspace";
 import {HEADLESS_CONTRACT_VERSION as version, HEADLESS_EXTERNAL_USER_INPUT_OPERATION as operation,
-  HEADLESS_APP_USER_INPUT_RESULT_BYTES, MANAGED_BROWSER_USER_INPUT_PATH, readHeadlessAppUserInputResult,
+  HEADLESS_APP_USER_INPUT_RESULT_BYTES, MANAGED_BROWSER_USER_INPUT_PATH, MANAGED_BROWSER_OBSERVE_PATH, readHeadlessAppUserInputResult,
   isHeadlessHostIncarnationId, type HeadlessAppUserInputRequest, type HeadlessExternalInputTemplateId,
   type HeadlessUserInputTarget, type HeadlessUserInputAnswer} from "../../../../modules/contracts/headless";
 import {startManagedReferenceHost} from "./managed-reference-host";
@@ -255,10 +255,82 @@ export async function runManagedQuestionWorkflow() {
     const recovery = await connect();
     const refused = await recovery.client.callTool({name: "aisb_request_user_input", arguments: {...scope, templateId: "data-licenses", resumeTarget: pending.target}}, {timeout: 8000});
     assert.equal(readQuestionDenial(refused), "headless.unavailable"); facts.pending_disconnect = true; facts.original_continuation = true;
-    checkpoint("membership-loss"); const beforeForbidden = forbidden;
-    await agent.setSyntheticMembershipSuspended(true); membershipSuspended = true; await refresh();
-    await expect.poll(() => forbidden > beforeForbidden).toBe(true);
-    await expect(pending.form).toHaveCount(0); facts.revocation = true;
+    checkpoint("membership-read-gates");
+    // Retirement can remove the refresh button before a healthy-refresh
+    // postcondition finishes. Order only these two original passive polls;
+    // never copy document proof, inspect a body or synthesize a refusal.
+    const heldReads: Promise<void>[] = [];
+    let revoked = false;
+    const holds = [MANAGED_BROWSER_USER_INPUT_PATH, MANAGED_BROWSER_OBSERVE_PATH].map(pathname => {
+      let entered = false, release!: () => void;
+      const observation = {kind: pathname === MANAGED_BROWSER_USER_INPUT_PATH ? "question" : "document",
+        entered: false, forwarded: false, status: 0, transport_confirmed: false,
+        transport_terminal: "unconfirmed", continuation_settled: false, observer_finished: false, elapsed_ms: 0};
+      const gate = new Promise<void>(resolve => {release = resolve;});
+      const predicate = (url: URL) => url.origin === origin && url.pathname === pathname;
+      const handler = (route: Route) => {
+        const original = (async () => {
+          const started = performance.now();
+          let timer: ReturnType<typeof setTimeout> | undefined, detach = () => {};
+          try {
+            assert(!entered); entered = true; observation.entered = true;
+            const request = route.request(), url = new URL(request.url()), originalPage = page!;
+            assert.equal(request.method(), "POST"); assert(predicate(url));
+            let finish!: (kind: "finished" | "failed" | "unconfirmed") => void;
+            const terminal = new Promise<"finished" | "failed" | "unconfirmed">(resolve => {finish = resolve;});
+            const response = (value: BrowserResponse) => {if (value.request() === request) observation.status = value.status();};
+            const finished = (value: typeof request) => {if (value === request) finish("finished");};
+            const failed = (value: typeof request) => {if (value === request) finish("failed");};
+            detach = () => {originalPage.off("response", response); originalPage.off("requestfinished", finished); originalPage.off("requestfailed", failed);};
+            originalPage.on("response", response); originalPage.on("requestfinished", finished); originalPage.on("requestfailed", failed);
+            timer = setTimeout(() => finish("unconfirmed"), 10_000);
+            await gate;
+            const continuation = route.continue().then(() => {observation.forwarded = true; return true;}, () => false);
+            const [forwarded, ending] = await Promise.all([continuation, terminal]);
+            observation.continuation_settled = true; observation.transport_terminal = ending;
+            observation.transport_confirmed = ending !== "unconfirmed";
+            // An original requestfailed event proves browser transport ended,
+            // never authorization refusal or backend/native settlement.
+            assert(ending !== "unconfirmed" && (forwarded || ending === "failed"), "An original passive read did not end.");
+            if (revoked && pathname === MANAGED_BROWSER_USER_INPUT_PATH)
+              assert([401, 403].includes(observation.status), "The original revoked question read must be refused by the host.");
+          } finally {
+            clearTimeout(timer); detach(); observation.observer_finished = true;
+            observation.elapsed_ms = Math.round(performance.now() - started);
+          }
+        })();
+        heldReads.push(original);
+        // The final join owns all errors; no private browser exception enters
+        // the protocol, and an aborted read can never count as denial.
+        return original.catch(() => {});
+      };
+      return {predicate, handler, release, entered: () => entered, observation};
+    });
+    const installed: typeof holds = [];
+    try {
+      // Capture the slower question poll first. Capturing the 300ms document
+      // poll while waiting for the 3s question poll can exhaust its original
+      // four-second request timeout. No app timeout is changed here.
+      for (const hold of holds) {
+        await page.route(hold.predicate, hold.handler, {times: 1}); installed.push(hold);
+        await expect.poll(hold.entered, {timeout: 10_000}).toBe(true);
+      }
+      const beforeForbidden = forbidden; checkpoint("membership-suspend");
+      await agent.setSyntheticMembershipSuspended(true); membershipSuspended = true; revoked = true;
+      checkpoint("membership-denial"); holds[0].release();
+      await expect.poll(() => forbidden > beforeForbidden, {timeout: 10_000}).toBe(true);
+      checkpoint("membership-ui-retired"); await expect(pending.form).toHaveCount(0);
+    } finally {
+      for (const hold of holds) hold.release();
+      const removed = await Promise.allSettled(installed.map(hold => page!.unroute(hold.predicate, hold.handler)));
+      const completed = await Promise.allSettled(heldReads);
+      writeFileSync(path.join(diagnosticRoot, "revocation-reads.json"), JSON.stringify({schema_version: "managed-question-revocation-reads-v2",
+        source, reads: holds.map(hold => hold.observation)}) + "\n", {flag: "wx"});
+      if (removed.some(value => value.status !== "fulfilled") || completed.some(value => value.status !== "fulfilled"))
+        checkpoint("membership-read-cleanup-unconfirmed");
+      assert(removed.every(value => value.status === "fulfilled") && completed.every(value => value.status === "fulfilled"), "Original passive read cleanup is unconfirmed.");
+    }
+    facts.revocation = true;
     checkpoint("feature-assertions-complete"); passed = true;
   } catch (error) {failure = questionWorkflowFailure(error);}
   finally {

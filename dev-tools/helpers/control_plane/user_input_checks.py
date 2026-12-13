@@ -332,6 +332,10 @@ MANAGED_QUESTION_TYPE_ROOTS = tuple(dict.fromkeys((*COHORTS["managed-host"], *MA
 MANAGED_QUESTION_SCOPE = (*DESKTOP_QUESTION_SCOPE, *MANAGED_QUESTION_FILES, *MANAGED_QUESTION_GUARDS,
     "dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs")
 MANAGED_QUESTION_CHECKS = {"user-input-managed-host-unit", "user-input-managed-host-types", "user-input-managed-host-journey"}
+MANAGED_QUESTION_SUPPLEMENTS = {
+    "user-input-owner-unit", "user-input-owner-types", "user-input-broker-unit", "user-input-broker-types",
+    "user-input-wait-unit", "user-input-wait-types", "user-input-transport-unit", "user-input-transport-types",
+    "original-source-fixture-unit", "headless-context-desktop-fixture"}
 ORIGINAL_CONTROLLERS = ("dev-tools/helpers/tests/test_control_plane_focused.py",
     "dev-tools/helpers/tests/test_control_plane_collector_support.py")
 SHARED_ADDITIONS = {
@@ -479,7 +483,8 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     template_scope = TEMPLATE_FILES[0] in scope and scope <= set(TEMPLATE_SCOPE)
     app_scope = "modules/ui/shared/assistant/connectedQuestionController.ts" in scope and scope <= set(APP_SCOPE)
     desktop_question_scope = DESKTOP_QUESTION_FILES[1] in scope and scope <= set(DESKTOP_QUESTION_SCOPE)
-    managed_question_scope = bool(scope.intersection(MANAGED_QUESTION_FILES)) and scope <= set(MANAGED_QUESTION_SCOPE)
+    managed_support_opt_in = bool(scope) and scope <= set(SUPPORT_SCOPE) and MANAGED_QUESTION_CHECKS <= explicit_required
+    managed_question_scope = (bool(scope.intersection(MANAGED_QUESTION_FILES)) or managed_support_opt_in) and scope <= set(MANAGED_QUESTION_SCOPE)
     if managed_question_scope:
         # Shared test helpers affect both real hosts. Preserve every Desktop
         # and original app/module check, not just the newly added browser case.
@@ -513,6 +518,10 @@ def refine(root, paths, explicit_required, checks, selected, covered):
         core |= DESKTOP_QUESTION_CHECKS
     if managed_question_scope:
         core |= MANAGED_QUESTION_CHECKS
+        # Extra exact foundation/fixture commands are additive requests, not a
+        # request for the generic qualification-tools batch. No other explicit
+        # gate can borrow this opt-in or be removed by it.
+        core |= explicit_required.intersection(MANAGED_QUESTION_SUPPLEMENTS)
     allowed = {"documentation", "agent-support", "architecture", *core, *support}
     if (not paths or len(paths) != len(scope) or not (desktop_question_scope or app_scope or template_scope or mcp_scope or external_scope or codex_scope or wait_scope or broker_scope or renderer_scope or transport_scope or owner_scope or scope <= set(CONTRACT_SCOPE + SUPPORT_SCOPE))
             or not explicit_required <= allowed):
@@ -528,6 +537,13 @@ def refine(root, paths, explicit_required, checks, selected, covered):
                 _text(root, name)
             if any(hashlib.sha256(_text(root, name).encode()).hexdigest() != expected for name, expected in MANAGED_QUESTION_GUARDS.items()):
                 return selected, covered
+            # The original catalog guard below pins these trusted definitions.
+            # Every selected whole command must also keep its regular sources.
+            for check in checks:
+                if check["id"] in explicit_required.intersection(MANAGED_QUESTION_SUPPLEMENTS):
+                    for name in (*check.get("automatic_required_files", ()), *check["argv"]):
+                        if name.startswith(("modules/", "apps/", "dev-tools/")) and name.endswith((".ts", ".tsx", ".json", ".js", ".mjs", ".cjs", ".py")):
+                            _text(root, name)
         if app_scope or desktop_question_scope:
             for name in (*APP_FILES, *COHORTS["app-node"], *APP_NODE_TYPE_ROOTS, *COHORTS["app-ui"], *COHORTS["renderer"], *COHORTS["external"]):
                 _text(root, name)

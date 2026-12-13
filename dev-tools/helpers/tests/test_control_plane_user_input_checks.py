@@ -17,6 +17,10 @@ class QuestionCheckTests(unittest.TestCase):
     def definitions(self):
         return {c["id"]: c for c in catalog.definitions(ROOT)}
 
+    def normal_plan(self, paths, required):
+        with patch.object(feature, "refine", side_effect=lambda root, paths, required, checks, selected, covered: (selected, covered)):
+            return catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+
     def refine(self, paths=None, required=None):
         checks = catalog.definitions(ROOT)
         original = [c for c in checks if c["id"] in {"documentation", "control-plane", "focused-tests", "system-window-transport-server-build"}]
@@ -436,6 +440,63 @@ class QuestionCheckTests(unittest.TestCase):
             (paths, required | {"focused-tests"}), (paths, required | {"completion-all"}), (paths, required | {"control-plane"})]:
             selected, _ = feature.refine(ROOT, scope, requested, checks, original, {})
             self.assertEqual(selected, original)
+
+    def test_managed_support_opt_in_retains_exact_full_qualification_commands(self):
+        paths = [feature.SELF, feature.CONTROLLER_TEST, feature.HELPER_README]
+        supplements = {f"user-input-{family}-{suffix}" for family in ("owner", "broker", "wait", "transport") for suffix in ("unit", "types")}
+        supplements |= {"original-source-fixture-unit", "headless-context-desktop-fixture"}
+        base = {"documentation", "agent-support", "architecture", "user-input-controller-unit", *feature.MANAGED_QUESTION_CHECKS}
+        expected = base | feature.APP_CHECKS | feature.DESKTOP_QUESTION_CHECKS | {
+            "user-input-contract-unit", "user-input-contract-types"} | supplements
+        self.assertEqual(len(expected), 43)
+        by_id = self.definitions()
+        for scope in (paths, [feature.MANAGED_QUESTION_FILES[0], "docs/diagnostics/headless-client-skill.md"]):
+            plan = catalog.plan(ROOT, scope, sorted(base | supplements), "a" * 64)
+            self.assertEqual({c["id"] for c in plan["selected"]}, expected)
+            for check in plan["selected"]:
+                self.assertEqual(check, by_id[check["id"]])
+            self.assertEqual(set(plan["coverage"]), set(scope))
+        for extra in sorted(supplements):
+            plan = catalog.plan(ROOT, paths, sorted(base | {extra}), "a" * 64)
+            self.assertEqual({c["id"] for c in plan["selected"]}, expected - supplements | {extra})
+
+    def test_managed_support_opt_in_never_removes_requested_broad_or_unknown_checks(self):
+        paths = [feature.SELF, feature.CONTROLLER_TEST, feature.HELPER_README]
+        base = {"documentation", "agent-support", "architecture", "user-input-controller-unit", *feature.MANAGED_QUESTION_CHECKS}
+        for extra in ("focused-tests", "control-plane", "completion-all", "user-input-templates-unit"):
+            with self.subTest(extra=extra):
+                plan = catalog.plan(ROOT, paths, sorted(base | {extra}), "a" * 64)
+                self.assertIn(extra, {c["id"] for c in plan["selected"]})
+                self.assertEqual(plan["selected"], self.normal_plan(paths, base | {extra})["selected"])
+        for missing in feature.MANAGED_QUESTION_CHECKS:
+            plan = catalog.plan(ROOT, paths, sorted(base - {missing}), "a" * 64)
+            self.assertEqual(plan["selected"], self.normal_plan(paths, base - {missing})["selected"])
+        for scope in (paths + ["modules/domain/README.md"], paths + [paths[0]]):
+            (selected, _), original, _ = self.refine(scope, base)
+            self.assertEqual(selected, original)
+
+    def test_managed_supplements_require_original_dependencies_and_definitions(self):
+        paths = [feature.SELF, feature.CONTROLLER_TEST, feature.HELPER_README]
+        required = {"documentation", "agent-support", "architecture", "user-input-controller-unit",
+            *feature.MANAGED_QUESTION_CHECKS, "user-input-owner-unit", "original-source-fixture-unit", "headless-context-desktop-fixture"}
+        read = feature._text
+        for missing in (feature.COHORTS["owner"][0], "dev-tools/scripts/qualification/tests/headless-context-fixture.unit.test.ts"):
+            def source(root, name):
+                if name == missing: raise OSError("Synthetic missing supplemental source")
+                return read(root, name)
+            with patch.object(feature, "_text", side_effect=source):
+                plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+            self.assertEqual(plan["selected"], self.normal_plan(paths, required)["selected"], missing)
+        checks = catalog.definitions(ROOT)
+        original = [c for c in checks if c["id"] == "focused-tests"]
+        selected, _ = feature.refine(ROOT, paths, required,
+            [c for c in checks if c["id"] != "original-source-fixture-unit"], original, {})
+        self.assertEqual(selected, original)
+        for changed in feature.MANAGED_QUESTION_GUARDS:
+            def source(root, name): return read(root, name) + ("\n// changed original owner\n" if name == changed else "")
+            with patch.object(feature, "_text", side_effect=source):
+                plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+            self.assertEqual(plan["selected"], self.normal_plan(paths, required)["selected"], changed)
 
 
     def test_original_wait_uses_whole_current_source_and_independent_completion_checks(self):

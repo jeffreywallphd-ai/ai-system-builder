@@ -876,3 +876,14 @@ Strict Managed fixture types infer the original JavaScript helpers with
 `allowJs`; existing Desktop and production type commands stay unchanged.
 The browser uses natural expiry and its original document proof. No provider,
 model, training, publication or full-system qualification follows from this test.
+
+Within that closed Managed scope, ten existing foundation/fixture commands may
+be requested as exact additive checks: owner, broker, wait and transport unit/type
+pairs, `original-source-fixture-unit` and `headless-context-desktop-fixture`.
+Their whole commands and limits stay unchanged; all original command sources
+must be regular and available. A support-only correction can select this same
+profile only by explicitly requesting all three Managed host checks. Ordinary
+support edits do not start app journeys. Unknown additional checks, generic/full
+requests, duplicate or mixed paths, missing support and changed native owners
+retain normal routing. This avoids adding the unrelated qualification-tools
+batch to a complete feature plan; it removes no requested coverage.
