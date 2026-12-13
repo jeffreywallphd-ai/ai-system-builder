@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-13T10:40:08Z`
+- Updated: `2026-12-13T12:21:15Z`
 
 ## Objective
 
@@ -856,9 +856,9 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Translate questions into Codex forms (`codex-question-form-adapter`): complete
   - Keep external questions with their original client (`external-question-handoff`): complete
   - Answer questions inside Codex (`codex-question-mcp-continuation`): complete
-- **Qualify the full input-request journey**: 1 of 4 tasks complete
+- **Qualify the full input-request journey**: 2 of 4 tasks complete
   - Connect host data to app questions (`host-question-template-activation`): complete
-  - Show connected-assistant questions in the app (`external-question-app-controls`): planned
+  - Show connected-assistant questions in the app (`external-question-app-controls`): complete
   - Test question workflows in the real Desktop app (`desktop-question-workflow`): planned
   - Test question workflows in the server-based app (`managed-question-workflow`): planned
 
