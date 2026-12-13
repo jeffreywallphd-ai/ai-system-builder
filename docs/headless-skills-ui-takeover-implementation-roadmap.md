@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-13T03:23:19Z`
+- Updated: `2026-12-13T03:36:05Z`
 
 ## Objective
 
@@ -846,14 +846,16 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Render through a replaceable A2UI adapter**: 2 of 2 tasks complete
   - Translate questions into safe A2UI data (`a2ui-question-projection`): complete
   - Render A2UI with an app-control fallback (`a2ui-question-renderer`): complete
-- **Return answers through the original workflow**: 4 of 7 tasks complete
+- **Return answers through the original workflow**: 4 of 9 tasks complete
   - Connect questions to the app (`question-app-transports`): complete
   - Ask questions through shared tools (`shared-question-tool`): complete
   - Keep the original automation while waiting (`original-question-wait`): complete
   - Resume the exact request after an answer (`original-question-resume`): complete
   - Use a different workspace safely (`question-workspace-handoff`): planned
   - Reuse the existing permission controls (`question-approval-references`): planned
-  - Support external chat questions (`external-question-handoff`): planned
+  - Translate questions into Codex forms (`codex-question-form-adapter`): planned
+  - Keep external questions with their original client (`external-question-handoff`): planned
+  - Answer questions inside Codex (`codex-question-mcp-continuation`): planned
 - **Qualify the full input-request journey**: 0 of 2 tasks complete
   - Test question workflows in the real Desktop app (`desktop-question-workflow`): planned
   - Test question workflows in the server-based app (`managed-question-workflow`): planned

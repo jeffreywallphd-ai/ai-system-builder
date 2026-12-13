@@ -219,7 +219,7 @@
       "source_definition_digest": "236331c5e6371d409e54ec29954cd27267ca5b23b88d9232f1ae2a7d7ee6c5a9",
       "user_description": {
         "title": "Connect downloads and owned task controls",
-        "purpose": "Recheck provider facts outside the approval transaction and bind the exact source in both real hosts. Connect approved download execution, show progress and stop only the original assistant\u2019s download. Support lookup by task or approved plan step. Missing or uncertain replies must not start another download or claim another task. Keep new public capability disabled until its complete status and save paths are qualified.",
+        "purpose": "Recheck provider facts outside the approval transaction and bind the exact source in both real hosts. Connect approved download execution, show progress and stop only the original assistant’s download. Support lookup by task or approved plan step. Missing or uncertain replies must not start another download or claim another task. Keep new public capability disabled until its complete status and save paths are qualified.",
         "scope": [
           "Implementation progress and required parent technical checks remain separate."
         ]
@@ -1444,7 +1444,7 @@
         "title": "Connect approved conversations in the Managed browser",
         "purpose": "Let a connected AI client run an already approved conversation on a Managed server.",
         "scope": [
-          "The user must first choose how to provide the server\u2019s private retry-protection key. Answer the open setup question in this chat. Do not send a key in chat.",
+          "The user must first choose how to provide the server’s private retry-protection key. Answer the open setup question in this chat. Do not send a key in chat.",
           "The agent will then connect and test submission, progress, saved replies and retry protection.",
           "Keep permissions and text private. Other model tasks can continue while this decision is pending.",
           "No completed model accuracy test will be repeated."
@@ -2271,7 +2271,7 @@
           "Refuse duplicate or parallel work before any effect, with a clear busy message.",
           "Check the current user, client and workspace.",
           "Allow the next operation only when the original work has finished.",
-          "Keep uncertain work reserved and allow the original owner\u2019s bounded controls.",
+          "Keep uncertain work reserved and allow the original owner’s bounded controls.",
           "Keep normal manual controls and existing permissions.",
           "Restart recovery and actual app and provider qualification remain separate tasks."
         ]
@@ -3126,7 +3126,7 @@
         "purpose": "Use one reservation for supported model work started from the server-based app.",
         "scope": [
           "Cover Model, Context, Dataset, image and conversation entry paths.",
-          "Use the server\u2019s current user, organization and workspace permissions.",
+          "Use the server’s current user, organization and workspace permissions.",
           "Refuse another operation before it starts. Keep uncertain work reserved.",
           "Observe the original work through completion and shutdown.",
           "Keep normal controls, result review, Save, resource limits and organization isolation.",
@@ -3149,7 +3149,7 @@
           "Run one app-controlled provider, model or tool call at a time.",
           "Test cross-client transitions and original background completion.",
           "Keep background work reserved after a Start reply or chat turn ends.",
-          "Allow only the original owner\u2019s bounded controls. Do not repeat effects or borrow approvals.",
+          "Allow only the original owner’s bounded controls. Do not repeat effects or borrow approvals.",
           "Keep uncertain work reserved and preserve separate window revocation.",
           "Check the composed original sources with fresh evidence. Peer task receipts alone are insufficient.",
           "Keep whole-app contention, restart and actual provider checks in their existing separate tasks."
@@ -3630,13 +3630,50 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "structured-chat-user-input",
       "record_id": "external-question-handoff",
-      "source_definition_digest": "12a1d057acfe9c1f4458e5c01fb51ed26e5ccb451446e84ebd3b96bf8daa1e71",
+      "source_definition_digest": "12b9d4ea08fb655457634b95637fc88c4afd1adf24d312c5ae691ebf5ebd47a3",
       "user_description": {
-        "title": "Support external chat questions",
-        "purpose": "Support simple questions in compatible external chat clients.",
+        "title": "Keep questions with the right request",
+        "purpose": "Keep external questions and answers linked to the authorized request.",
         "scope": [
-          "Check the actual client support and keep returned values separate from permission.",
-          "If the client cannot show the question or prove the required user action, open the exact question in the app."
+          "Check the current account, workspace, connection and question.",
+          "Keep the original time limit and retry rules.",
+          "Provide a link to the same question in the app.",
+          "Keep pending work with its original request."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "codex-question-form-adapter",
+      "source_definition_digest": "481e5c7fe2a79353f6962b3b2100c2793a729181f46a96edb645365494d137d3",
+      "user_description": {
+        "title": "Show questions as Codex forms",
+        "purpose": "Convert a supported app question into a Codex form.",
+        "scope": [
+          "Keep the question's labels, choices and field limits.",
+          "Use the matching app form when a field cannot be shown.",
+          "Check answers before sending them to the same request.",
+          "An answer does not approve an app action."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "structured-chat-user-input",
+      "record_id": "codex-question-mcp-continuation",
+      "source_definition_digest": "4239ce1c140edf33c3928e53a31ea5b1e9fb4efe8f7b63126436efa0134cb8f8",
+      "user_description": {
+        "title": "Answer app questions inside Codex",
+        "purpose": "Let supported Codex clients submit form answers and continue the same request.",
+        "scope": [
+          "Use only the client's supported form protocol.",
+          "Reject replies for an expired or different question.",
+          "Keep permissions, privacy checks and time limits in place.",
+          "Use the app form when the client cannot show the question.",
+          "Test the connection; check real Codex display separately."
         ]
       }
     }
