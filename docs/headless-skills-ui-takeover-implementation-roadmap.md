@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-13T14:28:46Z`
+- Updated: `2026-12-13T16:13:43Z`
 
 ## Objective
 
@@ -144,7 +144,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 8: Select, plan and create reusable assets | Let the agent inspect the Catalog and User Library, select compatible exact assets, and create custom assets when the system needs a new component. | models-training-and-generation | `completed` |
 | 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `completed` |
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `completed` |
-| 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `implementing` |
+| 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `verifying` |
 | 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `pending` |
 | 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `pending` |
 
@@ -818,7 +818,7 @@ Disable new assistant/provider advertisement and drawer entry without changing o
 ## Increment 11: Answer chatbot questions with buttons and short forms
 
 - Id: `structured-chat-user-input`
-- Status: `implementing`
+- Status: `verifying`
 - Dependencies: `in-app-frontier-assistant`
 
 Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation.
@@ -856,11 +856,11 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Translate questions into Codex forms (`codex-question-form-adapter`): complete
   - Keep external questions with their original client (`external-question-handoff`): complete
   - Answer questions inside Codex (`codex-question-mcp-continuation`): complete
-- **Qualify the full input-request journey**: 3 of 4 tasks complete
+- **Qualify the full input-request journey**: 4 of 4 tasks complete
   - Connect host data to app questions (`host-question-template-activation`): complete
   - Show connected-assistant questions in the app (`external-question-app-controls`): complete
   - Test question workflows in the real Desktop app (`desktop-question-workflow`): complete
-  - Test question workflows in the server-based app (`managed-question-workflow`): planned
+  - Test question workflows in the server-based app (`managed-question-workflow`): complete
 
 ### Deliverables
 
