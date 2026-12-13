@@ -2,8 +2,8 @@
 
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
-- Status: `ready`
-- Updated: `2026-12-13T18:10:31Z`
+- Status: `executing`
+- Updated: `2026-12-13T18:42:13Z`
 
 ## Objective
 
@@ -145,7 +145,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `completed` |
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `completed` |
 | 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `completed` |
-| 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `pending` |
+| 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `implementing` |
 | 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `pending` |
 
 ## Increment 1: Use chat tools to author systems and keep saved data synchronized
@@ -904,7 +904,7 @@ Disable only the A2UI adapter and render the same validated internal requests th
 ## Increment 12: Generate images and import reviewed outputs
 
 - Id: `image-generation-and-output-import`
-- Status: `pending`
+- Status: `implementing`
 - Dependencies: `models-training-and-generation`, `compose-build-test-publish`
 
 Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available.
@@ -914,6 +914,28 @@ Let an authorized headless client generate an image with an explicitly selected 
 - **Review the image model and task** (`review-image-model-and-task`): Bind an existing authorized saved Model and exact safe checkpoint bytes to supported runtime/settings and finite resource limits. Reuse the reviewed private preparation, approved-start fences and exact checkpoint resolver; require fresh current integration evidence.
 - **Generate and import images** (`generate-and-import-images`): Expose the existing image task through exact approved-plan tools. Keep transient prompts private, retain durable accepted task/result lineage, observe progress and current permissions, review the exact output and import only under separate current approval using existing image persistence owners.
 - **Qualify real image workflows** (`qualify-image-host-workflows`): Run a small predeclared real image task through an actual stdio MCP client and paired packaged Desktop and Managed browser. Verify real image bytes, exact review/import, failure/resource/revoke behavior and owned cleanup. Synthetic results cannot qualify real execution.
+
+### Tasks by story
+
+Task counts show implementation tracking. Technical qualification remains separate.
+
+- **Review the image model and task**: 0 of 3 tasks complete
+  - Inspect a saved image checkpoint (`image-checkpoint-preview`): planned
+  - Bind the image prompt and settings (`image-private-input-binding`): planned
+  - Review and approve an exact image task (`review-exact-image-task`): planned
+- **Generate and import images**: 0 of 8 tasks complete
+  - Prepare the original image task (`image-original-task-preparation`): planned
+  - Hold generated images for import approval (`image-reviewable-result-custody`): planned
+  - Start the approved image generation (`run-and-control-approved-image-task`): planned
+  - Track progress and control the same task (`image-progress-and-recovery`): planned
+  - Review the exact generated image (`image-output-review`): planned
+  - Import only the separately approved image (`review-and-import-generated-image`): planned
+  - Connect image actions in the Desktop app (`image-desktop-tool-wiring`): planned
+  - Connect image actions in the server app (`image-managed-tool-wiring`): planned
+- **Qualify real image workflows**: 0 of 3 tasks complete
+  - Verify the real image test inputs (`image-qualified-runtime-inputs`): planned
+  - Test real images in the Desktop app (`desktop-image-workflow`): planned
+  - Test real images in the server app (`managed-image-workflow`): planned
 
 ### Deliverables
 
