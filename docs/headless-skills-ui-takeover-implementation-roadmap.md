@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-13T00:54:31Z`
+- Updated: `2026-12-13T01:33:19Z`
 
 ## Objective
 
@@ -846,9 +846,9 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Render through a replaceable A2UI adapter**: 2 of 2 tasks complete
   - Translate questions into safe A2UI data (`a2ui-question-projection`): complete
   - Render A2UI with an app-control fallback (`a2ui-question-renderer`): complete
-- **Return answers through the original workflow**: 1 of 7 tasks complete
+- **Return answers through the original workflow**: 2 of 7 tasks complete
   - Connect questions to the app (`question-app-transports`): complete
-  - Ask questions through shared tools (`shared-question-tool`): planned
+  - Ask questions through shared tools (`shared-question-tool`): complete
   - Keep the original automation while waiting (`original-question-wait`): planned
   - Resume the exact request after an answer (`original-question-resume`): planned
   - Use a different workspace safely (`question-workspace-handoff`): planned
