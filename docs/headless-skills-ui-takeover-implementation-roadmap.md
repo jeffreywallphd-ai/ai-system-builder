@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-12T23:20:22Z`
+- Updated: `2026-12-13T00:01:41Z`
 
 ## Objective
 
@@ -840,9 +840,9 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Register focused question checks (`question-feature-checks`): complete
   - Keep track of pending questions (`pending-question-owner`): complete
   - Validate and record user answers (`trusted-question-answers`): complete
-- **Make questions simple in the chatbot drawer**: 0 of 2 tasks complete
-  - Show clear questions in the drawer (`drawer-question-controls`): planned
-  - Submit and cancel drawer answers (`drawer-question-submission`): planned
+- **Make questions simple in the chatbot drawer**: 2 of 2 tasks complete
+  - Show clear questions in the drawer (`drawer-question-controls`): complete
+  - Submit and cancel drawer answers (`drawer-question-submission`): complete
 - **Render through a replaceable A2UI adapter**: 0 of 2 tasks complete
   - Translate questions into safe A2UI data (`a2ui-question-projection`): planned
   - Render A2UI with an app-control fallback (`a2ui-question-renderer`): planned
