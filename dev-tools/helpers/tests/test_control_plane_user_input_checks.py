@@ -498,6 +498,43 @@ class QuestionCheckTests(unittest.TestCase):
                 plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
             self.assertEqual(plan["selected"], self.normal_plan(paths, required)["selected"], changed)
 
+    def test_area_readme_clarifications_select_documentation_and_whole_controller_checks(self):
+        docs = ["modules/application/services/headless-user-input/README.md", "modules/application/ports/headless-user-input/README.md",
+            "modules/hosts/shared/composition/README.md", "modules/ui/shared/assistant/README.md", "modules/ui/shared/assistant/a2ui/README.md"]
+        base = {"documentation", "agent-support", "architecture"}
+        support = [feature.SELF, feature.CONTROLLER_TEST, feature.HELPER_README]
+        definitions = self.definitions()
+        for paths, required, expected in [(docs, base, base), (docs + support, base, base | {"user-input-controller-unit"}),
+            (docs, base | {"user-input-controller-unit"}, base | {"user-input-controller-unit"})]:
+            plan = catalog.plan(ROOT, paths, sorted(required), "a" * 64)
+            self.assertEqual({c["id"] for c in plan["selected"]}, expected)
+            self.assertEqual(set(plan["coverage"]), set(paths))
+            for check in plan["selected"]: self.assertEqual(check, definitions[check["id"]])
+
+    def test_area_readme_profile_preserves_unknown_source_missing_support_and_broad_requests(self):
+        docs = ["modules/application/services/headless-user-input/README.md", "modules/application/ports/headless-user-input/README.md",
+            "modules/hosts/shared/composition/README.md", "modules/ui/shared/assistant/README.md", "modules/ui/shared/assistant/a2ui/README.md"]
+        paths = docs + [feature.SELF, feature.CONTROLLER_TEST, feature.HELPER_README]
+        base = {"documentation", "agent-support", "architecture", "user-input-controller-unit"}
+        for extra in ("focused-tests", "control-plane", "completion-all", "user-input-managed-host-journey", "user-input-owner-unit"):
+            plan = catalog.plan(ROOT, paths, sorted(base | {extra}), "a" * 64)
+            self.assertEqual(plan["selected"], self.normal_plan(paths, base | {extra})["selected"])
+            self.assertIn(extra, {c["id"] for c in plan["selected"]})
+        for scope in (paths + [paths[0]], paths + ["modules/ui/shared/assistant/connectedQuestionController.ts"], paths + ["modules/domain/README.md"]):
+            (selected, _), original, _ = self.refine(scope, base)
+            self.assertEqual(selected, original)
+        read = feature._text
+        for missing in (*docs, *feature.SUPPORT_SCOPE, *feature.ORIGINAL_CONTROLLERS):
+            def source(root, name):
+                if name == missing: raise OSError("Synthetic missing documentation support")
+                return read(root, name)
+            with patch.object(feature, "_text", side_effect=source):
+                plan = catalog.plan(ROOT, paths, sorted(base), "a" * 64)
+            self.assertEqual(plan["selected"], self.normal_plan(paths, base)["selected"], missing)
+        with patch.object(feature, "_shared_only", return_value=False):
+            plan = catalog.plan(ROOT, paths, sorted(base), "a" * 64)
+        self.assertEqual(plan["selected"], self.normal_plan(paths, base)["selected"])
+
 
     def test_original_wait_uses_whole_current_source_and_independent_completion_checks(self):
         paths = list(dict.fromkeys(feature.WAIT_SCOPE))

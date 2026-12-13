@@ -48,7 +48,8 @@ activation, preserving the original request/private draft and backend ownership.
 
 Whole protocol and renderer tests cover graph/context denial, all controls,
 optional omission, multiline text, fallback, private drafts, retained callbacks,
-StrictMode and existing native behavior. Actual broker creation/wait/resume,
-trusted original approval-reference handoff, external-client mapping and real
-Desktop/Managed journeys remain separate tasks. No live provider or model
-quality qualification follows from these component checks.
+StrictMode and existing native behavior. Original application, host and transport
+owners provide broker creation/wait/resume, trusted approval-reference handoff
+and external-client mapping. Separate Desktop/Managed programs qualify their
+actual workflows. These component checks alone establish no host, Codex display,
+live-provider or model-quality guarantee.

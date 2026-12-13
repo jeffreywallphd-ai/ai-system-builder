@@ -887,3 +887,16 @@ support edits do not start app journeys. Unknown additional checks, generic/full
 requests, duplicate or mixed paths, missing support and changed native owners
 retain normal routing. This avoids adding the unrelated qualification-tools
 batch to a complete feature plan; it removes no requested coverage.
+
+Clarifications limited to the five question-area READMEs use documentation,
+agent-support and architecture checks. Changes to their supporting question
+helper, controller tests or helper guide also retain the whole controller test
+command. The closed profile checks regular source files and the original shared
+catalog guards. Mixed code changes, duplicate paths, missing support and explicit
+generic, full or unrelated checks keep normal routing. It does not start app or
+model journeys for a documentation-only correction.
+
+If receipt publication reports `state.capacity`, preserve the run's reports and
+use `archive-completed` for completed records before another long check run.
+Confirm headroom for the intended plan and receipt. An unpublished receipt
+supplies no qualification, and archival never removes logical history.

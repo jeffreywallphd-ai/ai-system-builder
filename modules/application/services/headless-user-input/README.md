@@ -30,10 +30,10 @@ permission and still need the original outbound consent before provider use.
 Closing or withdrawing clears question and reply state only. It does not cancel,
 stop, settle or release original backend work. There are no timers, providers,
 general logs, storage writes or public host registration. The host must still
-authenticate/authorize the actual submission channel. App transport, drawer and
-A2UI components are implemented separately. Production question creation,
-broker continuation remain separate qualification tasks. Original waiting is
-composed separately from the timer-free owner as described below.
+authenticate/authorize the actual submission channel. App transports, the drawer and A2UI are composed outside this owner.
+Desktop and Managed hosts bind the original question tool and broker continuation
+through shared composition. This owner does not register a transport or start
+another provider turn. Original waiting is composed separately as described below.
 See [the port](../../ports/headless-user-input/README.md) and the
 [owning threat model](../../../../docs/security/headless-system-builder-threat-model.md).
 
@@ -64,10 +64,13 @@ fits the unchanged 256KiB limit; the application ceiling is 35. Larger, duplicat
 malformed or active catalogs remain unavailable. Source methods and current
 callbacks stay pinned; expiry and private reply capacity remain owner checks.
 
-Production Roots do not select this component yet. The following tasks must
-configure authorized resource/host templates and qualify external and actual
-host flows. This component adds no
-provider request, timer, external MCP registration or persistence.
+Desktop and Managed Roots select this component through the shared current
+template reader. Resource choices come from the currently authorized workspace.
+Its component tests establish the private broker boundary; separate protocol and
+actual host programs qualify the composed workflows. See the
+[client guide](../../../../docs/diagnostics/headless-client-skill.md).
+The adapter adds no standalone provider request, timer, external MCP registration
+or persistence.
 
 ## Original local wait
 

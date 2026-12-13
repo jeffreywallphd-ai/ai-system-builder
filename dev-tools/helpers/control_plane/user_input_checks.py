@@ -17,6 +17,12 @@ CONTRACT_TEST = "modules/contracts/headless/tests/headless-user-input.unit.test.
 CONTRACT_SCOPE = (CONTRACT, CONTRACT_TEST, "modules/contracts/headless/index.ts", "modules/contracts/README.md",
     "docs/adr/ADR-0047-headless-system-builder-delegation.md", "docs/security/headless-system-builder-threat-model.md")
 SUPPORT_SCOPE = (CATALOG, SELF, CONTROLLER_TEST, HELPER_README)
+QUESTION_AREA_READMES = (
+    "modules/application/services/headless-user-input/README.md",
+    "modules/application/ports/headless-user-input/README.md",
+    "modules/hosts/shared/composition/README.md",
+    "modules/ui/shared/assistant/README.md",
+    "modules/ui/shared/assistant/a2ui/README.md")
 OWNER_FILES = ("modules/application/ports/headless-user-input/headless-user-input.port.ts",
     "modules/application/ports/headless-user-input/index.ts", "modules/application/ports/headless-user-input/README.md",
     "modules/application/services/headless-user-input/headless-user-input.service.ts",
@@ -470,6 +476,22 @@ def refine(root, paths, explicit_required, checks, selected, covered):
     core = {"user-input-contract-unit", "user-input-contract-types"}
     support = {"user-input-controller-unit"}
     scope = set(paths)
+    documentation_scope = bool(scope.intersection(QUESTION_AREA_READMES)) and scope <= set(QUESTION_AREA_READMES + SUPPORT_SCOPE)
+    documentation_checks = {"documentation", "agent-support", "architecture", *support}
+    if documentation_scope and len(paths) == len(scope) and explicit_required <= documentation_checks:
+        # These exact area documents describe the already composed feature.
+        # Preserve whole controller coverage for supporting helper changes,
+        # without starting unrelated module-owner or installed-app programs.
+        chosen = documentation_checks if scope.intersection(SUPPORT_SCOPE) or support.intersection(explicit_required) else documentation_checks - support
+        try:
+            for name in (*QUESTION_AREA_READMES, *SUPPORT_SCOPE, *ORIGINAL_CONTROLLERS):
+                _text(root, name)
+            if not _shared_only(root) or not chosen <= {c["id"] for c in checks}:
+                return selected, covered
+        except (OSError, ValueError, UnicodeError, ControlError):
+            return selected, covered
+        return ([c for c in checks if c["id"] in chosen],
+            {name: sorted(support if name.endswith(".py") else {"documentation"}) for name in paths})
     owner_scope = bool(scope.intersection(OWNER_FILES)) and scope <= set(OWNER_SCOPE + SUPPORT_SCOPE)
     transport_scope = bool(scope.intersection(TRANSPORT_FILES)) and scope <= set(TRANSPORT_SCOPE)
     permission_scope = bool(scope.intersection(PERMISSION_FILES))

@@ -1094,9 +1094,10 @@ supply ownership. Unsupported profiles keep training unavailable.
 
 ## Original app question wait
 
-The controlled Root option `questionTemplates` selects copied host-owned forms
-for the same app caller/session/turn. Production Desktop and Managed Roots do
-not configure it yet. A private metadata view adds the finite question card;
+The controlled Root option `questionTemplates` supplies copied host-owned forms
+for fixtures using the same app caller/session/turn. Production Desktop and
+Managed Roots use `questionTemplateResolver` with the current authorized reader
+described below. A private metadata view adds the finite question card;
 the external catalog and existing tool schemas/guides stay unchanged. Calls
 still enter the same original assembly broker and completion registry.
 
@@ -1126,9 +1127,10 @@ completion proof; every retained native/task participant remains independently
 required.
 
 Actual Desktop and Managed Roots now select the shared current-template reader.
-Original workspace policy controls five fixed ordinary question kinds. Installed
-Desktop/Managed journeys remain separate. Controlled synthetic-provider tests
-establish the composed behavior, not live-provider compatibility.
+Original workspace policy controls five fixed ordinary question kinds. Actual
+Desktop and authenticated Managed/browser journeys have separate qualification
+programs. Component and synthetic-provider tests alone do not establish those
+host guarantees or live-provider compatibility.
 
 `composeExternalHeadlessQuestionChannel` reuses the actual external client,
 shared durable admission and original invocation registry. A private context

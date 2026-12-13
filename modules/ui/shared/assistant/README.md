@@ -105,9 +105,10 @@ Controlled drawer/controller regressions establish this presentation boundary,
 not actual installed-host journeys or production resource-catalog completeness.
 
 The focused component/controller and original shell/client regression tests use
-controlled protocol replies. Production question-template selection and actual
-installed-host journeys remain separate tasks. Original broker continuation,
-backend actor authorization and physical task custody remain independently owned.
+controlled protocol replies. Shared host composition selects the production
+question templates; separate installed-host programs test the actual workflows.
+These frontend tests alone do not establish original broker continuation,
+backend actor authorization or physical task custody, which keep their own owners.
 No provider spend or model quality is qualified by these frontend tests.
 
 An outbound-sharing request appears in the transcript and opens the existing
