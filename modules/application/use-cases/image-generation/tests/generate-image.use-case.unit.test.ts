@@ -340,7 +340,7 @@ function approvedImageFixture(lifecycle?: OwnedTaskReconcilerService) {
 
 function preparedApprovedImageFixture() {
   const f = approvedImageFixture();
-  const native = {preparations: 0, starts: 0, releases: 0, terminal: false, settled: false, failStart: false,
+  const native = {preparations: 0, starts: 0, releases: 0, readiness: 0, terminal: false, settled: false, failStart: false,
     cleanup: undefined as Promise<void> | undefined};
   let policyChecks = 0;
   const originalAuthorize = f.admission.authorize;
@@ -349,6 +349,8 @@ function preparedApprovedImageFixture() {
     native.preparations++;
     return Object.freeze({
       async start() {
+        native.readiness++; f.state.onReady(); f.state.readinessObserved = true;
+        if (f.state.mutateAt === "readiness") f.mutate();
         await permission.assertAllowed(); permission.assertCurrent();
         native.starts++; f.starts.push(command); f.state.onStart();
         if (native.failStart) throw Error("Synthetic unknown native acceptance");
@@ -361,6 +363,7 @@ function preparedApprovedImageFixture() {
       releaseUnused() {native.releases++; return native.starts === 0;},
     });
   };
+  (f.useCase as any).dependencies.installedImageTaskPreparation = f.runtimeTaskRegistry;
   f.runtimeTaskRegistry.startTask = async () => {throw Error("Generic Start must not run");};
   return {...f, native, policyChecks: () => policyChecks,
     prepare: () => f.useCase.prepareApprovedImageGenerationInvocation(f.request, f.context, f.admission)};
@@ -408,10 +411,10 @@ it("approved original image rejects replaced authority and original methods befo
 });
 
 for (const stage of ["authority", "model", "readiness"] as const) {
-  it(`approved original image revocation at ${stage} prevents native preparation and dispatch`, async () => {
+  it(`approved original image revocation at ${stage} prevents runtime dispatch`, async () => {
     const f = preparedApprovedImageFixture(), invocation = f.prepare(); assert.ok(invocation); f.state.mutateAt = stage;
     await assert.rejects(invocation.invoke());
-    assert.equal(f.native.preparations, 0); assert.equal(f.native.starts, 0); assert.equal(f.starts.length, 0);
+    assert.equal(f.native.preparations, stage === "readiness" ? 1 : 0); assert.equal(f.native.starts, 0); assert.equal(f.starts.length, 0);
   });
 }
 
@@ -529,6 +532,17 @@ it("only the original delegated image invocation reserves output for separate im
   ordinary.native.terminal = true; assert.equal(await normal.isSettled(), true);
   const direct = scopedImageFixture(); await direct.start();
   assert.equal(await direct.taskAuthority.allowsAutomaticFinalization("img-req-1", "workspace-a"), true);
+});
+
+it("delegated image preparation requires installed-only support and never invokes ordinary activation", async () => {
+  const f = preparedApprovedImageFixture(); let ordinaryActivation = 0;
+  (f.useCase as any).dependencies.runtimeCapabilityGuard.requireCapabilityReady = async () => {ordinaryActivation++; throw Error("Must not activate");};
+  const invocation = f.prepare(); assert.ok(invocation); await invocation.invoke();
+  assert.equal(ordinaryActivation, 0); assert.equal(f.native.readiness, 1); assert.equal(f.native.starts, 1);
+  f.native.terminal = true; assert.equal(await invocation.isSettled(), true);
+  const missing = preparedApprovedImageFixture(); (missing.useCase as any).dependencies.installedImageTaskPreparation = undefined;
+  assert.equal(missing.prepare(), undefined); assert.equal(missing.native.preparations, 0); assert.equal(missing.starts.length, 0);
+  assert.ok(missing.useCase.prepareOriginalImageGenerationInvocation(missing.request, missing.context));
 });
 
 for (const stage of ["authority", "model", "readiness"] as const) {

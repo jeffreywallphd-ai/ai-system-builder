@@ -269,6 +269,70 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
                 self.assertIn("delegated image outputs remain", result.stdout)
                 self.assertIn("only the original delegated image invocation", result.stdout)
 
+    def installed_runtime_selection(self, paths=None, root=None, extra=()):
+        return self.select(catalog.IMAGE_INSTALLED_RUNTIME_SCOPE if paths is None else paths, root,
+            ("architecture", *self.profiles, "original-image-runtime-node", "original-image-runtime-types",
+             "normal-image-generation-node", "normal-image-generation-types", "headless-image-approval-controller", *extra))
+
+    def test_installed_runtime_profiles_keep_original_consumers_and_conservative_fallback(self):
+        rows = self.installed_runtime_selection()
+        profiles = {"headless-image-installed-runtime-unit", "headless-image-installed-runtime-types"}
+        self.assertTrue(profiles <= set(rows)); self.assertNotIn("control-plane", rows); self.assertNotIn("focused-tests", rows)
+        self.assertFalse(any(name.startswith("context-") for name in rows))
+        self.assertTrue({"normal-image-generation-server-build", "normal-image-generation-desktop-types", *self.profiles,
+            "original-image-runtime-node", "original-image-runtime-types", "headless-image-approval-controller"} <= set(rows))
+        for path in catalog.IMAGE_INSTALLED_RUNTIME_TESTS: self.assertIn(path, rows["headless-image-installed-runtime-unit"]["argv"])
+        self.assertIn("--strict", rows["headless-image-installed-runtime-types"]["argv"])
+        for path in catalog.IMAGE_INSTALLED_RUNTIME_TYPES: self.assertIn(path, rows["headless-image-installed-runtime-types"]["argv"])
+        for paths, extra in (([*catalog.IMAGE_INSTALLED_RUNTIME_SCOPE, "modules/adapters/runtime/comfyui/unknown.ts"], ()),
+            (list(catalog.IMAGE_INSTALLED_RUNTIME_SCOPE) * 2, ()), (catalog.IMAGE_INSTALLED_RUNTIME_SCOPE, ("control-plane",)),
+            (catalog.IMAGE_INSTALLED_RUNTIME_SCOPE, ("focused-tests",)), (catalog.IMAGE_INSTALLED_RUNTIME_SCOPE, ("repository-policy",))):
+            fallback = self.installed_runtime_selection(paths, extra=extra)
+            self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
+        cohorts = (catalog.IMAGE_INSTALLED_RUNTIME_REQUIRED + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,), catalog.IMAGE_GENERATION_OWNER_SUPPORT,
+                   catalog.ORIGINAL_IMAGE_RUNTIME_SCOPE, catalog.NORMAL_IMAGE_GENERATION_SCOPE[:16])
+        for cohort in cohorts: self.assertLessEqual(len(cohort), 16)
+        required = set().union(*cohorts)
+        with tempfile.TemporaryDirectory(prefix="image-installed-runtime-routing-") as directory:
+            root = Path(directory)
+            for name in required:
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_text("// inert\n", encoding="utf8")
+            config = root / "dev-tools/config/contributor-check-profiles.json"
+            config.parent.mkdir(parents=True, exist_ok=True)
+            config.write_bytes((self.root / "dev-tools/config/contributor-check-profiles.json").read_bytes())
+            self.assertNotIn("control-plane", self.installed_runtime_selection(root=root))
+            for name in set(catalog.IMAGE_INSTALLED_RUNTIME_REQUIRED + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,)):
+                target = root / name; target.unlink()
+                for nonregular in (False, True):
+                    with self.subTest(path=name, directory=nonregular):
+                        if nonregular: target.mkdir()
+                        try:
+                            if nonregular and name == catalog.IMAGE_GENERATION_OWNER_CONTROLLER:
+                                with self.assertRaises(OSError): self.installed_runtime_selection(root=root)
+                            else:
+                                fallback = self.installed_runtime_selection(root=root)
+                                self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
+                        finally:
+                            if nonregular: target.rmdir()
+                target.write_text("// inert\n", encoding="utf8")
+
+    def test_installed_runtime_fixed_commands_execute_actual_native_owner_and_denial_tests(self):
+        rows = self.installed_runtime_selection()
+        environment = dict(os.environ); environment.pop("NODE_TEST_CONTEXT", None)
+        environment.pop("AISB_RUN_FIXED_NATIVE_QUALIFICATION", None)
+        environment.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+        for profile in ("headless-image-installed-runtime-unit", "headless-image-installed-runtime-types"):
+            result = subprocess.run(rows[profile]["argv"], cwd=self.root, env=environment, text=True, capture_output=True,
+                timeout=120, **_background_process_options())
+            self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-3000:])
+            if profile.endswith("-unit"):
+                counts = {key: int(value) for key, value in re.findall(r"^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$", result.stdout, re.MULTILINE)}
+                self.assertGreaterEqual(counts.get("tests", 0), 47); self.assertEqual(counts.get("tests"), counts.get("pass"))
+                for key in ("fail", "cancelled", "skipped", "todo"): self.assertEqual(counts.get(key), 0)
+                self.assertIn("exact folder and shares original Stop", result.stdout)
+                self.assertIn("actual installed supervisor and original adapter compose", result.stdout)
+                self.assertIn("unknown installed-start returns", result.stdout)
+
     def test_public_image_approval_fixed_commands_execute_actual_modes_channels_and_denials(self):
         rows = self.public_approval_selection()
         environment = dict(os.environ)

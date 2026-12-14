@@ -677,6 +677,17 @@ retain public consumers. Unknown/duplicate/missing/nonregular or explicit
 generic/unrelated requests cannot borrow this narrower profile. No inference,
 accuracy, real provider, installed-host or parent qualification follows.
 
+`headless-image-installed-runtime-unit` executes the actual installed-only
+supervisor/admission and original task tests, the whole original supervisor file
+and the existing managed-source predicate regressions. Its strict companion
+covers affected production and test sources. The complete closed source and
+controller cohort retains other selected original image checks and host builds;
+generic fallbacks and unrelated catalogue-edit cohorts use the actual image
+controller instead. Separate regular-support sets retain their
+sixteen-file ceiling. Unknown, missing/nonregular, mixed/duplicate or explicit
+generic impact keeps conservative checks. There is no engine/model execution or
+parent qualification claim.
+
 `headless-image-output-review-unit` executes original task-custody,
 automatic-finalization and generation tests, including whole unchanged
 finalizer regressions. Its type companion covers affected production/test

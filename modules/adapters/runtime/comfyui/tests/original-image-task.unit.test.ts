@@ -177,3 +177,16 @@ test("binding changes inside the original cleanup keep its completion unconfirme
   const task = await f.prepare(); await task.start(); f.terminal();
   assert.equal(await task.refreshSettlement(), false); assert.equal(calls, 1); assert.equal(task.isSettled(), false);
 });
+
+test("a supplied current callback cannot replace admission at the last original submission handoff", async () => {
+  const baseline = fixture(); let baselineCalls = 0, lastSubmissionCall = 0;
+  baseline.admission.assertCurrent = () => {baselineCalls++;};
+  const submit = baseline.client.submitPrompt;
+  baseline.client.submitPrompt = payload => {lastSubmissionCall = baselineCalls; return submit(payload);};
+  const first = await baseline.prepare(); await first.start(); baseline.terminal(); await first.refreshSettlement();
+  assert.ok(lastSubmissionCall > 0);
+  const f = fixture(); let calls = 0, foreign = 0;
+  f.admission.assertCurrent = () => {if (++calls === lastSubmissionCall) f.admission.assertAllowed = async () => {foreign++;};};
+  const task = await f.prepare(); await assert.rejects(task.start());
+  assert.equal(f.counters().submissions, 0); assert.equal(foreign, 0);
+});

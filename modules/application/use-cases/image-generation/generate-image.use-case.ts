@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import type {ApprovedImageGenerationAdmission, ApprovedImageGenerationFence} from "../../ports/image/approved-image-generation.port";
+import type {ApprovedImageGenerationAdmission, ApprovedImageGenerationFence, InstalledImageTaskPreparationPort} from "../../ports/image/approved-image-generation.port";
 import type { ImageGenerationTaskAuthorityService } from "../../services/image/image-generation-task-authority.service";
 import type { OwnedTaskReconcilerService } from "../../services/runtime/owned-task-reconciler.service";
 import { isWorkspaceId } from "../../../contracts/workspace";
@@ -35,6 +35,7 @@ export class GenerateImageUseCase {
   public constructor(
     private readonly dependencies: {
       runtimeTaskRegistry: RuntimeTaskRegistryPort;
+      installedImageTaskPreparation?: InstalledImageTaskPreparationPort;
       taskAuthority: ImageGenerationTaskAuthorityService;
       taskReconciler?: OwnedTaskReconcilerService;
       createRequestId?: () => string;
@@ -78,11 +79,12 @@ export class GenerateImageUseCase {
       readStrictPassiveRecord(context, ["organizationId", "principalId", "workspaceId", "requestId", "correlationId"]);
       if (!isWorkspaceId(context.workspaceId)) throw unavailable();
       const dependencies = this.dependencies, runtime = dependencies.runtimeTaskRegistry, authority = dependencies.taskAuthority;
-      const prepare = originalModelMethod(runtime, "prepareImageTask", unavailable);
+      const preparation = outputReviewRequired ? dependencies.installedImageTaskPreparation : runtime;
+      const prepare = preparation && originalModelMethod(preparation, "prepareImageTask", unavailable);
       if (!prepare) return;
       const runner = originalModelServiceMethod(this, "startOwned", unavailable);
       const canStart = originalModelServiceMethod(authority, "assertCanStart", unavailable);
-      const dependencyKeys = ["runtimeTaskRegistry", "taskAuthority", "taskReconciler", "createRequestId", "modelCheckpointResolver", "runtimeCapabilityGuard"] as const;
+      const dependencyKeys = ["runtimeTaskRegistry", "installedImageTaskPreparation", "taskAuthority", "taskReconciler", "createRequestId", "modelCheckpointResolver", "runtimeCapabilityGuard"] as const;
       const dependenciesBefore = dependencyKeys.map(key => dependencies[key]);
       const callbacks = [
         [authority, outputReviewRequired ? "reserveForOutputReview" : "reserve"], [authority, "assertOwned"], [authority, "assertCanStart"],
@@ -97,7 +99,7 @@ export class GenerateImageUseCase {
       if (supplied && (Object.keys(supplied).length !== 2 || Object.values(supplied).some(fn => typeof fn !== "function" || types.isProxy(fn)))) throw unavailable();
       const structureCurrent = () => {
         if (this.dependencies !== dependencies || dependencyKeys.some((key, index) => dependencies[key] !== dependenciesBefore[index]) ||
-            originalModelMethod(runtime, "prepareImageTask", unavailable) !== prepare ||
+            originalModelMethod(preparation!, "prepareImageTask", unavailable) !== prepare ||
             originalModelServiceMethod(this, "startOwned", unavailable) !== runner ||
             !callbacks.every(([owner, key], index) => originalModelServiceMethod(owner, key, unavailable) === originals[index])) throw unavailable();
       };
@@ -140,7 +142,7 @@ export class GenerateImageUseCase {
       const original: OriginalImageStart = Object.freeze({admission, outputReviewRequired, ...(resolver ? {resolver} : {}),
         beginPreparation() {preparationEntered = true;},
         prepare(value: Parameters<NonNullable<RuntimeTaskRegistryPort["prepareImageTask"]>>[0]) {
-          current(); return observe(Reflect.apply(prepare, runtime, [value, admission]));
+          current(); return observe(Reflect.apply(prepare, preparation, [value, admission]));
         },
         start: () => observe(childCall("start")),
         attach(value: PreparedRuntimeImageTask) {
@@ -288,9 +290,9 @@ export class GenerateImageUseCase {
     this.dependencies.taskReconciler?.assertAccepting();
     if (approved) {await approved.fence.authorize(); approved.fence.assertCurrent();}
     if (original) {await original.admission.assertAllowed(); original.admission.assertCurrent();}
-    await this.dependencies.runtimeCapabilityGuard?.requireCapabilityReady(
-      "image-generation",
-    );
+    // The mandatory installed-only producer owns managed admission and native
+    // health at its actual Start. The ordinary guard can activate/install.
+    if (!original?.outputReviewRequired) await this.dependencies.runtimeCapabilityGuard?.requireCapabilityReady("image-generation");
 
     if (approved) {
       await approved.fence.authorize(); approved.fence.assertCurrent();

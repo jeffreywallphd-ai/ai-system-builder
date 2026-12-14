@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {observeOriginalComfyUiReturn as observeOriginalReturn, originalComfyUiMethod as originalMethod} from "./originalComfyUiReturn";
 
 import type { ImageGenerationRequest } from "../../../contracts/image-generation";
 import { isWorkspaceId } from "../../../contracts/workspace";
@@ -14,6 +15,7 @@ import {
   type StartRuntimeTaskResult,
 } from "../../../contracts/runtime";
 import type { RuntimeTaskRegistryPort, RuntimeImageTaskAdmission, PreparedRuntimeImageTask } from "../../../application/ports/runtime/runtime-task-registry.port";
+import type {InstalledImageTaskPreparationPort} from "../../../application/ports/image/approved-image-generation.port";
 import type { ComfyUiHttpClient } from "./createComfyUiHttpClient";
 import {
   mapImageGenerationRequestToComfyUiPrompt,
@@ -30,6 +32,7 @@ interface Deps {
   };
   supervisor: {
     start: () => Promise<void>;
+    startWithoutInstalling?: (admission: RuntimeImageTaskAdmission) => Promise<void>;
     getRecentRuntimeOutput?: () => string[];
     getRuntimeDeviceMode?: () => string;
   };
@@ -53,40 +56,10 @@ interface Deps {
 const GENERIC_NO_OUTPUT_MESSAGE =
   "ComfyUI history entry did not contain image outputs.";
 
-const ImagePromise = Promise, imageThen = Promise.prototype.then;
-const imageSpecies = Object.getOwnPropertyDescriptor(ImagePromise, Symbol.species);
-function observeOriginalReturn(value: unknown): Promise<{ok: boolean; value?: unknown}> | undefined {
-  try {
-    if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== ImagePromise.prototype) return;
-    const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(ImagePromise.prototype, "constructor"),
-      species = Object.getOwnPropertyDescriptor(ImagePromise, Symbol.species);
-    if (own && (!("value" in own) || own.value !== undefined && own.value !== ImagePromise) ||
-        !inherited || !("value" in inherited) || inherited.value !== ImagePromise || !species ||
-        species.get !== imageSpecies?.get || species.set !== imageSpecies?.set || species.value !== imageSpecies?.value) return;
-    const observed = new ImagePromise<{ok: boolean; value?: unknown}>(resolve => {
-      Reflect.apply(imageThen, value, [(value: unknown) => resolve({ok: true, value}), () => resolve({ok: false})]);
-    });
-    if (Object.getOwnPropertyDescriptor(value, "then")) return;
-    return observed;
-  } catch {return;}
-}
-
 function toRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === "object"
     ? (value as Record<string, unknown>)
     : undefined;
-}
-
-function originalMethod(owner: object, key: string): Function | undefined {
-  if (!owner || types.isProxy(owner)) throw new Error("Original image runtime ownership is unavailable.");
-  for (let at: object | null = owner, depth = 0; at && at !== Object.prototype && depth < 8; at = Object.getPrototypeOf(at), depth++) {
-    if (types.isProxy(at)) throw new Error("Original image runtime ownership is unavailable.");
-    const descriptor = Object.getOwnPropertyDescriptor(at, key);
-    if (!descriptor) continue;
-    if (!("value" in descriptor) || typeof descriptor.value !== "function" || types.isProxy(descriptor.value))
-      throw new Error("Original image runtime ownership is unavailable.");
-    return descriptor.value;
-  }
 }
 
 function resolveComfyUiFailure(
@@ -165,13 +138,14 @@ function resolveComfyUiFailure(
 
 export function createComfyUiImageGenerationRuntimeAdapter(
   deps: Deps,
-): RuntimeTaskRegistryPort & { closeAdmission(): void; settleAfterRuntimeStop(): Promise<void> } {
+): RuntimeTaskRegistryPort & { readonly installedImageTaskPreparation?: InstalledImageTaskPreparationPort; closeAdmission(): void; settleAfterRuntimeStop(): Promise<void> } {
   type PreparedReference = { imageName: string; cleanup?: () => Promise<void> };
   type OriginalOwner = {
     readonly requestId: string;
     readonly allowed: () => Promise<void>;
     readonly current: () => void;
     readonly sourceCurrent: () => void;
+    readonly startSupervisor: () => Promise<void>;
     readonly references: WeakMap<object, PreparedReference>;
     pending: number; attempted: boolean; startClosed: boolean; nativeDone: boolean;
     submissionAttempted: boolean; confirmed: boolean; unused: boolean; faulted: boolean;
@@ -412,7 +386,7 @@ export function createComfyUiImageGenerationRuntimeAdapter(
       startingIds.add(requestId);
       try {
       if (original) {await original.allowed(); original.current();}
-      await deps.supervisor.start();
+      if (original) await original.startSupervisor(); else await deps.supervisor.start();
       if (fenced) throw new Error("Image runtime task admission is closed.");
       const preparedReferences: PreparedReference[] = [];
       let submissionAttempted = false;
@@ -739,8 +713,9 @@ export function createComfyUiImageGenerationRuntimeAdapter(
     }
     finally {if (original) {original.pending--; publishOriginal(original);}}
   };
-  const api: RuntimeTaskRegistryPort & {closeAdmission(): void; settleAfterRuntimeStop(): Promise<void>} = { ...port,
-    async prepareImageTask(raw, admission) {
+  let installedStart: Function | undefined;
+  try {installedStart = originalMethod(deps.supervisor, "startWithoutInstalling");} catch { /* Ordinary mode is independent. */ }
+  const prepareImageTask = async (raw: StartRuntimeTaskRequest, admission: RuntimeImageTaskAdmission, installedOnly = false): Promise<PreparedRuntimeImageTask | undefined> => {
       if (fenced || types.isProxy(raw) || types.isProxy(admission)) throw unavailable();
       const value = readStrictPassiveRecord(raw, ["requestId", "workspaceId", "taskType", "payload", "metadata", "concurrencyClass"]);
       const requestId = value.requestId, workspaceId = value.workspaceId;
@@ -760,8 +735,9 @@ export function createComfyUiImageGenerationRuntimeAdapter(
       const controls = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
       if (Object.keys(controls).length !== 2 || Object.values(controls).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
       const client = deps.client, supervisor = deps.supervisor, latent = deps.prepareLatentReferenceImage, face = deps.prepareFaceReferenceImage;
+      if (installedOnly && (!installedStart || originalMethod(supervisor, "startWithoutInstalling") !== installedStart)) return;
       const bindings = [[client, "submitPrompt"], [client, "getQueue"], [client, "getHistory"], [client, "cancelPrompt"],
-        [supervisor, "start"], [supervisor, "getRecentRuntimeOutput"], [supervisor, "getRuntimeDeviceMode"]] as const;
+        [supervisor, installedOnly ? "startWithoutInstalling" : "start"], [supervisor, "getRecentRuntimeOutput"], [supervisor, "getRuntimeDeviceMode"]] as const;
       const methods = bindings.map(([owner, key]) => originalMethod(owner, key));
       if (!methods[0] || !methods[1] || !methods[2] || !methods[4]) throw unavailable();
       const sourceCurrent = () => {
@@ -778,6 +754,8 @@ export function createComfyUiImageGenerationRuntimeAdapter(
         const result: unknown = Reflect.apply(controls.assertCurrent as Function, admission, []);
         if (result !== undefined) observeOriginalReturn(result);
         if (result !== undefined) throw unavailable(); sourceCurrent();
+        const after = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
+        if (after.assertCurrent !== controls.assertCurrent || after.assertAllowed !== controls.assertAllowed) throw unavailable();
       };
       const allowed = async () => {
         current();
@@ -788,7 +766,15 @@ export function createComfyUiImageGenerationRuntimeAdapter(
       };
       const activeIds = new Set([...byRequest.keys(), ...startingIds, ...orphaned.keys(), ...originalOwners.keys()]);
       if (activeIds.has(requestId) || finalResults.has(requestId) || activeIds.size >= maximumActiveTasks) throw unavailable();
-      const owner: OriginalOwner = {requestId, allowed, current, sourceCurrent, pending: 0, attempted: false,
+      const supervisorAdmission = Object.freeze({assertCurrent: current, assertAllowed: allowed});
+      const owner: OriginalOwner = {requestId, allowed, current, sourceCurrent, async startSupervisor() {
+        await allowed(); current();
+        const observed = observeOriginalReturn(Reflect.apply(methods[4]!, supervisor, installedOnly ? [supervisorAdmission] : []));
+        if (!observed) {owner.faulted = true; throw unavailable();}
+        const result = await observed; current();
+        if (!result.ok) throw unavailable();
+        if (result.value !== undefined) {owner.faulted = true; throw unavailable();}
+      }, pending: 0, attempted: false,
         startClosed: false, nativeDone: false, submissionAttempted: false, confirmed: false, unused: false, faulted: false,
         references: new WeakMap()};
       originalOwners.set(requestId, owner);
@@ -832,7 +818,13 @@ export function createComfyUiImageGenerationRuntimeAdapter(
         },
       });
       return task;
-    },
+  };
+  const installedImageTaskPreparation: InstalledImageTaskPreparationPort | undefined = installedStart ? Object.freeze({
+    prepareImageTask: (request: StartRuntimeTaskRequest, admission: RuntimeImageTaskAdmission) => prepareImageTask(request, admission, true),
+  }) : undefined;
+  const api: RuntimeTaskRegistryPort & {readonly installedImageTaskPreparation?: InstalledImageTaskPreparationPort; closeAdmission(): void; settleAfterRuntimeStop(): Promise<void>} = { ...port,
+    installedImageTaskPreparation,
+    prepareImageTask: (request, admission) => prepareImageTask(request, admission),
     async startTask(request) {
       const operation = port.startTask(request); starts.add(operation);
       try { return await operation; } finally { starts.delete(operation); }

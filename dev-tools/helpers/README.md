@@ -26,6 +26,15 @@ and repository gates. Missing/nonregular support, changed runtime ports or
 legacy support files, mixed/duplicate paths and explicit generic requests keep
 normal conservative coverage. No model runs or import authority are granted.
 
+The `headless-image-installed-runtime-*` pair executes installed-only admission,
+original supervisor/task lifetime and managed-source compatibility tests, with
+strict affected source and test types. The complete closed component scope
+retains all other selected original image and host checks. Generic fallbacks
+and unrelated catalogue-edit cohorts use the actual image controller instead. Separate support cohorts
+remain at most sixteen regular files. Missing/nonregular, mixed/duplicate or
+unknown source and explicit generic impact keep conservative coverage. These
+controlled fixtures do not install an engine, load a model or qualify a host.
+
 The `assistant-managed-settings-*` checks cover the original Settings path with
 current request guards, organization-owned default metadata and protected keys.
 The exact Root delta and append-only support registry facts must reverse to

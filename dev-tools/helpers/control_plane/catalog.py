@@ -640,6 +640,20 @@ IMAGE_OUTPUT_REVIEW_REQUIRED = (IMAGE_GENERATION_OWNER_REQUIRED[0], IMAGE_GENERA
     "modules/application/services/image/image-generation-finalization-orchestrator.service.ts") + IMAGE_OUTPUT_REVIEW_TESTS + (
     "modules/application/ports/runtime/runtime-task-registry.port.ts",)
 IMAGE_OUTPUT_REVIEW_TYPES = IMAGE_OUTPUT_REVIEW_REQUIRED[:6] + IMAGE_OUTPUT_REVIEW_REQUIRED[7:]
+IMAGE_INSTALLED_RUNTIME_REQUIRED = (
+    "modules/adapters/runtime/comfyui/createComfyUiRuntimeSupervisor.ts",
+    "modules/adapters/runtime/comfyui/createComfyUiImageGenerationRuntimeAdapter.ts",
+    "modules/adapters/runtime/comfyui/originalComfyUiReturn.ts",
+    "modules/adapters/runtime/comfyui/requireManagedComfyUiInstall.ts",
+    "modules/adapters/runtime/comfyui/tests/installed-image-startup.unit.test.ts",
+    IMAGE_GENERATION_ADMISSION_PORT,
+    "modules/hosts/shared/resolveComfyUiAutoInstall.ts",
+    "modules/adapters/runtime/comfyui/tests/createComfyUiRuntimeSupervisor.unit.test.ts",
+    "modules/adapters/runtime/comfyui/tests/original-image-task.unit.test.ts",
+    "modules/hosts/shared/resolveComfyUiAutoInstall.unit.test.ts",
+    IMAGE_GENERATION_OWNER_REQUIRED[0], IMAGE_GENERATION_OWNER_REQUIRED[1])
+IMAGE_INSTALLED_RUNTIME_TESTS = tuple(IMAGE_INSTALLED_RUNTIME_REQUIRED[i] for i in (4, 7, 8, 9))
+IMAGE_INSTALLED_RUNTIME_TYPES = IMAGE_INSTALLED_RUNTIME_REQUIRED[:7] + IMAGE_INSTALLED_RUNTIME_REQUIRED[8:9] + IMAGE_INSTALLED_RUNTIME_REQUIRED[10:]
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -2034,6 +2048,10 @@ IMAGE_OUTPUT_REVIEW_SCOPE = IMAGE_OUTPUT_REVIEW_REQUIRED[:6] + ("modules/applica
     "docs/architecture/runtime-model.md", "docs/security/headless-system-builder-threat-model.md",
     "dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
     "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
+IMAGE_INSTALLED_RUNTIME_SCOPE = IMAGE_INSTALLED_RUNTIME_REQUIRED[:7] + IMAGE_INSTALLED_RUNTIME_REQUIRED[8:9] + IMAGE_INSTALLED_RUNTIME_REQUIRED[10:] + (
+    "modules/adapters/runtime/README.md", "modules/application/README.md", "docs/architecture/runtime-model.md",
+    "docs/security/headless-system-builder-threat-model.md", "dev-tools/helpers/control_plane/catalog.py",
+    IMAGE_GENERATION_OWNER_CONTROLLER, "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
 
 STORY_TASK_SCOPE = (
     "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/work.py",
@@ -47010,6 +47028,17 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-image-installed-runtime-unit": {
+        "automatic_sources": IMAGE_INSTALLED_RUNTIME_REQUIRED[:5] + IMAGE_INSTALLED_RUNTIME_REQUIRED[6:7],
+        "automatic_required_files": IMAGE_INSTALLED_RUNTIME_REQUIRED,
+        "sources": IMAGE_INSTALLED_RUNTIME_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + IMAGE_INSTALLED_RUNTIME_TESTS,
+    },
+    "headless-image-installed-runtime-types": {
+        "companion_to": "headless-image-installed-runtime-unit", "sources": IMAGE_INSTALLED_RUNTIME_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + IMAGE_INSTALLED_RUNTIME_TYPES,
+    },
     "headless-image-output-review-unit": {
         "automatic_sources": IMAGE_OUTPUT_REVIEW_REQUIRED[:7],
         "automatic_required_files": IMAGE_OUTPUT_REVIEW_REQUIRED,
@@ -63895,6 +63924,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_output_checks]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_output_checks]
+    image_installed_checks = {"headless-image-installed-runtime-unit", "headless-image-installed-runtime-types",
+        "original-image-runtime-node", "original-image-runtime-types", "normal-image-generation-node", "normal-image-generation-types",
+        "headless-image-generation-owner-unit", "headless-image-generation-owner-types", "headless-image-approval-controller"}
+    image_installed_coverage = image_installed_checks | image_output_checks | image_contract_checks | {"comfyui-host-policy"}
+    if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
+            *IMAGE_INSTALLED_RUNTIME_REQUIRED[:7], *IMAGE_INSTALLED_RUNTIME_REQUIRED[10:]} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_INSTALLED_RUNTIME_SCOPE)
+            and explicit_required <= image_installed_coverage
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_INSTALLED_RUNTIME_REQUIRED + (IMAGE_GENERATION_OWNER_CONTROLLER,)})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_GENERATION_OWNER_SUPPORT})
+            and image_installed_checks <= {check["id"] for check in selected}):
+        # The exact component retains every selected original image, host and
+        # contract consumer. Unrelated catalogue-edit cohorts and generic
+        # fallbacks are covered by the actual image controller instead.
+        selected = [check for check in selected if check["id"] in image_installed_coverage]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_installed_coverage]
     if ({TRAINING_FRESH_GUARD, TRAINING_FRESH_GUARD_TEST} <= set(paths) <= set(TRAINING_FAILURE_SOURCE_SCOPE)
             and "focused-tests" not in explicit_required
             and _automatic_files_available(root, {"automatic_required_files": (

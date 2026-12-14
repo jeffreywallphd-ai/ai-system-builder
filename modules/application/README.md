@@ -329,6 +329,14 @@ They grant no generation or import permission and prove neither supplier trust,
 runtime readiness nor native custody. Keep the original inspection pending until
 its file read closes; uncertain closure must refuse another inspection.
 
+Delegated `prepareApprovedImageGenerationInvocation` requires the trusted
+`InstalledImageTaskPreparationPort`. It cannot fall back to ordinary preparation
+or the activating readiness guard. The original installed producer must verify
+managed installation and physical readiness without installation or repair;
+its returned original task retains lifetime and output-review custody. Ordinary
+headed generation and the legacy direct approved-start entry retain their
+existing behavior. No public host supplies this new capability yet.
+
 The original image owner exposes `startApprovedImageGeneration` only for a trusted
 internal `ApprovedImageGenerationAdmission`. Host approval/current-policy owners
 supply the callbacks and exact registered-checkpoint resolver; JSON and booleans

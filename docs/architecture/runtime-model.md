@@ -1,5 +1,17 @@
 # Runtime Model
 
+Private delegated image preparation requires an installed-only port from the
+original ComfyUI adapter. Its original supervisor verifies the same existing
+managed source, root and requested ref, starts in that checked root and proves
+health before image submission. Reused processes are checked again. The entry
+cannot install or repair and never falls back to ordinary activating readiness.
+The ordinary headed path keeps configured automatic setup. Captured original
+callbacks and methods stay current across waits and native handoffs; unknown
+returns and uncertain termination supply no new completion proof. The same
+supervisor and image task retain Stop, references, reads and cleanup. This
+introduces no second registry, process owner, native security boundary or public
+tool. Installed-host/model and complete image journeys remain later evidence.
+
 Exact image plan approval is separate from original runtime admission. Its
 default-off shared parser/repository and existing popup/chat controls record only
 the exact reviewed intent. File source, memory/disk/time admission, native task

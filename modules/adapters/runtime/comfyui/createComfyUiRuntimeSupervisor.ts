@@ -1,5 +1,10 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import type { Readable } from "node:stream";
+import {types} from "node:util";
+import {readStrictPassiveRecord} from "../../../contracts/shared";
+import type {RuntimeImageTaskAdmission} from "../../../application/ports/runtime";
+import {observeOriginalComfyUiReturn, originalComfyUiMethod} from "./originalComfyUiReturn";
+import {requireManagedComfyUiInstall} from "./requireManagedComfyUiInstall";
 
 import type { RuntimeInstallerPort } from "../../../application/ports/runtime-installer/runtime-installer.port";
 import type { LoggingPort } from "../../../application/ports/logging";
@@ -31,6 +36,7 @@ export type ComfyUiRuntimeDeviceMode = "auto" | "cpu" | "directml" | "cuda";
 
 export interface ComfyUiRuntimeSupervisor {
   start(): Promise<void>;
+  startWithoutInstalling?(admission: RuntimeImageTaskAdmission): Promise<void>;
   isRunning(): boolean;
   getStatus(): ComfyUiRuntimeHealth["status"];
   getHealth(): Promise<ComfyUiRuntimeHealth>;
@@ -85,6 +91,9 @@ export function createComfyUiRuntimeSupervisor(options: CreateComfyUiRuntimeSupe
   let processHandle: ChildProcess | undefined;
   let startFlight: Promise<void> | undefined;
   let startGeneration: number | undefined;
+  let startInstalledOnly = false;
+  let startAdmission: RuntimeImageTaskAdmission | undefined;
+  let installedStartupUnconfirmed = false;
   let stopFlight: Promise<void> | undefined;
   let requiresConfirmedStop = false;
   let lifecycleGeneration = 0;
@@ -177,28 +186,104 @@ export function createComfyUiRuntimeSupervisor(options: CreateComfyUiRuntimeSupe
     return throwStartupFailure("ComfyUI runtime failed during startup.");
   };
 
-  return {
-    async start() {
+  const start = async (installedOnly: boolean, admission?: RuntimeImageTaskAdmission) => {
+      if (installedOnly && installedStartupUnconfirmed) throw new Error("Installed image startup is unconfirmed.");
       if (stopFlight) throw new Error("ComfyUI is stopping; retry after confirmed termination.");
       if (startFlight) {
         if (startGeneration !== lifecycleGeneration) throw new Error("Previous ComfyUI startup is still stopping.");
+        if (installedOnly && (!startInstalledOnly || startAdmission !== admission)) throw new Error("Installed image startup is already owned.");
         return startFlight;
       }
       const generation = lifecycleGeneration;
-      const assertCurrent = () => { if (generation !== lifecycleGeneration) throw new Error("ComfyUI startup was stopped."); };
-      const operation = (async () => {
+      const unavailable = () => new Error("Installed image startup is unavailable.");
+      const installer = options.installer, installRoot = options.installRoot, installRef = options.installSourceRef;
+      const statusMethod = installedOnly && installer ? originalComfyUiMethod(installer, "getInstallStatus") : undefined;
+      const optionKeys = ["workingDirectory", "pythonExecutable", "runtimeDeviceMode", "port", "host", "startupTimeoutMs",
+        "healthCheckIntervalMs", "fetchImplementation", "spawnImplementation", "installer", "installRoot", "installSourceRef", "autoInstall", "logging"];
+      if (installedOnly && types.isProxy(options)) throw unavailable();
+      const capturedOptions = installedOnly ? readStrictPassiveRecord(options, optionKeys) : undefined;
+      let controls: Record<string, unknown> | undefined;
+      if (installedOnly) {
+        if (!admission || types.isProxy(admission) || !installer || !statusMethod || !installRoot?.trim()) throw unavailable();
+        controls = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
+        if (Object.keys(controls).length !== 2 || Object.values(controls).some(fn => typeof fn !== "function" || types.isProxy(fn))) throw unavailable();
+      }
+      const structureCurrent = () => {
+        if (!installedOnly) return;
+        const latestOptions = readStrictPassiveRecord(options, optionKeys);
+        if (Object.keys(latestOptions).length !== Object.keys(capturedOptions!).length || Object.entries(capturedOptions!).some(([key, value]) => latestOptions[key] !== value) ||
+            options.installer !== installer || originalComfyUiMethod(installer!, "getInstallStatus") !== statusMethod) throw unavailable();
+        const latest = readStrictPassiveRecord(admission, ["assertCurrent", "assertAllowed"]);
+        if (latest.assertCurrent !== controls!.assertCurrent || latest.assertAllowed !== controls!.assertAllowed) throw unavailable();
+      };
+      const assertCurrent = () => {
+        if (generation !== lifecycleGeneration) throw new Error("ComfyUI startup was stopped.");
+        if (!installedOnly) return;
+        structureCurrent();
+        const value: unknown = Reflect.apply(controls!.assertCurrent as Function, admission, []);
+        if (value !== undefined) {observeOriginalComfyUiReturn(value); throw unavailable();}
+        structureCurrent();
+        if (generation !== lifecycleGeneration) throw new Error("ComfyUI startup was stopped.");
+      };
+      const allowed = async () => {
+        assertCurrent();
+        if (!installedOnly) return;
+        const pending = observeOriginalComfyUiReturn(Reflect.apply(controls!.assertAllowed as Function, admission, []));
+        if (!pending) {installedStartupUnconfirmed = true; throw unavailable();}
+        const result = await pending;
+        if (!result.ok || result.value !== undefined) throw unavailable();
+        assertCurrent();
+      };
+      let spawnedThisStart: ChildProcess | undefined;
+      const run = async () => {
+      if (installedOnly) {
+        await allowed(); assertCurrent();
+        await requireManagedComfyUiInstall({getInstallStatus: async request => {
+          assertCurrent();
+          const observed = observeOriginalComfyUiReturn(Reflect.apply(statusMethod!, installer, [request]));
+          if (!observed) {installedStartupUnconfirmed = true; throw unavailable();}
+          const reply = await observed; assertCurrent();
+          if (!reply.ok) throw unavailable();
+          const field = (owner: unknown, key: string): unknown => {
+            if (!owner || typeof owner !== "object" || types.isProxy(owner) || ![Object.prototype, null].includes(Object.getPrototypeOf(owner))) throw unavailable();
+            const descriptor = Object.getOwnPropertyDescriptor(owner, key);
+            if (descriptor && (!descriptor.enumerable || !("value" in descriptor))) throw unavailable();
+            return descriptor?.value;
+          };
+          const raw = reply.value, source = field(raw, "source");
+          const result = {status: field(raw, "status"), targetId: field(raw, "targetId"), installRoot: field(raw, "installRoot"),
+            requestedRef: field(raw, "requestedRef"), error: field(raw, "error") === undefined ? undefined : {code: "unconfirmed", message: "Unavailable"},
+            source: source === undefined ? undefined : {type: field(source, "type"), repositoryUrl: field(source, "repositoryUrl")}};
+          if (typeof result.status !== "string" || typeof result.targetId !== "string" || typeof result.installRoot !== "string" ||
+              result.requestedRef !== undefined && typeof result.requestedRef !== "string" ||
+              result.source && (typeof result.source.type !== "string" || typeof result.source.repositoryUrl !== "string")) throw unavailable();
+          return result as Awaited<ReturnType<RuntimeInstallerPort["getInstallStatus"]>>;
+        }}, installRoot!, installRef);
+        await allowed(); assertCurrent();
+      }
       if (processHandle && (requiresConfirmedStop || status === "unhealthy")) throw new Error("ComfyUI startup failed; stop the owned process before retrying.");
       if (processHandle && status !== "stopped") {
+        const existingProcess = processHandle;
+        const assertExistingActive = () => {
+          assertCurrent();
+          if (processHandle !== existingProcess || requiresConfirmedStop || status !== "ready") throw unavailable();
+        };
+        if (installedOnly) {
+          await allowed(); assertExistingActive();
+          await client.getSystemStats();
+          await allowed(); assertExistingActive();
+        }
         log("info", "ComfyUI runtime start skipped because a process is already active.", {
           status,
           url,
         });
+        if (installedOnly) assertExistingActive();
         return;
       }
 
-      let spawnWorkingDirectory = options.workingDirectory;
+      let spawnWorkingDirectory = installedOnly ? installRoot! : options.workingDirectory;
 
-      if (options.autoInstall === true) {
+      if (!installedOnly && options.autoInstall === true) {
         const installStartedAt = Date.now();
         log("info", "Ensuring ComfyUI runtime install before start.", { installRoot: options.installRoot });
         if (!options.installRoot?.trim()) {
@@ -237,6 +322,7 @@ export function createComfyUiRuntimeSupervisor(options: CreateComfyUiRuntimeSupe
       }
 
       const attemptStart = async (attempt: number): Promise<void> => {
+        if (installedOnly) await allowed();
         assertCurrent();
         const startStartedAt = Date.now();
         startupFailure = undefined;
@@ -246,16 +332,19 @@ export function createComfyUiRuntimeSupervisor(options: CreateComfyUiRuntimeSupe
         log("info", "Starting ComfyUI runtime process.", { attempt, pythonExecutable, launchArguments, spawnWorkingDirectory, host, port, runtimeDeviceMode });
         let spawnedProcessCandidate: ChildProcess | undefined;
         try {
+          assertCurrent();
           spawnedProcessCandidate = spawnImplementation(pythonExecutable, launchArguments, {
             cwd: spawnWorkingDirectory,
             env: buildComfyUiRuntimeEnvironment(),
             stdio: "pipe",
+            windowsHide: true,
           });
         } catch (error) {
           startupFailure = `ComfyUI runtime process failed to start: ${error instanceof Error ? error.message : String(error)}`;
           throwStartupFailure("ComfyUI runtime failed during startup.");
         }
         const spawnedProcess = spawnedProcessCandidate ?? throwMissingSpawnedProcess();
+        spawnedThisStart = spawnedProcess;
         processHandle = spawnedProcess;
         requiresConfirmedStop = false;
         log("info", "ComfyUI runtime process spawned; polling health endpoint.", {
@@ -304,11 +393,13 @@ export function createComfyUiRuntimeSupervisor(options: CreateComfyUiRuntimeSupe
           assertActive();
           healthCheckAttempts += 1;
           try {
+            if (installedOnly) {await allowed(); assertActive();}
             await client.getSystemStats();
             assertActive();
             status = "ready";
             lastCheckAt = Date.now();
             log("info", "ComfyUI runtime is ready.", { attempt, url, healthCheckAttempts, durationMs: elapsed(startStartedAt) });
+            if (installedOnly) assertActive();
             return;
           } catch {
             assertActive();
@@ -365,7 +456,7 @@ export function createComfyUiRuntimeSupervisor(options: CreateComfyUiRuntimeSupe
         log("error", "[ai-system-builder][comfyui][supervisor] ComfyUI dependency mismatch detected during startup.", {
           attempt: 1, installRoot: options.installRoot, runtimeDeviceMode, classification, startupFailure, recentRuntimeOutput: [...recentRuntimeOutput],
         });
-        if (options.autoInstall !== true) {
+        if (installedOnly || options.autoInstall !== true) {
           throw firstError;
         }
         if (!options.installer?.repairInstall || !options.installRoot?.trim()) {
@@ -401,11 +492,25 @@ export function createComfyUiRuntimeSupervisor(options: CreateComfyUiRuntimeSupe
           throw new Error("ComfyUI failed after dependency repair. See logs for details.");
         }
       }
-      })();
+      };
+      // Publish installed ownership before any supplied admission callback can
+      // reenter startup. Ordinary startup retains its existing call ordering.
+      const operation = installedOnly ? Promise.resolve().then(run) : run();
       startFlight = operation;
       startGeneration = generation;
-      try { await operation; } finally { if (startFlight === operation) { startFlight = undefined; startGeneration = undefined; } }
-    },
+      startInstalledOnly = installedOnly; startAdmission = admission;
+      try {await operation;}
+      catch (error) {
+        if (installedOnly && spawnedThisStart && processHandle === spawnedThisStart) {
+          requiresConfirmedStop = true; status = "unhealthy";
+          try {await terminateOwnedProcess(spawnedThisStart);} catch { /* Retain the original unconfirmed child for Stop. */ }
+        }
+        throw error;
+      } finally {if (startFlight === operation) {startFlight = undefined; startGeneration = undefined; startAdmission = undefined; startInstalledOnly = false;}}
+  };
+  return {
+    start: () => start(false),
+    startWithoutInstalling: admission => start(true, admission),
     getRecentRuntimeOutput() {
       return [...recentRuntimeOutput];
     },

@@ -2,6 +2,18 @@
 
 # Runtime adapters
 
+Delegated image preparation exposes a separate optional
+`installedImageTaskPreparation` capability from the original ComfyUI adapter.
+It captures `startWithoutInstalling` from the same supervisor and retains the
+original prepared task, reference cleanup, reads, Stop and settlement. Missing
+or replaced support refuses without ordinary startup fallback. The supervisor
+requires the existing managed source/root/ref check, launches that checked root,
+and checks physical health with current admission. It never calls installation
+or repair on this entry. Existing ordinary startup keeps its configured setup.
+Unknown original returns do not prove completion. Controlled feature fixtures
+qualify this component only; host activation, an actual installed engine/model
+and image workflow qualification remain separate.
+
 Local conversation inference optionally registers the exact original invocation
 before model lookup or native preparation. This private callback must return
 literal true. Its frozen witness reads cached lifetime facts only: the foreground

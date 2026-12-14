@@ -10156,6 +10156,29 @@ unmodified Promise. Paired Root tests require zero then hooks, no question and
 no settlement witness for unknown returns; known rejected/invalid data and
 revocation remain distinct from uncertain I/O.
 
+## Installed-only image startup
+
+Security-relevant: an approved image task must not gain installation, repair or
+ordinary activation authority. Trusted construction supplies the original
+adapter's separate installed-preparation port. Request data, a ready flag and
+the ordinary registry cannot substitute. Missing or replaced support refuses.
+
+Reuse the original managed source/root/ref predicate and supervisor. Start in
+the checked root. Check original admission and source/method identity before
+and after waits, after supplied callbacks, and in the native effect continuation.
+Physical health is required even for a reused process. Known original async
+returns are observed without assimilating foreign hooks; unknown returns cannot
+prove readiness or completion. The installed entry never calls setup or repair.
+Ordinary headed startup keeps its existing configured behavior.
+
+The same original task and supervisor retain process, Stop, reference cleanup
+and result custody. Failed startup may stop only its newly spawned owned child;
+unconfirmed termination retains that owner. No new engine, storage boundary,
+same-account isolation, public route or download authority follows. Rollback
+omits the private capability. Focused controlled tests and relevant host builds
+qualify this component only; actual engine/model, host journeys and parent
+qualification remain separate.
+
 ## Connected app question boundary
 
 Security-relevant: untrusted external questions and late requests could cross a
