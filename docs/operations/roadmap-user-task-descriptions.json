@@ -3856,6 +3856,42 @@
           "Model accuracy and image aesthetics are outside these workflow tests."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-exact-approval-contract",
+      "source_definition_digest": "fb5850d10ab0492460c9df044bda03af5a509f0d9d96194802681bc59cb4c075",
+      "user_description": {
+        "title": "Define the exact image approval contract",
+        "purpose": "Describe exactly what an image request asks the app to do.",
+        "scope": [
+          "Validate bounded request data within the app's existing limits.",
+          "Include the saved model, checkpoint, prompt checksums, settings, effects and existing limits.",
+          "Keep existing plan formats working.",
+          "Request data alone cannot inspect a file, approve a request, start image generation or import an image."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-current-proposal-preparation",
+      "source_definition_digest": "53f7eb9c48f4e3da0d486f27dbaef438d0532b30d7925cd213562ea3b7815b9e",
+      "user_description": {
+        "title": "Prepare image proposals from current model and file reads",
+        "purpose": "Prepare the request from the current saved model and checkpoint.",
+        "scope": [
+          "Reuse the existing model read, private prompt binding and file inspection.",
+          "Check the current user, workspace, client, model version and file reference across reads.",
+          "Refuse the request if the app's original permission checks or the user's access change during a read.",
+          "Keep prompt text private. A prepared proposal does not approve generation or import.",
+          "The proposal does not establish trust in the model's source.",
+          "The app must still check that the image engine is ready."
+        ]
+      }
     }
   ]
 }
