@@ -5922,3 +5922,16 @@ engine or model qualification. The exact cohort retains existing related image
 consumers and repository gates; unknown scope and missing inputs do not borrow
 its narrowing. Public routes, separate approved import and actual host workflows
 remain later tasks. Final all-suite qualification stays at the roadmap boundary.
+
+## Reviewed-image publication feature profile
+
+The `headless-generated-image-publication-unit`,
+`headless-generated-image-publication-types` and
+`headless-generated-image-publication-controller` commands cover exact reviewed
+bytes, original source/destination closure and known failure/uncertainty paths.
+They execute whole related ordinary image and training file-storage tests, strict
+affected production types and conservative routing cases. The complete original
+image-inspection cohort and repository gates remain selected; missing/nonregular
+support, duplicate or unknown paths and explicit generic checks retain fallback.
+Synthetic local file fixtures require native link access. They run no model or
+engine and grant no import, host, protected-storage or final qualification pass.

@@ -212,3 +212,31 @@ cooperative bounded-local observations, not immutable storage or protection
 against hostile same-account races. Task-lineage review, separate exact-byte
 import and actual runtime/host qualification remain separate work.
 
+## Exact reviewed-image byte publication
+
+`createOriginalGeneratedImageBytePublisher` is a private, inert, one-use byte
+producer. Trusted composition supplies initialized plain local output/storage
+roots, exact organization/workspace scope and the host's existing organization
+prefix mode. The original import owner must obtain separate consent and current
+task/actor/client/host authority before invoking it. Target facts confer neither.
+
+The producer captures passive file/size/hash selection and original read/write
+controls. It rejects foreign scope, traversal, aliases, links, changed source or
+configuration and excess bytes. It copies with 64 KiB reads through the existing
+verified stream and exclusive contained writer into a fresh generated-image key.
+The complete copied size/SHA is checked before final publication; the original
+source closes before stream completion. Both source and writer must have known
+local IO closure before acknowledgement. The existing 64 MiB default and 512 MiB
+ceiling remain. Original PNG-format review is an upstream prerequisite; copying
+does not perform a new format inspection or model-quality test.
+
+The original source is never deleted. A known failed copy can have closed IO
+without a confirmed publication. Unknown original returns or close stay held;
+uncertain published bytes are never compensated or adopted. Permission withdrawal
+after an issued write refuses acknowledgement and retains any resulting bytes;
+it is not rollback of already-issued IO. Results omit physical roots and source
+names. This producer writes no artifact/binding/catalog or Image record, installs
+or starts no runtime, grants no cleanup and supplies no protected/native custody
+or crash-recovery proof. Separate approved import and actual host qualification
+remain later work. Ordinary image persistence retains its existing behavior.
+

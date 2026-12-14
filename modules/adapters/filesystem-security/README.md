@@ -3,6 +3,10 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 `containedFilesystem.ts` supplies the existing cooperative containment helpers.
+Its optional streamed-file lifetime requires both a void original close
+acknowledgement and the original Node FileHandle's closed descriptor before
+publication or local closure is acknowledged. A fulfilled callback with an open
+descriptor stays unconfirmed. This does not prove native task or global cleanup.
 `windowsTrainingResultStore.cc` is the optional private Node-parent custodian.
 It stores each new result publication in one protected `.asbtr` file and exposes
 logical readers through original capabilities. It is outside the public barrel

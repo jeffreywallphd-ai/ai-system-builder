@@ -845,3 +845,21 @@ are independently authorized per-read observations, not an immutable or atomic
 multi-image snapshot. Separate import must recheck current lineage/permission,
 match the approved observed bytes and verify the actual copy. This component
 writes no artifact, catalog, primary binding or new task metadata.
+
+## Original reviewed-image byte copy
+
+The private image byte publisher uses the existing contained no-overwrite writer
+and streamed EOF size/SHA verifier. Configured plain roots and exact workspace/
+organization scope are captured before effects. One original invocation retains
+source and destination IO independently; source closure precedes final target
+publication, and both local closures precede acknowledgement. Optional tracked
+writer closure requires the original Node descriptor to be closed as well as a
+void close acknowledgement. Ordinary untracked writers keep their contract.
+
+This is a bounded-local byte component, without task-lineage, import-consent or
+artifact-registration authority. The original import owner must compose those
+separately. Original files and uncertain published copies stay retained; there
+is no overwrite, adoption, compensating target deletion or native/global cleanup
+credit. Already-issued writes cannot be rolled back by a later permission change.
+The component does not enable public hosts or the separate protected storage
+service and does not claim immutable bytes or hostile-race/crash protection.

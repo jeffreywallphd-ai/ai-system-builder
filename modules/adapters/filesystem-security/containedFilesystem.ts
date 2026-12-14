@@ -342,8 +342,13 @@ export async function writeContainedFileStream(input: {
   const originalClose = record ? streamHandleMethod(handle, "close") : () => handle.close();
   const close = async () => {
     if (record) {if (record.closeAttempted) {record.unknown = true; throw lifetimeUnavailable();} record.closeAttempted = true;}
-    await streamEffect(record, "close", () => originalClose());
-    if (record) record.closeAcknowledged = true;
+    const result: unknown = await streamEffect(record, "close", () => originalClose());
+    if (record) {
+      // A fulfilled callback is not proof that this original handle closed.
+      // Node marks its FileHandle fd=-1 after the original close completes.
+      if (result !== undefined || handle.fd !== -1) {record.unknown = true; throw lifetimeUnavailable();}
+      record.closeAcknowledged = true;
+    }
   };
   let sizeBytes = 0;
   try {

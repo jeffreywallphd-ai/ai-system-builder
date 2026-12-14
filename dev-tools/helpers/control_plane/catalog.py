@@ -708,6 +708,22 @@ IMAGE_TASK_OUTPUT_REVIEW_REQUIRED = (
 IMAGE_TASK_OUTPUT_REVIEW_TESTS = tuple(IMAGE_TASK_OUTPUT_REVIEW_REQUIRED[i] for i in (3, 5))
 IMAGE_TASK_OUTPUT_REVIEW_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_headless_image_output_review.py"
 IMAGE_TASK_OUTPUT_REVIEW_SUPPORT = IMAGE_TASK_OUTPUT_REVIEW_REQUIRED + GENERATED_IMAGE_INSPECTION_REQUIRED[:3] + (IMAGE_TASK_OUTPUT_REVIEW_CONTROLLER,)
+GENERATED_IMAGE_PUBLICATION_REQUIRED = (
+    "modules/application/ports/image/generated-image-byte-publication.port.ts",
+    "modules/adapters/storage/filesystem/artifact-store/createOriginalGeneratedImageBytePublisher.ts",
+    "modules/adapters/storage/filesystem/artifact-store/tests/original-generated-image-byte-publisher.unit.test.ts",
+    "modules/adapters/filesystem-security/containedFilesystem.ts",
+    "modules/adapters/storage/filesystem/artifact-store/tests/contained-stream-retirement.integration.test.ts",
+)
+GENERATED_IMAGE_PUBLICATION_LEGACY = (
+    "modules/adapters/storage/filesystem/artifact-store/tests/filesystem-generated-image-persistence.adapter.unit.test.ts",
+    "modules/adapters/storage/filesystem/artifact-store/tests/training-result-file-byte-storage.integration.test.ts",
+    "modules/adapters/storage/filesystem/artifact-store/createFilesystemGeneratedImagePersistenceAdapter.ts",
+    "modules/adapters/storage/filesystem/artifact-store/createFilesystemTrainingResultFileByteStorageAdapter.ts",
+    "modules/adapters/storage/filesystem/artifact-store/verifiedPublicationStream.ts",
+)
+GENERATED_IMAGE_PUBLICATION_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_generated_image_publication.py"
+GENERATED_IMAGE_PUBLICATION_SUPPORT = GENERATED_IMAGE_PUBLICATION_REQUIRED + GENERATED_IMAGE_PUBLICATION_LEGACY + (GENERATED_IMAGE_PUBLICATION_CONTROLLER,)
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -2145,6 +2161,12 @@ STORY_TASK_SCOPE = (
     "docs/diagnostics/deterministic-contributor-support.md", "docs/architecture/ai-development-control-plane.md",
     "docs/security/ai-development-control-plane-threat-model.md", "docs/context/prompt-routing.md",
     "docs/context/packs/docs-standards.pack.md", "docs/operations/roadmap-user-descriptions.json",
+)
+GENERATED_IMAGE_PUBLICATION_SCOPE = GENERATED_IMAGE_PUBLICATION_REQUIRED + (
+    "modules/adapters/storage/filesystem/artifact-store/README.md", "modules/adapters/filesystem-security/README.md",
+    "docs/architecture/persistence-and-storage.md", "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py", GENERATED_IMAGE_PUBLICATION_CONTROLLER,
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
 )
 STORY_TASK_REQUIRED = (
     "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/work.py",
@@ -47102,6 +47124,23 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-generated-image-publication-unit": {
+        "automatic_sources": GENERATED_IMAGE_PUBLICATION_REQUIRED[:2] + (GENERATED_IMAGE_PUBLICATION_REQUIRED[3],),
+        "automatic_required_files": GENERATED_IMAGE_PUBLICATION_SUPPORT, "sources": GENERATED_IMAGE_PUBLICATION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--")
+            + (GENERATED_IMAGE_PUBLICATION_REQUIRED[2], GENERATED_IMAGE_PUBLICATION_REQUIRED[4]) + GENERATED_IMAGE_PUBLICATION_LEGACY[:2],
+    },
+    "headless-generated-image-publication-types": {
+        "companion_to": "headless-generated-image-publication-unit", "sources": GENERATED_IMAGE_PUBLICATION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
+            + GENERATED_IMAGE_PUBLICATION_REQUIRED + GENERATED_IMAGE_PUBLICATION_LEGACY[2:],
+    },
+    "headless-generated-image-publication-controller": {
+        "interpreter": "python", "companion_to": "headless-generated-image-publication-unit", "sources": GENERATED_IMAGE_PUBLICATION_SCOPE,
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_generated_image_publication.py"),
+        "timeout": 180,
+    },
     "headless-image-task-output-review-unit": {
         "automatic_sources": tuple(IMAGE_TASK_OUTPUT_REVIEW_REQUIRED[i] for i in (0, 1, 2, 4)),
         "automatic_required_files": IMAGE_TASK_OUTPUT_REVIEW_SUPPORT, "sources": IMAGE_TASK_OUTPUT_REVIEW_SCOPE,
@@ -64128,6 +64167,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_task_output_coverage]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_task_output_coverage]
+    image_publication_checks = {"headless-generated-image-publication-unit", "headless-generated-image-publication-types",
+        "headless-generated-image-publication-controller"}
+    image_publication_coverage = image_publication_checks | {"headless-generated-image-inspection-unit", "headless-generated-image-inspection-types",
+        "headless-generated-image-inspection-controller", "documentation", "agent-support", "architecture"}
+    if ({"dev-tools/helpers/control_plane/catalog.py", GENERATED_IMAGE_PUBLICATION_CONTROLLER, *GENERATED_IMAGE_PUBLICATION_REQUIRED} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(GENERATED_IMAGE_PUBLICATION_SCOPE)
+            and explicit_required <= image_publication_coverage
+            and _automatic_files_available(root, {"automatic_required_files": GENERATED_IMAGE_PUBLICATION_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": GENERATED_IMAGE_INSPECTION_SUPPORT})
+            and image_publication_checks <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in image_publication_coverage]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_publication_coverage]
     generated_image_checks = {"headless-generated-image-inspection-unit", "headless-generated-image-inspection-types",
         "headless-generated-image-inspection-controller"}
     generated_image_coverage = generated_image_checks | {"headless-image-output-review-unit", "headless-image-output-review-types",

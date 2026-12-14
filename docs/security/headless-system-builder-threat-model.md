@@ -10358,3 +10358,30 @@ the separately approved import must reverify exact bytes at its actual copy.
 Tests join real Core/SQLite task owners, the original application/runtime adapter
 and real PNG files with controlled native HTTP/health/checkpoint fixtures. They
 do not qualify a real engine, model, host, supplier or stronger storage boundary.
+
+## Original reviewed-image byte publication
+
+Protected assets are reviewed image integrity, local source and destination
+containment, tenant/workspace separation and original IO ownership. The private
+producer receives configured plain roots and exact scope from trusted composition;
+external selection data supplies no permission. The original import owner must
+obtain separate consent and actual task/actor/client/host authority before entry.
+
+Inert preparation captures passive selections and original read/write controls.
+Foreign scope, active/accessor/proxy input, traversal, aliases, links, excess bytes,
+source/configuration changes, duplicate/concurrent entry and unsupported original
+returns deny. Currentness is checked after business callbacks. Fixed-size original
+reads feed the existing complete size/SHA verifier before exclusive publication.
+Original source/directory identity is rechecked, and source closure precedes EOF.
+Tracked destination closure needs a void original acknowledgement and fd=-1;
+neither a fulfilled false close nor test-only cleanup can release uncertainty.
+
+Known IO closure and uncertain publication remain separate facts. Failures expose
+fixed messages. The source is never removed, and uncertain published bytes are not
+deleted, reused or adopted. Withdrawal after an issued write refuses success and
+retains any copy; this does not promise atomic revocation or rollback. Results
+omit physical paths and source names. No task, artifact/binding/catalog or Image
+record, runtime dispatch, cleanup grant, native custody or parent qualification
+is created. Tests use isolated synthetic images/files, exact-copy and mutation/
+permission/close cases plus existing image/training-storage consumers; no model
+quality, installed engine, hostile same-account race or crash proof is supplied.

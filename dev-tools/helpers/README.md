@@ -976,3 +976,16 @@ retains selected original start/control/execution/ordinary and host type/build
 consumers plus documentation, agent and architecture gates. Missing, nonregular,
 duplicate, unknown or explicit generic scope retains conservative coverage.
 Fixed commands perform no model inference/download or full-system qualification.
+
+## Focused reviewed-image publication checks
+
+`headless-generated-image-publication-unit` runs whole exact-copy, contained
+writer lifetime, ordinary image persistence and training file-storage tests.
+Its strict-type companion includes the actual producer and original storage
+consumers; the controller executes both fixed commands and checks missing,
+nonregular, duplicate, unknown and explicitly generic scope. The closed source
+cohort retains original image inspection and documentation/agent/architecture
+gates. It cannot narrow incomplete or unrelated changes. Native filesystem
+access is needed for isolated hard-link/junction fixtures; no model, engine,
+download, accuracy check or full-system test is included. Local byte closure
+does not qualify import approval, metadata/image registration or public hosts.

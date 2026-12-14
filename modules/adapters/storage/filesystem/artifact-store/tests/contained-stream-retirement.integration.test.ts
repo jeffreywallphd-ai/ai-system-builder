@@ -106,6 +106,32 @@ test("lost close acknowledgement stays uncertain after fixture-only handle clean
     await assert.rejects(() => write(input(root), owner)); assert.equal(closes, 1); safe(inspect(owner));
   } finally {await closeFixture?.();}
 }));
+test("fulfilled false close cannot publish or report original handle closure", async () => fixture(async root => {
+  const owner = create(), originalOpen = fs.open; let closeFixture: (() => Promise<void>) | undefined, closes = 0;
+  replaceMethod(fs, "open", async (...args: Parameters<typeof fs.open>) => {
+    const handle = await originalOpen(...args); closeFixture = handle.close.bind(handle);
+    replaceMethod(handle, "close", async () => {closes++;}); return handle;
+  }); syncBuiltinESMExports();
+  try {
+    await assert.rejects(() => write(input(root), owner));
+    const snapshot = inspect(owner); assert.equal(snapshot.phase, "unconfirmed");
+    assert.equal(snapshot.closeAcknowledged, false); assert.equal(closes, 1);
+    await assert.rejects(() => readFile(path.join(root, "private/result.bin")));
+    await closeFixture!(); closeFixture = undefined;
+    assert.equal(inspect(owner).phase, "unconfirmed"); safe(snapshot);
+  } finally {await closeFixture?.();}
+}));
+test("nonvoid original close acknowledgement stays unconfirmed even after actual closure", async () => fixture(async root => {
+  const owner = create(), originalOpen = fs.open; let closes = 0;
+  replaceMethod(fs, "open", async (...args: Parameters<typeof fs.open>) => {
+    const handle = await originalOpen(...args), originalClose = handle.close.bind(handle);
+    replaceMethod(handle, "close", async () => {closes++; await originalClose(); return 1;}); return handle;
+  }); syncBuiltinESMExports();
+  await assert.rejects(() => write(input(root), owner));
+  const snapshot = inspect(owner); assert.equal(snapshot.phase, "unconfirmed");
+  assert.equal(snapshot.closeAcknowledged, false); assert.equal(closes, 1);
+  await assert.rejects(() => readFile(path.join(root, "private/result.bin"))); safe(snapshot);
+}));
 test("lost accepted open cannot become no-handle proof", async () => fixture(async root => {
   const owner = create(), originalOpen = fs.open; let closeFixture: (() => Promise<void>) | undefined;
   replaceMethod(fs, "open", async (...args: Parameters<typeof fs.open>) => {
