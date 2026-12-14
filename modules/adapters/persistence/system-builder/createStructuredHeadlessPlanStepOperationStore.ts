@@ -54,6 +54,7 @@ import {readStructuredTrainingPlanTaskLineage} from "./createStructuredHeadlessT
 import type {PrepareHeadlessModelTrainingPlanUseCase} from "../../../application/use-cases/model/headless-model-training-plan.use-case";
 import {copyHeadlessModelWorkflowData} from "../../../application/use-cases/model/headless-model-download-preview.use-case";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {observeOriginalModelPromise} from "../../../application/use-cases/model/original-model-task-support";
 import {createStructuredHeadlessAssetPlanChangeStore, inspectStructuredHeadlessAssetPlanChange,
   type OwnedAssetPlanChanges, type AssetPlanChangeEffect} from "./createStructuredHeadlessAssetPlanChangeStore";
 import type {HeadlessAssetPlanChangeRequest} from "../../../contracts/headless";
@@ -1250,17 +1251,27 @@ export async function hasStructuredHeadlessPriorStepReceipts(partition: Structur
   target: HeadlessPlanReviewTarget, approved: NonNullable<Awaited<ReturnType<typeof readStructuredApprovedPlan>>>,
   beforeStep: number, approvalRevision: number, now: () => number, isCurrent: () => boolean,
   contextResultRootDirectory?: string,
-  readSystemTestOutcome?: (request: HeadlessSystemTestPlanRequest, step: number) => Promise<boolean>): Promise<boolean> {
+  readSystemTestOutcome?: (request: HeadlessSystemTestPlanRequest, step: number) => Promise<boolean>,
+  readImageTaskOutcome?: (request: Extract<HeadlessBuildPlanRequest, {operation: "models.generate-image"}>, step: number) => Promise<boolean>): Promise<boolean> {
   if (readSystemTestOutcome !== undefined && (typeof readSystemTestOutcome !== "function" || types.isProxy(readSystemTestOutcome))) return false;
+  if (readImageTaskOutcome !== undefined && (typeof readImageTaskOutcome !== "function" || types.isProxy(readImageTaskOutcome))) return false;
   if (partition.organizationId !== target.scope.organizationId || !isCurrent() || !Number.isSafeInteger(beforeStep) ||
       beforeStep < 1 || beforeStep > approved.requests.length || !Number.isSafeInteger(approvalRevision) || approvalRevision < 1) return false;
   const requests: readonly HeadlessBuildPlanRequest[] = approved.requests;
-  if (requests.some(request => request.operation === "models.generate-image")) return false;
+  if (requests.some(request => request.operation === "models.generate-image") && readImageTaskOutcome === undefined) return false;
   const timestampBefore = (deadline: number) => {const time = now(); return Number.isSafeInteger(time) && time >= 0 && time < deadline;};
   for (let index = 0; index < beforeStep - 1; index++) {
       const previous = requests[index];
       if (!previous) return false;
-      if (previous.operation === "models.generate-image") return false;
+      if (previous.operation === "models.generate-image") {
+        if (!readImageTaskOutcome || isCurrent() !== true) return false;
+        const pending: unknown = readImageTaskOutcome(previous, index + 1);
+        const observed = observeOriginalModelPromise(pending, value => ({value}), () => ({value: false}));
+        if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) return false;
+        const result = await observed as {value: unknown};
+        if (result.value !== true || isCurrent() !== true || !timestampBefore(approved.expiresAt)) return false;
+        continue;
+      }
       const previousTraining = approved.modelTrainings?.find(binding => binding.step === index + 1);
       const received = previous.operation === "systems.request-build"
         ? (await inspectStructuredHeadlessSystemBuildAttempt(partition, {target, request: previous, step: index + 1, approvalRevision})).kind === "accepted"

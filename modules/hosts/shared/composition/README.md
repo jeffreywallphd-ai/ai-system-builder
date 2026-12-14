@@ -224,6 +224,21 @@ preview and Save. Model, runtime, build and publication remain separate actions.
 
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+`composeApprovedImageGenerationExecution` joins the original image approval and
+one-use task record to `GenerateImageUseCase.prepareApprovedImageGenerationInvocation`.
+Private text is matched to the approved digests before issue and remains transient.
+The resolver must return the original application owner without feature setup.
+The existing active original invocation registry must accept the prepared owner
+before invoke; there is no new automation lane or legacy Start fallback.
+Resource policy is followed by original approval authorization in its own
+transaction at the actual image fences. A queued ACK remains separate from
+independent original native/cleanup settlement. Recording that acceptance cannot
+grant outward disclosure, automatic import or a fresh call. Replay reads the
+same causal reference and needs no prompt or runtime resolution. Start frames
+are published before callbacks; `waitForStarts` drains those frames only, while
+the shared registry retains native work. Public Desktop/Managed controls and
+installed-host image qualification remain separate.
+
 The original training task book has a private, inert `prepareInvocation` using
 the existing `HeadlessAutomationInvocation` port. It snapshots request/context
 and original callbacks before publishing a one-use invocation. Changed prepared

@@ -18,6 +18,7 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
     approval_profiles = {"headless-image-plan-approval-unit", "headless-image-plan-approval-types",
                          "headless-image-plan-approval-legacy-unit", "headless-image-plan-approval-server-types",
                          "headless-image-plan-approval-desktop-types"}
+    execution_profiles = {"headless-image-execution-unit", "headless-image-execution-types", "headless-image-execution-legacy-unit"}
 
     def select(self, paths, root=None, required=("architecture",)):
         return {row["id"]: row for row in catalog.plan(root or self.root, list(paths), list(required), "a" * 64)["selected"]}
@@ -167,6 +168,7 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
                          "headless-build-plan-owner-thin-build", "headless-approved-build-execution-unit",
                          "headless-approved-build-execution-types", "headless-approved-build-execution-server-build",
                          "headless-approved-build-execution-thin-build"})
+        expected.update(self.execution_profiles)
         self.assertEqual(set(rows), expected)
         for name in catalog.IMAGE_PLAN_APPROVAL_TESTS:
             self.assertIn(name, rows["headless-image-plan-approval-unit"]["argv"])
@@ -188,7 +190,7 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
     def test_public_approval_profiles_require_separately_bounded_complete_regular_support(self):
         cohorts = (catalog.IMAGE_PLAN_APPROVAL_SUPPORT + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,),
                    catalog.IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT, catalog.IMAGE_GENERATION_OWNER_SUPPORT,
-                   catalog.IMAGE_APPROVAL_CONTRACT_SUPPORT)
+                   catalog.IMAGE_APPROVAL_CONTRACT_SUPPORT, catalog.IMAGE_EXECUTION_SUPPORT, catalog.IMAGE_EXECUTION_LEGACY_TESTS)
         for cohort in cohorts: self.assertLessEqual(len(cohort), 16)
         required = set().union(*cohorts)
         with tempfile.TemporaryDirectory(prefix="image-public-approval-routing-") as directory:
@@ -332,6 +334,73 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
                 self.assertIn("exact folder and shares original Stop", result.stdout)
                 self.assertIn("actual installed supervisor and original adapter compose", result.stdout)
                 self.assertIn("unknown installed-start returns", result.stdout)
+
+    def execution_selection(self, paths=None, root=None, extra=()):
+        return self.select(catalog.IMAGE_EXECUTION_SCOPE if paths is None else paths, root,
+            ("architecture", *self.profiles, "headless-image-plan-approval-unit", "headless-image-plan-approval-types",
+             "headless-image-plan-approval-legacy-unit", "headless-image-approval-controller", "original-image-runtime-node",
+             "original-image-runtime-types", "normal-image-generation-node", "normal-image-generation-types", *extra))
+
+    def test_image_execution_profiles_retain_original_approval_and_runtime_consumers(self):
+        rows = self.execution_selection()
+        self.assertTrue(self.execution_profiles <= set(rows)); self.assertNotIn("control-plane", rows); self.assertNotIn("focused-tests", rows)
+        self.assertTrue({*self.profiles, *self.approval_profiles, "original-image-runtime-node", "original-image-runtime-types",
+            "normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build",
+            "normal-image-generation-desktop-types", "headless-image-approval-controller"} <= set(rows))
+        for path in catalog.IMAGE_EXECUTION_TESTS: self.assertIn(path, rows["headless-image-execution-unit"]["argv"])
+        for path in catalog.IMAGE_EXECUTION_LEGACY_TESTS: self.assertIn(path, rows["headless-image-execution-legacy-unit"]["argv"])
+        self.assertIn("--strict", rows["headless-image-execution-types"]["argv"])
+        for path in catalog.IMAGE_EXECUTION_REQUIRED: self.assertIn(path, rows["headless-image-execution-types"]["argv"])
+        self.assertFalse(any("test:all" in arg for row in rows.values() for arg in row["argv"]))
+        for paths, extra in (([*catalog.IMAGE_EXECUTION_SCOPE, "modules/hosts/shared/composition/unknown-image.ts"], ()),
+            (list(catalog.IMAGE_EXECUTION_SCOPE) * 2, ()), (catalog.IMAGE_EXECUTION_SCOPE, ("control-plane",)),
+            (catalog.IMAGE_EXECUTION_SCOPE, ("focused-tests",)), (catalog.IMAGE_EXECUTION_SCOPE, ("repository-policy",))):
+            fallback = self.execution_selection(paths, extra=extra)
+            self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
+
+    def test_image_execution_missing_or_nonregular_support_keeps_conservative_checks(self):
+        cohorts = (catalog.IMAGE_EXECUTION_SUPPORT + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,), catalog.IMAGE_EXECUTION_LEGACY_TESTS,
+            catalog.IMAGE_GENERATION_OWNER_SUPPORT, catalog.IMAGE_PLAN_APPROVAL_SUPPORT, catalog.IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT,
+            catalog.IMAGE_APPROVAL_CONTRACT_SUPPORT, catalog.ORIGINAL_IMAGE_RUNTIME_SCOPE, catalog.NORMAL_IMAGE_GENERATION_SCOPE[:16])
+        for cohort in cohorts: self.assertLessEqual(len(cohort), 16)
+        required = set().union(*cohorts)
+        with tempfile.TemporaryDirectory(prefix="image-execution-routing-") as directory:
+            root = Path(directory)
+            for name in required:
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_text("// inert\n", encoding="utf8")
+            self.assertNotIn("control-plane", self.execution_selection(root=root))
+            for name in set(catalog.IMAGE_EXECUTION_SUPPORT + catalog.IMAGE_EXECUTION_LEGACY_TESTS + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,)):
+                target = root / name; target.unlink()
+                for nonregular in (False, True):
+                    with self.subTest(path=name, directory=nonregular):
+                        if nonregular: target.mkdir()
+                        try:
+                            if nonregular and name == catalog.IMAGE_GENERATION_OWNER_CONTROLLER:
+                                with self.assertRaises(OSError): self.execution_selection(root=root)
+                            else:
+                                fallback = self.execution_selection(root=root)
+                                self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
+                        finally:
+                            if nonregular: target.rmdir()
+                target.write_text("// inert\n", encoding="utf8")
+
+    def test_image_execution_fixed_commands_run_actual_original_issue_admission_and_strict_evidence(self):
+        rows = self.execution_selection()
+        environment = dict(os.environ); environment.pop("NODE_TEST_CONTEXT", None)
+        environment.pop("AISB_RUN_FIXED_NATIVE_QUALIFICATION", None)
+        environment.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+        for profile in ("headless-image-execution-unit", "headless-image-execution-types", "headless-image-execution-legacy-unit"):
+            result = subprocess.run(rows[profile]["argv"], cwd=self.root, env=environment, text=True, capture_output=True,
+                timeout=180, **_background_process_options())
+            self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-3000:])
+            if profile.endswith("-unit"):
+                counts = {key: int(value) for key, value in re.findall(r"^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$", result.stdout, re.MULTILINE)}
+                self.assertGreaterEqual(counts.get("tests", 0), 31); self.assertEqual(counts.get("tests"), counts.get("pass"))
+                for key in ("fail", "cancelled", "skipped", "todo"): self.assertEqual(counts.get(key), 0)
+                if profile == "headless-image-execution-unit":
+                    self.assertIn("actual original model scope and shared admission", result.stdout)
+                    self.assertIn("original stored approval revocation", result.stdout)
+                    self.assertIn("unknown checkpoint returns", result.stdout)
 
     def test_public_image_approval_fixed_commands_execute_actual_modes_channels_and_denials(self):
         rows = self.public_approval_selection()

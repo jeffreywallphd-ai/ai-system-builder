@@ -10156,6 +10156,46 @@ unmodified Promise. Paired Root tests require zero then hooks, no question and
 no settlement witness for unknown returns; known rejected/invalid data and
 revocation remain distinct from uncertain I/O.
 
+## Exact approved image issue and original execution
+
+Security-relevant assets are private prompts, actor/tenant/workspace/client/host
+authority, exact saved Model/checkpoint identity, current approval, model capacity
+and native task/result custody. A serialized plan, hash, ACK or stored row cannot
+supply any original runtime capability. Existing same-account cooperative trust
+remains; no new isolation or storage-service boundary is claimed.
+
+The private step owner selects the original stored request, current decision
+revision/deadline and predecessor receipts through the actual platform transaction.
+Metadata compilation remains free of file/runtime effects. Generic steps stay
+closed for images. The explicit image predecessor callback proves only original
+accepted lineage. Fixed revisions, partitioned point indexes, normalized input
+digests and the existing receipt ceiling prevent duplicate issue or foreign
+replacement. Only the freshly committed issue returns a live continuation;
+unknown or replayed rows cannot reconstruct one. Never reset or prune history
+to manufacture another start.
+
+Match transient text and negative-prompt presence to the original digests before
+issue. Require the original application preparation method and existing active
+original invocation registry; refuse legacy Start, active/changed source and
+unknown support. Observe original async returns before awaiting and keep unknown
+fulfillment boxed until projected to neutral validated data. Resource policy is
+followed by current original approval authorization at actual checkpoint/runtime
+fences. Recheck source/currentness after supplied callbacks, including shutdown.
+Publish foreground ownership before calling those callbacks.
+Evaluate the supplied clock before the final business-currentness callback, so
+clock-triggered withdrawal cannot publish an approved selection or task reference.
+Pass metadata fulfillments through the existing bounded Node passive copier before
+portable decoding; reject top-level/nested Proxies and accessors without hooks.
+
+Record the exact original queued acceptance even if outward permission ends;
+fresh policy and causal checks still govern returned references. Neither accepted
+metadata nor start-frame drain proves native completion, safe cleanup or another
+model slot. The shared registry retains the original invocation independently.
+No private text, paths, raw errors, worker logs or image bytes enter these task
+rows or responses. Output review, separately approved import, public host wiring
+and actual image workflows remain later owners/qualification. Rollback omits
+activation while preserving issued/uncertain records and original lifetimes.
+
 ## Installed-only image startup
 
 Security-relevant: an approved image task must not gain installation, repair or

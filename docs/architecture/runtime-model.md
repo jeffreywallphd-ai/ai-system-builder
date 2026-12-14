@@ -1,5 +1,17 @@
 # Runtime Model
 
+Private approved image execution uses the original stored decision and one-use
+image issue, then the original installed-only prepared invocation. The shared
+original model registry retains that invocation before dispatch; no second
+model-admission service is constructed. Resource authorization is followed by
+an original approval transaction before the effect-owning producer continues.
+The same original application/checkpoint/runtime owners enforce their handoffs.
+Known acceptance can be recorded after caller withdrawal; current policy and
+exact causal metadata still govern returned references. Replay never resolves
+another runtime or consumes prompt text. A queued reply, stored row or closed
+start frame proves no native completion, cleanup, output review or import.
+This component has no public host/tool activation or installed-image claim.
+
 Private delegated image preparation requires an installed-only port from the
 original ComfyUI adapter. Its original supervisor verifies the same existing
 managed source, root and requested ref, starts in that checked root and proves

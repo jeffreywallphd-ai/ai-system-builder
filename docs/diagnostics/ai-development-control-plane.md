@@ -656,6 +656,18 @@ explicit generic impact keep conservative coverage. The closed source/catalog
 repair runs the image routing and focused-runner modules. These controlled
 software checks start no model or Native worker and enable no Headless dispatch.
 
+The `headless-image-execution-*` cohort executes original issue/approval, shared
+model-admission and image application/adapter tests, strict affected types and
+whole legacy shared-plan regressions. Shared approval-owner changes retain these
+new consumers. A closed component scope and complete separate regular-support
+groups (at most sixteen files each) use the named image controller; missing or
+nonregular support, unknown/mixed/duplicate paths and explicit generic requests
+retain conservative coverage. No installed model, public host or image quality
+qualification follows, and accepted accuracy checks are not repeated.
+The complete image/focused controller has a finite 360-second limit. This covers
+its actual compatibility and conservative-routing cases; it does not increase any
+model, native runtime or public task limit.
+
 The `headless-image-approval-contract-unit` and strict type companion run the
 whole original image-intent and exact approval-producer tests. The closed
 contract/preparation/catalog scope retains both complete image-owner checks,

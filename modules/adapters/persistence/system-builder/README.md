@@ -1,5 +1,22 @@
 # Saved System Builder and Headless plan persistence
 
+Private image execution selects the exact original approved step through
+`headlessApprovedImageStep`. It checks current actor/resource policy, decision
+revision, deadline and original predecessor receipts in the platform transaction.
+Metadata preparation cannot read checkpoint bytes or start a runtime. Generic
+step execution still refuses images; predecessor inspection requires the separate
+original image receipt callback and grants no execution permission.
+
+`createStructuredHeadlessImageTaskStore` commits one image issue before returning
+its one-use continuation. It retains exact tenant/workspace/client/host/plan/step
+and normalized-input identity, point indexes and the existing receipt ceiling.
+Only the original live continuation records acceptance or definite unused entry.
+Replayed or unknown issues cannot obtain another continuation. Accepted metadata
+can finish after caller withdrawal, but current approval/business policy still
+governs disclosure. Rows contain no prompt text, paths or image bytes and prove
+neither native completion nor cleanup. Restart preserves history without adopting
+the old runtime. This private component enables no public image tool or import.
+
 ## Exact image plan approval
 
 The original plan review repository accepts image proposals only through its

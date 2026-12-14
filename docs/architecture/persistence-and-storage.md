@@ -1,5 +1,18 @@
 # Persistence and Storage
 
+Private Headless image attempts use the existing structured platform transaction
+and organization partition. Separate bounded task, plan, acceptance and count
+namespaces record only exact approved input digests and causal task identity.
+Issue is atomic and returns a continuation only to that new original call.
+Expected revisions and matching point indexes prevent duplicate issue, foreign
+replacement and adoption of unknown attempts. The existing per-client/workspace
+receipt ceiling is retained without pruning history. Accepted rows may be
+replayed as history after restart; they are never native/runtime authority.
+Prompt text, paths, bytes and completion/cleanup booleans are absent. Original
+approval fences and current metadata policy remain in the real transaction;
+file/runtime I/O stays outside retryable callbacks. No new storage service,
+physical quota or native protection boundary follows from these records.
+
 - Status: current
 - Related decisions: `docs/adr/ADR-0004-persistence-and-storage-separation.md`, `docs/adr/ADR-0025-deployment-shaped-structured-persistence.md`, `docs/adr/ADR-0026-local-sqlite-runtime.md`, `docs/adr/ADR-0027-managed-postgresql-runtime.md`, `docs/adr/ADR-0028-atomic-structured-document-mutations.md`, `docs/adr/ADR-0029-organization-tenancy-identity-and-authorization.md`, `docs/adr/ADR-0039-dedicated-system-runtime-data-plane.md`, `docs/adr/ADR-0040-immutable-dataset-versions-lineage-and-publication.md`
 - Verification: `docs/architecture/architecture-verification.md`

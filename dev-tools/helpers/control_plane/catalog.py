@@ -654,6 +654,27 @@ IMAGE_INSTALLED_RUNTIME_REQUIRED = (
     IMAGE_GENERATION_OWNER_REQUIRED[0], IMAGE_GENERATION_OWNER_REQUIRED[1])
 IMAGE_INSTALLED_RUNTIME_TESTS = tuple(IMAGE_INSTALLED_RUNTIME_REQUIRED[i] for i in (4, 7, 8, 9))
 IMAGE_INSTALLED_RUNTIME_TYPES = IMAGE_INSTALLED_RUNTIME_REQUIRED[:7] + IMAGE_INSTALLED_RUNTIME_REQUIRED[8:9] + IMAGE_INSTALLED_RUNTIME_REQUIRED[10:]
+IMAGE_EXECUTION_REQUIRED = (
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessImageTaskStore.ts",
+    "modules/adapters/persistence/system-builder/headlessApprovedImageStep.ts",
+    "modules/hosts/shared/composition/headlessImageGenerationExecution.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-image-task-store.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-approved-image-step.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-image-generation-execution.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-image-generation-execution.fixture.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts")
+IMAGE_EXECUTION_TESTS = IMAGE_EXECUTION_REQUIRED[3:6]
+IMAGE_EXECUTION_SUPPORT = IMAGE_EXECUTION_REQUIRED + (IMAGE_GENERATION_OWNER_REQUIRED[0], IMAGE_GENERATION_ADMISSION_PORT,
+    IMAGE_GENERATION_OWNER_REQUIRED[-2], "modules/hosts/shared/composition/originalModelInvocationScope.ts")
+IMAGE_EXECUTION_LEGACY_TESTS = (
+    "modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts",
+    "modules/application/services/headless-automation/tests/exclusive-automation-admission.service.unit.test.ts",
+    "modules/application/services/headless-automation/tests/durable-automation-admission.service.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-image-plan-review.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-training-plan-step.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-model-plan-task-store.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-approved-system-build-step.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-approved-system-test-step.unit.test.ts")
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -2052,6 +2073,11 @@ IMAGE_INSTALLED_RUNTIME_SCOPE = IMAGE_INSTALLED_RUNTIME_REQUIRED[:7] + IMAGE_INS
     "modules/adapters/runtime/README.md", "modules/application/README.md", "docs/architecture/runtime-model.md",
     "docs/security/headless-system-builder-threat-model.md", "dev-tools/helpers/control_plane/catalog.py",
     IMAGE_GENERATION_OWNER_CONTROLLER, "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
+IMAGE_EXECUTION_SCOPE = IMAGE_EXECUTION_REQUIRED + (
+    IMAGE_EXECUTION_LEGACY_TESTS[3], "modules/adapters/persistence/system-builder/README.md", "modules/hosts/shared/composition/README.md",
+    "docs/architecture/runtime-model.md", "docs/architecture/persistence-and-storage.md", "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
 
 STORY_TASK_SCOPE = (
     "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/work.py",
@@ -47028,6 +47054,22 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-image-execution-unit": {
+        "automatic_sources": IMAGE_EXECUTION_REQUIRED[:3] + IMAGE_EXECUTION_REQUIRED[7:],
+        "automatic_required_files": IMAGE_EXECUTION_SUPPORT,
+        "sources": IMAGE_EXECUTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + IMAGE_EXECUTION_TESTS,
+    },
+    "headless-image-execution-types": {
+        "companion_to": "headless-image-execution-unit", "sources": IMAGE_EXECUTION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + IMAGE_EXECUTION_REQUIRED,
+    },
+    "headless-image-execution-legacy-unit": {
+        "companion_to": "headless-image-execution-unit", "sources": IMAGE_EXECUTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + IMAGE_EXECUTION_LEGACY_TESTS,
+        "timeout": 180,
+    },
     "headless-image-installed-runtime-unit": {
         "automatic_sources": IMAGE_INSTALLED_RUNTIME_REQUIRED[:5] + IMAGE_INSTALLED_RUNTIME_REQUIRED[6:7],
         "automatic_required_files": IMAGE_INSTALLED_RUNTIME_REQUIRED,
@@ -47089,6 +47131,7 @@ PUBLISHED_FORM_CHECKS = {
         "interpreter": "python", "companion_to": "headless-image-approval-contract-unit", "sources": IMAGE_APPROVAL_CONTRACT_SCOPE,
         "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
             "-k", "test_control_plane_headless_image_generation.", "-k", "test_control_plane_focused."),
+        "timeout": 360,
     },
     "headless-image-generation-owner-unit": {
         "automatic_sources": IMAGE_GENERATION_OWNER_REQUIRED[:2] + IMAGE_GENERATION_OWNER_REQUIRED[-2:] + (IMAGE_GENERATION_ADMISSION_PORT,) + IMAGE_CHECKPOINT_REQUIRED,
@@ -63881,35 +63924,40 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 *[part for name in ("test_control_plane_headless_image_generation.", "test_control_plane_focused.") for part in ("-k", name)]]
+    image_execution_checks = {"headless-image-execution-unit", "headless-image-execution-types", "headless-image-execution-legacy-unit"}
+    image_shared_execution_complete = (IMAGE_EXECUTION_REQUIRED[7] not in paths or (
+        _automatic_files_available(root, {"automatic_required_files": IMAGE_EXECUTION_SUPPORT + (IMAGE_GENERATION_OWNER_CONTROLLER,)}) and
+        _automatic_files_available(root, {"automatic_required_files": IMAGE_EXECUTION_LEGACY_TESTS})))
     image_contract_checks = {"headless-image-approval-contract-unit", "headless-image-approval-contract-types",
         "headless-image-generation-owner-unit", "headless-image-generation-owner-types",
         "headless-image-approval-controller", "documentation", "agent-support", "architecture",
         "headless-image-plan-approval-unit", "headless-image-plan-approval-types", "headless-image-plan-approval-legacy-unit",
         "headless-image-plan-approval-server-types", "headless-image-plan-approval-desktop-types"}
+    image_contract_coverage = image_contract_checks | image_execution_checks
     if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
             *IMAGE_APPROVAL_CONTRACT_REQUIRED[2:], *IMAGE_GENERATION_OWNER_REQUIRED[-2:]} <= set(paths)
             and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_APPROVAL_CONTRACT_SCOPE)
-            and explicit_required <= image_contract_checks
+            and explicit_required <= image_contract_checks and image_shared_execution_complete
             and _automatic_files_available(root, {"automatic_required_files": IMAGE_APPROVAL_CONTRACT_SUPPORT})
             and _automatic_files_available(root, {"automatic_required_files": IMAGE_GENERATION_OWNER_SUPPORT + (IMAGE_GENERATION_OWNER_CONTROLLER,)})
             and _automatic_files_available(root, {"automatic_required_files": IMAGE_PLAN_APPROVAL_SUPPORT})
             and _automatic_files_available(root, {"automatic_required_files": IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT})
             and image_contract_checks - {"documentation", "agent-support", "architecture"} <= {check["id"] for check in selected}):
-        selected = [check for check in selected if check["id"] in image_contract_checks]
+        selected = [check for check in selected if check["id"] in image_contract_coverage]
         for name in paths:
-            covered[name] = [identity for identity in covered[name] if identity in image_contract_checks]
+            covered[name] = [identity for identity in covered[name] if identity in image_contract_coverage]
     if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
             *IMAGE_PLAN_APPROVAL_TESTS, IMAGE_PLAN_APPROVAL_REQUIRED[0], IMAGE_PLAN_APPROVAL_REQUIRED[6]} <= set(paths)
             and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_PLAN_APPROVAL_SCOPE)
-            and explicit_required <= image_contract_checks
+            and explicit_required <= image_contract_checks and image_shared_execution_complete
             and _automatic_files_available(root, {"automatic_required_files": IMAGE_PLAN_APPROVAL_SUPPORT + (IMAGE_GENERATION_OWNER_CONTROLLER,)})
             and _automatic_files_available(root, {"automatic_required_files": IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT})
             and _automatic_files_available(root, {"automatic_required_files": IMAGE_GENERATION_OWNER_SUPPORT})
             and _automatic_files_available(root, {"automatic_required_files": IMAGE_APPROVAL_CONTRACT_SUPPORT})
             and image_contract_checks - {"documentation", "agent-support", "architecture"} <= {check["id"] for check in selected}):
-        selected = [check for check in selected if check["id"] in image_contract_checks]
+        selected = [check for check in selected if check["id"] in image_contract_coverage]
         for name in paths:
-            covered[name] = [identity for identity in covered[name] if identity in image_contract_checks]
+            covered[name] = [identity for identity in covered[name] if identity in image_contract_coverage]
     image_output_checks = {"headless-image-output-review-unit", "headless-image-output-review-types",
         "headless-image-generation-owner-unit", "headless-image-generation-owner-types",
         "normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build",
@@ -63941,6 +63989,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_installed_coverage]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_installed_coverage]
+    image_execution_coverage = image_installed_coverage | image_execution_checks | {
+        "headless-build-plan-owner-unit", "headless-build-plan-owner-types", "headless-build-plan-owner-mcp-types",
+        "headless-build-plan-owner-server-build", "headless-build-plan-owner-thin-build",
+        "headless-approved-build-execution-unit", "headless-approved-build-execution-types",
+        "headless-approved-build-execution-server-build", "headless-approved-build-execution-thin-build"}
+    if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER, *IMAGE_EXECUTION_REQUIRED} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_EXECUTION_SCOPE)
+            and explicit_required <= image_execution_coverage
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_EXECUTION_SUPPORT + (IMAGE_GENERATION_OWNER_CONTROLLER,)})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_EXECUTION_LEGACY_TESTS})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_GENERATION_OWNER_SUPPORT})
+            and image_execution_checks | {"headless-image-approval-controller", "headless-image-generation-owner-unit", "headless-image-generation-owner-types"}
+                <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in image_execution_coverage]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_execution_coverage]
     if ({TRAINING_FRESH_GUARD, TRAINING_FRESH_GUARD_TEST} <= set(paths) <= set(TRAINING_FAILURE_SOURCE_SCOPE)
             and "focused-tests" not in explicit_required
             and _automatic_files_available(root, {"automatic_required_files": (

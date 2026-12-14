@@ -1,5 +1,15 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The `headless-image-execution-*` cohort runs the actual issue, original approval,
+shared model-admission and image application/adapter tests with strict affected
+types. Its whole legacy files retain original shared-plan/default behavior.
+Changing shared image approval owners also retains these new consumers. The
+closed component scope uses separately bounded regular-support groups (each at
+most sixteen files) and the named image controller. Missing/nonregular support,
+unknown/mixed/duplicate paths and explicit generic requests preserve conservative
+checks. These controlled tests perform no model inference or public host/image
+qualification and do not repeat accepted model-accuracy checks.
+
 The fixed `headless-image-approval-contract-*` pair checks the original intent
 and exact image approval producers, including strict private-preparation types.
 The closed source/catalog/controller scope keeps both complete original image
