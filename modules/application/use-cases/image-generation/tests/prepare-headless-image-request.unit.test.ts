@@ -4,7 +4,9 @@ import test from "node:test";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {HEADLESS_CONTRACT_VERSION as version, isHeadlessHostIncarnationId, parseHeadlessReadRequest,
   parseHeadlessBuildPlanProposal, readHeadlessModelImageApprovalRequest} from "../../../../contracts/headless";
-import {prepareHeadlessImageRequest, prepareHeadlessImageCheckpointRequest, PrepareHeadlessImageModelUseCase} from "../prepare-headless-image-request";
+import {prepareHeadlessImageRequest, prepareHeadlessImageCheckpointRequest, PrepareHeadlessImageModelUseCase,
+  PrepareHeadlessImageProposalUseCase} from "../prepare-headless-image-request";
+import type {ImageCheckpointInspectionAuthority, ImageCheckpointInspectionResult} from "../../../ports/image/approved-image-generation.port";
 import {ReadHeadlessModelMetadataUseCase} from "../../model/headless-model-metadata.use-case";
 import type {ModelInventoryRecord} from "../../../../contracts/model";
 import {organizationId, principalId} from "../../dataset-version/tests/headless-dataset-metadata.fixture";
@@ -249,4 +251,190 @@ test("active authority, hostile metadata and private provider failures return on
     return new Proxy({}, {get() {throw Error("private metadata");}}) as never;
   }}});
   assert.deepEqual(await hostile.execute(f.raw, f.authority), {ok: false, code: "headless.unavailable"});
+});
+
+function proposalFixture() {
+  const f = modelFixture(), reference = checkpoint(f), observation: ImageCheckpointInspectionResult = {...reference,
+    verification: {localBytes: "sha256-current-local", header: "safetensors-header-inspected", supplier: "not-checked",
+      runtimeReadiness: "not-checked", nativeCustody: "not-checked"}};
+  const authority = {...f.authority, clientId: randomUUID() as string};
+  const state = {inspections: 0, reads: 0, onInspect: () => {}, guard: undefined as ImageCheckpointInspectionAuthority | undefined};
+  const checkpoints = {async inspectCheckpoint(target: unknown, guard: ImageCheckpointInspectionAuthority) {
+    state.inspections++; state.guard = guard; state.onInspect();
+    assert.deepEqual(target, {workspaceId: reference.workspaceId, ...f.plan.input.model, fileName: "image.safetensors"});
+    await guard.authorizeRead(); guard.assertCurrent(); state.reads++;
+    return observation;
+  }};
+  const dependencies = {model: f.owner as Pick<PrepareHeadlessImageModelUseCase, "execute">, checkpoints};
+  return {...f, reference, observation, proposalAuthority: authority, inspectionState: state, dependencies,
+    proposalOwner: new PrepareHeadlessImageProposalUseCase(dependencies)};
+}
+
+test("current image proposal composes the original authorized Model owner and guarded file observation", async () => {
+  const f = proposalFixture();
+  const result = await f.proposalOwner.execute(f.raw, f.reference, f.proposalAuthority); assert.ok(result.ok);
+  assert.equal(f.state.reads, 2); assert.equal(f.inspectionState.inspections, 1); assert.equal(f.inspectionState.reads, 1);
+  assert.deepEqual(result.prepared.plan.input.checkpointReference, f.reference);
+  assert.equal(result.prepared.generationRequest.prompt, f.raw.prompt);
+  assert.equal(result.prepared.generationRequest.model, f.plan.input.model.modelRecordId);
+  assert.equal(result.prepared.checkpointBytes, "observed-local"); assert.equal(result.prepared.checkpointSelection, "observed-local");
+  assert.equal(result.prepared.preview.checkpointBytes, "not-checked");
+  assert.equal(result.prepared.preview.supplierTrust, "not-checked"); assert.equal(result.prepared.preview.runtimeReadiness, "not-checked");
+  assert.equal(result.prepared.preview.generationApprovalRequired, true); assert.equal(result.prepared.preview.explicitImportRequired, true);
+  assert.equal(result.prepared.checkpointObservation.verification.nativeCustody, "not-checked");
+  for (const value of [result.prepared, result.prepared.preview, result.prepared.plan.input,
+    result.prepared.generationRequest, result.prepared.recordedModel.model, result.prepared.checkpointObservation.verification])
+    assert.ok(Object.isFrozen(value));
+  assert.doesNotMatch(JSON.stringify({plan: result.prepared.plan, preview: result.prepared.preview}), /café|Synthetic|localPath|C:\\/);
+  assert.equal(parseHeadlessBuildPlanProposal(result.prepared.plan, f.host).ok, false);
+  assert.throws(() => f.inspectionState.guard!.assertCurrent());
+  await assert.rejects(f.inspectionState.guard!.authorizeRead());
+});
+
+test("current proposal snapshots private input before original asynchronous Model reads", async () => {
+  const f = proposalFixture(), originalPrompt = f.raw.prompt;
+  f.state.onRead = count => {if (count === 1) {
+    f.raw.prompt = "Changed private text"; f.plan.input.settings.width = 1024; f.reference.sha256 = "b".repeat(64);
+  }};
+  const result = await f.proposalOwner.execute(f.raw, f.reference, f.proposalAuthority); assert.ok(result.ok);
+  assert.equal(result.prepared.generationRequest.prompt, originalPrompt);
+  assert.equal(result.prepared.plan.input.settings.width, 512);
+  assert.equal(result.prepared.plan.input.checkpointReference.sha256, "a".repeat(64));
+  Object.assign(f.observation, {sha256: "c".repeat(64)});
+  assert.equal(result.prepared.checkpointObservation.sha256, "a".repeat(64));
+});
+
+test("current proposal preserves the original private prompt and negative-prompt limits independently of metadata", async () => {
+  for (const size of [2048, 2049, 10000]) {
+    const f = proposalFixture(), prompt = "x".repeat(size), negativePrompt = "界".repeat(size);
+    f.raw.prompt = prompt; f.raw.negativePrompt = negativePrompt;
+    f.plan.input.promptDigest = digest(prompt); f.plan.input.negativePromptDigest = digest(negativePrompt);
+    const result = await f.proposalOwner.execute(f.raw, f.reference, f.proposalAuthority); assert.ok(result.ok, `private text boundary ${size}`);
+    assert.equal(result.prepared.generationRequest.prompt, prompt);
+    assert.equal(result.prepared.generationRequest.negativePrompt, negativePrompt);
+    assert.equal(f.inspectionState.reads, 1);
+    assert.doesNotMatch(JSON.stringify({plan: result.prepared.plan, preview: result.prepared.preview}), /界|x{20}/);
+  }
+  for (const field of ["prompt", "negativePrompt"] as const) {
+    const f = proposalFixture(); f.raw[field] = "x".repeat(10001);
+    if (field === "prompt") f.plan.input.promptDigest = digest(f.raw[field]!);
+    else f.plan.input.negativePromptDigest = digest(f.raw[field]!);
+    assert.deepEqual(await f.proposalOwner.execute(f.raw, f.reference, f.proposalAuthority), {ok: false, code: "headless.invalid-request"});
+    assert.equal(f.state.reads, 0); assert.equal(f.inspectionState.inspections, 0);
+  }
+});
+
+test("private generation result matching does not widen metadata bounds or permit altered and active values", async () => {
+  let invoked = 0;
+  for (const kind of ["prompt", "negative", "presence", "setting", "extra", "getter", "proxy", "metadata", "metadata-getter"] as const) {
+    const f = proposalFixture(), execute = f.dependencies.model.execute.bind(f.dependencies.model);
+    f.dependencies.model.execute = async (...args) => {
+      const result = await execute(...args); assert.ok(result.ok);
+      const generation: Record<string, unknown> = {...result.prepared.generationRequest};
+      const stored = {...result.prepared.recordedModel, model: {...result.prepared.recordedModel.model}};
+      if (kind === "prompt") generation.prompt = "Changed private text";
+      if (kind === "negative" || kind === "presence") generation.negativePrompt = kind === "negative" ? "Changed" : undefined;
+      if (kind === "setting") generation.width = 1024;
+      if (kind === "extra") generation.approved = true;
+      if (kind === "getter") Object.defineProperty(generation, "prompt", {enumerable: true, get() {invoked++; throw Error("private getter");}});
+      if (kind === "proxy") generation.prompt = new Proxy({}, {get() {invoked++; throw Error("private hook");}});
+      if (kind === "metadata") stored.model.modelId = "x".repeat(2049);
+      if (kind === "metadata-getter") Object.defineProperty(stored.model, "modelId", {enumerable: true, get() {invoked++; throw Error("private metadata");}});
+      return {ok: true, prepared: {...result.prepared, generationRequest: generation, recordedModel: stored}} as never;
+    };
+    assert.deepEqual(await f.proposalOwner.execute(f.raw, f.reference, f.proposalAuthority), {ok: false, code: "headless.unavailable"}, kind);
+    assert.equal(f.inspectionState.inspections, 0);
+  }
+  assert.equal(invoked, 0);
+});
+
+test("current proposal refuses foreign actors and initial denied access before original reads", async () => {
+  for (const kind of ["workspace", "organization", "client", "principal", "permission"]) {
+    const f = proposalFixture();
+    if (kind === "workspace") f.proposalAuthority.context.workspaceId = createWorkspaceId("workspace.other");
+    if (kind === "organization") f.proposalAuthority.context.organizationId = "invalid" as typeof organizationId;
+    if (kind === "client") f.proposalAuthority.clientId = "invalid";
+    if (kind === "principal") f.proposalAuthority.context.principalId = "" as typeof principalId;
+    if (kind === "permission") f.state.allowed = false;
+    // The original Model owner intentionally hides the reason for a foreign
+    // configured organization. This composer must preserve that safe failure.
+    assert.deepEqual(await f.proposalOwner.execute(f.raw, f.reference, f.proposalAuthority),
+      {ok: false, code: kind === "organization" ? "headless.unavailable" : "headless.forbidden"}, kind);
+    assert.equal(f.state.reads, 0); assert.equal(f.inspectionState.inspections, 0);
+  }
+});
+
+test("current proposal rejects changed caller, callback and read-owner identities across original waits", async () => {
+  for (const stage of [1, 2, "inspection"] as const) {
+    for (const kind of ["host", "client", "actor", "context", "fence", "policy", "model-owner", "model-method", "inspector-method"] as const) {
+      const f = proposalFixture();
+      const mutate = () => {
+        if (kind === "host") f.proposalAuthority.hostIncarnationId = randomUUID() as typeof f.host;
+        if (kind === "client") f.proposalAuthority.clientId = randomUUID();
+        if (kind === "actor") f.proposalAuthority.context.principalId = "principal.other" as typeof principalId;
+        if (kind === "context") f.proposalAuthority.context = {...f.proposalAuthority.context};
+        if (kind === "fence") f.proposalAuthority.isCurrent = () => true;
+        if (kind === "policy") f.proposalAuthority.stillAllowed = async () => true;
+        if (kind === "model-owner") f.dependencies.model = {async execute() {throw Error("Replacement must not run");}};
+        if (kind === "model-method") f.dependencies.model.execute = async () => {throw Error("Replacement must not run");};
+        if (kind === "inspector-method") f.dependencies.checkpoints.inspectCheckpoint = async () => {throw Error("Replacement must not run");};
+      };
+      if (stage === "inspection") f.inspectionState.onInspect = mutate;
+      else f.state.onRead = count => {if (count === stage) mutate();};
+      assert.deepEqual(await f.proposalOwner.execute(f.raw, f.reference, f.proposalAuthority), {ok: false, code: "headless.forbidden"});
+      assert.equal(f.inspectionState.reads, 0);
+    }
+  }
+});
+
+test("file observation cannot substitute the approved-reference candidate or assert supplier/runtime custody", async () => {
+  for (const patch of [{workspaceId: createWorkspaceId("workspace.other")}, {modelRecordId: "model.other"},
+    {updatedAt: "2026-11-28T00:00:00.000Z"}, {fileName: "other.safetensors"}, {byteLength: 2048}, {sha256: "b".repeat(64)}]) {
+    const f = proposalFixture(); Object.assign(f.observation, patch);
+    assert.deepEqual(await f.proposalOwner.execute(f.raw, f.reference, f.proposalAuthority), {ok: false, code: "headless.stale"});
+  }
+  for (const patch of [{path: "private"}, {fileName: "../image.safetensors"}, {byteLength: NaN},
+    {verification: {localBytes: "verified"}}, {verification: {localBytes: "sha256-current-local", header: "safetensors-header-inspected",
+      supplier: "verified", runtimeReadiness: "ready", nativeCustody: "protected"}}]) {
+    const f = proposalFixture(); Object.assign(f.observation, patch);
+    assert.deepEqual(await f.proposalOwner.execute(f.raw, f.reference, f.proposalAuthority), {ok: false, code: "headless.unavailable"});
+  }
+});
+
+test("late permission loss and original inspector failure do not publish a proposal or release read custody", async () => {
+  const denied = proposalFixture(); denied.inspectionState.onInspect = () => {denied.state.allowed = false;};
+  const result = await denied.proposalOwner.execute(denied.raw, denied.reference, denied.proposalAuthority);
+  assert.equal(result.ok, false); assert.equal(denied.inspectionState.reads, 0);
+  const failed = proposalFixture(); let calls = 0;
+  failed.dependencies.checkpoints.inspectCheckpoint = async () => {calls++; throw Error("Synthetic private C:/path and bearer credential");};
+  assert.deepEqual(await failed.proposalOwner.execute(failed.raw, failed.reference, failed.proposalAuthority), {ok: false, code: "headless.unavailable"});
+  assert.equal(calls, 1); assert.equal(failed.inspectionState.reads, 0);
+});
+
+test("current proposal rejects active input/results and uncertain original returns without invoking hooks", async () => {
+  let invoked = 0;
+  const traps = {get() {invoked++; throw Error("private");}, getPrototypeOf() {invoked++; throw Error("private");},
+    ownKeys() {invoked++; throw Error("private");}};
+  for (const kind of ["authority", "input", "reference", "observation", "model-result", "model-return", "inspector-return", "policy-return",
+    "model-return-proxy", "inspector-return-proxy"]) {
+    const f = proposalFixture(); let raw: unknown = f.raw, reference: unknown = f.reference, authority = f.proposalAuthority;
+    const thenable = {get then() {invoked++; throw Error("private then hook");}};
+    if (kind === "authority") authority = new Proxy(authority, traps);
+    if (kind === "input") raw = new Proxy(f.raw, traps);
+    if (kind === "reference") reference = new Proxy(f.reference, traps);
+    // Nest active data: JavaScript Promise resolution itself reads a top-level
+    // then property before the consumer can validate a fulfillment value.
+    if (kind === "observation") f.dependencies.checkpoints.inspectCheckpoint = async () => ({...f.observation,
+      verification: new Proxy(f.observation.verification, traps)});
+    if (kind === "model-result") f.dependencies.model.execute = async () => ({ok: true, prepared: new Proxy({}, traps)}) as never;
+    if (kind === "model-return") f.dependencies.model.execute = (() => thenable) as never;
+    if (kind === "inspector-return") f.dependencies.checkpoints.inspectCheckpoint = (() => thenable) as never;
+    if (kind === "policy-return") f.proposalAuthority.stillAllowed = (() => thenable) as never;
+    if (kind === "model-return-proxy") f.dependencies.model.execute = (() => new Proxy(Promise.resolve({}), traps)) as never;
+    if (kind === "inspector-return-proxy") f.dependencies.checkpoints.inspectCheckpoint = (() => new Proxy(Promise.resolve({}), traps)) as never;
+    const result = await f.proposalOwner.execute(raw, reference, authority);
+    assert.equal(result.ok, false); assert.equal(f.inspectionState.reads, 0);
+    assert.doesNotMatch(JSON.stringify(result), /private|path|credential|then hook/);
+  }
+  assert.equal(invoked, 0);
 });

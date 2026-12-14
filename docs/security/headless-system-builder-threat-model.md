@@ -4958,6 +4958,28 @@ codec, private-preparation, compatibility, denial and routing/type tests qualify
 only these producers; actual shared approval and paired-host execution stay pending.
 Rollback removes the unused producers without touching models or retained data.
 
+Private current-proposal preparation now composes the original authorized Model
+reader and retained checkpoint inspector. It snapshots transient private inputs
+before awaits, captures original actor/client/workspace/host/context and methods,
+and refuses replacements or lost authority before publication. Native Promise
+observation rejects foreign then/constructor hooks; finite result capture occurs
+before further policy waits. Returned private generation fields are checked
+by descriptor-safe primitive equality against the original request. Only those
+known values bypass generic metadata copying; the existing 10000-character image
+text bounds and 2048-character metadata ceiling both remain. Unexpected fields,
+active values, changed text and unrelated oversized metadata are refused.
+Exact Model revision and checkpoint name/size/hash
+must match the original candidate. The inspector retains its own read/close fence;
+this composer cannot release or reset uncertain custody. Its final file/Model
+observation is followed only by synchronous original-current checks, not another
+asynchronous policy wait. No observation freezes source bytes. Later approval and
+execution must independently revalidate them. Prompts remain private generation
+input, absent from descriptive proposal/preview and fixed errors. Tests cover
+original Model integration, identity/method substitution, denied reads, stale
+references, malformed observations, private errors and uncertain returns. No
+generation, public plan activation, supplier, runtime, import or parent pass is
+granted. Rollback removes this private composer and preserves existing read owners.
+
 Private image-model preparation adds no execution authority. It reuses the
 authorized persisted Model point reader, exact record/timestamp and two matching
 metadata snapshots, with current actor/workspace/host/callback identity and

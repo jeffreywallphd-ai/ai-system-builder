@@ -9,6 +9,19 @@ permissions remain in their owners. A matching reference is not current-file,
 supplier, approval or runtime proof. The separate exact proposal/preview codecs
 enable no public operation or effect; shared approval integration remains separate.
 
+Private proposal preparation composes the original authorized Model owner and
+retained checkpoint inspector. It snapshots private input before reads, captures
+actor/client/workspace and original methods, and rechecks them across waits.
+Only known original Promise returns are observed; foreign hooks grant nothing.
+Returned private generation fields must exactly match the captured primitive
+input before metadata copying. This preserves the existing 10000-character
+prompt limits and the separate 2048-character generic metadata ceiling.
+The exact candidate must match the original saved Model and inspected file
+reference. Local observation is separate from the descriptive unchecked preview.
+The inspector owns final Model/file checks and uncertain read closure; retain
+that same instance. Generation input remains private and transient. Preparation
+grants no approval, supplier trust, native custody, runtime or output-import right.
+
 ## Managed assistant settings
 
 The optional `ApplicationSettingsPort.captureContext` binds an existing request
