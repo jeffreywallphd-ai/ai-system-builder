@@ -568,3 +568,24 @@ The existing review repository accepts one standalone release only with a captur
 ## Owned exact release publication
 
 `prepareStructuredHeadlessPlanStepWithSystemReleases` is a separate private preparer for an already approved standalone release. It reuses the original stored review, current policy, expiry and execution fence; older preparers remain unchanged and closed. `createStructuredHeadlessSystemReleaseStore` commits the original release metadata, exact causal receipt and existing shared quota together. Replay requires that receipt and the matching original saved record. Missing, expired, corrupt or foreign receipts and unknown earlier publications grant no adoption. No artifact bytes are written or removed. The private causal receipt also binds the canonical hash of the complete original release record, including actor, timestamps, lock, artifacts and compatibility. Capture that hash synchronously before later permission waits; preserve array order and ignore JSON object-key order. Hash values must be synchronous SHA256 strings. Record drift denies replay and final disclosure without claiming fresh physical-byte verification. Recheck original authorization and the approval fence after both receipt/count writes, throwing on denial to roll back all metadata. Final disclosure requires an owner-aware channel-grant check after record verification and a sticky synchronous lifetime check before sending. An omitted disclosure guard denies the send; no ambient grant lookup is permitted inside an owned/stable view.
+
+## Original exact image import metadata
+
+`headlessApprovedImageImportStep` selects the exact separately approved import
+request through the original platform-owned transaction. It rechecks scope,
+revision, deadline, current policy, original review metadata and predecessor
+outcomes. Older generic authors still deny import; the optional predecessor
+hook is appended and defaults to denial. No file or image effect occurs here.
+
+Its read-only witness accepts the original attempt-local point reader used by
+the guarded image registry. Shared approval/task readers expose their existing
+read-only needs without granting writes or a transaction upgrade. Root stores
+and substituted methods cannot stand in for an attempt view. New artifact
+metadata and the original execution fence use the actual owned transaction.
+The private import owner remains responsible for original local IO, exact bytes,
+create-only publication, known acknowledgements and current result disclosure.
+
+Its optional captured transaction observer joins the actual read transaction to
+the import command's original IO lifetime. This is a private construction hook,
+not a request field or another store. Unsupported acknowledgements cannot erase
+an original pending transaction; read-only views still acquire no write methods.

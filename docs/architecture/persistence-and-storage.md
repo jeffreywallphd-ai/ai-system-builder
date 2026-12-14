@@ -894,3 +894,35 @@ only its exact known acknowledgement; an uncertain commit is not compensated or
 replayed. Original import consent, task lineage, exact bytes and artifact-first
 metadata remain separate upstream obligations. Component Core/SQLite evidence
 does not qualify public hosts, PostgreSQL workflows or crash durability.
+
+### Original reviewed image import ordering
+
+The private headless image importer reuses the existing artifact-first image
+finalizer rather than the ordinary filesystem persistor's source deletion or
+upsert compensation. A retained original task/review and current separate
+decision select exact PNG size/hash/dimension facts. The original bounded byte
+publisher confirms a new exclusive copy while retaining the generated source.
+
+Commit conditional catalog and primary binding plus the original approval fence
+in a short platform-owned transaction. Then use the original guarded create-only
+image registry. Its attempt-local read-only guard rechecks current approval,
+original source and exact artifact records; it cannot open a nested transaction
+or acquire write methods. Final result/replay also rechecks saved metadata.
+Known byte/artifact/image acknowledgements remain in the original process-local
+book before subsequent waits. A lost acknowledgement can leave data; no lookup
+can adopt it, retry an issued effect or authorize deletion. A later selected
+image failure preserves earlier acknowledged images. Original metadata readers
+accept only their actual point-read requirements, with unchanged stored formats.
+
+This retains the accepted cooperative bounded-local profile. It does not prove
+continuing filesystem immutability, native process exit, restart recovery, a
+protected storage service or real host/model qualification. Default generic
+executors and older predecessor readers remain closed to image import.
+
+The original import command additionally retains its metadata IO before any
+transaction entry, including selection, replay and final reads. Its token book
+observes original native Promise settlement independently of an accepted return.
+An unsupported acknowledgement cannot release still-pending metadata work. No
+unknown then hook supplies completion. Byte admission enters the original
+producer's own currentness/close path immediately after successful retention, so
+a known no-start withdrawal cannot leave an unused original lifetime unsettled.

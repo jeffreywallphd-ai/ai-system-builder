@@ -1227,3 +1227,42 @@ wrong/unknown lineage, missing originals, malformed outputs and uncertain read I
 withhold review. These are per-read local observations, not immutable storage or
 an atomic multi-image snapshot. No public tool, engine start, external image
 transfer, import, cleanup, restart adoption or real-host qualification is enabled.
+
+## Import separately approved generated images
+
+`composeApprovedImageOutputImport` binds the original current task/output-review
+lookup, selected image facts and separate original import decision. It reuses
+`FinalizeImageGenerationService` with the original exact-byte publisher and
+conditional catalog, binding and image roles. The generated source is retained.
+No ordinary upsert, source deletion or compensating deletion enters this path.
+
+Register each enclosing local IO frame and original byte invocation in the
+existing shared original scope before entry. Copy acknowledgement precedes
+artifact metadata; its actual owned transaction commits catalog and binding
+before the guarded create-only image transaction. That transaction rechecks
+approval, current source/policy and exact original artifact records using only
+its supplied point reader. Callback errors roll metadata back under the
+original backend protocol; uncertain commit acknowledgements remain uncertain.
+
+The retained per-original task/image book replays known results under fresh
+permission and exact current saved records. A known artifact acknowledgement
+can resume image creation without copying again. Issued effects without known
+acknowledgements cannot be reissued, adopted or removed. Unknown local IO holds
+the original task; local settlement is independent of native retirement. Repeated
+selection cannot replace an existing image or create another copy. Capacity is
+bounded by the existing 1,024-task/eight-image ceilings, with no eviction into
+a replayable state. This is process-local bounded-local evidence; it grants no
+restart recovery, immutable storage or stronger native boundary.
+
+Public Desktop/server tools and real installed model/engine journeys remain
+separate planned work. Focused Core/SQLite and synthetic PNG tests qualify this
+private composition, not those hosts, PostgreSQL deployment or parent closure.
+
+One original command frame is retained before metadata selection, including
+replay and final disclosure. Each original metadata call is registered in that
+frame before entry. A modified native Promise can be refused as an acknowledgement
+while its actual pending settlement remains joined. Opaque or synchronous-after-
+entry outcomes stay held. Image frames join the same metadata accounting, and
+byte frames retain their independent original close proof. After byte retention,
+invoke its original currentness gate without an intervening callback: withdrawal
+then takes the known no-start close path rather than orphaning unused preparation.

@@ -5981,3 +5981,23 @@ bounded original support, preserves explicit generic coverage and refuses missin
 nonregular, duplicate or unknown scope. New legacy fixture cleanup checks its
 generated directory identity before removal. No model/engine or full-system test
 is included. Byte/task/import, public host and final qualification remain separate.
+
+
+### Private exact image import qualification
+
+The `headless-image-import-owner-*` fixed profiles execute complete private
+import/approval and original image-persistence consumers, strict source types
+and routing failure cases. The full exact source cohort preserves original
+approval/host types, build-owner/execution and docs/agent/architecture checks.
+Every required support group stays bounded and must exist as regular files;
+incomplete, duplicate, unknown or explicitly generic scope cannot borrow the
+narrowing. Actual Windows exclusive-file tests need the existing filesystem
+authority. Their synthetic PNGs and new isolated records prove private import
+ordering, replay, denial and uncertain-outcome handling only. No real model,
+accuracy, engine, public host or full-system qualification is implied.
+
+The original import lifetime regressions cover pending actual transactions after
+refused returns and currentness withdrawal after original IO retention. Preserve
+the original passing-but-review-incomplete receipt and failed calibration when
+qualifying those corrections. Actual local settlement does not prove an unknown
+effect succeeded, authorize a retry or close a native process.

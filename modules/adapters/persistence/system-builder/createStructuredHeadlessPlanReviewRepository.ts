@@ -620,7 +620,7 @@ function decodeProposal(value: unknown, target: HeadlessPlanReviewTarget, allowL
       sha256(JSON.stringify(proposal.preview)) === target.fingerprint) return proposal;
 }
 
-async function readReview(store: StructuredDocumentStore, target: HeadlessPlanReviewTarget, key: string) {
+async function readReview(store: Pick<StructuredDocumentStore, "readDocument">, target: HeadlessPlanReviewTarget, key: string) {
   const document = await store.readDocument(REVIEWS, key);
   if (!document) return;
   const {raw, encoded, version, proposal, state} = decodeStoredAssetReview(document.value);
@@ -803,7 +803,7 @@ export async function readStructuredRecordedSystemBuild(partition: StructuredDoc
 
 /** Used by the execution adapter after current authorization in the same transaction. */
 export async function readStructuredApprovedPlan(
-  partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,
+  partition: Pick<StructuredDocumentStore, "organizationId" | "readDocument">, target: HeadlessPlanReviewTarget, expectedRevision: number, step: number,
 ) {
   if (!validTarget(target) || partition.organizationId !== target.scope.organizationId ||
       !nonnegativeInteger(expectedRevision) || expectedRevision < 1 ||

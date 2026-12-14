@@ -2231,6 +2231,32 @@ PLAN_REVIEW_CLOCK_SCOPE = PLAN_REVIEW_CLOCK_REQUIRED + (
     "dev-tools/helpers/control_plane/catalog.py", PLAN_REVIEW_CLOCK_CONTROLLER,
     "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
 )
+IMAGE_IMPORT_OWNER_REQUIRED = (
+    "modules/adapters/persistence/system-builder/headlessApprovedImageImportStep.ts",
+    "modules/adapters/persistence/system-builder/tests/approved-image-import-step.unit.test.ts",
+    "modules/hosts/shared/composition/headlessImageOutputImport.ts",
+    "modules/hosts/shared/composition/tests/headless-image-output-import.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-image-output-import.fixture.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessImageTaskStore.ts",
+)
+IMAGE_IMPORT_OWNER_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_image_import_owner.py"
+IMAGE_IMPORT_OWNER_SUPPORT = IMAGE_IMPORT_OWNER_REQUIRED + (IMAGE_IMPORT_OWNER_CONTROLLER,)
+IMAGE_IMPORT_OWNER_ORIGINALS = IMAGE_TASK_OUTPUT_REVIEW_REQUIRED + (
+    "modules/hosts/shared/composition/originalModelInvocationScope.ts",
+    "modules/adapters/storage/filesystem/artifact-catalog/createLocalArtifactCatalogAdapter.ts",
+    "modules/adapters/storage/filesystem/artifact-catalog/createLocalArtifactStorageBindingAdapter.ts",
+    "modules/application/services/image/tests/finalize-image-generation.service.unit.test.ts",
+)
+IMAGE_IMPORT_OWNER_TESTS = (IMAGE_IMPORT_OWNER_REQUIRED[1], IMAGE_IMPORT_OWNER_REQUIRED[3], IMAGE_TASK_OUTPUT_REVIEW_REQUIRED[5],
+    GENERATED_IMAGE_PUBLICATION_REQUIRED[2], IMAGE_CREATE_ONLY_REQUIRED[2], IMAGE_CREATE_ONLY_REQUIRED[3], IMAGE_IMPORT_OWNER_ORIGINALS[-1]) + IMAGE_IMPORT_APPROVAL_REQUIRED[9:]
+IMAGE_IMPORT_OWNER_SCOPE = IMAGE_IMPORT_OWNER_REQUIRED + (
+    "modules/adapters/persistence/system-builder/README.md", "modules/hosts/shared/composition/README.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/architecture/persistence-and-storage.md",
+    "dev-tools/helpers/control_plane/catalog.py", IMAGE_IMPORT_OWNER_CONTROLLER,
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
+)
 STORY_TASK_REQUIRED = (
     "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/work.py",
     "dev-tools/helpers/control_plane/deterministic_support.py", "dev-tools/helpers/control_plane/catalog.py",
@@ -47187,6 +47213,27 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-image-import-owner-unit": {
+        "automatic_sources": IMAGE_IMPORT_OWNER_REQUIRED, "automatic_required_files": IMAGE_IMPORT_OWNER_SUPPORT,
+        "sources": IMAGE_IMPORT_OWNER_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--") + IMAGE_IMPORT_OWNER_TESTS,
+        "timeout": 240,
+    },
+    "headless-image-import-owner-types": {
+        "companion_to": "headless-image-import-owner-unit", "sources": IMAGE_IMPORT_OWNER_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM", "--jsx", "react-jsx")
+            # The existing mock-based finalizer fixture is executed in full;
+            # its original service (not that legacy fixture's loose mock types)
+            # remains strict through IMAGE_CREATE_ONLY_SUPPORT below.
+            + IMAGE_IMPORT_OWNER_REQUIRED + IMAGE_IMPORT_APPROVAL_REQUIRED + IMAGE_IMPORT_OWNER_ORIGINALS[:-1]
+            + GENERATED_IMAGE_PUBLICATION_REQUIRED + IMAGE_CREATE_ONLY_SUPPORT[:-1],
+    },
+    "headless-image-import-owner-controller": {
+        "interpreter": "python", "companion_to": "headless-image-import-owner-unit", "sources": IMAGE_IMPORT_OWNER_SCOPE,
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_image_import_owner.py"),
+        "timeout": 240,
+    },
     "headless-plan-review-clock-unit": {
         "automatic_sources": PLAN_REVIEW_CLOCK_REQUIRED, "automatic_required_files": PLAN_REVIEW_CLOCK_SUPPORT,
         "sources": PLAN_REVIEW_CLOCK_SCOPE,
@@ -64301,6 +64348,26 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_task_output_coverage]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_task_output_coverage]
+    image_import_owner_checks = {"headless-image-import-owner-unit", "headless-image-import-owner-types", "headless-image-import-owner-controller"}
+    image_import_owner_coverage = image_import_owner_checks | {"headless-image-plan-approval-unit", "headless-image-plan-approval-types",
+        "headless-image-plan-approval-legacy-unit", "headless-image-plan-approval-server-types", "headless-image-plan-approval-desktop-types",
+        "headless-build-plan-owner-unit", "headless-build-plan-owner-types", "headless-build-plan-owner-mcp-types",
+        "headless-build-plan-owner-server-build", "headless-build-plan-owner-thin-build",
+        "headless-approved-build-execution-unit", "headless-approved-build-execution-types",
+        "headless-approved-build-execution-server-build", "headless-approved-build-execution-thin-build",
+        "documentation", "agent-support", "architecture"}
+    if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_IMPORT_OWNER_CONTROLLER, *IMAGE_IMPORT_OWNER_REQUIRED} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_IMPORT_OWNER_SCOPE)
+            and explicit_required <= image_import_owner_coverage
+            and all(_automatic_files_available(root, {"automatic_required_files": group}) for group in (
+                IMAGE_IMPORT_OWNER_SUPPORT, IMAGE_IMPORT_OWNER_ORIGINALS, IMAGE_IMPORT_APPROVAL_SUPPORT,
+                IMAGE_PLAN_APPROVAL_SUPPORT, IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT, GENERATED_IMAGE_PUBLICATION_SUPPORT, IMAGE_CREATE_ONLY_SUPPORT))
+            and _DeferredSupport(root, HEADLESS_BUILD_PLAN_OWNER_REQUIRED)
+            and _DeferredSupport(root, HEADLESS_APPROVED_BUILD_EXECUTION_REQUIRED)
+            and image_import_owner_checks <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in image_import_owner_coverage]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_import_owner_coverage]
     plan_clock_checks = {"headless-plan-review-clock-unit", "headless-plan-review-clock-types", "headless-plan-review-clock-controller"}
     plan_clock_coverage = plan_clock_checks | {"headless-image-plan-approval-unit", "headless-image-plan-approval-types",
         "headless-image-plan-approval-legacy-unit", "headless-image-plan-approval-server-types", "headless-image-plan-approval-desktop-types",

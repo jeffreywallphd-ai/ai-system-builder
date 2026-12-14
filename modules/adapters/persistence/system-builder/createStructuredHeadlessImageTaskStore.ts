@@ -101,7 +101,8 @@ function decode(raw: unknown, revision: number, effect: HeadlessImageTaskEffect)
     createdAt: row.createdAt, updatedAt: row.updatedAt, ...(row.phase === "accepted" ? {nativeRequestId: row.nativeRequestId as string} : {})};
 }
 
-async function read(owner: StructuredDocumentStore, effect: HeadlessImageTaskEffect) {
+type ImageTaskReadView = Pick<StructuredDocumentStore, "organizationId" | "readDocument" | "runInOwnedTransaction">;
+async function read(owner: ImageTaskReadView, effect: HeadlessImageTaskEffect) {
   if (owner.organizationId !== effect.target.scope.organizationId || owner.runInOwnedTransaction) fail();
   const saved = await owner.readDocument(TASKS, taskKey(effect)), planned = await owner.readDocument(PLANS, planKey(effect));
   if (!saved) {if (planned) fail(); return;}
@@ -117,7 +118,7 @@ async function read(owner: StructuredDocumentStore, effect: HeadlessImageTaskEff
 
 /** Exact causal metadata only. It never proves a live original invocation,
  * native completion, cleanup, retry authority or image bytes. */
-export async function inspectStructuredHeadlessImageTask(owner: StructuredDocumentStore, raw: unknown): Promise<ImageTaskHistory | {readonly kind: "none"}> {
+export async function inspectStructuredHeadlessImageTask(owner: ImageTaskReadView, raw: unknown): Promise<ImageTaskHistory | {readonly kind: "none"}> {
   const effect = captureHeadlessImageTaskEffect(raw), row = await read(owner, effect);
   if (!row) return {kind: "none"} as const;
   return row.phase === "accepted" ? {kind: "accepted", taskId: row.taskId, nativeRequestId: row.nativeRequestId!}

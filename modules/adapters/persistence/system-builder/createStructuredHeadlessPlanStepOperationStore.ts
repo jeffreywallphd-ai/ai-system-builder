@@ -1252,19 +1252,29 @@ export async function hasStructuredHeadlessPriorStepReceipts(partition: Structur
   beforeStep: number, approvalRevision: number, now: () => number, isCurrent: () => boolean,
   contextResultRootDirectory?: string,
   readSystemTestOutcome?: (request: HeadlessSystemTestPlanRequest, step: number) => Promise<boolean>,
-  readImageTaskOutcome?: (request: Extract<HeadlessBuildPlanRequest, {operation: "models.generate-image"}>, step: number) => Promise<boolean>): Promise<boolean> {
+  readImageTaskOutcome?: (request: Extract<HeadlessBuildPlanRequest, {operation: "models.generate-image"}>, step: number) => Promise<boolean>,
+  readImageImportOutcome?: (request: Extract<HeadlessBuildPlanRequest, {operation: "models.import-images"}>, step: number) => Promise<boolean>): Promise<boolean> {
   if (readSystemTestOutcome !== undefined && (typeof readSystemTestOutcome !== "function" || types.isProxy(readSystemTestOutcome))) return false;
   if (readImageTaskOutcome !== undefined && (typeof readImageTaskOutcome !== "function" || types.isProxy(readImageTaskOutcome))) return false;
+  if (readImageImportOutcome !== undefined && (typeof readImageImportOutcome !== "function" || types.isProxy(readImageImportOutcome))) return false;
   if (partition.organizationId !== target.scope.organizationId || !isCurrent() || !Number.isSafeInteger(beforeStep) ||
       beforeStep < 1 || beforeStep > approved.requests.length || !Number.isSafeInteger(approvalRevision) || approvalRevision < 1) return false;
   const requests: readonly HeadlessBuildPlanRequest[] = approved.requests;
-  if (requests.some(request => request.operation === "models.import-images")) return false;
+  if (requests.some(request => request.operation === "models.import-images") && readImageImportOutcome === undefined) return false;
   if (requests.some(request => request.operation === "models.generate-image") && readImageTaskOutcome === undefined) return false;
   const timestampBefore = (deadline: number) => {const time = now(); return Number.isSafeInteger(time) && time >= 0 && time < deadline;};
   for (let index = 0; index < beforeStep - 1; index++) {
       const previous = requests[index];
       if (!previous) return false;
-      if (previous.operation === "models.import-images") return false;
+      if (previous.operation === "models.import-images") {
+        if (!readImageImportOutcome || isCurrent() !== true) return false;
+        const pending: unknown = readImageImportOutcome(previous, index + 1);
+        const observed = observeOriginalModelPromise(pending, value => ({value}), () => ({value: false}));
+        if (!observed || Object.getOwnPropertyDescriptor(pending, "then")) return false;
+        const result = await observed as {value: unknown};
+        if (result.value !== true || isCurrent() !== true || !timestampBefore(approved.expiresAt)) return false;
+        continue;
+      }
       if (previous.operation === "models.generate-image") {
         if (!readImageTaskOutcome || isCurrent() !== true) return false;
         const pending: unknown = readImageTaskOutcome(previous, index + 1);

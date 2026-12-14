@@ -1028,3 +1028,24 @@ retains original image finalization/generation compatibility plus docs, agent an
 architecture gates; incomplete scope cannot borrow its narrowing. No model,
 engine, download, accuracy or whole-system suite is run. Metadata creation alone
 does not qualify exact approved import, artifact publication or public hosts.
+
+
+### Exact image import feature checks
+
+`headless-image-import-owner-unit`, `headless-image-import-owner-types` and
+`headless-image-import-owner-controller` cover the original private task-bound
+import composition. Whole focused files exercise actual Core/SQLite and original
+PNG byte publication, finalizer, catalog/binding and create-only registry, plus
+shared approval/UI and headed compatibility consumers. Windows exclusive-file
+publication requires its normal filesystem authority; a sandbox refusal is not
+a reason to weaken it. The controller executes fixed commands and checks every
+bounded original support group, missing/nonregular sources, unknown/duplicate
+paths and explicit generic fallback. Existing approval, build-owner and execution
+checks remain selected. No model, engine, network or whole-system suite is run.
+Private composition checks do not close public host or final qualification.
+
+The import file includes actual paused-transaction and post-retention withdrawal
+regressions. They distinguish an unknown acknowledgement from completed IO, join
+original native settlement without invoking modified then hooks, and check that
+known no-start byte preparation does not remain orphaned. Replay still performs
+current metadata IO while reusing the exact existing file and image identities.

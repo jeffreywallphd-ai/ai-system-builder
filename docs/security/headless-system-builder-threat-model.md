@@ -10472,3 +10472,40 @@ tests cover concurrency/collision/scope, queued withdrawal, real precommit
 rollback, source substitution, malformed data and simulated lost acknowledgement.
 They grant no model, runtime, public host, PostgreSQL workflow, native/durability
 or parent qualification. All manual acceptance remains separate from these checks.
+
+### Original task-bound exact image import
+
+The private importer requires the same retained original generation/output
+review, actor, registered client, organization, workspace and host, plus a
+separate current exact import decision. Generation consent, copied descriptive
+hashes, metadata labels and stored references alone grant no import authority.
+Original preparation reproduces selected facts and accepted task lineage in the
+actual supplied view. Revision, expiry, current policy and source/method identity
+are checked around waits and original metadata commit boundaries.
+
+Retain original local IO before entry. Copy through the original byte verifier;
+then commit create-only catalog/binding before create-only image registration.
+The image mutation's read-only guard rechecks exact original artifact records.
+Never call ordinary upsert or the source-removing filesystem persistor. Hash
+mismatch, collision, stale source, revoked permission or withdrawal cannot
+replace saved data or disclose an accepted result. Known replay verifies current
+metadata under fresh approval. Acknowledged artifact persistence can resume
+image creation; an issued effect with no acknowledgement cannot be reissued,
+adopted or compensated. Unsettled local IO holds its original task.
+
+All errors are fixed. Replies omit prompts, native output and physical file
+paths. Generated originals, partial successful images and uncertain data remain
+untouched. The original task book bounds replay; there is no restart adoption.
+Actual Core/SQLite and synthetic original PNG/publisher/catalog/binding/registry
+fixtures cover these boundaries and ordinary image compatibility. They do not
+qualify real engine/model execution, public Desktop/server tools, PostgreSQL
+workflows, native custody, continuing file immutability or parent completion.
+
+Independent review identified missing pending-metadata custody and a retained
+but unentered byte frame on post-retention withdrawal. Original command-level
+metadata tokens now precede transaction entry and remain held independently of
+reply settlement. Refused modified native returns preserve actual original
+Promise settlement; opaque returns remain held without executing then hooks.
+Byte admission immediately enters the original producer after retention, whose
+currentness gate confirms a known no-start close when the caller withdrew. These
+changes add no unused-frame discard, retry, adoption or broader cleanup right.
