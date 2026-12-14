@@ -1332,9 +1332,10 @@
       "source_definition_digest": "a8f09cf76e60d40c7bb1d5ded584c6f6dfb75151dcfc57456c4fcbfafa89d0a4",
       "user_description": {
         "title": "Review the image model and task",
-        "purpose": "Choose an exact saved supported image model and verify its checkpoint bytes, settings and resource limits. Existing private code is supporting work; current integration still needs testing.",
+        "purpose": "Choose a saved image model and prepare an exact request for approval.",
         "scope": [
-          "Pending image work. Earlier source support supplies no runtime or parent qualification."
+          "Inspect the checkpoint and bind the private prompts and settings.",
+          "Review exact effects and limits before generation."
         ]
       }
     },
@@ -1346,9 +1347,11 @@
       "source_definition_digest": "41f7230b86c4a3deb93e153c04d1af3fe060dd7bd44bd58e474c97fc4ca41dd8",
       "user_description": {
         "title": "Generate and import images",
-        "purpose": "Run an approved image task through the existing app. Keep prompts private and track the exact task and result. Review the image and import it only with separate current approval.",
+        "purpose": "Run an approved image task and save only a separately approved result.",
         "scope": [
-          "Pending image work. Earlier source support supplies no runtime or parent qualification."
+          "Prepare and start the existing task, then track or cancel it safely.",
+          "Keep outputs available for exact review before import.",
+          "Connect the same workflow in Desktop and the server app."
         ]
       }
     },
@@ -1360,9 +1363,11 @@
       "source_definition_digest": "41bc821e230fab74fbe4cf8da25fe56f0f9673af975e2cb3f4217215ce4d0a5b",
       "user_description": {
         "title": "Qualify real image workflows",
-        "purpose": "Test a small real image task with a connected agent on Desktop and in the Managed browser. Check actual image bytes, separate import approval, permissions, failures, resource limits and owned cleanup. Synthetic output cannot pass real execution checks.",
+        "purpose": "Verify real image generation and import on both supported hosts.",
         "scope": [
-          "Pending image work. Earlier source support supplies no runtime or parent qualification."
+          "Declare and verify the model, runtime, limits and test inputs.",
+          "Check actual image bytes, permissions, original task ownership and cleanup.",
+          "Keep unavailable technical evidence pending."
         ]
       }
     },
@@ -2827,14 +2832,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "image-generation-and-output-import",
       "record_id": "review-exact-image-task",
-      "source_definition_digest": "57156dc61d6f32ff656907a1481419821a02db0dfd27e3ac56f7592e34c97832",
+      "source_definition_digest": "2227ca4911aac66be0aa11bdce0fa39e39e9916f331ae30825afe89a8d7cb412",
       "user_description": {
-        "title": "Review the exact image task",
-        "purpose": "Preview an authorized saved image Model, checkpoint and bounded generation task.",
+        "title": "Review and approve an exact image task",
+        "purpose": "Review the exact image task before the app starts it.",
         "scope": [
-          "Check exact checkpoint identity, size and checksum, safe format, settings and resource needs through the original preparation owners.",
-          "Show exact approval lineage and reject stale, foreign or unsafe supply before effects.",
-          "A preview grants no download, generation or output import."
+          "Show the selected model, checkpoint, settings, effects and limits.",
+          "Support whole-plan or separate approvals through authenticated chat or the app.",
+          "Require a new decision when inputs or permissions change."
         ]
       }
     },
@@ -2843,14 +2848,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "image-generation-and-output-import",
       "record_id": "run-and-control-approved-image-task",
-      "source_definition_digest": "2186c38f9bc8a1d44fe945ded9ac5354c4bf207265dcd0d199511732894ca764",
+      "source_definition_digest": "23d452749d793c7bf345c55bc66f466d421ea658dcd0379606ce5fd568f59764",
       "user_description": {
-        "title": "Run approved image generation",
-        "purpose": "Start and control the exact approved image task through its original owner.",
+        "title": "Start the approved image generation",
+        "purpose": "Start one approved image task through the existing app workflow.",
         "scope": [
-          "Track durable task and result lineage with current user, client, workspace and Model permissions and bounded resources.",
-          "Keep prompts, local paths and raw worker output private. Use trusted original completion before capacity release.",
-          "Test replay, Stop, revoke, missing resources and failures without hidden suppliers or repeated effects."
+          "Keep the exact task and result linked to their approval.",
+          "Respect the shared one-automation limit and current user, workspace, client and model permissions.",
+          "Repeated delivery must not start duplicate work."
         ]
       }
     },
@@ -2859,14 +2864,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "image-generation-and-output-import",
       "record_id": "review-and-import-generated-image",
-      "source_definition_digest": "de2b7d05124cdad6bf69c0a456a9469b33b228392beef834905ef6d213c0c0c9",
+      "source_definition_digest": "0bf12cf6bf8a32194106a7259a9edb49692ff826e415e266d35ec49a267cbf1b",
       "user_description": {
-        "title": "Import a reviewed image output",
-        "purpose": "Import only the exact generated image that the user separately approved.",
+        "title": "Import the separately approved image",
+        "purpose": "Save only the exact image approved for import.",
         "scope": [
-          "Check original bytes, task and result lineage through existing image storage owners. Preserve normal headed image workflows.",
-          "Reject stale or foreign output, permission loss and unsafe bytes.",
-          "Test duplicate or replayed imports, failed publication and required cleanup."
+          "Require a separate current import decision.",
+          "Preserve one saved asset for a repeated approved request.",
+          "Keep source and artifact permissions in force."
         ]
       }
     },
@@ -2875,14 +2880,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "image-generation-and-output-import",
       "record_id": "desktop-image-workflow",
-      "source_definition_digest": "04b5ba6c1ccc36499e891fc957bd7a9e65ef00288772304c804e36819760b66f",
+      "source_definition_digest": "bee6d287193d83cc9aa9832b1c12f5b65f4de988127683839656964044873ba4",
       "user_description": {
-        "title": "Test images in the Desktop app",
-        "purpose": "Run one declared small real image task in packaged Desktop.",
+        "title": "Test real images in Desktop",
+        "purpose": "Run the real Desktop headless image workflow.",
         "scope": [
-          "Use actual MCP and paired app views with an explicitly authorized installed compatible Model.",
-          "Verify real bytes and lineage, separate import approval, progress, resource refusal, revoke, failures and original owned cleanup.",
-          "Synthetic output cannot qualify execution. Do not score aesthetics or model quality."
+          "Use the paired app and a real supported image model.",
+          "Verify actual image bytes, progress, separate import approval and saved output.",
+          "Verify refusal, cancellation, original task ownership and cleanup."
         ]
       }
     },
@@ -2891,14 +2896,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "image-generation-and-output-import",
       "record_id": "managed-image-workflow",
-      "source_definition_digest": "2aeb366930eaeb0991767c26dfee0fb380eb55b615339abae5d2c8a624340efb",
+      "source_definition_digest": "9aa92fa6334756cefa3a51ac8b408199e45096237716eb6304bcd2b1d515b54a",
       "user_description": {
-        "title": "Test images in the server-based app",
-        "purpose": "Run the equivalent real image workflow in the authenticated browser app.",
+        "title": "Test real images in the server app",
+        "purpose": "Run the same real image workflow through the server and browser.",
         "scope": [
-          "Use actual MCP, current tenant policy and the original runtime and storage owners.",
-          "Verify real bytes and lineage, separate import approval, progress, resource refusal, revoke, failures and original owned process and data cleanup.",
-          "Missing actual Model or host evidence stays pending."
+          "Use the authenticated client, paired view and supported image model.",
+          "Verify actual image bytes, separate import approval, saved output and workspace isolation.",
+          "Verify original task, process and test-data cleanup."
         ]
       }
     },
@@ -3709,6 +3714,146 @@
           "Allow answers without an internal model API key.",
           "Keep answers separate from permissions and background Stop controls.",
           "Recover an uncertain answer without creating another question."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-checkpoint-preview",
+      "source_definition_digest": "d973d97b49f857c91d01d69c714a95485381848997b688659a58b1aff71a3a60",
+      "user_description": {
+        "title": "Inspect a saved image checkpoint",
+        "purpose": "Inspect the exact saved image model without loading it.",
+        "scope": [
+          "Check its selected file name, size and checksum under current read permission.",
+          "Refuse changed files, unsafe paths and unfinished reads.",
+          "File inspection does not approve generation or prove that the runtime is ready."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-private-input-binding",
+      "source_definition_digest": "f94cd4d7070610b1b777853d59d705ba12a8774c791a27b66e050bbcb2d56d11",
+      "user_description": {
+        "title": "Bind the image prompt and settings",
+        "purpose": "Bind private prompt text, finite settings and one exact checkpoint reference.",
+        "scope": [
+          "Keep the saved model version and checkpoint reference together.",
+          "Keep raw prompts out of saved plans, status and diagnostics.",
+          "A reference or matching checksum grants no permission to run or import."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-original-task-preparation",
+      "source_definition_digest": "cdf7086ad67bd6080ffe1bcb33010e2ac612bdfd6514b8ba9e5f52577e87b4d3",
+      "user_description": {
+        "title": "Prepare the app image task",
+        "purpose": "Prepare the existing image task without starting it.",
+        "scope": [
+          "Use the exact approved checkpoint and existing resource reservation.",
+          "Keep ownership of unfinished work through refusal and cancellation."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-reviewable-result-custody",
+      "source_definition_digest": "fd3986a2981f81114759101ae136b529ef0fb63c30face89d7e0fad998fe8e25",
+      "user_description": {
+        "title": "Hold images for import approval",
+        "purpose": "Keep generated images available for review before import.",
+        "scope": [
+          "Do not register a delegated image automatically.",
+          "Keep ordinary image generation working as before.",
+          "A status read or caller-supplied flag cannot import an image."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-progress-and-recovery",
+      "source_definition_digest": "da7df3404f723582b36b1bf504c7abafe7e8c83f437f2d825bb36ba8139fa55a",
+      "user_description": {
+        "title": "Track progress and control the same task",
+        "purpose": "Read progress or cancel the exact image task.",
+        "scope": [
+          "Test resource refusal, permission withdrawal, deadlines and recovery.",
+          "Keep unfinished or uncertain work owned and visible.",
+          "Do not expose raw worker output or infer retry or cleanup permission."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-output-review",
+      "source_definition_digest": "0fee16e043c8ffd932963d16692dab91d79f0e9ddd68ef7d2f12d8556f9bff62",
+      "user_description": {
+        "title": "Review the exact generated image",
+        "purpose": "Review the generated image through the app's authorized image controls.",
+        "scope": [
+          "Check its bytes, safe metadata and original task link.",
+          "Refuse stale, substituted, malformed or foreign results."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-desktop-tool-wiring",
+      "source_definition_digest": "dc2b875621553c09acb3326853f0f8675c8da012412737861129843900e741be",
+      "user_description": {
+        "title": "Connect image actions in Desktop",
+        "purpose": "Connect approved image actions to the Desktop app and its paired client.",
+        "scope": [
+          "Reuse the shared contracts, permissions, task owners and approvals.",
+          "Preserve ordinary Desktop image features and shutdown behavior."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-managed-tool-wiring",
+      "source_definition_digest": "e0e5bcfb360959a0e7874c93ea9883f2dcb04de56fc3ee2a92fbe4e1586157b6",
+      "user_description": {
+        "title": "Connect image actions in the server app",
+        "purpose": "Connect the same image actions to the authenticated server and browser.",
+        "scope": [
+          "Keep organization, workspace and client permissions enforced.",
+          "Keep output access, task ownership and shutdown checks intact."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-qualified-runtime-inputs",
+      "source_definition_digest": "87a5757b40dcfcda14db190390880e2f2b1b7de5fcccb51a39000e77f6fbe02d",
+      "user_description": {
+        "title": "Verify the real image test inputs",
+        "purpose": "Prepare the exact supported model and runtime for real image tests.",
+        "scope": [
+          "Verify the checkpoint and declared finite test settings without hidden downloads or installs.",
+          "Keep missing model, runtime or hardware evidence pending.",
+          "Model accuracy and image aesthetics are outside these workflow tests."
         ]
       }
     }

@@ -4,7 +4,7 @@ import test from "node:test";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {HEADLESS_CONTRACT_VERSION as version, isHeadlessHostIncarnationId, parseHeadlessReadRequest,
   parseHeadlessBuildPlanProposal} from "../../../../contracts/headless";
-import {prepareHeadlessImageRequest, PrepareHeadlessImageModelUseCase} from "../prepare-headless-image-request";
+import {prepareHeadlessImageRequest, prepareHeadlessImageCheckpointRequest, PrepareHeadlessImageModelUseCase} from "../prepare-headless-image-request";
 import {ReadHeadlessModelMetadataUseCase} from "../../model/headless-model-metadata.use-case";
 import type {ModelInventoryRecord} from "../../../../contracts/model";
 import {organizationId, principalId} from "../../dataset-version/tests/headless-dataset-metadata.fixture";
@@ -20,6 +20,76 @@ function fixture(prompt = "  Synthetic café 🌿\n", negativePrompt?: string) {
   const raw = {plan, prompt, ...(negativePrompt === undefined ? {} : {negativePrompt})};
   return {host, plan, raw};
 }
+function checkpoint(f: ReturnType<typeof fixture>) {
+  return {workspaceId: f.plan.input.workspaceId, ...f.plan.input.model,
+    fileName: "image.safetensors", byteLength: 1024, sha256: "a".repeat(64)};
+}
+
+test("private checkpoint binding detaches exact prompts, settings and reference without granting authority", () => {
+  const f = fixture(undefined, ""), reference = checkpoint(f);
+  const result = prepareHeadlessImageCheckpointRequest(f.raw, f.host, reference); assert.ok(result.ok);
+  assert.deepEqual(result.prepared.checkpointReference, reference);
+  assert.equal(result.prepared.generationRequest.prompt, f.raw.prompt);
+  assert.equal(result.prepared.generationRequest.negativePrompt, "");
+  assert.equal(result.prepared.plan.input.promptDigest, digest(f.raw.prompt));
+  assert.equal(result.prepared.checkpointSelection, "reference-only"); assert.equal(result.prepared.checkpointBytes, "not-checked");
+  assert.equal(result.prepared.modelSelection, "not-checked"); assert.equal(result.prepared.runtimeReadiness, "not-checked");
+  assert.equal(result.prepared.generationApprovalRequired, true); assert.equal(result.prepared.outputImportApprovalRequired, true);
+  assert.ok(Object.isFrozen(result.prepared)); assert.ok(Object.isFrozen(result.prepared.checkpointReference));
+  reference.sha256 = "b".repeat(64); reference.fileName = "other.safetensors"; f.raw.prompt = "Changed"; f.plan.input.settings.width = 1024;
+  assert.equal(result.prepared.checkpointReference.sha256, "a".repeat(64)); assert.equal(result.prepared.checkpointReference.fileName, "image.safetensors");
+  assert.equal(result.prepared.plan.input.settings.width, 512); assert.notEqual(result.prepared.generationRequest.prompt, f.raw.prompt);
+  assert.doesNotMatch(JSON.stringify({plan: result.prepared.plan, checkpoint: result.prepared.checkpointReference}), /Synthetic|café/);
+  assert.equal(parseHeadlessReadRequest(result.prepared.plan, f.host).ok, false);
+  assert.equal(parseHeadlessBuildPlanProposal(result.prepared.plan, f.host).ok, false);
+});
+
+test("checkpoint binding refuses foreign or changed saved Model lineage", () => {
+  const f = fixture(), reference = checkpoint(f);
+  for (const patch of [{workspaceId: "workspace.foreign"}, {modelRecordId: "model.foreign"}, {updatedAt: "2026-11-28T00:00:00.000Z"}])
+    assert.deepEqual(prepareHeadlessImageCheckpointRequest(f.raw, f.host, {...reference, ...patch}), {ok: false, code: "headless.stale"});
+});
+
+test("checkpoint references cannot carry paths, permissions, inspection claims or unsafe syntax", () => {
+  const f = fixture(), reference = checkpoint(f);
+  for (const patch of [{path: "private"}, {approval: true}, {verification: {localBytes: "sha256-current-local"}},
+    {fileName: "../image.safetensors"}, {fileName: "image.ckpt"}, {fileName: "C:\\image.safetensors"}, {fileName: "image..safetensors"},
+    {fileName: "x".repeat(241)}, {sha256: "A".repeat(64)}, {sha256: "sha256:" + "a".repeat(64)},
+    {byteLength: 9}, {byteLength: NaN}, {byteLength: Infinity}, {byteLength: 10.5}, {byteLength: Number.MAX_SAFE_INTEGER + 1},
+    {byteLength: "1024"}, {workspaceId: undefined}, {updatedAt: null}])
+    assert.deepEqual(prepareHeadlessImageCheckpointRequest(f.raw, f.host, {...reference, ...patch}), {ok: false, code: "headless.invalid-request"});
+  for (const key of Object.keys(reference)) {
+    const missing: Record<string, unknown> = {...reference}; delete missing[key];
+    assert.deepEqual(prepareHeadlessImageCheckpointRequest(f.raw, f.host, missing), {ok: false, code: "headless.invalid-request"});
+  }
+});
+
+test("checkpoint syntax remains finite data without allocating or loading declared bytes", () => {
+  const f = fixture();
+  for (const byteLength of [10, 4 * 1024 ** 3, Number.MAX_SAFE_INTEGER]) {
+    const result = prepareHeadlessImageCheckpointRequest(f.raw, f.host, {...checkpoint(f), byteLength}); assert.ok(result.ok);
+    assert.equal(result.prepared.checkpointReference.byteLength, byteLength); assert.equal(result.prepared.checkpointBytes, "not-checked");
+  }
+});
+
+test("checkpoint binding preserves original stale prompt, negative presence, host and settings denial", () => {
+  const f = fixture(undefined, "");
+  for (const raw of [{...f.raw, prompt: "Changed"}, {plan: f.plan, prompt: f.raw.prompt}])
+    assert.deepEqual(prepareHeadlessImageCheckpointRequest(raw, f.host, checkpoint(f)), {ok: false, code: "headless.stale"});
+  const other = fixture(); assert.deepEqual(prepareHeadlessImageCheckpointRequest(f.raw, other.host, checkpoint(f)), {ok: false, code: "headless.host-changed"});
+  f.plan.input.settings.width = 5000;
+  assert.deepEqual(prepareHeadlessImageCheckpointRequest(f.raw, f.host, checkpoint(f)), {ok: false, code: "headless.invalid-request"});
+});
+
+test("active checkpoint references fail without evaluating traps or returning private errors", () => {
+  const f = fixture(), reference = checkpoint(f); let invoked = 0;
+  const active = {...reference}; Object.defineProperty(active, "fileName", {enumerable: true, get() {invoked++; throw Error("private checkpoint");}});
+  const proxy = new Proxy(reference, {get() {invoked++; throw Error("private checkpoint");}, ownKeys() {invoked++; throw Error("private checkpoint");}});
+  for (const value of [active, proxy, Object.assign(Object.create({private: true}), reference), null])
+    assert.deepEqual(prepareHeadlessImageCheckpointRequest(f.raw, f.host, value), {ok: false, code: "headless.invalid-request"});
+  assert.equal(invoked, 0);
+});
+
 for (const negative of [undefined, "", "Synthetic exclusions"]) {
   test("transient exact text binds with negative presence " + String(negative), () => {
     const f = fixture(undefined, negative), value = prepareHeadlessImageRequest(f.raw, f.host); assert.ok(value.ok);

@@ -240,6 +240,17 @@ Malformed UTF-16 surrogate sequences are rejected before UTF-8 hashing; otherwis
 different source strings could collapse to replacement-character bytes. Valid
 surrogate pairs, replacement characters, whitespace and normalization remain exact.
 
+`prepareHeadlessImageCheckpointRequest` reuses that preparation and binds six
+passive reference fields to its exact workspace and saved Model revision: model,
+revision, workspace, safe safetensors name, byte count and SHA256. It returns
+detached frozen private input, explicitly marked `reference-only` with checkpoint
+bytes `not-checked`. Declared size is finite syntax, not admission or allocation.
+The unchanged original Model preparation still owns authorized recorded-model
+reads. A caller can supply matching reference data without owning the file; later
+proposal, checkpoint inspection and execution owners must independently revalidate
+the reference, enforce their byte/resource limits and obtain current approval.
+Keep raw generation text transient and require separate output-import approval.
+
 Private training failures may arrive inside the original worker result rather
 than its outer status. The App projects a fixed failure code/message and only
 known pipeline-stage/error-category labels from an exact failed task result.
