@@ -3892,6 +3892,22 @@
           "The app must still check that the image engine is ready."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-installed-runtime-startup",
+      "source_definition_digest": "7914408e69342e6754d6aaed129d26183cb5ffdd12286133f75d180d2351c952",
+      "user_description": {
+        "title": "Start only the installed image runtime",
+        "purpose": "Start the existing image software without automatic setup or repair.",
+        "scope": [
+          "The agent will add and test this path before connecting approved image execution.",
+          "Check the existing managed installation. Refuse missing or uncertain runtime support; do not download or install anything.",
+          "Keep normal startup and the original process, Stop and cleanup controls. Real image tests remain separate."
+        ]
+      }
     }
   ]
 }
