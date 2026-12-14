@@ -4256,6 +4256,22 @@ runtime, public generation or physical storage-isolation claim follows.
 The private checkpoint resolver retains one active invocation and refuses
 additional work after unconfirmed original IO/staging retirement. Copy and
 verification-read closure are both required before removing owned staging.
+
+Approved image preparation now shares the ordinary original image invocation
+owner. Its private inert capability captures bounded request/context data and
+trusted exact checkpoint admission; it performs no policy, checkpoint or runtime
+IO until invoked. Only the original prepared runtime starts the task. It keeps
+reservation and settlement custody through failed or uncertain acceptance,
+current permission changes and delayed native cleanup. Original status and
+cancel replies do not replace that physical witness. Direct approved Start and
+ordinary headed image generation retain their existing behavior. Public tools,
+real runtime admission, output review/import and actual host qualification remain
+separate.
+The original prepared boundary observes known native promises and boxes their
+fulfillment before consuming it. Unknown or modified prepare/Start/cleanup
+returns remain unconfirmed; synchronous settlement/release evidence must be
+boolean. The final currentness callback is followed by another original-method
+identity check before an effect can proceed.
 ## Training-only original worker resource selection
 
 The optional trusted `boundedLocalWorkerResourceProfile` configures the existing

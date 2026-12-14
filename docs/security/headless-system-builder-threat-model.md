@@ -5031,6 +5031,26 @@ The port is trusted host/application data, never JSON authority. Accepted runtim
 custody stays original after withdrawal; separate current disclosure and import
 authority remain necessary. No public execution is enabled by this source seam.
 
+The private approved-image invocation reuses that same captured admission and
+the original ordinary prepared-task owner. Preparing it invokes no policy,
+resolver or runtime. It captures detached bounded request/context, original
+dependency methods and the exact resolver; later substitution or withdrawal
+denies at the original handoffs. No ordinary resolver or generic Start fallback
+is available. The one-use invocation retains its original runtime handle through
+acceptance failure, cancellation and delayed cleanup. Public status, successful
+Stop and later permission withdrawal cannot fabricate physical settlement.
+Missing original preparation refuses; unknown original preparation stays
+unconfirmed. Focused synthetic lifetime/refusal tests and existing ordinary
+regressions do not qualify an installed model, native runtime, host workflow,
+output review/import or the parent roadmap.
+The original prepare, Start and cleanup returns are observed as known native
+promises before an await can assimilate foreign hooks. Fulfillment is boxed
+before task/acknowledgement consumption. Unknown or modified returns and
+non-boolean synchronous cleanup evidence stay unconfirmed. The actual final
+currentness check rechecks original dependency methods after its callback; a
+callback cannot replace the next reservation or readiness owner. Focused tests
+sweep those last-check replacements and unknown returns without invoking hooks.
+
 Queued revocation can occur after an async fence checks current state but before
 its caller resumes. Each approved image effect therefore performs a synchronous
 current assertion after awaiting authorization, in the actual effect-owning

@@ -319,7 +319,7 @@ function scopedImageFixture(taskReconciler?: OwnedTaskReconcilerService) {
     runtimeCapabilityGuard: {async requireCapabilityReady() {state.onReady(); state.readinessObserved = true; stage("readiness"); return createRuntimeCapabilityStatus({capabilityId: "image-generation", status: "ready"});}},
   });
   const start = () => useCase.startImageGeneration({prompt: "Synthetic image prompt", width: 64, height: 64, steps: 1}, context);
-  return {context, state, starts, modelScopes, useCase, start, mutate, startReply, readRequests, cancelRequests, taskAuthority};
+  return {context, state, starts, modelScopes, useCase, start, mutate, startReply, readRequests, cancelRequests, taskAuthority, runtimeTaskRegistry};
 }
 
 function approvedImageFixture(lifecycle?: OwnedTaskReconcilerService) {
@@ -337,6 +337,184 @@ function approvedImageFixture(lifecycle?: OwnedTaskReconcilerService) {
   const start = () => f.useCase.startApprovedImageGeneration(request, f.context, admission);
   return {...f, admission, request, resolved, approvedStart: start};
 }
+
+function preparedApprovedImageFixture() {
+  const f = approvedImageFixture();
+  const native = {preparations: 0, starts: 0, releases: 0, terminal: false, settled: false, failStart: false,
+    cleanup: undefined as Promise<void> | undefined};
+  let policyChecks = 0;
+  const originalAuthorize = f.admission.authorize;
+  f.admission.authorize = async () => {policyChecks++; return originalAuthorize();};
+  f.runtimeTaskRegistry.prepareImageTask = async (command, permission) => {
+    native.preparations++;
+    return Object.freeze({
+      async start() {
+        await permission.assertAllowed(); permission.assertCurrent();
+        native.starts++; f.starts.push(command); f.state.onStart();
+        if (native.failStart) throw Error("Synthetic unknown native acceptance");
+        return f.startReply;
+      },
+      read: () => f.runtimeTaskRegistry.getTaskStatus(command.requestId!),
+      cancel: () => f.runtimeTaskRegistry.cancelTask(command.requestId!),
+      isSettled: () => native.settled,
+      async refreshSettlement() {if (native.terminal) {await native.cleanup; native.settled = true;} return native.settled;},
+      releaseUnused() {native.releases++; return native.starts === 0;},
+    });
+  };
+  f.runtimeTaskRegistry.startTask = async () => {throw Error("Generic Start must not run");};
+  return {...f, native, policyChecks: () => policyChecks,
+    prepare: () => f.useCase.prepareApprovedImageGenerationInvocation(f.request, f.context, f.admission)};
+}
+
+it("approved original image preparation is inert, snapshots private input and starts only its original runtime once", async () => {
+  const f = preparedApprovedImageFixture(), invocation = f.prepare(); assert.ok(invocation);
+  assert.equal(f.policyChecks(), 0); assert.equal(f.native.preparations, 0); assert.equal(f.resolved.length, 0);
+  assert.equal(await invocation.isSettled(), false);
+  f.request.prompt = "Changed after preparation"; f.request.model = "model.replaced";
+  const accepted = await invocation.invoke(); assert.equal(accepted.requestId, "img-req-1");
+  assert.equal(f.native.preparations, 1); assert.equal(f.native.starts, 1); assert.equal(f.modelScopes.length, 0);
+  assert.deepEqual(f.resolved, [{selectedModel: "model.saved-image", workspaceId: "workspace-a", taskTag: "text-to-image"}]);
+  assert.equal((f.starts[0].payload as ImageGenerationRequest).prompt, "Synthetic approved image");
+  assert.equal((f.starts[0].payload as ImageGenerationRequest).model, "approved.safetensors");
+  await assert.rejects(invocation.invoke()); assert.equal(f.native.starts, 1);
+  assert.equal(await invocation.isSettled(), false);
+  f.native.terminal = true; assert.equal(await invocation.isSettled(), true);
+});
+
+it("approved original image retains native cleanup ownership after public acknowledgement and permission withdrawal", async () => {
+  const f = preparedApprovedImageFixture(), invocation = f.prepare(); assert.ok(invocation);
+  await invocation.invoke();
+  assert.equal((await f.useCase.readImageGeneration("img-req-1", f.context)).status, "succeeded");
+  assert.equal((await f.useCase.cancelImageGeneration("img-req-1", f.context)).cancelled, true);
+  assert.equal(await invocation.isSettled(), false);
+  f.state.allowed = false;
+  await assert.rejects(f.useCase.readImageGeneration("img-req-1", f.context));
+  let finish!: () => void; f.native.cleanup = new Promise<void>(resolve => {finish = resolve;}); f.native.terminal = true;
+  let observed = false; const pending = invocation.isSettled().then(value => {observed = value; return value;});
+  await new Promise<void>(resolve => setImmediate(resolve)); assert.equal(observed, false);
+  finish(); assert.equal(await pending, true); assert.equal(await invocation.isSettled(), true);
+});
+
+it("approved original image rejects replaced authority and original methods before effects without generic fallback", async () => {
+  for (const mode of ["actor", "admission", "runtime", "owner"] as const) {
+    const f = preparedApprovedImageFixture(), invocation = f.prepare(); assert.ok(invocation);
+    if (mode === "actor") f.mutate();
+    if (mode === "admission") f.admission.resolveCheckpoint = async () => ({checkpoint: "other.safetensors"});
+    if (mode === "runtime") f.runtimeTaskRegistry.prepareImageTask = async () => {throw Error("Replaced runtime must not run");};
+    if (mode === "owner") Object.defineProperty(f.useCase, "startOwned", {value: async () => {throw Error("Replaced owner must not run");}});
+    await assert.rejects(invocation.invoke()); assert.equal(await invocation.isSettled(), true);
+    assert.equal(f.native.preparations, 0); assert.equal(f.starts.length, 0); assert.equal(f.resolved.length, 0);
+  }
+});
+
+for (const stage of ["authority", "model", "readiness"] as const) {
+  it(`approved original image revocation at ${stage} prevents native preparation and dispatch`, async () => {
+    const f = preparedApprovedImageFixture(), invocation = f.prepare(); assert.ok(invocation); f.state.mutateAt = stage;
+    await assert.rejects(invocation.invoke());
+    assert.equal(f.native.preparations, 0); assert.equal(f.native.starts, 0); assert.equal(f.starts.length, 0);
+  });
+}
+
+it("approved original image keeps failed or lost native acceptance unconfirmed until original settlement", async () => {
+  const f = preparedApprovedImageFixture(), invocation = f.prepare(); assert.ok(invocation); f.native.failStart = true;
+  await assert.rejects(invocation.invoke()); assert.equal(f.native.preparations, 1); assert.equal(f.native.starts, 1);
+  assert.equal(await invocation.isSettled(), false); assert.equal(f.native.releases, 1);
+  f.native.terminal = true; assert.equal(await invocation.isSettled(), true);
+  const missing = preparedApprovedImageFixture(); missing.runtimeTaskRegistry.prepareImageTask = async () => {throw Error("Synthetic lost preparation");};
+  const unknown = missing.prepare(); assert.ok(unknown); await assert.rejects(unknown.invoke());
+  assert.equal(await unknown.isSettled(), false); assert.equal(missing.starts.length, 0);
+});
+
+it("approved original image refuses missing original support and active admission without invoking hooks", () => {
+  const f = preparedApprovedImageFixture(); f.runtimeTaskRegistry.prepareImageTask = undefined;
+  assert.equal(f.prepare(), undefined); assert.equal(f.policyChecks(), 0);
+  let hooks = 0; const active = Object.defineProperty({...f.admission}, "authorize", {get() {hooks++; throw Error("Private");}});
+  assert.equal(f.useCase.prepareApprovedImageGenerationInvocation(f.request, f.context, active), undefined);
+  assert.equal(f.useCase.prepareApprovedImageGenerationInvocation(f.request, f.context,
+    new Proxy(f.admission, {get() {hooks++; throw Error("Private");}})), undefined);
+  assert.equal(hooks, 0);
+});
+
+it("approved original image rejects malformed exact resolver replies before native preparation", async () => {
+  for (const checkpoint of ["C:/private/model.safetensors", "../image.safetensors", "image.ckpt", ""]) {
+    const f = preparedApprovedImageFixture(); f.admission.resolveCheckpoint = async () => ({checkpoint});
+    const invocation = f.prepare(); assert.ok(invocation); await assert.rejects(invocation.invoke());
+    assert.equal(f.native.preparations, 0); assert.equal(f.starts.length, 0); assert.equal(f.modelScopes.length, 0);
+    assert.equal(await invocation.isSettled(), false);
+  }
+});
+
+it("approved original image refuses a foreign accepted request and preserves its original runtime witness", async () => {
+  const f = preparedApprovedImageFixture(), invocation = f.prepare(); assert.ok(invocation);
+  f.state.onStart = () => {f.startReply.requestId = "foreign.request";};
+  await assert.rejects(invocation.invoke(), /acceptance identity/);
+  assert.equal(f.native.starts, 1); assert.equal(await invocation.isSettled(), false);
+  f.native.terminal = true; assert.equal(await invocation.isSettled(), true);
+});
+
+it("approved original image preserves the existing full private prompt bounds", async () => {
+  const f = preparedApprovedImageFixture(); f.request.prompt = "x".repeat(10000); f.request.negativePrompt = "é".repeat(10000);
+  const invocation = f.prepare(); assert.ok(invocation); await invocation.invoke();
+  assert.equal((f.starts[0].payload as ImageGenerationRequest).prompt, f.request.prompt);
+  assert.equal((f.starts[0].payload as ImageGenerationRequest).negativePrompt, f.request.negativePrompt);
+  f.native.terminal = true; assert.equal(await invocation.isSettled(), true);
+  f.request.prompt += "x"; assert.equal(f.prepare(), undefined);
+});
+
+it("original image unknown native returns never execute hooks or fabricate settlement", async () => {
+  for (const stage of ["prepare", "start", "refresh"] as const) for (const kind of ["thenable", "own-then", "constructor", "proxy"] as const) {
+    const f = preparedApprovedImageFixture(); let hooks = 0;
+    const alter = (value: unknown): any => {
+      if (kind === "thenable") return {then(resolve: Function) {hooks++; resolve(value);}};
+      const pending = Promise.resolve(value);
+      if (kind === "own-then") Object.defineProperty(pending, "then", {value() {hooks++; throw Error("Foreign then");}});
+      if (kind === "constructor") Object.defineProperty(pending, "constructor", {get() {hooks++; throw Error("Foreign constructor");}});
+      return kind === "proxy" ? new Proxy(pending, {get() {hooks++; throw Error("Foreign proxy");}}) : pending;
+    };
+    const original = f.runtimeTaskRegistry.prepareImageTask!;
+    if (stage === "prepare") f.runtimeTaskRegistry.prepareImageTask = (() => alter(undefined)) as never;
+    else f.runtimeTaskRegistry.prepareImageTask = async (...args) => {
+      const task = await original(...args); assert.ok(task);
+      return {...task, ...(stage === "start" ? {start: () => alter(f.startReply)} : {refreshSettlement: () => alter(true)})};
+    };
+    const invocation = f.prepare(); assert.ok(invocation);
+    if (stage === "refresh") await invocation.invoke(); else await assert.rejects(invocation.invoke());
+    assert.equal(await invocation.isSettled(), false, `${stage}/${kind}`);
+    f.native.terminal = true; assert.equal(await invocation.isSettled(), false);
+    assert.equal(hooks, 0, `${stage}/${kind}`);
+  }
+});
+
+it("original image malformed synchronous cleanup evidence remains unconfirmed", async () => {
+  for (const method of ["releaseUnused", "isSettled"] as const) {
+    const f = preparedApprovedImageFixture(), original = f.runtimeTaskRegistry.prepareImageTask!;
+    let hooks = 0;
+    f.runtimeTaskRegistry.prepareImageTask = async (...args) => {
+      const task = await original(...args); assert.ok(task);
+      return {...task, [method]: () => ({then() {hooks++;}})} as never;
+    };
+    const invocation = f.prepare(); assert.ok(invocation); await invocation.invoke(); f.native.terminal = true;
+    assert.equal(await invocation.isSettled(), false); assert.equal(hooks, 0);
+  }
+});
+
+it("original image rechecks dependency structure after the last synchronous permission callback", async () => {
+  const baseline = preparedApprovedImageFixture(); let boundaries = 0;
+  baseline.admission.isCurrent = () => {boundaries++; return true;};
+  await baseline.prepare()!.invoke(); assert.ok(boundaries > 5);
+  for (const method of ["reserve", "requireCapabilityReady"] as const) for (let target = 1; target <= boundaries; target++) {
+    const f = preparedApprovedImageFixture(); let calls = 0, replacementEffects = 0;
+    f.admission.isCurrent = () => {
+      if (++calls === target) {
+        const owner = method === "reserve" ? f.taskAuthority : (f.useCase as any).dependencies.runtimeCapabilityGuard;
+        Object.defineProperty(owner, method, {value: async () => {replacementEffects++; throw Error("Replacement must not run");}});
+      }
+      return true;
+    };
+    const invocation = f.prepare(); assert.ok(invocation); await assert.rejects(invocation.invoke());
+    assert.equal(replacementEffects, 0, `${method}/${target}`);
+  }
+});
 
 for (const stage of ["authority", "model", "readiness"] as const) {
   it(`approved image revocation at ${stage} prevents later runtime dispatch and releases unaccepted ownership`, async () => {

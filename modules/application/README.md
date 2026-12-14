@@ -22,6 +22,22 @@ The inspector owns final Model/file checks and uncertain read closure; retain
 that same instance. Generation input remains private and transient. Preparation
 grants no approval, supplier trust, native custody, runtime or output-import right.
 
+`GenerateImageUseCase.prepareApprovedImageGenerationInvocation` prepares a
+private one-use capability without calling policy, resolver or runtime. It
+reuses the original image preparation, task reservation and native task handle,
+with the same exact trusted checkpoint admission used by direct approved Start.
+Request/context data and original methods are captured before waits. The
+ordinary checkpoint resolver is never a fallback for approved work. Current
+authorization is still required at the actual handoffs. Public acknowledgement,
+status or Stop does not prove physical completion; the original handle retains
+cleanup observation after permission withdrawal. Missing or unknown original
+preparation stays unavailable or unconfirmed. This enables no public tool,
+runtime installation, real image run or output-import permission.
+Original prepare, Start and cleanup promises are observed before awaiting them;
+foreign or modified returns cannot become settlement evidence. Synchronous
+cleanup results must be booleans. Dependency identity is rechecked after the
+currentness callback, so that callback cannot substitute the next effect owner.
+
 ## Managed assistant settings
 
 The optional `ApplicationSettingsPort.captureContext` binds an existing request

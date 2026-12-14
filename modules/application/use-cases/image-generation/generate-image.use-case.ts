@@ -17,15 +17,16 @@ import type { RuntimeCapabilityGuardService } from "../../services/runtime";
 import type { ModelCheckpointResolverPort } from "../../ports/model";
 import type {PreparedRuntimeImageTask, RuntimeImageTaskAdmission} from "../../ports/runtime";
 import type {HeadlessAutomationInvocation} from "../../ports/headless-automation";
-import {captureOriginalModelData, originalModelMethod, originalModelPositive, originalModelServiceMethod} from "../model/original-model-task-support";
+import {captureOriginalModelData, observeOriginalModelPromise, originalModelMethod, originalModelServiceMethod} from "../model/original-model-task-support";
 
 import type { ApplicationRequestContext } from "../../ports";
 
 interface OriginalImageStart {
   readonly admission: RuntimeImageTaskAdmission;
-  prepare(request: Parameters<NonNullable<RuntimeTaskRegistryPort["prepareImageTask"]>>[0]): Promise<PreparedRuntimeImageTask | undefined>;
+  readonly resolver?: ModelCheckpointResolverPort;
+  prepare(request: Parameters<NonNullable<RuntimeTaskRegistryPort["prepareImageTask"]>>[0]): Promise<{value: unknown}>;
   attach(task: PreparedRuntimeImageTask): void;
-  start(): Promise<StartRuntimeTaskResult>;
+  start(): Promise<{value: unknown}>;
   beginPreparation(): void;
 }
 
@@ -52,6 +53,22 @@ export class GenerateImageUseCase {
    * the additional current-actor fence; it is never transport request data. */
   public prepareOriginalImageGenerationInvocation(raw: ImageGenerationRequest, rawContext: ApplicationRequestContext,
     permission?: RuntimeImageTaskAdmission): HeadlessAutomationInvocation<StartRuntimeTaskResult> | undefined {
+    return this.prepareOriginalImageInvocation(raw, rawContext, permission);
+  }
+
+  /** Private approved-plan capability. Preparation is inert; the original
+   * runtime handle still owns dispatch, cancellation and physical settlement. */
+  public prepareApprovedImageGenerationInvocation(raw: ImageGenerationRequest, rawContext: ApplicationRequestContext,
+    admission: ApprovedImageGenerationAdmission): HeadlessAutomationInvocation<StartRuntimeTaskResult> | undefined {
+    try {
+      const {fence, resolver} = this.captureApprovedImageAdmission(admission);
+      return this.prepareOriginalImageInvocation(raw, rawContext,
+        Object.freeze({assertCurrent: fence.assertCurrent, assertAllowed: fence.authorize}), resolver);
+    } catch {return;}
+  }
+
+  private prepareOriginalImageInvocation(raw: ImageGenerationRequest, rawContext: ApplicationRequestContext,
+    permission?: RuntimeImageTaskAdmission, resolver?: ModelCheckpointResolverPort): HeadlessAutomationInvocation<StartRuntimeTaskResult> | undefined {
     const unavailable = () => new Error("Original image invocation is unavailable.");
     const thisUseCase = this;
     try {
@@ -69,6 +86,7 @@ export class GenerateImageUseCase {
       const callbacks = [
         [authority, "reserve"], [authority, "assertOwned"], [authority, "assertCanStart"],
         ...(dependencies.modelCheckpointResolver ? [[dependencies.modelCheckpointResolver, "resolveCheckpoint"]] : []),
+        ...(resolver ? [[resolver, "resolveCheckpoint"]] : []),
         ...(dependencies.runtimeCapabilityGuard ? [[dependencies.runtimeCapabilityGuard, "requireCapabilityReady"]] : []),
         ...(dependencies.taskReconciler ? [[dependencies.taskReconciler, "withLease"], [dependencies.taskReconciler, "assertAccepting"]] : []),
       ] as readonly (readonly [object, string])[];
@@ -88,8 +106,9 @@ export class GenerateImageUseCase {
           const latest = readStrictPassiveRecord(permission, ["assertCurrent", "assertAllowed"]);
           if (latest.assertCurrent !== supplied.assertCurrent || latest.assertAllowed !== supplied.assertAllowed) throw unavailable();
           const value: unknown = Reflect.apply(supplied.assertCurrent as Function, permission, []);
-          if (value !== undefined) {originalModelPositive(() => value); throw unavailable();}
+          if (value !== undefined) {observeOriginalModelPromise(value, () => undefined, () => undefined); throw unavailable();}
         }
+        structureCurrent();
       };
       const admission: RuntimeImageTaskAdmission = Object.freeze({assertCurrent: current, async assertAllowed() {
         current(); await Reflect.apply(canStart, authority, [context.workspaceId]); current();
@@ -98,16 +117,31 @@ export class GenerateImageUseCase {
       let invoked = false, closed = false, unused = false, faulted = false, confirmed = false, preparationEntered = false;
       let child: PreparedRuntimeImageTask | undefined, childMethods: Record<string, unknown> | undefined;
       let observation: Promise<boolean> | undefined;
+      const observe = (value: unknown) => {
+        const pending = observeOriginalModelPromise(value, result => ({value: result}), () => {throw unavailable();});
+        if (!pending || Object.getOwnPropertyDescriptor(value, "then")) {
+          faulted = true;
+          if (pending) void Promise.prototype.then.call(pending, undefined, () => {});
+          throw unavailable();
+        }
+        return pending as Promise<{value: unknown}>;
+      };
+      const booleanResult = (value: unknown) => {
+        if (typeof value === "boolean") return value;
+        faulted = true; observeOriginalModelPromise(value, () => undefined, () => undefined); return false;
+      };
       const childCall = (key: string): any => {
         if (!child || !childMethods) throw unavailable();
         const latest = readStrictPassiveRecord(child, ["start", "read", "cancel", "isSettled", "refreshSettlement", "releaseUnused"]);
         if (Object.keys(latest).length !== 6 || Object.keys(childMethods).some(key => latest[key] !== childMethods![key])) throw unavailable();
         return Reflect.apply(childMethods[key] as Function, child, []);
       };
-      const original: OriginalImageStart = Object.freeze({admission,
+      const original: OriginalImageStart = Object.freeze({admission, ...(resolver ? {resolver} : {}),
         beginPreparation() {preparationEntered = true;},
-        async prepare(value: Parameters<NonNullable<RuntimeTaskRegistryPort["prepareImageTask"]>>[0]) {current(); return Reflect.apply(prepare, runtime, [value, admission]);},
-        start: async () => childCall("start"),
+        prepare(value: Parameters<NonNullable<RuntimeTaskRegistryPort["prepareImageTask"]>>[0]) {
+          current(); return observe(Reflect.apply(prepare, runtime, [value, admission]));
+        },
+        start: () => observe(childCall("start")),
         attach(value: PreparedRuntimeImageTask) {
           if (child || closed || types.isProxy(value)) {faulted = true; throw unavailable();}
           child = value;
@@ -124,7 +158,7 @@ export class GenerateImageUseCase {
         } finally {
           closed = true;
           if (!preparationEntered && !child) unused = true;
-          if (child && childMethods) {try {childCall("releaseUnused");} catch {faulted = true;}}
+          if (child && childMethods) {try {booleanResult(childCall("releaseUnused"));} catch {faulted = true;}}
         }
       }, isSettled() {
         if (confirmed) return Promise.resolve(true);
@@ -134,8 +168,8 @@ export class GenerateImageUseCase {
         if (observation) return observation;
         observation = Promise.resolve().then(async () => {
           try {
-            structureCurrent(); await childCall("refreshSettlement"); structureCurrent();
-            if (originalModelPositive(() => childCall("isSettled"))) confirmed = true;
+            structureCurrent(); booleanResult((await observe(childCall("refreshSettlement"))).value); structureCurrent();
+            if (!faulted && booleanResult(childCall("isSettled"))) confirmed = true;
           } catch {faulted = true;}
           return confirmed;
         }).finally(() => {observation = undefined;}); return observation;
@@ -148,6 +182,19 @@ export class GenerateImageUseCase {
    * later permission withdrawal; public disclosure is checked by its own owner. */
   public async startApprovedImageGeneration(request: ImageGenerationRequest, context: ApplicationRequestContext,
     admission: ApprovedImageGenerationAdmission): Promise<StartRuntimeTaskResult> {
+    const {fence, resolver} = this.captureApprovedImageAdmission(admission);
+    // Detach caller data before the first policy wait, including workspace scope.
+    const boundedRequest = snapshotBoundedImageGenerationRequest(request);
+    const pinnedContext = Object.freeze({workspaceId: context.workspaceId, organizationId: context.organizationId,
+      principalId: context.principalId, requestId: context.requestId, correlationId: context.correlationId});
+    await fence.authorize(); fence.assertCurrent();
+    const start = (lease?: ReturnType<OwnedTaskReconcilerService["reserve"]>) =>
+      this.startOwned(boundedRequest, pinnedContext, lease, {fence, resolver});
+    return this.dependencies.taskReconciler ? this.dependencies.taskReconciler.withLease("image", start) : start();
+  }
+
+  /** Capture trusted methods without calling policy, resolver or runtime. */
+  private captureApprovedImageAdmission(admission: ApprovedImageGenerationAdmission) {
     const denied = () => new Error("Approved image generation is unavailable.");
     const keys = ["isCurrent", "authorize", "resolveCheckpoint"];
     let captured: Record<string, unknown>;
@@ -176,11 +223,7 @@ export class GenerateImageUseCase {
       if (!allowed || !current()) throw denied();
     };
     const fence: ApprovedImageGenerationFence = Object.freeze({authorize, assertCurrent});
-    // Detach caller data before the first policy wait, including workspace scope.
-    const boundedRequest = snapshotBoundedImageGenerationRequest(request);
-    const pinnedContext = Object.freeze({workspaceId: context.workspaceId, organizationId: context.organizationId,
-      principalId: context.principalId, requestId: context.requestId, correlationId: context.correlationId});
-    const resolver: ModelCheckpointResolverPort = {resolveCheckpoint: async selected => {
+    const resolver: ModelCheckpointResolverPort = Object.freeze({resolveCheckpoint: async (selected: Parameters<ModelCheckpointResolverPort["resolveCheckpoint"]>[0]) => {
       await authorize(); assertCurrent();
       let value: Record<string, unknown>;
       try {
@@ -194,11 +237,8 @@ export class GenerateImageUseCase {
       if (typeof checkpoint !== "string" || checkpoint.length > 240 ||
           !/^[A-Za-z0-9][A-Za-z0-9._-]*\.safetensors$/.test(checkpoint) || checkpoint.includes("..")) throw denied();
       return {checkpoint};
-    }};
-    await authorize(); assertCurrent();
-    const start = (lease?: ReturnType<OwnedTaskReconcilerService["reserve"]>) =>
-      this.startOwned(boundedRequest, pinnedContext, lease, {fence, resolver});
-    return this.dependencies.taskReconciler ? this.dependencies.taskReconciler.withLease("image", start) : start();
+    }});
+    return Object.freeze({fence, resolver});
   }
 
   private async startOwned(
@@ -225,7 +265,7 @@ export class GenerateImageUseCase {
     if (original) {await original.admission.assertAllowed(); original.admission.assertCurrent();}
     original?.beginPreparation();
     const resolvedModel =
-      await (approved?.resolver ?? this.dependencies.modelCheckpointResolver)?.resolveCheckpoint({
+      await (approved?.resolver ?? original?.resolver ?? this.dependencies.modelCheckpointResolver)?.resolveCheckpoint({
         selectedModel: request.model,
         workspaceId,
         taskTag: "text-to-image",
@@ -264,11 +304,11 @@ export class GenerateImageUseCase {
     let result: StartRuntimeTaskResult;
     if (original) {
       await original.admission.assertAllowed(); original.admission.assertCurrent();
-      const task = await original.prepare(taskRequest);
+      const task = (await original.prepare(taskRequest)).value as PreparedRuntimeImageTask | undefined;
       if (!task) throw new Error("Original image runtime preparation is unavailable.");
       original.attach(task);
       await original.admission.assertAllowed(); original.admission.assertCurrent();
-      result = await original.start();
+      result = captureOriginalModelData((await original.start()).value, () => new Error("Original image invocation is unavailable.")) as StartRuntimeTaskResult;
     } else result = await this.dependencies.runtimeTaskRegistry.startTask(taskRequest);
 
     if (result.requestId !== taskRequestId) throw new Error("Image generation task acceptance identity is invalid.");
