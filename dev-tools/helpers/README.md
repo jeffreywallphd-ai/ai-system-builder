@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The fixed `headless-image-approval-contract-*` pair checks the original intent
+and exact image approval producers, including strict private-preparation types.
+The closed source/catalog/controller scope keeps both complete original image
+owner checks and relevant repository gates. Each regular-support set remains
+at most sixteen files; unknown, mixed, duplicate, missing/nonregular and explicit
+generic impact keep conservative coverage. No inference or approval is performed.
+
 The `assistant-managed-settings-*` checks cover the original Settings path with
 current request guards, organization-owned default metadata and protected keys.
 The exact Root delta and append-only support registry facts must reverse to

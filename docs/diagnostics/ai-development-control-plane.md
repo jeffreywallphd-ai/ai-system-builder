@@ -656,6 +656,15 @@ explicit generic impact keep conservative coverage. The closed source/catalog
 repair runs the image routing and focused-runner modules. These controlled
 software checks start no model or Native worker and enable no Headless dispatch.
 
+The `headless-image-approval-contract-unit` and strict type companion run the
+whole original image-intent and exact approval-producer tests. The closed
+contract/preparation/catalog scope retains both complete image-owner checks,
+the image routing/focused-runner modules and documentation, agent and architecture
+gates. Each support set keeps the existing sixteen-file ceiling. Unknown, duplicate,
+missing or nonregular support, mixed impact and explicit generic or unrelated
+checks keep conservative routing. These checks start no model, observe no checkpoint
+and grant no approval, runtime, supplier or parent qualification.
+
 Private original-task training Save uses `headless-training-save-owner-unit` and
 its strict type companion. They execute the whole Save owner, original training
 owner, execution bridge and task-book files with controlled storage/runtime

@@ -338,6 +338,17 @@ Source workspace provenance may legitimately differ for library/import sources;
 intended policy may differ from the actual blocked policy. Contradictory records
 deny before persistence or progression, rather than selecting a convenient identity.
 
+The separate exact image approval reader binds the original digest-only image
+intent to one workspace/Model revision, safe safetensors basename, safe-integer
+byte count and SHA256 reference. It reuses the original settings ceilings and
+returns detached frozen data. The internal image-step projection states local
+model calls, model loading, separate generation approval and output import, and
+unchecked checkpoint bytes, supplier trust, resources and runtime readiness.
+These are descriptive producers. They observe no files, grant no authority and
+do not widen the legacy image intent or activate the public build-plan parser.
+Privileged Node ingress must apply its original proxy/passive-data fence before
+calling these Node-free neutral codecs. No private prompt text belongs in a plan.
+
 Image-generation request bounds are pure shared contracts used by the application
 and ComfyUI runtime/mapper. Effective selected host defaults are checked before
 supervisor startup, reference preparation or prompt submission. Existing limits

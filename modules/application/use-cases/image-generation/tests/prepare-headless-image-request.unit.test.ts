@@ -3,7 +3,7 @@ import {createHash, randomUUID} from "node:crypto";
 import test from "node:test";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {HEADLESS_CONTRACT_VERSION as version, isHeadlessHostIncarnationId, parseHeadlessReadRequest,
-  parseHeadlessBuildPlanProposal} from "../../../../contracts/headless";
+  parseHeadlessBuildPlanProposal, readHeadlessModelImageApprovalRequest} from "../../../../contracts/headless";
 import {prepareHeadlessImageRequest, prepareHeadlessImageCheckpointRequest, PrepareHeadlessImageModelUseCase} from "../prepare-headless-image-request";
 import {ReadHeadlessModelMetadataUseCase} from "../../model/headless-model-metadata.use-case";
 import type {ModelInventoryRecord} from "../../../../contracts/model";
@@ -48,6 +48,17 @@ test("checkpoint binding refuses foreign or changed saved Model lineage", () => 
   const f = fixture(), reference = checkpoint(f);
   for (const patch of [{workspaceId: "workspace.foreign"}, {modelRecordId: "model.foreign"}, {updatedAt: "2026-11-28T00:00:00.000Z"}])
     assert.deepEqual(prepareHeadlessImageCheckpointRequest(f.raw, f.host, {...reference, ...patch}), {ok: false, code: "headless.stale"});
+});
+
+test("private preparation and exact approval use the same detached checkpoint contract", () => {
+  const f = fixture(undefined, ""), reference = checkpoint(f);
+  const bound = prepareHeadlessImageCheckpointRequest(f.raw, f.host, reference); assert.ok(bound.ok);
+  const decoded = readHeadlessModelImageApprovalRequest({...bound.prepared.plan,
+    input: {...bound.prepared.plan.input, checkpointReference: bound.prepared.checkpointReference}}, f.host); assert.ok(decoded.ok);
+  assert.deepEqual(decoded.request.input.checkpointReference, bound.prepared.checkpointReference);
+  assert.equal(decoded.request.input.promptDigest, digest(bound.prepared.generationRequest.prompt));
+  assert.equal(bound.prepared.checkpointBytes, "not-checked"); assert.equal(bound.prepared.generationApprovalRequired, true);
+  assert.doesNotMatch(JSON.stringify(decoded.request), /Synthetic|café/);
 });
 
 test("checkpoint references cannot carry paths, permissions, inspection claims or unsafe syntax", () => {

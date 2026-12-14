@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Exact private image inputs
+
+Private image preparation reuses the shared exact checkpoint-reference reader.
+The existing Node proxy/passive-data fence runs before neutral contract parsing.
+Original exact UTF8 prompt binding, saved Model reads, callback identity and
+permissions remain in their owners. A matching reference is not current-file,
+supplier, approval or runtime proof. The separate exact proposal/preview codecs
+enable no public operation or effect; shared approval integration remains separate.
+
 ## Managed assistant settings
 
 The optional `ApplicationSettingsPort.captureContext` binds an existing request

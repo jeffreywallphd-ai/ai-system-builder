@@ -4943,6 +4943,21 @@ withdrawal and snapshots before awaited policy callbacks. Original approved
 provenance stays authoritative. Missing current-file or hardware evidence remains
 missing. These tests never evaluate a real model or authorize another training run.
 
+The exact image approval contract is inert proposal data. Its closed bounded
+reader binds the saved Model revision to a safe checkpoint basename, byte count,
+SHA256, exact prompt digests and original explicit settings. It rejects unknown,
+active, malformed and foreign data without returning private values. The private
+Node preparation retains its proxy/passive-data fence before neutral reflection.
+The detached frozen preview states actual local model effects, separate approval
+and import, and unchecked file/supplier/resource/runtime facts. No file observation,
+approval owner, public plan activation or executor is added. A caller-supplied
+digest cannot prove bytes or supplier trust. Original live authorization, current
+Model/file inspection, runtime admission, native ownership and output-import gates
+remain required. Existing cooperative same-account trust is unchanged. Focused
+codec, private-preparation, compatibility, denial and routing/type tests qualify
+only these producers; actual shared approval and paired-host execution stay pending.
+Rollback removes the unused producers without touching models or retained data.
+
 Private image-model preparation adds no execution authority. It reuses the
 authorized persisted Model point reader, exact record/timestamp and two matching
 metadata snapshots, with current actor/workspace/host/callback identity and

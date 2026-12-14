@@ -597,6 +597,13 @@ IMAGE_CHECKPOINT_REQUIRED = (
     "modules/adapters/model/local/tests/createApprovedImageCheckpointResolverAdapter.unit.test.ts",
 )
 IMAGE_GENERATION_OWNER_SUPPORT = IMAGE_GENERATION_OWNER_REQUIRED + (IMAGE_GENERATION_ADMISSION_PORT,) + IMAGE_CHECKPOINT_REQUIRED
+IMAGE_APPROVAL_CONTRACT_REQUIRED = (
+    "modules/contracts/headless/headless-model-image-plan.ts",
+    "modules/contracts/headless/tests/headless-model-image-plan.unit.test.ts",
+    "modules/contracts/headless/headless-model-image-build-plan.ts",
+    "modules/contracts/headless/tests/headless-model-image-build-plan.unit.test.ts",
+)
+IMAGE_APPROVAL_CONTRACT_SUPPORT = IMAGE_APPROVAL_CONTRACT_REQUIRED + IMAGE_GENERATION_OWNER_REQUIRED[-2:]
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -1977,6 +1984,10 @@ IMAGE_GENERATION_OWNER_SCOPE = IMAGE_GENERATION_OWNER_REQUIRED[:2] + IMAGE_GENER
     IMAGE_GENERATION_ADMISSION_PORT, "dev-tools/helpers/control_plane/catalog.py", "modules/application/README.md", "docs/architecture/runtime-model.md",
     "docs/security/headless-system-builder-threat-model.md", "docs/operations/headless-generation-feature.json",
     "docs/operations/roadmap-supporting-work/links-0010.json", "docs/diagnostics/ai-development-control-plane.md", "modules/adapters/README.md") + IMAGE_CHECKPOINT_REQUIRED
+IMAGE_APPROVAL_CONTRACT_SCOPE = IMAGE_APPROVAL_CONTRACT_REQUIRED + IMAGE_GENERATION_OWNER_REQUIRED[-2:] + (
+    "modules/contracts/README.md", "modules/application/README.md", "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
 
 STORY_TASK_SCOPE = (
     "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/work.py",
@@ -46953,6 +46964,23 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-image-approval-contract-unit": {
+        "automatic_sources": IMAGE_APPROVAL_CONTRACT_REQUIRED,
+        "automatic_required_files": IMAGE_APPROVAL_CONTRACT_SUPPORT,
+        "sources": IMAGE_APPROVAL_CONTRACT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--")
+            + IMAGE_APPROVAL_CONTRACT_REQUIRED[1::2],
+    },
+    "headless-image-approval-contract-types": {
+        "companion_to": "headless-image-approval-contract-unit", "sources": IMAGE_APPROVAL_CONTRACT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM") + IMAGE_APPROVAL_CONTRACT_SUPPORT,
+    },
+    "headless-image-approval-controller": {
+        "interpreter": "python", "companion_to": "headless-image-approval-contract-unit", "sources": IMAGE_APPROVAL_CONTRACT_SCOPE,
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
+            "-k", "test_control_plane_headless_image_generation.", "-k", "test_control_plane_focused."),
+    },
     "headless-image-generation-owner-unit": {
         "automatic_sources": IMAGE_GENERATION_OWNER_REQUIRED[:2] + IMAGE_GENERATION_OWNER_REQUIRED[-2:] + (IMAGE_GENERATION_ADMISSION_PORT,) + IMAGE_CHECKPOINT_REQUIRED,
         "automatic_required_files": IMAGE_GENERATION_OWNER_SUPPORT,
@@ -63744,6 +63772,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
                 "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py",
                 *[part for name in ("test_control_plane_headless_image_generation.", "test_control_plane_focused.") for part in ("-k", name)]]
+    image_contract_checks = {"headless-image-approval-contract-unit", "headless-image-approval-contract-types",
+        "headless-image-generation-owner-unit", "headless-image-generation-owner-types",
+        "headless-image-approval-controller", "documentation", "agent-support", "architecture"}
+    if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
+            *IMAGE_APPROVAL_CONTRACT_REQUIRED[2:], *IMAGE_GENERATION_OWNER_REQUIRED[-2:]} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_APPROVAL_CONTRACT_SCOPE)
+            and explicit_required <= image_contract_checks
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_APPROVAL_CONTRACT_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_GENERATION_OWNER_SUPPORT + (IMAGE_GENERATION_OWNER_CONTROLLER,)})
+            and image_contract_checks - {"documentation", "agent-support", "architecture"} <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in image_contract_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_contract_checks]
     if ({TRAINING_FRESH_GUARD, TRAINING_FRESH_GUARD_TEST} <= set(paths) <= set(TRAINING_FAILURE_SOURCE_SCOPE)
             and "focused-tests" not in explicit_required
             and _automatic_files_available(root, {"automatic_required_files": (

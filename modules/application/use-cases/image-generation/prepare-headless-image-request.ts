@@ -1,11 +1,11 @@
 import {createHash} from "node:crypto";
 import {isDeepStrictEqual, types} from "node:util";
-import {readHeadlessModelImagePlanRequest, readHeadlessModelRecord, type HeadlessHostIncarnationId} from "../../../contracts/headless";
+import {readHeadlessModelImagePlanRequest, readHeadlessImageCheckpointReference, readHeadlessModelRecord, type HeadlessHostIncarnationId} from "../../../contracts/headless";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {snapshotBoundedImageGenerationRequest} from "../../../contracts/image-generation";
 import {copyHeadlessModelWorkflowData} from "../model/headless-model-download-preview.use-case";
 import type {ReadHeadlessModelMetadataUseCase} from "../model/headless-model-metadata.use-case";
-import type {ImageCheckpointInspectionTarget} from "../../ports/image/approved-image-generation.port";
+export type {HeadlessImageCheckpointReference} from "../../../contracts/headless";
 
 function wellFormed(text: string) {
   for (let index = 0; index < text.length; index++) {
@@ -46,11 +46,6 @@ export function prepareHeadlessImageRequest(raw: unknown, currentHost: HeadlessH
   } catch {return invalid;}
 }
 
-export interface HeadlessImageCheckpointReference extends ImageCheckpointInspectionTarget {
-  readonly byteLength: number;
-  readonly sha256: string;
-}
-
 /** Private input binding, not an inspection result or approval. A caller can
  * supply matching reference data without owning its bytes. Original proposal,
  * ModelRead, inspection and execution owners must independently revalidate it.
@@ -61,18 +56,11 @@ export function prepareHeadlessImageCheckpointRequest(raw: unknown, currentHost:
     const bound = prepareHeadlessImageRequest(raw, currentHost);
     if (!bound.ok) return bound;
     if (types.isProxy(reference)) return invalid;
-    const row = readStrictPassiveRecord(reference, ["workspaceId", "modelRecordId", "updatedAt", "fileName", "byteLength", "sha256"]);
-    if (Object.keys(row).length !== 6 || typeof row.workspaceId !== "string" || typeof row.modelRecordId !== "string" ||
-        typeof row.updatedAt !== "string" || typeof row.fileName !== "string" || row.fileName.length > 240 ||
-        !/^[A-Za-z0-9][A-Za-z0-9._-]*\.safetensors$/.test(row.fileName) || row.fileName.includes("..") ||
-        typeof row.byteLength !== "number" || !Number.isSafeInteger(row.byteLength) || row.byteLength < 10 ||
-        typeof row.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(row.sha256)) return invalid;
+    const checkpointReference = readHeadlessImageCheckpointReference(copyHeadlessModelWorkflowData(reference));
+    if (!checkpointReference) return invalid;
     const input = bound.prepared.plan.input;
-    if (row.workspaceId !== input.workspaceId || row.modelRecordId !== input.model.modelRecordId || row.updatedAt !== input.model.updatedAt)
+    if (checkpointReference.workspaceId !== input.workspaceId || checkpointReference.modelRecordId !== input.model.modelRecordId || checkpointReference.updatedAt !== input.model.updatedAt)
       return {ok: false, code: "headless.stale"} as const;
-    const checkpointReference: Readonly<HeadlessImageCheckpointReference> = Object.freeze({
-      workspaceId: input.workspaceId, modelRecordId: input.model.modelRecordId, updatedAt: input.model.updatedAt,
-      fileName: row.fileName, byteLength: row.byteLength, sha256: row.sha256});
     return {ok: true, prepared: Object.freeze({...bound.prepared, checkpointReference,
       checkpointSelection: "reference-only" as const, checkpointBytes: "not-checked" as const})} as const;
   } catch {return invalid;}

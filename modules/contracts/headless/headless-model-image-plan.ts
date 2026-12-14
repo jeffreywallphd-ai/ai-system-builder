@@ -36,6 +36,25 @@ export interface HeadlessModelImagePlanRequest {
   };
 }
 
+/** Descriptive reference only. Neither its hash nor its byte count proves file
+ * observation, supplier trust, ModelRead permission or runtime admission. */
+export interface HeadlessImageCheckpointReference {
+  readonly workspaceId: WorkspaceId;
+  readonly modelRecordId: string;
+  readonly updatedAt: string;
+  readonly fileName: string;
+  readonly byteLength: number;
+  readonly sha256: string;
+}
+
+/** Exact proposal input for the existing approval owner to consume later.
+ * This separate reader does not widen the legacy intent or public plan parser. */
+export interface HeadlessModelImageApprovalRequest extends HeadlessModelImagePlanRequest {
+  readonly input: HeadlessModelImagePlanRequest["input"] & {
+    readonly checkpointReference: HeadlessImageCheckpointReference;
+  };
+}
+
 const invalid = {ok: false, code: "headless.invalid-request"} as const;
 const digest = (value: unknown): value is string => typeof value === "string" && /^sha256:[a-f0-9]{64}$/.test(value);
 const credential = (value: string) => hasKnownPassiveCredential(value) || /\bbearer\s+\S+/i.test(value);
@@ -46,6 +65,19 @@ function record(value: unknown, required: readonly string[], optional: readonly 
   const row = readStrictPassiveRecord(value, [...required, ...optional]);
   if (required.some(key => !Object.prototype.hasOwnProperty.call(row, key))) throw new Error("Incomplete image intent.");
   return row;
+}
+
+export function readHeadlessImageCheckpointReference(value: unknown): HeadlessImageCheckpointReference | undefined {
+  try {
+    const row = record(copyBoundedPassiveData(value), ["workspaceId", "modelRecordId", "updatedAt", "fileName", "byteLength", "sha256"]);
+    if (!isWorkspaceId(row.workspaceId) || !isHeadlessModelRecordId(row.modelRecordId) || !isHeadlessModelTimestamp(row.updatedAt) ||
+        typeof row.fileName !== "string" || row.fileName.length > 240 ||
+        !/^[A-Za-z0-9][A-Za-z0-9._-]*\.safetensors$/.test(row.fileName) || row.fileName.includes("..") ||
+        typeof row.byteLength !== "number" || !Number.isSafeInteger(row.byteLength) || row.byteLength < 10 ||
+        typeof row.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(row.sha256)) return;
+    return Object.freeze({workspaceId: row.workspaceId, modelRecordId: row.modelRecordId, updatedAt: row.updatedAt,
+      fileName: row.fileName, byteLength: row.byteLength, sha256: row.sha256});
+  } catch {return;}
 }
 
 export function readHeadlessModelImageSettings(value: unknown): HeadlessModelImageSettings | undefined {
@@ -89,6 +121,24 @@ export function readHeadlessModelImagePlanRequest(value: unknown, currentHost: H
         name: input.name, model: Object.freeze({modelRecordId: model.modelRecordId, updatedAt: model.updatedAt}),
         promptDigest: input.promptDigest, ...(typeof input.negativePromptDigest === "string" ? {negativePromptDigest: input.negativePromptDigest} : {}),
         settings})}) satisfies HeadlessModelImagePlanRequest;
+    return {ok: true, request} as const;
+  } catch {return invalid;}
+}
+
+export function readHeadlessModelImageApprovalRequest(value: unknown, currentHost: HeadlessHostIncarnationId) {
+  try {
+    const outer = record(copyBoundedPassiveData(value), ["version", "operation", "input"]);
+    const input = record(outer.input, ["hostIncarnationId", "workspaceId", "idempotencyKey", "name", "model", "promptDigest", "settings", "checkpointReference"],
+      ["negativePromptDigest"]);
+    const {checkpointReference: rawReference, ...intent} = input;
+    const decoded = readHeadlessModelImagePlanRequest({...outer, input: intent}, currentHost);
+    if (!decoded.ok) return decoded;
+    const checkpointReference = readHeadlessImageCheckpointReference(rawReference);
+    if (!checkpointReference) return invalid;
+    const target = decoded.request.input;
+    if (checkpointReference.workspaceId !== target.workspaceId || checkpointReference.modelRecordId !== target.model.modelRecordId ||
+        checkpointReference.updatedAt !== target.model.updatedAt) return {ok: false, code: "headless.stale"} as const;
+    const request = Object.freeze({...decoded.request, input: Object.freeze({...target, checkpointReference})}) satisfies HeadlessModelImageApprovalRequest;
     return {ok: true, request} as const;
   } catch {return invalid;}
 }
