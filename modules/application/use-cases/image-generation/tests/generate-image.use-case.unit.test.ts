@@ -43,6 +43,13 @@ function createRuntimeTaskRegistryFake(): RuntimeTaskRegistryPort {
 }
 
 describe("GenerateImageUseCase", () => {
+  it("does not reconstruct a private output read from a supplied invocation-shaped object", () => {
+    let calls = 0;
+    const useCase = new GenerateImageUseCase({runtimeTaskRegistry: createRuntimeTaskRegistryFake(), taskAuthority: {} as never});
+    const original = {async invoke() {calls++; return {} as never;}, async isSettled() {calls++; return true;}, prepareObservation() {calls++; return undefined;}};
+    const read = useCase.prepareApprovedImageOutputReview(original, {isCurrent() {calls++; return true;}, async authorize() {calls++; return true;}});
+    expect(read).toBe(undefined); expect(calls).toBe(0);
+  });
   it('detaches admitted request data before authority and model awaits',async()=>{
     const runtimeTaskRegistry=createRuntimeTaskRegistryFake();
     const request:ImageGenerationRequest={prompt:'Original',latentSource:{kind:'artifact',artifactId:'before.latent'},faceId:{enabled:true,references:[{artifactId:'before.face'}]},engineHints:{quality:'balanced'}};

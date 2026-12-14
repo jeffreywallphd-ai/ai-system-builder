@@ -698,6 +698,16 @@ GENERATED_IMAGE_INSPECTION_LEGACY = (
     "modules/adapters/storage/filesystem/artifact-store/tests/filesystem-generated-image-persistence.adapter.unit.test.ts")
 GENERATED_IMAGE_INSPECTION_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_generated_image_inspection.py"
 GENERATED_IMAGE_INSPECTION_SUPPORT = GENERATED_IMAGE_INSPECTION_REQUIRED + GENERATED_IMAGE_INSPECTION_LEGACY + (GENERATED_IMAGE_INSPECTION_CONTROLLER,)
+IMAGE_TASK_OUTPUT_REVIEW_REQUIRED = (
+    "modules/application/ports/image/approved-image-output-review.port.ts", IMAGE_GENERATION_OWNER_REQUIRED[0],
+    "modules/application/use-cases/image-generation/prepare-approved-image-output-review.ts",
+    "modules/application/use-cases/image-generation/tests/approved-image-output-review.unit.test.ts",
+    "modules/hosts/shared/composition/headlessImageGenerationOutputReview.ts",
+    "modules/hosts/shared/composition/tests/headless-image-generation-output-review.unit.test.ts",
+    IMAGE_GENERATION_OWNER_REQUIRED[1], IMAGE_EXECUTION_REQUIRED[6])
+IMAGE_TASK_OUTPUT_REVIEW_TESTS = tuple(IMAGE_TASK_OUTPUT_REVIEW_REQUIRED[i] for i in (3, 5))
+IMAGE_TASK_OUTPUT_REVIEW_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_headless_image_output_review.py"
+IMAGE_TASK_OUTPUT_REVIEW_SUPPORT = IMAGE_TASK_OUTPUT_REVIEW_REQUIRED + GENERATED_IMAGE_INSPECTION_REQUIRED[:3] + (IMAGE_TASK_OUTPUT_REVIEW_CONTROLLER,)
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -2110,6 +2120,11 @@ GENERATED_IMAGE_INSPECTION_SCOPE = GENERATED_IMAGE_INSPECTION_REQUIRED + (
     "modules/application/README.md", "modules/adapters/storage/filesystem/artifact-store/README.md",
     "docs/architecture/persistence-and-storage.md", "docs/security/headless-system-builder-threat-model.md",
     "dev-tools/helpers/control_plane/catalog.py", GENERATED_IMAGE_INSPECTION_CONTROLLER,
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
+IMAGE_TASK_OUTPUT_REVIEW_SCOPE = IMAGE_TASK_OUTPUT_REVIEW_REQUIRED + (
+    "modules/application/README.md", "modules/hosts/shared/composition/README.md",
+    "docs/architecture/runtime-model.md", "docs/architecture/persistence-and-storage.md", "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py", IMAGE_TASK_OUTPUT_REVIEW_CONTROLLER,
     "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
 
 STORY_TASK_SCOPE = (
@@ -47087,6 +47102,23 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-image-task-output-review-unit": {
+        "automatic_sources": tuple(IMAGE_TASK_OUTPUT_REVIEW_REQUIRED[i] for i in (0, 1, 2, 4)),
+        "automatic_required_files": IMAGE_TASK_OUTPUT_REVIEW_SUPPORT, "sources": IMAGE_TASK_OUTPUT_REVIEW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--")
+            + IMAGE_TASK_OUTPUT_REVIEW_TESTS,
+    },
+    "headless-image-task-output-review-types": {
+        "companion_to": "headless-image-task-output-review-unit", "sources": IMAGE_TASK_OUTPUT_REVIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
+            + IMAGE_TASK_OUTPUT_REVIEW_REQUIRED + GENERATED_IMAGE_INSPECTION_REQUIRED[:3],
+    },
+    "headless-image-task-output-review-controller": {
+        "interpreter": "python", "companion_to": "headless-image-task-output-review-unit", "sources": IMAGE_TASK_OUTPUT_REVIEW_SCOPE,
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_headless_image_output_review.py"),
+        "timeout": 180,
+    },
     "headless-generated-image-inspection-unit": {
         "automatic_sources": GENERATED_IMAGE_INSPECTION_REQUIRED[:3],
         "automatic_required_files": GENERATED_IMAGE_INSPECTION_SUPPORT, "sources": GENERATED_IMAGE_INSPECTION_SCOPE,
@@ -64081,6 +64113,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_execution_coverage]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_execution_coverage]
+    image_task_output_checks = {"headless-image-task-output-review-unit", "headless-image-task-output-review-types", "headless-image-task-output-review-controller"}
+    image_task_output_coverage = image_execution_coverage | image_task_output_checks
+    if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_TASK_OUTPUT_REVIEW_CONTROLLER, *IMAGE_TASK_OUTPUT_REVIEW_REQUIRED} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_TASK_OUTPUT_REVIEW_SCOPE)
+            and explicit_required <= image_task_output_coverage
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_TASK_OUTPUT_REVIEW_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_GENERATION_OWNER_SUPPORT + (IMAGE_GENERATION_OWNER_CONTROLLER,)})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_TASK_CONTROL_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_EXECUTION_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_EXECUTION_LEGACY_TESTS})
+            and (image_task_output_checks | image_execution_checks | image_control_checks |
+                {"headless-image-generation-owner-unit", "headless-image-generation-owner-types", "headless-image-approval-controller"}) <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in image_task_output_coverage]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_task_output_coverage]
     generated_image_checks = {"headless-generated-image-inspection-unit", "headless-generated-image-inspection-types",
         "headless-generated-image-inspection-controller"}
     generated_image_coverage = generated_image_checks | {"headless-image-output-review-unit", "headless-image-output-review-types",

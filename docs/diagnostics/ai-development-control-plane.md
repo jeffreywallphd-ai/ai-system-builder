@@ -5911,3 +5911,14 @@ duplicates and explicit generic coverage cannot borrow the closed profile.
 Original task review, separate import and actual runtime/host evidence remain
 pending until their own current candidate-bound checks pass.
 
+## Original task-bound image review feature profile
+
+The `headless-image-task-output-review-unit`,
+`headless-image-task-output-review-types` and
+`headless-image-task-output-review-controller` checks exercise the original
+application/task/filesystem join and current lineage, permission, source, data
+and lifetime refusal paths. Controlled native protocol fixtures supply no real
+engine or model qualification. The exact cohort retains existing related image
+consumers and repository gates; unknown scope and missing inputs do not borrow
+its narrowing. Public routes, separate approved import and actual host workflows
+remain later tasks. Final all-suite qualification stays at the roadmap boundary.

@@ -3,6 +3,9 @@ import {types} from "node:util";
 import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../../../contracts/shared";
 import type {ApprovedImageGenerationAdmission, ApprovedImageGenerationFence, ApprovedImageGenerationInvocation, ApprovedImageTaskObservationAdmission, InstalledImageTaskPreparationPort} from "../../ports/image/approved-image-generation.port";
 import {prepareOriginalApprovedImageTaskObservation} from "./prepare-approved-image-task-observation";
+import {prepareOriginalApprovedImageOutputReview} from "./prepare-approved-image-output-review";
+import type {ApprovedImageOutputReviewAdmission, OriginalApprovedImageOutputReviewResult} from "../../ports/image/approved-image-output-review.port";
+import type {GeneratedImageOutputInspectionPort} from "../../ports/image/approved-generated-image-output-read.port";
 import type { ImageGenerationTaskAuthorityService } from "../../services/image/image-generation-task-authority.service";
 import type { OwnedTaskReconcilerService } from "../../services/runtime/owned-task-reconciler.service";
 import { isWorkspaceId } from "../../../contracts/workspace";
@@ -33,10 +36,13 @@ interface OriginalImageStart {
 }
 
 export class GenerateImageUseCase {
+  private readonly outputReviews = new WeakMap<object, (admission: ApprovedImageOutputReviewAdmission) =>
+    HeadlessAutomationInvocation<OriginalApprovedImageOutputReviewResult> | undefined>();
   public constructor(
     private readonly dependencies: {
       runtimeTaskRegistry: RuntimeTaskRegistryPort;
       installedImageTaskPreparation?: InstalledImageTaskPreparationPort;
+      generatedImageOutputInspection?: GeneratedImageOutputInspectionPort;
       taskAuthority: ImageGenerationTaskAuthorityService;
       taskReconciler?: OwnedTaskReconcilerService;
       createRequestId?: () => string;
@@ -71,6 +77,13 @@ export class GenerateImageUseCase {
     } catch {return;}
   }
 
+  /** Match only a live original capability created on this application owner.
+   * Accepted IDs or serialized metadata cannot recreate this weak association. */
+  public prepareApprovedImageOutputReview(original: ApprovedImageGenerationInvocation,
+    admission: ApprovedImageOutputReviewAdmission): HeadlessAutomationInvocation<OriginalApprovedImageOutputReviewResult> | undefined {
+    try {return this.outputReviews.get(original)?.(admission);} catch {return;}
+  }
+
   private prepareOriginalImageInvocation(raw: ImageGenerationRequest, rawContext: ApplicationRequestContext,
     permission?: RuntimeImageTaskAdmission, resolver?: ModelCheckpointResolverPort, outputReviewRequired = false):
       (HeadlessAutomationInvocation<StartRuntimeTaskResult> & Partial<Pick<ApprovedImageGenerationInvocation, "prepareObservation">>) | undefined {
@@ -82,6 +95,11 @@ export class GenerateImageUseCase {
       readStrictPassiveRecord(context, ["organizationId", "principalId", "workspaceId", "requestId", "correlationId"]);
       if (!isWorkspaceId(context.workspaceId)) throw unavailable();
       const dependencies = this.dependencies, runtime = dependencies.runtimeTaskRegistry, authority = dependencies.taskAuthority;
+      const outputInspector = outputReviewRequired ? dependencies.generatedImageOutputInspection : undefined;
+      const prepareInspection = outputInspector && originalModelMethod(outputInspector, "prepareInspection", unavailable);
+      if (outputInspector && !prepareInspection) return;
+      const outputShape = outputReviewRequired && request.width !== undefined && request.height !== undefined && request.numImages !== undefined
+        ? Object.freeze({width: request.width, height: request.height, count: request.numImages}) : undefined;
       const preparation = outputReviewRequired ? dependencies.installedImageTaskPreparation : runtime;
       const prepare = preparation && originalModelMethod(preparation, "prepareImageTask", unavailable);
       if (!prepare) return;
@@ -91,11 +109,13 @@ export class GenerateImageUseCase {
       const cancelTask = outputReviewRequired ? originalModelMethod(runtime, "cancelTask", unavailable) : undefined;
       const assertOwned = outputReviewRequired ? originalModelServiceMethod(authority, "assertOwned", unavailable) : undefined;
       if (outputReviewRequired && (!readTask || !cancelTask || !assertOwned)) return;
-      const dependencyKeys = ["runtimeTaskRegistry", "installedImageTaskPreparation", "taskAuthority", "taskReconciler", "createRequestId", "modelCheckpointResolver", "runtimeCapabilityGuard"] as const;
+      const dependencyKeys = ["runtimeTaskRegistry", "installedImageTaskPreparation", "taskAuthority", "taskReconciler", "createRequestId", "modelCheckpointResolver", "runtimeCapabilityGuard",
+        ...(outputReviewRequired ? ["generatedImageOutputInspection"] as const : [])] as const;
       const dependenciesBefore = dependencyKeys.map(key => dependencies[key]);
       const callbacks = [
         [authority, outputReviewRequired ? "reserveForOutputReview" : "reserve"], [authority, "assertOwned"], [authority, "assertCanStart"],
         ...(outputReviewRequired ? [[runtime, "getTaskStatus"], [runtime, "cancelTask"]] : []),
+        ...(outputInspector ? [[outputInspector, "prepareInspection"]] : []),
         ...(dependencies.modelCheckpointResolver ? [[dependencies.modelCheckpointResolver, "resolveCheckpoint"]] : []),
         ...(resolver ? [[resolver, "resolveCheckpoint"]] : []),
         ...(dependencies.runtimeCapabilityGuard ? [[dependencies.runtimeCapabilityGuard, "requireCapabilityReady"]] : []),
@@ -161,7 +181,7 @@ export class GenerateImageUseCase {
           if (Object.keys(fields).length !== 6 || Object.values(fields).some(fn => typeof fn !== "function" || types.isProxy(fn))) {faulted = true; throw unavailable();}
           childMethods = fields;
         }});
-      return Object.freeze({async invoke() {
+      const preparedOriginal = Object.freeze({async invoke() {
         if (invoked) throw unavailable(); invoked = true;
         const selectedRequest = request; request = undefined;
         try {
@@ -208,6 +228,21 @@ export class GenerateImageUseCase {
           return confirmed;
         }).finally(() => {observation = undefined;}); return observation;
       }});
+      if (outputReviewRequired && outputInspector && prepareInspection && outputShape) {
+        this.outputReviews.set(preparedOriginal, admission => {
+          try {
+            structureCurrent();
+            if (!invoked || !closed || faulted || !acceptedRequestId) return;
+            const requestId = acceptedRequestId;
+            return prepareOriginalApprovedImageOutputReview({requestId, workspaceId: context.workspaceId!, ...outputShape, admission,
+              source: Object.freeze({assertCurrent: structureCurrent,
+                assertOwned: () => Reflect.apply(assertOwned!, authority, [requestId, context.workspaceId, "read"]),
+                read: () => Reflect.apply(readTask!, runtime, [requestId]),
+                prepareInspection: (target, authority) => Reflect.apply(prepareInspection, outputInspector, [target, authority])})});
+          } catch {return;}
+        });
+      }
+      return preparedOriginal;
     } catch {return;}
   }
 

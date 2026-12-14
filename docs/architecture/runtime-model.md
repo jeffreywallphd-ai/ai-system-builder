@@ -4334,3 +4334,18 @@ compose the local training port but cannot enable the strict Native port or
 original Model-source mode. Task JSON and inherited environment packets select
 neither limits nor this capability. This adds no production default limits,
 public host activation or actual host/resource qualification.
+
+## Original image output inspection lifetime
+
+Approved image output reads are prepared only by the original GenerateImage
+instance for a matching accepted in-process start capability. Optional configured
+file inspection is captured with its original source methods; it is not supplied
+by request metadata. Explicit finite shape survives prompt clearing. Original
+native output and task read authority precede serial original PNG inspection.
+
+The enclosing read retains its children before entry and can report IO closed
+only after its own original returns and every original file-reader witness is
+known closed. Unknown contracts remain uncertain; known still-open readers can
+later prove only physical read closure, never a successful review. Neither read
+success nor a task status retires the original generation/native work. Default
+generation and its three-method delegated invocation shape remain unchanged.

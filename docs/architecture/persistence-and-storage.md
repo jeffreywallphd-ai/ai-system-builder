@@ -830,3 +830,18 @@ later separately approved import must reverify the reviewed bytes during its
 own copy. Local observations do not supply immutable storage, Native custody,
 hostile same-account race protection or the separate protected storage service.
 
+## Task-bound image review observations
+
+The private original image review joins accepted metadata, original application
+ownership and configured PNG inspection. File IO remains outside retriable
+metadata transactions. Current actor/client/workspace/host policy and accepted
+native lineage are checked in the actual transaction owner. Exact file selections
+stay private; public review projects only bounded dimensions, bytes and hashes.
+
+A deterministic digest binds the task/plan and observed image facts. The current
+in-process reference is replaced when those facts change; old digests cannot
+recover a new file reference or reconstruct task ownership after restart. These
+are independently authorized per-read observations, not an immutable or atomic
+multi-image snapshot. Separate import must recheck current lineage/permission,
+match the approved observed bytes and verify the actual copy. This component
+writes no artifact, catalog, primary binding or new task metadata.

@@ -15,6 +15,7 @@ import {HeadlessBuildPlanReviewUseCase} from "../../../../application/use-cases/
 import {GenerateImageUseCase} from "../../../../application/use-cases/image-generation/generate-image.use-case";
 import {ImageGenerationTaskAuthorityService} from "../../../../application/services/image/image-generation-task-authority.service";
 import type {ApprovedImageGenerationAdmission} from "../../../../application/ports/image/approved-image-generation.port";
+import type {GeneratedImageOutputInspectionPort} from "../../../../application/ports/image/approved-generated-image-output-read.port";
 import {createComfyUiImageGenerationRuntimeAdapter} from "../../../../adapters/runtime/comfyui/createComfyUiImageGenerationRuntimeAdapter";
 
 /** Real platform transaction variants and synthetic metadata only. No image
@@ -73,7 +74,7 @@ export async function imageExecutionFixture(t: TestContext, storage: "Core" | "S
 /** Original application, task authority and Comfy task adapter. Only managed
  * installation/health, native HTTP and checkpoint byte IO are controlled here;
  * those physical boundaries keep their separate qualification. */
-export function imageApplicationFixture(f: Awaited<ReturnType<typeof imageExecutionFixture>>) {
+export function imageApplicationFixture(f: Awaited<ReturnType<typeof imageExecutionFixture>>, generatedImageOutputInspection?: GeneratedImageOutputInspectionPort) {
   const native = {installedStarts: 0, ordinaryStarts: 0, submissions: 0, terminal: false, historyReads: 0,
     cancellations: 0, cancelConfirmed: true, onCancel: async () => {},
     onHistory: async () => {}, beforeResolve: async () => {}, inputs: [] as unknown[]};
@@ -93,6 +94,7 @@ export function imageApplicationFixture(f: Awaited<ReturnType<typeof imageExecut
   }}, organizationContextProvider: {getCurrentOrganizationContext: () => ({organizationId: context.organizationId, principalId: context.principalId})},
     workspaceAuthorization: {async authorizeWorkspaceOperation(input) {if (!f.state.allowed || input.workspace.workspaceId !== context.workspaceId) throw Error("Synthetic permission denial");}}});
   const generation = new GenerateImageUseCase({runtimeTaskRegistry: runtime, installedImageTaskPreparation: runtime.installedImageTaskPreparation,
+    ...(generatedImageOutputInspection ? {generatedImageOutputInspection} : {}),
     taskAuthority: authority, createRequestId: () => randomUUID(), runtimeCapabilityGuard: {async requireCapabilityReady() {throw Error("Ordinary activation is forbidden");}}});
   const admission: {-readonly [K in keyof ApprovedImageGenerationAdmission]: ApprovedImageGenerationAdmission[K]} = {
     isCurrent: () => f.state.current,

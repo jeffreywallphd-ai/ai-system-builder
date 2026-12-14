@@ -443,3 +443,24 @@ approval, import or cleanup. The subsequent task-bound review must bind the
 facts to current actor, client, host and accepted task lineage. Import must
 separately authorize and reverify the exact bytes at its own copy handoff.
 
+## Original approved image output review
+
+The original GenerateImage application instance keeps a private weak association
+between its approved start capability and output-review preparation. Only that
+same object, after known acceptance, can prepare a read. Cloned capabilities,
+saved task IDs, another application instance or missing configured inspection
+cannot recreate it. The existing three-method image invocation stays compatible;
+ordinary image behavior and prompt clearing remain unchanged.
+
+The prepared original read checks current task ownership, succeeded native
+output, finite explicit dimensions/count and safe unique PNG selections. It
+uses the configured original file inspector serially, retains every child before
+entry and observes its actual IO closure. Unknown returns stay held. Safe file
+facts and private selections remain distinct; public composition removes paths,
+file names, prompts and native metadata. A read is no import decision or native
+generation retirement. Separate import must authorize and recheck exact bytes.
+
+An inspector's literal unavailable reply is an inert, known unused refusal;
+no child read has entered. It adds no IO uncertainty. Any earlier entered
+children still require their own original closure evidence, and malformed or
+asynchronous preparation contracts remain unconfirmed.

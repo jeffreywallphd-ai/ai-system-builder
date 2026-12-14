@@ -1198,3 +1198,25 @@ IDs, paths, stale/foreign/active data and unavailable permissions yield no choic
 The existing repository applies its limit after an organization-wide list; this
 change avoids that read on normal chat turns, but does not redesign its storage
 pagination. Training numbers are draft preferences, not runtime limit overrides.
+
+## Private task-bound image output review
+
+`composeApprovedImageOutputReview` joins the same execution owner's retained
+task to actual accepted metadata through the original platform transaction. It
+requires current organization, workspace, actor, registered client and host read
+policy. Its factory is the original GenerateImage prototype entry; metadata or a
+replacement factory cannot manufacture its application association.
+
+The exact prepared read is registered through the existing original invocation
+scope before entry. Its original child file reads and settlement remain separate
+from generation/native completion. Responses contain task identity, image indexes,
+dimensions, byte counts and SHA-256 only. Repeated unchanged observations preserve
+the review digest; changed facts replace the old private source reference. The
+private lookup checks original source identity but grants no permission. The
+later import owner must freshly authorize and reverify the reviewed bytes.
+
+Concurrent requests cannot clear another operation. Withdrawal, closed admission,
+wrong/unknown lineage, missing originals, malformed outputs and uncertain read IO
+withhold review. These are per-read local observations, not immutable storage or
+an atomic multi-image snapshot. No public tool, engine start, external image
+transfer, import, cleanup, restart adoption or real-host qualification is enabled.

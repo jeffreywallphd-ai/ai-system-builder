@@ -10333,3 +10333,28 @@ qualify hostile same-account races, immutable storage or public host journeys.
 The original task review and separate exact-byte import must still compose their
 own current authorization, task association and actual-copy revalidation.
 
+## Original task-bound generated-image review
+
+The private review owner protects original task/file association, read policy and
+private prompt/path/native data. It reads the real accepted task and native ID
+under current actor, organization, workspace, client and host authority in the
+original transaction. Metadata is not a live capability. The original application
+instance alone holds the weak start-to-output association; clones, another owner
+and arbitrary replacement factories cannot provide that source.
+
+Preparation is inert. The enclosing original invocation is registered before
+entry; bounded native outputs and actual child PNG reads use pinned source and
+fresh current controls. Strict original Promise observation boxes fulfillment
+and refuses active/proxy/unknown contracts. Unsafe, duplicate, foreign, changed
+or unsupported output data cannot become file authority. Known IO closure stays
+independent from business authorization; uncertain reads remain held and no
+acknowledgement proves native generation cleanup.
+
+Safe public facts omit filenames, local paths, image bytes, prompts and arbitrary
+native metadata. Private source references are checked against the same original
+task source and current review digest. They confer no import or cleanup right.
+Per-read observations do not freeze files or prove an atomic multi-image set;
+the separately approved import must reverify exact bytes at its actual copy.
+Tests join real Core/SQLite task owners, the original application/runtime adapter
+and real PNG files with controlled native HTTP/health/checkpoint fixtures. They
+do not qualify a real engine, model, host, supplier or stronger storage boundary.

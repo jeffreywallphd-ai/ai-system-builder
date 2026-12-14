@@ -966,3 +966,13 @@ are regular available files. Unknown/duplicate scope, missing inputs, ordinary
 persistence edits and explicit generic checks keep conservative coverage.
 The controller tests execute the actual unit/type commands and verify fallback.
 
+## Focused original image-output review checks
+
+`headless-image-task-output-review-unit` runs complete application and joined
+Core/SQLite/PNG review cases. Its strict-type and controller companions cover the
+private original task/file seam. A new producer or original GenerateImage edit
+selects these consumers when all bounded support exists. The exact new cohort
+retains selected original start/control/execution/ordinary and host type/build
+consumers plus documentation, agent and architecture gates. Missing, nonregular,
+duplicate, unknown or explicit generic scope retains conservative coverage.
+Fixed commands perform no model inference/download or full-system qualification.
