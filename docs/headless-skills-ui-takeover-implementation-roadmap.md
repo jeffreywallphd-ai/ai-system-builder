@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-14T07:25:02Z`
+- Updated: `2026-12-14T09:00:01Z`
 
 ## Objective
 
@@ -919,10 +919,10 @@ Let an authorized headless client generate an image with an explicitly selected 
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Review the image model and task**: 2 of 5 tasks complete
+- **Review the image model and task**: 3 of 5 tasks complete
   - Inspect a saved image checkpoint (`image-checkpoint-preview`): complete
   - Bind the image prompt and settings (`image-private-input-binding`): complete
-  - Define the exact image approval contract (`image-exact-approval-contract`): planned
+  - Define the exact image approval contract (`image-exact-approval-contract`): complete
   - Prepare image proposals from current model and file reads (`image-current-proposal-preparation`): planned
   - Review and approve an exact image task (`review-exact-image-task`): planned
 - **Generate and import images**: 0 of 8 tasks complete
