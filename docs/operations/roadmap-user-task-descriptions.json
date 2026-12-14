@@ -3908,6 +3908,22 @@
           "Keep normal startup and the original process, Stop and cleanup controls. Real image tests remain separate."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-generated-file-inspection",
+      "source_definition_digest": "71de19367d7a3b2a3d7095b00aa85aed4076621055b4fd1ae7d54c8aa1ba9d96",
+      "user_description": {
+        "title": "Inspect generated image files",
+        "purpose": "Check a generated image file before task review and import.",
+        "scope": [
+          "Read only the current task image from the configured output folder.",
+          "Check the image type, dimensions, size and checksum with bounded reads; refuse unsafe or changed files.",
+          "Do not report success unless reading and closing are confirmed. Starting a model, task review and import remain separate."
+        ]
+      }
     }
   ]
 }
