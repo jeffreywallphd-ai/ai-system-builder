@@ -10386,6 +10386,27 @@ is created. Tests use isolated synthetic images/files, exact-copy and mutation/
 permission/close cases plus existing image/training-storage consumers; no model
 quality, installed engine, hostile same-account race or crash proof is supplied.
 
+## Separate generated-image import intent
+
+This data-only contribution protects exact selection and separate-consent
+semantics. Untrusted agents can propose task/review identifiers and image facts;
+these values establish neither ownership nor permission. The strict standalone
+reader copies and freezes a bounded ordered selection, refuses missing/unknown
+and active fields, and excludes protected prompts, paths, native payloads,
+credentials, artifact/storage keys and asserted approval. Existing PNG count,
+dimension and byte ceilings remain syntax limits only.
+
+The descriptive preview says that import creates new image records, keeps source
+files and requires separate approval, with no provider/model calls. Actual bytes,
+task lineage and native custody remain unchecked. No generic plan/read/step
+decoder, public host/tool or execution path is enabled. The original owner must
+later bind the exact current task/actor/client/host and selected original review,
+fresh existing approval and permissions, retained byte publication and conditional
+artifact/binding/image creation. Input digests and generation consent cannot
+supply those checks. Contract tests cover selection ambiguity, all bounds,
+mutation/detachment, active data, private fields and unchanged public denial;
+they qualify no real file, runtime, image quality or host workflow.
+
 ## Guarded create-only image records
 
 The new image creation role protects saved image identities and scoped metadata

@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The `headless-image-import-contract-*` checks run the complete standalone exact
+import, original image intent/build-plan/approval contract files and strict
+affected types. Their controller executes the fixed commands and verifies
+missing/nonregular support, unknown/duplicate paths and explicit generic fallback.
+The exact bounded codec/barrel/docs/catalog scope also retains the existing
+image-approval contract pair and documentation/agent/architecture gates. Unknown
+or mixed changes keep normal checks. These checks enable no public import or
+permission and run no engine, model, accuracy or full-system suite.
+
 The fixed `headless-image-task-controls-*` pair executes original application IO,
 Core/SQLite task-control and shared-admission cases, plus strict affected types.
 Shared generation/admission/execution edits retain these consumers. Its exact

@@ -1,3 +1,15 @@
+## Exact image import contract checks
+
+The `headless-image-import-contract-unit`, `-types` and `-controller` profiles
+qualify a standalone passive import request and descriptive permission step.
+Whole original image intent/build-plan/approval contract files remain included,
+along with the original approval-contract pair and docs/agent/architecture gates.
+The bounded exact-scope route requires all regular original support files;
+missing/nonregular, duplicate, unknown or explicit generic sources preserve the
+normal fallback. Controller evidence executes the actual fixed commands.
+No public route, import approval, image byte/write proof, runtime/model call,
+parent completion or whole-system qualification follows from this contribution.
+
 ## Current Headless provider testing policy
 
 For Headless increment 10, use the [no-spend testing policy](../operations/headless-frontier-no-spend-testing-policy.json).

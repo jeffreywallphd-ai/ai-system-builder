@@ -1,5 +1,25 @@
 # Contracts
 
+## Separate generated-image import intent
+
+The standalone `models.import-images` reader describes an exact task, output
+review digest and one to eight selected PNG images. Ordered unique indices,
+dimensions, byte lengths and hashes are copied and frozen. Names and identifiers
+use the existing bounded Headless vocabulary. Prompts, physical file references,
+artifact/storage keys, native payloads and caller approval fields are refused.
+The existing image-format ceilings are syntax bounds, not machine admission.
+
+Its descriptive permission step requires separate import approval, creates new
+library images, keeps generated source files and makes no model/provider call.
+Original bytes, task lineage and native custody are explicitly unchecked. A
+digest is correlation data, not proof. The future original import owner must
+match actual current review bytes and task/actor/client/host, obtain fresh exact
+approval and authorization, and compose retained artifact-first creation.
+Generation approval cannot authorize import. This standalone codec does not
+extend the generic build-plan, read or step readers or enable any public tool,
+transport, file write, image registration, replay or recovery. Node ingress must
+reject proxies before pure contract reflection, as for other contract families.
+
 ## Neutral questions and answers
 
 Question presentation and answer syntax readers are passive transport codecs.

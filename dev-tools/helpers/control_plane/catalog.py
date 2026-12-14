@@ -741,6 +741,14 @@ IMAGE_CREATE_ONLY_LEGACY = (
 )
 IMAGE_CREATE_ONLY_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_image_asset_create_only.py"
 IMAGE_CREATE_ONLY_SUPPORT = IMAGE_CREATE_ONLY_REQUIRED + IMAGE_CREATE_ONLY_LEGACY + (IMAGE_CREATE_ONLY_CONTROLLER,)
+IMAGE_IMPORT_CONTRACT_REQUIRED = (
+    "modules/contracts/headless/headless-model-image-import-plan.ts",
+    "modules/contracts/headless/tests/headless-model-image-import-plan.unit.test.ts",
+    "modules/contracts/headless/index.ts",
+)
+IMAGE_IMPORT_CONTRACT_LEGACY = IMAGE_APPROVAL_CONTRACT_REQUIRED + (IMAGE_PLAN_APPROVAL_REQUIRED[5],)
+IMAGE_IMPORT_CONTRACT_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_image_import_contract.py"
+IMAGE_IMPORT_CONTRACT_SUPPORT = IMAGE_IMPORT_CONTRACT_REQUIRED + IMAGE_IMPORT_CONTRACT_LEGACY + (IMAGE_IMPORT_CONTRACT_CONTROLLER,)
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -2189,6 +2197,11 @@ IMAGE_CREATE_ONLY_SCOPE = IMAGE_CREATE_ONLY_REQUIRED + (
     "modules/adapters/persistence/image/README.md", "docs/architecture/persistence-and-storage.md",
     "docs/security/headless-system-builder-threat-model.md", "dev-tools/helpers/control_plane/catalog.py",
     IMAGE_CREATE_ONLY_CONTROLLER, "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
+)
+IMAGE_IMPORT_CONTRACT_SCOPE = IMAGE_IMPORT_CONTRACT_REQUIRED + (
+    "modules/contracts/README.md", "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py", IMAGE_IMPORT_CONTRACT_CONTROLLER,
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
 )
 STORY_TASK_REQUIRED = (
     "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/work.py",
@@ -47146,6 +47159,23 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-image-import-contract-unit": {
+        "automatic_sources": IMAGE_IMPORT_CONTRACT_REQUIRED, "automatic_required_files": IMAGE_IMPORT_CONTRACT_SUPPORT,
+        "sources": IMAGE_IMPORT_CONTRACT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--")
+            + (IMAGE_IMPORT_CONTRACT_REQUIRED[1],) + IMAGE_APPROVAL_CONTRACT_REQUIRED[1::2] + (IMAGE_PLAN_APPROVAL_REQUIRED[5],),
+    },
+    "headless-image-import-contract-types": {
+        "companion_to": "headless-image-import-contract-unit", "sources": IMAGE_IMPORT_CONTRACT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
+            + IMAGE_IMPORT_CONTRACT_REQUIRED + IMAGE_IMPORT_CONTRACT_LEGACY,
+    },
+    "headless-image-import-contract-controller": {
+        "interpreter": "python", "companion_to": "headless-image-import-contract-unit", "sources": IMAGE_IMPORT_CONTRACT_SCOPE,
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_image_import_contract.py"),
+        "timeout": 180,
+    },
     "headless-image-create-only-unit": {
         "automatic_sources": IMAGE_CREATE_ONLY_REQUIRED, "automatic_required_files": IMAGE_CREATE_ONLY_SUPPORT,
         "sources": IMAGE_CREATE_ONLY_SCOPE,
@@ -64206,6 +64236,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_task_output_coverage]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_task_output_coverage]
+    image_import_contract_checks = {"headless-image-import-contract-unit", "headless-image-import-contract-types", "headless-image-import-contract-controller"}
+    image_import_contract_coverage = image_import_contract_checks | {"headless-image-approval-contract-unit", "headless-image-approval-contract-types",
+        "documentation", "agent-support", "architecture"}
+    if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_IMPORT_CONTRACT_CONTROLLER, *IMAGE_IMPORT_CONTRACT_REQUIRED} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_IMPORT_CONTRACT_SCOPE)
+            and explicit_required <= image_import_contract_coverage
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_IMPORT_CONTRACT_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_APPROVAL_CONTRACT_SUPPORT})
+            and image_import_contract_checks <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in image_import_contract_coverage]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_import_contract_coverage]
     image_create_checks = {"headless-image-create-only-unit", "headless-image-create-only-types", "headless-image-create-only-controller"}
     image_create_coverage = image_create_checks | {"headless-image-output-review-unit", "headless-image-output-review-types",
         "documentation", "agent-support", "architecture"}
