@@ -633,6 +633,13 @@ IMAGE_PLAN_APPROVAL_LEGACY_TESTS = (
 IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT = IMAGE_PLAN_APPROVAL_LEGACY_TESTS + (
     IMAGE_PLAN_APPROVAL_REQUIRED[0], IMAGE_PLAN_APPROVAL_REQUIRED[6], IMAGE_PLAN_APPROVAL_REQUIRED[7],
     "apps/server/tsconfig.json", "apps/desktop/tsconfig.desktop.json")
+IMAGE_OUTPUT_REVIEW_TESTS = (IMAGE_GENERATION_OWNER_REQUIRED[1], IMAGE_GENERATION_OWNER_REQUIRED[3],
+    "modules/application/services/image/tests/image-generation-finalization-orchestrator.service.unit.test.ts",
+    "modules/application/services/image/tests/finalize-image-generation.service.unit.test.ts")
+IMAGE_OUTPUT_REVIEW_REQUIRED = (IMAGE_GENERATION_OWNER_REQUIRED[0], IMAGE_GENERATION_OWNER_REQUIRED[2],
+    "modules/application/services/image/image-generation-finalization-orchestrator.service.ts") + IMAGE_OUTPUT_REVIEW_TESTS + (
+    "modules/application/ports/runtime/runtime-task-registry.port.ts",)
+IMAGE_OUTPUT_REVIEW_TYPES = IMAGE_OUTPUT_REVIEW_REQUIRED[:6] + IMAGE_OUTPUT_REVIEW_REQUIRED[7:]
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -2023,6 +2030,10 @@ IMAGE_PLAN_APPROVAL_SCOPE = IMAGE_PLAN_APPROVAL_REQUIRED + (
     "dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
     "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
     "docs/security/headless-system-builder-threat-model.md", "docs/architecture/runtime-model.md")
+IMAGE_OUTPUT_REVIEW_SCOPE = IMAGE_OUTPUT_REVIEW_REQUIRED[:6] + ("modules/application/README.md",
+    "docs/architecture/runtime-model.md", "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
 
 STORY_TASK_SCOPE = (
     "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/work.py",
@@ -46999,6 +47010,17 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-image-output-review-unit": {
+        "automatic_sources": IMAGE_OUTPUT_REVIEW_REQUIRED[:7],
+        "automatic_required_files": IMAGE_OUTPUT_REVIEW_REQUIRED,
+        "sources": IMAGE_OUTPUT_REVIEW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + IMAGE_OUTPUT_REVIEW_TESTS,
+    },
+    "headless-image-output-review-types": {
+        "companion_to": "headless-image-output-review-unit", "sources": IMAGE_OUTPUT_REVIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM") + IMAGE_OUTPUT_REVIEW_TYPES,
+    },
     "headless-image-plan-approval-unit": {
         "automatic_sources": IMAGE_PLAN_APPROVAL_REQUIRED,
         "automatic_required_files": IMAGE_PLAN_APPROVAL_SUPPORT,
@@ -63859,6 +63881,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_contract_checks]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_contract_checks]
+    image_output_checks = {"headless-image-output-review-unit", "headless-image-output-review-types",
+        "headless-image-generation-owner-unit", "headless-image-generation-owner-types",
+        "normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build",
+        "normal-image-generation-desktop-types", "headless-image-approval-controller", "documentation", "agent-support", "architecture"}
+    if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
+            *IMAGE_OUTPUT_REVIEW_REQUIRED[:3], *IMAGE_OUTPUT_REVIEW_TESTS[:3]} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_OUTPUT_REVIEW_SCOPE)
+            and explicit_required <= image_output_checks
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_OUTPUT_REVIEW_REQUIRED + (IMAGE_GENERATION_OWNER_CONTROLLER,)})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_GENERATION_OWNER_SUPPORT})
+            and image_output_checks - {"documentation", "agent-support", "architecture"} <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in image_output_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_output_checks]
     if ({TRAINING_FRESH_GUARD, TRAINING_FRESH_GUARD_TEST} <= set(paths) <= set(TRAINING_FAILURE_SOURCE_SCOPE)
             and "focused-tests" not in explicit_required
             and _automatic_files_available(root, {"automatic_required_files": (

@@ -132,5 +132,38 @@ it("refuses changed artifact-backed completion evidence and malformed array memb
 });
 
 function createOrchestrator(dependencies: any) {
-  return new ImageGenerationFinalizationOrchestratorService({ taskAuthority: { assertOwned: async () => {} }, ...dependencies });
+  return new ImageGenerationFinalizationOrchestratorService({ taskAuthority: { allowsAutomaticFinalization: async () => true }, ...dependencies });
 }
+
+it("delegated image outputs remain in the original runtime without automatic persistence or registration", async () => {
+  const authority = new ImageGenerationTaskAuthorityService({
+    workspaceRepository: {readWorkspace: async (workspaceId: string) => ({workspaceId, status: "active"})} as never,
+    workspaceAuthorization: {authorizeWorkspaceOperation: async () => {}},
+  });
+  (await authority.reserveForOutputReview("review.task", "workspace-a")).accept();
+  let reads = 0, imports = 0;
+  const service = createOrchestrator({taskAuthority: authority,
+    runtimeTaskRegistry: {async getTaskStatus() {reads++; return {requestId: "review.task", workspaceId: "workspace-a",
+      taskType: TaskType.IMAGE_GENERATION, status: "succeeded", data: {outputReviewRequired: false,
+        outputs: [{artifactId: "forged.asset", storageKey: "generated/forged.png"}]}};}},
+    finalizeImageGenerationService: {async finalizeCompletedTask() {imports++; return {assets: []};}},
+  });
+  const results = await Promise.all([service.finalizeIfCompleted("review.task", "workspace-a"), service.finalizeIfCompleted("review.task", "workspace-a")]);
+  for (const result of results) expect(result).toEqual({finalized: false, reason: "image output requires separate import approval"});
+  expect(reads).toBe(0); expect(imports).toBe(0);
+  await authority.assertOwned("review.task", "workspace-a", "read");
+  await expect(service.finalizeIfCompleted("review.task", "workspace-b")).rejects.toThrow();
+  expect(reads).toBe(0);
+});
+
+it("missing or non-boolean custody proof never enables automatic import", async () => {
+  let reads = 0;
+  for (const value of [undefined, null, 1, "true", {}]) {
+    const service = createOrchestrator({taskAuthority: {allowsAutomaticFinalization: async () => value},
+      runtimeTaskRegistry: {async getTaskStatus() {reads++; throw Error("Must not read");}}});
+    expect(await service.finalizeIfCompleted("review.task", "workspace-a")).toMatchObject({finalized: false});
+  }
+  const missing = createOrchestrator({taskAuthority: {assertOwned: async () => {}}, runtimeTaskRegistry: {async getTaskStatus() {reads++;}}});
+  await expect(missing.finalizeIfCompleted("review.task", "workspace-a")).rejects.toThrow();
+  expect(reads).toBe(0);
+});

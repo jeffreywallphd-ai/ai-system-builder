@@ -4272,6 +4272,16 @@ fulfillment before consuming it. Unknown or modified prepare/Start/cleanup
 returns remain unconfirmed; synchronous settlement/release evidence must be
 boolean. The final currentness callback is followed by another original-method
 identity check before an effect can proceed.
+
+Delegated prepared image tasks use an original reservation marked for output
+review. Automatic image finalization consults that accepted ownership under
+current write policy before any output read, cached receipt, persistence or
+asset registration. Request/worker flags cannot select or reverse the mode.
+Outputs remain in the original runtime for later exact review and separately
+approved import. Ordinary headed reservations and the existing direct approved
+start are unchanged; Headless execution must use the delegated prepared entry.
+No new file store, cleanup policy, import permission or real-host qualification
+is supplied by this custody distinction.
 ## Training-only original worker resource selection
 
 The optional trusted `boundedLocalWorkerResourceProfile` configures the existing

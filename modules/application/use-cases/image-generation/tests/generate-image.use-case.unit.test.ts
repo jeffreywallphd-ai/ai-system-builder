@@ -502,11 +502,11 @@ it("original image rechecks dependency structure after the last synchronous perm
   const baseline = preparedApprovedImageFixture(); let boundaries = 0;
   baseline.admission.isCurrent = () => {boundaries++; return true;};
   await baseline.prepare()!.invoke(); assert.ok(boundaries > 5);
-  for (const method of ["reserve", "requireCapabilityReady"] as const) for (let target = 1; target <= boundaries; target++) {
+  for (const method of ["reserveForOutputReview", "requireCapabilityReady"] as const) for (let target = 1; target <= boundaries; target++) {
     const f = preparedApprovedImageFixture(); let calls = 0, replacementEffects = 0;
     f.admission.isCurrent = () => {
       if (++calls === target) {
-        const owner = method === "reserve" ? f.taskAuthority : (f.useCase as any).dependencies.runtimeCapabilityGuard;
+        const owner = method === "reserveForOutputReview" ? f.taskAuthority : (f.useCase as any).dependencies.runtimeCapabilityGuard;
         Object.defineProperty(owner, method, {value: async () => {replacementEffects++; throw Error("Replacement must not run");}});
       }
       return true;
@@ -514,6 +514,21 @@ it("original image rechecks dependency structure after the last synchronous perm
     const invocation = f.prepare(); assert.ok(invocation); await assert.rejects(invocation.invoke());
     assert.equal(replacementEffects, 0, `${method}/${target}`);
   }
+});
+
+it("only the original delegated image invocation reserves output for separate import review", async () => {
+  const delegated = preparedApprovedImageFixture();
+  delegated.request.engineHints = {outputReviewRequired: false} as never;
+  const invocation = delegated.prepare(); assert.ok(invocation); await invocation.invoke();
+  assert.equal(await delegated.taskAuthority.allowsAutomaticFinalization("img-req-1", "workspace-a"), false);
+  delegated.native.terminal = true; assert.equal(await invocation.isSettled(), true);
+  const ordinary = preparedApprovedImageFixture(); ordinary.request.engineHints = {outputReviewRequired: true} as never;
+  const normal = ordinary.useCase.prepareOriginalImageGenerationInvocation(ordinary.request, ordinary.context); assert.ok(normal);
+  await normal.invoke();
+  assert.equal(await ordinary.taskAuthority.allowsAutomaticFinalization("img-req-1", "workspace-a"), true);
+  ordinary.native.terminal = true; assert.equal(await normal.isSettled(), true);
+  const direct = scopedImageFixture(); await direct.start();
+  assert.equal(await direct.taskAuthority.allowsAutomaticFinalization("img-req-1", "workspace-a"), true);
 });
 
 for (const stage of ["authority", "model", "readiness"] as const) {

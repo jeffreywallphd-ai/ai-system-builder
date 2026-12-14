@@ -209,6 +209,66 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
                         if nonregular: target.rmdir()
                 target.write_text("// inert\n", encoding="utf8")
 
+    def output_review_selection(self, paths=None, root=None, extra=()):
+        return self.select(catalog.IMAGE_OUTPUT_REVIEW_SCOPE if paths is None else paths, root,
+            ("architecture", *self.profiles, "normal-image-generation-node", "normal-image-generation-types",
+             "headless-image-approval-controller", *extra))
+
+    def test_output_review_profiles_keep_original_image_regressions_and_generic_fallback(self):
+        rows = self.output_review_selection()
+        expected = {*self.profiles, "normal-image-generation-node", "normal-image-generation-types",
+            "normal-image-generation-server-build", "normal-image-generation-desktop-types", "headless-image-output-review-unit",
+            "headless-image-output-review-types", "headless-image-approval-controller", "documentation", "agent-support", "architecture"}
+        self.assertEqual(set(rows), expected)
+        for name in catalog.IMAGE_OUTPUT_REVIEW_TESTS: self.assertIn(name, rows["headless-image-output-review-unit"]["argv"])
+        self.assertIn("--strict", rows["headless-image-output-review-types"]["argv"])
+        for paths, extra in (([*catalog.IMAGE_OUTPUT_REVIEW_SCOPE, "modules/application/services/image/unknown.ts"], ()),
+            ([*catalog.IMAGE_OUTPUT_REVIEW_SCOPE, catalog.IMAGE_OUTPUT_REVIEW_REQUIRED[-1]], ()),
+            ([*catalog.IMAGE_OUTPUT_REVIEW_SCOPE, catalog.IMAGE_OUTPUT_REVIEW_TESTS[-1]], ()),
+            (list(catalog.IMAGE_OUTPUT_REVIEW_SCOPE) * 2, ()), (catalog.IMAGE_OUTPUT_REVIEW_SCOPE, ("control-plane",)),
+            (catalog.IMAGE_OUTPUT_REVIEW_SCOPE, ("focused-tests",))):
+            fallback = self.output_review_selection(paths, extra=extra)
+            self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
+        cohorts = (catalog.IMAGE_OUTPUT_REVIEW_REQUIRED + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,), catalog.IMAGE_GENERATION_OWNER_SUPPORT)
+        for cohort in cohorts: self.assertLessEqual(len(cohort), 16)
+        required = set().union(*cohorts)
+        with tempfile.TemporaryDirectory(prefix="image-output-review-routing-") as directory:
+            root = Path(directory)
+            for name in required:
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_text("// inert\n", encoding="utf8")
+            self.assertNotIn("control-plane", self.output_review_selection(root=root))
+            for name in required:
+                target = root / name; target.unlink()
+                for nonregular in (False, True):
+                    with self.subTest(path=name, directory=nonregular):
+                        if nonregular: target.mkdir()
+                        try:
+                            if nonregular and name == catalog.IMAGE_GENERATION_OWNER_CONTROLLER:
+                                with self.assertRaises(OSError): self.output_review_selection(root=root)
+                            else:
+                                fallback = self.output_review_selection(root=root)
+                                self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
+                        finally:
+                            if nonregular: target.rmdir()
+                target.write_text("// inert\n", encoding="utf8")
+
+    def test_output_review_fixed_commands_execute_actual_custody_and_finalization_checks(self):
+        rows = self.output_review_selection()
+        environment = dict(os.environ); environment.pop("NODE_TEST_CONTEXT", None)
+        environment.pop("AISB_RUN_FIXED_NATIVE_QUALIFICATION", None)
+        environment.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+        for profile in ("headless-image-output-review-unit", "headless-image-output-review-types"):
+            result = subprocess.run(rows[profile]["argv"], cwd=self.root, env=environment, text=True, capture_output=True,
+                timeout=120, **_background_process_options())
+            self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-3000:])
+            if profile.endswith("-unit"):
+                counts = {key: int(value) for key, value in re.findall(r"^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$", result.stdout, re.MULTILINE)}
+                self.assertGreaterEqual(counts.get("tests", 0), 66); self.assertEqual(counts.get("tests"), counts.get("pass"))
+                for key in ("fail", "cancelled", "skipped", "todo"): self.assertEqual(counts.get(key), 0)
+                self.assertIn("original output-review custody", result.stdout)
+                self.assertIn("delegated image outputs remain", result.stdout)
+                self.assertIn("only the original delegated image invocation", result.stdout)
+
     def test_public_image_approval_fixed_commands_execute_actual_modes_channels_and_denials(self):
         rows = self.public_approval_selection()
         environment = dict(os.environ)

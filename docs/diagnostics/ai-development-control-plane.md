@@ -677,6 +677,17 @@ retain public consumers. Unknown/duplicate/missing/nonregular or explicit
 generic/unrelated requests cannot borrow this narrower profile. No inference,
 accuracy, real provider, installed-host or parent qualification follows.
 
+`headless-image-output-review-unit` executes original task-custody,
+automatic-finalization and generation tests, including whole unchanged
+finalizer regressions. Its type companion covers affected production/test
+files and the runtime port; unchanged legacy finalizer fixtures supply runtime
+regression evidence only. The complete closed source/controller scope retains
+original headed/image-owner tests, affected host builds and repository gates.
+All support remains regular and separately bounded to sixteen files. Runtime
+port or legacy-support edits, missing/nonregular files, duplicate or mixed paths
+and explicit generic/unrelated checks retain normal routing. These checks
+provide no image inference, file import, real-host or parent qualification.
+
 Private original-task training Save uses `headless-training-save-owner-unit` and
 its strict type companion. They execute the whole Save owner, original training
 owner, execution bridge and task-book files with controlled storage/runtime

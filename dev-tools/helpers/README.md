@@ -16,6 +16,16 @@ ceiling. Shared producer changes retain their public approval consumers. Missing
 nonregular, duplicate, unknown or explicit generic impact keeps conservative
 coverage. These tests make no model calls or real app/provider qualification claim.
 
+The `headless-image-output-review-*` pair executes original task-custody,
+finalization and generation tests, including the unchanged finalizer regression
+file. Strict types cover the affected production and test files plus their
+runtime port. The unchanged finalizer fixture is runtime regression coverage,
+not a claim that legacy test fixtures pass strict types. The complete closed
+source/controller scope retains original headed/image-owner tests, host builds
+and repository gates. Missing/nonregular support, changed runtime ports or
+legacy support files, mixed/duplicate paths and explicit generic requests keep
+normal conservative coverage. No model runs or import authority are granted.
+
 The `assistant-managed-settings-*` checks cover the original Settings path with
 current request guards, organization-owned default metadata and protected keys.
 The exact Root delta and append-only support registry facts must reverse to

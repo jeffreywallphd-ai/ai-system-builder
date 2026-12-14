@@ -38,6 +38,19 @@ foreign or modified returns cannot become settlement evidence. Synchronous
 cleanup results must be booleans. Dependency identity is rechecked after the
 currentness callback, so that callback cannot substitute the next effect owner.
 
+The new delegated prepared invocation reserves outputs for separate import
+review in the original task authority. This disposition is private task
+ownership, never a request flag or worker metadata. Ordinary automatic
+finalization rechecks current write access and that original disposition before
+reading outputs or returning cached assets. A delegated output stays in the
+original runtime and returns a fixed pending-import result; no artifact is
+copied or image asset registered. Read/Stop and native cleanup remain separate.
+Ordinary headed reservations, including their prepared invocation, and the
+existing direct approved-start seam retain their prior behavior. Delegated
+execution must use the new prepared invocation. Exact output review, explicit
+import permission, public wiring and actual runtime qualification remain later
+owners; this disposition is not an import grant or new storage guarantee.
+
 ## Managed assistant settings
 
 The optional `ApplicationSettingsPort.captureContext` binds an existing request

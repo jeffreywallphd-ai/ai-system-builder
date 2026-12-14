@@ -39,3 +39,29 @@ test("missing persisted workspace authority fails closed; released reservations 
   await service.assertOwned("task-a", "workspace-a", "read");
   await assert.rejects(service.reserve("task-a", "workspace-a"));
 });
+
+test("original output-review custody cannot be replaced by ordinary reservations or foreign access", async () => {
+  let organizationId = "org-a", allowed = true;
+  const service = new ImageGenerationTaskAuthorityService({
+    organizationContextProvider: {getCurrentOrganizationContext: () => ({organizationId, principalId: "principal-a"})} as never,
+    workspaceRepository: {readWorkspace: async (workspaceId: string) => ({workspaceId, status: "active"})} as never,
+    workspaceAuthorization: {authorizeWorkspaceOperation: async () => {if (!allowed) throw Error("Denied");}},
+  });
+  const pending = await service.reserveForOutputReview("review.task", "workspace-a");
+  await assert.rejects(service.allowsAutomaticFinalization("review.task", "workspace-a"));
+  pending.accept(); pending.release();
+  await service.assertOwned("review.task", "workspace-a", "read");
+  assert.equal(await service.allowsAutomaticFinalization("review.task", "workspace-a"), false);
+  await assert.rejects(service.reserve("review.task", "workspace-a"));
+  await assert.rejects(service.reserveForOutputReview("review.task", "workspace-a"));
+  await assert.rejects(service.allowsAutomaticFinalization("review.task", "workspace-b"));
+  organizationId = "org-b"; await assert.rejects(service.allowsAutomaticFinalization("review.task", "workspace-a"));
+  organizationId = "org-a"; allowed = false;
+  await assert.rejects(service.allowsAutomaticFinalization("review.task", "workspace-a"));
+  allowed = true;
+  (await service.reserveForOutputReview("released.task", "workspace-a")).release();
+  await assert.rejects(service.allowsAutomaticFinalization("released.task", "workspace-a"));
+  (await service.reserve("ordinary.task", "workspace-a")).accept();
+  assert.equal(await service.allowsAutomaticFinalization("ordinary.task", "workspace-a"), true);
+  assert.equal(await service.allowsAutomaticFinalization("review.task", "workspace-a"), false);
+});

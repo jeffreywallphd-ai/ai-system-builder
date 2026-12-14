@@ -12,7 +12,7 @@ export class ImageGenerationFinalizationOrchestratorService {
   public constructor(
     private readonly dependencies: {
       runtimeTaskRegistry: RuntimeTaskRegistryPort;
-      taskAuthority: Pick<ImageGenerationTaskAuthorityService, "assertOwned">;
+      taskAuthority: Pick<ImageGenerationTaskAuthorityService, "allowsAutomaticFinalization">;
       finalizeImageGenerationService: FinalizeImageGenerationService;
       organizationContextProvider?: OrganizationRequestContextProviderPort;
     },
@@ -20,7 +20,8 @@ export class ImageGenerationFinalizationOrchestratorService {
 
   public async finalizeIfCompleted(requestId: string, workspaceId: string | undefined): Promise<{ finalized: boolean; assets?: Array<{ assetId: string; artifactId: string; storageKey: string; mediaType: string; source: "generated" }>; reason?: string }> {
     if (!isWorkspaceId(workspaceId)) return { finalized: false, reason: "workspace id is required" };
-    await this.dependencies.taskAuthority.assertOwned(requestId, workspaceId, "write");
+    if (await this.dependencies.taskAuthority.allowsAutomaticFinalization(requestId, workspaceId) !== true)
+      return { finalized: false, reason: "image output requires separate import approval" };
     const cacheKey = this.createCacheKey(requestId, workspaceId);
     const existing = this.inFlight.get(cacheKey);
     if (existing) return existing;

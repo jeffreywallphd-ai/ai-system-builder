@@ -5051,6 +5051,21 @@ currentness check rechecks original dependency methods after its callback; a
 callback cannot replace the next reservation or readiness owner. Focused tests
 sweep those last-check replacements and unknown returns without invoking hooks.
 
+The delegated prepared entry now reserves review-required output custody in the
+original task authority. Only this trusted application path chooses the mode;
+transport fields, engine hints, worker data, task IDs and existing artifact IDs
+cannot override it. Automatic finalization requires a literal positive original
+custody result under current write policy before reading any output or using
+cached receipts. Delegated requests return a fixed pending-import result with
+no output persistence or image registration. Pending/foreign/revoked access
+still denies through the original owner, and accepted custody cannot be replaced
+by a second ordinary reservation. Original runtime outputs and read/Stop/cleanup
+remain under their existing owners. Ordinary headed and direct approved-start
+behavior remain unchanged; delegated host execution must select the prepared
+entry. This adds no exact-output approval or import grant. Later review/import
+and actual host/runtime qualification remain required; no physical storage or
+hostile same-account protection is claimed.
+
 Queued revocation can occur after an async fence checks current state but before
 its caller resumes. Each approved image effect therefore performs a synchronous
 current assertion after awaiting authorization, in the actual effect-owning
