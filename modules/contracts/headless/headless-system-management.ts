@@ -25,6 +25,8 @@ import {readHeadlessModelDownloadPlanRequest, readHeadlessModelReferenceSavePlan
 import {readHeadlessModelTrainingPlanRequest, readHeadlessModelTrainingSavePlanRequest,
   type HeadlessModelTrainingPlanRequest, type HeadlessModelTrainingSavePlanRequest} from "./headless-model-training-plan";
 import {projectHeadlessModelTrainingBuildPlanStep, projectHeadlessModelTrainingSaveBuildPlanStep} from "./headless-model-training-build-plan";
+import {readHeadlessModelImageApprovalRequest, type HeadlessModelImageApprovalRequest} from "./headless-model-image-plan";
+import {hasHeadlessImagePlanCapability, projectHeadlessModelImageBuildPlanStep} from "./headless-model-image-build-plan";
 import {readHeadlessAssetPlanChangeRequest, headlessAssetPlanChangeTarget, type HeadlessAssetPlanChangeRequest} from "./headless-asset-plan-change";
 import {readHeadlessSystemDesignPlanRequest, headlessOriginalSystemDesignRequest, projectHeadlessSystemDesignPlanStep,
   type HeadlessSystemDesignPlanRequest} from "./headless-system-design-plan";
@@ -70,7 +72,8 @@ type PreSystemBuildPlanRequest = PreSystemDesignBuildPlanRequest | HeadlessSyste
 type PreSystemTestBuildPlanRequest = PreSystemBuildPlanRequest | HeadlessSystemBuildPlanRequest;
 type PreSystemReleaseBuildPlanRequest = PreSystemTestBuildPlanRequest | HeadlessSystemTestPlanRequest;
 type PreSystemOperationBuildPlanRequest = PreSystemReleaseBuildPlanRequest | HeadlessSystemReleasePlanRequest;
-export type HeadlessBuildPlanRequest = PreSystemOperationBuildPlanRequest | HeadlessSystemOperationDraft;
+type ExistingBuildPlanRequest = PreSystemOperationBuildPlanRequest | HeadlessSystemOperationDraft;
+export type HeadlessBuildPlanRequest = ExistingBuildPlanRequest | HeadlessModelImageApprovalRequest;
 type PreContextResultBuildPlanRequest = Exclude<PreQueryBuildPlanRequest, HeadlessContextResultSavePlanRequest>;
 type LegacyBuildPlanRequest = Exclude<PreContextResultBuildPlanRequest, HeadlessContextGenerationPlanRequest>;
 export interface HeadlessBuildPlanCapabilities {
@@ -104,6 +107,8 @@ export interface HeadlessBuildPlanCapabilities {
   readonly allowSystemReleases?: boolean;
   /** Private exact operational consent; a separate original-owner validator is mandatory. */
   readonly allowSystemOperations?: boolean;
+  /** Trusted exact image-plan opt-in; no runtime or output-import grant. */
+  readonly allowModelImageGeneration?: boolean;
 }
 
 /** Serialize the saved effect without the connection identity or its receipt key. */
@@ -365,13 +370,15 @@ type PlanSuccess<Request, Preview> = { readonly ok: true; readonly scope: PlanSc
   readonly preview: Preview };
 type PlanFailure = typeof invalid | { readonly ok: false; readonly code: "headless.host-changed" };
 type SystemProposal = PlanSuccess<HeadlessSystemManagementRequest, SystemPreview>;
-type MixedProposal = PlanSuccess<HeadlessBuildPlanRequest, MixedPreview>;
+type MixedProposal = PlanSuccess<ExistingBuildPlanRequest, MixedPreview>;
+type ImagePreview = PlanPreview<"aisb-build-plan-preview-v24", MixedPreview["steps"][number] | ReturnType<typeof projectHeadlessModelImageBuildPlanStep>>;
+type ImageProposal = PlanSuccess<HeadlessBuildPlanRequest, ImagePreview>;
 
 /** Interpret passive proposals. A host must opt in to the exact local-file effect it can enforce. */
-export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId): SystemProposal | PlanFailure;
-export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId,
+function parseExistingBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId): SystemProposal | PlanFailure;
+function parseExistingBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId,
   options: HeadlessBuildPlanCapabilities): SystemProposal | MixedProposal | PlanFailure;
-export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId,
+function parseExistingBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId,
   options?: HeadlessBuildPlanCapabilities): SystemProposal | MixedProposal | PlanFailure {
   try {
     const { hostIncarnationId, workspaceId, steps } = readStrictPassiveRecord(
@@ -382,7 +389,7 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
         steps.length === 0 || steps.length > HEADLESS_MAX_BUILD_PLAN_STEPS) return invalid;
     if (hostIncarnationId !== host) return { ok: false, code: "headless.host-changed" } as const;
     const scope = { hostIncarnationId, workspaceId };
-    const proposed: HeadlessBuildPlanRequest[] = [];
+    const proposed: ExistingBuildPlanRequest[] = [];
     const keys = new Set<string>();
     const renamedSystems = new Set<SystemBuilderSystemId>();
     const selectedUploads = new Set<string>();
@@ -614,4 +621,51 @@ export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHos
   } catch {
     return invalid;
   }
+}
+
+/** Preserve the original parser and its cross-step constraints for all existing
+ * plans. Exact images use a separate trusted opt-in and preview version. */
+export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId): SystemProposal | PlanFailure;
+export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId,
+  options: HeadlessBuildPlanCapabilities): SystemProposal | MixedProposal | ImageProposal | PlanFailure;
+export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId,
+  options?: HeadlessBuildPlanCapabilities): SystemProposal | MixedProposal | ImageProposal | PlanFailure {
+  try {
+    const snapshot = copyBoundedPassiveData(value);
+    const outer = readStrictPassiveRecord(snapshot, ["hostIncarnationId", "workspaceId", "steps"]);
+    const rawSteps = outer.steps;
+    const hasImages = Array.isArray(rawSteps) && rawSteps.some(step => step && typeof step === "object" &&
+      !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "models.generate-image");
+    if (!hasImages) return options ? parseExistingBuildPlanProposal(snapshot, host, options) : parseExistingBuildPlanProposal(snapshot, host);
+    if (!hasHeadlessImagePlanCapability(options) ||
+        !isHeadlessHostIncarnationId(host) || !isHeadlessHostIncarnationId(outer.hostIncarnationId) || !isWorkspaceId(outer.workspaceId) ||
+        !Array.isArray(rawSteps) || rawSteps.length < 1 || rawSteps.length > HEADLESS_MAX_BUILD_PLAN_STEPS) return invalid;
+    if (outer.hostIncarnationId !== host) return {ok: false, code: "headless.host-changed"};
+    const scope = {hostIncarnationId: host, workspaceId: outer.workspaceId};
+    const rows = rawSteps.map(step => readStrictPassiveRecord(step, [...proposalFields, "checkpointReference", "promptDigest", "negativePromptDigest"]));
+    const keys = new Set<string>();
+    for (const row of rows) {
+      if (!isHeadlessHostIncarnationId(row.idempotencyKey) || keys.has(row.idempotencyKey)) return invalid;
+      keys.add(row.idempotencyKey);
+      // Existing publication and lifecycle actions keep their separate decision.
+      if (row.operation === "systems.approve-release" || row.operation === "systems.invoke-lifecycle") return invalid;
+    }
+    const ordinary = rows.filter(row => row.operation !== "models.generate-image");
+    const existing = ordinary.length ? parseExistingBuildPlanProposal({...scope, steps: ordinary}, host, options!) : undefined;
+    if (existing && !existing.ok) return existing;
+    const requests: HeadlessBuildPlanRequest[] = [], steps: ImagePreview["steps"][number][] = [];
+    let nextOrdinary = 0;
+    for (const row of rows) {
+      if (row.operation === "models.generate-image") {
+        const {operation, ...fields} = row;
+        const decoded = readHeadlessModelImageApprovalRequest({version: HEADLESS_CONTRACT_VERSION, operation, input: {...scope, ...fields}}, host);
+        if (!decoded.ok) return decoded.code === "headless.host-changed" ? decoded : invalid;
+        requests.push(decoded.request); steps.push(projectHeadlessModelImageBuildPlanStep(decoded.request));
+      } else {
+        if (!existing?.ok) return invalid;
+        requests.push(existing.requests[nextOrdinary]); steps.push(existing.preview.steps[nextOrdinary++]);
+      }
+    }
+    return {ok: true, scope, requests, preview: {version: "aisb-build-plan-preview-v24", ...scope, approval: "required", steps}};
+  } catch {return invalid;}
 }

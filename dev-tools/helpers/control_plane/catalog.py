@@ -604,6 +604,35 @@ IMAGE_APPROVAL_CONTRACT_REQUIRED = (
     "modules/contracts/headless/tests/headless-model-image-build-plan.unit.test.ts",
 )
 IMAGE_APPROVAL_CONTRACT_SUPPORT = IMAGE_APPROVAL_CONTRACT_REQUIRED + IMAGE_GENERATION_OWNER_REQUIRED[-2:]
+IMAGE_PLAN_APPROVAL_REQUIRED = (
+    "modules/contracts/headless/headless-system-management.ts",
+    "modules/contracts/headless/desktop-headless-plan-approval.ts",
+    "modules/contracts/headless/managed-browser-plan-approval.ts",
+    "modules/contracts/headless/headless-plan-review-wire.ts",
+    "modules/contracts/headless/headless-model-image-build-plan.ts",
+    "modules/contracts/headless/tests/headless-model-image-approval.unit.test.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-image-plan-review.unit.test.ts",
+    "modules/hosts/shared/composition/headlessPlanReview.ts",
+    "modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx",
+    "modules/ui/shared/headless/tests/HeadlessImagePlanApproval.interaction.ui.test.tsx",
+)
+IMAGE_PLAN_APPROVAL_TESTS = tuple(IMAGE_PLAN_APPROVAL_REQUIRED[i] for i in (5, 8, 11))
+IMAGE_PLAN_APPROVAL_SUPPORT = IMAGE_PLAN_APPROVAL_REQUIRED + (IMAGE_APPROVAL_CONTRACT_REQUIRED[0], IMAGE_GENERATION_ADMISSION_PORT)
+IMAGE_PLAN_APPROVAL_LEGACY_TESTS = (
+    "modules/contracts/headless/tests/headless-system-management.unit.test.ts",
+    "modules/contracts/headless/tests/headless-model-training-build-plan.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-model-training-review.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-model-download-review.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-asset-plan-order.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-system-operation-plan.unit.test.ts",
+    "modules/ui/shared/headless/tests/HeadlessPlanApprovalDialog.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessAssetPlanApproval.interaction.ui.test.tsx",
+)
+IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT = IMAGE_PLAN_APPROVAL_LEGACY_TESTS + (
+    IMAGE_PLAN_APPROVAL_REQUIRED[0], IMAGE_PLAN_APPROVAL_REQUIRED[6], IMAGE_PLAN_APPROVAL_REQUIRED[7],
+    "apps/server/tsconfig.json", "apps/desktop/tsconfig.desktop.json")
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -1988,6 +2017,12 @@ IMAGE_APPROVAL_CONTRACT_SCOPE = IMAGE_APPROVAL_CONTRACT_REQUIRED + IMAGE_GENERAT
     "modules/contracts/README.md", "modules/application/README.md", "docs/security/headless-system-builder-threat-model.md",
     "dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
     "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
+IMAGE_PLAN_APPROVAL_SCOPE = IMAGE_PLAN_APPROVAL_REQUIRED + (
+    "modules/contracts/README.md", "modules/adapters/persistence/system-builder/README.md",
+    "modules/hosts/shared/composition/README.md", "modules/ui/shared/headless/README.md",
+    "dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/architecture/runtime-model.md")
 
 STORY_TASK_SCOPE = (
     "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/work.py",
@@ -46964,6 +46999,29 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-image-plan-approval-unit": {
+        "automatic_sources": IMAGE_PLAN_APPROVAL_REQUIRED,
+        "automatic_required_files": IMAGE_PLAN_APPROVAL_SUPPORT,
+        "sources": IMAGE_PLAN_APPROVAL_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + IMAGE_PLAN_APPROVAL_TESTS,
+    },
+    "headless-image-plan-approval-types": {
+        "companion_to": "headless-image-plan-approval-unit", "sources": IMAGE_PLAN_APPROVAL_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2021,DOM", "--jsx", "react-jsx") + IMAGE_PLAN_APPROVAL_SUPPORT,
+    },
+    "headless-image-plan-approval-legacy-unit": {
+        "companion_to": "headless-image-plan-approval-unit", "sources": IMAGE_PLAN_APPROVAL_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--") + IMAGE_PLAN_APPROVAL_LEGACY_TESTS,
+    },
+    "headless-image-plan-approval-server-types": {
+        "companion_to": "headless-image-plan-approval-unit", "sources": IMAGE_PLAN_APPROVAL_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json", "--noEmit"),
+    },
+    "headless-image-plan-approval-desktop-types": {
+        "companion_to": "headless-image-plan-approval-unit", "sources": IMAGE_PLAN_APPROVAL_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"),
+    },
     "headless-image-approval-contract-unit": {
         "automatic_sources": IMAGE_APPROVAL_CONTRACT_REQUIRED,
         "automatic_required_files": IMAGE_APPROVAL_CONTRACT_SUPPORT,
@@ -63774,13 +63832,29 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 *[part for name in ("test_control_plane_headless_image_generation.", "test_control_plane_focused.") for part in ("-k", name)]]
     image_contract_checks = {"headless-image-approval-contract-unit", "headless-image-approval-contract-types",
         "headless-image-generation-owner-unit", "headless-image-generation-owner-types",
-        "headless-image-approval-controller", "documentation", "agent-support", "architecture"}
+        "headless-image-approval-controller", "documentation", "agent-support", "architecture",
+        "headless-image-plan-approval-unit", "headless-image-plan-approval-types", "headless-image-plan-approval-legacy-unit",
+        "headless-image-plan-approval-server-types", "headless-image-plan-approval-desktop-types"}
     if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
             *IMAGE_APPROVAL_CONTRACT_REQUIRED[2:], *IMAGE_GENERATION_OWNER_REQUIRED[-2:]} <= set(paths)
             and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_APPROVAL_CONTRACT_SCOPE)
             and explicit_required <= image_contract_checks
             and _automatic_files_available(root, {"automatic_required_files": IMAGE_APPROVAL_CONTRACT_SUPPORT})
             and _automatic_files_available(root, {"automatic_required_files": IMAGE_GENERATION_OWNER_SUPPORT + (IMAGE_GENERATION_OWNER_CONTROLLER,)})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_PLAN_APPROVAL_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT})
+            and image_contract_checks - {"documentation", "agent-support", "architecture"} <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in image_contract_checks]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_contract_checks]
+    if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
+            *IMAGE_PLAN_APPROVAL_TESTS, IMAGE_PLAN_APPROVAL_REQUIRED[0], IMAGE_PLAN_APPROVAL_REQUIRED[6]} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_PLAN_APPROVAL_SCOPE)
+            and explicit_required <= image_contract_checks
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_PLAN_APPROVAL_SUPPORT + (IMAGE_GENERATION_OWNER_CONTROLLER,)})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_GENERATION_OWNER_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_APPROVAL_CONTRACT_SUPPORT})
             and image_contract_checks - {"documentation", "agent-support", "architecture"} <= {check["id"] for check in selected}):
         selected = [check for check in selected if check["id"] in image_contract_checks]
         for name in paths:

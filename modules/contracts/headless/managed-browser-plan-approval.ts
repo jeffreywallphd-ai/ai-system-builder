@@ -1,4 +1,5 @@
 import { copyBoundedPassiveData, readStrictPassiveRecord } from "../shared";
+import {hasHeadlessImagePlanCapability} from "./headless-model-image-build-plan";
 import {
   readDesktopPlanApprovalDecision, readDesktopPlanApprovalList, readDesktopPlanApprovalSelection, readDesktopPlanApprovalView,
   type DesktopPlanApprovalDecision, type DesktopPlanApprovalSelection,
@@ -91,6 +92,7 @@ export function readManagedBrowserPlanApprovalValue(request: ManagedBrowserPlanA
         allowModelReferenceSave: options?.allowModelReferenceSave === true,
         allowModelTraining: options?.allowModelTraining === true,
         allowModelTrainingSave: options?.allowModelTrainingSave === true,
+        allowModelImageGeneration: hasHeadlessImagePlanCapability(options),
         allowAssetPlanChanges: options?.allowAssetPlanChanges === true,
         allowAssetDraftChanges: options?.allowAssetDraftChanges === true, allowAssetDraftTransitions: options?.allowAssetDraftTransitions === true,
         allowSystemDesignChanges: options?.allowSystemDesignChanges === true,

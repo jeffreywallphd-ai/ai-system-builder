@@ -4,6 +4,8 @@ import { isDesktopHeadlessClientId, isDesktopHeadlessFingerprint } from "./deskt
 import { HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId } from "./headless-read-request";
 import {readHeadlessModelDownloadPlanRequest, readHeadlessModelReferenceSavePlanRequest} from "./headless-model-download-plan";
 import {readHeadlessModelTrainingPlanRequest, readHeadlessModelTrainingSavePlanRequest} from "./headless-model-training-plan";
+import {readHeadlessModelImageApprovalRequest} from "./headless-model-image-plan";
+import {projectHeadlessModelImageBuildPlanStep} from "./headless-model-image-build-plan";
 import { readHeadlessPlanReviewAgentResult, readHeadlessPlanReviewDecisionChoice,
   type HeadlessPlanReviewAgentResult, type HeadlessPlanReviewDecisionChoice } from "./headless-plan-review-wire";
 import { HEADLESS_MAX_BUILD_PLAN_STEPS, parseHeadlessBuildPlanProposal, type HeadlessBuildPlanCapabilities } from "./headless-system-management";
@@ -110,6 +112,20 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         !isHeadlessHostIncarnationId(hostIncarnationId) || !Array.isArray(steps) ||
         steps.length < 1 || steps.length > HEADLESS_MAX_BUILD_PLAN_STEPS) return;
     const decoded = parseHeadlessBuildPlanProposal({ hostIncarnationId, workspaceId, steps: steps.map(step => {
+      if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "models.generate-image") {
+        const image = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "loadsModel",
+          "writesImageAssets", "explicitImportRequired", "generationApprovalRequired", "checkpointBytes", "supplierTrust", "runtimeReadiness", "resourceAdmission"]);
+        const input = readStrictPassiveRecord(image.input, ["idempotencyKey", "name", "model", "checkpointReference", "promptDigest", "negativePromptDigest", "settings"]);
+        const original = readHeadlessModelImageApprovalRequest({version: HEADLESS_CONTRACT_VERSION, operation: image.operation,
+          input: {...input, hostIncarnationId, workspaceId}}, hostIncarnationId);
+        if (!original.ok) throw new Error("Invalid image approval.");
+        const expected = projectHeadlessModelImageBuildPlanStep(original.request);
+        const {input: _privateInput, ...expectedEffects} = expected;
+        if (Object.keys(image).length !== Object.keys(expected).length ||
+            Object.entries(expectedEffects).some(([key, value]) => image[key] !== value)) throw new Error("Invalid image approval effects.");
+        const {hostIncarnationId: _host, workspaceId: _workspace, ...fields} = original.request.input;
+        return {operation: original.request.operation, ...fields};
+      }
       if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "systems.invoke-lifecycle") {
         const operation = readHeadlessSystemOperationApprovalStep(step, hostIncarnationId, selection.workspaceId);
         if (!operation.ok) throw new Error("Invalid System operation approval.");

@@ -665,6 +665,18 @@ missing or nonregular support, mixed impact and explicit generic or unrelated
 checks keep conservative routing. These checks start no model, observe no checkpoint
 and grant no approval, runtime, supplier or parent qualification.
 
+The separate `headless-image-plan-approval-*` cohort executes exact plan/view
+contracts, original Core/SQLite decision records and the shared popup/chat
+controls. Whole legacy plan/approval files and non-emitting Server/Desktop
+type checks preserve existing consumers. The named image controller executes
+the actual new unit/UI/type commands and tests conservative source selection.
+Closed complete source/controller requests keep the original complete image
+owner checks. Critical support is divided into separately bounded sets of at
+most sixteen regular files; the ceiling is unchanged. Shared producer edits
+retain public consumers. Unknown/duplicate/missing/nonregular or explicit
+generic/unrelated requests cannot borrow this narrower profile. No inference,
+accuracy, real provider, installed-host or parent qualification follows.
+
 Private original-task training Save uses `headless-training-save-owner-unit` and
 its strict type companion. They execute the whole Save owner, original training
 owner, execution bridge and task-book files with controlled storage/runtime

@@ -379,6 +379,8 @@ async function prepareStoredPlanStep(
     const partition = owner.forOrganization(target.scope.organizationId);
     const approved = await readStructuredApprovedPlan(partition, target, approvalRevision, step);
     if (!approved || !isCurrent() || !timestampBefore(approved.expiresAt)) return;
+    // Approval data cannot enable an unconfigured original image executor.
+    if (approved.requests.some(candidate => candidate.operation === "models.generate-image")) return;
     if (!compileSystemDesign && approved.requests.some(candidate => candidate.operation === "systems.apply-edits")) return;
     // Asset writes require their separately qualified private owner. Legacy
     // preparation must never treat a new asset intent as a System operation.
@@ -1253,10 +1255,12 @@ export async function hasStructuredHeadlessPriorStepReceipts(partition: Structur
   if (partition.organizationId !== target.scope.organizationId || !isCurrent() || !Number.isSafeInteger(beforeStep) ||
       beforeStep < 1 || beforeStep > approved.requests.length || !Number.isSafeInteger(approvalRevision) || approvalRevision < 1) return false;
   const requests: readonly HeadlessBuildPlanRequest[] = approved.requests;
+  if (requests.some(request => request.operation === "models.generate-image")) return false;
   const timestampBefore = (deadline: number) => {const time = now(); return Number.isSafeInteger(time) && time >= 0 && time < deadline;};
   for (let index = 0; index < beforeStep - 1; index++) {
       const previous = requests[index];
       if (!previous) return false;
+      if (previous.operation === "models.generate-image") return false;
       const previousTraining = approved.modelTrainings?.find(binding => binding.step === index + 1);
       const received = previous.operation === "systems.request-build"
         ? (await inspectStructuredHeadlessSystemBuildAttempt(partition, {target, request: previous, step: index + 1, approvalRevision})).kind === "accepted"

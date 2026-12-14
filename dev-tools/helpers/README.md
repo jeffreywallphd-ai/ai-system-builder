@@ -7,6 +7,15 @@ owner checks and relevant repository gates. Each regular-support set remains
 at most sixteen files; unknown, mixed, duplicate, missing/nonregular and explicit
 generic impact keep conservative coverage. No inference or approval is performed.
 
+The `headless-image-plan-approval-*` cohort runs the actual exact-image contract,
+Core/SQLite approval and popup/chat interaction files, strict affected source,
+whole legacy approval regressions and non-emitting Server/Desktop type checks.
+The closed source/controller scope retains all original image-owner checks and
+the named image controller. Each separate support set keeps the sixteen-file
+ceiling. Shared producer changes retain their public approval consumers. Missing,
+nonregular, duplicate, unknown or explicit generic impact keeps conservative
+coverage. These tests make no model calls or real app/provider qualification claim.
+
 The `assistant-managed-settings-*` checks cover the original Settings path with
 current request guards, organization-owned default metadata and protected keys.
 The exact Root delta and append-only support registry facts must reverse to

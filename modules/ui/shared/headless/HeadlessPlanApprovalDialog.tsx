@@ -256,6 +256,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const modelDownloading = view.preview.steps.some(step => step.operation === "models.download");
   const modelSaving = view.preview.steps.some(step => step.operation === "models.save-download");
   const modelTraining = view.preview.steps.some(step => step.operation === "models.train");
+  const imageGeneration = view.preview.steps.some(step => step.operation === "models.generate-image");
   const trainedModelSaving = view.preview.steps.some(step => step.operation === "models.save-training");
   const assetPlanChanges = view.preview.steps.some(step => step.operation === "assets.change-plan");
   const assetDraftTransitions = view.preview.steps.some(step => step.operation === "assets.transition-draft");
@@ -267,13 +268,20 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const systemOperations = view.preview.steps.some(step => step.operation === "systems.invoke-lifecycle");
   const systemModelRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("model:read"));
   const systemArtifactRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("artifact:read"));
-  const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining || systemBuilds || systemTests || systemOperations;
+  const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining || imageGeneration || systemBuilds || systemTests || systemOperations;
   const approval = mode === "whole-plan" ? { kind: "approve", mode } as const
     : { kind: "approve", mode, step: state.approvedSteps + 1 } as const;
   return <>
     <p>Requested by Client {view.selection.registeredClientId.slice(0, 8)}</p>
     <ul aria-label="Permissions and limits">
       <li>{contextQuerying ? "Run only the work shown below in this workspace." : `${processing || assetDraftTransitions ? "Perform" : "Save"} only the changes shown below in this workspace.`}</li>
+      {imageGeneration ? <>
+        <li>Read only the selected saved model and checkpoint. Run the listed image batch locally, one model task at a time.</li>
+        <li>Keep generated images private until you review them. Adding an image to Assets needs separate approval.</li>
+        <li>A changed model, file, prompt checksum or setting needs a new request. Checksums identify the exact prompt text; the text is not stored in this plan.</li>
+        <li>The app must still check the current file, model source, runtime and available resources. This preview does not confirm those checks or reserve memory.</li>
+        <li>This request grants no model download, software installation, outside publication or window control.</li>
+      </> : null}
       {systemOperations ? <>
         <li>Perform one listed action on the exact published system release. Installation also activates the release.</li>
         <li>Check the saved release, selected run, affected previous release, resource limits and your permissions again before acting. A changed request needs a new approval.</li>
@@ -384,7 +392,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
         <li>This uses local storage under your signed-in account. It does not provide a separate protected storage service or a reserved disk quota.</li>
         <li>Saving starts no model calls, downloads or training. Runtime support, license rights and model quality stay unchecked. Publication and window control need separate permission.</li>
       </> : null}
-      <li>Limit of {state.stepCount} {contextQuerying || modelDownloading ? state.stepCount === 1 ? "work item" : "work items" : `${processing || assetDraftTransitions ? "" : "saved "}${state.stepCount === 1 ? "change" : "changes"}`} for this plan.</li>
+      <li>Limit of {state.stepCount} {contextQuerying || modelDownloading || imageGeneration ? state.stepCount === 1 ? "work item" : "work items" : `${processing || assetDraftTransitions ? "" : "saved "}${state.stepCount === 1 ? "change" : "changes"}`} for this plan.</li>
       {systemOperations ? <li>This request adds no permission to send data to an outside service. Runtime actions must keep the saved system policy.</li> : modelDownloading ? <li>Outside file transfers are required. This request makes no paid model calls.</li> : providerReads
         ? <li>Check the selected Hugging Face file and its license using your saved provider access.</li>
         : <li>No outside service calls or provider charges.</li>}
@@ -418,7 +426,24 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
           <div>Build-file integrity and runtime readiness have not been checked by this preview.</div>
         </> : step.operation === "assets.transition-draft" ? <AssetDraftTransitionSummary change={step.input.change} />
         : step.operation === "assets.change-draft" ? <AssetDraftChangeSummary change={step.input.change} />
-        : step.operation === "assets.change-plan" ? <AssetPlanChangeSummary change={step.input.change} /> : step.operation === "models.save-training" ? <>
+        : step.operation === "assets.change-plan" ? <AssetPlanChangeSummary change={step.input.change} /> : step.operation === "models.generate-image" ? <>
+          <strong>Generate local images: {step.input.name}</strong>
+          <div>Saved model: {step.input.model.modelRecordId}. Saved at {step.input.model.updatedAt}.</div>
+          <div style={{overflowWrap: "anywhere"}}>Checkpoint: <code>{step.input.checkpointReference.fileName}</code>.</div>
+          <div>Checkpoint size: {step.input.checkpointReference.byteLength.toLocaleString()} bytes.</div>
+          <div style={{overflowWrap: "anywhere"}}>Checkpoint checksum: <code>{step.input.checkpointReference.sha256}</code>.</div>
+          <div style={{overflowWrap: "anywhere"}}>Prompt checksum: <code>{step.input.promptDigest}</code>.</div>
+          {step.input.negativePromptDigest ? <div style={{overflowWrap: "anywhere"}}>Negative prompt checksum: <code>{step.input.negativePromptDigest}</code>.</div>
+            : <div>No negative prompt.</div>}
+          <div role="group" aria-label="Image generation settings">
+            <div>Image size: {step.input.settings.width} × {step.input.settings.height} pixels.</div>
+            <div>Maximum images: {step.input.settings.numImages}. Steps per image: {step.input.settings.steps}.</div>
+            <div>Prompt guidance: {step.input.settings.cfg}. Seed: {step.input.settings.seed}.</div>
+            <div>Sampler: {step.input.settings.sampler ?? "runtime default (not checked)"}. Scheduler: {step.input.settings.scheduler ?? "runtime default (not checked)"}.</div>
+            {step.input.settings.denoise !== undefined ? <div>Denoise: {step.input.settings.denoise}.</div> : null}
+          </div>
+          <div>Local model calls are required. File checks, model source, resource limits and runtime readiness still need verification. Import needs separate approval.</div>
+        </> : step.operation === "models.save-training" ? <>
           <strong>Save reviewed trained model: {step.input.name}</strong>
           <div style={{overflowWrap: "anywhere"}}>Original training task: <code>{step.input.taskId}</code></div>
           <div style={{overflowWrap: "anywhere"}}>Candidate fingerprint: <code>{step.input.candidateDigest}</code></div>

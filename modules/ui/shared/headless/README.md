@@ -7,6 +7,15 @@ the same existing controls and original view/selection/revision identity. Openin
 a request does not approve it. Per-change and whole-plan decisions preserve their
 existing permission and cancellation behavior.
 
+Exact image views use those same controls and both modes. They identify the saved
+Model revision, checkpoint basename/size/SHA256, prompt checksums and explicit
+image settings. Permissions describe local model work, one model task at a time,
+separate output import and still-unchecked source/resource/runtime facts. Private
+prompt text is absent. Opening a view grants nothing; changed input needs a new
+request and the original owner validates every advancing grant. Dismissal and
+denial retain their original behavior. No new modal, approval store or executor
+is introduced. Controlled UI tests qualify rendering and decisions, not real hosts.
+
 An optional `HeadlessPlanApprovalReference` is a private UI locator for one
 current question. It supplies no grant or human-action proof. The dialog first
 finds the exact workspace/client/fingerprint in its original authorized list,

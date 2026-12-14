@@ -345,9 +345,20 @@ returns detached frozen data. The internal image-step projection states local
 model calls, model loading, separate generation approval and output import, and
 unchecked checkpoint bytes, supplier trust, resources and runtime readiness.
 These are descriptive producers. They observe no files, grant no authority and
-do not widen the legacy image intent or activate the public build-plan parser.
+do not widen the legacy image intent or activate a public operation by themselves.
 Privileged Node ingress must apply its original proxy/passive-data fence before
 calling these Node-free neutral codecs. No private prompt text belongs in a plan.
+
+The shared plan parser separately admits exact image steps under an own trusted
+`allowModelImageGeneration` data flag. Default configurations still refuse them.
+Version-24 previews preserve image/ordinary step order, the original eight-step
+and cross-step rules, and separate publication/lifecycle approval. Existing plans
+continue through the original parser with byte-identical previews. Both app view
+codecs reconstruct the exact effects and refuse added or false readiness claims.
+The existing approval repository owns decisions; a parsed flag or preview grants
+no approval. Original source validation is required before image proposal/replay
+and advancing grants. Source changes cannot prevent authorized denial/revocation.
+Actual generation, current runtime admission and image import remain separate.
 
 Image-generation request bounds are pure shared contracts used by the application
 and ComfyUI runtime/mapper. Effective selected host defaults are checked before

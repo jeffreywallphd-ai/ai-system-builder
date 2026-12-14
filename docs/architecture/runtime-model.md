@@ -1,5 +1,13 @@
 # Runtime Model
 
+Exact image plan approval is separate from original runtime admission. Its
+default-off shared parser/repository and existing popup/chat controls record only
+the exact reviewed intent. File source, memory/disk/time admission, native task
+ownership, runtime readiness and output import keep their original owners.
+The generic approved-step store refuses image intent until a dedicated original
+image executor is wired. No new generation route or runtime fallback is enabled
+by a preview, stored approval or descriptive local checkpoint observation.
+
 One prospective Tiny qualification may run under the user-approved fresh-trial
 driver after separate guard review. It binds current source and exact task Work,
 consumes one durable admission before a fixed child command, and retains the two

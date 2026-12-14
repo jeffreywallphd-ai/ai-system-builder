@@ -1,5 +1,14 @@
 # Shared host composition
 
+Exact image proposals use the original shared approval owner under a separate
+trusted opt-in. The generic saved-source validator requires a dedicated image
+validator and rechecks original request currentness after it returns. A missing
+validator, foreign workspace or non-true result cannot become an ordinary System
+request. Prepare actual file observations outside the persistence transaction;
+only current original metadata comparisons belong inside it. These seams enable
+no production Root tool, model call, runtime or output import. Existing public
+permission and generic execution owners continue to refuse image intent.
+
 After the external question channel closes admission and withdraws its local
 wait, its settlement observer can join that exact original call's completion.
 Live observation remains a snapshot. Held template reads, modified promises,

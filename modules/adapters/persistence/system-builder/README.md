@@ -1,5 +1,23 @@
 # Saved System Builder and Headless plan persistence
 
+## Exact image plan approval
+
+The original plan review repository accepts image proposals only through its
+separate default-off image configuration and captured current-source validator.
+Prepare file observations before the owned transaction. The validator compares
+original authorized metadata inside that transaction; it must not hash files,
+load a model or perform external IO. Revalidate new/replayed proposals and every
+advancing grant. Current actor/tenant/client/workspace, deadline, revision and
+fingerprint fences remain. Opening metadata is not current-file or runtime proof.
+Source failures do not prevent original authorized denial, cancellation or revoke.
+
+Reuse the same records, both approval modes and both human channels. Exact JSON
+encoding preserves preview order through JSONB-style key reordering. The stored
+read/decision-only factory can receive the same image validator and exposes no
+proposal method. Existing public permission readers and generic execution stores
+refuse image steps until their original permission/dispatch owners are wired.
+Approval cannot fall through to an ordinary System mutation or import an image.
+
 ## Original System build attempt ownership
 
 The private build-attempt store cannot start a build. The original plan owner

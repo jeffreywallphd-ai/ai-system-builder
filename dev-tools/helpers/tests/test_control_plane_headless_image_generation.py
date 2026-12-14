@@ -15,6 +15,9 @@ from windows_subprocess import background_process_options as _background_process
 class ImageGenerationOwnerRoutingTests(unittest.TestCase):
     root = Path(__file__).resolve().parents[3]
     profiles = ("headless-image-generation-owner-unit", "headless-image-generation-owner-types")
+    approval_profiles = {"headless-image-plan-approval-unit", "headless-image-plan-approval-types",
+                         "headless-image-plan-approval-legacy-unit", "headless-image-plan-approval-server-types",
+                         "headless-image-plan-approval-desktop-types"}
 
     def select(self, paths, root=None, required=("architecture",)):
         return {row["id"]: row for row in catalog.plan(root or self.root, list(paths), list(required), "a" * 64)["selected"]}
@@ -90,7 +93,7 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
         rows = self.select(catalog.IMAGE_APPROVAL_CONTRACT_SCOPE, required=("architecture", *self.profiles))
         expected = {*self.profiles, "headless-image-approval-contract-unit", "headless-image-approval-contract-types",
                     "headless-image-approval-controller", "documentation", "agent-support", "architecture"}
-        self.assertEqual(set(rows), expected)
+        self.assertEqual(set(rows), expected | self.approval_profiles)
         self.assertIn("test_control_plane_headless_image_generation.", rows["headless-image-approval-controller"]["argv"])
         for name in catalog.IMAGE_APPROVAL_CONTRACT_REQUIRED[1::2]:
             self.assertIn(name, rows["headless-image-approval-contract-unit"]["argv"])
@@ -109,13 +112,16 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
     def test_contract_missing_or_nonregular_support_cannot_borrow_the_closed_profile(self):
         owner = catalog.IMAGE_GENERATION_OWNER_SUPPORT + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,)
         contract = catalog.IMAGE_APPROVAL_CONTRACT_SUPPORT
+        public = catalog.IMAGE_PLAN_APPROVAL_SUPPORT
+        legacy = catalog.IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT
         self.assertLessEqual(len(owner), 16); self.assertLessEqual(len(contract), 16)
+        self.assertLessEqual(len(public), 16); self.assertLessEqual(len(legacy), 16)
         with tempfile.TemporaryDirectory(prefix="image-contract-routing-") as directory:
             root = Path(directory)
-            for name in set(owner + contract):
+            for name in set(owner + contract + public + legacy):
                 target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_text("// inert\n", encoding="utf8")
             self.assertNotIn("control-plane", self.select(catalog.IMAGE_APPROVAL_CONTRACT_SCOPE, root))
-            for name in set(owner + contract):
+            for name in set(owner + contract + public + legacy):
                 target = root / name; target.unlink()
                 for nonregular in (False, True):
                     with self.subTest(path=name, directory=nonregular):
@@ -144,6 +150,81 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
                 for key in ("fail", "cancelled", "skipped", "todo"): self.assertEqual(counts.get(key), 0)
                 self.assertIn("exact image approval data projects honest effects", result.stdout)
                 self.assertIn("preserves legacy intent and public plan compatibility", result.stdout)
+
+    def public_approval_selection(self, paths=None, root=None, extra=()):
+        required = ("architecture", *self.profiles, "headless-image-approval-contract-unit",
+                    "headless-image-approval-contract-types", "headless-image-approval-controller", *extra)
+        return self.select(catalog.IMAGE_PLAN_APPROVAL_SCOPE if paths is None else paths, root, required)
+
+    def test_public_image_approval_scope_keeps_actual_ui_storage_legacy_and_host_type_coverage(self):
+        rows = self.public_approval_selection()
+        expected = {*self.profiles, "headless-image-approval-contract-unit", "headless-image-approval-contract-types",
+                    "headless-image-approval-controller", "documentation", "agent-support", "architecture", *self.approval_profiles}
+        # The original shared public owners retain their regression/build checks
+        # after feature narrowing. A new image branch cannot discard consumers.
+        expected.update({"headless-build-plan-owner-unit", "headless-build-plan-owner-types",
+                         "headless-build-plan-owner-mcp-types", "headless-build-plan-owner-server-build",
+                         "headless-build-plan-owner-thin-build", "headless-approved-build-execution-unit",
+                         "headless-approved-build-execution-types", "headless-approved-build-execution-server-build",
+                         "headless-approved-build-execution-thin-build"})
+        self.assertEqual(set(rows), expected)
+        for name in catalog.IMAGE_PLAN_APPROVAL_TESTS:
+            self.assertIn(name, rows["headless-image-plan-approval-unit"]["argv"])
+        for name in catalog.IMAGE_PLAN_APPROVAL_LEGACY_TESTS:
+            self.assertIn(name, rows["headless-image-plan-approval-legacy-unit"]["argv"])
+        self.assertIn("--strict", rows["headless-image-plan-approval-types"]["argv"])
+        self.assertIn("--jsx", rows["headless-image-plan-approval-types"]["argv"])
+        for profile in ("server", "desktop"):
+            self.assertIn("--noEmit", rows[f"headless-image-plan-approval-{profile}-types"]["argv"])
+        for paths, extra in (([*catalog.IMAGE_PLAN_APPROVAL_SCOPE, "modules/hosts/shared/composition/unknown-image.ts"], ()),
+                             (list(catalog.IMAGE_PLAN_APPROVAL_SCOPE) * 2, ()),
+                             (catalog.IMAGE_PLAN_APPROVAL_SCOPE, ("focused-tests",)),
+                             (catalog.IMAGE_PLAN_APPROVAL_SCOPE, ("control-plane",)),
+                             (catalog.IMAGE_PLAN_APPROVAL_SCOPE, ("repository-policy",))):
+            fallback = self.public_approval_selection(paths, extra=extra)
+            self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
+            for name in extra: self.assertIn(name, fallback)
+
+    def test_public_approval_profiles_require_separately_bounded_complete_regular_support(self):
+        cohorts = (catalog.IMAGE_PLAN_APPROVAL_SUPPORT + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,),
+                   catalog.IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT, catalog.IMAGE_GENERATION_OWNER_SUPPORT,
+                   catalog.IMAGE_APPROVAL_CONTRACT_SUPPORT)
+        for cohort in cohorts: self.assertLessEqual(len(cohort), 16)
+        required = set().union(*cohorts)
+        with tempfile.TemporaryDirectory(prefix="image-public-approval-routing-") as directory:
+            root = Path(directory)
+            for name in required:
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_text("// inert\n", encoding="utf8")
+            self.assertNotIn("control-plane", self.public_approval_selection(root=root))
+            for name in required:
+                target = root / name; target.unlink()
+                for nonregular in (False, True):
+                    with self.subTest(path=name, directory=nonregular):
+                        if nonregular: target.mkdir()
+                        if nonregular and name == catalog.IMAGE_GENERATION_OWNER_CONTROLLER:
+                            with self.assertRaises(OSError): self.public_approval_selection(root=root)
+                        else:
+                            rows = self.public_approval_selection(root=root)
+                            self.assertIn("control-plane", rows); self.assertNotIn("-k", rows["control-plane"]["argv"])
+                        if nonregular: target.rmdir()
+                target.write_text("// inert\n", encoding="utf8")
+
+    def test_public_image_approval_fixed_commands_execute_actual_modes_channels_and_denials(self):
+        rows = self.public_approval_selection()
+        environment = dict(os.environ)
+        environment.pop("NODE_TEST_CONTEXT", None); environment.pop("AISB_RUN_FIXED_NATIVE_QUALIFICATION", None)
+        environment.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+        for profile in ("headless-image-plan-approval-unit", "headless-image-plan-approval-types"):
+            result = subprocess.run(rows[profile]["argv"], cwd=self.root, env=environment, text=True, capture_output=True,
+                                    timeout=120, **_background_process_options())
+            self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-3000:])
+            if profile.endswith("-unit"):
+                counts = {key: int(value) for key, value in re.findall(r"^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$", result.stdout, re.MULTILINE)}
+                self.assertGreaterEqual(counts.get("tests", 0), 21); self.assertEqual(counts.get("tests"), counts.get("pass"))
+                for key in ("fail", "cancelled", "skipped", "todo"): self.assertEqual(counts.get(key), 0)
+                self.assertIn("SQLite exact image approval uses original authenticated-chat/each-change", result.stdout)
+                self.assertIn("image approval popup/whole-plan", result.stdout)
+                self.assertIn("safe revocation", result.stdout)
 
 
 if __name__ == "__main__": unittest.main()

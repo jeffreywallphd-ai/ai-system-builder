@@ -4955,7 +4955,8 @@ digest cannot prove bytes or supplier trust. Original live authorization, curren
 Model/file inspection, runtime admission, native ownership and output-import gates
 remain required. Existing cooperative same-account trust is unchanged. Focused
 codec, private-preparation, compatibility, denial and routing/type tests qualify
-only these producers; actual shared approval and paired-host execution stay pending.
+only these producers. Shared approval is a separate opt-in boundary below;
+actual paired-host execution stays pending.
 Rollback removes the unused producers without touching models or retained data.
 
 Private current-proposal preparation now composes the original authorized Model
@@ -4979,6 +4980,34 @@ original Model integration, identity/method substitution, denied reads, stale
 references, malformed observations, private errors and uncertain returns. No
 generation, public plan activation, supplier, runtime, import or parent pass is
 granted. Rollback removes this private composer and preserves existing read owners.
+
+### Exact image plan approval boundary
+
+Security-relevant assets are workspace/tenant/client identity, exact Model/file
+references, prompt digests and original approval records. An own trusted data
+flag enables version-24 image plan syntax; getters, inherited flags, JSON fields
+and decoded previews cannot enable it. Existing plans retain the original parser,
+eight-step/cross-step bounds and separate publication/lifecycle decision rules.
+Both app channels reconstruct exact effects and refuse widened readiness/import
+claims. Prompt text never enters these plans, records, previews or fixed errors.
+
+The original governed repository and transaction policy own decisions. A separate
+captured image validator is mandatory for new or stored image support. File IO
+must finish outside the transaction; current original metadata comparisons bind
+the exact request within it. Revalidate proposal/replay and advancing grants;
+authority, expiry, revision and commit fences remain. Source failure cannot block
+authorized denial, cancellation or revocation. Reading a stored preview supplies
+no current-file or runtime proof. Exact JSON encoding preserves fingerprint inputs
+through JSONB-style reordering without rewriting legacy records.
+
+Existing generic permission readers and step executors refuse image intent;
+approval cannot fall through to a System mutation. Native single-model ownership,
+current file/source/resource/readiness checks, actual dispatch and separate image
+import remain later original-owner duties. Source callbacks and storage adapters
+remain trusted app dependencies under the existing cooperative-account boundary.
+Controlled contract/Core/SQLite/UI and conservative-routing tests provide component
+evidence only. No native, real-host, provider, model-quality or parent pass follows.
+Rollback disables new opt-in while preserving every stored decision and old plan.
 
 Private image-model preparation adds no execution authority. It reuses the
 authorized persisted Model point reader, exact record/timestamp and two matching
