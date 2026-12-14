@@ -383,20 +383,53 @@ class CurrentVersionedPresentationTests(unittest.TestCase):
             return result
 
         self.assertEqual(canonical_facts(user), canonical_facts(technical))
+        # Exhaust every page of one actual, validated immutable snapshot. Each
+        # public page pipeline remains real; only redundant disk materialization
+        # is replaced. Rebuilding all companion history for every record page
+        # makes this assertion grow quadratically with repository history.
+        # Independent first/last page reads below retain the actual disk joins;
+        # separate stale/corrupt-source cases above never use this test cache.
+        snapshot_digest = digest(technical)
+        boundary_pages = {}
+        materializations = []
+        def snapshot_content(root, *, compact_work_items=False, paginated=False):
+            self.assertEqual(root, repository)
+            self.assertTrue(compact_work_items)
+            self.assertTrue(paginated)
+            materializations.append(True)
+            return copy.deepcopy(technical)
+
         # Every selected record is reachable with complete technical/user facts.
         with patch('control_plane.projection.Records.load', side_effect=lambda: Records.empty()), stable_usage(), stable_summary():
-            for view, size in PAGE_SIZES.items():
-                seen = []
-                for number in range(1, max(1, (len(technical[view]) + size - 1) // size) + 1):
-                    page = {'view': view, 'page': number}
-                    technical_page = project(repository, compact_work_items=True, page=page)
-                    user_page = compact_user_project(repository, page=page)
-                    self.assertEqual(user_page['diagnostics'], [])
-                    self.assertEqual(canonical_facts(user_page), canonical_facts(technical_page))
-                    self.assertLessEqual(len(encode_review_projection(user_page)), REVIEW_MAX_BYTES)
-                    self.assertEqual(user_page['pagination']['total_records'], len(technical[view]))
-                    seen.extend(row['id'] for row in user_page[view])
-                self.assertCountEqual(seen, [row['id'] for row in technical[view]])
+            with patch('control_plane.projection.review_content', side_effect=snapshot_content), \
+                 patch('control_plane.user_presentation.review_content', side_effect=snapshot_content):
+                page_count = 0
+                for view, size in PAGE_SIZES.items():
+                    seen = []
+                    last = max(1, (len(technical[view]) + size - 1) // size)
+                    for number in range(1, last + 1):
+                        page = {'view': view, 'page': number}
+                        technical_page = project(repository, compact_work_items=True, page=page)
+                        user_page = compact_user_project(repository, page=page)
+                        self.assertEqual(user_page['diagnostics'], [])
+                        self.assertEqual(canonical_facts(user_page), canonical_facts(technical_page))
+                        self.assertLessEqual(len(encode_review_projection(user_page)), REVIEW_MAX_BYTES)
+                        self.assertEqual(user_page['pagination']['total_records'], len(technical[view]))
+                        seen.extend(row['id'] for row in user_page[view])
+                        if number in (1, last):
+                            boundary_pages[(view, number)] = digest(canonical_facts(technical_page))
+                        page_count += 1
+                    self.assertCountEqual(seen, [row['id'] for row in technical[view]])
+                self.assertEqual(len(materializations), page_count * 2)
+            self.assertEqual(digest(technical), snapshot_digest)
+            for (view, number), expected in boundary_pages.items():
+                page = {'view': view, 'page': number}
+                actual = project(repository, compact_work_items=True, page=page)
+                actual_user = compact_user_project(repository, page=page)
+                self.assertEqual(actual_user['diagnostics'], [])
+                self.assertEqual(digest(canonical_facts(actual)), expected)
+                self.assertEqual(digest(canonical_facts(actual_user)), expected)
+                self.assertLessEqual(len(encode_review_projection(actual_user)), REVIEW_MAX_BYTES)
         def all_roadmaps(rows):
             for row in rows:
                 yield row

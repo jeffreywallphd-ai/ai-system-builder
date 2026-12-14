@@ -3924,6 +3924,22 @@
           "Do not report success unless reading and closing are confirmed. Starting a model, task review and import remain separate."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-reviewed-byte-publication",
+      "source_definition_digest": "8a22fda308ca7c86adb7a71371d2e25ee0f8e5f2e0d2095ae122608c87630714",
+      "user_description": {
+        "title": "Copy reviewed image files safely",
+        "purpose": "Prepare the exact image-file copy before separate import approval and library registration.",
+        "scope": [
+          "Copy only the reviewed image bytes and check the completed copy.",
+          "Use current permission and small, fixed-size reads. Save to a new file in the correct workspace folder.",
+          "Keep original files and any copy whose result is uncertain. This task does not approve import or add an image to the library."
+        ]
+      }
     }
   ]
 }
