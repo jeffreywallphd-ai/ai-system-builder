@@ -3956,6 +3956,23 @@
           "This task does not approve import, copy files or complete the full image workflow."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-shared-headless-actions",
+      "source_definition_digest": "3cf344b5429b318db96b4db5345ad1cc46a620a3f069a5c26067a7b2c4fb9fac",
+      "user_description": {
+        "title": "Use image actions through chat tools",
+        "purpose": "Connect the image actions to the shared assistant tools.",
+        "scope": [
+          "Review a saved image model and approve its exact generation settings. Send prompt text only with the current request.",
+          "Track, cancel and review the same image task. Save only images with separate current import approval.",
+          "Keep original task ownership, permissions and safe results through the shared tools. Refuse unavailable or changed sources.",
+          "Desktop and server connections and real image-model tests remain the next tasks. This task does not complete those tests."
+        ]
+      }
     }
   ]
 }
