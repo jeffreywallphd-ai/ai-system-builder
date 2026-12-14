@@ -954,3 +954,15 @@ If receipt publication reports `state.capacity`, preserve the run's reports and
 use `archive-completed` for completed records before another long check run.
 Confirm headroom for the intended plan and receipt. An unpublished receipt
 supplies no qualification, and archival never removes logical history.
+
+## Focused generated-image inspection checks
+
+`headless-generated-image-inspection-unit` runs the complete PNG/file-reader
+tests and ordinary generated-image persistence compatibility tests. Its strict
+types and controller companions are fixed commands; no model, engine, download
+or full-system test is started. The closed source cohort may narrow generic
+checks only when all declared producer/tests and original compatibility inputs
+are regular available files. Unknown/duplicate scope, missing inputs, ordinary
+persistence edits and explicit generic checks keep conservative coverage.
+The controller tests execute the actual unit/type commands and verify fallback.
+

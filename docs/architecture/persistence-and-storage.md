@@ -812,3 +812,21 @@ property. The adapter cannot prove that a whole valid database snapshot is curre
 Physical pool provenance, anti-rollback, Native fencing/readiness, original pending
 operation ownership and proven cleanup remain separately required. This unused
 component does not activate training or qualify its parent task.
+
+## Read-only generated-image inspection
+
+The private application `GeneratedImageOutputInspectionPort` separates original
+output inspection from task review and artifact publication. Its filesystem
+adapter reads only a trusted owner's exact file selection under the configured
+Comfy output root, with current read callbacks, ordinary regular-file/directory
+checks, finite streamed PNG validation and byte identity. A one-use original
+invocation retains file/decoder lifetime; unknown close is not settlement.
+Only detached dimensions, byte count, SHA-256 and verification limits return.
+
+This component adds no public route, database record, runtime, import or cleanup
+operation. Ordinary generated-image persistence retains its current behavior.
+Task/actor/client/host association belongs to the original review owner; a
+later separately approved import must reverify the reviewed bytes during its
+own copy. Local observations do not supply immutable storage, Native custody,
+hostile same-account race protection or the separate protected storage service.
+

@@ -430,3 +430,16 @@ transport operation or permission. A runtime adapter must retain its own native
 work and cleanup facts when those exist; status DTOs are not completion evidence.
 Hosts preserve the capability through internal wrappers and refuse selected
 execution without it. Ordinary callers retain the existing optional-free path.
+
+## Private generated-image file inspection
+
+`GeneratedImageOutputInspectionPort` prepares an inert, one-use read of an
+original owner's selected PNG. The trusted owner supplies fresh read controls;
+the file name and expected dimensions are data, not permission. Results contain
+dimensions, byte count, SHA-256 and explicit verification limits. They contain
+no image bytes, paths or embedded text. Retain the original invocation before
+entry. Its settlement covers only the read and decoder, not image-task exit,
+approval, import or cleanup. The subsequent task-bound review must bind the
+facts to current actor, client, host and accepted task lineage. Import must
+separately authorize and reverify the exact bytes at its own copy handoff.
+

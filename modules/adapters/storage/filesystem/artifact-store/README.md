@@ -177,3 +177,38 @@ trusted host assembly. Shared training composition pairs it with the existing
 local result publisher under one explicit startup profile. Exposing the factory
 performs no IO and grants no file, execution, cleanup or Save authority. The
 original adapters still validate actual context, source bytes and known IO.
+
+## Original generated-image inspection
+
+`createOriginalGeneratedImageOutputReader` is a separate private, read-only
+adapter for the configured Comfy output root. It captures exact selection and
+current read controls before IO, rejects traversal, aliases, links, non-regular
+or multiply linked files, and checks original file/directory identity before
+and after reading. It uses the existing 64 MiB default and 512 MiB maximum
+generated-image byte ceiling. Reads and SHA-256 use at most 64 KiB buffers;
+after the final permission wait the original handle is rehashed before facts
+return. This catches same-size rewrites that share a filesystem timestamp.
+
+The internal PNG codec supports the current static 8-bit RGB/RGBA output. It
+checks the signature, critical chunk order, chunk names and CRCs, expected
+64–4096 pixel dimensions, a single contiguous IDAT stream, exact decompressed
+scanline length, valid filter bytes and final IEND. Inflation uses 16 KiB
+chunks and stops on excess decoded data. Ancillary contents are not interpreted
+or returned; unknown critical chunks, animation and unsupported pixel formats
+are refused. The outer reader rejects trailing file bytes. The parser is not
+an image-quality or complete ancillary-metadata conformance test.
+
+Preparation performs no file operation. A prepared invocation is one-use;
+concurrent reads cannot clear another read's ownership. Actual original file
+and decoder closure precede settlement. File close needs its known original
+void acknowledgement and an actually closed descriptor. Authority waits use
+the strict original Promise/prototype/species fence with boxed fulfillment;
+caller then/constructor hooks cannot become another effect. An unknown authority
+return or a failed file close permanently fences
+the reader and stays unconfirmed; it is not retried or converted into cleanup
+credit. Failures expose a fixed message. The adapter never writes, deletes,
+starts an engine, imports an image or adopts a task after restart. These are
+cooperative bounded-local observations, not immutable storage or protection
+against hostile same-account races. Task-lineage review, separate exact-byte
+import and actual runtime/host qualification remain separate work.
+

@@ -5896,3 +5896,18 @@ approval in a fresh execution chat; no original work is retried or assumed close
 Only this fixture's authenticated built-in-library GET has a 30-second setup
 bound; other fixture HTTP requests keep 10 seconds. Original finite HTTP failure
 codes are recorded without inspecting thrown messages or exposing response text.
+
+## Generated-image inspection feature profile
+
+The `headless-generated-image-inspection-unit`,
+`headless-generated-image-inspection-types` and
+`headless-generated-image-inspection-controller` checks cover the private
+read-only PNG inspector, real isolated filesystem behavior, denial/closure
+paths and ordinary generated-image persistence compatibility. They do not
+download models, start an image engine, score image quality or qualify a host.
+Exact cohort narrowing retains documentation, agent and architecture gates and
+explicit original image-owner compatibility checks. Missing or unknown inputs,
+duplicates and explicit generic coverage cannot borrow the closed profile.
+Original task review, separate import and actual runtime/host evidence remain
+pending until their own current candidate-bound checks pass.
+

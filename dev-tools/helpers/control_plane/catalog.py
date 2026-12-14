@@ -687,6 +687,17 @@ IMAGE_TASK_CONTROL_TESTS = tuple(IMAGE_TASK_CONTROL_REQUIRED[i] for i in (3, 6, 
 IMAGE_TASK_CONTROL_SUPPORT = IMAGE_TASK_CONTROL_REQUIRED + IMAGE_EXECUTION_REQUIRED[:2] + (
     "modules/hosts/shared/composition/originalModelInvocationScope.ts",
     "modules/application/services/image/image-generation-task-authority.service.ts")
+GENERATED_IMAGE_INSPECTION_REQUIRED = (
+    "modules/application/ports/image/approved-generated-image-output-read.port.ts",
+    "modules/adapters/storage/filesystem/artifact-store/generatedPngInspection.ts",
+    "modules/adapters/storage/filesystem/artifact-store/createOriginalGeneratedImageOutputReader.ts",
+    "modules/adapters/storage/filesystem/artifact-store/tests/generated-png-inspection.unit.test.ts",
+    "modules/adapters/storage/filesystem/artifact-store/tests/original-generated-image-output-reader.unit.test.ts")
+GENERATED_IMAGE_INSPECTION_LEGACY = (
+    "modules/adapters/storage/filesystem/artifact-store/createFilesystemGeneratedImagePersistenceAdapter.ts",
+    "modules/adapters/storage/filesystem/artifact-store/tests/filesystem-generated-image-persistence.adapter.unit.test.ts")
+GENERATED_IMAGE_INSPECTION_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_generated_image_inspection.py"
+GENERATED_IMAGE_INSPECTION_SUPPORT = GENERATED_IMAGE_INSPECTION_REQUIRED + GENERATED_IMAGE_INSPECTION_LEGACY + (GENERATED_IMAGE_INSPECTION_CONTROLLER,)
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -2094,6 +2105,11 @@ IMAGE_TASK_CONTROL_SCOPE = IMAGE_TASK_CONTROL_REQUIRED + (IMAGE_GENERATION_OWNER
     "modules/application/README.md", "modules/hosts/shared/composition/README.md",
     "docs/architecture/runtime-model.md", "docs/architecture/persistence-and-storage.md", "docs/security/headless-system-builder-threat-model.md",
     "dev-tools/helpers/control_plane/catalog.py", IMAGE_GENERATION_OWNER_CONTROLLER,
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
+GENERATED_IMAGE_INSPECTION_SCOPE = GENERATED_IMAGE_INSPECTION_REQUIRED + (
+    "modules/application/README.md", "modules/adapters/storage/filesystem/artifact-store/README.md",
+    "docs/architecture/persistence-and-storage.md", "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py", GENERATED_IMAGE_INSPECTION_CONTROLLER,
     "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md")
 
 STORY_TASK_SCOPE = (
@@ -47071,6 +47087,23 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-generated-image-inspection-unit": {
+        "automatic_sources": GENERATED_IMAGE_INSPECTION_REQUIRED[:3],
+        "automatic_required_files": GENERATED_IMAGE_INSPECTION_SUPPORT, "sources": GENERATED_IMAGE_INSPECTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--")
+            + GENERATED_IMAGE_INSPECTION_REQUIRED[3:] + GENERATED_IMAGE_INSPECTION_LEGACY[1:],
+    },
+    "headless-generated-image-inspection-types": {
+        "companion_to": "headless-generated-image-inspection-unit", "sources": GENERATED_IMAGE_INSPECTION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
+            + GENERATED_IMAGE_INSPECTION_REQUIRED + GENERATED_IMAGE_INSPECTION_LEGACY[:1],
+    },
+    "headless-generated-image-inspection-controller": {
+        "interpreter": "python", "companion_to": "headless-generated-image-inspection-unit", "sources": GENERATED_IMAGE_INSPECTION_SCOPE,
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_generated_image_inspection.py"),
+        "timeout": 180,
+    },
     "headless-image-task-controls-unit": {
         "automatic_sources": IMAGE_TASK_CONTROL_AUTO_SOURCES,
         "automatic_required_files": IMAGE_TASK_CONTROL_SUPPORT, "sources": IMAGE_TASK_CONTROL_SCOPE,
@@ -64048,6 +64081,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_execution_coverage]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_execution_coverage]
+    generated_image_checks = {"headless-generated-image-inspection-unit", "headless-generated-image-inspection-types",
+        "headless-generated-image-inspection-controller"}
+    generated_image_coverage = generated_image_checks | {"headless-image-output-review-unit", "headless-image-output-review-types",
+        "headless-image-approval-controller", "documentation", "agent-support", "architecture"}
+    if ({"dev-tools/helpers/control_plane/catalog.py", GENERATED_IMAGE_INSPECTION_CONTROLLER, *GENERATED_IMAGE_INSPECTION_REQUIRED} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(GENERATED_IMAGE_INSPECTION_SCOPE)
+            and explicit_required <= generated_image_coverage
+            and _automatic_files_available(root, {"automatic_required_files": GENERATED_IMAGE_INSPECTION_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_OUTPUT_REVIEW_REQUIRED + (IMAGE_GENERATION_OWNER_CONTROLLER,)})
+            and generated_image_checks <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in generated_image_coverage]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in generated_image_coverage]
     if ({TRAINING_FRESH_GUARD, TRAINING_FRESH_GUARD_TEST} <= set(paths) <= set(TRAINING_FAILURE_SOURCE_SCOPE)
             and "focused-tests" not in explicit_required
             and _automatic_files_available(root, {"automatic_required_files": (
