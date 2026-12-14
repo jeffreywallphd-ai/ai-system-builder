@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-14T15:49:34Z`
+- Updated: `2026-12-14T16:41:27Z`
 
 ## Objective
 
@@ -925,14 +925,14 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Define the exact image approval contract (`image-exact-approval-contract`): complete
   - Prepare image proposals from current model and file reads (`image-current-proposal-preparation`): complete
   - Review and approve an exact image task (`review-exact-image-task`): complete
-- **Generate and import images**: 6 of 10 tasks complete
+- **Generate and import images**: 7 of 10 tasks complete
   - Prepare the original image task (`image-original-task-preparation`): complete
   - Hold generated images for import approval (`image-reviewable-result-custody`): complete
   - Start only the installed image runtime (`image-installed-runtime-startup`): complete
   - Start the approved image generation (`run-and-control-approved-image-task`): complete
   - Track progress and control the same task (`image-progress-and-recovery`): complete
   - Inspect generated image files (`image-generated-file-inspection`): complete
-  - Review the exact generated image (`image-output-review`): planned
+  - Review the exact generated image (`image-output-review`): complete
   - Import only the separately approved image (`review-and-import-generated-image`): planned
   - Connect image actions in the Desktop app (`image-desktop-tool-wiring`): planned
   - Connect image actions in the server app (`image-managed-tool-wiring`): planned
