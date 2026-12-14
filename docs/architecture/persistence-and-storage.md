@@ -1,5 +1,19 @@
 # Persistence and Storage
 
+Exact generated-image import proposals reuse the existing platform-owned plan
+review records and bounded canonical JSON encoding. They have an independent
+trusted opt-in and original import-source metadata validator. Both popup and
+authenticated-chat decisions retain whole-plan/each-change, actor/client/host/
+workspace, revision, expiry, policy and execution-fence rules. The source validator
+checks only original prepared facts within the supplied owning transaction; no
+file read, hash, model or runtime effect is permitted inside retryable metadata
+work. Captured import configuration remains current through actual precommit and
+publication. New source failures prevent grants without blocking authorized safe
+revocation. Existing generation and ordinary approval behavior is preserved.
+Approval supplies no byte/task proof or image-library write. Generic execution
+and Model permission readers refuse import until its separate original owner is
+composed. Core/SQLite approval tests do not qualify PostgreSQL or installed hosts.
+
 Image controls reread the exact accepted task/plan/acceptance indexes in the
 existing organization-owned transaction and apply fresh action-specific policy.
 No runtime call runs inside that retryable transaction. Retained original task

@@ -15,10 +15,17 @@ Original bytes, task lineage and native custody are explicitly unchecked. A
 digest is correlation data, not proof. The future original import owner must
 match actual current review bytes and task/actor/client/host, obtain fresh exact
 approval and authorization, and compose retained artifact-first creation.
-Generation approval cannot authorize import. This standalone codec does not
-extend the generic build-plan, read or step readers or enable any public tool,
-transport, file write, image registration, replay or recovery. Node ingress must
-reject proxies before pure contract reflection, as for other contract families.
+Generation approval cannot authorize import. A separate own trusted
+`allowModelImageImport` flag enables only the exact version25 plan preview and
+its existing popup/chat approval codecs. Missing, inherited or active flags do
+not enable it. Earlier preview bytes remain unchanged. Plans refuse generation,
+release/lifecycle decisions and overlapping task/image selections in the same
+import plan. The saved approval owner requires a distinct current import-source
+validator; generation validators cannot substitute for it. The original task,
+bytes, permission and import execution still need separate composition. Public
+tools/hosts, read/step effects, file writes and image registration remain
+unavailable. Node ingress must reject proxies before pure contract reflection,
+as for other contract families.
 
 ## Neutral questions and answers
 

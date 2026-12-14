@@ -35,6 +35,16 @@ const imageFields = ["index", "mediaType", "width", "height", "byteLength", "sha
 const integer = (raw: unknown, low: number, high: number): raw is number =>
   typeof raw === "number" && Number.isSafeInteger(raw) && raw >= low && raw <= high;
 
+/** Trusted own configuration only; neither generation support nor request data
+ * supplies this independent capability. Node ingress rejects proxies first. */
+export function hasHeadlessImageImportPlanCapability(raw: unknown): boolean {
+  try {
+    if (!raw || typeof raw !== "object") return false;
+    const field = Object.getOwnPropertyDescriptor(raw, "allowModelImageImport");
+    return Boolean(field && "value" in field && field.enumerable && field.value === true);
+  } catch {return false;}
+}
+
 export function readHeadlessModelImageImportPlanRequest(raw: unknown, currentHost: HeadlessHostIncarnationId) {
   try {
     const outer = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["version", "operation", "input"]);

@@ -257,6 +257,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const modelSaving = view.preview.steps.some(step => step.operation === "models.save-download");
   const modelTraining = view.preview.steps.some(step => step.operation === "models.train");
   const imageGeneration = view.preview.steps.some(step => step.operation === "models.generate-image");
+  const imageImport = view.preview.steps.some(step => step.operation === "models.import-images");
   const trainedModelSaving = view.preview.steps.some(step => step.operation === "models.save-training");
   const assetPlanChanges = view.preview.steps.some(step => step.operation === "assets.change-plan");
   const assetDraftTransitions = view.preview.steps.some(step => step.operation === "assets.transition-draft");
@@ -281,6 +282,12 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
         <li>A changed model, file, prompt checksum or setting needs a new request. Checksums identify the exact prompt text; the text is not stored in this plan.</li>
         <li>The app must still check the current file, model source, runtime and available resources. This preview does not confirm those checks or reserve memory.</li>
         <li>This request grants no model download, software installation, outside publication or window control.</li>
+      </> : null}
+      {imageImport ? <>
+        <li>Add only the reviewed images listed below to Assets in this workspace. Create new image records and keep the generated source files.</li>
+        <li>Check the original task, selected image files and your current permissions again before saving. A changed selection needs a new approval.</li>
+        <li>These import steps do not run a model, download anything, send files to an outside service or control a window. Other listed steps have their own permissions.</li>
+        <li>Approval does not confirm that the original image files have passed their required checks.</li>
       </> : null}
       {systemOperations ? <>
         <li>Perform one listed action on the exact published system release. Installation also activates the release.</li>
@@ -426,7 +433,16 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
           <div>Build-file integrity and runtime readiness have not been checked by this preview.</div>
         </> : step.operation === "assets.transition-draft" ? <AssetDraftTransitionSummary change={step.input.change} />
         : step.operation === "assets.change-draft" ? <AssetDraftChangeSummary change={step.input.change} />
-        : step.operation === "assets.change-plan" ? <AssetPlanChangeSummary change={step.input.change} /> : step.operation === "models.generate-image" ? <>
+        : step.operation === "assets.change-plan" ? <AssetPlanChangeSummary change={step.input.change} /> : step.operation === "models.import-images" ? <>
+          <strong>Add reviewed images to Assets: {step.input.name}</strong>
+          <div style={{overflowWrap: "anywhere"}}>Original image task: <code>{step.input.taskId}</code>.</div>
+          <div style={{overflowWrap: "anywhere"}}>Reviewed selection checksum: <code>{step.input.reviewDigest}</code>.</div>
+          <div role="group" aria-label="Images selected for import"><ul>{step.input.images.map(image => <li key={image.index}>
+            Image {image.index + 1}: {image.width} × {image.height} pixels; {image.byteLength.toLocaleString()} bytes; PNG.
+            <div style={{overflowWrap: "anywhere"}}>Image checksum: <code>{image.sha256}</code>.</div>
+          </li>)}</ul></div>
+          <div>Only these reviewed images may be added. Existing images are not replaced. Original file and permission checks remain required.</div>
+        </> : step.operation === "models.generate-image" ? <>
           <strong>Generate local images: {step.input.name}</strong>
           <div>Saved model: {step.input.model.modelRecordId}. Saved at {step.input.model.updatedAt}.</div>
           <div style={{overflowWrap: "anywhere"}}>Checkpoint: <code>{step.input.checkpointReference.fileName}</code>.</div>

@@ -18,6 +18,7 @@ import { HEADLESS_RECEIPTS_PER_CLIENT_WORKSPACE } from "./createStructuredHeadle
 import {readModelDownloadReviewBindings, type ModelDownloadReviewBinding} from "./headlessModelDownloadReviewBindings";
 import {readModelTrainingReviewBindings, type ModelTrainingReviewBinding} from "./headlessModelTrainingReviewBindings";
 import {captureHeadlessAssetPlanningMethod} from "../../../application/use-cases/asset/headless-asset-planning-data";
+import {observeOriginalModelPromise} from "../../../application/use-cases/model/original-model-task-support";
 
 const REVIEWS = "headless/system-builder/plan-reviews";
 const COUNTS = "headless/system-builder/plan-review-counts";
@@ -134,6 +135,8 @@ export type SystemOperationReviewOptions = AssetPlanChangeReviewOptions;
 /** Original current-source metadata validation only. Prepare file observations
  * before the owned transaction; never load a model or hash files inside it. */
 export type ImageGenerationReviewOptions = AssetPlanChangeReviewOptions;
+/** Separate exact import source validator. Generation options cannot enable it. */
+export type ImageImportReviewOptions = AssetPlanChangeReviewOptions;
 
 export function createStructuredHeadlessPlanReviewRepository(
   documents: StructuredDocumentStore,
@@ -164,6 +167,7 @@ export function createStructuredHeadlessPlanReviewRepository(
   releases?: SystemReleaseReviewOptions,
   operations?: SystemOperationReviewOptions,
   images?: ImageGenerationReviewOptions,
+  imports?: ImageImportReviewOptions,
 ): HeadlessPlanReviewRepository {
   const proposedTrainingBinder = training?.bind;
   const bindModelTrainings = typeof proposedTrainingBinder === "function" ? proposedTrainingBinder : undefined;
@@ -266,6 +270,33 @@ export function createStructuredHeadlessPlanReviewRepository(
     const eligible = await validateImages(store, structuredClone(target), structuredClone(requests), owner);
     if (!isCurrent() || eligible !== true) return eligible === "stale" && isCurrent() ? {ok: false, code: "stale"} as const : denied;
   }
+  let allowNewImports = false, allowStoredImports = false;
+  let importValues: Record<string, unknown> | undefined, validateImports: ImageImportReviewOptions["validate"];
+  try {
+    if (imports && !types.isProxy(imports)) {
+      importValues = readStrictPassiveRecord(imports, ["allowNew", "allowStored", "validate"]);
+      validateImports = captureHeadlessAssetPlanningMethod<NonNullable<ImageImportReviewOptions["validate"]>>(imports, "validate");
+      allowNewImports = importValues.allowNew === true && Boolean(validateImports);
+      allowStoredImports = importValues.allowStored === true && Boolean(validateImports);
+    }
+  } catch {allowNewImports = false; allowStoredImports = false; importValues = undefined; validateImports = undefined;}
+  const importsCurrent = () => {
+    try {
+      if (!importValues || !imports || types.isProxy(imports)) return false;
+      const current = readStrictPassiveRecord(imports, ["allowNew", "allowStored", "validate"]);
+      return Object.keys(current).length === Object.keys(importValues).length && Object.keys(importValues).every(key => current[key] === importValues![key]);
+    } catch {return false;}
+  };
+  async function validateImportSources(store: StructuredDocumentStore, target: HeadlessPlanReviewTarget,
+    requests: readonly HeadlessBuildPlanRequest[], owner: StructuredDocumentStore, isCurrent: () => boolean) {
+    if (!validateImports || !importsCurrent() || !isCurrent()) return denied;
+    const raw: unknown = validateImports(store, structuredClone(target), structuredClone(requests), owner);
+    const observed = observeOriginalModelPromise(raw, value => ({value}), () => ({value: false}));
+    if (!observed || Object.getOwnPropertyDescriptor(raw, "then")) return denied;
+    const {value} = await observed as {value: unknown};
+    if (!importsCurrent() || !isCurrent() || value !== true) return value === "stale" && importsCurrent() && isCurrent()
+      ? {ok: false, code: "stale"} as const : denied;
+  }
   if (documents.organizationId !== undefined || !documents.runInOwnedTransaction)
     throw new Error("Headless plan reviews require the platform transaction owner.");
   const runInOwnedTransaction = documents.runInOwnedTransaction.bind(documents);
@@ -273,12 +304,14 @@ export function createStructuredHeadlessPlanReviewRepository(
   async function run<T>(
     input: HeadlessPlanReviewQuery, action: Action,
     visit: (store: StructuredDocumentStore, target: HeadlessPlanReviewTarget, key: string,
-      requireFresh: (deadline: number) => boolean, owningTransaction: StructuredDocumentStore) => Promise<T>,
+      requireFresh: (deadline: number) => boolean, owningTransaction: StructuredDocumentStore,
+      trackCurrent: (guard: () => boolean) => void) => Promise<T>,
   ): Promise<T | Failure> {
     const target = { ...input.target, scope: { ...input.target.scope } };
     if (!validTarget(target) || !input.isCurrent()) return denied;
     const key = planKey(target);
     let deadline: number | undefined;
+    let sourceFence: (() => boolean) | undefined;
     function requireFresh(value: number) {
       deadline = value;
       return currentTimeBefore(value);
@@ -288,7 +321,13 @@ export function createStructuredHeadlessPlanReviewRepository(
       return nonnegativeInteger(timestamp) && timestamp < value;
     }
     function checkFence() {
-      if (!input.isCurrent() || (deadline !== undefined && !currentTimeBefore(deadline))) throw new ReviewWriteRetired();
+      if (!input.isCurrent() || sourceFence && !sourceFence()) throw new ReviewWriteRetired();
+      if (deadline !== undefined) {
+        const fresh = currentTimeBefore(deadline);
+        // The clock is a supplied callback too. Recheck original authority
+        // after it returns and before the provider can commit a grant.
+        if (!input.isCurrent() || sourceFence && !sourceFence() || !fresh) throw new ReviewWriteRetired();
+      }
     }
     try {
       const outcome = await runInOwnedTransaction(async owner => {
@@ -296,10 +335,13 @@ export function createStructuredHeadlessPlanReviewRepository(
         checkFence();
         if (!await policy(owner, target, action)) return denied;
         checkFence();
-        return visit(owner.forOrganization(target.scope.organizationId), target, key, requireFresh, owner);
+        return visit(owner.forOrganization(target.scope.organizationId), target, key, requireFresh, owner,
+          guard => {sourceFence = guard; checkFence();});
       }, checkFence);
-      if (!input.isCurrent()) return denied;
-      return deadline !== undefined && !currentTimeBefore(deadline) ? expired : outcome;
+      if (!input.isCurrent() || sourceFence && !sourceFence()) return denied;
+      const expiredNow = deadline !== undefined && !currentTimeBefore(deadline);
+      if (!input.isCurrent() || sourceFence && !sourceFence()) return denied;
+      return expiredNow ? expired : outcome;
     } catch (error) {
       if (error instanceof ReviewWriteRetired)
         return input.isCurrent() && deadline !== undefined && !currentTimeBefore(deadline) ? expired : denied;
@@ -315,9 +357,10 @@ export function createStructuredHeadlessPlanReviewRepository(
         allowContextRagGeneration && Boolean(validateNewProposal), allowContextResultSave && Boolean(validateNewProposal),
         allowContextQuery && Boolean(validateNewProposal), Boolean(bindModelDownloads && validateNewProposal),
         allowModelReferenceSave && Boolean(validateNewProposal), Boolean(bindModelTrainings && validateNewProposal),
-        allowNewTrainingSave && Boolean(validateNewProposal), allowNewAssetPlans, allowNewAssetDrafts, allowNewAssetTransitions, allowNewSystemDesigns, allowNewSystemBuilds, allowNewSystemTests, allowNewSystemReleases, allowNewSystemOperations, allowNewImages);
+        allowNewTrainingSave && Boolean(validateNewProposal), allowNewAssetPlans, allowNewAssetDrafts, allowNewAssetTransitions, allowNewSystemDesigns, allowNewSystemBuilds, allowNewSystemTests, allowNewSystemReleases, allowNewSystemOperations, allowNewImages, allowNewImports);
       if (!proposal) return { ok: false, code: "invalid" };
-      return run(input, "propose", async (store, target, key, requireFresh, owningTransaction) => {
+      return run(input, "propose", async (store, target, key, requireFresh, owningTransaction, trackCurrent) => {
+        if (proposal.requests.some(request => request.operation === "models.import-images")) trackCurrent(importsCurrent);
         const existing = await readReview(store, target, key);
         if (existing?.requests.some(request => request.operation === "systems.approve-release") && !allowNewSystemReleases) return denied;
         if (existing?.requests.some(request => request.operation === "systems.invoke-lifecycle") && !allowNewSystemOperations) return denied;
@@ -333,12 +376,21 @@ export function createStructuredHeadlessPlanReviewRepository(
         if (existing?.requests.some(request => request.operation === "assets.change-plan") && !allowNewAssetPlans) return denied;
         if (existing) {
           if (!requireFresh(existing.state.expiresAt)) return expired;
+          if (existing.requests.some(request => request.operation === "models.import-images")) {
+            if (!allowNewImports) return denied;
+            const invalidImport = await validateImportSources(store, target, existing.requests, owningTransaction, () => input.isCurrent());
+            if (invalidImport) return invalidImport;
+          }
           if (existing.requests.some(request => request.operation === "models.generate-image")) {
             if (!allowNewImages) return denied;
             const invalidImage = await validateImageSources(store, target, existing.requests, owningTransaction, () => input.isCurrent());
             if (invalidImage) return invalidImage;
           }
           return snapshot(existing);
+        }
+        if (proposal.requests.some(request => request.operation === "models.import-images")) {
+          const invalidImport = await validateImportSources(store, target, proposal.requests, owningTransaction, () => input.isCurrent());
+          if (invalidImport) return invalidImport;
         }
         if (proposal.requests.some(request => request.operation === "models.generate-image")) {
           const invalidImage = await validateImageSources(store, target, proposal.requests, owningTransaction, () => input.isCurrent());
@@ -428,7 +480,7 @@ export function createStructuredHeadlessPlanReviewRepository(
           : modelTrainings ? {version: 4, proposal: raw, state, modelTrainings,
           ...(modelDownloads ? {modelDownloads} : {}), ...(contextModels ? {contextModels} : {})} : modelDownloads ? {version: 3, proposal: raw, state, modelDownloads,
           ...(contextModels ? {contextModels} : {})} : contextModels ? {version: 2, proposal: raw, state, contextModels} : {version: 1, proposal: raw, state};
-        const stored: StoredRecordValue = proposal.requests.some(request => request.operation === "models.generate-image" || request.operation === "assets.change-draft" || request.operation === "systems.apply-edits" || request.operation === "systems.request-build" || request.operation === "systems.test-build" || request.operation === "systems.approve-release" || request.operation === "systems.invoke-lifecycle")
+        const stored: StoredRecordValue = proposal.requests.some(request => request.operation === "models.import-images" || request.operation === "models.generate-image" || request.operation === "assets.change-draft" || request.operation === "systems.apply-edits" || request.operation === "systems.request-build" || request.operation === "systems.test-build" || request.operation === "systems.approve-release" || request.operation === "systems.invoke-lifecycle")
           ? encodeAssetReview(record) : record;
         await store.writeDocument(REVIEWS, key, stored, { expectedRevision: 0 });
         await store.writeDocument(COUNTS, countKey, { value: used + 1 }, { expectedRevision: count?.revision ?? 0 });
@@ -439,9 +491,12 @@ export function createStructuredHeadlessPlanReviewRepository(
       });
     },
     async read(input) {
-      return run(input, "read", async (store, target, key, requireFresh) => {
+      return run(input, "read", async (store, target, key, requireFresh, _owner, trackCurrent) => {
         const review = await readReview(store, target, key);
         if (!review) return denied;
+        if (review.requests.some(request => request.operation === "models.import-images")) {
+          trackCurrent(importsCurrent); if (!allowStoredImports) return denied;
+        }
         if (review.requests.some(request => request.operation === "models.generate-image") && !allowStoredImages) return denied;
         if (review.requests.some(request => request.operation === "systems.approve-release") && !allowStoredSystemReleases) return denied;
         if (review.requests.some(request => request.operation === "systems.invoke-lifecycle") && !allowStoredSystemOperations) return denied;
@@ -459,9 +514,12 @@ export function createStructuredHeadlessPlanReviewRepository(
       });
     },
     async decide(input) {
-      return run(input, "decide", async (store, target, key, requireFresh, owningTransaction) => {
+      return run(input, "decide", async (store, target, key, requireFresh, owningTransaction, trackCurrent) => {
         const review = await readReview(store, target, key);
         if (!review) return denied;
+        if (review.requests.some(request => request.operation === "models.import-images")) {
+          trackCurrent(importsCurrent); if (!allowStoredImports) return denied;
+        }
         if (review.requests.some(request => request.operation === "models.generate-image") && !allowStoredImages) return denied;
         if (review.requests.some(request => request.operation === "systems.approve-release") && !allowStoredSystemReleases) return denied;
         if (review.requests.some(request => request.operation === "systems.invoke-lifecycle") && !allowStoredSystemOperations) return denied;
@@ -483,6 +541,11 @@ export function createStructuredHeadlessPlanReviewRepository(
         if (state.expiresAt !== previous.expiresAt) return unconfirmed;
         // Source changes must prevent a grant without preventing safe denial,
         // cancellation or revocation under the original authorized decision.
+        if (review.requests.some(request => request.operation === "models.import-images") &&
+            (state.approvedSteps > previous.approvedSteps || state.status === "approved" && previous.status !== "approved")) {
+          const invalidImport = await validateImportSources(store, target, review.requests, owningTransaction, () => input.isCurrent());
+          if (invalidImport) return invalidImport;
+        }
         if (review.requests.some(request => request.operation === "models.generate-image") &&
             (state.approvedSteps > previous.approvedSteps || state.status === "approved" && previous.status !== "approved")) {
           const invalidImage = await validateImageSources(store, target, review.requests, owningTransaction, () => input.isCurrent());
@@ -524,10 +587,11 @@ export function createStructuredHeadlessStoredPlanReviewRepository(
   allowSystemReleases = false,
   allowSystemOperations = false,
   images?: ImageGenerationReviewOptions,
+  imports?: ImageImportReviewOptions,
 ): Pick<HeadlessPlanReviewRepository, "read" | "decide"> {
   const store = createStructuredHeadlessPlanReviewRepository(documents, policy, now, undefined,
     false, false, false, false, false, false, undefined, false, false, undefined, allowModelDownloads === true, allowModelReferenceSave === true,
-    {allowStored: allowModelTraining === true}, {allowStored: allowModelTrainingSave === true}, {allowStored: allowAssetPlanChanges === true}, {allowStored: allowAssetDraftChanges === true}, {allowStored: allowAssetDraftTransitions === true}, {allowStored: allowSystemDesignChanges === true}, {allowStored: allowSystemBuilds === true}, {allowStored: allowSystemTests === true}, {allowStored: allowSystemReleases === true}, {allowStored: allowSystemOperations === true}, images);
+    {allowStored: allowModelTraining === true}, {allowStored: allowModelTrainingSave === true}, {allowStored: allowAssetPlanChanges === true}, {allowStored: allowAssetDraftChanges === true}, {allowStored: allowAssetDraftTransitions === true}, {allowStored: allowSystemDesignChanges === true}, {allowStored: allowSystemBuilds === true}, {allowStored: allowSystemTests === true}, {allowStored: allowSystemReleases === true}, {allowStored: allowSystemOperations === true}, images, imports);
   return {read: store.read, decide: store.decide};
 }
 
@@ -548,10 +612,10 @@ function sha256(value: string) { return createHash("sha256").update(value, "utf8
 function decodeProposal(value: unknown, target: HeadlessPlanReviewTarget, allowLocalFileSave: boolean, allowProviderFileSave = false,
   allowLocalDatasetPreparation = false, allowDatasetResultSave = false, allowContextPackGeneration = false, allowContextRagGeneration = false,
   allowContextResultSave = false, allowContextQuery = false, allowModelDownload = false, allowModelReferenceSave = false, allowModelTraining = false,
-  allowModelTrainingSave = false, allowAssetPlanChanges = false, allowAssetDraftChanges = false, allowAssetDraftTransitions = false, allowSystemDesignChanges = false, allowSystemBuilds = false, allowSystemTests = false, allowSystemReleases = false, allowSystemOperations = false, allowModelImageGeneration = false) {
+  allowModelTrainingSave = false, allowAssetPlanChanges = false, allowAssetDraftChanges = false, allowAssetDraftTransitions = false, allowSystemDesignChanges = false, allowSystemBuilds = false, allowSystemTests = false, allowSystemReleases = false, allowSystemOperations = false, allowModelImageGeneration = false, allowModelImageImport = false) {
   const proposal = parseHeadlessBuildPlanProposal(value, target.hostIncarnationId,
     { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration,
-      allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations, allowModelImageGeneration });
+      allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations, allowModelImageGeneration, allowModelImageImport });
   if (proposal.ok && proposal.scope.workspaceId === target.scope.workspaceId &&
       sha256(JSON.stringify(proposal.preview)) === target.fingerprint) return proposal;
 }
@@ -561,9 +625,9 @@ async function readReview(store: StructuredDocumentStore, target: HeadlessPlanRe
   if (!document) return;
   const {raw, encoded, version, proposal, state} = decodeStoredAssetReview(document.value);
   const parsed = decodeProposal(proposal, target, true, true, true, true, true, true, true, true,
-    version === 3 || version === 4 || version === 5, true, version === 4 || version === 5, version === 5, true, true, true, true, true, true, true, true, true);
+    version === 3 || version === 4 || version === 5, true, version === 4 || version === 5, version === 5, true, true, true, true, true, true, true, true, true, true);
   if (!parsed) throw new Error("Stored plan review is unavailable.");
-  if (encoded && !parsed.requests.some(request => request.operation === "models.generate-image" || request.operation === "assets.change-draft" || request.operation === "systems.apply-edits" || request.operation === "systems.request-build" || request.operation === "systems.test-build" || request.operation === "systems.approve-release" || request.operation === "systems.invoke-lifecycle"))
+  if (encoded && !parsed.requests.some(request => request.operation === "models.import-images" || request.operation === "models.generate-image" || request.operation === "assets.change-draft" || request.operation === "systems.apply-edits" || request.operation === "systems.request-build" || request.operation === "systems.test-build" || request.operation === "systems.approve-release" || request.operation === "systems.invoke-lifecycle"))
     throw new Error("Stored Asset review encoding is unavailable.");
   const normalizedState = readState(state, document.revision, parsed.requests.length);
   const hasRag = parsed.requests.some(request => request.operation === "context.generate-rag");
@@ -606,7 +670,7 @@ export async function readStructuredHeadlessPlanModelPermission(partition: Struc
   if (!validTarget(target) || partition.organizationId !== target.scope.organizationId) return;
   const review = await readReview(partition, target, planKey(target));
   // Existing public compositions have no image permission/execution owner.
-  if (review?.requests.some(request => request.operation === "models.generate-image")) return;
+  if (review?.requests.some(request => request.operation === "models.generate-image" || request.operation === "models.import-images")) return;
   // Existing app owners have no System-test execution permission owner.
   if (review?.requests.some(request => request.operation === "systems.approve-release") && allowSystemReleases !== true) return;
   if (review?.requests.some(request => request.operation === "systems.invoke-lifecycle") && allowSystemOperations !== true) return;

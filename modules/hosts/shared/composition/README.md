@@ -1,5 +1,12 @@
 # Shared host composition
 
+Exact import plans require their own `validateImageImport` callback in the shared
+saved-source validator. A generation validator, missing callback, non-true result
+or withdrawn invocation cannot supply it. Only current metadata belongs in this
+transaction callback; prepare actual original reviewed image/file observations
+outside it. The host must still compose the original import execution owner and
+fresh approval/permission checks. This seam enables no public tool or image write.
+
 Private approved-image controls select the same execution owner's retained
 original capability and exact accepted structured lineage. Saved IDs cannot
 adopt a task after restart. Fresh action-specific workspace policy belongs in

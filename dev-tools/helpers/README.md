@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The `headless-image-import-approval-*` checks execute whole new and original
+image contract/Core/SQLite/shared-UI approval files, strict affected types and
+actual fixed command/controller cases. Original approval/operation consumers and
+Desktop/server types remain selected. Existing mandatory build-plan and build
+execution compatibility consumers remain selected too; this profile does not
+remove their guards. Bounded regular-support groups and missing/nonregular,
+unknown/duplicate and explicit generic cases preserve fallback. Checks enable no
+public import or byte write and run no model, accuracy or full-system suite.
+
 The `headless-image-import-contract-*` checks run the complete standalone exact
 import, original image intent/build-plan/approval contract files and strict
 affected types. Their controller executes the fixed commands and verifies

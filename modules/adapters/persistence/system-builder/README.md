@@ -1,5 +1,27 @@
 # Saved System Builder and Headless plan persistence
 
+Exact image import uses a separate optional `ImageImportReviewOptions` owner,
+appended to preserve existing factory arguments. New and stored review access
+requires the original captured import-source validator and its explicit flags.
+Generation options cannot enable it. File observations must finish outside the
+owned transaction; this validator compares only current original scoped metadata.
+It runs for new/repeated proposals and advancing grants in both existing decision
+modes/channels. Changed source facts prevent grants while original authorized
+denial, cancel and revoke remain available.
+
+The import configuration is captured as passive own data and checked before,
+after and at actual precommit. Its original Promise result stays boxed; active
+or unsupported return contracts supply no authority. Only import records bind
+the extra source fence; unrelated original approval paths remain compatible.
+Caller and captured-source currentness are rechecked after the final clock
+callback at precommit and result publication. Precommit withdrawal rolls back;
+withdrawal after a confirmed commit withholds the reply and preserves the grant.
+Import proposals reuse the bounded encoded canonical JSON and original decision
+revision, expiry, policy and execution fences. Generic step execution and Model
+permission projection refuse import. An approval creates no bytes, artifacts or
+images and cannot supply original task/review or recovery authority. Core/SQLite
+metadata evidence is separate from actual public/Managed/runtime qualification.
+
 Private image execution selects the exact original approved step through
 `headlessApprovedImageStep`. It checks current actor/resource policy, decision
 revision, deadline and original predecessor receipts in the platform transaction.

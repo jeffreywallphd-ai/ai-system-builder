@@ -1,5 +1,15 @@
 ## Exact image import contract checks
 
+The `headless-image-import-approval-unit`, `-types` and `-controller` profiles
+extend this evidence to the separate original import approval records and the
+shared popup/chat controls. They run whole new and original contract, actual
+Core/SQLite and UI files, strict types, original approval/operation consumers and
+both host type checks. Mandatory build-plan and build-execution compatibility
+checks remain selected. Exact-scope narrowing requires every bounded regular
+support group; unrelated, duplicate, missing/nonregular or explicit generic
+requests retain normal fallback. These feature checks grant no import execution,
+file/task lineage, real-host or parent qualification.
+
 The `headless-image-import-contract-unit`, `-types` and `-controller` profiles
 qualify a standalone passive import request and descriptive permission step.
 Whole original image intent/build-plan/approval contract files remain included,

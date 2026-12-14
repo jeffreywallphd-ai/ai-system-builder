@@ -10398,14 +10398,37 @@ dimension and byte ceilings remain syntax limits only.
 
 The descriptive preview says that import creates new image records, keeps source
 files and requires separate approval, with no provider/model calls. Actual bytes,
-task lineage and native custody remain unchecked. No generic plan/read/step
-decoder, public host/tool or execution path is enabled. The original owner must
+task lineage and native custody remain unchecked. The standalone reader enables
+no public host/tool, read/step effect or execution path. The original owner must
 later bind the exact current task/actor/client/host and selected original review,
 fresh existing approval and permissions, retained byte publication and conditional
 artifact/binding/image creation. Input digests and generation consent cannot
 supply those checks. Contract tests cover selection ambiguity, all bounds,
 mutation/detachment, active data, private fields and unchanged public denial;
 they qualify no real file, runtime, image quality or host workflow.
+
+The separate own trusted import flag enables the exact version25 plan preview
+and popup/chat approval codecs only. Generation flags and validators, inherited
+or active capability fields and untrusted input cannot enable it. Exact previews
+refuse missing or widened effect claims. Image facts change the fingerprint;
+generation/release/lifecycle mixing and overlapping task/image selections are
+refused. Existing plans retain their original bytes and cross-step restrictions.
+The stored approval owner captures a distinct passive import configuration and
+original current metadata validator. It refuses stale sources at new/repeated
+proposal and advancing grant, preserving original safe revoke/deny/cancel. The
+original Promise result stays boxed, and captured configuration is checked around
+validation and in the actual transaction precommit fence; only import operations
+bind that additional fence. Existing actor/client/host/workspace, policy, revision,
+expiry, canonical encoding and execution fences remain required. Caller and
+captured-source currentness rechecks follow the final supplied clock at precommit and result
+publication. A clock that withdraws the caller or substitutes import configuration
+cannot let a grant commit or publish stale approval. Withdrawal after an already
+confirmed commit withholds publication without claiming rollback or deleting the
+grant. Actual original Core/SQLite boundary regressions cover both cases.
+Generic step
+execution and Model permission projection continue to refuse import. Actual
+Core/SQLite metadata and shared popup/chat UI tests qualify this approval seam,
+not task/file lineage, import execution or real hosts.
 
 ## Guarded create-only image records
 

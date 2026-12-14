@@ -392,15 +392,23 @@ export async function validateHeadlessPlanSavedSources(
   validateModelTraining?: (request: import("../../../contracts/headless").HeadlessModelTrainingPlanRequest) => Promise<true | false | "stale">,
   validateTrainingSave?: (request: import("../../../contracts/headless").HeadlessModelTrainingSavePlanRequest) => Promise<true | false | "stale">,
   validateImage?: (request: import("../../../contracts/headless").HeadlessModelImageApprovalRequest) => Promise<true | false | "stale">,
+  validateImageImport?: (request: import("../../../contracts/headless").HeadlessModelImageImportPlanRequest) => Promise<true | false | "stale">,
 ): Promise<true | false | "stale"> {
   // An existing download opt-in or inline preview cannot enable training.
   if (requests.some(request => request.operation === "models.train") && typeof validateModelTraining !== "function") return false;
   if (requests.some(request => request.operation === "models.save-training") && typeof validateTrainingSave !== "function") return false;
   if (requests.some(request => request.operation === "models.generate-image") && typeof validateImage !== "function") return false;
+  if (requests.some(request => request.operation === "models.import-images") && typeof validateImageImport !== "function") return false;
   const systems = createStructuredSystemBuilderRepository(documents);
   for (const request of requests) {
     const { operation, input } = request;
     if (!isCurrent() || input.workspaceId !== workspaceId) return false;
+    if (operation === "models.import-images") {
+      if (typeof validateImageImport !== "function") return false;
+      const eligible = await validateImageImport(request);
+      if (!isCurrent() || eligible !== true) return isCurrent() && eligible === "stale" ? "stale" : false;
+      continue;
+    }
     if (operation === "models.generate-image") {
       if (typeof validateImage !== "function") return false;
       const eligible = await validateImage(request);

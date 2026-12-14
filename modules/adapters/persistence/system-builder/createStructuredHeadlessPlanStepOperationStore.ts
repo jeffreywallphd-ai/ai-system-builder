@@ -381,7 +381,7 @@ async function prepareStoredPlanStep(
     const approved = await readStructuredApprovedPlan(partition, target, approvalRevision, step);
     if (!approved || !isCurrent() || !timestampBefore(approved.expiresAt)) return;
     // Approval data cannot enable an unconfigured original image executor.
-    if (approved.requests.some(candidate => candidate.operation === "models.generate-image")) return;
+    if (approved.requests.some(candidate => candidate.operation === "models.generate-image" || candidate.operation === "models.import-images")) return;
     if (!compileSystemDesign && approved.requests.some(candidate => candidate.operation === "systems.apply-edits")) return;
     // Asset writes require their separately qualified private owner. Legacy
     // preparation must never treat a new asset intent as a System operation.
@@ -1258,11 +1258,13 @@ export async function hasStructuredHeadlessPriorStepReceipts(partition: Structur
   if (partition.organizationId !== target.scope.organizationId || !isCurrent() || !Number.isSafeInteger(beforeStep) ||
       beforeStep < 1 || beforeStep > approved.requests.length || !Number.isSafeInteger(approvalRevision) || approvalRevision < 1) return false;
   const requests: readonly HeadlessBuildPlanRequest[] = approved.requests;
+  if (requests.some(request => request.operation === "models.import-images")) return false;
   if (requests.some(request => request.operation === "models.generate-image") && readImageTaskOutcome === undefined) return false;
   const timestampBefore = (deadline: number) => {const time = now(); return Number.isSafeInteger(time) && time >= 0 && time < deadline;};
   for (let index = 0; index < beforeStep - 1; index++) {
       const previous = requests[index];
       if (!previous) return false;
+      if (previous.operation === "models.import-images") return false;
       if (previous.operation === "models.generate-image") {
         if (!readImageTaskOutcome || isCurrent() !== true) return false;
         const pending: unknown = readImageTaskOutcome(previous, index + 1);

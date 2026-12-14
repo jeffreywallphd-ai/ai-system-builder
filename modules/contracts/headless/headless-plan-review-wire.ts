@@ -1,5 +1,6 @@
 import { copyBoundedPassiveData, readStrictPassiveRecord } from "../shared";
 import {hasHeadlessImagePlanCapability} from "./headless-model-image-build-plan";
+import {hasHeadlessImageImportPlanCapability} from "./headless-model-image-import-plan";
 import { isWorkspaceId, type WorkspaceId } from "../workspace";
 import { HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHostIncarnationId } from "./headless-read-request";
 import { HEADLESS_MAX_BUILD_PLAN_STEPS, parseHeadlessBuildPlanProposal, type HeadlessBuildPlanCapabilities } from "./headless-system-management";
@@ -69,6 +70,7 @@ export function readHeadlessPlanReviewAgentRequest(value: unknown, expectedHost:
         allowModelDownload: options?.allowModelDownload === true, allowModelReferenceSave: options?.allowModelReferenceSave === true,
         allowModelTraining: options?.allowModelTraining === true, allowModelTrainingSave: options?.allowModelTrainingSave === true,
         allowModelImageGeneration: hasHeadlessImagePlanCapability(options),
+        allowModelImageImport: hasHeadlessImageImportPlanCapability(options),
         allowAssetPlanChanges: options?.allowAssetPlanChanges === true, allowAssetDraftChanges: options?.allowAssetDraftChanges === true, allowAssetDraftTransitions: options?.allowAssetDraftTransitions === true,
         allowSystemDesignChanges: options?.allowSystemDesignChanges === true,
         allowSystemBuilds: options?.allowSystemBuilds === true, allowSystemTests: options?.allowSystemTests === true,
