@@ -61,11 +61,14 @@ export class HeadlessBuildPlanReviewUseCase {
         target, isCurrent,
         update: state => {
           expiresAt = state.expiresAt;
-          return isCurrent() ? transition(state, request, channel, this.now()) : forbidden;
+          if (!isCurrent()) return forbidden;
+          const observedAt = this.now();
+          return isCurrent() ? transition(state, request, channel, observedAt) : forbidden;
         },
       });
       if (!await authorize()) return forbidden;
       const observedAt = this.now();
+      if (!isCurrent()) return forbidden;
       if (result.ok && (expiresAt === undefined || !positiveInteger(observedAt) || observedAt >= expiresAt))
         return expired;
       return result;

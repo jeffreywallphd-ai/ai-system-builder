@@ -1,3 +1,15 @@
+## Application approval clock checks
+
+`headless-plan-review-clock-unit`, `-types` and `-controller` run the whole new
+application clock file with current import and original Core/SQLite/shared-UI
+approval consumers. Original approval/operation checks and Desktop/server types
+remain selected. The new application cases explicitly use a conforming
+controlled port, not a real repository. Exact-scope selection requires all
+bounded regular source groups; missing/nonregular, unknown/duplicate and explicit
+generic requests retain fallback. The controller executes the fixed commands.
+This evidence qualifies the application currentness guard only, grants no image
+execution or rollback authority and runs no model/accuracy/full-system suite.
+
 ## Exact image import contract checks
 
 The `headless-image-import-approval-unit`, `-types` and `-controller` profiles

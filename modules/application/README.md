@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The shared plan-review use case rechecks the original caller after its supplied
+clock before offering a decision transition and after the final result clock.
+Existing channel, actor, authorization, revision and expiry rules remain in
+force. A withdrawn result is withheld even if the repository already confirmed
+its authorized commit; this is not rollback, deletion or recovery authority.
+The repository still independently enforces its original transaction fence.
+Application tests use the actual class and a conforming controlled port; real
+Core/SQLite and shared approval UI consumers remain separate focused evidence.
+
 Approved image invocations retain a private `prepareObservation` capability for
 their own accepted task. Each read/cancel prepares an inert, one-use original IO
 frame with fresh authority and captured runtime/task-authority methods. Register

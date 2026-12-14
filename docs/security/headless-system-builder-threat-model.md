@@ -10430,6 +10430,22 @@ execution and Model permission projection continue to refuse import. Actual
 Core/SQLite metadata and shared popup/chat UI tests qualify this approval seam,
 not task/file lineage, import execution or real hosts.
 
+## Application decision clock currentness
+
+The shared application review use case retains its original authenticated actor,
+channel, authorization, transition, revision and expiry checks. Its supplied
+clock is also a callback boundary: original caller currentness is rechecked after
+that callback before offering an updated decision to the repository and before
+publishing the final result. This closes the application residual independently
+of the original repository clock fence. A conforming repository must continue to
+veto inactive callers before committing. A reply withheld after an already
+confirmed grant does not undo that grant or authorize compensation, deletion,
+replay or recovery. The actual application class is tested with a controlled
+conforming port across both modes/channels, valid transitions, withdrawal,
+expiry, safe failure and revocation; current Core/SQLite and shared UI approval
+consumers supply separate integration evidence. No model, runtime or file effect
+is introduced, and this guard does not qualify image import execution or hosts.
+
 ## Guarded create-only image records
 
 The new image creation role protects saved image identities and scoped metadata

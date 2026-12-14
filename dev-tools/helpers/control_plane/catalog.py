@@ -760,6 +760,12 @@ IMAGE_IMPORT_APPROVAL_REQUIRED = (
 IMAGE_IMPORT_APPROVAL_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_image_import_approval.py"
 IMAGE_IMPORT_APPROVAL_SUPPORT = IMAGE_IMPORT_APPROVAL_REQUIRED + (IMAGE_IMPORT_APPROVAL_CONTROLLER,)
 IMAGE_IMPORT_APPROVAL_LEGACY = IMAGE_APPROVAL_CONTRACT_SUPPORT + (IMAGE_IMPORT_CONTRACT_REQUIRED[1],)
+PLAN_REVIEW_CLOCK_REQUIRED = (
+    "modules/application/use-cases/system-builder/headless-build-plan-review.use-case.ts",
+    "modules/application/use-cases/system-builder/tests/headless-build-plan-review-clock-currentness.unit.test.ts",
+)
+PLAN_REVIEW_CLOCK_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_plan_review_clock.py"
+PLAN_REVIEW_CLOCK_SUPPORT = PLAN_REVIEW_CLOCK_REQUIRED + (PLAN_REVIEW_CLOCK_CONTROLLER,)
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -2218,6 +2224,11 @@ IMAGE_IMPORT_APPROVAL_SCOPE = IMAGE_IMPORT_APPROVAL_REQUIRED + (
     "modules/contracts/README.md", "modules/adapters/persistence/system-builder/README.md", "modules/hosts/shared/composition/README.md",
     "docs/security/headless-system-builder-threat-model.md", "docs/architecture/persistence-and-storage.md",
     "dev-tools/helpers/control_plane/catalog.py", IMAGE_IMPORT_APPROVAL_CONTROLLER,
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
+)
+PLAN_REVIEW_CLOCK_SCOPE = PLAN_REVIEW_CLOCK_REQUIRED + (
+    "modules/application/README.md", "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py", PLAN_REVIEW_CLOCK_CONTROLLER,
     "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
 )
 STORY_TASK_REQUIRED = (
@@ -47176,6 +47187,24 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-plan-review-clock-unit": {
+        "automatic_sources": PLAN_REVIEW_CLOCK_REQUIRED, "automatic_required_files": PLAN_REVIEW_CLOCK_SUPPORT,
+        "sources": PLAN_REVIEW_CLOCK_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--")
+            + (PLAN_REVIEW_CLOCK_REQUIRED[1],) + IMAGE_IMPORT_APPROVAL_REQUIRED[9:] + IMAGE_PLAN_APPROVAL_TESTS,
+        "timeout": 180,
+    },
+    "headless-plan-review-clock-types": {
+        "companion_to": "headless-plan-review-clock-unit", "sources": PLAN_REVIEW_CLOCK_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM", "--jsx", "react-jsx")
+            + PLAN_REVIEW_CLOCK_REQUIRED + IMAGE_IMPORT_APPROVAL_REQUIRED + IMAGE_PLAN_APPROVAL_SUPPORT,
+    },
+    "headless-plan-review-clock-controller": {
+        "interpreter": "python", "companion_to": "headless-plan-review-clock-unit", "sources": PLAN_REVIEW_CLOCK_SCOPE,
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_plan_review_clock.py"),
+        "timeout": 180,
+    },
     "headless-image-import-approval-unit": {
         "automatic_sources": IMAGE_IMPORT_APPROVAL_REQUIRED, "automatic_required_files": IMAGE_IMPORT_APPROVAL_SUPPORT,
         "sources": IMAGE_IMPORT_APPROVAL_SCOPE,
@@ -64272,6 +64301,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_task_output_coverage]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_task_output_coverage]
+    plan_clock_checks = {"headless-plan-review-clock-unit", "headless-plan-review-clock-types", "headless-plan-review-clock-controller"}
+    plan_clock_coverage = plan_clock_checks | {"headless-image-plan-approval-unit", "headless-image-plan-approval-types",
+        "headless-image-plan-approval-legacy-unit", "headless-image-plan-approval-server-types", "headless-image-plan-approval-desktop-types",
+        "documentation", "agent-support", "architecture"}
+    if ({"dev-tools/helpers/control_plane/catalog.py", PLAN_REVIEW_CLOCK_CONTROLLER, *PLAN_REVIEW_CLOCK_REQUIRED} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(PLAN_REVIEW_CLOCK_SCOPE)
+            and explicit_required <= plan_clock_coverage
+            and _automatic_files_available(root, {"automatic_required_files": PLAN_REVIEW_CLOCK_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_IMPORT_APPROVAL_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_PLAN_APPROVAL_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT})
+            and plan_clock_checks <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in plan_clock_coverage]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in plan_clock_coverage]
     image_import_approval_checks = {"headless-image-import-approval-unit", "headless-image-import-approval-types", "headless-image-import-approval-controller"}
     image_import_approval_coverage = image_import_approval_checks | {"headless-image-plan-approval-unit", "headless-image-plan-approval-types",
         "headless-image-plan-approval-legacy-unit", "headless-image-plan-approval-server-types", "headless-image-plan-approval-desktop-types",

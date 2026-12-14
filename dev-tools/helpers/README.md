@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The `headless-plan-review-clock-*` profiles execute whole application-clock,
+current import and original approval/UI test files, strict affected types and
+the original Desktop/server approval type consumers. The new application cases
+use the real class with a conforming controlled port; imported repository tests
+use actual Core/SQLite owners. The routing controller executes the real fixed
+commands and retains missing/nonregular, unknown/duplicate and explicit generic
+fallback. These checks grant no image execution, rollback of committed grants,
+runtime/model or parent qualification and run no full-system suite.
+
 The `headless-image-import-approval-*` checks execute whole new and original
 image contract/Core/SQLite/shared-UI approval files, strict affected types and
 actual fixed command/controller cases. Original approval/operation consumers and
