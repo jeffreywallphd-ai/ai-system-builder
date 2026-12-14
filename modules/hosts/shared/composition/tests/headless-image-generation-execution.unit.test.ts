@@ -10,6 +10,7 @@ import {ExclusiveAutomationAdmissionService} from "../../../../application/servi
 import type {HeadlessCatalogForward} from "../../../../adapters/transport/headless-mcp/registerHeadlessToolCatalog";
 import {createStructuredHeadlessImageTaskStore, inspectStructuredHeadlessImageTask} from "../../../../adapters/persistence/system-builder/createStructuredHeadlessImageTaskStore";
 import {HEADLESS_RECEIPTS_PER_CLIENT_WORKSPACE} from "../../../../adapters/persistence/system-builder/createStructuredHeadlessOperationStore";
+import {composeApprovedImageTaskControls} from "../headlessImageGenerationTaskControls";
 
 for (const storage of ["Core", "SQLite"] as const) {
   test(`${storage} image issue and acceptance preserve one exact causal reference without granting native custody`, async t => {
@@ -112,14 +113,24 @@ for (const storage of ["Core", "SQLite"] as const) {
   });
 }
 
-test("the actual original model scope and shared admission retain the queued image beyond its foreground ACK", async t => {
+test("the actual original model scope and shared admission retain the queued image beyond its start and control ACKs", async t => {
   const f = await imageExecutionFixture(t, "Core"), app = imageApplicationFixture(f);
   let forward!: HeadlessCatalogForward, result: ApprovedImageExecutionResult | undefined;
   const broker = createHeadlessToolBroker({enablePlanReview: true, forward: (...args) => forward(...args)});
   const originals = composeOriginalModelInvocationScope(broker);
   const execution = composeApprovedImageGenerationExecution(executionOptions(f, app, originals));
+  const controls = composeApprovedImageTaskControls({documents: f.documents, hostIncarnationId: f.effect.target.hostIncarnationId,
+    readRetainedTask: execution.readRetainedTask, originals,
+    async authorize(owner, scope) {return owner.organizationId === undefined && f.state.allowed && JSON.stringify(scope) === JSON.stringify(f.effect.target.scope);}});
+  let readKind: string | undefined, cancelKind: string | undefined;
+  app.native.cancelConfirmed = false;
   forward = originals.bindOriginalForward(async () => {
     result = await execution.runApproved(queryFor(f.effect), {prompt: f.prompt}, () => f.state.current);
+    if (result.kind === "started") {
+      const query = {hostIncarnationId: f.effect.target.hostIncarnationId, workspaceId: f.effect.target.scope.workspaceId, taskId: result.taskId};
+      readKind = (await controls.run(query, f.effect.target.scope, "read", () => f.state.current)).kind;
+      cancelKind = (await controls.run(query, f.effect.target.scope, "cancel", () => f.state.current)).kind;
+    }
     // The private component has no public image ACK contract/route yet.
     return {ok: false, code: "headless.forbidden"};
   });
@@ -133,6 +144,7 @@ test("the actual original model scope and shared admission retain the queued ima
   const acquired = admission.tryAcquire(owner); assert.equal(acquired.kind, "admitted"); if (acquired.kind !== "admitted") return;
   await acquired.lease.call(original, active.signal);
   assert.equal(result?.kind, "started"); assert.equal(app.native.submissions, 1);
+  assert.equal(readKind, "status"); assert.equal(cancelKind, "cancellation"); assert.equal(app.native.cancellations, 1);
   assert.equal(await original.isSettled(), false); assert.equal(acquired.lease.retire(), false);
   assert.equal(admission.tryAcquire({...owner, automationId: randomUUID()}).kind, "busy");
   f.state.current = f.state.allowed = false; app.native.terminal = true;

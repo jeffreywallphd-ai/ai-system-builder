@@ -1,6 +1,25 @@
 import type {ResolveModelCheckpointRequest, ResolveModelCheckpointResult} from "../model/model-checkpoint-resolver.port";
 import type {StartRuntimeTaskRequest} from "../../../contracts/runtime";
 import type {PreparedRuntimeImageTask, RuntimeImageTaskAdmission} from "../runtime";
+import type {HeadlessAutomationInvocation} from "../headless-automation";
+import type {RuntimeTaskStatus, StartRuntimeTaskResult} from "../../../contracts/runtime";
+
+/** Fresh trusted authority for one existing-task observation, never a wire grant.
+ * It permits no start, installation, import or native-cleanup assertion. */
+export interface ApprovedImageTaskObservationAdmission {
+  readonly isCurrent: () => boolean;
+  readonly authorize: () => Promise<boolean>;
+}
+export type ApprovedImageTaskObservationResult =
+  | {readonly kind: "read"; readonly requestId: string; readonly workspaceId: string; readonly status: RuntimeTaskStatus;
+      readonly progress?: {readonly current?: number; readonly total?: number; readonly percent?: number}}
+  | {readonly kind: "cancel"; readonly requestId: string; readonly status: RuntimeTaskStatus; readonly cancelled: boolean};
+/** Same original start owner and captured runtime, retained only in process.
+ * A control's own IO closure does not prove the image task's physical exit. */
+export interface ApprovedImageGenerationInvocation extends HeadlessAutomationInvocation<StartRuntimeTaskResult> {
+  prepareObservation(action: "read" | "cancel", admission: ApprovedImageTaskObservationAdmission):
+    HeadlessAutomationInvocation<ApprovedImageTaskObservationResult> | undefined;
+}
 
 /** Trusted original installed-runtime producer, never transport data. It must
  * enforce managed installation and physical readiness without automatic setup,

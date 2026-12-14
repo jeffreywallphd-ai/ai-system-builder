@@ -19,6 +19,7 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
                          "headless-image-plan-approval-legacy-unit", "headless-image-plan-approval-server-types",
                          "headless-image-plan-approval-desktop-types"}
     execution_profiles = {"headless-image-execution-unit", "headless-image-execution-types", "headless-image-execution-legacy-unit"}
+    control_profiles = {"headless-image-task-controls-unit", "headless-image-task-controls-types"}
 
     def select(self, paths, root=None, required=("architecture",)):
         return {row["id"]: row for row in catalog.plan(root or self.root, list(paths), list(required), "a" * 64)["selected"]}
@@ -56,7 +57,7 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
         self.assertLessEqual(len(required), 16)
         with tempfile.TemporaryDirectory(prefix="image-owner-routing-") as directory:
             root = Path(directory)
-            for name in required:
+            for name in set(required + catalog.IMAGE_TASK_CONTROL_SUPPORT):
                 target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_text("// inert\n", encoding="utf8")
             self.assertIn("-k", self.select(catalog.IMAGE_GENERATION_OWNER_SCOPE, root)["control-plane"]["argv"])
             for name in required:
@@ -190,7 +191,8 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
     def test_public_approval_profiles_require_separately_bounded_complete_regular_support(self):
         cohorts = (catalog.IMAGE_PLAN_APPROVAL_SUPPORT + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,),
                    catalog.IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT, catalog.IMAGE_GENERATION_OWNER_SUPPORT,
-                   catalog.IMAGE_APPROVAL_CONTRACT_SUPPORT, catalog.IMAGE_EXECUTION_SUPPORT, catalog.IMAGE_EXECUTION_LEGACY_TESTS)
+                   catalog.IMAGE_APPROVAL_CONTRACT_SUPPORT, catalog.IMAGE_EXECUTION_SUPPORT, catalog.IMAGE_EXECUTION_LEGACY_TESTS,
+                   catalog.IMAGE_TASK_CONTROL_SUPPORT)
         for cohort in cohorts: self.assertLessEqual(len(cohort), 16)
         required = set().union(*cohorts)
         with tempfile.TemporaryDirectory(prefix="image-public-approval-routing-") as directory:
@@ -221,6 +223,7 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
         expected = {*self.profiles, "normal-image-generation-node", "normal-image-generation-types",
             "normal-image-generation-server-build", "normal-image-generation-desktop-types", "headless-image-output-review-unit",
             "headless-image-output-review-types", "headless-image-approval-controller", "documentation", "agent-support", "architecture"}
+        expected.update(self.control_profiles)
         self.assertEqual(set(rows), expected)
         for name in catalog.IMAGE_OUTPUT_REVIEW_TESTS: self.assertIn(name, rows["headless-image-output-review-unit"]["argv"])
         self.assertIn("--strict", rows["headless-image-output-review-types"]["argv"])
@@ -231,7 +234,8 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
             (catalog.IMAGE_OUTPUT_REVIEW_SCOPE, ("focused-tests",))):
             fallback = self.output_review_selection(paths, extra=extra)
             self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
-        cohorts = (catalog.IMAGE_OUTPUT_REVIEW_REQUIRED + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,), catalog.IMAGE_GENERATION_OWNER_SUPPORT)
+        cohorts = (catalog.IMAGE_OUTPUT_REVIEW_REQUIRED + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,), catalog.IMAGE_GENERATION_OWNER_SUPPORT,
+            catalog.IMAGE_TASK_CONTROL_SUPPORT)
         for cohort in cohorts: self.assertLessEqual(len(cohort), 16)
         required = set().union(*cohorts)
         with tempfile.TemporaryDirectory(prefix="image-output-review-routing-") as directory:
@@ -292,7 +296,7 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
             fallback = self.installed_runtime_selection(paths, extra=extra)
             self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
         cohorts = (catalog.IMAGE_INSTALLED_RUNTIME_REQUIRED + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,), catalog.IMAGE_GENERATION_OWNER_SUPPORT,
-                   catalog.ORIGINAL_IMAGE_RUNTIME_SCOPE, catalog.NORMAL_IMAGE_GENERATION_SCOPE[:16])
+                   catalog.ORIGINAL_IMAGE_RUNTIME_SCOPE, catalog.NORMAL_IMAGE_GENERATION_SCOPE[:16], catalog.IMAGE_TASK_CONTROL_SUPPORT)
         for cohort in cohorts: self.assertLessEqual(len(cohort), 16)
         required = set().union(*cohorts)
         with tempfile.TemporaryDirectory(prefix="image-installed-runtime-routing-") as directory:
@@ -361,7 +365,8 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
     def test_image_execution_missing_or_nonregular_support_keeps_conservative_checks(self):
         cohorts = (catalog.IMAGE_EXECUTION_SUPPORT + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,), catalog.IMAGE_EXECUTION_LEGACY_TESTS,
             catalog.IMAGE_GENERATION_OWNER_SUPPORT, catalog.IMAGE_PLAN_APPROVAL_SUPPORT, catalog.IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT,
-            catalog.IMAGE_APPROVAL_CONTRACT_SUPPORT, catalog.ORIGINAL_IMAGE_RUNTIME_SCOPE, catalog.NORMAL_IMAGE_GENERATION_SCOPE[:16])
+            catalog.IMAGE_APPROVAL_CONTRACT_SUPPORT, catalog.ORIGINAL_IMAGE_RUNTIME_SCOPE, catalog.NORMAL_IMAGE_GENERATION_SCOPE[:16],
+            catalog.IMAGE_TASK_CONTROL_SUPPORT)
         for cohort in cohorts: self.assertLessEqual(len(cohort), 16)
         required = set().union(*cohorts)
         with tempfile.TemporaryDirectory(prefix="image-execution-routing-") as directory:
@@ -418,6 +423,77 @@ class ImageGenerationOwnerRoutingTests(unittest.TestCase):
                 self.assertIn("SQLite exact image approval uses original authenticated-chat/each-change", result.stdout)
                 self.assertIn("image approval popup/whole-plan", result.stdout)
                 self.assertIn("safe revocation", result.stdout)
+
+
+    def task_control_selection(self, paths=None, root=None, extra=()):
+        return self.select(catalog.IMAGE_TASK_CONTROL_SCOPE if paths is None else paths, root,
+            ("architecture", *self.profiles, *self.execution_profiles, "headless-image-approval-controller",
+             "original-image-runtime-node", "original-image-runtime-types", "normal-image-generation-node", "normal-image-generation-types", *extra))
+
+    def test_image_task_control_scope_retains_original_image_and_execution_consumers(self):
+        rows = self.task_control_selection()
+        self.assertTrue(self.control_profiles | self.execution_profiles | set(self.profiles) <= set(rows))
+        self.assertNotIn("control-plane", rows); self.assertNotIn("focused-tests", rows)
+        self.assertTrue({"normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build",
+            "normal-image-generation-desktop-types", "original-image-runtime-node", "original-image-runtime-types",
+            "headless-image-approval-controller", "documentation", "agent-support", "architecture"} <= set(rows))
+        for path in catalog.IMAGE_TASK_CONTROL_TESTS: self.assertIn(path, rows["headless-image-task-controls-unit"]["argv"])
+        self.assertIn("--strict", rows["headless-image-task-controls-types"]["argv"])
+        for path in catalog.IMAGE_TASK_CONTROL_REQUIRED: self.assertIn(path, rows["headless-image-task-controls-types"]["argv"])
+        for path in catalog.IMAGE_TASK_CONTROL_AUTO_SOURCES:
+            selected = self.select([path]); self.assertTrue(self.control_profiles <= set(selected)); self.assertNotIn("focused-tests", selected)
+        for paths, extra in (([*catalog.IMAGE_TASK_CONTROL_SCOPE, "modules/hosts/shared/composition/unknown-image-control.ts"], ()),
+            (list(catalog.IMAGE_TASK_CONTROL_SCOPE) * 2, ()), (catalog.IMAGE_TASK_CONTROL_SCOPE, ("control-plane",)),
+            (catalog.IMAGE_TASK_CONTROL_SCOPE, ("focused-tests",)), (catalog.IMAGE_TASK_CONTROL_SCOPE, ("repository-policy",))):
+            fallback = self.task_control_selection(paths, extra=extra)
+            self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
+            for name in extra: self.assertIn(name, fallback)
+        self.assertTrue(self.control_profiles <= set(self.execution_selection()))
+        self.assertFalse(any("test:all" in arg for row in rows.values() for arg in row["argv"]))
+
+    def test_image_task_control_missing_or_nonregular_support_keeps_conservative_fallback(self):
+        cohorts = (catalog.IMAGE_TASK_CONTROL_SUPPORT + (catalog.IMAGE_GENERATION_OWNER_CONTROLLER,),
+            catalog.IMAGE_EXECUTION_SUPPORT, catalog.IMAGE_EXECUTION_LEGACY_TESTS, catalog.IMAGE_GENERATION_OWNER_SUPPORT,
+            catalog.IMAGE_OUTPUT_REVIEW_REQUIRED, catalog.ORIGINAL_IMAGE_RUNTIME_SCOPE, catalog.NORMAL_IMAGE_GENERATION_SCOPE[:16])
+        for cohort in cohorts: self.assertLessEqual(len(cohort), 16)
+        required = set().union(*cohorts)
+        with tempfile.TemporaryDirectory(prefix="image-task-control-routing-") as directory:
+            root = Path(directory)
+            for name in required:
+                target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_text("// inert\n", encoding="utf8")
+            self.assertNotIn("control-plane", self.task_control_selection(root=root))
+            for name in set().union(*cohorts[:4]):
+                target = root / name; target.unlink()
+                for nonregular in (False, True):
+                    with self.subTest(path=name, directory=nonregular):
+                        if nonregular: target.mkdir()
+                        try:
+                            if nonregular and name == catalog.IMAGE_GENERATION_OWNER_CONTROLLER:
+                                with self.assertRaises(OSError): self.task_control_selection(root=root)
+                            else:
+                                fallback = self.task_control_selection(root=root)
+                                self.assertIn("control-plane", fallback); self.assertNotIn("-k", fallback["control-plane"]["argv"])
+                        finally:
+                            if nonregular: target.rmdir()
+                target.write_text("// inert\n", encoding="utf8")
+
+    def test_image_task_control_fixed_commands_execute_original_io_and_strict_whole_files(self):
+        rows = self.task_control_selection()
+        environment = dict(os.environ); environment.pop("NODE_TEST_CONTEXT", None)
+        environment.pop("AISB_RUN_FIXED_NATIVE_QUALIFICATION", None)
+        environment.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
+        for profile in ("headless-image-task-controls-unit", "headless-image-task-controls-types"):
+            result = subprocess.run(rows[profile]["argv"], cwd=self.root, env=environment, text=True, capture_output=True,
+                timeout=120, **_background_process_options())
+            self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-3000:])
+            if profile.endswith("-unit"):
+                counts = {key: int(value) for key, value in re.findall(r"^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$", result.stdout, re.MULTILINE)}
+                self.assertGreaterEqual(counts.get("tests", 0), 44); self.assertEqual(counts.get("tests"), counts.get("pass"))
+                for key in ("fail", "cancelled", "skipped", "todo"): self.assertEqual(counts.get(key), 0)
+                for text in ("original image observation is inert", "cancellation replay never repeats native cancellation",
+                    "actual original model scope and shared admission", "busy readers cannot clear another control",
+                    "last original IO-closure observation", "fresh task authority can observe"):
+                    self.assertIn(text, result.stdout)
 
 
 if __name__ == "__main__": unittest.main()

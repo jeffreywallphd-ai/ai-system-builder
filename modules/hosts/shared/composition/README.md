@@ -1,5 +1,19 @@
 # Shared host composition
 
+Private approved-image controls select the same execution owner's retained
+original capability and exact accepted structured lineage. Saved IDs cannot
+adopt a task after restart. Fresh action-specific workspace policy belongs in
+the original platform transaction; actual runtime IO stays outside it. Register
+each original observation in the existing shared invocation scope before entry.
+Project only status and numeric progress. The final authorization follows IO
+closure observation, so withdrawal during that wait withholds publication.
+Cancellation is attempted once per original task; replay returns its historical
+acknowledgement under fresh policy and makes no physical-completion claim.
+Unknown control IO stays retained, never becoming retry or cleanup permission.
+The start owner keeps at most the existing 1024 image-task references without
+evicting unknown ownership. Control annotations use weak original-capability
+keys. Public host/tool wiring and actual image workflows remain separate.
+
 Exact image proposals use the original shared approval owner under a separate
 trusted opt-in. The generic saved-source validator requires a dedicated image
 validator and rechecks original request currentness after it returns. A missing

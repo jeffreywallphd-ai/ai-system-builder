@@ -1,5 +1,15 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+Approved image invocations retain a private `prepareObservation` capability for
+their own accepted task. Each read/cancel prepares an inert, one-use original IO
+frame with fresh authority and captured runtime/task-authority methods. Register
+that frame before invocation. It projects only exact task identity, allowlisted
+status and finite numeric progress; no prompt, path, raw error or output data is
+returned. Original source checks survive start-caller withdrawal; current read or
+write permission is still required at actual IO and publication. A control's IO
+closure or cancellation acknowledgement never proves image-task/native cleanup.
+Ordinary image invocation shape and headed reads/cancellation remain unchanged.
+
 ## Exact private image inputs
 
 Private image preparation reuses the shared exact checkpoint-reference reader.

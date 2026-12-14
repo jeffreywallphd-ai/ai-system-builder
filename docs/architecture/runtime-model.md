@@ -1,5 +1,17 @@
 # Runtime Model
 
+Private approved-image status/cancellation uses a retained original application
+invocation, not a task ID reconstructed from storage. It captures the same
+runtime and task-authority methods and prepares one inert IO observation with
+fresh read/write permission. The existing shared invocation scope registers it
+before entry; its own IO closure is independent of image-task physical exit.
+The current business fence runs at the actual runtime handoff and after the
+final IO observation and policy wait. Responses contain only bounded status,
+numeric progress or a labelled cancellation acknowledgement. Replayed or
+unknown cancellation never issues another native cancel. Missing in-process
+ownership remains unconfirmed; no installation, new task or cleanup follows.
+Ordinary image behavior remains compatible. No public host route is enabled.
+
 Private approved image execution uses the original stored decision and one-use
 image issue, then the original installed-only prepared invocation. The shared
 original model registry retains that invocation before dispatch; no second

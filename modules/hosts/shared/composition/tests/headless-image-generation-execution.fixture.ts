@@ -75,6 +75,7 @@ export async function imageExecutionFixture(t: TestContext, storage: "Core" | "S
  * those physical boundaries keep their separate qualification. */
 export function imageApplicationFixture(f: Awaited<ReturnType<typeof imageExecutionFixture>>) {
   const native = {installedStarts: 0, ordinaryStarts: 0, submissions: 0, terminal: false, historyReads: 0,
+    cancellations: 0, cancelConfirmed: true, onCancel: async () => {},
     onHistory: async () => {}, beforeResolve: async () => {}, inputs: [] as unknown[]};
   const supervisor = {async start() {native.ordinaryStarts++; throw Error("Ordinary startup is forbidden");},
     async startWithoutInstalling(admission: {assertCurrent(): void; assertAllowed(): Promise<void>}) {
@@ -84,7 +85,7 @@ export function imageApplicationFixture(f: Awaited<ReturnType<typeof imageExecut
     async getQueue() {return {queue_running: native.terminal ? [] : [[0, "synthetic.prompt"]], queue_pending: []};},
     async getHistory() {native.historyReads++; await native.onHistory(); return native.terminal
       ? {"synthetic.prompt": {outputs: {image: {images: [{filename: "synthetic.png"}]}}}} : {};},
-    async cancelPrompt() {native.terminal = true; return {cancelled: true};}};
+    async cancelPrompt() {native.cancellations++; await native.onCancel(); if (native.cancelConfirmed) native.terminal = true; return {cancelled: native.cancelConfirmed};}};
   const runtime = createComfyUiImageGenerationRuntimeAdapter({supervisor, client, mapperOptions: {defaultCheckpoint: "synthetic.safetensors"}, maximumActiveTasks: 1});
   const context = f.effect.target.scope, at = "2026-12-14T00:00:00.000Z";
   const authority = new ImageGenerationTaskAuthorityService({workspaceRepository: {async readWorkspace(workspaceId) {

@@ -656,6 +656,15 @@ explicit generic impact keep conservative coverage. The closed source/catalog
 repair runs the image routing and focused-runner modules. These controlled
 software checks start no model or Native worker and enable no Headless dispatch.
 
+The `headless-image-task-controls-*` pair runs whole original IO/control and
+shared-admission tests and strict affected types. Generation, admission and
+execution source edits retain those consumers. Complete separately bounded
+regular-support groups permit the exact component to use the full image/focused
+controller while retaining original image/execution/legacy consumers. Missing
+or nonregular support, unknown/mixed/duplicate paths and explicit generic checks
+keep conservative selection. The pair performs no model inference or public
+host qualification and does not repeat accepted accuracy checks.
+
 The `headless-image-execution-*` cohort executes original issue/approval, shared
 model-admission and image application/adapter tests, strict affected types and
 whole legacy shared-plan regressions. Shared approval-owner changes retain these

@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The fixed `headless-image-task-controls-*` pair executes original application IO,
+Core/SQLite task-control and shared-admission cases, plus strict affected types.
+Shared generation/admission/execution edits retain these consumers. Its exact
+component scope keeps original image, execution and legacy checks; independently
+bounded regular-support groups and the full image/focused controller verify
+conservative fallback. Missing/nonregular support, mixed/unknown/duplicate paths
+and explicit generic requests retain full coverage. No public host, actual model,
+accepted accuracy or whole-system qualification is inferred.
+
 The `headless-image-execution-*` cohort runs the actual issue, original approval,
 shared model-admission and image application/adapter tests with strict affected
 types. Its whole legacy files retain original shared-plan/default behavior.

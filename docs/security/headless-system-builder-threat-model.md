@@ -10156,6 +10156,46 @@ unmodified Promise. Paired Root tests require zero then hooks, no question and
 no settlement witness for unknown returns; known rejected/invalid data and
 revocation remain distinct from uncertain I/O.
 
+## Original approved-image progress and cancellation
+
+Security-relevant assets are actor/organization/workspace/client/host authority,
+original task/native lifetime, model capacity and private prompts, image data,
+file paths and worker diagnostics. Saved accepted metadata grants no in-process
+capability, restart adoption, new model work, import or cleanup authority.
+
+The execution owner retains exact original approved invocations under the same
+1024-task image-authority ceiling, including unknown slots. It reserves capacity
+before issue and never evicts old ownership to start replacement work. Control
+selection matches the complete current authenticated scope and original host,
+then rereads exact accepted causal indexes through the real platform transaction.
+Fresh action-specific policy is checked before/after metadata waits and at the
+actual runtime continuation. Runtime IO never runs inside retriable metadata
+callbacks. Missing, stale, foreign or changed original support refuses.
+
+Only the same original application's captured read/cancel and task-authority
+methods can observe the task. The fresh observation has current authority
+independent of the old start caller, and must register in the existing shared
+original-invocation scope before entry. Registration is followed by original
+invocation without an asynchronous gap; withdrawal closes a known unused frame.
+Original native lifetime remains separately owned. Unsupported async returns
+cannot prove control IO closure, task completion, cleanup or retry permission.
+The original pure structural assertion runs again after each fresh business
+callback, so replacement of runtime or task-authority methods cannot enter even
+the earlier captured IO. Helper-closure identity alone is insufficient.
+
+Node passive-data fences precede portable reflection. Responses project exact
+identity, allowlisted status and finite numeric progress only; discard raw worker
+text, paths, prompts, arbitrary metadata and output bytes. Observe control IO
+closure before the final current-policy publication fence. A cancellation
+acknowledgement is labelled as lacking physical proof. Attempt cancellation once
+per original task; replay preserves its earlier acknowledgement under fresh
+policy. Weak capability-keyed annotations retain uncertainty without accumulating
+independent strong ownership. Source shutdown drains only its published frames.
+
+Controlled application, Core/SQLite and shared-admission evidence grants no
+actual installed engine/model/host qualification or public tool activation.
+Existing same-account cooperative trust and ordinary headed behavior remain.
+
 ## Exact approved image issue and original execution
 
 Security-relevant assets are private prompts, actor/tenant/workspace/client/host

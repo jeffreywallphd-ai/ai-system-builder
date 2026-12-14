@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import {types} from "node:util";
-import {readStrictPassiveRecord} from "../../../contracts/shared";
-import type {ApprovedImageGenerationAdmission, ApprovedImageGenerationFence, InstalledImageTaskPreparationPort} from "../../ports/image/approved-image-generation.port";
+import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../../../contracts/shared";
+import type {ApprovedImageGenerationAdmission, ApprovedImageGenerationFence, ApprovedImageGenerationInvocation, ApprovedImageTaskObservationAdmission, InstalledImageTaskPreparationPort} from "../../ports/image/approved-image-generation.port";
+import {prepareOriginalApprovedImageTaskObservation} from "./prepare-approved-image-task-observation";
 import type { ImageGenerationTaskAuthorityService } from "../../services/image/image-generation-task-authority.service";
 import type { OwnedTaskReconcilerService } from "../../services/runtime/owned-task-reconciler.service";
 import { isWorkspaceId } from "../../../contracts/workspace";
@@ -61,20 +62,22 @@ export class GenerateImageUseCase {
   /** Private approved-plan capability. Preparation is inert; the original
    * runtime handle still owns dispatch, cancellation and physical settlement. */
   public prepareApprovedImageGenerationInvocation(raw: ImageGenerationRequest, rawContext: ApplicationRequestContext,
-    admission: ApprovedImageGenerationAdmission): HeadlessAutomationInvocation<StartRuntimeTaskResult> | undefined {
+    admission: ApprovedImageGenerationAdmission): ApprovedImageGenerationInvocation | undefined {
     try {
       const {fence, resolver} = this.captureApprovedImageAdmission(admission);
-      return this.prepareOriginalImageInvocation(raw, rawContext,
+      const original = this.prepareOriginalImageInvocation(raw, rawContext,
         Object.freeze({assertCurrent: fence.assertCurrent, assertAllowed: fence.authorize}), resolver, true);
+      return original?.prepareObservation ? original as ApprovedImageGenerationInvocation : undefined;
     } catch {return;}
   }
 
   private prepareOriginalImageInvocation(raw: ImageGenerationRequest, rawContext: ApplicationRequestContext,
-    permission?: RuntimeImageTaskAdmission, resolver?: ModelCheckpointResolverPort, outputReviewRequired = false): HeadlessAutomationInvocation<StartRuntimeTaskResult> | undefined {
+    permission?: RuntimeImageTaskAdmission, resolver?: ModelCheckpointResolverPort, outputReviewRequired = false):
+      (HeadlessAutomationInvocation<StartRuntimeTaskResult> & Partial<Pick<ApprovedImageGenerationInvocation, "prepareObservation">>) | undefined {
     const unavailable = () => new Error("Original image invocation is unavailable.");
     const thisUseCase = this;
     try {
-      const request = snapshotBoundedImageGenerationRequest(raw);
+      let request: ImageGenerationRequest | undefined = snapshotBoundedImageGenerationRequest(raw);
       const context = captureOriginalModelData(rawContext, unavailable);
       readStrictPassiveRecord(context, ["organizationId", "principalId", "workspaceId", "requestId", "correlationId"]);
       if (!isWorkspaceId(context.workspaceId)) throw unavailable();
@@ -84,10 +87,15 @@ export class GenerateImageUseCase {
       if (!prepare) return;
       const runner = originalModelServiceMethod(this, "startOwned", unavailable);
       const canStart = originalModelServiceMethod(authority, "assertCanStart", unavailable);
+      const readTask = outputReviewRequired ? originalModelMethod(runtime, "getTaskStatus", unavailable) : undefined;
+      const cancelTask = outputReviewRequired ? originalModelMethod(runtime, "cancelTask", unavailable) : undefined;
+      const assertOwned = outputReviewRequired ? originalModelServiceMethod(authority, "assertOwned", unavailable) : undefined;
+      if (outputReviewRequired && (!readTask || !cancelTask || !assertOwned)) return;
       const dependencyKeys = ["runtimeTaskRegistry", "installedImageTaskPreparation", "taskAuthority", "taskReconciler", "createRequestId", "modelCheckpointResolver", "runtimeCapabilityGuard"] as const;
       const dependenciesBefore = dependencyKeys.map(key => dependencies[key]);
       const callbacks = [
         [authority, outputReviewRequired ? "reserveForOutputReview" : "reserve"], [authority, "assertOwned"], [authority, "assertCanStart"],
+        ...(outputReviewRequired ? [[runtime, "getTaskStatus"], [runtime, "cancelTask"]] : []),
         ...(dependencies.modelCheckpointResolver ? [[dependencies.modelCheckpointResolver, "resolveCheckpoint"]] : []),
         ...(resolver ? [[resolver, "resolveCheckpoint"]] : []),
         ...(dependencies.runtimeCapabilityGuard ? [[dependencies.runtimeCapabilityGuard, "requireCapabilityReady"]] : []),
@@ -118,6 +126,7 @@ export class GenerateImageUseCase {
         if (permission && supplied) {if (await Reflect.apply(supplied.assertAllowed as Function, permission, []) !== undefined) throw unavailable(); current();}
       }});
       let invoked = false, closed = false, unused = false, faulted = false, confirmed = false, preparationEntered = false;
+      let acceptedRequestId: string | undefined;
       let child: PreparedRuntimeImageTask | undefined, childMethods: Record<string, unknown> | undefined;
       let observation: Promise<boolean> | undefined;
       const observe = (value: unknown) => {
@@ -154,16 +163,38 @@ export class GenerateImageUseCase {
         }});
       return Object.freeze({async invoke() {
         if (invoked) throw unavailable(); invoked = true;
+        const selectedRequest = request; request = undefined;
         try {
           try {current();} catch {unused = true; throw unavailable();}
-          const run = (lease?: ReturnType<OwnedTaskReconcilerService["reserve"]>) => Reflect.apply(runner, thisUseCase, [request, context, lease, undefined, original]);
-          return await (dependencies.taskReconciler ? dependencies.taskReconciler.withLease("image", run) : run());
+          if (!selectedRequest) throw unavailable();
+          const run = (lease?: ReturnType<OwnedTaskReconcilerService["reserve"]>) => Reflect.apply(runner, thisUseCase, [selectedRequest, context, lease, undefined, original]);
+          const result = await (dependencies.taskReconciler ? dependencies.taskReconciler.withLease("image", run) : run());
+          if (outputReviewRequired) {
+            const accepted = captureOriginalModelData(result, unavailable);
+            const metadata = accepted && typeof accepted === "object" && Object.getOwnPropertyDescriptor(accepted, "metadata");
+            const workspace = metadata && "value" in metadata && metadata.value && typeof metadata.value === "object"
+              && Object.getOwnPropertyDescriptor(metadata.value, "workspaceId");
+            if (typeof accepted.requestId === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(accepted.requestId) && !hasKnownPassiveCredential(accepted.requestId) &&
+                (accepted.status === "queued" || accepted.status === "running") && workspace && "value" in workspace && workspace.value === context.workspaceId)
+              acceptedRequestId = accepted.requestId;
+          }
+          return result;
         } finally {
           closed = true;
           if (!preparationEntered && !child) unused = true;
           if (child && childMethods) {try {booleanResult(childCall("releaseUnused"));} catch {faulted = true;}}
         }
-      }, isSettled() {
+      }, ...(outputReviewRequired ? {prepareObservation(action: "read" | "cancel", admission: ApprovedImageTaskObservationAdmission) {
+        try {
+          structureCurrent();
+          if (!invoked || !closed || faulted || !acceptedRequestId) return;
+          const requestId = acceptedRequestId;
+          return prepareOriginalApprovedImageTaskObservation({requestId, workspaceId: context.workspaceId!, action, admission,
+            source: Object.freeze({assertCurrent: structureCurrent,
+              assertOwned: (operation: "read" | "cancel") => Reflect.apply(assertOwned!, authority, [requestId, context.workspaceId, operation === "read" ? "read" : "write"]),
+              read: () => Reflect.apply(readTask!, runtime, [requestId]), cancel: () => Reflect.apply(cancelTask!, runtime, [requestId])})});
+        } catch {return;}
+      }} : {}), isSettled() {
         if (confirmed) return Promise.resolve(true);
         if (!invoked || !closed || faulted) return Promise.resolve(false);
         if (unused) {confirmed = true; return Promise.resolve(true);}

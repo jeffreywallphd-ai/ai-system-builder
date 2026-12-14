@@ -1,5 +1,15 @@
 # Persistence and Storage
 
+Image controls reread the exact accepted task/plan/acceptance indexes in the
+existing organization-owned transaction and apply fresh action-specific policy.
+No runtime call runs inside that retryable transaction. Retained original task
+capabilities remain private in memory and bounded by the existing 1024-task
+image-owner ceiling, including uncertain slots; no ownership is evicted for
+capacity. Cancellation replay and uncertain-control annotations use weak keys
+for those same original capabilities. They neither replace durable history nor
+allow task adoption when a capability is missing after restart. No new storage
+service, directory protection, persistent prompt or cleanup record is added.
+
 Private Headless image attempts use the existing structured platform transaction
 and organization partition. Separate bounded task, plan, acceptance and count
 namespaces record only exact approved input digests and causal task identity.

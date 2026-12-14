@@ -9,6 +9,7 @@ import {createStructuredHeadlessImageTaskStore, type HeadlessImageTaskEffect} fr
 import type {StructuredDocumentStore} from "../../../adapters/persistence/shared";
 import type {OriginalModelInvocationCapture} from "./originalModelInvocationScope";
 import type {OwnedSystemTestPlanSteps} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
+import type {RetainedApprovedImageTask} from "./headlessImageGenerationTaskControls";
 
 export interface ApprovedImageRuntimeOwner {
   readonly generation: GenerateImageUseCase;
@@ -44,6 +45,11 @@ export function composeApprovedImageGenerationExecution(options: {
   const clock = suppliedClock ?? Date.now;
   let closed = false;
   const starts = new Set<Promise<ApprovedImageExecutionResult>>();
+  // Same existing 1024-task ceiling as ImageGenerationTaskAuthorityService.
+  // Keep unknown slots and original capabilities; never evict ownership to
+  // make room. Replayed metadata cannot reconstruct a missing live slot.
+  const retainedTasks = new Map<string, RetainedApprovedImageTask | undefined>();
+  let reservations = 0;
   const structure = () => {
     const row = readStrictPassiveRecord(options, keys);
     if (Object.keys(row).length !== Object.keys(values).length || Object.keys(values).some(key => row[key] !== values[key]) ||
@@ -60,6 +66,7 @@ export function composeApprovedImageGenerationExecution(options: {
     ...(options.systemTests ? {systemTests: options.systemTests} : {})});
   async function dispatch(raw: unknown, transient: unknown, check: () => boolean): Promise<ApprovedImageExecutionResult> {
     let live = true, deadline: number | undefined;
+    let reserved = false;
     const current = () => {try {
       structure(); if (closed || !live || typeof check !== "function" || types.isProxy(check)) return live = false;
       // A supplied clock can withdraw the caller. Read it before the final
@@ -92,7 +99,11 @@ export function composeApprovedImageGenerationExecution(options: {
       const tasks = createStructuredHeadlessImageTaskStore({documents: options.documents, now,
         async authorize(owner, actual) {return (await stepOwner.authorize(owner, actual, current)).ok;},
         prepare: (owner, actual, check) => stepOwner.prepare(owner, actual, () => current() && check())});
+      if (retainedTasks.size + reservations >= 1024) return {kind: "capacity"};
+      reservations++; reserved = true;
       const issue = await tasks.begin(effect, current);
+      if (issue.kind === "new") retainedTasks.set(issue.taskId, undefined);
+      reservations--; reserved = false;
       if (issue.kind === "accepted") return current() ? {kind: "replayed", effect, taskId: issue.taskId, nativeRequestId: issue.nativeRequestId} : {kind: "denied"};
       if (issue.kind !== "new") return {kind: issue.kind};
       const resolved = (await native<unknown>(Reflect.apply(getRuntime!, options, [effect, current]))).value;
@@ -146,8 +157,9 @@ export function composeApprovedImageGenerationExecution(options: {
       const original = Reflect.apply(originalPreparation, generation, [{...bound.prepared.generationRequest, model: effect.request.input.model.modelRecordId}, context, fence]) as ReturnType<GenerateImageUseCase["prepareApprovedImageGenerationInvocation"]>;
       if (!original) {await issue.finishNoStart(() => true); return {kind: "not-started"};}
       if (types.isProxy(original) || types.isPromise(original)) {observeOriginalModelPromise(original, () => undefined, () => undefined); return {kind: "unconfirmed"};}
-      const fields = readStrictPassiveRecord(original, ["invoke", "isSettled"]), invoke = originalModelMethod(original, "invoke", unavailable);
-      if (Object.keys(fields).length !== 2 || !invoke || typeof fields.isSettled !== "function" || types.isProxy(fields.isSettled)) return {kind: "unconfirmed"};
+      const fields = readStrictPassiveRecord(original, ["invoke", "isSettled", "prepareObservation"]), invoke = originalModelMethod(original, "invoke", unavailable);
+      if (Object.keys(fields).length !== 3 || !invoke || typeof fields.isSettled !== "function" || types.isProxy(fields.isSettled) ||
+          !originalModelMethod(original, "prepareObservation", unavailable)) return {kind: "unconfirmed"};
       const retained: unknown = Reflect.apply(retain!, originals, [original]);
       if (retained !== true) {observeOriginalModelPromise(retained, () => undefined, () => undefined); return {kind: "unconfirmed"};}
       // No asynchronous gap after registration. The qualified original invoke
@@ -160,20 +172,26 @@ export function composeApprovedImageGenerationExecution(options: {
       const workspace = Object.getOwnPropertyDescriptor(ack.metadata, "workspaceId");
       if (!workspace || !("value" in workspace) || workspace.value !== effect.target.scope.workspaceId || !workspace.enumerable) return {kind: "unconfirmed"};
       if (!await issue.accept(ack.requestId)) return {kind: "unconfirmed"};
+      retainedTasks.set(issue.taskId, Object.freeze({effect, taskId: issue.taskId, nativeRequestId: ack.requestId, original}));
       const publication = await stepOwner.read(raw, current);
       return publication.kind === "image" && publication.state.kind === "accepted" && publication.state.taskId === issue.taskId &&
         publication.state.nativeRequestId === ack.requestId && isDeepStrictEqual(publication.effect, effect) && current()
         ? {kind: "started", taskId: issue.taskId, nativeRequestId: ack.requestId, effect} : {kind: "denied"};
     } catch {return {kind: "unconfirmed"};}
+    finally {if (reserved) reservations--;}
   }
   return Object.freeze({
     runApproved(raw: unknown, transient: unknown, isCurrent: () => boolean) {
       // Publish the foreground owner before any supplied callback can reenter
       // or request shutdown/drain. Native ownership remains in the registry.
+      if (starts.size >= 1024) return Promise.resolve({kind: "capacity"} as const);
       const operation = Promise.resolve().then(() => dispatch(raw, transient, isCurrent)); starts.add(operation);
       void operation.then(() => {starts.delete(operation);}, () => {starts.delete(operation);}); return operation;
     },
     closeAdmission() {closed = true;},
+    /** Trusted in-process selection only. The control owner must independently
+     * authorize scope/lineage and current policy before use or publication. */
+    readRetainedTask(taskId: string) {return typeof taskId === "string" ? retainedTasks.get(taskId) : undefined;},
     /** Foreground start frames only. The shared original model registry still
      * owns independent native/cleanup completion, including after withdrawal. */
     async waitForStarts() {await Promise.allSettled([...starts]);},
