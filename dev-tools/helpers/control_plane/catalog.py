@@ -724,6 +724,23 @@ GENERATED_IMAGE_PUBLICATION_LEGACY = (
 )
 GENERATED_IMAGE_PUBLICATION_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_generated_image_publication.py"
 GENERATED_IMAGE_PUBLICATION_SUPPORT = GENERATED_IMAGE_PUBLICATION_REQUIRED + GENERATED_IMAGE_PUBLICATION_LEGACY + (GENERATED_IMAGE_PUBLICATION_CONTROLLER,)
+IMAGE_CREATE_ONLY_REQUIRED = (
+    "modules/application/ports/image/image-asset-registry.port.ts",
+    "modules/adapters/persistence/image/createLocalImageAssetRegistryAdapter.ts",
+    "modules/adapters/persistence/image/tests/image-asset-create-only.unit.test.ts",
+    "modules/adapters/persistence/image/tests/local-image-asset-registry.adapter.unit.test.ts",
+)
+IMAGE_CREATE_ONLY_LEGACY = (
+    "modules/adapters/persistence/image/tests/structured-image-resource-identities.unit.test.ts",
+    "modules/adapters/persistence/shared/document-record-persistence.ts",
+    "modules/adapters/persistence/shared/tests/document-record-mutation.unit.test.ts",
+    "modules/adapters/persistence/shared/structured-document-store.ts",
+    "modules/adapters/persistence/shared/in-memory-structured-document-store.ts",
+    "modules/adapters/persistence/sqlite/sqlite-database.ts",
+    "modules/application/services/image/finalize-image-generation.service.ts",
+)
+IMAGE_CREATE_ONLY_CONTROLLER = "dev-tools/helpers/tests/test_control_plane_image_asset_create_only.py"
+IMAGE_CREATE_ONLY_SUPPORT = IMAGE_CREATE_ONLY_REQUIRED + IMAGE_CREATE_ONLY_LEGACY + (IMAGE_CREATE_ONLY_CONTROLLER,)
 TEXT_WORKFLOW_TEST = "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts"
 TEXT_WORKFLOW_FIXTURE = "modules/hosts/desktop/composition/tests/headless-text-workflow.fixture.ts"
 TEXT_WORKFLOW_FEATURE = "dev-tools/scripts/qualification/headless-training/bounded-text-generation-feature.ts"
@@ -2167,6 +2184,11 @@ GENERATED_IMAGE_PUBLICATION_SCOPE = GENERATED_IMAGE_PUBLICATION_REQUIRED + (
     "docs/architecture/persistence-and-storage.md", "docs/security/headless-system-builder-threat-model.md",
     "dev-tools/helpers/control_plane/catalog.py", GENERATED_IMAGE_PUBLICATION_CONTROLLER,
     "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
+)
+IMAGE_CREATE_ONLY_SCOPE = IMAGE_CREATE_ONLY_REQUIRED + (
+    "modules/adapters/persistence/image/README.md", "docs/architecture/persistence-and-storage.md",
+    "docs/security/headless-system-builder-threat-model.md", "dev-tools/helpers/control_plane/catalog.py",
+    IMAGE_CREATE_ONLY_CONTROLLER, "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
 )
 STORY_TASK_REQUIRED = (
     "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/work.py",
@@ -47124,6 +47146,23 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-image-create-only-unit": {
+        "automatic_sources": IMAGE_CREATE_ONLY_REQUIRED, "automatic_required_files": IMAGE_CREATE_ONLY_SUPPORT,
+        "sources": IMAGE_CREATE_ONLY_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--")
+            + IMAGE_CREATE_ONLY_REQUIRED[2:] + (IMAGE_CREATE_ONLY_LEGACY[0], IMAGE_CREATE_ONLY_LEGACY[2]),
+    },
+    "headless-image-create-only-types": {
+        "companion_to": "headless-image-create-only-unit", "sources": IMAGE_CREATE_ONLY_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM")
+            + IMAGE_CREATE_ONLY_REQUIRED + IMAGE_CREATE_ONLY_LEGACY,
+    },
+    "headless-image-create-only-controller": {
+        "interpreter": "python", "companion_to": "headless-image-create-only-unit", "sources": IMAGE_CREATE_ONLY_SCOPE,
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_image_asset_create_only.py"),
+        "timeout": 180,
+    },
     "headless-generated-image-publication-unit": {
         "automatic_sources": GENERATED_IMAGE_PUBLICATION_REQUIRED[:2] + (GENERATED_IMAGE_PUBLICATION_REQUIRED[3],),
         "automatic_required_files": GENERATED_IMAGE_PUBLICATION_SUPPORT, "sources": GENERATED_IMAGE_PUBLICATION_SCOPE,
@@ -64167,6 +64206,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_task_output_coverage]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_task_output_coverage]
+    image_create_checks = {"headless-image-create-only-unit", "headless-image-create-only-types", "headless-image-create-only-controller"}
+    image_create_coverage = image_create_checks | {"headless-image-output-review-unit", "headless-image-output-review-types",
+        "documentation", "agent-support", "architecture"}
+    if ({"dev-tools/helpers/control_plane/catalog.py", IMAGE_CREATE_ONLY_CONTROLLER, *IMAGE_CREATE_ONLY_REQUIRED} <= set(paths)
+            and len(paths) == len(set(paths)) and set(paths) <= set(IMAGE_CREATE_ONLY_SCOPE)
+            and explicit_required <= image_create_coverage
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_CREATE_ONLY_SUPPORT})
+            and _automatic_files_available(root, {"automatic_required_files": IMAGE_OUTPUT_REVIEW_REQUIRED})
+            and image_create_checks <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in image_create_coverage]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_create_coverage]
     image_publication_checks = {"headless-generated-image-publication-unit", "headless-generated-image-publication-types",
         "headless-generated-image-publication-controller"}
     image_publication_coverage = image_publication_checks | {"headless-generated-image-inspection-unit", "headless-generated-image-inspection-types",

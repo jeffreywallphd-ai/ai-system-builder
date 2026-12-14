@@ -10385,3 +10385,30 @@ record, runtime dispatch, cleanup grant, native custody or parent qualification
 is created. Tests use isolated synthetic images/files, exact-copy and mutation/
 permission/close cases plus existing image/training-storage consumers; no model
 quality, installed engine, hostile same-account race or crash proof is supplied.
+
+## Guarded create-only image records
+
+The new image creation role protects saved image identities and scoped metadata
+against overwrite, adoption, replay and a mismatched write target. It is distinct
+from the compatible ordinary upsert API. Trusted host composition must supply the
+original platform document owner and an authority bound to the exact organization
+and workspace; a supplied ID or callback presence grants no permission.
+
+Only the current captured configuration and original guard/store methods may
+enter the existing owned transaction. Fresh authorization uses its attempt-local
+readonly policy reader; actual precommit currentness prevents a queued or revoked
+request from publishing. Unsupported wrappers/raw storage and active, missing or
+changed controls deny. Input records/metadata are inspected without property hooks
+and copied before awaits. Permission returns use boxed original Promise checks.
+The absence check and insertion share the actual scoped pure mutation. Existing
+or malformed records stay unchanged; identical data never proves adoption.
+
+Known success returns only the exact new image ID. Fixed failures omit private
+policy/source diagnostics. A lost acknowledgement after commit can leave the new
+record; there is no compensating deletion, implicit retry or recovery authority.
+The original import owner still needs consent, current task/actor/client/host
+lineage, verified bytes and artifact-first publication. Actual Core and SQLite
+tests cover concurrency/collision/scope, queued withdrawal, real precommit
+rollback, source substitution, malformed data and simulated lost acknowledgement.
+They grant no model, runtime, public host, PostgreSQL workflow, native/durability
+or parent qualification. All manual acceptance remains separate from these checks.

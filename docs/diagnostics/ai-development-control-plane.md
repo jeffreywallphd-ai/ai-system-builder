@@ -5935,3 +5935,15 @@ image-inspection cohort and repository gates remain selected; missing/nonregular
 support, duplicate or unknown paths and explicit generic checks retain fallback.
 Synthetic local file fixtures require native link access. They run no model or
 engine and grant no import, host, protected-storage or final qualification pass.
+
+## Conditional image registry feature profile
+
+The `headless-image-create-only-unit`, `headless-image-create-only-types` and
+`headless-image-create-only-controller` commands cover scoped conditional metadata
+creation and original permission/transaction fences with actual Core/SQLite
+stores. They retain whole ordinary registry, private identity, document mutation
+and related image-generation/finalization consumers. Fixed routing requires all
+bounded original support, preserves explicit generic coverage and refuses missing,
+nonregular, duplicate or unknown scope. New legacy fixture cleanup checks its
+generated directory identity before removal. No model/engine or full-system test
+is included. Byte/task/import, public host and final qualification remain separate.

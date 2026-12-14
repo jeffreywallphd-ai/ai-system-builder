@@ -863,3 +863,20 @@ is no overwrite, adoption, compensating target deletion or native/global cleanup
 credit. Already-issued writes cannot be rolled back by a later permission change.
 The component does not enable public hosts or the separate protected storage
 service and does not claim immutable bytes or hostile-race/crash protection.
+
+## Conditional image record creation
+
+The image creation port is separate from ordinary image upsert. Trusted host
+composition supplies the original platform document owner and exact organization/
+workspace creation authority. It reuses guarded document mutation, readonly
+attempt-local policy and actual owned transaction/precommit checks. Missing or
+substituted controls, scoped wrappers and raw-file fallback cannot enable it.
+
+An explicit stable image ID and copied passive metadata enter one pure absence
+check/insertion in the selected organization record. Existing identities are
+refused without replacement or adoption, including another workspace's identity.
+Ordinary registration and descriptors retain their behavior. Creation returns
+only its exact known acknowledgement; an uncertain commit is not compensated or
+replayed. Original import consent, task lineage, exact bytes and artifact-first
+metadata remain separate upstream obligations. Component Core/SQLite evidence
+does not qualify public hosts, PostgreSQL workflows or crash durability.

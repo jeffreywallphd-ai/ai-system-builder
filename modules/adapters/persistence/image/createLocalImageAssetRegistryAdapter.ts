@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import {types} from "node:util";
 
 import type { ImageAsset } from "../../../contracts/image";
 import { isWorkspaceId } from "../../../contracts/workspace";
@@ -11,8 +12,14 @@ import type {
   ImageAssetDescriptorReadPort,
   ImageAssetRegistryPort,
   RegisterImageAssetInput,
+  CreateImageAssetInput,
+  ImageAssetCreatePort,
 } from "../../../application/ports/image";
-import { mutateDocumentRecord, readDocumentRecord, writeDocumentRecord, type StructuredDocumentStore } from "../shared";
+import {isOrganizationId, type OrganizationId} from "../../../contracts/organization";
+import {readStrictPassiveRecord, passiveTimestamp} from "../../../contracts/shared";
+import {ArtifactId} from "../../../domain/artifact";
+import { mutateDocumentRecord, readDocumentRecord, writeDocumentRecord, type StructuredDocumentStore,
+  type DocumentMutationAuthority, type DocumentMutationPolicyReader } from "../shared";
 
 interface ImageAssetRegistryDocument {
   assets?: Record<string, ImageAsset>;
@@ -24,9 +31,108 @@ export interface LocalImageAssetRegistryAdapterOptions {
   documents?: StructuredDocumentStore;
   now?: () => string;
   createAssetId?: () => string;
+  /** Host-private original platform guard; never parsed from image data. */
+  guardedCreation?: {
+    readonly organizationId: OrganizationId;
+    readonly workspaceId: WorkspaceId;
+    readonly authority: DocumentMutationAuthority;
+  };
 }
 
-export type LocalImageAssetRegistryAdapter = ImageAssetRegistryPort & ImageAssetDescriptorReadPort;
+export type LocalImageAssetRegistryAdapter = ImageAssetRegistryPort & ImageAssetDescriptorReadPort & ImageAssetCreatePort;
+
+const creationUnavailable = () => new Error("The new image record could not be confirmed.");
+const OriginalPromise = Promise, originalThen = Promise.prototype.then;
+const originalSpecies = Object.getOwnPropertyDescriptor(OriginalPromise, Symbol.species);
+function originalCreationReturn(value: unknown): Promise<{ok: boolean; value?: unknown}> | undefined {
+  try {
+    if (!value || types.isProxy(value) || !types.isPromise(value) || Object.getPrototypeOf(value) !== OriginalPromise.prototype) return;
+    const own = Object.getOwnPropertyDescriptor(value, "constructor"), inherited = Object.getOwnPropertyDescriptor(OriginalPromise.prototype, "constructor"),
+      species = Object.getOwnPropertyDescriptor(OriginalPromise, Symbol.species);
+    if (own && (!("value" in own) || own.value !== undefined && own.value !== OriginalPromise) ||
+        !inherited || !("value" in inherited) || inherited.value !== OriginalPromise || !species ||
+        species.get !== originalSpecies?.get || species.set !== originalSpecies?.set || species.value !== originalSpecies?.value) return;
+    const observation = new OriginalPromise<{ok: boolean; value?: unknown}>(resolve => {
+      Reflect.apply(originalThen, value, [(value: unknown) => resolve({ok: true, value}), () => resolve({ok: false})]);
+    });
+    if (Object.getOwnPropertyDescriptor(value, "then")) return;
+    return observation;
+  } catch {return;}
+}
+function passive(value: unknown, keys: readonly string[]) {
+  if (types.isProxy(value)) throw creationUnavailable();
+  return readStrictPassiveRecord(value, keys);
+}
+function ownMethod(object: object, key: string) {
+  if (types.isProxy(object)) throw creationUnavailable();
+  const field = Object.getOwnPropertyDescriptor(object, key);
+  if (!field || !("value" in field) || typeof field.value !== "function" || types.isProxy(field.value)) throw creationUnavailable();
+  return field.value as Function;
+}
+function creationInput(raw: unknown): Readonly<CreateImageAssetInput> {
+  const row = passive(raw, ["workspaceId", "assetId", "artifactId", "source", "metadata"]);
+  if (!isWorkspaceId(row.workspaceId) || typeof row.assetId !== "string" || row.assetId.length > 256 ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(row.assetId) || row.assetId.includes("..") ||
+      ["constructor", "prototype", "__proto__"].includes(row.assetId) || typeof row.artifactId !== "string" ||
+      row.artifactId.length > 2048 || row.artifactId.includes("..") || ArtifactId.from(row.artifactId).toString() !== row.artifactId ||
+      (row.source !== "generated" && row.source !== "uploaded")) throw creationUnavailable();
+  const metadata = row.metadata === undefined ? undefined : passive(row.metadata,
+    ["requestId", "originalFileName", "prompt", "negativePrompt", "seed", "model", "engine", "workflowTemplateId", "width", "height", "createdAt"]);
+  if (metadata) {
+    for (const [key, value] of Object.entries(metadata)) {
+      if (value === undefined) continue;
+      if (["seed", "width", "height"].includes(key)) {
+        if (typeof value !== "number" || !Number.isSafeInteger(value) || key !== "seed" && value < 1) throw creationUnavailable();
+      } else if (typeof value !== "string" || value.length > (["prompt", "negativePrompt"].includes(key) ? 10_000 : 2048)) throw creationUnavailable();
+    }
+    if (metadata.createdAt !== undefined) passiveTimestamp(metadata.createdAt);
+  }
+  return Object.freeze({...row, ...(metadata ? {metadata: Object.freeze({...metadata})} : {})}) as unknown as Readonly<CreateImageAssetInput>;
+}
+
+/** Capture the optional role without changing ordinary registry behavior.
+ * Missing/active/unsupported configuration leaves conditional creation denied. */
+function originalCreation(options: LocalImageAssetRegistryAdapterOptions) {
+  try {
+    const keys = ["filePath", "rootDirectory", "documents", "now", "createAssetId", "guardedCreation"];
+    const initial = passive(options, keys), creation = passive(initial.guardedCreation, ["organizationId", "workspaceId", "authority"]);
+    if (Object.keys(creation).length !== 3 || !isOrganizationId(creation.organizationId) || !isWorkspaceId(creation.workspaceId) ||
+        !initial.documents || typeof initial.documents !== "object" || types.isProxy(initial.documents) || typeof initial.filePath !== "string" ||
+        initial.rootDirectory !== undefined && typeof initial.rootDirectory !== "string" ||
+        initial.now !== undefined && (typeof initial.now !== "function" || types.isProxy(initial.now))) throw creationUnavailable();
+    const documents = initial.documents as StructuredDocumentStore;
+    const originalGuard = creation.authority as DocumentMutationAuthority;
+    const guard = passive(originalGuard, ["assertCurrent", "assertAllowed"]);
+    if (Object.keys(guard).length !== 2) throw creationUnavailable();
+    const check = ownMethod(originalGuard, "assertCurrent"), allow = ownMethod(originalGuard, "assertAllowed"),
+      owned = ownMethod(documents, "runInOwnedTransaction"), partition = ownMethod(documents, "forOrganization");
+    const source = () => {
+      const current = passive(options, keys), selected = passive(current.guardedCreation, ["organizationId", "workspaceId", "authority"]);
+      const organization = Object.getOwnPropertyDescriptor(documents, "organizationId");
+      const latestGuard = passive(originalGuard, ["assertCurrent", "assertAllowed"]);
+      if (Object.keys(current).length !== Object.keys(initial).length || keys.some(key => current[key] !== initial[key]) ||
+          Object.keys(selected).length !== 3 || Object.keys(creation).some(key => selected[key] !== creation[key]) ||
+          Object.keys(latestGuard).length !== 2 ||
+          ownMethod(originalGuard, "assertCurrent") !== check || ownMethod(originalGuard, "assertAllowed") !== allow ||
+          ownMethod(documents, "runInOwnedTransaction") !== owned || ownMethod(documents, "forOrganization") !== partition ||
+          organization && (!("value" in organization) || organization.value !== undefined)) throw creationUnavailable();
+    };
+    source();
+    const controls: DocumentMutationAuthority = Object.freeze({
+      assertCurrent() {
+        source(); const result: unknown = Reflect.apply(check, originalGuard, []);
+        if (result !== undefined) {originalCreationReturn(result); throw creationUnavailable();} source();
+      },
+      async assertAllowed(reader?: DocumentMutationPolicyReader) {
+        source(); const observation = originalCreationReturn(Reflect.apply(allow, originalGuard, [reader]));
+        if (!observation) throw creationUnavailable();
+        const result = await observation; source(); if (!result.ok || result.value !== undefined) throw creationUnavailable();
+      },
+    });
+    return {documents, source, controls, organizationId: creation.organizationId,
+      workspaceId: creation.workspaceId, rootDirectory: (initial.rootDirectory as string | undefined) ?? dirname(initial.filePath)};
+  } catch {return;}
+}
 
 async function readDocument(filePath: string, documents?: StructuredDocumentStore, rootDirectory?: string): Promise<ImageAssetRegistryDocument> {
   if (documents) return (await readDocumentRecord({ rootDirectory: rootDirectory ?? dirname(filePath), documents }, ".catalog/image-assets.json", { assets: {} })).value;
@@ -57,6 +163,7 @@ export function createLocalImageAssetRegistryAdapter(
 ): LocalImageAssetRegistryAdapter {
   const now = options.now ?? (() => new Date().toISOString());
   const createAssetId = options.createAssetId ?? (() => randomUUID());
+  const creation = originalCreation(options);
 
   function assertWorkspaceId(workspaceId: WorkspaceId | string | undefined): asserts workspaceId is WorkspaceId {
     if (!isWorkspaceId(workspaceId)) {
@@ -88,6 +195,30 @@ export function createLocalImageAssetRegistryAdapter(
   }
 
   return {
+    async createImageAssetIfAbsent(raw) {
+      try {
+        if (!creation) throw creationUnavailable();
+        const input = creationInput(raw); creation.source();
+        if (input.workspaceId !== creation.workspaceId) throw creationUnavailable();
+        creation.controls.assertCurrent();
+        const createdAt = passiveTimestamp(input.metadata?.createdAt ?? now()); creation.source();
+        const asset = toImageAsset({...input, metadata: {...input.metadata, createdAt}});
+        Object.freeze(asset.metadata); Object.freeze(asset);
+        const result = await mutateDocumentRecord(
+          {rootDirectory: creation.rootDirectory, documents: creation.documents}, ".catalog/image-assets.json",
+          {assets: {}} as ImageAssetRegistryDocument,
+          current => {
+            creation.source(); const document = passive(current, ["assets"]), assets = document.assets === undefined ? {} : document.assets;
+            if (!assets || typeof assets !== "object" || Array.isArray(assets) || types.isProxy(assets) ||
+                ![Object.prototype, null].includes(Object.getPrototypeOf(assets)) || Object.prototype.hasOwnProperty.call(assets, asset.assetId)) throw creationUnavailable();
+            return {value: {assets: {...assets, [asset.assetId]: asset}}, result: {assetId: asset.assetId}};
+          }, {authority: creation.controls, documentOrganizationId: creation.organizationId});
+        creation.controls.assertCurrent();
+        const acknowledgement = passive(result, ["assetId"]);
+        if (Object.keys(acknowledgement).length !== 1 || acknowledgement.assetId !== asset.assetId) throw creationUnavailable();
+        return Object.freeze({assetId: asset.assetId});
+      } catch {throw creationUnavailable();}
+    },
     async registerImageAsset(input) {
       assertWorkspaceId(input.workspaceId);
       const asset = toImageAsset(input);

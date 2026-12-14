@@ -989,3 +989,15 @@ gates. It cannot narrow incomplete or unrelated changes. Native filesystem
 access is needed for isolated hard-link/junction fixtures; no model, engine,
 download, accuracy check or full-system test is included. Local byte closure
 does not qualify import approval, metadata/image registration or public hosts.
+
+## Focused create-only image registry checks
+
+`headless-image-create-only-unit` runs whole actual Core/SQLite conditional image,
+ordinary registry, private identity and original document-guard test files. The
+strict-type companion includes the actual creation/guard/store/finalizer sources.
+Its controller executes both fixed commands and checks missing/nonregular support,
+duplicate/unknown paths and explicit generic scope. The exact complete cohort
+retains original image finalization/generation compatibility plus docs, agent and
+architecture gates; incomplete scope cannot borrow its narrowing. No model,
+engine, download, accuracy or whole-system suite is run. Metadata creation alone
+does not qualify exact approved import, artifact publication or public hosts.
