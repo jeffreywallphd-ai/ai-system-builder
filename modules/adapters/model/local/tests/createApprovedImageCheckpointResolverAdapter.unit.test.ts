@@ -3,13 +3,13 @@ import test, {mock, type TestContext} from "node:test";
 import {syncBuiltinESMExports} from "node:module";
 import {createHash} from "node:crypto";
 import {readdirSync, statSync} from "node:fs";
-import fileOperations, {mkdtemp, mkdir, writeFile, readFile, readdir, lstat, rm, link, symlink} from "node:fs/promises";
+import fileOperations, {mkdtemp, mkdir, writeFile, readFile, readdir, lstat, rm, link, symlink, rename} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import type {ModelInventoryRecord} from "../../../../contracts/model";
-import type {ApprovedImageGenerationFence} from "../../../../application/ports/image/approved-image-generation.port";
-import {createApprovedImageCheckpointResolverAdapter} from "../createApprovedImageCheckpointResolverAdapter";
+import type {ApprovedImageGenerationFence, ImageCheckpointInspectionAuthority} from "../../../../application/ports/image/approved-image-generation.port";
+import {createApprovedImageCheckpointResolverAdapter, createImageCheckpointInspectionAdapter} from "../createApprovedImageCheckpointResolverAdapter";
 
 async function fixture(t: TestContext) {
   const parent = path.resolve(tmpdir()), root = await mkdtemp(path.join(parent, "image-checkpoint-"));
@@ -41,6 +41,240 @@ async function fixture(t: TestContext) {
   return {root, source, target, bytes, reference, sourceFile, model, state, models, fence, dependencies, resolve, request,
     targetFile: path.join(target, "aisb-" + sha256 + ".safetensors")};
 }
+
+async function inspectionFixture(t: TestContext) {
+  const f = await fixture(t), header = Buffer.from(JSON.stringify({weight: {dtype: "F32", shape: [1], data_offsets: [0, 4]}}));
+  const prefix = Buffer.alloc(8); prefix.writeBigUInt64LE(BigInt(header.length));
+  const bytes = Buffer.concat([prefix, header, Buffer.alloc(4, 7)]); await writeFile(f.sourceFile, bytes);
+  const target = {workspaceId: f.reference.workspaceId, modelRecordId: f.reference.modelRecordId,
+    updatedAt: f.reference.updatedAt, fileName: f.reference.fileName};
+  const authority: ImageCheckpointInspectionAuthority = {target, authorizeRead: f.fence.authorize, assertCurrent: f.fence.assertCurrent};
+  const dependencies = {models: f.models, maximumCheckpointBytes: 1024 ** 2};
+  const inspector = createImageCheckpointInspectionAdapter(dependencies);
+  return {...f, bytes, inspectionTarget: target, authority, inspectionDependencies: dependencies, inspector};
+}
+
+test("inspection returns only immutable exact local metadata without copying, loading or approving", async t => {
+  const f = await inspectionFixture(t);
+  Object.defineProperty(f.model, "metadata", {get() {throw Error("Private metadata must not be read.");}});
+  const result = await f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority);
+  assert.deepEqual(result, {...f.inspectionTarget, byteLength: f.bytes.length,
+    sha256: createHash("sha256").update(f.bytes).digest("hex"), verification: {
+      localBytes: "sha256-current-local", header: "safetensors-header-inspected", supplier: "not-checked", runtimeReadiness: "not-checked", nativeCustody: "not-checked"}});
+  assert.ok(Object.isFrozen(result)); assert.ok(Object.isFrozen(result.verification));
+  assert.equal(f.state.reads, 2); assert.deepEqual(await readdir(f.target), []);
+  assert.deepEqual(await readFile(f.sourceFile), f.bytes);
+  assert.equal(JSON.stringify(result).includes(f.source), false);
+});
+
+test("inspection denies passive-target mismatches, active values and extra fields before registry IO", async t => {
+  const f = await inspectionFixture(t); let traps = 0;
+  const accessor = {...f.inspectionTarget}; Object.defineProperty(accessor, "fileName", {enumerable: true, get() {traps++; throw Error("private");}});
+  const proxy = new Proxy(f.inspectionTarget, {ownKeys() {traps++; throw Error("private");}, get() {traps++; throw Error("private");}});
+  const cases = [{...f.inspectionTarget, workspaceId: "foreign"}, {...f.inspectionTarget, modelRecordId: "foreign"},
+    {...f.inspectionTarget, updatedAt: "2026-11-26T00:00:00.000Z"}, {...f.inspectionTarget, fileName: "other.safetensors"},
+    {...f.inspectionTarget, fileName: "../private.safetensors"}, {...f.inspectionTarget, fileName: "pickle.ckpt"},
+    {...f.inspectionTarget, localPath: f.source}, accessor, proxy];
+  for (const target of cases) await assert.rejects(f.inspector.inspectCheckpoint(target, f.authority), /^Error: The image checkpoint inspection is unavailable\.$/);
+  const badAuthority = {...f.authority}; Object.defineProperty(badAuthority, "authorizeRead", {enumerable: true, get() {traps++; throw Error("private");}});
+  await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, badAuthority), /inspection is unavailable/);
+  assert.equal(traps, 0); assert.equal(f.state.reads, 0); assert.deepEqual(await readdir(f.target), []);
+});
+
+test("inspection requires current read permission and an unchanged exact Model revision and format", async t => {
+  for (const change of ["policy", "workspace", "id", "timestamp", "format", "tag", "state"]) {
+    const f = await inspectionFixture(t);
+    if (change === "policy") f.state.current = false;
+    if (change === "workspace") f.model.workspaceId = createWorkspaceId("workspace.foreign");
+    if (change === "id") f.model.modelRecordId = "model.foreign";
+    if (change === "timestamp") f.model.updatedAt = "2026-11-26T00:00:00.000Z";
+    if (change === "format") f.model.serializationFormat = "pytorch-bin";
+    if (change === "tag") f.model.taskTags = ["chat"];
+    if (change === "state") f.model.lifecycleStatus = "invalid";
+    await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /^Error: The image checkpoint inspection is unavailable\.$/);
+    if (change === "policy") assert.equal(f.state.reads, 0);
+    assert.deepEqual(await readFile(f.sourceFile), f.bytes); assert.deepEqual(await readdir(f.target), []);
+  }
+});
+
+test("inspection catches changed Model metadata, policy and callbacks across original waits", async t => {
+  for (const change of ["timestamp", "path", "format", "policy", "method", "authority", "target"]) {
+    const f = await inspectionFixture(t);
+    f.state.onRead = count => {
+      if (count !== 2) return;
+      if (change === "timestamp") f.model.updatedAt = "2026-11-26T00:00:00.000Z";
+      if (change === "path") f.model.localPath = f.target;
+      if (change === "format") f.model.serializationFormat = "pytorch-bin";
+      if (change === "policy") f.state.current = false;
+      if (change === "method") f.models.readRecordedModel = async () => f.model;
+      if (change === "authority") Object.assign(f.authority, {authorizeRead: async () => {}});
+      if (change === "target") f.inspectionTarget.fileName = "other.safetensors";
+    };
+    await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /inspection is unavailable/);
+    assert.deepEqual(await readFile(f.sourceFile), f.bytes); assert.deepEqual(await readdir(f.target), []);
+  }
+});
+
+test("inspection rejects source changes during the final original Model or permission wait", async t => {
+  for (const wait of ["model", "permission"]) for (const change of ["bytes", "file", "directory"]) {
+    const f = await inspectionFixture(t); let changed = false;
+    const mutate = async () => {
+      assert.equal(changed, false); changed = true;
+      if (change === "bytes") {
+        const bytes = Buffer.from(f.bytes); bytes[bytes.length - 1] ^= 1; await writeFile(f.sourceFile, bytes);
+      } else if (change === "file") {
+        await rename(f.sourceFile, path.join(f.source, "retained.safetensors")); await writeFile(f.sourceFile, f.bytes);
+      } else {
+        await rename(f.source, path.join(f.root, "retained-source")); await mkdir(f.source); await writeFile(f.sourceFile, f.bytes);
+      }
+    };
+    const read = f.models.readRecordedModel.bind(f.models);
+    f.models.readRecordedModel = async (workspace, id) => {
+      const model = await read(workspace, id);
+      if (wait === "model" && f.state.reads === 2) await mutate();
+      return model;
+    };
+    Object.assign(f.authority, {authorizeRead: async () => {
+      await f.fence.authorize();
+      if (wait === "permission" && f.state.reads === 2) await mutate();
+    }});
+    f.inspector = createImageCheckpointInspectionAdapter(f.inspectionDependencies);
+    await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /^Error: The image checkpoint inspection is unavailable\.$/, wait + "/" + change);
+    assert.equal(changed, true); assert.deepEqual(await readdir(f.target), []);
+  }
+});
+
+test("inspection compares late bytes even when Windows timestamps remain equal", async t => {
+  const f = await inspectionFixture(t), originalStat = fileOperations.lstat, originalOpen = fileOperations.open;
+  const stamp = await originalStat(f.sourceFile, {bigint: true});
+  const stableTimes = (info: typeof stamp) => Object.defineProperties(info, {
+    mtimeNs: {value: stamp.mtimeNs}, ctimeNs: {value: stamp.ctimeNs}});
+  const read = f.models.readRecordedModel.bind(f.models);
+  f.models.readRecordedModel = async (workspace, id) => {
+    const model = await read(workspace, id);
+    if (f.state.reads === 2) {
+      const changed = Buffer.from(f.bytes); changed[changed.length - 1] ^= 1; await writeFile(f.sourceFile, changed);
+    }
+    return model;
+  };
+  f.inspector = createImageCheckpointInspectionAdapter(f.inspectionDependencies);
+  const stats: {mock: {restore(): void}}[] = [];
+  const fileHook = mock.method(fileOperations, "lstat", async (...args: Parameters<typeof originalStat>) => {
+    const info = await Reflect.apply(originalStat, fileOperations, args);
+    return args[0] === f.sourceFile ? stableTimes(info as typeof stamp) : info;
+  });
+  const openHook = mock.method(fileOperations, "open", async (...args: Parameters<typeof originalOpen>) => {
+    const handle = await originalOpen(...args);
+    if (args[0] === f.sourceFile) {
+      const stat = handle.stat.bind(handle);
+      stats.push(mock.method(handle, "stat", async (...args: Parameters<typeof stat>) => stableTimes(await Reflect.apply(stat, undefined, args) as typeof stamp)));
+    }
+    return handle;
+  }); syncBuiltinESMExports();
+  try {
+    await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /^Error: The image checkpoint inspection is unavailable\.$/);
+    assert.equal(f.state.reads, 2); assert.deepEqual(await readdir(f.target), []);
+  } finally {fileHook.mock.restore(); openHook.mock.restore(); for (const hook of stats) hook.mock.restore(); syncBuiltinESMExports();}
+});
+
+test("inspection rejects aliased paths, malformed headers and over-bound source files", async t => {
+  for (const change of ["hardlink", "directory-link", "header", "bound"]) {
+    const f = await inspectionFixture(t);
+    if (change === "hardlink") await link(f.sourceFile, path.join(f.source, "alias.safetensors"));
+    if (change === "directory-link") {
+      const alias = path.join(f.root, "alias"); await symlink(f.source, alias, process.platform === "win32" ? "junction" : "dir"); f.model.localPath = alias;
+    }
+    if (change === "header") await writeFile(f.sourceFile, Buffer.alloc(f.bytes.length, 7));
+    if (change === "bound") {
+      f.inspectionDependencies.maximumCheckpointBytes = f.bytes.length - 1;
+      f.inspector = createImageCheckpointInspectionAdapter(f.inspectionDependencies);
+    }
+    await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /inspection is unavailable/);
+    assert.deepEqual(await readdir(f.target), []);
+  }
+});
+
+test("a pending original inspection retains the sole slot until the original read settles", async t => {
+  const f = await inspectionFixture(t); let release!: () => void, entered!: () => void;
+  const observed = new Promise<void>(resolve => {entered = resolve;});
+  f.state.readGate = new Promise<void>(resolve => {release = resolve;}); f.state.onRead = () => entered();
+  const first = f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority);
+  try {
+    await observed; await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /inspection is unavailable/);
+    assert.equal(f.state.reads, 1);
+  } finally {release(); await first;}
+  assert.deepEqual(await readdir(f.target), []);
+});
+
+test("inspection refuses Model accessors and proxies without evaluating their selected traps", async t => {
+  const f = await inspectionFixture(t); let invoked = 0;
+  Object.defineProperty(f.model, "taskTags", {enumerable: true, get() {invoked++; throw Error("private");}});
+  await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /inspection is unavailable/);
+  assert.equal(invoked, 0); assert.deepEqual(await readdir(f.target), []);
+  const other = await inspectionFixture(t);
+  other.models.readRecordedModel = async () => new Proxy(other.model, {
+    get(_target, key) {if (key === "then") return undefined; invoked++; throw Error("private");},
+    ownKeys() {invoked++; throw Error("private");}});
+  other.inspector = createImageCheckpointInspectionAdapter(other.inspectionDependencies);
+  await assert.rejects(other.inspector.inspectCheckpoint(other.inspectionTarget, other.authority), /inspection is unavailable/);
+  assert.equal(invoked, 0);
+});
+
+test("inspection refuses malformed permission callback replies before registry reads", async t => {
+  for (const reply of ["authorize", "assert", "async-assert"]) {
+    const f = await inspectionFixture(t);
+    if (reply === "authorize") Object.assign(f.authority, {authorizeRead: async () => true});
+    if (reply === "assert") Object.assign(f.authority, {assertCurrent: () => true});
+    if (reply === "async-assert") Object.assign(f.authority, {assertCurrent: async () => {throw Error("private");}});
+    await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /inspection is unavailable/);
+    assert.equal(f.state.reads, 0);
+  }
+});
+
+test("file mutation during the original header read cannot yield inspected metadata", async t => {
+  const f = await inspectionFixture(t), originalOpen = fileOperations.open;
+  let restoreRead: (() => void) | undefined;
+  const hook = mock.method(fileOperations, "open", async (...args: Parameters<typeof originalOpen>) => {
+    const handle = await originalOpen(...args);
+    if (args[0] === f.sourceFile && args[1] === "r") {
+      const read = handle.read.bind(handle); let changed = false;
+      const mutation = mock.method(handle, "read", async (...parameters: Parameters<typeof handle.read>) => {
+        if (!changed) {changed = true; await writeFile(f.sourceFile, Buffer.alloc(f.bytes.length + 1, 7));}
+        return Reflect.apply(read, undefined, parameters);
+      }); restoreRead = () => mutation.mock.restore();
+    }
+    return handle;
+  }); syncBuiltinESMExports();
+  try {
+    await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /^Error: The image checkpoint inspection is unavailable\.$/);
+    assert.deepEqual(await readdir(f.target), []);
+  } finally {hook.mock.restore(); syncBuiltinESMExports(); restoreRead?.();}
+});
+
+test("inspection retains an unconfirmed original close and never starts a new read", async t => {
+  for (const readAt of [1, 2]) for (const closure of ["throw", "nonvoid", "unclosed"]) {
+    const f = await inspectionFixture(t), originalOpen = fileOperations.open;
+    let opened = 0;
+    let closeOriginal: (() => Promise<void>) | undefined, restoreClose: (() => void) | undefined;
+    const hook = mock.method(fileOperations, "open", async (...args: Parameters<typeof originalOpen>) => {
+      const handle = await originalOpen(...args);
+      if (args[0] === f.sourceFile && args[1] === "r" && ++opened === readAt) {
+        closeOriginal = handle.close.bind(handle);
+        const failure = mock.method(handle, "close", async () => {
+          if (closure === "throw") throw Error("private close failure");
+          if (closure === "nonvoid") return "not closed" as never;
+        }); restoreClose = () => failure.mock.restore();
+      }
+      return handle;
+    }); syncBuiltinESMExports();
+    try {
+      await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /^Error: The image checkpoint inspection is unavailable\.$/);
+      const reads = f.state.reads;
+      await assert.rejects(f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority), /inspection is unavailable/);
+      assert.equal(f.state.reads, reads); assert.deepEqual(await readdir(f.target), []); assert.ok(closeOriginal);
+    } finally {hook.mock.restore(); syncBuiltinESMExports(); restoreClose?.(); if (closeOriginal) await closeOriginal();}
+  }
+});
 
 test("exact registered checkpoint copies verified bytes and reuses only the same content-addressed entry", async t => {
   const f = await fixture(t), result = await f.resolve(f.request, f.fence);

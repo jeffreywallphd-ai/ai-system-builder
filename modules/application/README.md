@@ -259,6 +259,14 @@ sets only the registered Model ID. Do not persist it or expose it publicly.
 Original approval, exact file selection, runtime admission and separate import
 remain required before physical generation. No public tool registers this helper.
 
+`ImageCheckpointInspectionPort` is a private read-only preparation capability.
+The original ModelRead owner supplies a current read fence bound to an exact
+workspace, saved Model revision and safetensors file name. A returned size and
+SHA256 describe observed local bytes and a bounded structural header only.
+They grant no generation or import permission and prove neither supplier trust,
+runtime readiness nor native custody. Keep the original inspection pending until
+its file read closes; uncertain closure must refuse another inspection.
+
 The original image owner exposes `startApprovedImageGeneration` only for a trusted
 internal `ApprovedImageGenerationAdmission`. Host approval/current-policy owners
 supply the callbacks and exact registered-checkpoint resolver; JSON and booleans

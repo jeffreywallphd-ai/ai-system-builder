@@ -1,11 +1,12 @@
 import fileOperations, { lstat, mkdtemp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { mock } from "node:test";
+import {createHash} from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { after, describe, expect, it } from "../../../../testing/node-test";
-import { createLocalModelCheckpointResolverAdapter } from "../createLocalModelCheckpointResolverAdapter";
+import { checkpointFileDigest, createLocalModelCheckpointResolverAdapter } from "../createLocalModelCheckpointResolverAdapter";
 
 const ownedDirectories: {path: string; boundary: string; ino: bigint; dev: bigint}[] = [];
 async function tempDir(prefix: string) {
@@ -29,6 +30,56 @@ after(async () => {
 function registryWith(record: Record<string, unknown>) {
   return { listModels: async () => ({ models: [record] }) } as never;
 }
+
+describe("read-only safetensors inspection", () => {
+  const packed = (header: unknown, payload = Buffer.alloc(4, 7)) => {
+    const json = Buffer.from(JSON.stringify(header)), prefix = Buffer.alloc(8);
+    prefix.writeBigUInt64LE(BigInt(json.length)); return Buffer.concat([prefix, json, payload]);
+  };
+  const tensor = {dtype: "F32", shape: [1], data_offsets: [0, 4]};
+
+  it("hashes the complete original file after bounded header inspection", async () => {
+    const root = await tempDir("checkpoint-header-valid-"), file = join(root, "image.safetensors");
+    const bytes = packed({weight: tensor, __metadata__: {format: "pt"}});
+    await writeFile(file, bytes);
+    expect(await checkpointFileDigest(file, bytes.length, () => {}, true)).toEqual({
+      sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length});
+    expect(await readFile(file)).toEqual(bytes);
+  });
+
+  it("refuses malformed or over-bound header structures without changing their bytes", async () => {
+    const root = await tempDir("checkpoint-header-denial-"), file = join(root, "image.safetensors");
+    const over = Buffer.alloc(12); over.writeBigUInt64LE(16n * 1024n ** 2n + 1n);
+    const utf8 = Buffer.concat([Buffer.from([2, 0, 0, 0, 0, 0, 0, 0]), Buffer.from([255, 255])]);
+    const cases = [Buffer.alloc(8), over, utf8, packed(null), packed([]), packed({}), packed({__metadata__: {format: "pt"}}),
+      packed({weight: {...tensor, dtype: "bad"}}), packed({weight: {...tensor, shape: [-1]}}),
+      packed({weight: {...tensor, shape: Array(17).fill(1)}}), packed({weight: {...tensor, data_offsets: [0, 5]}}),
+      packed({weight: {...tensor, data_offsets: [4, 0]}}), packed({weight: {...tensor, extra: true}}),
+      packed({weight: tensor, __metadata__: {format: 1}})];
+    for (const bytes of cases) {
+      await writeFile(file, bytes);
+      await expect(checkpointFileDigest(file, bytes.length, () => {}, true)).rejects.toThrow("Checkpoint header is unavailable");
+      expect(await readFile(file)).toEqual(bytes);
+    }
+  });
+
+  it("rechecks cancellation while reading and honors the declared byte bound", async () => {
+    const root = await tempDir("checkpoint-header-current-"), file = join(root, "image.safetensors"), bytes = packed({weight: tensor});
+    await writeFile(file, bytes); let checks = 0;
+    await expect(checkpointFileDigest(file, bytes.length, () => {if (++checks === 3) throw Error("withdrawn");}, true)).rejects.toThrow("withdrawn");
+    await expect(checkpointFileDigest(file, bytes.length - 1, () => {}, true)).rejects.toThrow("Checkpoint bytes are unavailable");
+    expect(await readFile(file)).toEqual(bytes);
+  });
+
+  it("rejects a renamed non-safetensors payload without changing ordinary hashing", async () => {
+    const root = await tempDir("checkpoint-header-");
+    const file = join(root, "image.safetensors"), bytes = Buffer.from("not a safetensors checkpoint");
+    await writeFile(file, bytes);
+    expect((await checkpointFileDigest(file, bytes.length)).byteLength).toBe(bytes.length);
+    await expect(checkpointFileDigest(file, bytes.length, () => {}, true)).rejects.toThrow("Checkpoint header is unavailable");
+    expect(await readFile(file)).toEqual(bytes);
+  });
+});
 
 describe("createLocalModelCheckpointResolverAdapter", () => {
   it("resolves by modelId and syncs safetensors into ComfyUI checkpoint directory", async () => {

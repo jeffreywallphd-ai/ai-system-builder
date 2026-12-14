@@ -18,3 +18,35 @@ export interface ApprovedImageGenerationFence {
    * before the handoff. A check inside an awaited helper is insufficient. */
   readonly assertCurrent: () => void;
 }
+
+/** Private read-only selection. A target is data; original ModelRead callbacks
+ * supply authority. Hosts keep one inspector and retain uncertain read closure. */
+export interface ImageCheckpointInspectionTarget {
+  readonly workspaceId: string;
+  readonly modelRecordId: string;
+  readonly updatedAt: string;
+  readonly fileName: string;
+}
+
+export interface ImageCheckpointInspectionAuthority {
+  readonly target: Readonly<ImageCheckpointInspectionTarget>;
+  readonly authorizeRead: () => Promise<void>;
+  readonly assertCurrent: () => void;
+}
+
+export interface ImageCheckpointInspectionResult extends ImageCheckpointInspectionTarget {
+  readonly byteLength: number;
+  readonly sha256: string;
+  readonly verification: {
+    readonly localBytes: "sha256-current-local";
+    readonly header: "safetensors-header-inspected";
+    readonly supplier: "not-checked";
+    readonly runtimeReadiness: "not-checked";
+    readonly nativeCustody: "not-checked";
+  };
+}
+
+export interface ImageCheckpointInspectionPort {
+  inspectCheckpoint(target: Readonly<ImageCheckpointInspectionTarget>,
+    authority: ImageCheckpointInspectionAuthority): Promise<Readonly<ImageCheckpointInspectionResult>>;
+}

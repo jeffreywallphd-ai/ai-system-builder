@@ -5,7 +5,7 @@ import path from "node:path";
 import {isDeepStrictEqual, types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import type {ModelRegistryPort} from "../../../application/ports/model";
-import type {ApprovedImageGenerationAdmission, ApprovedImageGenerationFence} from "../../../application/ports/image/approved-image-generation.port";
+import type {ApprovedImageGenerationAdmission, ApprovedImageGenerationFence, ImageCheckpointInspectionAuthority, ImageCheckpointInspectionPort, ImageCheckpointInspectionTarget} from "../../../application/ports/image/approved-image-generation.port";
 import {checkpointFileDigest, CheckpointReadCloseUnconfirmedError} from "./createLocalModelCheckpointResolverAdapter";
 
 /** Private predeclared reference; bind it to the exact approved plan before use.
@@ -73,6 +73,98 @@ function modelSnapshot(value: unknown) {
   selected.updatedAt = timestamp("updatedAt") ?? timestamp("createdAt");
   if (typeof selected.updatedAt !== "string" || selected.updatedAt.length > 64) throw unavailable();
   return Object.freeze(selected);
+}
+
+/** Shared private inspector for exact saved Model points. No discovery, cache
+ * copy, runtime or approval. Local observations do not freeze source bytes. */
+export function createImageCheckpointInspectionAdapter(dependencies: {
+  readonly models: Pick<ModelRegistryPort, "readRecordedModel">;
+  readonly maximumCheckpointBytes: number;
+}): ImageCheckpointInspectionPort {
+  const denied = () => Error("The image checkpoint inspection is unavailable.");
+  const models = dependencies.models, maximum = dependencies.maximumCheckpointBytes;
+  const method = () => {
+    for (let at: object | null = models, depth = 0; at && at !== Object.prototype && depth < 8; at = Object.getPrototypeOf(at), depth++) {
+      if (types.isProxy(at)) throw denied();
+      const descriptor = Object.getOwnPropertyDescriptor(at, "readRecordedModel");
+      if (!descriptor) continue;
+      if (!("value" in descriptor) || typeof descriptor.value !== "function" || types.isProxy(descriptor.value)) throw denied();
+      return descriptor.value as NonNullable<ModelRegistryPort["readRecordedModel"]>;
+    }
+    throw denied();
+  };
+  if (!models || typeof models !== "object" || !Number.isSafeInteger(maximum) || maximum < 10) throw denied();
+  const readModel = method(); let active = false, closureUnconfirmed = false;
+  const keys = ["workspaceId", "modelRecordId", "updatedAt", "fileName"];
+  const target = (value: unknown): Readonly<ImageCheckpointInspectionTarget> => {
+    const row = record(value, keys);
+    if (Object.keys(row).length !== 4 || typeof row.workspaceId !== "string" || !row.workspaceId || row.workspaceId.length > 200 ||
+        typeof row.modelRecordId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:@-]{0,199}$/.test(row.modelRecordId) || row.modelRecordId.includes("..") ||
+        typeof row.updatedAt !== "string" || !Number.isFinite(Date.parse(row.updatedAt)) || new Date(row.updatedAt).toISOString() !== row.updatedAt || !fileName(row.fileName)) throw denied();
+    return Object.freeze({...row}) as unknown as Readonly<ImageCheckpointInspectionTarget>;
+  };
+  return Object.freeze({async inspectCheckpoint(raw: Readonly<ImageCheckpointInspectionTarget>, authority: ImageCheckpointInspectionAuthority) {
+    if (active || closureUnconfirmed) throw denied();
+    active = true;
+    try {
+      const selected = target(raw), policy = record(authority, ["target", "authorizeRead", "assertCurrent"]);
+      if (Object.keys(policy).length !== 3 || !isDeepStrictEqual(selected, target(policy.target)) ||
+          typeof policy.authorizeRead !== "function" || types.isProxy(policy.authorizeRead) ||
+          typeof policy.assertCurrent !== "function" || types.isProxy(policy.assertCurrent)) throw denied();
+      const current = () => {
+        const same = () => {
+          const now = record(authority, ["target", "authorizeRead", "assertCurrent"]);
+          return dependencies.models === models && dependencies.maximumCheckpointBytes === maximum && method() === readModel &&
+            now.target === policy.target && now.authorizeRead === policy.authorizeRead && now.assertCurrent === policy.assertCurrent &&
+            isDeepStrictEqual(selected, target(now.target));
+        };
+        if (!same()) throw denied();
+        const result: unknown = Reflect.apply(policy.assertCurrent as Function, authority, []);
+        if (types.isPromise(result)) void Promise.prototype.then.call(result, undefined, () => {});
+        if (result !== undefined || !same()) throw denied();
+      };
+      const allowed = async () => {
+        current(); const result: unknown = await Reflect.apply(policy.authorizeRead as Function, authority, []);
+        if (result !== undefined) throw denied(); current();
+      };
+      await allowed(); current();
+      const first = modelSnapshot(await Reflect.apply(readModel, models, [selected.workspaceId as never, selected.modelRecordId]));
+      await allowed(); current();
+      if (first.workspaceId !== selected.workspaceId || first.modelRecordId !== selected.modelRecordId || first.updatedAt !== selected.updatedAt ||
+          !["downloaded", "generated", "validated"].includes(first.lifecycleStatus as string) ||
+          !["full-model", "merged-model", "checkpoint"].includes(first.artifactForm as string) || first.serializationFormat !== "safetensors" ||
+          !Array.isArray(first.taskTags) || !first.taskTags.includes("text-to-image") || typeof first.localPath !== "string" ||
+          first.localPath.length > 4096 || /[\x00-\x1f\x7f]/.test(first.localPath)) throw denied();
+      const root = first.localPath, source = path.join(root, selected.fileName);
+      const directory = await plainDirectory(root, current); current();
+      const before = await lstat(source, {bigint: true}); current();
+      if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1n || before.size < 10n || before.size > BigInt(maximum)) throw denied();
+      await allowed(); current();
+      const observed = await checkpointFileDigest(source, Number(before.size), current, true); current();
+      const after = await plainFile(source, Number(before.size), current); current();
+      if (!same(before, after) || before.mtimeNs !== after.mtimeNs || !same(directory, await plainDirectory(root, current))) throw denied();
+      await allowed(); current();
+      const last = modelSnapshot(await Reflect.apply(readModel, models, [selected.workspaceId as never, selected.modelRecordId]));
+      await allowed(); current();
+      if (!isDeepStrictEqual(first, last)) throw denied();
+      // The original owner/policy waits above can outlive our earlier byte read.
+      // Revalidate their source snapshot before publishing the observed hash.
+      const finalDirectory = await plainDirectory(root, current); current();
+      // Rapid same-length writes can share Windows file timestamps. Compare
+      // bytes as well; metadata equality alone cannot establish this snapshot.
+      const finalBytes = await checkpointFileDigest(source, Number(before.size), current, true); current();
+      const finalFile = await plainFile(source, Number(before.size), current); current();
+      if (!same(directory, finalDirectory) || !same(before, finalFile) ||
+          before.mtimeNs !== finalFile.mtimeNs || before.ctimeNs !== finalFile.ctimeNs ||
+          observed.byteLength !== finalBytes.byteLength || observed.sha256 !== finalBytes.sha256) throw denied();
+      return Object.freeze({...selected, byteLength: observed.byteLength, sha256: observed.sha256,
+        verification: Object.freeze({localBytes: "sha256-current-local" as const, header: "safetensors-header-inspected" as const,
+          supplier: "not-checked" as const, runtimeReadiness: "not-checked" as const, nativeCustody: "not-checked" as const})});
+    } catch (error) {
+      if (error instanceof CheckpointReadCloseUnconfirmedError) closureUnconfirmed = true;
+      throw denied();
+    } finally {active = false;}
+  }});
 }
 
 /** Bounded-local, same-account-trusted adapter (ADR49). No discovery/runtime,

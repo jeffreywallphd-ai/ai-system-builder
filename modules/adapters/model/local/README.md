@@ -39,6 +39,27 @@ errors are not retried. Existing cache-hit and model-selection behavior is
 unchanged. This cooperative cache operation supplies no Native file identity,
 immutable source, reservation or Headless execution authority.
 
+`createImageCheckpointInspectionAdapter` reads one exact saved image Model point
+through its trusted current read fence. It accepts only a safe safetensors file
+name in that record's regular local directory. It refuses redirected directories,
+linked files, stale records and changed authority. One shared inspector permits
+one original read at a time and retains refusal after unconfirmed handle closure.
+It writes no cache, registry record or runtime state.
+After its final registry and policy waits, it rechecks the original directory and
+file identity, length and modification/change timestamps, and streams the file
+again to compare hashes before returning. Rapid same-length Windows writes can
+share timestamps, so metadata equality alone is insufficient. The two reads keep
+the same constant-memory bound and do not claim an immutable file snapshot.
+
+The read reuses `checkpointFileDigest`: payload hashing streams in 64 KiB chunks;
+optional structural header inspection is capped at 16 MiB and 100,000 tensors.
+The immutable result contains only exact selectors, byte length, hash and explicit
+limits of verification. This is a cooperative, same-account-trusted observation,
+not a source freeze, supplier attestation, physical quota or model compatibility
+check. Later proposal, approval, runtime execution and separate image import
+must independently validate their current authority. Ordinary headed checkpoint
+selection and copying retain their existing behavior.
+
 The optional `reviewedStorage` configuration adds a private reviewed-copy session
 to the existing generated-model adapter. Default callers retain the ordinary
 copy method. Binding captures closed request, context, limits and original

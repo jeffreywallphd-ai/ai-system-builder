@@ -12,12 +12,46 @@ export class CheckpointReadCloseUnconfirmedError extends Error {
 }
 
 /** Stream a regular file with constant memory and detect mutation during reading.
- * Exact-profile callers separately reject aliased paths and supply pinned bounds. */
-export async function checkpointFileDigest(file: string, maximumBytes: number, assertCurrent: () => void = () => {}) {
+ * Exact-profile callers separately reject aliased paths and supply pinned bounds.
+ * Optional structural inspection never allocates tensor payloads or loads a model. */
+export async function checkpointFileDigest(file: string, maximumBytes: number, assertCurrent: () => void = () => {}, inspectSafetensorsHeader = false) {
+  if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 0 || typeof inspectSafetensorsHeader !== "boolean") throw Error("Checkpoint bytes are unavailable.");
   assertCurrent(); const handle = await open(file, "r");
   try {
     const before = await handle.stat({bigint: true});
     if (!before.isFile() || !Number.isSafeInteger(maximumBytes) || maximumBytes < 0 || before.size > BigInt(maximumBytes)) throw Error("Checkpoint bytes are unavailable.");
+    if (inspectSafetensorsHeader) {
+      const invalid = () => Error("Checkpoint header is unavailable.");
+      const readExactly = async (size: number, position: number) => {
+        const bytes = Buffer.alloc(size); let offset = 0;
+        while (offset < size) {
+          assertCurrent(); const result = await handle.read(bytes, offset, size - offset, position + offset); assertCurrent();
+          if (!result.bytesRead) throw invalid(); offset += result.bytesRead;
+        }
+        return bytes;
+      };
+      if (before.size < 10n) throw invalid();
+      const length = (await readExactly(8, 0)).readBigUInt64LE();
+      if (length < 2n || length > 16n * 1024n ** 2n || length > before.size - 8n) throw invalid();
+      let header: unknown;
+      try {header = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(await readExactly(Number(length), 8)));}
+      catch {throw invalid();}
+      if (!header || typeof header !== "object" || Array.isArray(header)) throw invalid();
+      const entries = Object.entries(header), tensors = entries.filter(([key]) => key !== "__metadata__");
+      const payloadBytes = Number(before.size - 8n - length);
+      if (!tensors.length || tensors.length > 100000) throw invalid();
+      for (const [key, tensor] of tensors) {
+        if (!key.length || key.length > 4096 || !tensor || typeof tensor !== "object" || Array.isArray(tensor) ||
+            Object.keys(tensor).length !== 3 || !["dtype", "shape", "data_offsets"].every(name => Object.prototype.hasOwnProperty.call(tensor, name))) throw invalid();
+        const row = tensor as Record<string, unknown>, offsets = row.data_offsets;
+        if (typeof row.dtype !== "string" || !/^[A-Z][A-Z0-9_]{0,15}$/.test(row.dtype) ||
+            !Array.isArray(row.shape) || row.shape.length > 16 || !row.shape.every(n => Number.isSafeInteger(n) && n >= 0) ||
+            !Array.isArray(offsets) || offsets.length !== 2 || !offsets.every(n => Number.isSafeInteger(n) && n >= 0 && n <= payloadBytes) || offsets[0] > offsets[1]) throw invalid();
+      }
+      const metadata = (header as Record<string, unknown>).__metadata__;
+      if (Object.prototype.hasOwnProperty.call(header, "__metadata__") && (!metadata || typeof metadata !== "object" || Array.isArray(metadata) ||
+          Object.keys(metadata).length > 1024 || !Object.entries(metadata).every(([key, value]) => key.length <= 4096 && typeof value === "string" && Buffer.byteLength(value) <= 1024 ** 2))) throw invalid();
+    }
     const hash = createHash("sha256"), buffer = Buffer.alloc(64 * 1024); let size = 0;
     for (;;) {
       assertCurrent(); const read = await handle.read(buffer, 0, buffer.length, null);
@@ -30,7 +64,10 @@ export async function checkpointFileDigest(file: string, maximumBytes: number, a
     if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size || before.mtimeNs !== after.mtimeNs || BigInt(size) !== before.size) throw Error("Checkpoint bytes changed.");
     return {sha256: hash.digest("hex"), byteLength: size};
   } finally {
-    try {await handle.close();} catch {throw new CheckpointReadCloseUnconfirmedError();}
+    try {
+      const result: unknown = await handle.close();
+      if (result !== undefined || inspectSafetensorsHeader && handle.fd !== -1) throw new CheckpointReadCloseUnconfirmedError();
+    } catch {throw new CheckpointReadCloseUnconfirmedError();}
   }
 }
 
