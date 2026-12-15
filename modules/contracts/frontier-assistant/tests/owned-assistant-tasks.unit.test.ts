@@ -34,6 +34,14 @@ test("Stop and preparing a retry require coherent original-source observations",
   }
 });
 
+test("image task observations use existing bounded task and Stop rules", () => {
+  const input = {...card(), family: "model-image"}; assert.ok(readAssistantOwnedTask(input));
+  for (const patch of [{settlement: "confirmed"}, {sourceStatus: "unavailable"}, {state: "succeeded"},
+    {path: "private"}, {family: "unrecognized-image"}]) assert.equal(readAssistantOwnedTask({...input, ...patch}), undefined);
+  assert.ok(readAssistantOwnedTask({...input, state: "review-required", canStop: false, percent: 100,
+    review: {verification: "current-observation", facts: [{label: "files", value: 1}, {label: "bytes", value: 123}]}}));
+});
+
 test("task metadata refuses unknown, private, active, oversized and nonfinite values", () => {
   const input = card(); let reads = 0;
   for (const patch of [{path: "private"}, {toolName: "aisb_run_approved_build_step"}, {percent: NaN}, {percent: 101},

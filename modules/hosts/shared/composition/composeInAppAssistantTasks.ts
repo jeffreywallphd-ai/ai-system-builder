@@ -11,6 +11,7 @@ import {HEADLESS_CONTRACT_VERSION as version, HEADLESS_APPROVED_TURN_OPERATION, 
   readHeadlessModelTaskCancellationResult, readHeadlessTrainingCancellationResult,
   readHeadlessSystemBuildCancellationRequest, readHeadlessSystemBuildCancellationResult,
   readHeadlessSystemTestCancellationRequest, readHeadlessSystemTestTaskResult,
+  readHeadlessImageActionRequest, readHeadlessImageActionResult,
   type HeadlessPlanStepTarget, type HeadlessHostIncarnationId} from "../../../contracts/headless";
 import type {WorkspaceId} from "../../../contracts/workspace";
 import type {HeadlessToolCallOutcome, HeadlessToolCallContext} from "../../../application/ports/headless-tools";
@@ -38,14 +39,14 @@ export interface InAppTaskRecipe {
   readonly root: Readonly<{version: typeof version; operation: string; input: object}>;
 }
 const families: Readonly<Record<string, AssistantTaskFamily>> = Object.freeze({
-  "models.download": "model-download", "models.train": "model-training", "data.prepare-local-dataset": "dataset",
+  "models.download": "model-download", "models.train": "model-training", "models.generate-image": "model-image", "data.prepare-local-dataset": "dataset",
   "context.generate-pack": "context", "context.generate-rag": "context", "context.query": "context",
   "systems.request-build": "system-build", "systems.test-build": "system-test",
 });
-const stoppable = (family: AssistantTaskFamily) => ["model-download", "model-training", "system-build", "system-test"].includes(family);
+const stoppable = (family: AssistantTaskFamily) => ["model-download", "model-training", "model-image", "system-build", "system-test"].includes(family);
 const capabilities = Object.freeze({allowLocalFileSave: false, allowLocalDatasetPreparation: true, allowContextPackGeneration: true,
   allowContextRagGeneration: true, allowContextQuery: true, allowModelDownload: true, allowModelTraining: true,
-  allowSystemBuilds: true, allowSystemTests: true});
+  allowSystemBuilds: true, allowSystemTests: true, allowModelImageGeneration: true});
 // Only freshly constructed private recipe objects reach this helper.
 function fixedInput<T extends object>(value: T): Readonly<T> {
   for (const item of Object.values(value)) if (item && typeof item === "object") fixedInput(item);
@@ -104,6 +105,18 @@ export function inAppTaskRecipe(task: InAppTrackedTask, action: "read" | "review
   const target = {hostIncarnationId, workspaceId}, selection = {kind: "plan-step" as const, fingerprint, step};
   let name: string, args: object, operation: string, input: object;
   switch (task.initial.family) {
+    case "model-image": {
+      if (action === "stop") {
+        name = "aisb_run_approved_build_step"; operation = "models.cancel-image";
+        args = {...target, fingerprint, approvalRevision, step, cancelImageTaskId: identity.nativeId};
+        input = {...target, fingerprint, approvalRevision, step, taskId: identity.nativeId};
+      } else {
+        name = "aisb_model_workflow"; operation = action === "review" ? "models.review-images" : "models.image-task";
+        args = {...target, selection: {kind: action === "review" ? "image-outputs" : "image-task", taskId: identity.nativeId}};
+        input = {...target, taskId: identity.nativeId};
+      }
+      break;
+    }
     case "model-download": case "model-training": {
       const training = task.initial.family === "model-training";
       if (action === "stop") {
@@ -185,6 +198,16 @@ export function readInAppTaskObservation(task: InAppTrackedTask, outcome: Headle
     const {hostIncarnationId, workspaceId, fingerprint, step} = identity.step;
     const target = {hostIncarnationId, workspaceId, selection: {kind: "plan-step" as const, fingerprint, step}};
     switch (task.initial.family) {
+      case "model-image": {
+        const request = readHeadlessImageActionRequest(recipe.root, hostIncarnationId);
+        if (!request.ok) return;
+        const parsed = readHeadlessImageActionResult(raw, request.request);
+        if (!parsed.ok || parsed.operation !== "models.image-task" && parsed.operation !== "models.review-images" || parsed.value.taskId !== identity.nativeId) return;
+        if (parsed.operation === "models.review-images") return {state: "review-required", percent: 100,
+          review: {verification: "current-observation", facts: [{label: "files", value: parsed.value.images.length},
+            {label: "bytes", value: parsed.value.images.reduce((total, image) => total + image.byteLength, 0)}]}};
+        return {state: parsed.value.status === "unknown" ? "unconfirmed" : parsed.value.status, percent: parsed.value.progress?.percent ?? null};
+      }
       case "model-download": {
         if (action === "review") {
           const parsed = readHeadlessModelDownloadReviewResult(raw, target);
@@ -250,6 +273,13 @@ function cancellation(task: InAppTrackedTask, outcome: HeadlessToolCallOutcome):
     if (task.identity.kind !== "plan" || outcome.kind !== "reply" || outcome.isError ||
         Buffer.byteLength(outcome.resultJson, "utf8") > 256 * 1024) return;
     const raw: unknown = JSON.parse(outcome.resultJson), {step, nativeId} = task.identity;
+    if (task.initial.family === "model-image") {
+      const recipe = inAppTaskRecipe(task, "stop"); if (!recipe) return;
+      const request = readHeadlessImageActionRequest(recipe.root, step.hostIncarnationId); if (!request.ok) return;
+      const result = readHeadlessImageActionResult(raw, request.request);
+      return result.ok && result.operation === "models.cancel-image" && result.value.taskId === nativeId ? {
+        state: result.value.status === "unknown" ? "unconfirmed" : result.value.status, percent: null, requested: result.value.cancelled} : undefined;
+    }
     const systemTest = task.initial.family === "system-test";
     const outer = passive(raw, systemTest ? ["ok", "value"] : ["ok", "operation", "value"]), recipe = inAppTaskRecipe(task, "stop");
     if (!recipe || Object.keys(outer).length !== (systemTest ? 2 : 3) || outer.ok !== true || !systemTest && outer.operation !== recipe.root.operation) return;

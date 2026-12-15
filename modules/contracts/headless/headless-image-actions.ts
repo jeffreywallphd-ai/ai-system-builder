@@ -7,12 +7,13 @@ import {readHeadlessModelImageImportPlanRequest, type HeadlessImageImportSelecti
 import type {HeadlessPlanStepTarget} from "./headless-plan-step-wire";
 import {HEADLESS_MAX_BUILD_PLAN_STEPS} from "./headless-system-management";
 
-export const HEADLESS_IMAGE_READ_OPERATIONS = ["models.preview-image-inputs", "models.image-task", "models.review-images"] as const;
+export const HEADLESS_IMAGE_READ_OPERATIONS = ["models.preview-image-inputs", "models.image-plan", "models.image-task", "models.review-images"] as const;
 export type HeadlessImageReadOperation = typeof HEADLESS_IMAGE_READ_OPERATIONS[number];
 type Target = {readonly hostIncarnationId: HeadlessHostIncarnationId; readonly workspaceId: WorkspaceId};
 export type HeadlessImageReadRequest = {readonly version: typeof HEADLESS_CONTRACT_VERSION} & (
   {readonly operation: "models.preview-image-inputs"; readonly input: Target & {
     readonly modelRecordId: string; readonly updatedAt: string; readonly fileName: string}} |
+  {readonly operation: "models.image-plan"; readonly input: Target & {readonly fingerprint: string; readonly step: number}} |
   {readonly operation: "models.image-task" | "models.review-images"; readonly input: Target & {readonly taskId: string}});
 export interface HeadlessImageCancellationRequest {
   readonly version: typeof HEADLESS_CONTRACT_VERSION; readonly operation: "models.cancel-image";
@@ -27,6 +28,8 @@ export type HeadlessImageActionResult = {readonly ok: false; readonly code: "hea
     readonly workspaceId: WorkspaceId; readonly checkpointReference: HeadlessImageCheckpointReference;
     readonly verification: {readonly localBytes: "sha256-current-local"; readonly header: "safetensors-header-inspected";
       readonly supplier: "not-checked"; readonly runtimeReadiness: "not-checked"; readonly nativeCustody: "not-checked"}}} |
+  {readonly ok: true; readonly operation: "models.image-plan"; readonly value: {readonly workspaceId: WorkspaceId;
+    readonly fingerprint: string; readonly step: number; readonly taskId: string; readonly nativeCustody: "not-checked"}} |
   {readonly ok: true; readonly operation: "models.image-task"; readonly value: {readonly workspaceId: WorkspaceId; readonly taskId: string;
     readonly status: ImageStatus; readonly progress?: {readonly current?: number; readonly total?: number; readonly percent?: number}}} |
   {readonly ok: true; readonly operation: "models.review-images"; readonly value: {readonly workspaceId: WorkspaceId; readonly taskId: string;
@@ -50,7 +53,7 @@ export const isHeadlessImageReadOperation = (raw: unknown): raw is HeadlessImage
 export function readHeadlessImageActionRequest(raw: unknown, host: HeadlessHostIncarnationId) {
   try {
     const row = exact(copyBoundedPassiveData(raw), ["version", "operation", "input"]);
-    if (row.version !== HEADLESS_CONTRACT_VERSION || !isHeadlessHostIncarnationId(host) ||
+    if (row.version !== HEADLESS_CONTRACT_VERSION || !isHeadlessHostIncarnationId(host) || row.operation === "models.image-plan" ||
         !isHeadlessImageReadOperation(row.operation) && row.operation !== "models.cancel-image") return invalid;
     const keys = row.operation === "models.preview-image-inputs" ? ["modelRecordId", "updatedAt", "fileName"] :
       row.operation === "models.cancel-image" ? ["taskId", "fingerprint", "approvalRevision", "step"] : ["taskId"];
@@ -65,10 +68,25 @@ export function readHeadlessImageActionRequest(raw: unknown, host: HeadlessHostI
     if (row.operation === "models.cancel-image" &&
         (typeof input.fingerprint !== "string" || !/^[a-f0-9]{64}$/.test(input.fingerprint) ||
         !integer(input.approvalRevision, 1, Number.MAX_SAFE_INTEGER) || !integer(input.step, 1, HEADLESS_MAX_BUILD_PLAN_STEPS))) return invalid;
-    return {ok: true, request: Object.freeze({...row, input: Object.freeze(input)}) as unknown as HeadlessImageReadRequest | HeadlessImageCancellationRequest} as const;
+    return {ok: true, request: Object.freeze({...row, input: Object.freeze(input)}) as unknown as
+      Exclude<HeadlessImageReadRequest, {readonly operation: "models.image-plan"}> | HeadlessImageCancellationRequest} as const;
   } catch {return invalid;}
 }
 export function readHeadlessImageReadRequest(raw: unknown, host: HeadlessHostIncarnationId) {
+  // Plan lookup is metadata, never an original running-task control recipe.
+  // Keep it out of the action decoder used to bind native held-job controls.
+  try {
+    const metadata = exact(copyBoundedPassiveData(raw), ["version", "operation", "input"]);
+    if (metadata.operation === "models.image-plan") {
+      const input = exact(metadata.input, ["hostIncarnationId", "workspaceId", "fingerprint", "step"]);
+      if (metadata.version !== HEADLESS_CONTRACT_VERSION || !isHeadlessHostIncarnationId(host) || !isHeadlessHostIncarnationId(input.hostIncarnationId) ||
+          !isWorkspaceId(input.workspaceId) || typeof input.fingerprint !== "string" || !/^[a-f0-9]{64}$/.test(input.fingerprint) ||
+          !integer(input.step, 1, HEADLESS_MAX_BUILD_PLAN_STEPS)) return invalid;
+      if (input.hostIncarnationId !== host) return {ok: false, code: "headless.host-changed"} as const;
+      return {ok: true, request: Object.freeze({version: HEADLESS_CONTRACT_VERSION, operation: "models.image-plan",
+        input: Object.freeze({hostIncarnationId: host, workspaceId: input.workspaceId, fingerprint: input.fingerprint, step: input.step})})} as const;
+    }
+  } catch {return invalid;}
   const parsed = readHeadlessImageActionRequest(raw, host);
   return !parsed.ok ? parsed : parsed.request.operation === "models.cancel-image" ? invalid :
     {ok: true, request: parsed.request as HeadlessImageReadRequest} as const;
@@ -100,7 +118,8 @@ export function readHeadlessImportedImageReference(raw: unknown, workspaceId: Wo
 /** Correlate exact data only. This supplies no source ownership or permission. */
 export function readHeadlessImageActionResult(raw: unknown, expected: HeadlessImageReadRequest | HeadlessImageCancellationRequest): HeadlessImageActionResult {
   try {
-    const target = readHeadlessImageActionRequest(expected, expected.input.hostIncarnationId); if (!target.ok) return unavailable;
+    const target = expected.operation === "models.cancel-image" ? readHeadlessImageActionRequest(expected, expected.input.hostIncarnationId) :
+      readHeadlessImageReadRequest(expected, expected.input.hostIncarnationId); if (!target.ok) return unavailable;
     const row = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["ok", "code", "operation", "value"]);
     if (row.ok === false) return Object.keys(row).length === 2 &&
       ["headless.invalid-request", "headless.host-changed", "headless.forbidden", "headless.unavailable", "headless.stale"].includes(row.code as string)
@@ -117,6 +136,12 @@ export function readHeadlessImageActionResult(raw: unknown, expected: HeadlessIm
           proof.supplier !== "not-checked" || proof.runtimeReadiness !== "not-checked" || proof.nativeCustody !== "not-checked") return unavailable;
       return {ok: true, operation: "models.preview-image-inputs", value: {workspaceId: query.workspaceId, checkpointReference: ref,
         verification: {localBytes: "sha256-current-local", header: "safetensors-header-inspected", supplier: "not-checked", runtimeReadiness: "not-checked", nativeCustody: "not-checked"}}};
+    }
+    if (target.request.operation === "models.image-plan") {
+      const query = target.request.input, value = exact(row.value, ["workspaceId", "fingerprint", "step", "taskId", "nativeCustody"]);
+      return value.workspaceId === query.workspaceId && value.fingerprint === query.fingerprint && value.step === query.step &&
+        isHeadlessHostIncarnationId(value.taskId) && value.nativeCustody === "not-checked" ? {ok: true, operation: "models.image-plan",
+          value: {workspaceId: query.workspaceId, fingerprint: query.fingerprint, step: query.step, taskId: value.taskId, nativeCustody: "not-checked"}} : unavailable;
     }
     const value = readStrictPassiveRecord(row.value, ["workspaceId", "taskId", "status", "progress", "reviewDigest", "images", "importApprovalRequired", "cancelled", "replayed", "physicalCompletion"]);
     if (!("taskId" in input) || value.workspaceId !== input.workspaceId || value.taskId !== input.taskId) return unavailable;

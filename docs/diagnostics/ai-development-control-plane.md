@@ -6084,3 +6084,16 @@ existing shared image/app compatibility, server build and docs/agent/architectur
 gates. Its bounded controller tests complete support and all conservative
 fallback cases and executes the actual fixed Node program. A component pass
 grants no public image capability, installed/native evidence or parent pass.
+
+The current Desktop assistant image profile selects complete fixed app, bridge,
+task-card and UI programs for any unique subset of its explicit reviewed paths,
+with all original support regular and available. It also retains existing image
+sources/controls, strict types, host builds and relevant documentation gates.
+Unknown/duplicate paths or explicit broader checks preserve generic fallback.
+No historical source hashes or receipts authorize the current candidate.
+
+Controller tests validate selection and execute the fixed Node consumer program.
+The candidate receipt separately runs the actual Desktop Root workflow in its
+Vitest profile; it is not repeated inside controller tests. Provider/native
+boundaries use declared synthetic inputs. Real installed engine/native, external
+transport and final-roadmap evidence remain separate.

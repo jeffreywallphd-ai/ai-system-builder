@@ -20,7 +20,7 @@ function fixture(operation = "models.download") {
   return {task, request, result, step, nativeId};
 }
 
-for (const operation of ["models.download", "models.train", "data.prepare-local-dataset", "context.generate-pack",
+for (const operation of ["models.download", "models.train", "models.generate-image", "data.prepare-local-dataset", "context.generate-pack",
   "context.generate-rag", "context.query", "systems.request-build", "systems.test-build"]) {
   test(`${operation}: the actual Root ACK supplies identity, not execution or completion authority`, () => {
     const f = fixture(operation);
@@ -31,7 +31,7 @@ for (const operation of ["models.download", "models.train", "data.prepare-local-
     assert(Object.isFrozen(f.task)); assert(Object.isFrozen(f.task.identity)); assert(Object.isFrozen(f.task.initial));
     assert.ok(inAppTaskRecipe(f.task, "read"));
     const stop = inAppTaskRecipe(f.task, "stop");
-    assert.equal(!!stop, ["models.download", "models.train", "systems.request-build", "systems.test-build"].includes(operation));
+    assert.equal(!!stop, ["models.download", "models.train", "models.generate-image", "systems.request-build", "systems.test-build"].includes(operation));
     if (stop) assert(!stop.root.operation.includes("run-step"), "A cancellation recipe cannot become a fresh approved Start.");
   });
 }
@@ -48,6 +48,34 @@ test("replayed, foreign, contradictory, active and model-authored ACKs cannot se
   const active = new Proxy(f.result, {getPrototypeOf() {hooks++; throw new Error("Private detail.");}});
   assert.equal(captureInAppAssistantTask(randomUUID(), f.request, active), undefined);
   assert.equal(hooks, 0);
+});
+
+test("image task recipes retain the exact original job, separate review and bounded Stop", () => {
+  const f = fixture("models.generate-image");
+  assert.equal(f.task.initial.family, "model-image"); assert.equal(f.task.initial.canStop, true);
+  assert.equal(f.task.initial.settlement, "not-confirmed");
+  assert.deepEqual(inAppTaskRecipe(f.task, "read")?.root, {version, operation: "models.image-task", input: {
+    hostIncarnationId: f.step.hostIncarnationId, workspaceId: f.step.workspaceId, taskId: f.nativeId}});
+  assert.deepEqual(JSON.parse(inAppTaskRecipe(f.task, "review")!.tool.argumentsJson), {hostIncarnationId: f.step.hostIncarnationId,
+    workspaceId: f.step.workspaceId, selection: {kind: "image-outputs", taskId: f.nativeId}});
+  const stop = inAppTaskRecipe(f.task, "stop"); assert.ok(stop); assert.equal(stop.root.operation, "models.cancel-image");
+  assert.deepEqual(JSON.parse(stop.tool.argumentsJson), {...f.step, cancelImageTaskId: f.nativeId});
+  assert.ok(!JSON.stringify(f.task).includes("private question"));
+});
+
+test("image observations correlate exact results without granting import or native cleanup", () => {
+  const f = fixture("models.generate-image"), value = {workspaceId: f.step.workspaceId, taskId: f.nativeId,
+    status: "running", progress: {percent: 25}};
+  const outcome = (operation: string, value: unknown): HeadlessToolCallOutcome => ({kind: "reply", isError: false,
+    resultJson: JSON.stringify({ok: true, operation, value})});
+  assert.deepEqual(readInAppTaskObservation(f.task, outcome("models.image-task", value), "read"), {state: "running", percent: 25});
+  assert.equal(readInAppTaskObservation(f.task, outcome("models.image-task", {...value, taskId: randomUUID()}), "read"), undefined);
+  const reviewed = readInAppTaskObservation(f.task, outcome("models.review-images", {workspaceId: f.step.workspaceId, taskId: f.nativeId,
+    reviewDigest: "sha256:" + "b".repeat(64), importApprovalRequired: true,
+    images: [{index: 0, mediaType: "image/png", width: 64, height: 64, byteLength: 123, sha256: "c".repeat(64)}]}), "review");
+  assert.deepEqual(reviewed, {state: "review-required", percent: 100, review: {verification: "current-observation",
+    facts: [{label: "files", value: 1}, {label: "bytes", value: 123}]}});
+  assert.equal(f.task.initial.settlement, "not-confirmed"); assert.equal(f.task.initial.retry, "unavailable");
 });
 
 test("finite model recipes select the captured plan step and never a guessed native task or new model", () => {

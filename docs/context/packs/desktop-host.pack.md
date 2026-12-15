@@ -163,6 +163,14 @@ pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.
 Desktop image-source composition is a private main-process handle over retained
 original feature owners. Construction/discovery is inert; ordinary steps and
 unknown controls do not load image features. Shutdown joins setup IO before
-stopping runtimes. Source qualification does not enable public/app/approval
-image entries or qualify actual native workflows. See the Desktop composition
-README and headless threat model.
+stopping runtimes. The application bootstrap connects this same source to its
+existing assistant forwarder and original image-generation/import approval
+owners. Main/preload decode the existing exact image views for popup and chat;
+viewing grants no permission and generation does not grant import. External
+image execution and actual native workflows remain separate. See the Desktop
+composition README and headless threat model.
+
+Image jobs use existing assistant task cards for original progress/review/Stop
+without provider calls. A later approved conversation can resolve only its exact
+retained image plan-step, review output and separately request import. Metadata
+lookup is not native custody or a native task-control capability.

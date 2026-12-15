@@ -75,3 +75,15 @@ also activates; uninstall keeps runtime data. Describe unchecked integrity/runti
 readiness and no window/download/publication authority. Opening the view makes
 no decision. Both whole-plan and each-change choices submit only the original
 view, fingerprint, revision and decision; changed metadata needs a new request.
+
+Desktop's original renderer/client mapping and main/preload bridge now decode
+the existing image generation and separate import previews. The same shared
+dialogs retain both surfaces and approval modes. Opening or refreshing a view
+makes no decision. The bridge refuses changed previews, wrong revisions,
+cross-channel view reuse and a replaced or unavailable trusted window/service.
+Display support grants no host authorization or installed-runtime evidence.
+
+The existing assistant task list also renders the image-generation family. It
+uses the same status/Stop callbacks, public task ID and current revision. Current
+review facts do not grant import. Physical completion stays a separate original
+source observation, and retry remains a new approved plan.

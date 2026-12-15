@@ -1121,7 +1121,31 @@ same retained output review. Cancellation does not confer import permission.
 
 Shutdown closes new source admission and joins original setup/foreground IO
 before stopping owned runtimes. Unsupported setup/IO stays unconfirmed; replies
-and metadata never settle independent native owners. Public app, popup approval,
-IPC, loopback and MCP image entries remain unconfigured in this component.
+and metadata never settle independent native owners. The source component alone
+configures no public entry. The application connection below enables only its
+original app assistant and approval views; external image execution is separate.
 Controlled Core/SQLite/source tests do not qualify an installed image engine,
 actual host workflow or the roadmap.
+
+## Desktop assistant image connection
+
+The application bootstrap describes image actions through its existing shared
+tool broker. The Root passes the same retained image source to the private app
+forwarder and supplies its two independent metadata validators to the original
+app plan owner and approval service. The ordinary external plan facade keeps
+image capabilities disabled. There is no additional broker or model lane.
+
+The existing popup and authenticated-chat IPC/preload bridge decode exact image
+generation and image-import previews. Original view, caller, fingerprint,
+revision, expiry and final publication checks remain mandatory. Generation
+consent cannot authorize importing output, and opening a view grants nothing.
+Private prompt text stays outside plan views and durable metadata. Controlled
+Root/bridge/UI tests are feature evidence; installed engine, native custody,
+external client and final host qualification remain separate.
+
+Asynchronous image starts enter the existing assistant task book. The same
+original job supplies read, review and Stop controls after the provider protocol
+ends. No provider call accompanies those controls. A later approved conversation
+can resolve its exact retained plan-step through `image-plan`, then review the
+image and request separate import approval. That metadata lookup reconstructs no
+job and proves no native settlement. Unknown or foreign lineage refuses.

@@ -8,11 +8,11 @@ import {createAnthropicFrontierAssistantAdapter} from "../createAnthropicFrontie
 import {createGeminiFrontierAssistantAdapter} from "../createGeminiFrontierAssistantAdapter";
 import {FRONTIER_ASSISTANT_LIMITS} from "../createFrontierAssistantProviderAdapter";
 
-for (const [name, factory] of Object.entries({openai: createOpenAIFrontierAssistantAdapter,
+for (const enableImageActions of [false, true]) for (const [name, factory] of Object.entries({openai: createOpenAIFrontierAssistantAdapter,
   anthropic: createAnthropicFrontierAssistantAdapter, gemini: createGeminiFrontierAssistantAdapter})) {
-  test(`${name}: original complete app catalog plus question tool opens without credential/network use and refuses excess`, async () => {
+  test(`${name}/${enableImageActions ? "images" : "ordinary"}: complete app catalog plus question tool opens without effects and refuses excess`, async () => {
     let credentials = 0, network = 0, forwards = 0;
-    const broker = createHeadlessToolBroker({managed: false, enablePlanReview: true, enableModelTaskControl: true,
+    const broker = createHeadlessToolBroker({managed: false, enablePlanReview: true, enableModelTaskControl: true, enableImageActions,
       async forward() {forwards++; return {ok: false, code: "headless.forbidden"};}});
     const original = broker.listTools(); assert.ok(original); assert.equal(original.length, 34);
     const tools = extendHeadlessQuestionToolCatalog(original); assert.ok(tools);
@@ -23,7 +23,7 @@ for (const [name, factory] of Object.entries({openai: createOpenAIFrontierAssist
     const definition = {modelId: "synthetic/catalog", instructions: "Use only the exact supplied app tools.", tools, maxOutputTokens: 64, timeoutMs: 1000};
     const session = adapter.createConversation(definition, () => true); assert.ok(session, "The existing app question tool must fit the provider guard.");
     assert.equal(await session.isSettled(), true); session.close();
-    const extra = {...tools[0], name: "synthetic_excess_tool"};
+    const extra = {...tools[0], name: "aisb_valid_excess_tool"};
     assert.equal(adapter.createConversation({...definition, tools: [...tools, extra]}, () => true), undefined);
     assert.equal(adapter.createConversation({...definition, tools: [...tools.slice(0, -1), tools[0]]}, () => true), undefined, "Duplicate names still refuse.");
     const oversized = {...tools[0], inputSchemaJson: JSON.stringify({type: "object", description: "x".repeat(FRONTIER_ASSISTANT_LIMITS.requestBytes)})};

@@ -428,3 +428,19 @@ The filename has one fixed journey. This is feature evidence; it does not grant
 an installed-Codex, live-provider, publication or full-roadmap pass.
 The existing Node seed option changes metadata preparation only. It does not
 create a model, change the app executable or start inference.
+
+## Image requests in the assistant
+
+The app assistant uses the existing shared image tools and original Desktop
+image task. Review the exact saved Model, checkpoint checksum, settings and
+prompt digest before approving generation. Adding a generated image to Assets
+requires a separate review and approval. Both popup and authenticated-chat
+controls support approving a scoped plan or each listed change. Plan views
+omit private prompts, physical paths and credentials. The original caller,
+workspace, view, revision and expiry checks still apply. External image client
+activation and real installed-engine qualification are separate work.
+
+For a running image, use its task card to check progress or request Stop.
+Stopping chat does not cancel the image. Current result details show file and
+byte counts; they do not approve saving. A later chat plan can reference that
+same original image task and request separate approval to add it to Assets.

@@ -10759,3 +10759,36 @@ unconfirmed. Source admission closes and setup drains before runtime shutdown,
 preventing known late constructors from escaping the stop sequence. Real
 engine/model/native and host qualification remain pending beyond controlled
 Core/SQLite/synthetic-checkpoint/PNG component evidence.
+
+### Desktop assistant and image approval consumers
+
+The application bootstrap opts its existing shared catalog into image branches.
+Only its private Root forwarder receives the same retained original image source
+and explicit generation/import capabilities. The ordinary external plan facade
+does not gain them. Model calls keep the same broker, admission lane and original
+IO/native observers. Describing an image tool never grants its permissions.
+
+Original app plans and approval views use independent generation and import
+metadata validators. Trusted main/preload consumers decode only the existing
+bounded image contracts, with current caller/workspace/client, exact fingerprint,
+view, revision, expiry and publication fences. Generation and output import need
+separate consent. Private prompt text, paths and keys are excluded from plan
+views and durable metadata. Current denied, stale or unavailable views cannot
+borrow another channel's opened view. Controlled provider/native fixtures qualify
+these consumers only; they supply no real engine, image aesthetics, external
+transport, native custody or whole-roadmap evidence.
+
+Running images reuse the existing app task book and held original native
+controls. Their public cards contain only bounded observations and exact plan
+references. Reads, result summaries and cancellation acknowledgements cannot
+authorize import, settle an unknown owner or invoke a provider. Once original
+closure is independently confirmed, fixed fresh history reads retain their own
+foreground IO. Model calls remain serialized with native image work.
+
+The `image-plan` selector returns only the existing task UUID for one exact
+retained actor/client/workspace/host plan-step, under current read policy. It
+denies unknown, ambiguous or foreign lineage, never reconstructs a task from
+disk and labels native custody unchecked. Its separate metadata decoder cannot
+qualify an original held-job control. This allows later approved conversations
+to request current output review and separate import consent without restarting
+generation or using guessed native IDs.

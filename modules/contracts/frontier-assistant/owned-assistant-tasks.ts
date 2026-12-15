@@ -5,7 +5,7 @@ import {isHeadlessHostIncarnationId, HEADLESS_MAX_BUILD_PLAN_STEPS} from "../hea
  * provider request, retry, new lease, native settlement, Save or publication. */
 export const ASSISTANT_OWNED_TASK_LIMIT = 32;
 export const ASSISTANT_TASK_LABELS = Object.freeze({
-  "model-download": "Model download", "model-training": "Model training", context: "Context or RAG",
+  "model-download": "Model download", "model-training": "Model training", "model-image": "Image generation", context: "Context or RAG",
   dataset: "Dataset preparation", "system-build": "System build", "system-test": "System test",
   conversation: "System conversation",
 });
@@ -105,7 +105,7 @@ export function readAssistantOwnedTask(raw: unknown): AssistantOwnedTask | undef
         r.settlement !== "not-confirmed" && r.settlement !== "confirmed" || r.retry !== "new-plan-required" && r.retry !== "unavailable") return;
     if (r.canStop && (r.sourceStatus !== "current" || r.settlement === "confirmed" || r.stopState !== "not-requested" ||
         !["accepted", "queued", "running", "processing-result"].includes(r.state as string) ||
-        !["model-download", "model-training", "system-build", "system-test"].includes(r.family)) ||
+        !["model-download", "model-training", "model-image", "system-build", "system-test"].includes(r.family)) ||
         r.retry === "new-plan-required" && (r.sourceStatus !== "current" || r.settlement !== "confirmed" ||
           !["failed", "cancelled", "unavailable"].includes(r.state as string))) return;
     let plan: AssistantOwnedTask["plan"];

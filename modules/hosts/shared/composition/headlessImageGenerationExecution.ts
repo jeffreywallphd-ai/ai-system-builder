@@ -10,6 +10,7 @@ import type {StructuredDocumentStore} from "../../../adapters/persistence/shared
 import type {OriginalModelInvocationCapture} from "./originalModelInvocationScope";
 import type {OwnedSystemTestPlanSteps} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore";
 import type {RetainedApprovedImageTask} from "./headlessImageGenerationTaskControls";
+import type {HeadlessOperationScope} from "../../../application/ports/system-builder";
 
 export interface ApprovedImageRuntimeOwner {
   readonly generation: GenerateImageUseCase;
@@ -220,6 +221,17 @@ export function composeApprovedImageGenerationExecution(options: {
     /** Trusted in-process selection only. The control owner must independently
      * authorize scope/lineage and current policy before use or publication. */
     readRetainedTask(taskId: string) {return typeof taskId === "string" ? retainedTasks.get(taskId) : undefined;},
+    /** Volatile original-owner metadata only. Never reconstruct/adopt a task
+     * from stored status or let a new conversation supply physical proof. */
+    readRetainedTaskByPlan(hostIncarnationId: string, scope: HeadlessOperationScope, fingerprint: string, step: number) {
+      let found: RetainedApprovedImageTask | undefined;
+      for (const task of retainedTasks.values()) if (task && task.effect.target.hostIncarnationId === hostIncarnationId &&
+          isDeepStrictEqual(task.effect.target.scope, scope) && task.effect.target.fingerprint === fingerprint && task.effect.step === step) {
+        if (found) return undefined;
+        found = task;
+      }
+      return found;
+    },
     /** Foreground start frames only. The shared original model registry still
      * owns independent native/cleanup completion, including after withdrawal. */
     async waitForStarts() {await Promise.allSettled([...starts]);},

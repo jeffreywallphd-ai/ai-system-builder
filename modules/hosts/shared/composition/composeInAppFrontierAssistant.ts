@@ -10,8 +10,8 @@ import type {FrontierOutboundReviewView} from "../../../adapters/persistence/fro
 import type {composeFrontierAssistantController, PreparedFrontierAssistant} from "./composeFrontierAssistantController";
 import type {AssistantCredentialOwner} from "./composeAssistantCredentialOwner";
 import type {OriginalModelInvocationScope} from "./originalModelInvocationScope";
-import {HEADLESS_APPROVED_TURN_OPERATION, type HeadlessReadResult} from "../../../contracts/headless";
-import {composeOriginalHeadlessReadLifetime} from "./composeOriginalHeadlessReadLifetime";
+import {HEADLESS_APPROVED_TURN_OPERATION, readHeadlessImageActionRequest, readHeadlessImageActionResult, type HeadlessReadResult} from "../../../contracts/headless";
+import {composeOriginalHeadlessReadLifetime, composeOriginalHeadlessImageActionLifetime} from "./composeOriginalHeadlessReadLifetime";
 import {composeInAppAssistantTasks} from "./composeInAppAssistantTasks";
 import {copyHeadlessModelPlanData} from "./headlessModelDownloadReview";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
@@ -127,11 +127,20 @@ export function composeInAppFrontierAssistant(dependencies: {
           if (!fixed() || !sourceFixed() || !taskCurrent() || !positive(active.isCurrent) ||
               !["models.task", "models.training-task", "models.review-download", "models.review-training", "context.task",
                 "data.dataset-task-status", "data.dataset-task-review", "systems.test-task", "systems.lifecycle-inputs",
-                "conversation-tasks.read"].includes(recipe.root.operation)) return;
+                "conversation-tasks.read", "models.image-task", "models.review-images"].includes(recipe.root.operation)) return;
           const currentRead = () => fixed() && sourceFixed() && taskCurrent() && positive(active.isCurrent) && !active.signal.aborted;
           // This closure is composed by the original host, never from renderer
           // tool names or model text. Retain the actual Root IO before entry.
-          const read = composeOriginalHeadlessReadLifetime({originalModelInvocationCapture: taskReads},
+          const imageRead = recipe.root.operation === "models.image-task" || recipe.root.operation === "models.review-images";
+          const originalImageRead = imageRead ? composeOriginalHeadlessImageActionLifetime(retainRead,
+            async (...args: Parameters<HeadlessCatalogForward>) => {
+              if (!currentRead() || !isDeepStrictEqual(copyHeadlessModelPlanData(args[0]), recipe.root)) return {ok: false, code: "headless.forbidden"} as const;
+              const selected = readHeadlessImageActionRequest(recipe.root, caller.hostIncarnationId); if (!selected.ok) return selected;
+              const result = await Reflect.apply(forward, options, [caller, ...args]);
+              return readHeadlessImageActionResult(result, selected.request);
+            }) : undefined;
+          const read: HeadlessCatalogForward = originalImageRead ? async (...args) => await originalImageRead(...args) ?? {ok: false, code: "headless.unavailable"} :
+            composeOriginalHeadlessReadLifetime({originalModelInvocationCapture: taskReads},
             (...args: Parameters<HeadlessCatalogForward>) => {
               try {
                 if (!currentRead() || !isDeepStrictEqual(copyHeadlessModelPlanData(args[0]), recipe.root))

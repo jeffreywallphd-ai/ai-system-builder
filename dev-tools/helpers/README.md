@@ -1140,3 +1140,18 @@ all fifteen inherited source files retain their pinned content. Fresh candidate
 verification and review cover all twenty-four declared owned paths; no old pass
 or altered Work baseline is accepted. Any inherited source drift keeps fallback.
 No test-name filter, model-accuracy rerun or full-system qualification is added.
+
+Desktop assistant image consumers have a current bounded feature profile. Any
+unique subset of its explicit reviewed paths runs the same complete fixed
+Root/bridge/task/UI programs, original image/app compatibility checks, strict
+types, host builds and documentation/agent/architecture gates. Complete regular
+support is required. Unknown or duplicate paths and explicitly broader checks
+retain generic fallback. A subset never inherits a historical receipt or source
+hash. This avoids forcing a full repository run when a current candidate has
+unchanged files that were already present at Work start.
+
+The focused controller checks routing, support and fallback and executes the
+fixed Node consumer program. The candidate receipt separately executes the real
+Desktop Root Vitest workflow once; the controller does not duplicate that costly
+protected-key/SQLite workflow. These are controlled feature checks, not a real
+installed image runtime, external transport or final qualification pass.

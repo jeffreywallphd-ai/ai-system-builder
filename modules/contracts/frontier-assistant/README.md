@@ -35,6 +35,11 @@ review facts and physical settlement are distinct. Retry availability prepares
 a message for a new approved plan; it cannot replay a mutation. Readers reject
 contradictory Stop/retry flags, unbounded lists, foreign IDs and unknown fields.
 
+Image generation uses the same bounded task observation contract. Its original
+job can report progress, accept a Stop request and present current file/byte
+summary facts after the model turn ends. A task card, successful status or Stop
+acknowledgement grants no output import or physical cleanup proof.
+
 `answer-question` carries one bounded Headless answer/cancel DTO through this
 same operation. Normal `read` presents a question and its pending, answered or
 cancelled state. Pending input uses `input-required` only for a running original

@@ -18,6 +18,20 @@ const reference = {workspaceId, modelRecordId: "model.image-wire", updatedAt: "2
 const verification = {localBytes: "sha256-current-local", header: "safetensors-header-inspected", supplier: "not-checked", runtimeReadiness: "not-checked", nativeCustody: "not-checked"};
 const image = {index: 0, mediaType: "image/png", width: 64, height: 64, byteLength: 100, sha256: "c".repeat(64)};
 
+test("image plan lookup is exact metadata and never a native held-job control", () => {
+  const expected = {version, operation: "models.image-plan", input: {hostIncarnationId: host, workspaceId, fingerprint: "a".repeat(64), step: 1}} as const;
+  assert.ok(readHeadlessImageReadRequest(expected, host).ok);
+  assert.equal(readHeadlessImageActionRequest(expected, host).ok, false);
+  assert.equal(parseHeadlessReadRequest(expected, host).ok, false);
+  const value = {workspaceId, fingerprint: expected.input.fingerprint, step: 1, taskId, nativeCustody: "not-checked"};
+  assert.ok(readHeadlessImageActionResult({ok: true, operation: expected.operation, value}, expected).ok);
+  for (const patch of [{fingerprint: "b".repeat(64)}, {step: 2}, {workspaceId: "foreign"}, {nativeCustody: "proven"},
+    {taskId: "guessed"}, {path: "private"}]) assert.equal(readHeadlessImageActionResult({ok: true, operation: expected.operation,
+      value: {...value, ...patch}}, expected).ok, false);
+  for (const patch of [{fingerprint: "bad"}, {step: 0}, {step: HEADLESS_MAX_BUILD_PLAN_STEPS + 1}, {taskId}, {approval: true}])
+    assert.equal(readHeadlessImageReadRequest({...expected, input: {...expected.input, ...patch}}, host).ok, false);
+});
+
 test("the explicit image family decodes image reads while the unwired generic read family stays closed", () => {
   for (const operation of HEADLESS_IMAGE_READ_OPERATIONS) assert.equal((HEADLESS_READ_OPERATIONS as readonly string[]).includes(operation), false,
     "Unwired hosts must not inherit new advertised image operations.");

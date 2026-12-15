@@ -62928,6 +62928,39 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+
+# A current app image feature slice always runs its complete fixed programs.
+# A subset is safe only within these reviewed paths with all support present;
+# it never adopts a historical source hash or inherits an earlier receipt.
+DESKTOP_IMAGE_ASSISTANT_SCOPE = ('apps/desktop/README.md', 'apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts', 'apps/desktop/src/main/tests/desktop-headless-image-approval.unit.test.ts', 'apps/desktop/src/preload/exposedApi.ts', 'dev-tools/helpers/README.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_desktop_image_assistant.py', 'docs/context/packs/desktop-host.pack.md', 'docs/diagnostics/ai-development-control-plane.md', 'docs/security/headless-system-builder-threat-model.md', 'modules/adapters/model/frontier/tests/frontier-app-tool-catalog.unit.test.ts', 'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts', 'modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts', 'modules/contracts/frontier-assistant/README.md', 'modules/contracts/frontier-assistant/owned-assistant-tasks.ts', 'modules/contracts/frontier-assistant/tests/owned-assistant-tasks.unit.test.ts', 'modules/contracts/headless/README.md', 'modules/contracts/headless/headless-image-actions.ts', 'modules/contracts/headless/tests/headless-image-actions.unit.test.ts', 'modules/hosts/desktop/composition/README.md', 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessImageSources.ts', 'modules/hosts/desktop/composition/composeDesktopHost.ts', 'modules/hosts/desktop/composition/tests/desktop-image-assistant-connection.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-image-assistant.fixture.ts', 'modules/hosts/shared/composition/README.md', 'modules/hosts/shared/composition/composeInAppAssistantTasks.ts', 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts', 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts', 'modules/hosts/shared/composition/headlessImageGenerationExecution.ts', 'modules/hosts/shared/composition/headlessImageToolActions.ts', 'modules/hosts/shared/composition/tests/headless-image-tool-actions.unit.test.ts', 'modules/hosts/shared/composition/tests/in-app-assistant-tasks.unit.test.ts', 'modules/ui/shared/headless/README.md', 'modules/ui/shared/headless/tests/HeadlessDesktopImageApproval.interaction.ui.test.tsx')
+DESKTOP_IMAGE_ASSISTANT_NODE_TESTS = ('apps/desktop/src/main/tests/desktop-headless-image-approval.unit.test.ts', 'apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts', 'modules/contracts/frontier-assistant/tests/owned-assistant-tasks.unit.test.ts', 'modules/hosts/shared/composition/tests/in-app-assistant-tasks.unit.test.ts', 'modules/hosts/shared/composition/tests/in-app-frontier-assistant.unit.test.ts', 'modules/ui/shared/headless/tests/HeadlessDesktopImageApproval.interaction.ui.test.tsx', 'modules/ui/shared/headless/tests/HeadlessImagePlanApproval.interaction.ui.test.tsx', 'modules/ui/shared/headless/tests/HeadlessImageImportPlanApproval.interaction.ui.test.tsx')
+DESKTOP_IMAGE_ASSISTANT_VITEST_TESTS = ('modules/hosts/desktop/composition/tests/desktop-image-assistant-connection.unit.test.ts',)
+DESKTOP_IMAGE_ASSISTANT_TYPES = ('apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts', 'apps/desktop/src/main/tests/desktop-headless-image-approval.unit.test.ts', 'apps/desktop/src/preload/exposedApi.ts', 'modules/adapters/model/frontier/tests/frontier-app-tool-catalog.unit.test.ts', 'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts', 'modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts', 'modules/contracts/frontier-assistant/owned-assistant-tasks.ts', 'modules/contracts/frontier-assistant/tests/owned-assistant-tasks.unit.test.ts', 'modules/contracts/headless/headless-image-actions.ts', 'modules/contracts/headless/tests/headless-image-actions.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopApplicationHost.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessImageSources.ts', 'modules/hosts/desktop/composition/composeDesktopHost.ts', 'modules/hosts/desktop/composition/tests/desktop-image-assistant-connection.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-image-assistant.fixture.ts', 'modules/hosts/shared/composition/composeInAppAssistantTasks.ts', 'modules/hosts/shared/composition/composeInAppFrontierAssistant.ts', 'modules/hosts/shared/composition/composeInAppHeadlessForward.ts', 'modules/hosts/shared/composition/headlessImageGenerationExecution.ts', 'modules/hosts/shared/composition/headlessImageToolActions.ts', 'modules/hosts/shared/composition/tests/headless-image-tool-actions.unit.test.ts', 'modules/hosts/shared/composition/tests/in-app-assistant-tasks.unit.test.ts', 'modules/ui/shared/headless/tests/HeadlessDesktopImageApproval.interaction.ui.test.tsx')
+DESKTOP_IMAGE_ASSISTANT_CHECKS = DESKTOP_IMAGE_SOURCES_CHECKS | {
+    "headless-desktop-image-assistant-unit", "headless-desktop-image-assistant-types", "headless-desktop-image-assistant-vitest",
+}
+DESKTOP_IMAGE_ASSISTANT_REQUIRED = tuple(dict.fromkeys(DESKTOP_IMAGE_ASSISTANT_SCOPE + DESKTOP_IMAGE_ASSISTANT_NODE_TESTS +
+    DESKTOP_IMAGE_ASSISTANT_VITEST_TESTS + DESKTOP_IMAGE_SOURCES_REQUIRED))
+PUBLISHED_FORM_CHECKS.update({
+    "headless-desktop-image-assistant-unit": {
+        "automatic_sources": DESKTOP_IMAGE_ASSISTANT_NODE_TESTS[:5],
+        "automatic_required_files": DESKTOP_IMAGE_ASSISTANT_NODE_TESTS,
+        "automatic_coverage_sources": DESKTOP_IMAGE_ASSISTANT_SCOPE, "sources": DESKTOP_IMAGE_ASSISTANT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=20000", "--") + DESKTOP_IMAGE_ASSISTANT_NODE_TESTS,
+        "timeout": 180,
+    },
+    "headless-desktop-image-assistant-types": {
+        "companion_to": "headless-desktop-image-assistant-unit", "sources": DESKTOP_IMAGE_ASSISTANT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM") +
+            DESKTOP_IMAGE_ASSISTANT_TYPES, "timeout": 180,
+    },
+    "headless-desktop-image-assistant-vitest": {
+        "companion_to": "headless-desktop-image-assistant-unit", "sources": DESKTOP_IMAGE_ASSISTANT_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + DESKTOP_IMAGE_ASSISTANT_VITEST_TESTS, "timeout": 420,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -67800,6 +67833,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_desktop_image_sources.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(DESKTOP_IMAGE_ASSISTANT_SCOPE)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= DESKTOP_IMAGE_ASSISTANT_CHECKS
+            and _DeferredSupport(root, DESKTOP_IMAGE_ASSISTANT_REQUIRED)):
+        selected = [check for check in checks if check["id"] in DESKTOP_IMAGE_ASSISTANT_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-desktop-image-assistant-unit", "headless-desktop-image-assistant-types", "headless-desktop-image-assistant-vitest"}
+            covered[name] = sorted(set(covered[name]) & DESKTOP_IMAGE_ASSISTANT_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_desktop_image_assistant.py"]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

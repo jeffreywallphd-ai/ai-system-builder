@@ -4,7 +4,7 @@ import {HEADLESS_READ_OPERATIONS, parseHeadlessReadRequest, readHeadlessPlanRevi
   readHeadlessPlanStepRequest, readHeadlessModelTaskCancellationRequest, readHeadlessTrainingCancellationRequest,
   readHeadlessSystemBuildCancellationRequest, readHeadlessSystemTestTaskRequest, readHeadlessSystemTestCancellationRequest,
   readHeadlessLocalFileImportRequest, readHeadlessProviderFileImportRequest,
-  isHeadlessHostIncarnationId, readHeadlessImageActionRequest, readHeadlessImageActionResult, readHeadlessPlanStepResult,
+  isHeadlessHostIncarnationId, readHeadlessImageActionRequest, readHeadlessImageReadRequest, readHeadlessImageActionResult, readHeadlessPlanStepResult,
   type HeadlessHostIncarnationId, type HeadlessPlanStepRequest, type HeadlessImageReadRequest, type HeadlessImageCancellationRequest} from "../../../contracts/headless";
 import type {InAppAssistantCaller} from "../../../application/ports/frontier-assistant";
 import type {startDesktopHeadlessLoopback, DesktopHeadlessAuthoringWireGrant} from "../../../adapters/transport/headless-loopback/startDesktopHeadlessLoopback";
@@ -136,9 +136,9 @@ export function composeInAppHeadlessForward(options: Ports & {
       if (types.isProxy(request) || !delivery()) return denied;
       const grant = await fresh(); if (!grant) return denied;
       const host = caller.hostIncarnationId;
-      if (request.operation === "models.preview-image-inputs" || request.operation === "models.image-task" ||
+      if (request.operation === "models.preview-image-inputs" || request.operation === "models.image-plan" || request.operation === "models.image-task" ||
           request.operation === "models.review-images" || request.operation === "models.cancel-image") {
-        const parsed = readHeadlessImageActionRequest(request, host);
+        const parsed = request.operation === "models.image-plan" ? readHeadlessImageReadRequest(request, host) : readHeadlessImageActionRequest(request, host);
         if (!parsed.ok || parsed.request.input.workspaceId !== imageScope.workspaceId) return denied;
         return await image(parsed.request) ?? unavailable;
       }

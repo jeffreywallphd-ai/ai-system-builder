@@ -1,7 +1,7 @@
 import {join} from "node:path";
 import {isDeepStrictEqual, types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import {isHeadlessHostIncarnationId, isDesktopHeadlessClientId, readHeadlessImageActionRequest, readHeadlessPlanStepRequest,
+import {isHeadlessHostIncarnationId, isDesktopHeadlessClientId, readHeadlessImageActionRequest, readHeadlessImageReadRequest, readHeadlessPlanStepRequest,
   type HeadlessHostIncarnationId, type HeadlessModelImageApprovalRequest, type HeadlessModelImageImportPlanRequest} from "../../../contracts/headless";
 import type {LocalIdentityProfile} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
@@ -304,8 +304,8 @@ export function composeDesktopHeadlessImageSources(options: {
         if (selected === "other") return undefined;
         if (selected === "import" && !family) return unavailable;
       } else {
-        if (typeof envelope.operation !== "string" || !["models.preview-image-inputs", "models.image-task", "models.review-images", "models.cancel-image"].includes(envelope.operation)) return undefined;
-        const parsed = readHeadlessImageActionRequest(raw, host);
+        if (typeof envelope.operation !== "string" || !["models.preview-image-inputs", "models.image-plan", "models.image-task", "models.review-images", "models.cancel-image"].includes(envelope.operation)) return undefined;
+        const parsed = envelope.operation === "models.image-plan" ? readHeadlessImageReadRequest(raw, host) : readHeadlessImageActionRequest(raw, host);
         if (!parsed.ok || parsed.request.input.workspaceId !== scope.workspaceId) return forbidden;
         if (parsed.request.operation !== "models.preview-image-inputs" && !family) return unavailable;
         const allowed = (await native<boolean>(() => documents.runInOwnedTransaction!(owner => authorize(owner, scope, "read"), () => {if (!isCurrent()) throw failure();}), isCurrent)).value;

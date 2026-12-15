@@ -27,9 +27,10 @@ test("new selections and approved input/control map through the same original fo
   const broker = createHeadlessToolBroker({enablePlanReview: true, enableImageActions: true, forward: async request => {seen.push(request); return {ok: false, code: "headless.forbidden"};}});
   const taskId = randomUUID(), selections = [
     {kind: "image-inputs", modelRecordId: "model.image", updatedAt: "2026-12-14T00:00:00.000Z", fileName: "image.safetensors"},
+    {kind: "image-plan", fingerprint: step.fingerprint, step: step.step},
     {kind: "image-task", taskId}, {kind: "image-outputs", taskId}];
   for (const selection of selections) assert.equal((await broker.call({name: "aisb_model_workflow", argumentsJson: JSON.stringify({...target, selection})}, control())).kind, "reply");
-  assert.deepEqual(seen.map(raw => (raw as {operation: string}).operation), ["models.preview-image-inputs", "models.image-task", "models.review-images"]);
+  assert.deepEqual(seen.map(raw => (raw as {operation: string}).operation), ["models.preview-image-inputs", "models.image-plan", "models.image-task", "models.review-images"]);
   const prompt = {prompt: "x".repeat(3000), negativePrompt: "private negative"};
   await broker.call({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify({...step, imagePrompt: prompt})}, control());
   assert.deepEqual(seen.at(-1), {version: "aisb-headless-v1", operation: "plan.run-step", input: step, transient: prompt});
@@ -43,6 +44,8 @@ test("mixed operations, unknown fields, unsafe files and oversized encoded text 
     {imagePrompt: {prompt: "\ud800"}}, {imagePrompt: {prompt: " "}}])
     assert.equal((await broker.call({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify({...step, ...patch})}, control())).kind, "not-dispatched");
   for (const selection of [{kind: "image-inputs", modelRecordId: "model.image", updatedAt: "2026-12-14T00:00:00.000Z", fileName: "../secret.safetensors"},
+    {kind: "image-plan", fingerprint: "bad", step: 1}, {kind: "image-plan", fingerprint: step.fingerprint, step: 0},
+    {kind: "image-plan", fingerprint: step.fingerprint, step: 1, approved: true},
     {kind: "image-task", taskId: randomUUID(), path: "private"}])
     assert.equal((await broker.call({name: "aisb_model_workflow", argumentsJson: JSON.stringify({...target, selection})}, control())).kind, "not-dispatched");
   assert.equal(calls, 0);

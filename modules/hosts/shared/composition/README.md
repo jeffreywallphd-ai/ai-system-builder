@@ -1397,3 +1397,16 @@ original registration before Desktop image setup/foreground IO. It shares the
 existing original invocation and model lane. Its known foreground closure cannot
 retire independent native, checkpoint, output or metadata participants. Unknown
 source effects remain held. No request chooses a source or an executor.
+
+The existing in-app task book includes original image jobs. Fixed recipes keep
+their same native task and exact plan-step for progress, review and Stop after
+the provider protocol stops. Native custody and foreground history IO remain
+independent; these controls make no provider request or new model reservation.
+Current image review summaries do not grant import.
+
+The explicit image family can resolve an exact original plan-step to its already
+retained task UUID through `image-plan`. Current host/actor/client/workspace
+read policy and original lineage are required. This metadata read neither
+reconstructs a task nor acts as a held-job control or settlement witness. A later
+approved conversation can use the reference for current output review and
+separate import approval. Ordinary default catalogs remain unchanged.

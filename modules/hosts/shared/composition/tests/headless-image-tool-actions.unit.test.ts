@@ -11,6 +11,29 @@ import {inspectStructuredHeadlessImageTask} from "../../../../adapters/persisten
 import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
 import {createOriginalApprovedImageCheckpointSource} from "../../../../adapters/model/local/createApprovedImageCheckpointResolverAdapter";
 
+for (const storage of ["Core", "SQLite"] as const) test(`${storage}: image plan lookup returns only a current original reference and grants no native settlement`, async t => {
+  const f = await imageToolFixture(t, storage), selection = {kind: "image-plan", fingerprint: f.startInput.fingerprint, step: 1};
+  const before = await f.call("aisb_model_workflow", {...f.target, selection}); assert.equal(before.reply?.ok, false);
+  const started = await f.call("aisb_run_approved_build_step", f.startInput); assert.equal(started.reply?.ok, true);
+  const found = await f.call("aisb_model_workflow", {...f.target, selection});
+  assert.equal(found.reply?.ok, true); assert.equal(found.reply.operation, "models.image-plan");
+  assert.deepEqual(found.reply.value, {workspaceId: f.target.workspaceId, fingerprint: f.startInput.fingerprint,
+    step: 1, taskId: started.reply.value.reference.taskId, nativeCustody: "not-checked"});
+  const originalScope = f.f.effect.target.scope, lookup = f.options.execution.readRetainedTaskByPlan;
+  assert.equal(lookup(randomUUID(), originalScope, selection.fingerprint, 1), undefined);
+  for (const scope of [{...originalScope, registeredClientId: randomUUID()}, {...originalScope, principalId: "other.operator"}])
+    assert.equal(lookup(f.target.hostIncarnationId, scope, selection.fingerprint, 1), undefined);
+  assert.equal(await started.invocation.isSettled(), false); assert.equal(f.app.native.submissions, 1);
+  const held = await f.call("aisb_model_workflow", {...f.target, selection}, started.invocation);
+  assert.equal(held.reply?.ok, false, "Metadata lookup cannot become a native held-job control.");
+  assert.equal(held.reply.code, "headless.forbidden");
+  for (const patch of [{fingerprint: "f".repeat(64)}, {step: 2}])
+    assert.equal((await f.call("aisb_model_workflow", {...f.target, selection: {...selection, ...patch}})).reply?.ok, false);
+  f.f.state.allowed = false;
+  assert.equal((await f.call("aisb_model_workflow", {...f.target, selection})).reply?.ok, false);
+  assert.equal(f.app.native.submissions, 1); assert.equal(Object.keys(await f.imageRecords()).length, 0);
+});
+
 for (const storage of ["Core", "SQLite"] as const) test(`${storage}: actual original source cleanup retires refused broker setup without resetting saved history`, async t => {
   const f = await imageToolFixture(t, storage), checkpointDirectory = join(f.directory, "checkpoint-cache"); await mkdir(checkpointDirectory);
   const source = createOriginalApprovedImageCheckpointSource({models: f.models, reference: f.checkpointReference,

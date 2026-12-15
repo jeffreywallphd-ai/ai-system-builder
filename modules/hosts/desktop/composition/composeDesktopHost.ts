@@ -2863,6 +2863,10 @@ export function composeDesktopHost(
               const {composeDesktopHeadlessAssetDraftArtifacts, composeDesktopHeadlessSystemReleaseArtifacts} = await import("./composeDesktopHeadlessAssetDraftArtifacts");
               if (headlessReadAdmissionClosed) throw new Error("Headless asset draft host is unavailable.");
               const review = composeDesktopHeadlessPlanReview({
+                ...(captureAppOriginals && headlessImageSources ? {
+                  imageGenerationReview: headlessImageSources.imageGenerationReview,
+                  imageImportReview: headlessImageSources.imageImportReview,
+                } : {}),
                 ...(captureAppOriginals && sharedHeadlessAutomation ? {
                   originalModelInvocationCapture: sharedHeadlessAutomation.originals,
                   getOriginalModelDownloadStart: async () => {
@@ -3028,7 +3032,12 @@ export function composeDesktopHost(
                 ...(assistantDataPreview.executeProvider ? {executeProvider:
                   composeOriginalHeadlessProviderFilePreviewLifetime(retainPreview, assistantDataPreview.executeProvider)} : {}),
               }) : undefined;
-              const appForward = composeInAppHeadlessForward({read: appRead, planReview: headlessPlanReview,
+              const imageSources = headlessImageSources;
+              const appPlanReview = headlessPlanReview ? Object.freeze({...headlessPlanReview, ...(imageSources ? {
+                allowModelImageGeneration: true as const, allowModelImageImport: true as const,
+              } : {})}) : undefined;
+              const appForward = composeInAppHeadlessForward({read: appRead, planReview: appPlanReview,
+                ...(imageSources && appPlanReview ? {imageActions: Object.freeze({hostIncarnationId, run: imageSources.run})} : {}),
                 modelTaskControl: assistantModelControl, dataPreview: appDataPreview,
                 async resolveGrant(caller) {
                   const original = frontierAssistant?.captureOwners(caller.workspaceId).find(entry => entry.caller === caller);
@@ -3093,6 +3102,8 @@ export function composeDesktopHost(
                   return app ? appReviewValue! : original;
                 };
                 return composeDesktopHeadlessPlanApprovals({...planReviewOwner,
+                  ...(headlessImageSources ? {imageGenerationReview: headlessImageSources.imageGenerationReview,
+                    imageImportReview: headlessImageSources.imageImportReview} : {}),
                   capturePlanReviewClients,
                   allowAssetPlanChanges: original.allowAssetPlanChanges === true,
                   allowAssetDraftChanges: original.allowAssetDraftChanges === true, allowAssetDraftTransitions: original.allowAssetDraftTransitions === true,

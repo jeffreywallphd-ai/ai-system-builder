@@ -1,6 +1,6 @@
 import {isDeepStrictEqual, types} from "node:util";
 import {HEADLESS_CONTRACT_VERSION, isDesktopHeadlessClientId, isHeadlessHostIncarnationId,
-  readHeadlessImageActionRequest, readHeadlessImageActionResult, readHeadlessPlanStepRequest, readHeadlessPlanStepResult,
+  readHeadlessImageActionRequest, readHeadlessImageReadRequest, readHeadlessImageActionResult, readHeadlessPlanStepRequest, readHeadlessPlanStepResult,
   type HeadlessHostIncarnationId, type HeadlessImageActionResult, type HeadlessPlanStepResult} from "../../../contracts/headless";
 import {isOrganizationId} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
@@ -63,6 +63,7 @@ export function composeHeadlessImageToolActions(options: {
     [options.checkpoints, "isInspectionSettled"], [options.execution, "runApproved"], [options.execution, "readRetainedTask"],
     [options.controls, "run"], [options.review, "run"], [options.importer, "runApproved"],
     [options, "authorizeCheckpointRead"], [options.originals, "retainOriginalInvocation"], [options, "now"],
+    [options.execution, "readRetainedTaskByPlan"],
   ] as const;
   const captured = methods.map(([owner, key]) => originalModelMethod(owner, key as never, fault));
   if (captured.some(method => !method)) throw fault();
@@ -137,12 +138,38 @@ export function composeHeadlessImageToolActions(options: {
           return readHeadlessPlanStepResult({ok: true, value: {...value as object, fingerprint: input.fingerprint, step: input.step,
             approvalRevision: input.approvalRevision, expiresAt: state.expiresAt}}, input, {allowLocalFileSave: false, allowModelImageGeneration: true, allowModelImageImport: true});
         }
-        if (typeof envelope.operation !== "string" || !["models.preview-image-inputs", "models.image-task", "models.review-images", "models.cancel-image"].includes(envelope.operation)) return undefined;
-        const parsed = readHeadlessImageActionRequest(requestData, host); if (!parsed.ok) return parsed;
+        if (typeof envelope.operation !== "string" || !["models.preview-image-inputs", "models.image-plan", "models.image-task", "models.review-images", "models.cancel-image"].includes(envelope.operation)) return undefined;
+        const parsed = envelope.operation === "models.image-plan" ? readHeadlessImageReadRequest(requestData, host) :
+          readHeadlessImageActionRequest(requestData, host); if (!parsed.ok) return parsed;
         const request = parsed.request;
         if (request.input.workspaceId !== scope.workspaceId || !scopedCurrent()) return forbidden;
         let result: unknown;
-        if (request.operation === "models.preview-image-inputs") {
+        if (request.operation === "models.image-plan") {
+          const lookup = () => {
+            let selected: unknown;
+            try {selected = Reflect.apply(captured[12]!, options.execution, [host, scope, request.input.fingerprint, request.input.step]);}
+            catch {opaque = true; throw fault();}
+            if (selected !== undefined && (!selected || typeof selected !== "object" || types.isProxy(selected) || types.isPromise(selected))) {
+              opaque = true; observeOriginalModelPromise(selected, () => undefined, () => undefined); throw fault();
+            }
+            return selected;
+          };
+          const retained = lookup(); if (!retained) return forbidden;
+          const row = readStrictPassiveRecord(retained, ["effect", "taskId", "nativeRequestId", "original"]), effect = captureHeadlessImageTaskEffect(row.effect);
+          if (effect.target.hostIncarnationId !== host || !isDeepStrictEqual(effect.target.scope, scope) ||
+              effect.target.fingerprint !== request.input.fingerprint || effect.step !== request.input.step || !isHeadlessHostIncarnationId(row.taskId)) return forbidden;
+          const allowed = await observe<boolean>(() => Reflect.apply(captured[0]!, options.documents, [async (owner: StructuredDocumentStore) => {
+            if (!scopedCurrent()) return false;
+            const yes = await observe<unknown>(() => Reflect.apply(captured[9]!, options, [owner, scope]));
+            return yes === true && scopedCurrent();
+          }, () => {if (!scopedCurrent()) throw fault();}]));
+          if (allowed !== true) return forbidden;
+          if (!scopedCurrent() || lookup() !== retained) return forbidden;
+          const after = readStrictPassiveRecord(retained, ["effect", "taskId", "nativeRequestId", "original"]);
+          if (after.taskId !== row.taskId || !isDeepStrictEqual(captureHeadlessImageTaskEffect(after.effect), effect)) return forbidden;
+          result = {ok: true, operation: request.operation, value: {workspaceId: scope.workspaceId, fingerprint: request.input.fingerprint,
+            step: request.input.step, taskId: row.taskId, nativeCustody: "not-checked"}};
+        } else if (request.operation === "models.preview-image-inputs") {
           const {hostIncarnationId: _host, ...target} = request.input;
           const allowed = async () => {
             if (!scopedCurrent()) throw fault();
