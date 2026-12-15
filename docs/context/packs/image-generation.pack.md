@@ -168,3 +168,9 @@ physical host qualification remain separate work; component tests grant no pass.
   browser popup/chat preserve both approval modes and separate import consent.
 - External Managed image routes now reuse that original Root/broker source and separate request/native lifetimes. Explicit MCP plan/image opt-in keeps fixed verified HTTPS paths and the same four tool schemas.
 - Real runtime/host qualification stays separate from controlled Root/API/SDK evidence.
+
+- The private Managed input/profile helper binds the pinned cached checkpoint,
+  exact original scoped input records and no-install runtime overrides. Its
+  selector refuses mixed producer modes and active or foreign fixture data.
+- This helper is source support only. Actual Managed host integration, real
+  browser/MCP generation/import and native shutdown are still pending.

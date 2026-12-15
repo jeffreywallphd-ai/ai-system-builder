@@ -63352,6 +63352,38 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+# Pure Managed image input preparation; actual host/model execution is separate.
+MANAGED_IMAGE_INPUT_PROFILE_SCOPE = (
+    "dev-tools/scripts/qualification/visual-composer/headless-managed-image-profile.ts",
+    "dev-tools/scripts/qualification/tests/headless-managed-image-profile.unit.test.ts",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_managed_headless_images.py",
+    "dev-tools/README.md", "dev-tools/helpers/README.md",
+    "docs/diagnostics/ai-development-control-plane.md", "docs/context/packs/image-generation.pack.md",
+    "docs/security/headless-system-builder-threat-model.md",
+)
+MANAGED_IMAGE_INPUT_PROFILE_TRIGGER = MANAGED_IMAGE_INPUT_PROFILE_SCOPE[:2] + (MANAGED_IMAGE_INPUT_PROFILE_SCOPE[3],)
+MANAGED_IMAGE_INPUT_PROFILE_TESTS = (MANAGED_IMAGE_INPUT_PROFILE_SCOPE[1],
+    "dev-tools/scripts/qualification/tests/headless-image-host-profile.unit.test.ts")
+MANAGED_IMAGE_INPUT_PROFILE_CHECKS = {"managed-image-profile-unit", "managed-image-profile-types",
+    "headless-image-inputs-unit", "headless-image-inputs-types", "documentation", "architecture", "agent-support", "control-plane"}
+MANAGED_IMAGE_INPUT_PROFILE_REQUIRED = tuple(dict.fromkeys(MANAGED_IMAGE_INPUT_PROFILE_SCOPE +
+    MANAGED_IMAGE_INPUT_PROFILE_TESTS + HEADLESS_IMAGE_INPUTS_REQUIRED + DESKTOP_HEADLESS_IMAGE_REQUIRED))
+PUBLISHED_FORM_CHECKS.update({
+    "managed-image-profile-unit": {
+        "automatic_sources": MANAGED_IMAGE_INPUT_PROFILE_TRIGGER, "automatic_required_files": MANAGED_IMAGE_INPUT_PROFILE_SCOPE,
+        "automatic_coverage_sources": MANAGED_IMAGE_INPUT_PROFILE_SCOPE, "sources": MANAGED_IMAGE_INPUT_PROFILE_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--") + MANAGED_IMAGE_INPUT_PROFILE_TESTS,
+        "timeout": 120,
+    },
+    "managed-image-profile-types": {
+        "companion_to": "managed-image-profile-unit", "sources": MANAGED_IMAGE_INPUT_PROFILE_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx") + MANAGED_IMAGE_INPUT_PROFILE_SCOPE[:2],
+        "timeout": 180,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68305,6 +68337,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_desktop_headless_images.", "test_control_plane_headless_image_inputs.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(MANAGED_IMAGE_INPUT_PROFILE_SCOPE)
+            and (any(name in MANAGED_IMAGE_INPUT_PROFILE_TRIGGER for name in paths) or "managed-image-profile-unit" in explicit_required)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= MANAGED_IMAGE_INPUT_PROFILE_CHECKS
+            and _DeferredSupport(root, MANAGED_IMAGE_INPUT_PROFILE_REQUIRED)):
+        selected = [check for check in checks if check["id"] in MANAGED_IMAGE_INPUT_PROFILE_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"managed-image-profile-unit", "managed-image-profile-types"}
+            covered[name] = sorted(set(covered[name]) & MANAGED_IMAGE_INPUT_PROFILE_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_managed_headless_images.", "test_control_plane_desktop_headless_images.",
+                "test_control_plane_headless_image_inputs.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

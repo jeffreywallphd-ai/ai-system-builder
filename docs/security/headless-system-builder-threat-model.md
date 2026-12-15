@@ -10959,3 +10959,14 @@ refusal or empty task list is never proof that native image work was unused.
 An observer's rejected or unknown outcome cannot confirm physical helper closure
 through a fulfilled close method. Preserve the separate app facts and retain the
 profile; successful qualification still needs every original native exit proof.
+
+The private Managed image input/profile is inert until an explicit compatible
+fixture option is selected. It refuses mixed producer modes, active/hidden/foreign
+fixture data and mismatched original host, source, Model and pinned checkpoint
+identity. A foreign storage organization is refused before local weight IO.
+Trusted prelaunch registration reuses original current input checks and original
+scoped Model/workspace owners; it seeds no task, output, approval or native result.
+Fixed environment overrides disable installation/acquisition and preserve the
+original unpinned requested-ref metadata, OIDC/TLS/database/text-sidecar ownership
+and existing deadlines/resources. A pure layout is not physical source proof;
+real authority, engine, PostgreSQL/browser and native cleanup remain pending.

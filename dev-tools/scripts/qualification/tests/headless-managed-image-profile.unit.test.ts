@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import {managedImageWorkflowEnabled,managedImageProfile,managedImageRuntimeEnvironment,captureManagedImageFixture,prepareManagedImageInputs} from "../visual-composer/headless-managed-image-profile";
+import type {StructuredDocumentStore} from "../../../../modules/adapters/persistence/shared";
+import {APPROVED_IMAGE_INPUT} from "../visual-composer/headless-image-inputs";
+
+const root=process.cwd(),runId="a".repeat(32),source="source."+"b".repeat(64);
+const declaration={schemaVersion:"headless-image-input-declaration-v1"as const,runId:"image-inputs-unit-20261215",acquisitionRun:"c".repeat(32),
+  sourceRevision:"source."+"d".repeat(64),comfyRelative:"engine/comfyui",comfyCommitSha:"e".repeat(40)};
+const enabled={headlessImageWorkflow:true,headlessAgent:true,headlessBrowser:true,headlessPlanReview:true,headlessAssetWorkflow:true};
+
+test("foreign prelaunch storage is refused before any pinned input IO",async()=>{
+  await assert.rejects(prepareManagedImageInputs(path.join(root,"nonexistent-unit-root"),runId,source,
+    {organizationId:"qualification.foreign"}as StructuredDocumentStore),{code:"ERR_ASSERTION"});
+});
+
+test("ordinary host modes remain inactive and do not inspect unrelated options",()=>{
+  assert.equal(managedImageWorkflowEnabled({}),false);assert.equal(managedImageWorkflowEnabled({headlessImageWorkflow:false}),false);
+  const options=Object.defineProperty({},"headlessAssistantWorkflow",{get(){assert.fail("Do not inspect unrelated ordinary settings.");}});
+  assert.equal(managedImageWorkflowEnabled(options),false);
+});
+
+test("image mode requires original agent/browser/plan/asset fixture paths and refuses mixed producer modes",()=>{
+  assert.equal(managedImageWorkflowEnabled(enabled),true);
+  for(const key of ["headlessAgent","headlessBrowser","headlessPlanReview","headlessAssetWorkflow"]as const){
+    assert.throws(()=>managedImageWorkflowEnabled({...enabled,[key]:false}));const changed={...enabled};delete(changed as Partial<typeof enabled>)[key];
+    assert.throws(()=>managedImageWorkflowEnabled(changed));
+  }
+  for(const key of ["headlessDelivery","headlessRollback","headlessSystemWorkflow","headlessPretrainedSystem","headlessProvidedDatasets","headlessContext"]as const)
+    assert.throws(()=>managedImageWorkflowEnabled({...enabled,[key]:true}));
+  assert.throws(()=>managedImageWorkflowEnabled({...enabled,headlessAssistantWorkflow:{}}));
+});
+
+test("active flags and accessors cannot select the image mode",()=>{
+  let traps=0;const active=()=>{traps++;throw Error("Synthetic active input.");};
+  assert.throws(()=>managedImageWorkflowEnabled(Object.defineProperty({...enabled},"headlessImageWorkflow",{get:active})));
+  assert.throws(()=>managedImageWorkflowEnabled(Object.defineProperty({...enabled},"headlessAgent",{get:active})));
+  assert.throws(()=>managedImageWorkflowEnabled(new Proxy(enabled,{get:active,getPrototypeOf:active,ownKeys:active})));
+  assert.throws(()=>managedImageWorkflowEnabled({...enabled,headlessImageWorkflow:"1"}as never));
+  assert.throws(()=>managedImageWorkflowEnabled(Object.assign(Object.create({inherited:true}),enabled)));
+  assert.equal(traps,0);
+});
+
+test("pure profile binds one original Managed layout and exact input declaration without opening files",()=>{
+  const selected=managedImageProfile(root,runId,source,declaration);
+  assert.equal(selected.runRoot,path.join(root,"artifacts/qualification/visual-composer/d",`managed-${runId}`));
+  assert.equal(selected.storageRoot,path.join(selected.runRoot,"storage"));assert.equal(selected.runtimeRoot,path.join(selected.runRoot,"runtime"));
+  assert.equal(selected.checkpointDirectory,path.join(root,".local-codex/qualified-image-models",declaration.acquisitionRun));
+  assert.equal(selected.comfyRoot,path.join(root,"engine/comfyui"));assert.equal(selected.fixture.host,"thin-chrome");
+  assert.equal(selected.fixture.checkpointFileName,APPROVED_IMAGE_INPUT.fileName);assert.equal(selected.fixture.checkpointSha256,APPROVED_IMAGE_INPUT.sha256);
+  assert.deepEqual(captureManagedImageFixture(selected.fixture,runId,source),selected.fixture);
+  assert(Object.isFrozen(selected)&&Object.isFrozen(selected.fixture));
+});
+
+test("layout refuses foreign roots, run identities, source identities and active string coercion",()=>{
+  let traps=0;const active={toString(){traps++;throw Error("Synthetic coercion.");}};
+  for(const args of [["relative",runId,source],[root,"../outside",source],[root,"A".repeat(32),source],[root,runId,"worktree"],
+    [root,active,source],[root,runId,active]]as const)assert.throws(()=>managedImageProfile(...args as [string,string,string],declaration));
+  assert.equal(traps,0);
+  assert.throws(()=>managedImageProfile(root,runId,source,{...declaration,comfyRelative:"../foreign"}));
+});
+
+test("runtime overrides preserve the original unpinned-request metadata and disable acquisition",()=>{
+  const env=managedImageRuntimeEnvironment(root,runId,source,declaration);
+  assert.equal(env.COMFYUI_AUTO_INSTALL,"0");assert.equal(env.COMFYUI_INSTALL_REF,undefined);
+  assert.equal(env.COMFYUI_INSTALL_ROOT,path.join(root,"engine/comfyui"));assert.equal(env.COMFYUI_PYTHON_ENVIRONMENT_MODE,"managed-venv");
+  assert.equal(env.COMFYUI_BASE_URL,"http://127.0.0.1:8188");assert.equal(env.HF_HUB_OFFLINE,"1");assert.equal(env.TRANSFORMERS_OFFLINE,"1");assert.equal(env.PIP_NO_INDEX,"1");
+  assert.equal(env.MANAGED_REFERENCE_IMAGE_RUN_ID,runId);assert.equal(env.MANAGED_REFERENCE_IMAGE_SOURCE,source);
+  assert.equal("DATABASE_URL"in env,false);assert.equal("NODE_EXTRA_CA_CERTS"in env,false);assert.equal("PYTHON_RUNTIME_COMMAND"in env,false);
+  assert.equal("HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS"in env,false);assert(Object.isFrozen(env));
+});
+
+test("fixture transport keeps exact host, source, checkpoint and original Model identity",()=>{
+  const fixture=managedImageProfile(root,runId,source,declaration).fixture;
+  for(const change of [{host:"packaged-desktop"},{sourceRevision:"source."+"f".repeat(64)},{runId:"f".repeat(32)},
+    {checkpointSha256:"0".repeat(64)},{checkpointFileName:"foreign.safetensors"},{modelRecordId:"model.foreign"},
+    {workspaceId:"workspace.foreign"},{approved:true},{runtimeDependenciesQualified:true}])
+    assert.throws(()=>captureManagedImageFixture({...fixture,...change},runId,source));
+});
+
+test("fixture capture rejects getters, proxies, hidden keys, methods and custom prototypes without invoking them",()=>{
+  const fixture=managedImageProfile(root,runId,source,declaration).fixture;let traps=0;
+  const active=()=>{traps++;throw Error("Synthetic private fixture.");};
+  const getter=Object.defineProperty({...fixture},"checkpointSha256",{get:active});
+  const hidden=Object.defineProperty({...fixture},"extra",{value:"private"});
+  for(const raw of [getter,hidden,{...fixture,toJSON:active},Object.assign(Object.create({toJSON:active}),fixture),
+    new Proxy(fixture,{get:active,getPrototypeOf:active,ownKeys:active})])assert.throws(()=>captureManagedImageFixture(raw,runId,source));
+  assert.equal(traps,0);
+});

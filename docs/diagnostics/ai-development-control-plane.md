@@ -6219,3 +6219,11 @@ Keep test frameworks distinct too: the server entrypoint's Node wrapper belongs
 to the Node program; the original Managed assistant belongs to Vitest. Both whole
 programs must pass. Console output from Node tests inside an empty Vitest suite
 is not a Vitest qualification pass.
+
+Managed image input/profile support has a separate exact-scope eight-check
+cohort. It preserves whole original current-input and Desktop profile programs,
+strict new/original consumers and related controller/documentation gates. This
+pure prelaunch component does not select actual model/app/native execution.
+An explicitly requested existing actual-input read is never silently discarded;
+unknown or broader intent keeps conservative routing. Source-profile support
+cannot complete the real Managed image task or a parent criterion.

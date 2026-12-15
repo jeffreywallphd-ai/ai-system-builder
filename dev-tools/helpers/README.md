@@ -1255,3 +1255,10 @@ sources/tests retain strict CommonJS checking. No compiler option is relaxed.
 The server entrypoint test uses the repository's Node test wrapper and runs in
 the whole Node program. The real Managed assistant regression uses Vitest and
 stays in its own whole Vitest program. A runner mismatch cannot qualify a file.
+
+The exact nine-path Managed image input/profile component selects eight checks.
+They retain whole original input/installer programs, the existing Desktop profile
+program, new profile refusals, strict affected and original input types, related
+controller regressions and documentation/architecture/agent gates. No actual
+model, app or native run is implied. Shared catalog intent must be explicit;
+unknown, duplicate, broader or missing-support scopes retain conservative checks.

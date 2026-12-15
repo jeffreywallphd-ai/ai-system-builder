@@ -4834,3 +4834,10 @@ the fresh profile and the failed qualification open. Only owner-minted failure
 facts are reported; lookalike errors cannot grant shutdown or deletion evidence.
 An observer with a rejected native outcome stays unconfirmed even if its close
 method returns. This does not erase separately confirmed app shutdown facts.
+
+The Managed image input profile is an explicit private qualification option.
+It binds the existing pinned checkpoint and original Managed run layout, verifies
+current original inputs, and can seed only original scoped Model/workspace input
+records. Foreign storage is refused before weight IO. It does not create tasks,
+results or approvals. Actual host integration, browser/MCP generation and native
+cleanup remain separate pending work; pure profile tests cannot qualify them.
