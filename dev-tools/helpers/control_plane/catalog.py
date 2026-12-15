@@ -63005,6 +63005,43 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+# Complete private original Managed image source outcome. Keep every program
+# whole; unrecognized scope/support or broader explicit checks retain fallback.
+MANAGED_IMAGE_SOURCES_SCOPE = ('modules/hosts/server/composition/composeServerHost.ts', 'modules/hosts/server/composition/composeManagedHeadlessImageSources.ts', 'modules/hosts/server/composition/tests/managed-headless-image-sources.unit.test.ts', 'modules/hosts/server/composition/tests/managed-image-sources-connection.unit.test.ts', 'modules/hosts/server/composition/README.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/context/packs/server-host.pack.md', 'docs/context/packs/image-generation.pack.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_managed_image_sources.py', 'dev-tools/helpers/README.md', 'docs/diagnostics/ai-development-control-plane.md', 'modules/hosts/server/composition/composeManagedImageRuntimeStartup.ts', 'modules/hosts/server/composition/tests/managed-image-runtime-startup.unit.test.ts')
+MANAGED_IMAGE_SOURCES_NODE_TESTS = ('modules/hosts/server/composition/tests/managed-headless-image-sources.unit.test.ts', 'modules/hosts/server/composition/tests/managed-image-runtime-startup.unit.test.ts')
+MANAGED_IMAGE_SOURCES_VITEST_TESTS = ('modules/hosts/server/composition/tests/managed-image-sources-connection.unit.test.ts', 'modules/hosts/server/composition/tests/managed-application-host.unit.test.ts', 'modules/hosts/server/composition/tests/managed-shared-chat-assembly.unit.test.ts')
+MANAGED_IMAGE_SOURCES_TYPES = ('modules/hosts/server/composition/composeServerHost.ts', 'modules/hosts/server/composition/composeManagedHeadlessImageSources.ts', 'modules/hosts/server/composition/tests/managed-headless-image-sources.unit.test.ts', 'modules/hosts/server/composition/tests/managed-image-sources-connection.unit.test.ts', 'modules/hosts/server/composition/composeManagedImageRuntimeStartup.ts', 'modules/hosts/server/composition/tests/managed-image-runtime-startup.unit.test.ts')
+MANAGED_IMAGE_SOURCES_TRIGGER = tuple(name for name in MANAGED_IMAGE_SOURCES_TYPES if name != 'modules/hosts/server/composition/composeServerHost.ts') + ('dev-tools/helpers/tests/test_control_plane_managed_image_sources.py',)
+MANAGED_IMAGE_SOURCES_CHECKS = {
+    "normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build",
+    "headless-image-tool-actions-unit", "headless-image-tool-actions-types", "headless-image-plan-approval-server-types",
+    "headless-managed-image-sources-unit", "headless-managed-image-sources-types", "headless-managed-image-sources-vitest",
+    "documentation", "architecture", "agent-support", "control-plane",
+}
+MANAGED_IMAGE_SOURCES_REQUIRED = tuple(dict.fromkeys(MANAGED_IMAGE_SOURCES_SCOPE + MANAGED_IMAGE_SOURCES_NODE_TESTS +
+    MANAGED_IMAGE_SOURCES_VITEST_TESTS + IMAGE_TOOL_ACTIONS_SUPPORT + IMAGE_TOOL_ACTIONS_TRANSPORT + IMAGE_TOOL_ACTIONS_TESTS +
+    NORMAL_IMAGE_GENERATION_NODE_TESTS + NORMAL_IMAGE_GENERATION_TYPES +
+    ("dev-tools/config/contributor-check-profiles.json", "apps/server/tsconfig.json", "dev-tools/helpers/tests/test_control_plane_focused.py")))
+PUBLISHED_FORM_CHECKS.update({
+    "headless-managed-image-sources-unit": {
+        "automatic_sources": MANAGED_IMAGE_SOURCES_TYPES,
+        "automatic_required_files": MANAGED_IMAGE_SOURCES_TYPES,
+        "automatic_coverage_sources": MANAGED_IMAGE_SOURCES_SCOPE, "sources": MANAGED_IMAGE_SOURCES_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=20000", "--") + MANAGED_IMAGE_SOURCES_NODE_TESTS,
+        "timeout": 180,
+    },
+    "headless-managed-image-sources-types": {
+        "companion_to": "headless-managed-image-sources-unit", "sources": MANAGED_IMAGE_SOURCES_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + MANAGED_IMAGE_SOURCES_TYPES,
+        "timeout": 180,
+    },
+    "headless-managed-image-sources-vitest": {
+        "companion_to": "headless-managed-image-sources-unit", "sources": MANAGED_IMAGE_SOURCES_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + MANAGED_IMAGE_SOURCES_VITEST_TESTS, "timeout": 420,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -67891,6 +67928,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             part for name in ("test_control_plane_desktop_image_assistant.", "test_control_plane_desktop_image_connector.",
                 "test_control_plane_desktop_image_sources.DesktopImageSourcesTests.test_exact_successor_keeps_full_programs_and_requires_every_inherited_source")
             for part in ("-k", name)]
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(MANAGED_IMAGE_SOURCES_SCOPE)
+            and (any(name in MANAGED_IMAGE_SOURCES_TRIGGER for name in paths) or 'headless-managed-image-sources-unit' in explicit_required)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= MANAGED_IMAGE_SOURCES_CHECKS
+            and _DeferredSupport(root, MANAGED_IMAGE_SOURCES_REQUIRED)):
+        selected = [check for check in checks if check["id"] in MANAGED_IMAGE_SOURCES_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-managed-image-sources-unit", "headless-managed-image-sources-types", "headless-managed-image-sources-vitest"}
+            covered[name] = sorted(set(covered[name]) & MANAGED_IMAGE_SOURCES_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_managed_image_sources.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

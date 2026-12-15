@@ -186,3 +186,14 @@ readers and permission controls serve both hosts. Natural expiry, disconnected
 client refusal and membership retirement keep original ownership. Original
 host/worker/database and SDK process cleanup is required; no provider or model
 qualification is implied.
+
+## Private original image sources
+
+- The supported shared Managed Root selects the private image family only with
+  original transactions, stable reads, request context and installed preparation.
+- Reuse original `ordinaryImages.generation`, its output inspector and runtime.
+  Preserve organization-pinned metadata/imports, source/IO/native closure and separate consent.
+- Installed-only startup shares one retained startup/Stop frame with ordinary
+  controls. Preserve existing normal mode/CUDA recovery only for ordinary work;
+  approved starts cannot install, repair or use an ordinary fallback.
+- No Managed app/browser/external image activation or real model/engine, PostgreSQL, native lifecycle or actual-host qualification follows.

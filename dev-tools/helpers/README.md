@@ -1167,3 +1167,20 @@ the normal fallback. Historical source corrections still require their original
 guard table; a controlled routing fixture never requalifies a changed baseline.
 The controller executes fixed Node programs and does not repeat expensive Root
 Vitest journeys. No model, provider, engine, accuracy or full-system suite is run.
+
+## Managed private image source checks
+
+The bounded `headless-managed-image-sources-*` programs qualify the complete
+private Managed image source outcome. The selected thirteen checks include whole
+source/startup Node programs, strict types, actual Root and existing Managed app/
+shared-assembly fixtures, original normal/shared-image regressions, server build
+and documentation/architecture/agent/controller gates. They do not replay unrelated
+Desktop consumers or run a whole-system or model-accuracy suite.
+
+Only recognized unique source scopes with complete regular support can narrow
+selection. Unknown paths, duplicate paths, missing support and explicit broader
+checks retain conservative fallback. Supported source subsets still run every
+whole program. Controlled composition evidence grants no PostgreSQL, real model/
+engine, native lifecycle, public image consumer or roadmap qualification.
+
+A central composeServerHost.ts change alone retains the default broader coverage. Use an image-specific source/test/controller trigger or explicitly request headless-managed-image-sources-unit to select the fixed image profile for that Root alone.

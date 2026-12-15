@@ -4976,3 +4976,23 @@ draft. Scope replacement retires presentation without stopping backend work.
 Sharing, plan approval and native task controls keep their original owners.
 Focused client/component checks do not replace Desktop/Managed installed-host
 journeys, actual Codex display evidence or final roadmap qualification.
+
+## Original Managed image source composition
+
+Within the accepted host/source design, the supported Managed Root now selects a
+private original image family over its existing organization-scoped Model,
+image, artifact, runtime and task owners. It requires original owned transaction
+and stable-read capabilities, request-derived organization/principal and current
+workspace policy. Cold checkpoint inspection remains metadata-only and guarded.
+The existing importer uses organization-scoped storage and separate consent.
+
+The same original image application receives the existing installed-only task
+preparation and bounded output inspection. A Managed startup composer preserves
+original asynchronous startup/Stop ownership, ordinary startup compatibility and
+normal-only configured CUDA recovery. Approved image work has no ordinary-start,
+installer, repair or recovery fallback. Unsupported or uncertain ownership stays
+unavailable. Root shutdown joins original source/setup work before runtime closure.
+
+This is private source composition. Managed app/browser approvals, external image
+transport, real checkpoint/runtime and actual-host qualification are separate
+roadmap tasks. Controlled source and Root evidence grants none of those passes.

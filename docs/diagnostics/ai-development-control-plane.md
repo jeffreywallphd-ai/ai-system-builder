@@ -6112,3 +6112,28 @@ is introduced. Unknown/duplicate scopes, missing/nonregular support and explicit
 broader requests retain fallback. Old source corrections retain their production
 hash guards; routing fixtures never adopt changed source or an earlier pass.
 Controlled tests grant no installed-model, engine/native, host or parent closure.
+
+## Private original Managed image source qualification
+
+The current `headless-managed-image-sources-unit`, `-types` and `-vitest` programs
+cover the complete original Managed source and startup outcome. Their fixed
+thirteen-check profile retains normal/shared-image regressions, server types and
+build, actual Root and original Managed app/shared-assembly fixtures, plus the
+documentation, architecture, agent and controller gates. Each recognized source
+subset runs the whole programs. Unknown/duplicate scope, incomplete regular
+support or explicit broader checks retain conservative generic fallback.
+
+Source tests exercise current organization/principal/request and workspace policy,
+original source/file/IO/native ownership, same-task controls and separate import.
+Startup tests retain original setup and Stop, ordinary compatibility and installed-
+only handoffs. The Root test uses the real generation, runtime registry, checkpoint
+reader, HTTP client and output reader with synthetic bytes and controlled native/
+local HTTP boundaries. Reused fixture network guards must be configured before
+the real client captures its fetch function. Observe the one original Root handle;
+never reconnect its one-use custody binding to manufacture test access.
+
+Preserve failed diagnostics and distinguish fixture corrections from product
+fixes. These checks do not activate Managed app/browser/external image consumers
+or supply real model/engine, PostgreSQL, native, host or final qualification.
+
+A central composeServerHost.ts change alone retains the default broader coverage. Use an image-specific source/test/controller trigger or explicitly request headless-managed-image-sources-unit to select the fixed image profile for that Root alone.

@@ -21,6 +21,9 @@ import {createManagedConversationRuntime, composeManagedHeadlessConversation} fr
 import {guardInstalledPythonRuntimeStartup} from "../../shared/composition/guardInstalledPythonRuntimeStartup";
 import { createWorkspaceAssetAuthoringReaders } from "../../../application/services/asset/workspace-asset-authoring-readers";
 import {composeHeadlessModelTaskReaders} from "../../shared/composition/headlessModelDownloadTasks";
+import {composeManagedHeadlessImageSources} from "./composeManagedHeadlessImageSources";
+import {composeManagedImageRuntimeStartup} from "./composeManagedImageRuntimeStartup";
+import {createOriginalGeneratedImageOutputReader} from "../../../adapters/storage/filesystem/artifact-store/createOriginalGeneratedImageOutputReader";
 import { requireManagedComfyUiInstall, resolveComfyUiAutoInstall } from "../../shared/resolveComfyUiAutoInstall";
 import { createStructuredAssetDefinitionPublication } from "../../../adapters/persistence/asset-publication";
 import { createOwnedTaskReconciler } from "../../shared/createOwnedTaskReconciler";
@@ -832,6 +835,8 @@ export function composeServerHost(
   let frontierAssistant: ReturnType<typeof composeManagedFrontierAssistant> | undefined;
   let headlessUserInput: ReturnType<typeof composeManagedHeadlessUserInput>;
   let managedHeadlessAgent: ReturnType<ServerHostComposition["getManagedHeadlessAgent"]>;
+  // Private source composition only. Public/app image consumers opt in later.
+  const headlessImageSources = new Set<ReturnType<typeof composeManagedHeadlessImageSources>>();
   let headlessSystemBuildOptions: ComposeSystemBuildOptions | undefined;
   let headlessSystemOperationNativePorts: HeadlessSystemOperationNativePorts | undefined;
   let managedConversations: ReturnType<typeof composeManagedHeadlessConversation> | undefined;
@@ -854,6 +859,7 @@ export function composeServerHost(
     frontierAssistant?.port.close();
     headlessUserInput?.close();
     sharedHeadlessAutomation?.stopAdmission();
+    for (const source of headlessImageSources) source.closeAdmission();
     for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
     // Retirement is monotonic and precedes every asynchronous startup/cleanup
     // wait. A late resource observation cannot create a new admitting lifetime.
@@ -1415,121 +1421,35 @@ export function composeServerHost(
           directMlPackageName: env.COMFYUI_DIRECTML_PACKAGE,
           logging: loggingPort,
         });
-      const startComfyUi = async () => {
-        const cudaTorchWheelIndexUrl = await readRuntimeSettingString(
-          RUNTIME_TORCH_CUDA_WHEEL_INDEX_URL_SETTING_KEY,
-        );
-        const envOverride = normalizeComfyUiRuntimeDeviceMode(
-          env.COMFYUI_RUNTIME_DEVICE_MODE ?? env.COMFYUI_ACCELERATOR,
-        );
-        const autoSelectedCuda =
-          !envOverride && Boolean(cudaTorchWheelIndexUrl);
-        const resolvedRequestMode =
-          envOverride ?? (cudaTorchWheelIndexUrl ? "cuda" : "cpu");
-        const startMode = async (
-          mode: ComfyUiRuntimeDeviceMode,
-          fallbackReason?: string,
-        ) => {
-          let configuredInstaller: Awaited<ReturnType<typeof createComfyUiInstallerForMode>> | undefined;
-          const installSourceRef = env.COMFYUI_INSTALL_REF;
-          if (!comfyUiAutoInstall) {
-            configuredInstaller = await createComfyUiInstallerForMode(mode);
-            await requireManagedComfyUiInstall(configuredInstaller, comfyUiInstallRoot, installSourceRef);
-          }
-          const modeChanged =
-            activeRuntimeDeviceMode !== undefined &&
-            activeRuntimeDeviceMode !== mode;
-          if (modeChanged && comfyUiSupervisor) {
-            await comfyUiSupervisor.stop();
-            comfyUiSupervisor = undefined;
-          }
-          if (!comfyUiSupervisor) {
-            comfyUiSupervisor = createComfyUiRuntimeSupervisor({
-              workingDirectory: comfyUiInstallRoot,
-              pythonExecutable: launchPythonResolution.launchPythonExecutable,
-              installer: configuredInstaller ?? await createComfyUiInstallerForMode(mode),
-              installRoot: comfyUiInstallRoot,
-              host: comfyUiHost,
-              port: comfyUiPort,
-              runtimeDeviceMode: mode,
-              autoInstall: comfyUiAutoInstall,
-              installSourceRef,
-              logging: loggingPort,
-            });
-            activeRuntimeDeviceMode = mode;
-          }
-          await loggingPort.log({
-            level: "info",
-            message: "Resolved server ComfyUI runtime mode before start.",
-            timestamp: new Date().toISOString(),
-            verbosity: "normal",
-            event: "runtime.comfyui.mode.resolution",
-            component: "server-host",
-            subsystem: "runtime",
-            data: {
-              runtimeModeSource: envOverride
-                ? "host-environment"
-                : "host-settings",
-              cudaTorchWheelIndexConfigured: Boolean(cudaTorchWheelIndexUrl),
-              envOverrideWon: Boolean(envOverride),
-              runtimeDeviceMode: mode,
-              processReuse: modeChanged
-                ? "restarted_mode_changed"
-                : "reused_or_started",
-              fallbackReason,
-            },
-          });
-          taskReconciler.assertAccepting();
-          await comfyUiSupervisor.start();
-        };
-        try {
-          await startMode(resolvedRequestMode);
-        } catch (error) {
-          if (
-            !autoSelectedCuda ||
-            resolvedRequestMode !== "cuda" ||
-            !isRecoverableCudaTorchInstallFailure(error)
-          ) {
-            throw error;
-          }
-          await loggingPort.log({
-            level: "warn",
-            message:
-              "Automatic CUDA ComfyUI setup failed; falling back to CPU runtime mode.",
-            timestamp: new Date().toISOString(),
-            verbosity: "normal",
-            event: "runtime.comfyui.mode.fallback",
-            component: "server-host",
-            subsystem: "runtime",
-            data: {
-              runtimeModeSource: envOverride
-                ? "host-environment"
-                : "host-settings",
-              failedRuntimeDeviceMode: "cuda",
-              fallbackRuntimeDeviceMode: "cpu",
-              cudaTorchWheelIndexConfigured: true,
-              reason: error instanceof Error ? error.message : String(error),
-            },
-          });
-          if (comfyUiSupervisor) {
-            await comfyUiSupervisor.stop();
-          }
-          comfyUiSupervisor = undefined;
-          activeRuntimeDeviceMode = undefined;
-          await startMode("cpu", "auto-cuda-install-failed");
-        }
-      };
-      const comfyUiSupervisorPort = {
-        async start() {
-          await startComfyUi();
+      const comfyUiSupervisorPort = composeManagedImageRuntimeStartup({defaultMode:runtimeDeviceMode,
+        assertAccepting(){if(hostRetired)throw Error("The original server image host is retired.");taskReconciler.assertAccepting();},
+        async selectMode(){
+          const cudaTorchWheelIndexUrl=await readRuntimeSettingString(RUNTIME_TORCH_CUDA_WHEEL_INDEX_URL_SETTING_KEY);
+          const envOverride=normalizeComfyUiRuntimeDeviceMode(env.COMFYUI_RUNTIME_DEVICE_MODE??env.COMFYUI_ACCELERATOR);
+          return {mode:envOverride??(cudaTorchWheelIndexUrl?"cuda":"cpu"),allowCpuFallback:!envOverride&&Boolean(cudaTorchWheelIndexUrl)};
         },
-        getRecentRuntimeOutput() {
-          return comfyUiSupervisor?.getRecentRuntimeOutput() ?? [];
+        async createSupervisor(mode,control,installedOnly){
+          await control.assertAllowed();control.assertCurrent();
+          const installer=await createComfyUiInstallerForMode(mode);control.assertCurrent();
+          if(!installedOnly&&!comfyUiAutoInstall){
+            await requireManagedComfyUiInstall(installer,comfyUiInstallRoot,env.COMFYUI_INSTALL_REF);control.assertCurrent();
+          }
+          await loggingPort.log({level:"info",message:"Resolved server ComfyUI runtime mode before start.",timestamp:new Date().toISOString(),
+            verbosity:"normal",event:"runtime.comfyui.mode.resolution",component:"server-host",subsystem:"runtime",
+            data:{runtimeDeviceMode:mode,installedOnly}});
+          await control.assertAllowed();control.assertCurrent();
+          return createComfyUiRuntimeSupervisor({workingDirectory:comfyUiInstallRoot,pythonExecutable:launchPythonResolution.launchPythonExecutable,
+            installer,installRoot:comfyUiInstallRoot,host:comfyUiHost,port:comfyUiPort,runtimeDeviceMode:mode,autoInstall:comfyUiAutoInstall,
+            installSourceRef:env.COMFYUI_INSTALL_REF,logging:loggingPort});
         },
-        getRuntimeDeviceMode() {
-          return activeRuntimeDeviceMode ?? runtimeDeviceMode;
+        supervisorChanged(original,mode){comfyUiSupervisor=original;activeRuntimeDeviceMode=mode;},
+        mayUseCpuFallback:isRecoverableCudaTorchInstallFailure,
+        async recordCpuFallback(){
+          await loggingPort.log({level:"warn",message:"Automatic CUDA ComfyUI setup failed; falling back to CPU runtime mode.",
+            timestamp:new Date().toISOString(),verbosity:"normal",event:"runtime.comfyui.mode.fallback",component:"server-host",subsystem:"runtime",
+            data:{runtimeModeSource:"host-settings",failedRuntimeDeviceMode:"cuda",fallbackRuntimeDeviceMode:"cpu",reason:"auto-cuda-install-failed"}});
         },
-      };
+      });
       const comfyUiClient = createComfyUiHttpClient({
         baseUrl: comfyUiBaseUrl,
       });
@@ -2667,6 +2587,8 @@ export function composeServerHost(
       });
       const runtimeTaskRegistry = { ...routedRuntimeTaskRegistry, startTask: (request: Parameters<typeof routedRuntimeTaskRegistry.startTask>[0]) => { taskReconciler.assertAccepting(); return routedRuntimeTaskRegistry.startTask(request); } };
       shutdownBackgroundTasks = async () => {
+        for (const source of headlessImageSources) source.closeAdmission();
+        await Promise.all([...headlessImageSources].map(source => source.waitForOperations()));
         for (const owner of headlessBuildOwners) owner.closeSystemBuildAdmission();
         await Promise.all([...headlessBuildOwners].map(owner => owner.waitForSystemBuildIdle()));
         headlessBuildOwners.clear();
@@ -2674,7 +2596,7 @@ export function composeServerHost(
         imageRuntimeTaskRegistry.closeAdmission();
         try { await shutdownOwnedTasks({ reconciler: taskReconciler,
           stopPython: () => pythonRuntimeFoundation.supervisor.stop(),
-          stopImage: async () => { await comfyUiSupervisor?.stop(); await imageRuntimeTaskRegistry.settleAfterRuntimeStop(); },
+          stopImage: async () => { await comfyUiSupervisorPort.stop(); await imageRuntimeTaskRegistry.settleAfterRuntimeStop(); },
         }); } finally {
           await managedConversations?.drain();
           if (frontierAssistant && !await frontierAssistant.port.observeOriginalSettlement())
@@ -2963,7 +2885,12 @@ export function composeServerHost(
             "checkpoints",
           ),
         });
+      const approvedImageCapabilities=(()=>{try{return {
+        installedImageTaskPreparation:imageRuntimeTaskRegistry.installedImageTaskPreparation,
+        generatedImageOutputInspection:createOriginalGeneratedImageOutputReader({comfyUiOutputRoot:joinHostPath(comfyUiInstallRoot,"output")}),
+      };}catch{return undefined;}})();
       const ordinaryImages = composeOrdinaryImageGeneration({generation: {
+        ...approvedImageCapabilities,
         taskAuthority: imageTaskAuthority,
         taskReconciler,
         runtimeTaskRegistry,
@@ -2975,6 +2902,17 @@ export function composeServerHost(
       }, ...(ordinaryModelAutomationAdmission ? {readOrdinaryAdmission: () => ordinaryModelAutomationAdmission} :
         options.ordinaryImageGenerationAdmission ? {readOrdinaryAdmission: () => options.ordinaryImageGenerationAdmission} : {})});
       normalModelOwners?.retain(ordinaryImages, ["observeOriginalImageSettlement"]);
+      if (sharedHeadlessAutomation && normalModelOwners && approvedImageCapabilities?.installedImageTaskPreparation && managedDocuments?.publishWithStableReads && contexts && options.managedHeadlessAgent) {
+        headlessImageSources.add(composeManagedHeadlessImageSources({hostIncarnationId, documents: managedDocuments,
+          rootDirectory: registerOptions.storageRootDirectory, contexts, placement: options.managedHeadlessAgent.placement,
+          originals: sharedHeadlessAutomation.originals,
+          isCurrent() {
+            if (hostRetired || !sharedHeadlessAutomation.isCurrent()) return false;
+            try {taskReconciler.assertAccepting(); return true;} catch {return false;}
+          },
+          async getSources() {return Object.freeze({generation: ordinaryImages.generation, models: modelRegistry, installRoot: comfyUiInstallRoot});},
+        }));
+      }
       const generateImageUseCase = ordinaryModelAutomationAdmission ? {
         readImageGeneration: ordinaryImages.normalGeneration.readImageGeneration.bind(ordinaryImages.normalGeneration),
         cancelImageGeneration: ordinaryImages.normalGeneration.cancelImageGeneration.bind(ordinaryImages.normalGeneration),

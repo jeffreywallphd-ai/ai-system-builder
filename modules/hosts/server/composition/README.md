@@ -921,3 +921,25 @@ and its internal lazy `questionTemplateResolver`. It captures the original
 tenant/principal and uses only that organization's ingestion store. It rechecks
 current context and workspace/source policy after asynchronous reads. Other
 chat turns do not list Data. Training preferences cannot override runtime limits.
+
+## Private original Managed image sources
+
+The selected shared Managed Root composes the complete private image family only
+with original owned transactions, stable reads, current request context and the
+original installed-task preparation. It uses the same `ordinaryImages.generation`
+as ordinary controls. Its output reader inspects the original bounded PNG bytes.
+No public image route, browser approval consumer or app tool is enabled here.
+
+Model metadata and safe checkpoint previews use a concrete organization partition
+and current workspace policy. Construction and discovery read no request identity
+and start no runtime. Generation, same-task controls, output review and separately
+approved import preserve tenant/principal/client/workspace and original ownership.
+Imports use organization-scoped storage. Source setup and file closure remain in
+original invocation accounting; shutdown closes and joins every retained source.
+
+The Managed startup composer joins the original startup and Stop frames. Approved
+work calls only installed-only startup. Ordinary configured mode selection and
+its existing normal-only CUDA recovery remain available. Unknown results cannot
+authorize restart or task retirement. Unsupported private composition stays off
+while ordinary image controls remain available. Controlled Root/Core/SQLite tests
+do not qualify PostgreSQL, real checkpoint/engine bytes or native/host behavior.

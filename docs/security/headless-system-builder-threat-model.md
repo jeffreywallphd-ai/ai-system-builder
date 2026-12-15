@@ -10817,3 +10817,28 @@ disk and labels native custody unchecked. Its separate metadata decoder cannot
 qualify an original held-job control. This allows later approved conversations
 to request current output review and separate import consent without restarting
 generation or using guessed native IDs.
+
+## Private Managed image sources and original startup
+
+The private server source receives identity only from the original request-context
+provider. A tool scope cannot select another tenant or actor. Capture original
+context, placement, transaction and stable-read methods; recheck their identity,
+current organization/principal/request and workspace policy across waits. Pin
+metadata reads to the concrete organization. Keep generation source/revision and
+task ownership exact. Import requires original reviewed output, separate consent
+and Artifact permissions, and uses organization-scoped destination storage.
+
+The same original image application owns ordinary and approved work. Approved
+execution uses existing installed-only preparation and bounded output inspection.
+The original Managed startup frame is published before callbacks can reenter;
+Stop joins pending selection/factory/native startup and retains a late original
+supervisor. Nonvoid, opaque or failed Stop cannot grant restart or native closure.
+Current guards and original method identities surround handoffs. Ordinary mode
+selection and its configured CUDA recovery remain separate; approved work cannot
+call an ordinary startup, install, repair or alternate mode fallback.
+
+Tests cover source/context/tenant withdrawal, passive ingress, original IO/file
+closure uncertainty, held setup/Stop, original installed preparation and actual
+Root output review with synthetic safe files and controlled native/HTTP edges.
+No app/browser/external image activation follows. Real checkpoint/model/engine,
+PostgreSQL, native lifecycle and actual-host evidence remain separate obligations.

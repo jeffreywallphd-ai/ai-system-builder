@@ -138,3 +138,15 @@ checkpoint bytes and separately approved output import remain distinct checks.
 Saved Model size bounds inspection; unknown size denies. Foreground setup and
 native lifetimes are separate. Actual public connections, installed inputs and
 physical host qualification remain separate work; component tests grant no pass.
+
+## Managed private source selection
+
+- The original Managed image application now has installed-only preparation and
+  guarded output inspection. Private headless sources reuse that exact owner.
+- Current request identity, tenant placement and stored workspace policy surround
+  source/metadata work. Import uses original reviewed output, separate approval
+  and organization-scoped storage. Construction/discovery starts no runtime.
+- Startup and Stop retain original asynchronous work; unknown outcomes stay held.
+  Ordinary configured recovery remains separate from approved installed-only
+  execution. Public/app image consumers and real runtime/host qualification remain
+  their own tasks.
