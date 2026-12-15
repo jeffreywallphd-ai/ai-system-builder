@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-15T18:44:29Z`
+- Updated: `2026-12-15T19:43:22Z`
 
 ## Objective
 
@@ -945,8 +945,8 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Connect the original Managed image sources (`image-managed-root-sources`): complete
   - Use images in the Managed assistant and browser approvals (`image-managed-assistant-approval-connection`): complete
   - Connect image actions in the server app (`image-managed-tool-wiring`): complete
-- **Qualify real image workflows**: 0 of 3 tasks complete
-  - Verify the real image test inputs (`image-qualified-runtime-inputs`): planned
+- **Qualify real image workflows**: 1 of 3 tasks complete
+  - Verify the real image test inputs (`image-qualified-runtime-inputs`): complete
   - Test real images in the Desktop app (`desktop-image-workflow`): planned
   - Test real images in the server app (`managed-image-workflow`): planned
 
