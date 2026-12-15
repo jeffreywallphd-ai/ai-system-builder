@@ -2626,7 +2626,8 @@ SUPPORT_REGISTRY_SCOPE = (
     "docs/operations/roadmap-user-support-descriptions.json",
     "dev-tools/helpers/tests/test_control_plane_pagination.py",
     "dev-tools/helpers/tests/test_control_plane_user_presentation.py",
-) + tuple(f"docs/operations/roadmap-supporting-work/links-{i:04d}.json" for i in range(1, 17))
+) + tuple(f"docs/operations/roadmap-supporting-work/links-{i:04d}.json" for i in range(1, 33))
+SUPPORT_REGISTRY_CHECKS = {"control-plane", "documentation", "architecture", "agent-support", "review-site"}
 SUPPORT_REGISTRY_TESTS = (
     "test_control_plane_supporting_work.", "test_control_plane_support.",
     "test_control_plane_user_presentation.", "test_control_plane_story_tasks.",
@@ -64816,19 +64817,6 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 # case, skipping only its duplicate complete-controller wrapper.
                 browser["argv"] = ["node", "--test", "--test-skip-pattern=^contributor control plane passes focused behavioral qualification$",
                                    "--", "dev-tools/scripts/testing/control-plane-guard.unit.test.mjs"]
-    # Empty/mixed/unknown scope or missing/nonregular support retains the ordinary
-    # complete controller command. The actual argv is bound to plan and receipt.
-    if (paths and set(paths) <= set(SUPPORT_REGISTRY_SCOPE) and set(paths) != {"dev-tools/helpers/control_plane/catalog.py"}
-            and "focused-tests" not in explicit_required
-            and _automatic_files_available(root, {"automatic_required_files": SUPPORT_REGISTRY_REQUIRED})):
-        controller = next((check for check in selected if check["id"] == "control-plane"), None)
-        if controller is not None:
-            # The complete registry and its actual projection consumers. No
-            # product, model or Native suite is needed for this closed format.
-            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
-                "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"]
-            for test in SUPPORT_REGISTRY_TESTS:
-                controller["argv"].extend(["-k", test])
     storage_files = ROADMAP_STORAGE_SCOPE + ROADMAP_STORAGE_CONTROLLER_TESTS
     storage_scope = set(paths) == set(ROADMAP_STORAGE_SCOPE)
     if (set(paths) == set(ROADMAP_STRING_STORAGE_SCOPE) and
@@ -68360,6 +68348,24 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
 # BEGIN USER INPUT PROFILE ROUTING
     selected, covered = user_input_checks.refine(root, paths, explicit_required, checks, selected, covered)
 # END USER INPUT PROFILE ROUTING
+    # Finalize the closed registry profile after other routing refinements.
+    # Its guides must not accidentally select model/context execution cohorts.
+    # Mixed, duplicate, unknown or explicitly broader intent remains conservative.
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(SUPPORT_REGISTRY_SCOPE)
+            and set(paths) != {"dev-tools/helpers/control_plane/catalog.py"}
+            and explicit_required <= SUPPORT_REGISTRY_CHECKS
+            and _automatic_files_available(root, {"automatic_required_files": SUPPORT_REGISTRY_REQUIRED})):
+        selected = [check for check in selected if check["id"] in SUPPORT_REGISTRY_CHECKS]
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is None:
+            controller = next(check for check in checks if check["id"] == "control-plane")
+            selected.append(controller)
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover",
+            "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+                part for test in SUPPORT_REGISTRY_TESTS for part in ("-k", test)]
+        controller["timeout"] = min(controller["timeout"], 1200)
+        for name in paths:
+            covered[name] = sorted(set(covered[name]) & SUPPORT_REGISTRY_CHECKS | {"control-plane"})
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

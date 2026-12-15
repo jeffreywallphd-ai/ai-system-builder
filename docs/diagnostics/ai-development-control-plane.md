@@ -1484,8 +1484,8 @@ counts stay separate; summed durations can overlap. Individual chunk timing is
 not recorded because the records contain no execution-to-chunk link.
 
 The legacy v1 support registry accepts up to 1,000 links within its existing
-1 MiB document limit. The approved multipart v2 limit is 1,600 links across at
-most 16 files, each at most 100 rows and 128 KiB. All previous links remain
+1 MiB document limit. The approved multipart v2 limit is 3,200 links across at
+most 32 files, each at most 100 rows and 128 KiB. All previous links remain
 versioned. Complete configuration validation precedes publication: an oversized
 file, an excess row or part, a duplicate, an unknown target or a malformed final
 row rejects the configuration without displaying a
@@ -2214,10 +2214,10 @@ completion. Missing local records remain unavailable on another checkout.
 
 The map supports legacy `roadmap-supporting-work-v1` within its unchanged1MiB
 physical-file limit. Version2 keeps root metadata within128KiB and references up
-to16 ordered, fixed `docs/operations/roadmap-supporting-work/links-NNNN.json`
+to32 ordered, fixed `docs/operations/roadmap-supporting-work/links-NNNN.json`
 files. Each part has at most100 links and128KiB of raw JSON; the complete registry
-admits at most1600 links, as approved by the user. Legacy v1 remains limited to
-1000 rows. Accepted v2 files total at most2MiB plus128KiB for
+admits at most3200 links, as approved by the user. Legacy v1 remains limited to
+1000 rows. Accepted v2 files total at most4MiB plus128KiB for
 the root. Pack by both bytes and row count, allowing checkout newline growth.
 `content_digest` uses the control plane's canonical JSON digest of the same
 strictly parsed complete part, not a raw-file hash. Equivalent whitespace and

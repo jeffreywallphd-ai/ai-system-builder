@@ -545,9 +545,9 @@ conservative generic verification; a partial profile never borrows a pass.
 The read-only support registry keeps v1 compatibility and can use a v2 root with
 fixed ordered JSON parts. Read it with `load_support_registry`; do not assume the
 root contains an inline `links` array. V2 root and each part are at most128KiB;
-there are at most16 parts,100 rows per part and1600 rows overall. Legacy v1
+there are at most32 parts,100 rows per part and3200 rows overall. Legacy v1
 retains its1000-row limit. Pack by bytes
-and rows, with a checkout-newline margin. The accepted total is at most2MiB of
+and rows, with a checkout-newline margin. The accepted total is at most4MiB of
 parts plus128KiB root. `content_digest` pins canonical parsed JSON, not raw bytes,
 so equivalent LF/CRLF checkouts work. Strict schemas, duplicate-key/nonfinite
 denial, fixed paths, nonredirected entries, full digest and complete global

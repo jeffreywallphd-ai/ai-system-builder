@@ -24,10 +24,22 @@ class SupportRegistryRoutingTests(unittest.TestCase):
         self.assertIn('test_control_plane_supporting_work.',checks['control-plane']['argv'])
 
     def test_empty_unknown_mixed_and_explicit_generic_focus_preserve_fallback(self):
-        for paths in ([],['docs/operations/roadmap-supporting-work/links-0017.json'],
+        for paths in ([],['docs/operations/roadmap-supporting-work/links-0033.json'],
             [catalog.SUPPORT_REGISTRY_SCOPE[0],'dev-tools/helpers/control_plane/work.py']):
             self.assertNotIn('test_control_plane_supporting_work.',self.select(paths)['control-plane']['argv'])
         checks=self.select([catalog.SUPPORT_REGISTRY_SCOPE[0]],required=['control-plane','focused-tests'])
+        self.assertNotIn('test_control_plane_supporting_work.',checks['control-plane']['argv'])
+
+    def test_approved_capacity_and_its_guides_keep_only_complete_related_consumers(self):
+        paths=list(catalog.SUPPORT_REGISTRY_SCOPE[:4])+['dev-tools/helpers/README.md','docs/diagnostics/ai-development-control-plane.md']
+        checks=self.select(paths,required=['control-plane','documentation','architecture','agent-support'])
+        self.assertEqual(set(checks),{'control-plane','documentation','architecture','agent-support'})
+        for name in catalog.SUPPORT_REGISTRY_TESTS:
+            self.assertIn(name,checks['control-plane']['argv'])
+        self.assertIn('docs/operations/roadmap-supporting-work/links-0032.json',catalog.SUPPORT_REGISTRY_SCOPE)
+        checks=self.select(['docs/operations/roadmap-supporting-work/links-0032.json'],required=['architecture'])
+        self.assertIn('test_control_plane_supporting_work.',checks['control-plane']['argv'])
+        checks=self.select(paths+[paths[0]],required=['control-plane'])
         self.assertNotIn('test_control_plane_supporting_work.',checks['control-plane']['argv'])
 
     def test_missing_required_consumer_preserves_the_complete_controller_fallback(self):

@@ -16,7 +16,7 @@ CONSOLIDATION = 'docs/security/security-roadmap-consolidation.json'
 RETIREMENT = 'docs/operations/retired-run-test-roadmap.json'
 ROADMAP_ENGINE = 'skills/manage-implementation-roadmaps/scripts/roadmap.py'
 LEGACY_MAX_SUPPORT_LINKS = 1000
-MAX_LINK_PARTS = 16
+MAX_LINK_PARTS = 32
 MAX_LINK_PART_BYTES = 128 * 1024
 MAX_LINK_PART_ROWS = 100
 # User-approved multipart capacity. Physical file/part bounds stay unchanged.

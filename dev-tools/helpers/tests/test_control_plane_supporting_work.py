@@ -413,8 +413,8 @@ class MultipartSupportRegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):load_support_registry(self.root)
 
     def test_approved_multipart_capacity_preserves_every_row_and_legacy_limits(self):
-        self.assertEqual(MAX_SUPPORT_LINKS,1600)
-        for count in (1000,1001,1599,1600):
+        self.assertEqual(MAX_SUPPORT_LINKS,3200)
+        for count in (1000,1001,1599,1600,1601,3199,3200):
             with self.subTest(count=count):
                 self.roadmaps=copy.deepcopy(self.original);rows=self.parts(count)
                 self.assertEqual(self.run_projection(),[])
@@ -424,14 +424,14 @@ class MultipartSupportRegistryTests(unittest.TestCase):
                                  [row['work_id'] for row in rows])
                 self.assertEqual(criterion['outcome'],'pending')
                 self.assertEqual(self.roadmaps[0]['status'],'executing')
-        self.roadmaps=copy.deepcopy(self.original);self.parts(1601);self.assert_rejected_without_prefix_decoration()
-        self.roadmaps=copy.deepcopy(self.original);self.parts(16,1);self.assertEqual(self.run_projection(),[])
-        self.roadmaps=copy.deepcopy(self.original);self.parts(17,1);self.assert_rejected_without_prefix_decoration()
+        self.roadmaps=copy.deepcopy(self.original);self.parts(3201);self.assert_rejected_without_prefix_decoration()
+        self.roadmaps=copy.deepcopy(self.original);self.parts(32,1);self.assertEqual(self.run_projection(),[])
+        self.roadmaps=copy.deepcopy(self.original);self.parts(33,1);self.assert_rejected_without_prefix_decoration()
 
-    def test_invalid_tail_at1600_never_publishes_a_prefix(self):
+    def test_invalid_tail_at3200_never_publishes_a_prefix(self):
         for mode in ('duplicate','unknown-target','invalid-digest'):
             with self.subTest(mode=mode):
-                self.roadmaps=copy.deepcopy(self.original);rows=self.parts(1600)
+                self.roadmaps=copy.deepcopy(self.original);rows=self.parts(3200)
                 ref=self.document['link_files'][-1];target=self.root/ref['path'];part=json.loads(target.read_text())
                 if mode=='duplicate':part['links'][-1]=rows[0]
                 if mode=='unknown-target':part['links'][-1]['criterion_id']='foreign'
