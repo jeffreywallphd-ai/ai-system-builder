@@ -1,5 +1,30 @@
 # Desktop host composition
 
+## Original Desktop image connector
+
+The authenticated plan-review connector can use the same original image source
+as the app assistant. Root creates its private external entry over the existing
+broker and durable automation lane. There is no alternate image executor. The
+eight-request transport limit also bounds permission refreshes before source IO.
+Only a known ordinary saved step can delegate to the ordinary plan facade.
+Refused, missing, stale or opaque image selection cannot choose that fallback.
+
+Checkpoint previews use the original local Model metadata registry and guarded
+checkpoint inspector. They retain current Model/source permission, safe local
+file and hash checks, original IO registration and confirmed file closure. They
+do not initialize Asset, image-generation or ComfyUI services. Generation loads
+those original services only after its exact approved step. Ordinary read and
+header/body deadlines stay five seconds; approved-step startup keeps its existing
+bounded deadline. Metadata and a returned reply prove no native settlement.
+
+Public image plans use the existing generation/import validators. App and
+external transport retain distinct entry facades over the same source. Progress,
+review and Stop select the original accepted task; HTTP disconnection cannot
+retire it. Import requires its own exact approval and current Artifact rights.
+The normal Model, image UI and app approval paths keep their existing owners.
+Controlled Root/SQLite/TLS/MCP tests qualify these connections; installed engines,
+real model/native lifecycle, host journeys and final qualification remain separate.
+
 After immediately closing app admission and stopping original sessions, shutdown
 waits for already-admitted assistant requests through the private document owner.
 The five-second IO drain prevents a finishing status read from causing an early
@@ -29,8 +54,9 @@ Component tests establish this wiring, not installed-host or provider qualificat
 
 Public connector reads use their original verified-grant handler. Only the
 private app forwarder adds original read-IO registration. A private async-local
-entry selects the app's original-capture plan facade; public plans keep ordinary
-entry over the same native services. This is fixed Root composition, never a
+entry selects the app's original-capture plan facade; ordinary public plans keep
+their entry, while images use the private external entry described above.
+Both use the same native services. This is fixed Root composition, never a
 missing-frame fallback. Both facades use the same factory-original training
 registry, preserving the aggregate 256-task retention limit. Other facade-local
 build, test and operation owners remain separately shutdown-owned over the same

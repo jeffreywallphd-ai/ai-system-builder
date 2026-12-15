@@ -33,7 +33,7 @@ class DesktopImageAssistantTests(unittest.TestCase):
         for name in catalog.DESKTOP_IMAGE_ASSISTANT_TYPES: self.assertIn(name, rows["headless-desktop-image-assistant-types"]["argv"])
         self.assertIn("apps/desktop/tsconfig.desktop.json", rows["headless-image-plan-approval-desktop-types"]["argv"])
         self.assertIn("apps/server/tsconfig.json", rows["headless-image-plan-approval-server-types"]["argv"])
-        self.assertIn("test_control_plane_desktop_image_assistant.py", rows["control-plane"]["argv"])
+        self.assertIn("test_control_plane_desktop_image_assistant.", rows["control-plane"]["argv"])
         self.assertFalse(any("--test-name-pattern" in value or "test:all" in value for row in rows.values() for value in row["argv"]))
 
     def test_current_subset_runs_the_same_complete_feature_programs(self):

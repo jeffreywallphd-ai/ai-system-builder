@@ -1,8 +1,8 @@
 import {join} from "node:path";
 import {isDeepStrictEqual, types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import {isHeadlessHostIncarnationId, isDesktopHeadlessClientId, readHeadlessImageActionRequest, readHeadlessImageReadRequest, readHeadlessPlanStepRequest,
-  type HeadlessHostIncarnationId, type HeadlessModelImageApprovalRequest, type HeadlessModelImageImportPlanRequest} from "../../../contracts/headless";
+import {isHeadlessHostIncarnationId, isDesktopHeadlessClientId, readHeadlessImageActionRequest, readHeadlessImageReadRequest,readHeadlessImageActionResult, readHeadlessPlanStepRequest,
+  type HeadlessImageReadRequest,type HeadlessHostIncarnationId, type HeadlessModelImageApprovalRequest, type HeadlessModelImageImportPlanRequest} from "../../../contracts/headless";
 import type {LocalIdentityProfile} from "../../../contracts/organization";
 import {isWorkspaceId} from "../../../contracts/workspace";
 import type {ModelRegistryPort} from "../../../application/ports/model";
@@ -97,6 +97,7 @@ export function composeDesktopHeadlessImageSources(options: {
   let setup: Promise<ReturnType<typeof buildFamily>> | undefined;
   const operations = new Set<Promise<unknown>>();
   const originalIO = new Set<Promise<unknown>>();
+  let metadataInspection:OriginalImageCheckpointInspectionPort|undefined,metadataInspectionBusy=false;
   const structure = () => {
     const row = readStrictPassiveRecord(options, keys);
     if (Object.keys(row).length !== Object.keys(initial).length || Object.keys(initial).some(key => row[key] !== initial[key]) ||
@@ -115,7 +116,7 @@ export function composeDesktopHeadlessImageSources(options: {
     if (!Number.isSafeInteger(value) || (value as number) < 0) {observeOriginalModelPromise(value, () => undefined, () => undefined); throw failure();}
     return value as number;
   };
-  const native = async <T>(action: () => unknown, check: () => boolean = current): Promise<{value: T}> => {
+  const native = async <T>(action: () => unknown, check: () => boolean = current, settlement?:()=>boolean): Promise<{value: T}> => {
     let registered = false, invoked = false, entered = false, ended = false, unknown = false, unused = false;
     const original = Object.freeze({async invoke(): Promise<{value: T}> {
       if (!registered || invoked) {unknown = unconfirmed = true; throw failure();} invoked = true;
@@ -144,7 +145,11 @@ export function composeDesktopHeadlessImageSources(options: {
       }
       if (!wait || Object.getOwnPropertyDescriptor(raw, "then")) {unknown = unconfirmed = true; throw failure();}
       const result = await wait as {ok: boolean; value?: unknown}; if (!result.ok) throw failure(); return {value: result.value as T};
-    }, async isSettled() {return !unknown && (unused || entered && ended);}});
+    }, async isSettled() {
+      if(unknown)return false;if(unused)return true;if(!entered||!ended)return false;
+      if(!settlement)return true;
+      try{const yes:unknown=settlement();if(yes!==true)observeOriginalModelPromise(yes,()=>undefined,()=>undefined);return yes===true;}catch{return false;}
+    }});
     try {registered = originals.retainOriginalInvocation(original);} catch {unused = !entered && !unknown; throw failure();}
     if (!registered) {unused = !entered && !unknown; throw failure();}
     return original.invoke();
@@ -169,6 +174,39 @@ export function composeDesktopHeadlessImageSources(options: {
   const metadataModels = (owner: Pick<StructuredDocumentStore, "forOrganization">, scope: HeadlessOperationScope) =>
     createLocalModelRegistryAdapter({filePath: join(options.rootDirectory, "model-registry", "models.json"), rootDirectory: options.rootDirectory,
       documents: owner.forOrganization(scope.organizationId), discovery: {enabled: false}});
+  // A checkpoint preview needs the original Model metadata and guarded local
+  // inspector, not lazy image/asset/runtime construction. Keep every policy,
+  // registration, file-currentness and original IO/close check on this path.
+  async function previewCheckpoint(request:Extract<HeadlessImageReadRequest,{operation:"models.preview-image-inputs"}>,scope:HeadlessOperationScope,check:()=>boolean) {
+    if(metadataInspectionBusy||metadataInspection&&!metadataInspection.isInspectionSettled())return unavailable;
+    metadataInspectionBusy=true;
+    try {
+      const allowed=async()=>{
+        if(!check())throw failure();
+        const yes=(await native<boolean>(()=>documents.runInOwnedTransaction!(async owner=>check()&&await authorize(owner,scope,"read")&&check(),
+          ()=>{if(!check())throw failure();}),check)).value;
+        if(yes!==true||!check())throw failure();
+      };
+      await allowed();
+      const models=metadataModels(documents,scope);
+      const model=(await native<Awaited<ReturnType<NonNullable<ModelRegistryPort["readRecordedModel"]>>>>(
+        ()=>models.readRecordedModel!(scope.workspaceId,request.input.modelRecordId),check)).value;
+      const bytes=model&&modelMetadata(model).sizeBytes;
+      if(!check()||!Number.isSafeInteger(bytes)||(bytes??0)<10)throw failure();
+      const inspector=metadataInspection=createImageCheckpointInspectionAdapter({models,maximumCheckpointBytes:bytes!});
+      const {hostIncarnationId:_host,...target}=request.input;
+      const observed=(await native<unknown>(()=>inspector.inspectCheckpoint(target,Object.freeze({target,authorizeRead:allowed,
+        assertCurrent(){if(!check())throw failure();}})),check,()=>inspector.isInspectionSettled())).value;
+      if(!inspector.isInspectionSettled()){unconfirmed=true;throw failure();}
+      await allowed();
+      const row=readStrictPassiveRecord(captureOriginalModelData(observed,failure),["workspaceId","modelRecordId","updatedAt","fileName","byteLength","sha256","verification"]);
+      const {verification,...checkpointReference}=row;
+      return readHeadlessImageActionResult({ok:true,operation:request.operation,value:{workspaceId:scope.workspaceId,checkpointReference,verification}},request);
+    }finally{
+      if(metadataInspection&&!metadataInspection.isInspectionSettled())unconfirmed=true;
+      metadataInspectionBusy=false;
+    }
+  }
   async function generationMetadata(owner: StructuredDocumentStore, request: HeadlessModelImageApprovalRequest, scope: HeadlessOperationScope, check: () => boolean) {
     if (!current() || !check() || request.input.workspaceId !== scope.workspaceId) return;
     const model = await metadataModels(owner, scope).readRecordedModel!(scope.workspaceId, request.input.model.modelRecordId);
@@ -275,6 +313,56 @@ export function composeDesktopHeadlessImageSources(options: {
     })();
     return setup;
   }
+  type Selection = "generation" | "import" | "other" | undefined;
+  // The public plan-status reply intentionally omits saved operations. Reuse
+  // this same original authorized metadata selection before external native
+  // admission; only an explicit other operation permits ordinary delegation.
+  function selectStep(input: {fingerprint:string;approvalRevision:number;step:number}, scope:HeadlessOperationScope, check:()=>boolean):unknown {
+    return Reflect.apply(captured[3]!,documents,[async (owner:StructuredDocumentStore) => {
+      if (!check() || !await authorize(owner,scope,"select")) return;
+      const saved = await readStructuredApprovedPlan(owner.forOrganization(scope.organizationId),
+        {hostIncarnationId:host,scope,fingerprint:input.fingerprint},input.approvalRevision,input.step);
+      if (!saved || time() >= saved.expiresAt || !check()) return;
+      const operation = saved.requests[input.step - 1]?.operation;
+      if (typeof operation !== "string") return;
+      return operation === "models.generate-image" ? "generation" : operation === "models.import-images" ? "import" : "other";
+    },() => {if (!check()) throw failure();}]);
+  }
+  const classify = async (raw:unknown, rawScope:HeadlessOperationScope, check:()=>boolean):Promise<Selection> => {
+    try {
+      if (!current() || types.isProxy(raw) || typeof check !== "function" || types.isProxy(check)) return;
+      const parsed = readHeadlessPlanStepRequest(captureRequest(raw),host,{allowModelImageGeneration:true});
+      const scope = Object.freeze(captureOriginalModelData(rawScope,failure)) as HeadlessOperationScope;
+      if (!parsed.ok || parsed.request.input.workspaceId !== scope.workspaceId ||
+          Object.keys(readStrictPassiveRecord(scope,["organizationId","principalId","registeredClientId","workspaceId"])).length !== 4) return;
+      const live = () => {try {
+        if (!current()) return false;
+        const yes:unknown = check();
+        if (yes !== true) observeOriginalModelPromise(yes,()=>undefined,()=>undefined);
+        return yes === true && current() && isDeepStrictEqual(captureOriginalModelData(rawScope,failure),scope);
+      } catch {return false;}};
+      if (!live()) return;
+      // This is Root-owned metadata IO, not another model invocation. Track
+      // its original Promise through shutdown without starting image sources,
+      // minting a native owner or inferring a completion witness.
+      let pending:unknown;
+      try {pending = selectStep(parsed.request.input,scope,live);} catch {unconfirmed = true;throw failure();}
+      let supported = false;
+      const observed = observeOriginalModelPromise(pending,value => {
+        if (!supported || value !== undefined && value !== "generation" && value !== "import" && value !== "other") {
+          unconfirmed = true;throw failure();
+        }
+        return {selected:live() ? value as Selection : undefined};
+      },() => ({selected:undefined}));
+      supported = !!observed && !Object.getOwnPropertyDescriptor(pending,"then");
+      if (observed) {
+        originalIO.add(observed);
+        void observed.then(()=>originalIO.delete(observed),()=>originalIO.delete(observed));
+      }
+      if (!supported || !observed) {unconfirmed = true;return;}
+      return (await observed as {selected:Selection}).selected;
+    } catch {return;}
+  };
   const runOriginal = composeOriginalHeadlessImageActionLifetime(originals.retainOriginalInvocation, async (raw: unknown, rawScope: HeadlessOperationScope, check: () => boolean) => {
     try {
       if (!current() || types.isProxy(check) || typeof check !== "function") return forbidden;
@@ -292,14 +380,7 @@ export function composeDesktopHeadlessImageSources(options: {
       if (envelope.operation === "plan.run-step") {
         const parsed = readHeadlessPlanStepRequest(raw, host, {allowModelImageGeneration: true});
         if (!parsed.ok || parsed.request.input.workspaceId !== scope.workspaceId) return forbidden;
-        const selected = (await native<"generation" | "import" | "other" | undefined>(() => documents.runInOwnedTransaction!(async owner => {
-          if (!isCurrent() || !await authorize(owner, scope, "select")) return;
-          const input = parsed.request.input, saved = await readStructuredApprovedPlan(owner.forOrganization(scope.organizationId),
-            {hostIncarnationId: host, scope, fingerprint: input.fingerprint}, input.approvalRevision, input.step);
-          if (!saved || time() >= saved.expiresAt || !isCurrent()) return;
-          const operation = saved.requests[input.step - 1]?.operation;
-          return operation === "models.generate-image" ? "generation" : operation === "models.import-images" ? "import" : "other";
-        }, () => {if (!isCurrent()) throw failure();}), isCurrent)).value;
+        const selected = (await native<Selection>(() => selectStep(parsed.request.input,scope,isCurrent),isCurrent)).value;
         if (!isCurrent() || selected !== "generation" && selected !== "import" && selected !== "other") return forbidden;
         if (selected === "other") return undefined;
         if (selected === "import" && !family) return unavailable;
@@ -307,7 +388,8 @@ export function composeDesktopHeadlessImageSources(options: {
         if (typeof envelope.operation !== "string" || !["models.preview-image-inputs", "models.image-plan", "models.image-task", "models.review-images", "models.cancel-image"].includes(envelope.operation)) return undefined;
         const parsed = envelope.operation === "models.image-plan" ? readHeadlessImageReadRequest(raw, host) : readHeadlessImageActionRequest(raw, host);
         if (!parsed.ok || parsed.request.input.workspaceId !== scope.workspaceId) return forbidden;
-        if (parsed.request.operation !== "models.preview-image-inputs" && !family) return unavailable;
+        if(parsed.request.operation==="models.preview-image-inputs")return await previewCheckpoint(parsed.request,scope,isCurrent);
+        if (!family) return unavailable;
         const allowed = (await native<boolean>(() => documents.runInOwnedTransaction!(owner => authorize(owner, scope, "read"), () => {if (!isCurrent()) throw failure();}), isCurrent)).value;
         if (allowed !== true || !isCurrent()) return forbidden;
       }
@@ -317,6 +399,11 @@ export function composeDesktopHeadlessImageSources(options: {
     } catch {return unavailable;}
   });
   return Object.freeze({imageGenerationReview, imageImportReview,
+    classify(raw:unknown,scope:HeadlessOperationScope,check:()=>boolean) {
+      if (closed || unconfirmed || operations.size >= 1024) return Promise.resolve(undefined);
+      const pending = classify(raw,scope,check);operations.add(pending);
+      void pending.then(()=>operations.delete(pending),()=>operations.delete(pending));return pending;
+    },
     run(raw: unknown, scope: HeadlessOperationScope, check: () => boolean) {
       if (closed || unconfirmed || operations.size >= 1024) return Promise.resolve(unavailable);
       const pending = runOriginal(raw, scope, check); operations.add(pending);
@@ -331,7 +418,7 @@ export function composeDesktopHeadlessImageSources(options: {
       if (setup) await Promise.allSettled([setup]);
       await Promise.allSettled([...originalIO]);
       if (family) await Promise.all([family.tools.waitForOperations(), family.execution.waitForStarts(), family.controls.waitForOperations(), family.review.waitForOperations(), family.importer.waitForOperations()]);
-      if (unconfirmed) throw failure();
+      if (unconfirmed||metadataInspectionBusy||metadataInspection&&!metadataInspection.isInspectionSettled()) throw failure();
     },
   });
 }

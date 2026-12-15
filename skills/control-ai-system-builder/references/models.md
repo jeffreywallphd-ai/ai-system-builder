@@ -1,5 +1,56 @@
 # Recorded model metadata
 
+## Generate a Desktop image and separately save its output
+
+Install this guide, `SKILL.md` and generated `mcp-tools.json` from the same
+repository revision. Use a separately paired Desktop plan-review client.
+Configure `AISB_HEADLESS_ENABLE_PLAN_REVIEW=1` and
+`AISB_HEADLESS_ENABLE_IMAGE_ACTIONS=1` in the client's secure connector setup.
+The `desktop-image-actions` profile overrides four existing `plan-review`
+schemas. Apply only its `schema_overrides` to the reference's default `tools`
+after enabling that profile. Base discovery modes and tool lists stay unchanged.
+Managed image connections remain unavailable until their own host wiring is
+qualified. A schema or configured route proves no installed model or runtime.
+
+1. Read `aisb_host_describe`. Require the exact operation in `imageOperations`.
+   Use an exact saved Model ID and update timestamp from the selected workspace.
+   Do not invent file paths, models or revisions. Ask the user when an input is
+   unclear. Checkpoint inspection needs current Model read and source consent.
+2. Call `aisb_model_workflow` with `selection.kind: image-inputs`, the saved
+   `modelRecordId`, `updatedAt` and one safe `.safetensors` `fileName`. Keep its
+   complete `checkpointReference`. The preview inspects current local bytes and
+   the safe-weight header. Supplier rights, runtime readiness and native custody
+   remain `not-checked`. It starts no image runtime or installation.
+3. Prepare one `models.generate-image` step with a new idempotency key, name,
+   the exact saved Model reference, unchanged checkpoint reference, settings and
+   SHA-256 digest of the exact prompt. Include the negative-prompt digest when
+   used. Put private text only in the transient `imagePrompt` at execution;
+   never put it in the stored plan, logs or approval text. Obtain the exact
+   original popup or authenticated-chat approval. Pairing cannot approve a plan.
+4. Run that approved fingerprint, step and approval revision through
+   `aisb_run_approved_build_step`, with the exact `imagePrompt`. Keep the returned
+   original task UUID. Only one automation can own the shared execution lane.
+   A disconnect does not Stop that task. An unknown reply grants no new attempt.
+5. Use `image-task` to poll that original task and `image-outputs` to review its
+   exact PNG facts. For a lost task reference, `image-plan` can resolve the exact
+   retained fingerprint/step for the same client. This lookup grants no adoption
+   or native completion proof. Do not reconstruct ownership after a restart.
+6. If the user asks to Stop, use `cancelImageTaskId` with the original approved
+   step/revision in `aisb_run_approved_build_step`. Do not combine it with a prompt
+   or another control. `physicalCompletion: not-proven` is an acknowledgement,
+   not worker shutdown. Continue through the original task's current controls.
+7. Saving needs a separate `models.import-images` plan with a new idempotency
+   key, name, original task UUID, current `reviewDigest` and exact selected
+   `images`. Obtain its own approval before running it. Generation consent
+   grants no import or publication. Import takes no prompt and starts no new
+   generation. Review the saved image/Artifact references returned by the host.
+
+All reads and controls keep current workspace, client and business permissions.
+Metadata-only discovery grants no file, execution, license or native authority.
+Do not use ordinary image Start, a generic shell or another client as fallback.
+Installed model/engine, actual native lifecycle and whole-roadmap qualification
+remain separate from protocol and controlled synthetic tests.
+
 ## Propose Desktop or Managed training and separately save its result
 
 1. Use a plan-review connection. Check `aisb_host_describe` and

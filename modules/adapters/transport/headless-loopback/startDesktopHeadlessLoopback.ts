@@ -15,6 +15,9 @@ import { createServer } from "node:https";
 import type { Duplex } from "node:stream";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {HEADLESS_IMAGE_TASK_CONTROL_PATH,isHeadlessImageReadOperation,readHeadlessImageReadRequest,
+  readHeadlessImageActionRequest,readHeadlessImageActionResult,type HeadlessImageActionResult,
+  type HeadlessImageReadRequest,type HeadlessImageCancellationRequest} from "../../../contracts/headless";
 import {copyHeadlessAssetPlanningData, captureHeadlessAssetPlanningMethod} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import {readHeadlessTrainingTaskReadRequest, readHeadlessTrainingTaskReadResult, readHeadlessTrainingCompletionRequest, readHeadlessTrainingCompletionResult,
   type HeadlessTrainingTaskReadRequest} from "../../../contracts/headless";
@@ -50,7 +53,7 @@ const MAX_REQUEST_BYTES = 8 * 1024;
 const MAX_RESPONSE_BYTES = 128 * 1024;
 const MAX_CONNECTIONS = 16;
 const MAX_REQUESTS_PER_SECOND = 128;
-const MAX_ACTIVE = 8;
+export const DESKTOP_HEADLESS_MAX_ACTIVE_REQUESTS = 8;
 const REQUEST_LIMIT_MS = 5_000;
 const TOKEN_PATTERN = /^Bearer ([a-zA-Z0-9_-]{43})$/;
 
@@ -107,6 +110,8 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     readonly allowModelReferenceSave?: boolean;
     readonly allowModelTraining?: boolean;
     readonly allowModelTrainingSave?: boolean;
+    readonly allowModelImageGeneration?: boolean;
+    readonly allowModelImageImport?: boolean;
     readonly allowAssetPlanChanges?: boolean;
     readonly allowAssetDraftChanges?: boolean;
     readonly allowAssetDraftTransitions?: boolean;
@@ -143,6 +148,11 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<HeadlessModelTaskCancellationResult>;
     readonly executeTraining?: (request: HeadlessTrainingCancellationRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<HeadlessTrainingTaskResult>;
+  };
+  readonly imageActions?: {
+    readonly hostIncarnationId:HeadlessHostIncarnationId;
+    readonly execute:(request:HeadlessImageReadRequest|HeadlessImageCancellationRequest,grant:DesktopHeadlessAuthoringWireGrant,
+      currentGrant:()=>Promise<DesktopHeadlessAuthoringWireGrant|undefined>)=>Promise<HeadlessImageActionResult>;
   };
   readonly dataPreview?: {
     readonly hostIncarnationId: HeadlessHostIncarnationId;
@@ -204,7 +214,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       windowStart = current;
       admitted = 0;
     }
-    if (!admitting() || active.size >= MAX_ACTIVE || admitted >= MAX_REQUESTS_PER_SECOND) {
+    if (!admitting() || active.size >= DESKTOP_HEADLESS_MAX_ACTIVE_REQUESTS || admitted >= MAX_REQUESTS_PER_SECOND) {
       fail(response, 503, "headless.unavailable");
       return;
     }
@@ -270,6 +280,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
         (request.url !== HEADLESS_PLAN_REVIEW_PATH || !dependencies.planReview) &&
         (request.url !== HEADLESS_PLAN_STEP_PATH || !dependencies.planReview?.runStep) &&
         (request.url !== HEADLESS_MODEL_TASK_CONTROL_PATH || !dependencies.modelTaskControl) &&
+        (request.url !== HEADLESS_IMAGE_TASK_CONTROL_PATH || !dependencies.imageActions) &&
         (request.url !== HEADLESS_LOCAL_FILE_PREVIEW_PATH || !dependencies.dataPreview) &&
         (request.url !== HEADLESS_PROVIDER_FILE_PREVIEW_PATH || !dependencies.dataPreview?.executeProvider) &&
         (request.url !== HEADLESS_WINDOW_CONTROL_PATH || !dependencies.presentation) &&
@@ -344,7 +355,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     }
     if (!admitting() || response.destroyed) return;
     const requiresFence = request.url === HEADLESS_USER_INPUT_AGENT_PATH || request.url === AUTHOR_PATH || request.url === HEADLESS_PLAN_REVIEW_PATH ||
-      request.url === HEADLESS_PLAN_STEP_PATH || request.url === HEADLESS_MODEL_TASK_CONTROL_PATH || request.url === HEADLESS_APPROVED_TURN_PATH ||
+      request.url === HEADLESS_PLAN_STEP_PATH || request.url === HEADLESS_MODEL_TASK_CONTROL_PATH || request.url === HEADLESS_IMAGE_TASK_CONTROL_PATH || request.url === HEADLESS_APPROVED_TURN_PATH ||
       request.url === HEADLESS_LOCAL_FILE_PREVIEW_PATH || request.url === HEADLESS_PROVIDER_FILE_PREVIEW_PATH ||
       request.url === HEADLESS_WINDOW_CONTROL_PATH || initialGrant.isCurrent !== undefined;
     const currentGrant = async (requireConnection = true): Promise<DesktopHeadlessAuthoringWireGrant | undefined> => {
@@ -392,6 +403,33 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       const safeResult = readHeadlessWindowResult(result);
       send(response, safeResult.ok ? 200 : errorStatus(safeResult.code), safeResult);
       return;
+    }
+    const imageRead=request.url===READ_PATH&&!!body&&typeof body==="object"&&"operation" in body&&isHeadlessImageReadOperation(body.operation);
+    if(request.url===READ_PATH&&!!body&&typeof body==="object"&&"operation" in body&&body.operation==="models.cancel-image") {
+      fail(response,400,"headless.invalid-request");return;
+    }
+    if (imageRead||request.url===HEADLESS_IMAGE_TASK_CONTROL_PATH) {
+      const original=dependencies.imageActions;
+      if (!original) {fail(response,400,"headless.unsupported-operation");return;}
+      if (initialGrant.planReview!==true||initialGrant.authoring?.length||initialGrant.conversation||initialGrant.presentation||
+          !grantIsCurrent(initialGrant,true)) {fail(response,403,"headless.forbidden");return;}
+      const parsed=imageRead?readHeadlessImageReadRequest(body,original.hostIncarnationId):readHeadlessImageActionRequest(body,original.hostIncarnationId);
+      if (!parsed.ok) {fail(response,errorStatus(parsed.code),parsed.code);return;}
+      if (!imageRead&&parsed.request.operation!=="models.cancel-image") {fail(response,400,"headless.invalid-request");return;}
+      const operationCurrent=()=>admitting()&&!response.destroyed&&!response.writableEnded;
+      const imageGrant=async()=>{
+        const fresh=await currentGrant();
+        return fresh&&operationCurrent()?{...fresh,isOperationCurrent:operationCurrent}:undefined;
+      };
+      const grant=await imageGrant();
+      if (!grant||grant.planReview!==true||!grantIsCurrent(grant,true)||!grant.workspaceIds.includes(parsed.request.input.workspaceId)) {
+        fail(response,403,"headless.forbidden");return;
+      }
+      const result=readHeadlessImageActionResult(await original.execute(parsed.request,grant,imageGrant),parsed.request);
+      const final=await imageGrant();
+      if (!operationCurrent())return;
+      if (!final||final.planReview!==true||!grantIsCurrent(final,true)||dependencies.imageActions!==original) {fail(response,403,"headless.forbidden");return;}
+      send(response,result.ok?200:errorStatus(result.code),result);return;
     }
     if (request.url === HEADLESS_MODEL_TASK_CONTROL_PATH && dependencies.modelTaskControl) {
       if (initialGrant.planReview !== true || initialGrant.authoring?.length || initialGrant.conversation || initialGrant.presentation ||
@@ -448,6 +486,8 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowModelReferenceSave: dependencies.planReview.allowModelReferenceSave === true,
           allowModelTraining: dependencies.planReview.allowModelTraining === true,
           allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true,
+          allowModelImageGeneration:dependencies.planReview.allowModelImageGeneration===true,
+          allowModelImageImport:dependencies.planReview.allowModelImageImport===true,
           allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
           allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true, allowSystemTests: dependencies.planReview.allowSystemTests === true, allowSystemReleases: dependencies.planReview.allowSystemReleases === true, allowSystemOperations: dependencies.planReview.allowSystemOperations === true });
       if (!plan.ok) { fail(response, errorStatus(plan.code), plan.code); return; }
@@ -603,7 +643,8 @@ export async function startDesktopHeadlessLoopback(dependencies: {
         return;
       }
       if (!dependencies.planReview.runStep) {fail(response, 404, "headless.unavailable"); return;}
-      const decoded = readHeadlessPlanStepRequest(body, dependencies.planReview.hostIncarnationId);
+      const decoded = readHeadlessPlanStepRequest(body, dependencies.planReview.hostIncarnationId,
+        {allowModelImageGeneration:dependencies.planReview.allowModelImageGeneration===true});
       if (!decoded.ok) { fail(response, errorStatus(decoded.code), decoded.code); return; }
       const grant = await currentGrant();
       const target = decoded.request.input;
@@ -633,6 +674,8 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowModelReferenceSave: dependencies.planReview.allowModelReferenceSave === true,
           allowModelTraining: dependencies.planReview.allowModelTraining === true,
           allowModelTrainingSave: dependencies.planReview.allowModelTrainingSave === true,
+          allowModelImageGeneration:dependencies.planReview.allowModelImageGeneration===true,
+          allowModelImageImport:dependencies.planReview.allowModelImageImport===true,
           allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
           allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true, allowSystemTests: dependencies.planReview.allowSystemTests === true, allowSystemReleases: dependencies.planReview.allowSystemReleases === true, allowSystemOperations: dependencies.planReview.allowSystemOperations === true });
       const finalGrant = await currentGrant();

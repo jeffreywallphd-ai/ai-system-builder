@@ -37,6 +37,7 @@ import type {ReadHeadlessModelMetadataUseCase} from "../../../application/use-ca
 import type {PreviewHeadlessModelSourceUseCase} from "../../../application/use-cases/model";
 import {readVerifiedHeadlessModelSourcePreview} from "../../shared/composition/headlessModelSourcePreview";
 import {isHeadlessReadCurrent} from "../../shared/composition/headlessReadCurrent";
+import {HEADLESS_IMAGE_OPERATIONS,type HeadlessImageOperation} from "../../../contracts/headless";
 import {readHeadlessModelTaskValue, isHeadlessModelTaskReadOperation, readHeadlessModelDownloadReviewResult} from "../../../contracts/headless";
 import type {OwnedHeadlessModelTaskReader, OwnedHeadlessModelCompletionReader} from "../../shared/composition/headlessModelDownloadTasks";
 import type {OwnedHeadlessTrainingTaskReader, OwnedHeadlessTrainingCompletionReader} from "../../shared/composition/headlessModelTrainingTasks";
@@ -108,6 +109,8 @@ export function composeDesktopHeadlessReads(dependencies: {
   readonly workspaceRepository: Pick<WorkspaceRepository, "readWorkspace">;
   readonly authorization: WorkspaceOperationAuthorizationPort;
   readonly getUseCases: () => Pick<SystemBuilderCompositionRoot["useCases"], "list" | "read" | "listTemplates">;
+  /** Pure metadata from the already constructed original Root connection. */
+  readonly getImageOperations?:()=>readonly HeadlessImageOperation[]|undefined;
   readonly committedChanges?: Pick<HeadlessCommittedChangesUseCase, "snapshot" | "changes">;
   readonly workflows?: Pick<HeadlessWorkflowMetadataUseCase, "list" | "prepare">;
   readonly readWorkflowRole?: () => Promise<OrganizationRole | undefined>;
@@ -332,6 +335,11 @@ export function composeDesktopHeadlessReads(dependencies: {
         }
         const latest = await currentScopedGrant(workspaceIds);
         if (!latest) return forbidden;
+        const configuredImages=operation==="host.describe"&&latest.planReview===true&&isHeadlessReadCurrent(latest.isCurrent)
+          ? dependencies.getImageOperations?.():undefined;
+        const imageOperations=configuredImages&&HEADLESS_IMAGE_OPERATIONS.filter(op=>configuredImages.includes(op)&&
+          (op!=="models.preview-image-inputs"||latest.modelSourceRead===true&&latest.operations.includes("models.record")));
+        if (!isOpen()||!sameIdentity()||configuredImages&&!isHeadlessReadCurrent(latest.isCurrent))return forbidden;
         if (operation === "host.describe") return {
           ok: true, operation,
           value: {
@@ -340,6 +348,7 @@ export function composeDesktopHeadlessReads(dependencies: {
               op !== "plan.capabilities" && latest.operations.includes(op) && supports(op) &&
               (!((isHeadlessSystemOperationReadOperation(op) || isHeadlessSystemReleaseReadOperation(op) || isHeadlessModelReadOperation(op) || op === HEADLESS_ASSET_TRUST_OPERATION || isHeadlessAssetDraftInputOperation(op) || isHeadlessAssetReadOperation(op) || isHeadlessAssetPlanInputOperation(op) || op === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || op === "models.preview-training-inputs") || op === "models.preview-source" || isHeadlessModelTaskReadOperation(op) || isHeadlessDataReadOperation(op) || isHeadlessContextReadOperation(op) || op === "context.task" || op === "context.saved" || op === "context.preview-query" || op === "context.preview-rebuild") || latest.planReview === true) &&
               (op !== "models.preview-source" || latest.modelSourceRead === true)),
+            ...(imageOperations?.length?{imageOperations}:{}),
           },
         };
         if (!workspaces.every((workspace) => boundedDisplayName(workspace.displayName))) return tooLarge;

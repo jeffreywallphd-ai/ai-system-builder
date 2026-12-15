@@ -24,6 +24,7 @@ import {HEADLESS_QUESTION_TOOL_NAME} from "../../../application/services/headles
 import {composeInAppQuestionToolView, composeInAppQuestionTurn, type InAppQuestionTurnFactory} from "./composeInAppQuestionTurn";
 import {composeExternalHeadlessQuestionChannel, type ExternalHeadlessQuestionInvocation,
   type RootExternalHeadlessQuestionOptions} from "./composeExternalHeadlessQuestionChannel";
+import {composeHeadlessImageExternalEntry, type RootExternalHeadlessImageOptions} from "./composeHeadlessImageExternalEntry";
 
 type Catalog = Parameters<typeof createHeadlessToolBroker>[0];
 type Assistant = Omit<Parameters<typeof composeFrontierAssistantController>[0], "documents" | "broker" | "tools" | "admission">;
@@ -77,6 +78,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
   };
   const physicalCurrent = () => sameHost() && originalModelPositive(() => Reflect.apply(physical, host, [])) && sameHost();
   let accepting = true;
+  let externalImages: {readonly options:RootExternalHeadlessImageOptions; readonly source:ReturnType<typeof composeHeadlessImageExternalEntry>} | undefined;
   let rootConnected = false;
   let rootCurrent: (() => boolean) | undefined;
   let rootRetirement: {readonly receiver: OriginalHeadlessRootRetirementObserver; readonly method: Function; readonly current: Function;
@@ -260,7 +262,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       } catch {return Promise.resolve(undefined);}
     }}),
     inspect: hostOwner.inspect,
-    stopAdmission() {accepting = false; hostOwner.stopAdmission(); externalRoot?.channel.close(); externalRoot?.closeStore();},
+    stopAdmission() {accepting = false; hostOwner.stopAdmission(); externalRoot?.channel.close(); externalRoot?.closeStore(); externalImages?.source.closeAdmission();},
   });
   const createInAppSource = (options: InAppFrontierAssistantOptions, mode: "production" | "controlled-qualification" = "production") => {
     // The public Roots always use production. Controlled injection is an
@@ -381,15 +383,52 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       externalRoot = Object.freeze({options, channel, closeStore: () => store.close()}); return channel;
     } catch {return;}
   };
-  registerOriginalHeadlessHostAssembly(assembly, {documents: host.documents, hostIncarnationId: host.hostIncarnationId,
-    admission, originals, createInAppSource, createRootInAppSource, createRootExternalQuestions,
-    createRootToolEntry(options: RootHeadlessToolEntryOptions) {
-      return createRootHeadlessToolEntry({isHostCurrent: admissionReady,
+  const createRootToolEntry = (options:RootHeadlessToolEntryOptions) =>
+    createRootHeadlessToolEntry({isHostCurrent: admissionReady,
         enter: (context, action) => {
           if (rootToolEntries.getStore() || appInvocations.getStore()) throw unavailable();
           return rootToolEntries.run(context, action);
         }}, options);
-    },
+  const createRootExternalImages = (options:RootExternalHeadlessImageOptions) => {
+    try {
+      if (externalImages) return externalImages.options === options ? externalImages.source : undefined;
+      if (!fixed() || !physicalCurrent() || !accepting || !originalRoot() ||
+          catalogFields.enablePlanReview !== true || catalogFields.enableImageActions !== true) return;
+      const original = composeHeadlessImageExternalEntry({hostIncarnationId:host.hostIncarnationId,tools:originals.tools,admission,
+        createEntry:createRootToolEntry,isCurrent:()=>fixed() && physicalCurrent() && accepting && originalRoot()},options);
+      let closed = false;
+      const operations = new Set<ReturnType<typeof original.run>>();
+      const source:ReturnType<typeof composeHeadlessImageExternalEntry> = Object.freeze({
+        run(...args) {
+          if (closed) return Promise.resolve({ok:false,code:"headless.unavailable"} as const);
+          const pending = (async () => {
+            // Sweep only an already retained original, before this source's
+            // active frame. A still-running owner permits its exact controls;
+            // the original admission continues to deny another model start.
+            await retained.observeOriginalSettlement();
+            if (closed) return {ok:false,code:"headless.unavailable"} as const;
+            let value:Awaited<ReturnType<typeof original.run>> = {ok:false,code:"headless.unavailable"};
+            try {value = await original.run(...args);}
+            finally {
+              // The complete foreground/delivery frame has ended. Keep this
+              // same original in Root custody if its native lease is not done.
+              if (!await original.observeOriginalSettlement() && !retained.retainOriginal(original))
+                value = {ok:false,code:"headless.unavailable"};
+            }
+            return value;
+          })();
+          operations.add(pending);
+          void pending.then(()=>operations.delete(pending),()=>operations.delete(pending));return pending;
+        },
+        closeAdmission() {closed = true;original.closeAdmission();},
+        async waitForOperations() {await Promise.allSettled([...operations]);await original.waitForOperations();},
+        async observeOriginalSettlement() {return operations.size === 0 && await original.observeOriginalSettlement();},
+      });
+      externalImages = Object.freeze({options,source});return source;
+    } catch {return;}
+  };
+  registerOriginalHeadlessHostAssembly(assembly, {documents: host.documents, hostIncarnationId: host.hostIncarnationId,
+    admission, originals, createInAppSource, createRootInAppSource, createRootExternalQuestions,createRootExternalImages,createRootToolEntry,
     isCurrent: () => fixed() && physicalCurrent(), stopAdmission: assembly.stopAdmission,
     connectRoot(current) {
       if (rootConnected || typeof current !== "function" || types.isProxy(current)) throw unavailable();

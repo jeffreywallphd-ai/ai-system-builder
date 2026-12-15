@@ -14,6 +14,7 @@ const modes = [
   { name: "managed-plan-review", authoring: false, conversation: false, planReview: true, managed: true },
   { name: "model-task-control", authoring: false, conversation: false, planReview: true, modelTaskControl: true },
   { name: "managed-model-task-control", authoring: false, conversation: false, planReview: true, modelTaskControl: true, managed: true },
+  { name: "desktop-image-plan-review", authoring:false,conversation:false,planReview:true,images:true },
 ] as const;
 const entrypoint = fileURLToPath(new URL("./serveHeadlessMcpReadAdapter.mts", import.meta.url));
 const repository = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -22,7 +23,9 @@ type ReferenceTool = Pick<Tool, "name" | "inputSchema">;
 
 export async function collectHeadlessMcpToolReference() {
   const tools = new Map<string, ReferenceTool>();
-  const listings = [];
+  const listings:{mode:string;tools:string[]}[] = [];
+  const overrides:{mode:string;profile:string;tools:ReferenceTool[]}[]=[];
+  const imageVariants=new Set(["aisb_model_workflow","aisb_preview_build_plan","aisb_request_build_plan_approval","aisb_run_approved_build_step"]);
   for (const mode of modes) {
     // The SDK inherits a fixed OS environment allowlist. Pass only discovery
     // switches here, so the child has no connector endpoint, pin or credential.
@@ -33,6 +36,7 @@ export async function collectHeadlessMcpToolReference() {
     if ("planReview" in mode && mode.planReview) env.AISB_HEADLESS_ENABLE_PLAN_REVIEW = "1";
     if ("modelTaskControl" in mode && mode.modelTaskControl) env.AISB_HEADLESS_ENABLE_MODEL_TASK_CONTROL = "1";
     if ("managed" in mode && mode.managed) env.AISB_HEADLESS_MODE = "managed";
+    if ("images" in mode&&mode.images)env.AISB_HEADLESS_ENABLE_IMAGE_ACTIONS="1";
     const transport = new StdioClientTransport({
       command: process.execPath, args: ["--import", "tsx", entrypoint], cwd: repository,
       env, stderr: "ignore", maxBufferSize: 256 * 1024,
@@ -47,6 +51,7 @@ export async function collectHeadlessMcpToolReference() {
         throw new Error("The finite MCP catalog exceeded its discovery bound.");
       }
       const names = new Set<string>();
+      const variants:ReferenceTool[]=[];
       for (const { name, inputSchema } of listed.tools) {
         if (!/^aisb_[a-z_]{1,64}$/.test(name) || names.has(name) || inputSchema.type !== "object" ||
             inputSchema.additionalProperties !== false) {
@@ -55,19 +60,26 @@ export async function collectHeadlessMcpToolReference() {
         names.add(name);
         const previous = tools.get(name);
         if (previous && JSON.stringify(previous.inputSchema) !== JSON.stringify(inputSchema)) {
-          throw new Error("A shared MCP tool has different schemas across modes.");
+          if(!("images" in mode&&mode.images)||!imageVariants.has(name))throw new Error("A shared MCP tool has unexpected schemas across modes.");
+          variants.push({name,inputSchema});continue;
         }
         tools.set(name, { name, inputSchema });
       }
-      listings.push({ mode: mode.name, tools: [...names].sort() });
+      if("images" in mode&&mode.images){
+        if(variants.length!==imageVariants.size||variants.some(row=>!imageVariants.has(row.name)))throw Error("Incomplete image schema overrides.");
+        const base=listings.find(row=>row.mode==="plan-review");
+        if(!base||JSON.stringify(base.tools)!==JSON.stringify([...names].sort()))throw Error("Image support cannot change the base plan-review tool list.");
+        overrides.push({mode:"plan-review",profile:"desktop-image-actions",tools:variants.sort((a,b)=>a.name.localeCompare(b.name))});
+      }else listings.push({ mode: mode.name, tools: [...names].sort() });
     } finally {
       await client.close();
     }
   }
   return {
-    schema_version: "headless-mcp-tool-reference-v1",
+    schema_version: "headless-mcp-tool-reference-v2",
     modes: listings,
     tools: [...tools.keys()].sort().map(name => tools.get(name)!),
+    schema_overrides:overrides,
   };
 }
 

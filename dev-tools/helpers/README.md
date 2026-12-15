@@ -1155,3 +1155,15 @@ fixed Node consumer program. The candidate receipt separately executes the real
 Desktop Root Vitest workflow once; the controller does not duplicate that costly
 protected-key/SQLite workflow. These are controlled feature checks, not a real
 installed image runtime, external transport or final qualification pass.
+
+## Complete Desktop image connector checks
+
+The current Desktop image cohort includes the original app/source and private
+Root consumers plus complete authenticated TLS/MCP/stdio image programs. Every
+permitted subset runs the same fixed programs, both actual app and external Root
+fixtures, strict TypeScript/MTS consumers and relevant host/build/docs gates.
+Unknown, duplicate, missing/nonregular support or explicit broader requests keep
+the normal fallback. Historical source corrections still require their original
+guard table; a controlled routing fixture never requalifies a changed baseline.
+The controller executes fixed Node programs and does not repeat expensive Root
+Vitest journeys. No model, provider, engine, accuracy or full-system suite is run.

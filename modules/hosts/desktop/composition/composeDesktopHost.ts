@@ -2,6 +2,8 @@ import {captureOriginalHeadlessHostAssembly, captureOriginalTrainingInvocationRe
   type CapturedOriginalHeadlessHostAssembly} from "../../shared/composition/originalModelInvocationScope";
 import {composeDesktopFrontierAssistant} from "./composeDesktopFrontierAssistant";
 import {composeDesktopHeadlessImageSources} from "./composeDesktopHeadlessImageSources";
+import {composeDesktopHeadlessImageConnection} from "./composeDesktopHeadlessImageConnection";
+import {originalModelPositive} from "../../../application/use-cases/model/original-model-task-support";
 import {composeHeadlessQuestionTemplates, type HeadlessQuestionTemplateScope} from "../../shared/composition/composeHeadlessQuestionTemplates";
 import {composeInAppHeadlessForward} from "../../shared/composition/composeInAppHeadlessForward";
 import {composeOriginalHeadlessReadLifetime, composeOriginalHeadlessLocalFilePreviewLifetime,
@@ -854,6 +856,7 @@ export function composeDesktopHost(
   const taskReconciler = createOwnedTaskReconciler();
   let headlessReadHandler: DesktopHeadlessReadHandler | undefined;
   let headlessImageSources: ReturnType<typeof composeDesktopHeadlessImageSources> | undefined;
+  let headlessImageConnection: ReturnType<typeof composeDesktopHeadlessImageConnection>;
   let headlessUserInput: ReturnType<typeof composeDesktopHeadlessUserInput>;
   let frontierAssistant: ReturnType<typeof composeDesktopFrontierAssistant> | undefined;
   let headlessConnection: DesktopHeadlessConnection | undefined;
@@ -898,6 +901,7 @@ export function composeDesktopHost(
       taskReconciler.stopAccepting();
       closeImageAdmission?.();
       headlessImageSources?.closeAdmission();
+      headlessImageConnection?.closeAdmission();
       const failures: unknown[] = [];
       const failed = (stage: "connection" | "system-owners" | "image-sources" | "owned-runtimes" | "conversation" |
         "model-observers" | "app-observers" | "question-observers" | "audit", error: unknown) => {
@@ -914,6 +918,7 @@ export function composeDesktopHost(
       try {await Promise.all([...headlessBuildOwners].map(owner => owner.waitForSystemBuildIdle())); headlessBuildOwners.clear();} catch (error) {failed("system-owners", error);}
       // Join original lazy setup before stopping runtimes. A late constructor
       // must not create a runtime after its shutdown check has already passed.
+      try {await headlessImageConnection?.waitForOperations();} catch (error) {failed("image-sources", error);}
       try {await headlessImageSources?.waitForOperations();} catch (error) {failed("image-sources", error);}
       try {
         await shutdownOwnedTasks({ reconciler: taskReconciler,
@@ -2524,7 +2529,8 @@ export function composeDesktopHost(
               }});
           }
           // Set only by this Root's private app forwarder, never by API data or
-          // absence of an original frame. Public connector entry stays ordinary.
+          // absence of an original frame. External images enter only through
+          // their separately authenticated original Root connection.
           const inAppEntry = new AsyncLocalStorage<true>();
           const workflows = new HeadlessWorkflowMetadataUseCase(systemRunWorkflow.useCases);
           let getReleaseTestReader: (() => Promise<OwnedSystemReleaseTestReader | undefined>) | undefined;
@@ -2572,6 +2578,7 @@ export function composeDesktopHost(
           const readTrainingReview: OwnedHeadlessTrainingCompletionReader = async query =>
             (await getOriginalTrainingReview?.())?.readOwnedTrainingReview?.(query) ?? {ok: false, code: "headless.unavailable"};
           headlessReadHandler = composeDesktopHeadlessReads({
+            getImageOperations:()=>headlessImageConnection?.getOperations(),
             hostIncarnationId,
             identity,
             authorization: workspaceAuthorization,
@@ -2863,7 +2870,7 @@ export function composeDesktopHost(
               const {composeDesktopHeadlessAssetDraftArtifacts, composeDesktopHeadlessSystemReleaseArtifacts} = await import("./composeDesktopHeadlessAssetDraftArtifacts");
               if (headlessReadAdmissionClosed) throw new Error("Headless asset draft host is unavailable.");
               const review = composeDesktopHeadlessPlanReview({
-                ...(captureAppOriginals && headlessImageSources ? {
+                ...((captureAppOriginals || headlessImageConnection) && headlessImageSources ? {
                   imageGenerationReview: headlessImageSources.imageGenerationReview,
                   imageImportReview: headlessImageSources.imageImportReview,
                 } : {}),
@@ -2948,8 +2955,14 @@ export function composeDesktopHost(
               ? appReview ??= createReview(true) : getOrdinaryReview();
             getOriginalTrainingReview = getReview;
             getReleaseTestReader = async () => (await getReview()).readOwnedSystemTestTask;
+            if (headlessImageSources && sharedHeadlessAutomation?.createRootExternalImages) {
+              headlessImageConnection=composeDesktopHeadlessImageConnection({hostIncarnationId,identity,sources:headlessImageSources,
+                createNative:sharedHeadlessAutomation.createRootExternalImages,
+                isOpen:()=>!headlessReadAdmissionClosed&&sharedHeadlessAutomation.isCurrent()});
+            }
             const headlessPlanReview = planReviewOwner ? {
               hostIncarnationId, allowModelDownload: true, allowModelReferenceSave: true,
+              ...(headlessImageConnection?{allowModelImageGeneration:true as const,allowModelImageImport:true as const}:{}),
               allowModelTraining: true, allowModelTrainingSave: true,
               allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true,
               allowSystemDesignChanges: true, allowSystemBuilds: Boolean(systemBuildOptions), allowSystemTests: Boolean(systemBuildOptions), allowSystemReleases: Boolean(systemBuildOptions), allowSystemOperations: Boolean(headlessSystemOperationNativePorts),
@@ -2961,6 +2974,18 @@ export function composeDesktopHost(
                 return (await getReview()).execute(...args);
               },
               async runStep(...args: Parameters<NonNullable<ReturnType<typeof composeDesktopHeadlessPlanReview>["runStep"]>>) {
+                if (inAppEntry.getStore()!==true && headlessImageConnection) {
+                  const result=await headlessImageConnection.runStep(...args);
+                  // Only an explicitly classified ordinary stored step may
+                  // delegate. Refused/opaque image paths never fall through.
+                  if (result!==undefined) {
+                    const grant=args[1],registration=grant.isCurrent,delivery=grant.isOperationCurrent;
+                    return {result,async publishIfCurrent(publish:()=>boolean){
+                      return !headlessReadAdmissionClosed&&registration===grant.isCurrent&&delivery===grant.isOperationCurrent&&
+                        originalModelPositive(()=>registration?.())&&(!delivery||originalModelPositive(delivery))&&publish();
+                    }};
+                  }
+                }
                 return (await getReview()).runStep!(...args);
               },
               async cancelSystemBuild(...args: Parameters<NonNullable<ReturnType<typeof composeDesktopHeadlessPlanReview>["cancelSystemBuild"]>>) {
@@ -3017,6 +3042,7 @@ export function composeDesktopHost(
               presentation: uiControlOwner,
               planReview: headlessPlanReview,
               modelTaskControl: assistantModelControl,
+              imageActions:headlessImageConnection,
               dataPreview: assistantDataPreview,
               authoring: options.persistence?.documents ? composeDesktopHeadlessAuthoring({
                 hostIncarnationId, identity, platformDocuments: options.persistence.documents, rootDirectory: registerOptions.storageRootDirectory,

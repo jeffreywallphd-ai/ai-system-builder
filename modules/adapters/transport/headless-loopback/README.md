@@ -1,5 +1,22 @@
 # Desktop headless loopback transport
 
+## Configured Desktop image operations
+
+Root may provide one original `imageActions` handler and generation/import plan
+flags. Plan-review pairings can then use the existing read and approved-step
+paths plus `/aisb-headless/v1/image-task-control` for exact Stop. A read cannot
+cancel. Missing handlers, mixed modes, foreign host/workspace, changed grants,
+unknown fields and mismatched replies refuse before disclosure. Revalidate the
+original credential, current HTTP delivery and reply target after asynchronous
+work. A disconnected response never stops or releases accepted image work.
+
+The same eight-request budget also bounds Root's pre-source authority refreshes.
+All existing byte, connection, admission and timeout limits remain. Checkpoint
+preview remains an ordinary five-second local read with no runtime setup.
+Generation and separately approved import use the original approved-step budget.
+Stop acknowledgement explicitly proves no physical completion. Controlled
+protocol fixtures do not qualify an installed engine/model or native cleanup.
+
 A decoded plan-step request with a current plan-review grant can wait up to
 75 seconds for its response, allowing the existing 60-second worker startup.
 TLS, headers, body receipt and ordinary responses keep their five-second limits.

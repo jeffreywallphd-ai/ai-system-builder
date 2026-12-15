@@ -16,6 +16,7 @@ import {captureOriginalHeadlessTaskStep, captureOriginalHeadlessBuildControl, ma
   type OriginalHeadlessBuildControlBinding} from "./originalHeadlessTaskControlSelection";
 import type {InAppFrontierAssistantOptions, RootInAppFrontierAssistantOptions} from "./composeInAppFrontierAssistant";
 import type {composeExternalHeadlessQuestionChannel, RootExternalHeadlessQuestionOptions} from "./composeExternalHeadlessQuestionChannel";
+import type {composeHeadlessImageExternalEntry, RootExternalHeadlessImageOptions} from "./composeHeadlessImageExternalEntry";
 import type {InAppAssistantSourceFactory} from "../../../application/ports/frontier-assistant";
 import {HEADLESS_APPROVED_TURN_OPERATION, parseHeadlessApprovedTurnRequest, parseHeadlessReadRequest,
   readHeadlessApprovedTurnResult} from "../../../contracts/headless";
@@ -42,6 +43,7 @@ interface OriginalHeadlessHostAssembly {
   createInAppSource(options: InAppFrontierAssistantOptions, mode?: "production" | "controlled-qualification"): InAppAssistantSourceFactory | undefined;
   createRootInAppSource(options: RootInAppFrontierAssistantOptions, mode?: "production" | "controlled-qualification"): InAppAssistantSourceFactory | undefined;
   createRootExternalQuestions(options: RootExternalHeadlessQuestionOptions): ReturnType<typeof composeExternalHeadlessQuestionChannel> | undefined;
+  createRootExternalImages?: (options: RootExternalHeadlessImageOptions) => ReturnType<typeof composeHeadlessImageExternalEntry> | undefined;
   createRootToolEntry(options: RootHeadlessToolEntryOptions): RootHeadlessToolEntry | undefined;
   isCurrent(): boolean;
   stopAdmission(): void;
@@ -93,6 +95,7 @@ export function captureOriginalHeadlessHostAssembly(options: {
     isCurrent: () => same() && binding.isCurrent() === true && same(), stopAdmission: binding.stopAdmission,
     bindOriginalOwners: binding.bindOriginalOwners, createInAppSource: binding.createInAppSource,
     createRootInAppSource: binding.createRootInAppSource, createRootExternalQuestions: binding.createRootExternalQuestions,
+    createRootExternalImages: binding.createRootExternalImages,
     createRootToolEntry: binding.createRootToolEntry});
 }
 export type CapturedOriginalHeadlessHostAssembly = NonNullable<ReturnType<typeof captureOriginalHeadlessHostAssembly>>;

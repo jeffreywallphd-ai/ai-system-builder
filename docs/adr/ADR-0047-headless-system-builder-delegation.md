@@ -1,5 +1,37 @@
 # ADR-0047: Delegated Headless System Builder Access
 
+## Original Desktop external image connection
+
+Extend the accepted original Root image source to authenticated Desktop
+plan-review clients. The private factory reuses the same broker, original tools,
+Root entry, durable lane and retained native observers. It exposes no public
+factory or substitute executor. The original registration owns accepted work;
+HTTP fences govern only the current request and delivery. Reuse the existing
+eight-request limit before authority refreshes, then the original serial native
+admission. Unknown authority IO stays in shutdown drain; overflow creates none.
+
+Classify an exact approved saved step through the existing private transaction
+reader. The public plan-status contract continues to hide saved operations.
+Only an explicitly known ordinary operation can delegate; missing, changed or
+opaque selection cannot fall through. Image reads and original controls use
+closed target-correlated contracts. Generation and Artifact import preserve
+separate original approvals and business permissions. Source access and transient
+prompt handling do not grant publication or cleanup rights.
+
+Cold checkpoint preview uses the existing local Model metadata adapter and
+guarded safe-weight inspector. It must not initialize Asset or image/runtime
+services. Preserve original IO registration, current policy, file integrity and
+confirmed close checks. Read/header/body deadlines and resource policies are
+unchanged. Native services are loaded only for an approved generation step.
+`imageOperations` describes configured routes separately from generic reads;
+it proves no readiness, supplier rights, execution authority or physical custody.
+
+The production Desktop MCP/stdio opt-in extends four existing schemas, retaining
+all discovery/tool/byte/concurrency bounds. Version2 portable references preserve
+default schemas and list exact Desktop image overrides. Managed activation and
+installed-model/native/host/final qualification remain separate work. Controlled
+Root/Core/SQLite/TLS/SDK fixtures cannot supply those later proofs.
+
 ## Normal Desktop assistant assembly selection
 
 The trusted application bootstrap selects one original shared assembly through

@@ -25,6 +25,7 @@ export function composeDesktopHeadlessConnection(dependencies: {
   readonly planReview?: Parameters<typeof startDesktopHeadlessLoopback>[0]["planReview"];
   readonly userInput?: Parameters<typeof startDesktopHeadlessLoopback>[0]["userInput"];
   readonly modelTaskControl?: Parameters<typeof startDesktopHeadlessLoopback>[0]["modelTaskControl"];
+  readonly imageActions?: Parameters<typeof startDesktopHeadlessLoopback>[0]["imageActions"];
   readonly allowNewModelSourcePairings?: true;
   readonly dataPreview?: Parameters<typeof startDesktopHeadlessLoopback>[0]["dataPreview"];
   /** Synthetic composition may exercise access without registering a dispatch handler. */
@@ -97,6 +98,7 @@ export function composeDesktopHeadlessConnection(dependencies: {
       planReview: dependencies.planReview,
       userInput: dependencies.userInput,
       modelTaskControl: dependencies.modelTaskControl,
+      imageActions: dependencies.imageActions,
       dataPreview: dependencies.dataPreview,
       isAdmitted: () => open && endpoint !== undefined,
     });

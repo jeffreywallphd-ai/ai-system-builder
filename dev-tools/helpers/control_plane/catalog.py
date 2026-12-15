@@ -62961,6 +62961,50 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+
+# The Desktop connector extends the current complete app image cohort. Every
+# permitted subset still runs the same whole programs and original consumers.
+# No historical postimage or receipt is adopted to select this current route.
+DESKTOP_IMAGE_CONNECTOR_SCOPE = ('modules/hosts/desktop/composition/composeDesktopHost.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessConnection.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessImageSources.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessImageConnection.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-image-connection.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-connection.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-image-connector-connection.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-image-assistant.fixture.ts', 'modules/hosts/shared/composition/composeHeadlessImageExternalEntry.ts', 'modules/hosts/shared/composition/tests/headless-image-external-entry.unit.test.ts', 'modules/hosts/shared/composition/headlessImageGenerationExecution.ts', 'modules/hosts/shared/composition/headlessImageToolActions.ts', 'modules/hosts/shared/composition/tests/headless-image-tool-actions.unit.test.ts', 'modules/contracts/headless/headless-image-actions.ts', 'modules/contracts/headless/headless-read-result.ts', 'modules/contracts/headless/tests/headless-image-actions.unit.test.ts', 'modules/contracts/headless/tests/headless-read-request.unit.test.ts', 'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts', 'modules/adapters/transport/headless-loopback/tests/desktop-headless-image.integration.test.ts', 'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts', 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts', 'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts', 'modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts', 'modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts', 'skills/control-ai-system-builder/SKILL.md', 'skills/control-ai-system-builder/references/models.md', 'skills/control-ai-system-builder/references/mcp-tools.json', 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_desktop_image_assistant.py', 'dev-tools/helpers/tests/test_control_plane_desktop_image_sources.py', 'dev-tools/helpers/tests/test_control_plane_desktop_image_connector.py', 'dev-tools/helpers/README.md', 'docs/diagnostics/ai-development-control-plane.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/context/packs/desktop-host.pack.md', 'docs/context/packs/image-generation.pack.md', 'docs/security/headless-system-builder-threat-model.md', 'modules/hosts/desktop/composition/README.md', 'modules/hosts/shared/composition/README.md', 'modules/contracts/headless/README.md', 'modules/adapters/transport/headless-loopback/README.md', 'modules/adapters/transport/headless-mcp/README.md', 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts', 'modules/hosts/shared/composition/originalModelInvocationScope.ts', 'modules/hosts/shared/composition/tests/root-headless-image-tool-entry.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-image-sources.unit.test.ts')
+DESKTOP_IMAGE_CONNECTOR_NODE_TESTS = ('modules/hosts/shared/composition/tests/headless-image-external-entry.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-image-connection.unit.test.ts', 'modules/adapters/transport/headless-loopback/tests/desktop-headless-image.integration.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts', 'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-connection.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts', 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts')
+DESKTOP_IMAGE_CONNECTOR_MTS_TYPES = ('modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts', 'modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts', 'modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts', 'modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts')
+DESKTOP_IMAGE_ASSISTANT_SCOPE = tuple(dict.fromkeys(DESKTOP_IMAGE_ASSISTANT_SCOPE + DESKTOP_IMAGE_CONNECTOR_SCOPE))
+DESKTOP_IMAGE_ASSISTANT_VITEST_TESTS += ("modules/hosts/desktop/composition/tests/desktop-image-connector-connection.unit.test.ts",)
+DESKTOP_IMAGE_ASSISTANT_TYPES = tuple(dict.fromkeys(DESKTOP_IMAGE_ASSISTANT_TYPES + ('modules/hosts/desktop/composition/composeDesktopHost.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessConnection.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessImageSources.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessImageConnection.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-image-connection.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-connection.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-image-connector-connection.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-image-assistant.fixture.ts', 'modules/hosts/shared/composition/composeHeadlessImageExternalEntry.ts', 'modules/hosts/shared/composition/tests/headless-image-external-entry.unit.test.ts', 'modules/hosts/shared/composition/headlessImageGenerationExecution.ts', 'modules/hosts/shared/composition/headlessImageToolActions.ts', 'modules/hosts/shared/composition/tests/headless-image-tool-actions.unit.test.ts', 'modules/contracts/headless/headless-image-actions.ts', 'modules/contracts/headless/headless-read-result.ts', 'modules/contracts/headless/tests/headless-image-actions.unit.test.ts', 'modules/contracts/headless/tests/headless-read-request.unit.test.ts', 'modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts', 'modules/adapters/transport/headless-loopback/tests/desktop-headless-image.integration.test.ts', 'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts', 'modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts', 'dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts', 'modules/hosts/shared/composition/composeHeadlessHostAutomation.ts', 'modules/hosts/shared/composition/originalModelInvocationScope.ts', 'modules/hosts/shared/composition/tests/root-headless-image-tool-entry.unit.test.ts', 'modules/hosts/desktop/composition/tests/desktop-headless-image-sources.unit.test.ts', 'modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts')))
+DESKTOP_IMAGE_ASSISTANT_CHECKS |= {"headless-root-image-entry-unit", "headless-root-image-entry-types",
+    "headless-desktop-image-connector-unit", "headless-desktop-image-connector-types"}
+DESKTOP_IMAGE_ASSISTANT_REQUIRED = tuple(dict.fromkeys(DESKTOP_IMAGE_ASSISTANT_REQUIRED + DESKTOP_IMAGE_ASSISTANT_SCOPE +
+    DESKTOP_IMAGE_CONNECTOR_NODE_TESTS + DESKTOP_IMAGE_CONNECTOR_MTS_TYPES + ("node_modules/@modelcontextprotocol/client/package.json",)))
+for identity in ("headless-desktop-image-assistant-unit", "headless-desktop-image-assistant-types", "headless-desktop-image-assistant-vitest"):
+    PUBLISHED_FORM_CHECKS[identity]["sources"] = DESKTOP_IMAGE_ASSISTANT_SCOPE
+PUBLISHED_FORM_CHECKS["headless-desktop-image-assistant-unit"]["automatic_coverage_sources"] = DESKTOP_IMAGE_ASSISTANT_SCOPE
+# Related legacy connector/stdio files remain complete runtime regressions.
+# They were never strict CommonJS roots: the stdio file imports real ESM and
+# has its own existing fixture typing. Keep all prior typed roots and add
+# changed/new source consumers under their correct CommonJS or NodeNext mode.
+DESKTOP_IMAGE_ASSISTANT_TYPES = tuple(name for name in DESKTOP_IMAGE_ASSISTANT_TYPES if name not in {
+    "modules/hosts/desktop/composition/tests/desktop-headless-connection.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts"})
+PUBLISHED_FORM_CHECKS["headless-desktop-image-assistant-types"]["command"] = (
+    "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+    "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--jsx", "react-jsx", "--lib", "ES2024,DOM") + DESKTOP_IMAGE_ASSISTANT_TYPES
+PUBLISHED_FORM_CHECKS["headless-desktop-image-assistant-vitest"]["command"] = ("dev-tools/helpers/run_vitest_checks.mjs", "--") + DESKTOP_IMAGE_ASSISTANT_VITEST_TESTS
+PUBLISHED_FORM_CHECKS.update({
+    "headless-desktop-image-connector-unit": {
+        "automatic_sources": DESKTOP_IMAGE_CONNECTOR_NODE_TESTS,
+        "automatic_required_files": DESKTOP_IMAGE_CONNECTOR_NODE_TESTS,
+        "automatic_coverage_sources": DESKTOP_IMAGE_ASSISTANT_SCOPE, "sources": DESKTOP_IMAGE_ASSISTANT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--") + DESKTOP_IMAGE_CONNECTOR_NODE_TESTS,
+        "timeout": 300,
+    },
+    "headless-desktop-image-connector-types": {
+        "companion_to": "headless-desktop-image-connector-unit", "sources": DESKTOP_IMAGE_ASSISTANT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "nodenext", "--moduleResolution", "nodenext", "--esModuleInterop", "--lib", "ES2024,DOM") + DESKTOP_IMAGE_CONNECTOR_MTS_TYPES,
+        "timeout": 180,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -67843,7 +67887,10 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "headless-desktop-image-assistant-unit", "headless-desktop-image-assistant-types", "headless-desktop-image-assistant-vitest"}
             covered[name] = sorted(set(covered[name]) & DESKTOP_IMAGE_ASSISTANT_CHECKS | related)
         controller = next(check for check in selected if check["id"] == "control-plane")
-        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_desktop_image_assistant.py"]
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_desktop_image_assistant.", "test_control_plane_desktop_image_connector.",
+                "test_control_plane_desktop_image_sources.DesktopImageSourcesTests.test_exact_successor_keeps_full_programs_and_requires_every_inherited_source")
+            for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

@@ -8,7 +8,7 @@ import { createStructuredOrganizationRepositories } from "../../../../adapters/p
 import { createLocalWorkspaceRepository } from "../../../../adapters/persistence/workspace";
 import { initializeLocalIdentityProfile } from "../../../../adapters/security/local-identity";
 import type { IpcMainHandlePort } from "../../../../adapters/transport/ipc-electron/ipcMainHandlePort";
-import { HEADLESS_CONTRACT_VERSION as version, HEADLESS_READ_OPERATIONS, isHeadlessHostIncarnationId } from "../../../../contracts/headless";
+import { HEADLESS_CONTRACT_VERSION as version, HEADLESS_READ_OPERATIONS,HEADLESS_IMAGE_OPERATIONS, isHeadlessHostIncarnationId } from "../../../../contracts/headless";
 import { createDesktopSystemBuilderRequest, DESKTOP_SYSTEM_BUILDER_CHANNELS } from "../../../../contracts/ipc";
 import { createOrganizationId } from "../../../../contracts/organization";
 import type { OrganizationRole } from "../../../../contracts/organization";
@@ -32,6 +32,25 @@ const grant: DesktopHeadlessReadGrant = {
   organizationId, principalId, registeredClientId: "fixture-client",
   workspaceIds: [workspaceId], operations: HEADLESS_READ_OPERATIONS,
 };
+
+test("image discovery describes only the configured original Root routes and never opens sources",async()=>{
+  let calls=0,open=true;
+  const read=composeDesktopHeadlessReads({hostIncarnationId,identity:grant,
+    workspaceRepository:{async readWorkspace(){return {workspaceId,organizationId,status:"active",displayName:"Synthetic",createdAt:at,updatedAt:at};}},
+    authorization:{async authorizeWorkspaceOperation(){}},getUseCases(){assert.fail("Discovery cannot open business services.");},
+    getImageOperations(){calls++;return HEADLESS_IMAGE_OPERATIONS;},isOpen:()=>open});
+  for(const current of [grant,{...grant,planReview:true as const}]) {
+    const result=await read(request("host.describe",{}),async()=>current);assert.ok(result.ok&&result.operation==="host.describe");
+    assert.equal(result.value.imageOperations,undefined);assert.equal(calls,0);
+  }
+  const current={...grant,planReview:true as const,isCurrent:()=>true};
+  const limited=await read(request("host.describe",{}),async()=>current);assert.ok(limited.ok&&limited.operation==="host.describe");
+  assert.deepEqual(limited.value.imageOperations,HEADLESS_IMAGE_OPERATIONS.filter(op=>op!=="models.preview-image-inputs"));
+  const full=await read(request("host.describe",{}),async()=>({...current,modelSourceRead:true as const}));
+  assert.ok(full.ok&&full.operation==="host.describe");assert.deepEqual(full.value.imageOperations,HEADLESS_IMAGE_OPERATIONS);
+  assert.ok(full.value.operations.every(op=>!HEADLESS_IMAGE_OPERATIONS.some(image=>image===(op as string))));
+  open=false;assert.deepEqual(await read(request("host.describe",{}),async()=>current),forbidden);assert.equal(calls,2);
+});
 
 test("training inputs retain the original method, reply and every grant through bounded policy waits", async () => {
   const target = {hostIncarnationId, workspaceId, model: {modelRecordId: "model.fixture", updatedAt: at},
@@ -93,7 +112,7 @@ test("Desktop preparation previews keep the compiled command private and require
       assert.equal(authority.hostIncarnationId, hostIncarnationId);
       if (!await authority.stillAllowed()) return {ok: false, code: "headless.forbidden" as const};
       afterRead?.();
-      return {ok: true, prepared: {command: {sourceArtifactIds: ["private-source"]} as never,
+      return {ok: true, prepared: {command: {sourceArtifactIds: ["private-source"]} as never,admissionSources:[],
         preview: {...preview, ...(extra ? {privateCommand: "private-source"} : {})}}} as const;
     }};},
   });
@@ -136,7 +155,7 @@ test("Desktop dataset queries stay lazy and use current plan-review, artifact an
     const query = request(operation, {hostIncarnationId, workspaceId: dataWorkspaceId, ...target});
     assert.deepEqual(await handler(query, async () => plain), forbidden);
     allowed = false;
-    const initial = opens;
+    const initial:number = opens;
     assert.deepEqual(await handler(query, async () => current), forbidden);
     assert.equal(opens, initial);
     allowed = true;

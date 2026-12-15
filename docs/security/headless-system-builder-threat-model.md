@@ -1,5 +1,30 @@
 # Headless System Builder threat model
 
+## Authenticated Desktop image connection
+
+Security-relevant: a paired external assistant can request approved image work.
+Protect against stale/mixed credentials, cross-workspace or cross-client task
+selection, arbitrary file selection, private text disclosure, implicit import,
+ordinary-executor fallback and request-disconnect-as-native-completion errors.
+
+Use original Root sources, broker/entry, scoped approvals, current role checks,
+safe checkpoint/output readers, durable lane and native retention. Keep image
+metadata separate from generic read permissions. Source consent and Model read
+are required for checkpoint disclosure; import retains its own Artifact scopes
+without borrowing unrelated Model read. Only a known ordinary saved step may
+delegate. All failed/unknown image selections stay closed. Capture nested Node
+data and original callbacks before reflection/awaits. Preserve transient text,
+encoded-byte limits, target correlation and current post-wait publication.
+
+Bound authority IO with the same original eight-request transport ceiling before
+any refresh callback. Hold unknown work through shutdown. Read-only checkpoint
+inspection uses local metadata and the existing inspector, not runtime setup;
+file identity, safe header, digest and confirmed close remain required. Route
+metadata, saved UUIDs and Stop acknowledgements prove no worker settlement.
+Only the original observer can release accepted work. No new provider, engine,
+credential, storage/security policy, external relay or cleanup authority is added.
+Controlled tests leave actual installed/native/host and final evidence pending.
+
 ## Private in-app image-source forwarding
 
 Security-relevant: add one optional private image source to the existing in-app

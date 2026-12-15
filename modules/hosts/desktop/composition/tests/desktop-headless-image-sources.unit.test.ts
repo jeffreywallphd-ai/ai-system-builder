@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import {test, type TestContext} from "node:test";
+import {test,mock, type TestContext} from "node:test";
 import {createHash, randomUUID} from "node:crypto";
 import {mkdir} from "node:fs/promises";
+import fileOperations from "node:fs/promises";
+import {syncBuiltinESMExports} from "node:module";
 import {join} from "node:path";
 import {HEADLESS_CONTRACT_VERSION as version, parseHeadlessBuildPlanProposal} from "../../../../contracts/headless";
 import {createStructuredOrganizationRepositories} from "../../../../adapters/persistence/organization";
@@ -64,9 +66,10 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite" = "Core") {
     return {outcome: result, reply: result.kind === "reply" ? JSON.parse(result.resultJson) : undefined, invocation};
   };
   const preview = {version, operation: "models.preview-image-inputs", input: {...f.target, modelRecordId: f.model.modelRecordId, updatedAt: at, fileName: "synthetic.safetensors"}};
+  const startRequest={version,operation:"plan.run-step",input:{...f.target,fingerprint:f.startInput.fingerprint,approvalRevision:f.startInput.approvalRevision,step:1},transient:{prompt:f.f.prompt}};
   const finish = async () => {f.app.native.terminal = true; source.closeAdmission(); direct.closeAdmission(); await source.waitForOperations(); await direct.waitForOperations();
     for (const original of retained) assert.equal(await original.isSettled(), true, "Original IO must close before fixture cleanup.");};
-  return {...f, scope, models, state, options, source, direct, broker, originalScope, retained, call, preview, finish, repositories};
+  return {...f, scope, models, state, options, source, direct, broker, originalScope, retained, call, preview,startRequest, finish, repositories};
 }
 
 for (const storage of ["Core", "SQLite"] as const) test(`${storage}: original Desktop source is inert, previews exact bytes and starts the existing image owner`, async t => {
@@ -76,7 +79,7 @@ for (const storage of ["Core", "SQLite"] as const) test(`${storage}: original De
     const listed = f.broker.listTools(); assert.ok(listed); assert.equal(f.state.calls, 0);
     const preview = await f.call("aisb_model_workflow", {...f.target, selection: {kind: "image-inputs", modelRecordId: f.model.modelRecordId, updatedAt: f.model.createdAt, fileName: "synthetic.safetensors"}});
     assert.equal(preview.reply.ok, true, JSON.stringify(preview.reply)); assert.deepEqual(preview.reply.value.checkpointReference, f.checkpointReference);
-    assert.equal(f.state.calls, 1); assert.equal(f.app.native.submissions, 0);
+    assert.equal(f.state.calls, 0,"Checkpoint metadata reads cannot initialize image/asset/runtime services."); assert.equal(f.app.native.submissions, 0);
     const start = await f.call("aisb_run_approved_build_step", f.startInput);
     assert.equal(start.reply?.ok, true, JSON.stringify({outcome: start.outcome, reply: start.reply, calls: f.state.calls, native: f.app.native,
       tasks: await f.f.scoped.listDocuments("headless/images/plan-tasks")})); assert.equal(start.reply.value.kind, "started");
@@ -128,24 +131,77 @@ test("ordinary approved steps and unknown task controls do not initialize Deskto
   } finally {await f.finish();}
 });
 
-for (const kind of ["source", "model"] as const) test(`active ${kind} fulfillment is never assimilated and keeps independent uncertainty`, async t => {
+test("active runtime source fulfillment is never assimilated and keeps independent uncertainty", async t => {
   const f = await fixture(t);
   try {
     let hooks = 0;
-    const value = kind === "source" ? {} : {...f.model, sizeBytes: f.checkpoint.length};
+    const value = {};
     // Fulfill a genuine Promise first, then attach an active hook. Returning
     // its raw fulfillment from another async function would call that hook.
     const pending = Promise.resolve(value);
     Object.defineProperty(value, "then", {get() {hooks++; throw Error("Never assimilate this fulfillment");}});
     const retained: HeadlessAutomationInvocation<unknown>[] = [];
     const source = composeDesktopHeadlessImageSources({...f.options, originals: {retainOriginalInvocation(original) {retained.push(original); return true;}},
-      getSources: kind === "source" ? (() => pending) as never : async () => ({generation: f.app.generation, installRoot: f.directory,
-        models: {readRecordedModel: (() => pending) as never}})});
-    assert.equal((await source.run(f.preview, f.scope, () => true))?.ok, false);
+      getSources: (() => pending) as never});
+    assert.equal((await source.run(f.startRequest, f.scope, () => true))?.ok, false);
     assert.equal(hooks, 0); source.closeAdmission(); await assert.rejects(source.waitForOperations(), /unavailable/);
     assert.ok((await Promise.all(retained.map(original => original.isSettled()))).includes(false));
     assert.equal(f.app.native.submissions, 0);
   } finally {await f.finish();}
+});
+
+test("checkpoint metadata never opens an unrelated runtime Model reader, even one with an active fulfillment",async t=>{
+  const f=await fixture(t);
+  try {
+    let hooks=0,sourceCalls=0,modelCalls=0;
+    const value={...f.model,sizeBytes:f.checkpoint.length},pending=Promise.resolve(value);
+    Object.defineProperty(value,"then",{get(){hooks++;throw Error("Never assimilate an unrelated runtime model");}});
+    const retained:HeadlessAutomationInvocation<unknown>[]=[];
+    const source=composeDesktopHeadlessImageSources({...f.options,originals:{retainOriginalInvocation(original){retained.push(original);return true;}},
+      async getSources(){sourceCalls++;return {generation:f.app.generation,installRoot:f.directory,
+        models:{readRecordedModel:(()=>{modelCalls++;return pending;}) as never}};}});
+    const result=await source.run(f.preview,f.scope,()=>true);assert.ok(result?.ok,JSON.stringify(result));
+    assert.equal(sourceCalls+modelCalls+hooks,0);source.closeAdmission();await source.waitForOperations();
+    assert.ok((await Promise.all(retained.map(original=>original.isSettled()))).every(Boolean));assert.equal(f.app.native.submissions,0);
+  }finally{await f.finish();}
+});
+
+test("cold checkpoint metadata retains current Model permission and cannot initialize runtime on denial",async t=>{
+  const f=await fixture(t);
+  try {
+    assert.equal((await withoutModelRead(()=>f.direct.run(f.preview,f.scope,()=>true)))?.ok,false);
+    assert.equal(f.state.calls,0);assert.equal(f.app.native.submissions,0);
+    await f.models.updateModelRecord({workspaceId:f.scope.workspaceId,modelRecordId:f.model.modelRecordId,patch:{taskTags:["chat"]}});
+    assert.equal((await f.direct.run(f.preview,f.scope,()=>true))?.ok,false);
+    assert.equal(f.state.calls,0);assert.equal(f.app.native.submissions,0);
+  }finally{await f.finish();}
+});
+
+test("cold checkpoint preview preserves the original unconfirmed file-close participant",async t=>{
+  const f=await fixture(t),retained:HeadlessAutomationInvocation<unknown>[]=[],closers:(()=>Promise<void>)[]=[],restorers:(()=>void)[]=[];
+  const checkpointFile=join(f.directory,"source","synthetic.safetensors");
+  const originalOpen=fileOperations.open;
+  const hook=mock.method(fileOperations,"open",async(...args:Parameters<typeof originalOpen>)=>{
+    const handle=await Reflect.apply(originalOpen,fileOperations,args);
+    if(String(args[0])===checkpointFile){
+      const close=handle.close.bind(handle);closers.push(close);
+      const failure=mock.method(handle,"close",async()=>{throw Error("Synthetic file close is unconfirmed");});restorers.push(()=>failure.mock.restore());
+    }
+    return handle;
+  });syncBuiltinESMExports();
+  try {
+    const source=composeDesktopHeadlessImageSources({...f.options,originals:{retainOriginalInvocation(original){retained.push(original);return true;}}});
+    assert.equal((await source.run(f.preview,f.scope,()=>true))?.ok,false);
+    assert.ok(closers.length>0);assert.equal(f.state.calls,0);assert.equal(f.app.native.submissions,0);
+    assert.ok((await Promise.all(retained.map(original=>original.isSettled()))).includes(false),"A completed Promise cannot retire an unconfirmed file handle.");
+    source.closeAdmission();await assert.rejects(source.waitForOperations(),/unavailable/);
+  }finally{
+    hook.mock.restore();syncBuiltinESMExports();for(const restore of restorers)restore();
+    const closed=await Promise.allSettled(closers.map(close=>close()));
+    const failures=closed.filter(result=>result.status==="rejected");
+    let cleanupFailure:unknown;try{await f.finish();}catch(error){cleanupFailure=error;}
+    if(failures.length||cleanupFailure)throw new AggregateError([...failures,...(cleanupFailure?[cleanupFailure]:[])],"Exact controlled checkpoint cleanup remains unconfirmed.");
+  }
 });
 
 for (const kind of ["close", "replace"] as const) test(`a retainer ${kind} during source handoff prevents setup and closes only unused children`, async t => {
@@ -162,7 +218,7 @@ for (const kind of ["close", "replace"] as const) test(`a retainer ${kind} durin
       return true;
     }}};
     source = composeDesktopHeadlessImageSources(options);
-    assert.equal((await source.run(f.preview, f.scope, () => true))?.ok, false);
+    assert.equal((await source.run(f.startRequest, f.scope, () => true))?.ok, false);
     assert.equal(originalRetains, 3); assert.equal(f.state.calls, 0);
     assert.deepEqual(await Promise.all(retained.map(original => original.isSettled())), [true, true, true]);
     source.closeAdmission(); await source.waitForOperations();
@@ -195,7 +251,7 @@ test("unsupported setup contracts retain original uncertainty and join a known p
     const retained: HeadlessAutomationInvocation<unknown>[] = [];
     const source = composeDesktopHeadlessImageSources({...f.options, originals: {retainOriginalInvocation(original) {retained.push(original); return true;}},
       getSources: (() => pending) as never});
-    assert.equal((await source.run(f.preview, f.scope, () => true))?.ok, false); assert.equal(hooks, 0);
+    assert.equal((await source.run(f.startRequest, f.scope, () => true))?.ok, false); assert.equal(hooks, 0);
     source.closeAdmission(); let finished = false;
     const drain = source.waitForOperations().then(() => {finished = true;}, () => {finished = true;});
     await new Promise<void>(resolve => setImmediate(resolve)); assert.equal(finished, false);
@@ -233,7 +289,7 @@ test("Desktop source shutdown waits for original setup and refuses a late origin
     let release!: () => void, entered!: () => void;
     const ready = new Promise<void>(resolve => {entered = resolve;});
     f.state.onSources = () => {entered(); return new Promise<void>(resolve => {release = resolve;});};
-    const pending = f.call("aisb_model_workflow", {...f.target, selection: {kind: "image-inputs", modelRecordId: f.model.modelRecordId, updatedAt: f.model.createdAt, fileName: "synthetic.safetensors"}}); await ready;
+    const pending = f.call("aisb_run_approved_build_step", f.startInput); await ready;
     assert.equal(f.retained.length > 0, true); assert.equal(await f.retained[0].isSettled(), false);
     f.source.closeAdmission(); let drained = false;
     const drain = f.source.waitForOperations().then(() => {drained = true;});

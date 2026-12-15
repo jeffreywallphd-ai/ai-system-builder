@@ -1,5 +1,14 @@
 # Image Generation Context Pack
 
+Desktop headless image support is an explicit paired plan-review/MCP opt-in over
+the original Root image source and shared lane. Generation, same-original task
+controls, output review and separately approved import use the same app services.
+Keep registration and HTTP lifetime separate. Checkpoint metadata inspection
+must not load runtime/Asset services; preserve original safe-file/hash/close and
+current Model/source permission checks. Discovery and retained UUID lookup prove
+no native completion or model readiness. Managed activation and installed/native
+qualification remain separate. See ADR-0047 and the portable Model guide.
+
 ## Scope
 
 Use this pack for tasks involving image generation contracts, runtime lifecycle wiring, engine abstraction, and image asset semantics.

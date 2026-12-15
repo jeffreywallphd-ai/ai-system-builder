@@ -8,6 +8,8 @@ import type {HeadlessPlanStepTarget} from "./headless-plan-step-wire";
 import {HEADLESS_MAX_BUILD_PLAN_STEPS} from "./headless-system-management";
 
 export const HEADLESS_IMAGE_READ_OPERATIONS = ["models.preview-image-inputs", "models.image-plan", "models.image-task", "models.review-images"] as const;
+export const HEADLESS_IMAGE_OPERATIONS = [...HEADLESS_IMAGE_READ_OPERATIONS,"models.generate-image","models.import-images","models.cancel-image"] as const;
+export type HeadlessImageOperation=typeof HEADLESS_IMAGE_OPERATIONS[number];
 export type HeadlessImageReadOperation = typeof HEADLESS_IMAGE_READ_OPERATIONS[number];
 type Target = {readonly hostIncarnationId: HeadlessHostIncarnationId; readonly workspaceId: WorkspaceId};
 export type HeadlessImageReadRequest = {readonly version: typeof HEADLESS_CONTRACT_VERSION} & (

@@ -123,6 +123,8 @@ export type HeadlessReadResult =
         readonly hostIncarnationId: HeadlessHostIncarnationId;
         readonly workspaces: readonly WorkspaceId[];
         readonly operations: readonly HeadlessReadOperation[];
+        /** Configured image routes only; not model readiness or permission. */
+        readonly imageOperations?:readonly import("./headless-image-actions").HeadlessImageOperation[];
       };
     }
   | { readonly ok: true; readonly operation: "workspaces.list"; readonly value: readonly {

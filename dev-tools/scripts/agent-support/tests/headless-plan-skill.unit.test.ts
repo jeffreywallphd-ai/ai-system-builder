@@ -167,6 +167,24 @@ test("portable saved Asset examples execute the canonical finite readonly presen
 });
 const planModes = new Set(["plan-review", "managed-plan-review", "model-task-control", "managed-model-task-control"]);
 
+test("portable Desktop image schemas and guidance keep configured support separate from execution and import authority",()=>{
+  const reference=JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json","utf8"));
+  assert.equal(reference.schema_version,"headless-mcp-tool-reference-v2");
+  const mode=reference.modes.find((row:any)=>row.mode==="plan-review");assert.ok(mode);assert.equal(mode.tools.length,32);
+  assert.equal(reference.schema_overrides.length,1);
+  const variant=reference.schema_overrides[0];assert.equal(variant.mode,mode.mode);assert.equal(variant.profile,"desktop-image-actions");
+  assert.deepEqual(variant.tools.map((row:any)=>row.name).sort(),["aisb_model_workflow","aisb_preview_build_plan","aisb_request_build_plan_approval","aisb_run_approved_build_step"].sort());
+  for(const tool of variant.tools){assert.ok(mode.tools.includes(tool.name));assert.equal(tool.inputSchema.additionalProperties,false);}
+  const workflow=variant.tools.find((row:any)=>row.name==="aisb_model_workflow").inputSchema.properties.selection.oneOf;
+  for(const kind of ["image-inputs","image-plan","image-task","image-outputs"])assert.ok(workflow.some((row:any)=>row.properties.kind.const===kind));
+  assert.equal(JSON.stringify(reference.tools.find((row:any)=>row.name==="aisb_model_workflow").inputSchema).includes('"image-inputs"'),false);
+  const guide=readFileSync("skills/control-ai-system-builder/references/models.md","utf8").replace(/\s+/g," ");
+  for(const text of ["AISB_HEADLESS_ENABLE_IMAGE_ACTIONS=1","imageOperations","schema_overrides","not-checked","imagePrompt",
+    "cancelImageTaskId","not-proven","separate `models.import-images`","Generation consent", "original task UUID","Do not reconstruct ownership after a restart",
+    "Managed image connections remain unavailable","Installed model/engine"])
+    assert.ok(guide.includes(text),`Missing Desktop image boundary: ${text}`);
+});
+
 test("portable asset guidance uses bounded workspace reads without implying installation or execution", () => {
   const skill = readFileSync("skills/control-ai-system-builder/SKILL.md", "utf8");
   const guide = readFileSync("skills/control-ai-system-builder/references/assets.md", "utf8").replace(/\s+/g, " ");

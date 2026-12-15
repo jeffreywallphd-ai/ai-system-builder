@@ -1,5 +1,27 @@
 # Headless tools over MCP
 
+## Desktop image mode
+
+With an already paired plan-review connection, explicitly set
+`AISB_HEADLESS_ENABLE_IMAGE_ACTIONS=1` and `AISB_HEADLESS_ENABLE_PLAN_REVIEW=1`.
+The same four Model/plan tools gain image schemas; no tool is added. Discovery
+starts no source, file, provider, installation or model work. Managed image
+activation remains separate. Ordinary and unconfigured schemas keep refusing it.
+
+The production forwarder uses the same pinned TLS agent, fixed POST routes,
+four-request client budget and bounded JSON. Image reads map to the existing
+read route, Stop to the separate fixed image control path, and approved image
+generation/import to the existing step path. Correlate exact immutable requests
+and closed replies. Unknown Stop or execution results grant no retry. Preserve
+the transient prompt's existing character and encoded request-byte limits.
+
+The generated version2 reference preserves default `tools` and supplies exactly
+four `schema_overrides` for the `desktop-image-actions` profile of `plan-review`.
+Base discovery modes and tool lists stay unchanged. Install it with the
+portable skill and Model guide from the same revision. Do not silently merge
+image schemas into ordinary or Managed modes. Each override is collected from
+the actual production SDK catalog without a connection, pin or credential.
+
 ## Original question continuation
 
 Agent modes register `aisb_request_user_input` separately from the business tool

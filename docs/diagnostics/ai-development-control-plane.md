@@ -6097,3 +6097,18 @@ The candidate receipt separately runs the actual Desktop Root workflow in its
 Vitest profile; it is not repeated inside controller tests. Provider/native
 boundaries use declared synthetic inputs. Real installed engine/native, external
 transport and final-roadmap evidence remain separate.
+
+## Complete Desktop image connector checks
+
+The current Desktop image cohort extends the app/source checks with the original
+private Root factory, exact paired authority, finite TLS/MCP/stdio mapping and
+portable image guidance/reference variants. It keeps complete original app,
+source, ordinary connector, Model/image, approval/IPC/UI and Root-entry files.
+Both actual Desktop app and external connector fixtures run once in the Vitest
+feature program; the controller does not duplicate those journeys. Strict
+CommonJS/MTS and both host type consumers, server build and relevant documentation,
+architecture and agent gates remain selected. No test-name or full-system filter
+is introduced. Unknown/duplicate scopes, missing/nonregular support and explicit
+broader requests retain fallback. Old source corrections retain their production
+hash guards; routing fixtures never adopt changed source or an earlier pass.
+Controlled tests grant no installed-model, engine/native, host or parent closure.

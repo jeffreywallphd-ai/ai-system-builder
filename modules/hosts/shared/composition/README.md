@@ -1,5 +1,24 @@
 # Shared host composition
 
+## Private external image connection
+
+Only the captured original Root can create `createRootExternalImages`. It uses
+the existing broker, tools, entry and durable automation lane. Capture the same
+host/client/person/organization/workspace and original registration callback.
+Keep HTTP delivery fences separate from the accepted task's original owner.
+Currentness and source/method identity are rechecked after every policy wait.
+Node ingress captures nested passive metadata before portable decoding; bounded
+private prompt primitives remain transient and never enter a saved plan.
+
+Accepted image work stays in Root's original retention registry until its own
+native observer proves settlement. Same-task progress, review and Stop reuse
+that invocation without acquiring another model lane. An acknowledgement,
+request close or recorded UUID cannot release it. `models.image-plan` reads only
+an exact retained plan-step mapping and explicitly leaves native custody unchecked.
+It cannot control or adopt an unknown or historical job. Independent foreground
+drain remains mandatory before persistence teardown. Configured discovery grants
+no model readiness, permission, native proof or host qualification.
+
 ## Private in-app image forwarding
 
 The existing `composeInAppHeadlessForward` can accept one optional original image

@@ -1,5 +1,13 @@
 # Headless contracts
 
+The optional `host.describe.imageOperations` field describes only the finite
+configured image routes. It is separate from generic read operations and grants
+no Model/file permission, installation, runtime readiness or native custody.
+Image reads use exact saved versions or original task UUIDs. Stop uses its own
+fixed control path and original plan/revision/step. Generation and output import
+have separate exact approval contracts; transient text belongs only to generation.
+Default and unconfigured consumers keep their closed image refusal.
+
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
 These portable codecs describe bounded requests and responses. They grant no

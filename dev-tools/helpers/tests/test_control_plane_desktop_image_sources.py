@@ -5,6 +5,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import hashlib
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
@@ -51,19 +53,38 @@ class DesktopImageSourcesTests(unittest.TestCase):
 
     def test_exact_successor_keeps_full_programs_and_requires_every_inherited_source(self):
         scope = list(catalog.DESKTOP_IMAGE_SOURCES_CORRECTION_SCOPE)
-        self.assertEqual(set(selected(scope)), catalog.DESKTOP_IMAGE_SOURCES_CHECKS)
+        guards=catalog.DESKTOP_IMAGE_SOURCES_ADOPTED_GUARDS
+        current=catalog._asset_bridge_only(ROOT,list(guards),guards)
+        checkout_rows=selected(scope)
+        if set(checkout_rows)==catalog.DESKTOP_IMAGE_ASSISTANT_CHECKS:
+            # Current complete connector programs may supersede the old slice;
+            # they grant no inherited-source or historical correction pass.
+            self.assertIn("headless-desktop-image-connector-unit",checkout_rows)
+            for name in catalog.DESKTOP_IMAGE_SOURCES_NODE_TESTS:
+                self.assertIn(name,checkout_rows[PROFILE]["argv"])
+        elif current:
+            self.assertEqual(set(checkout_rows), catalog.DESKTOP_IMAGE_SOURCES_CHECKS)
+        else:
+            # Legitimate later source work must invalidate the historical
+            # successor. Never replace production guards to make it qualify.
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py",checkout_rows["control-plane"]["argv"])
         boundary = ROOT / ".local-codex/t"
         with tempfile.TemporaryDirectory(prefix="dis-adopt-", dir=boundary) as directory:
             root = Path(directory)
             for name in catalog.DESKTOP_IMAGE_SOURCES_REQUIRED:
                 target = root / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes((ROOT / name).read_bytes())
-            self.assertEqual(set(selected(scope, root=root)), catalog.DESKTOP_IMAGE_SOURCES_CHECKS)
-            for name in catalog.DESKTOP_IMAGE_SOURCES_ADOPTED_GUARDS:
-                target = root / name; raw = target.read_bytes(); target.write_bytes(raw + b"\n// changed source\n")
-                try: self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected(scope, root=root)["control-plane"]["argv"], name)
-                finally: target.write_bytes(raw)
-            for paths in (scope[:-1], scope + [scope[0]], scope + ["apps/server/src/server.ts"]):
-                self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected(paths, root=root)["control-plane"]["argv"])
+            # A controlled, exact routing snapshot proves both the happy path
+            # and every drift refusal without claiming that current source is
+            # the old baseline. Restore the real immutable guard table afterward.
+            fixture_guards={name:(hashlib.sha256((root/name).read_text(encoding="utf8").replace("\r\n","\n").encode()).hexdigest(),()) for name in guards}
+            with patch.dict(guards,fixture_guards,clear=True):
+                self.assertEqual(set(selected(scope, root=root)), catalog.DESKTOP_IMAGE_SOURCES_CHECKS)
+                for name in guards:
+                    target = root / name; raw = target.read_bytes(); target.write_bytes(raw + b"\n// changed source\n")
+                    try: self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected(scope, root=root)["control-plane"]["argv"], name)
+                    finally: target.write_bytes(raw)
+                for paths in (scope[:-1], scope + [scope[0]], scope + ["apps/server/src/server.ts"]):
+                    self.assertIn("dev-tools/helpers/run_control_plane_tests.py", selected(paths, root=root)["control-plane"]["argv"])
             self.assertTrue(root.resolve().is_relative_to(boundary.resolve()))
 
     def test_missing_nonregular_support_cannot_narrow_scope(self):

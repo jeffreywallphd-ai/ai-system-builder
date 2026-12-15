@@ -1,5 +1,15 @@
 # Context Pack: Desktop Host
 
+- Desktop image plan-review clients use the original private Root image factory,
+  broker, lane and source. Registration owns accepted tasks; HTTP fences govern
+  delivery only. The existing eight-request limit also bounds early authority
+  refreshes. Only known ordinary saved steps may fall through. Image generation
+  and Artifact import need separate approvals. Checkpoint previews use local
+  metadata and the guarded inspector without loading Asset/image/runtime
+  services. `imageOperations` advertises routes, never readiness or permission.
+  See ADR-0047 and the Headless threat model; installed/native/final proof stays
+  separate from controlled Root/TLS/MCP fixtures.
+
 - Public approved training uses the original Root lifecycle and task book.
   Read `models.preview-training-inputs` for exact saved versions and active
   Settings → Runtime policy. Capture methods/replies before policy waits and
