@@ -6041,3 +6041,18 @@ duplicate or nonregular scopes and explicit broader checks retain generic
 fallback. Existing routes and historical qualification are unchanged. Controller
 evidence executes the actual fixed Node command; it grants no actual engine,
 native ownership, host-tool, parent or whole-system qualification.
+## Original image-host approval checks
+
+The exact seventeen-file image-host approval contribution uses fixed whole-file
+Core/SQLite workflow checks, strict source/fixture and integrated host types,
+existing image/ordinary approval and UI consumers, server build and relevant
+documentation, architecture and agent gates. Its focused controller checks
+complete support, partial/unknown/duplicate scope, missing/nonregular files and
+explicit broader fallback, and executes the actual Node command. All required
+files are checked in bounded groups with the existing confinement rules.
+
+This is private host/repository composition evidence with declared controlled
+source metadata and policy denial. It starts no image engine, model or provider,
+does not activate public tools and supplies no actual Root/browser/PostgreSQL,
+native/source-byte or final qualification. Existing routes and explicit broader
+requests stay unchanged. No test-name filter or full-system suite is added.

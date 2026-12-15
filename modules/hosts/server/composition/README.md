@@ -1,5 +1,25 @@
 # Server host composition
 
+## Private image-plan review and approval
+
+The original proposal and browser/chat approval owners can receive separate
+`imageGenerationReview` and `imageImportReview` metadata sources. Require the
+original organization-context getter and stable-read publication; proposals also
+require the original model-host lifetime. Capture passive own flags and original
+validators, and recheck their identities after waits. Default Roots and public
+transports remain image-disabled.
+
+Use current actor/workspace/client policy and the existing exact plan,
+fingerprint, revision, deadline, approval modes and channels. Generation requires
+ModelRead; import requires ArtifactRead/Write. Mixed Context steps retain their
+original scopes. Approval view and decision publication repeat original policy
+under stable reads. Source eligibility failures deny new or advancing grants,
+while authorized denial, cancellation and revocation stay available. A validator
+compares metadata only in the original transaction; it starts no file or model
+work. Controlled Core/SQLite tests are not PostgreSQL, browser, Root, native
+execution or final roadmap qualification. Generic System dispatch still denies
+images; actual tool activation and image execution are separate tasks.
+
 `composeManagedDatasetPreparationFeature` reuses the same normal Dataset owner
 as Desktop. The Root forwards trusted optional construction-time admission.
 API Start captures the authenticated actor/workspace and acquires shared model

@@ -1082,3 +1082,21 @@ for controlled component tests. Root uses the original engine, installer and GPU
 probe defaults; no request, Settings record or model can select a replacement.
 These producer checks do not qualify actual host tools, installed model/engine
 execution, native custody or the full image workflow.
+## Private image-plan review and approval
+
+The original proposal and popup/chat approval owners accept independently
+configured `imageGenerationReview` and `imageImportReview` sources. Each captures
+only its own passive flags and original metadata validator. New and stored
+admission remain separate. Recheck configuration identity, original client/read
+lifetime, actor, active workspace and resource policy across waits and before
+commit. Generation requires ModelRead; import requires ArtifactRead/Write.
+Supported mixed Context plans retain their original model and artifact checks.
+
+Validate current source metadata only in the supplied owning transaction. Prepare
+checkpoint or output-file observations outside it. Missing, changed, rejected or
+unsupported validators cannot grant approval. Source eligibility withdrawal still
+allows otherwise authorized denial, cancellation and revocation. These private
+options enable no Root, tool, native execution, installation or implicit import;
+the generic System step executor still refuses images. Focused Core/SQLite tests
+use declared controlled source metadata. Actual host/engine workflows and final
+qualification remain separate.

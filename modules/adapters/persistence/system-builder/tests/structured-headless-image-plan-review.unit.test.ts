@@ -135,6 +135,25 @@ for (const storage of ["Core", "SQLite"] as const) {
     assert.equal(await facts(undefined, imports), undefined);
     assert.deepEqual(await facts(images), {requiresModelRead: true, requiresArtifactWrite: false, requiresImageGeneration: true});
   });
+
+  test(`${storage} mixed Context and image generation preserves the original Context permission family`, async t => {
+    const f = await fixture(t, storage), at = "2026-11-27T00:00:00.000Z";
+    const query = {operation: "context.query", idempotencyKey: randomUUID(),
+      reference: {workspaceId: f.scope.workspaceId, contextId: randomUUID(), taskId: randomUUID(), kind: "rag-database",
+        artifactDigest: "sha256:" + "d".repeat(64)}, queryDigest: "sha256:" + "e".repeat(64),
+      modelRecordId: "model.synthetic-embedding", modelUpdatedAt: at, maximumResults: 3, embeddingDevice: "cpu"};
+    const proposal = {...f.proposal, steps: [query, ...f.proposal.steps]};
+    const parsed = parseHeadlessBuildPlanProposal(proposal, f.host, {...f.caps, allowContextQuery: true}); assert.ok(parsed.ok);
+    const target = {...f.target, fingerprint: hash(parsed.preview)};
+    // Controlled saved-source eligibility isolates the permission projection.
+    // This is no RAG query, checkpoint observation or runtime qualification.
+    const images = {allowNew: true, allowStored: true, async validate() {return true as const;}};
+    const args = [...f.args] as typeof f.args; args[3] = async () => true; args[12] = true; args[26] = images;
+    assert.ok((await createStructuredHeadlessPlanReviewRepository(...args).propose({...f.query, target, proposal})).ok);
+    assert.deepEqual(await readStructuredHeadlessPlanModelPermission(f.partition, target,
+      false, false, false, false, false, false, false, images), {requiresModelRead: true,
+      requiresArtifactWrite: false, requiresImageGeneration: true, requiresContextModelRead: true});
+  });
 }
 
 for (const storage of ["Core", "SQLite"] as const) for (const channel of ["app-popup", "authenticated-chat"] as const)

@@ -1,5 +1,23 @@
 # Shared host composition
 
+## Original image-plan source capture
+
+`captureHeadlessImagePlanReviewSource` captures one private generation or import
+configuration without invoking it. Require passive own fields, an original
+non-proxy validator and at least one explicit new/stored flag. Retain the original
+receiver and owning transaction arguments. Observe the original supported
+Promise without evaluating a supplied `then`; accept only `true` or the explicit
+stale refusal. Changed selection, flags or callbacks withhold advancing grants.
+This check supplies no IO/native completion or authority to retry unknown work.
+
+Both original hosts use this source in their existing proposal and approval
+owners. Preserve exact current identity, policy, expiry, modes/channels and safe
+negative decisions. Generation and import require separate plans. Prepare actual
+file observations outside metadata transactions. The focused host fixtures use
+original Core/SQLite stores, identity, workspace and role policy with controlled
+source metadata and an explicit policy observer/denier. They prove no actual
+Root/browser/PostgreSQL/engine/native journey. Public activation remains separate.
+
 ## Shared original image tools
 
 `composeHeadlessImageToolActions` joins the existing checkpoint inspector,

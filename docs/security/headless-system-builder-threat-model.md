@@ -1,5 +1,34 @@
 # Headless System Builder threat model
 
+## Original host image-plan decisions
+
+Private Desktop and Managed proposal/read/decision composition accepts only
+complete passive source capabilities for its exact image family. Capture original
+callbacks, preserve their receiver and transaction, and observe only supported
+original Promises. Missing, active, substituted, rejected or unsupported replies
+cannot grant approval. Recheck source configuration after waits and retain
+unknown failures without native cleanup or retry claims. Repeat a pure source
+identity check after callback-containing currentness checks. Read the clock before
+the final current/source fence; a late clock or authority callback cannot replace
+the source or withdraw a document and still publish or acknowledge the result.
+
+Authorize the current actor, organization, workspace, client and host plus exact
+fingerprint, revision and deadline through the original metadata owner. Desktop
+also requires the original read grant. Managed proposals require original host
+currentness; browser approval publication rechecks policy and document/context
+under the original stable-read owner. Generation requires ModelRead; import
+requires ArtifactRead/Write. Mixed Context plans retain their original scopes.
+Keep eligibility refusal separate from authorized denial/cancel/revoke.
+
+Validators compare current source metadata only. Actual file observations belong
+outside the transaction and are not established by a callback's Boolean reply.
+Generation and import stay separate plans. Generic System dispatch still refuses
+images; optional configuration grants no public Root/tool, model, installer,
+provider, resource, cleanup or storage authority. Core/SQLite composition checks
+use declared controlled sources and policy denial, not actual file/engine/native,
+PostgreSQL/browser or final qualification. Roll back by omitting the optional
+private source configuration; preserve records and default denial.
+
 ## Private image-plan permission facts
 
 The original saved-plan permission reader can project image requirements only

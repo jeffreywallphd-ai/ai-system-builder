@@ -1,4 +1,6 @@
 import {captureOriginalTrainingInvocationRegistration, type OriginalModelInvocationCapture} from "../../shared/composition/originalModelInvocationScope";
+import {captureHeadlessImagePlanReviewSource} from "../../shared/composition/headlessImagePlanReviews";
+import type {ImageGenerationReviewOptions, ImageImportReviewOptions} from "../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
 import {composeOriginalManagedPlanMetadataLifetime, composeOriginalManagedPlanStepLifetime,
   composeOriginalManagedSystemTestReadLifetime, composeOriginalManagedSystemTestCancelLifetime,
   composeOriginalManagedSystemBuildCancelLifetime, composeOriginalHeadlessModelDownloadCancelLifetime,
@@ -144,6 +146,9 @@ export function composeManagedHeadlessPlanReview(options: {
   readonly getModelTrainingReaders?: OriginalTrainingRunOptions["getReaders"];
   /** Separate private Save admission. Training consent never enables this. */
   readonly allowModelTrainingSave?: boolean;
+  /** Original metadata sources only; public tools and runtime dispatch stay separate. */
+  readonly imageGenerationReview?: ImageGenerationReviewOptions;
+  readonly imageImportReview?: ImageImportReviewOptions;
   readonly allowAssetPlanChanges?: boolean;
   readonly allowAssetDraftChanges?: boolean;
   readonly allowAssetDraftTransitions?: boolean;
@@ -186,6 +191,11 @@ export function composeManagedHeadlessPlanReview(options: {
   const peekContextResults = platform.publishWithStableReads ? options.peekContextResults : undefined;
   const getModelSourcePreview = platform.publishWithStableReads ? options.getModelSourcePreview : undefined;
   const readTrainingContext = captureHeadlessTrainingMethod<OrganizationRequestContextProviderPort["getCurrentOrganizationContext"]>(configuredContexts, "getCurrentOrganizationContext");
+  const imageHostCurrent = captureHeadlessTrainingMethod<() => boolean>(options, "isModelHostCurrent");
+  const imageGenerationReview = platform.publishWithStableReads && readTrainingContext && imageHostCurrent
+    ? captureHeadlessImagePlanReviewSource(options, "imageGenerationReview") : undefined;
+  const imageImportReview = platform.publishWithStableReads && readTrainingContext && imageHostCurrent
+    ? captureHeadlessImagePlanReviewSource(options, "imageImportReview") : undefined;
   const getModelTrainingInputs = platform.publishWithStableReads && readTrainingContext
     ? captureHeadlessTrainingMethod<GetHeadlessModelTrainingInputs>(options, "getModelTrainingInputs") : undefined;
   const allowAssetPlanChanges = options.allowAssetPlanChanges === true && Boolean(platform.publishWithStableReads) && Boolean(readTrainingContext);
@@ -222,7 +232,7 @@ export function composeManagedHeadlessPlanReview(options: {
   const allowSystemOperations = Boolean(systemOperationConfiguration && platform.publishWithStableReads && readTrainingContext);
   const buildSteps = allowSystemBuilds && getSystemBuild ? composeHeadlessSystemBuildSteps({documents: platform, rootDirectory,
     retainOriginalInvocation: retainTrainingInvocation, getBuild: getSystemBuild, publication: "stable-reads", systemTests: allowSystemTests ? ORIGINAL_SYSTEM_TEST_PLAN_STEPS : undefined}) : undefined;
-  const strictPlans = Boolean(getModelTrainingInputs) || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations;
+  const strictPlans = Boolean(getModelTrainingInputs || imageGenerationReview || imageImportReview) || allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations;
   const contexts = strictPlans ? Object.freeze({getCurrentOrganizationContext: readTrainingContext!}) : configuredContexts;
   const placement = strictPlans ? Object.freeze(copyHeadlessTrainingPlanInput(configuredPlacement)) : configuredPlacement;
   const trainingPlacement = placement;
@@ -557,6 +567,12 @@ export function composeManagedHeadlessPlanReview(options: {
       const preparesModelSave = request.operation === "plan.submit" && request.proposal.requests.some(step => step.operation === "models.save-download");
       const preparesTraining = request.operation === "plan.submit" && request.proposal.requests.some(step => step.operation === "models.train");
       const preparesTrainingSave = request.operation === "plan.submit" && request.proposal.requests.some(step => step.operation === "models.save-training");
+      const proposesImageGeneration = request.operation === "plan.submit" && request.proposal.preview.steps.some(step => step.operation === "models.generate-image"),
+        proposesImageImport = request.operation === "plan.submit" && request.proposal.preview.steps.some(step => step.operation === "models.import-images");
+      let readsImageGeneration = false, readsImageImport = false;
+      const usesImages = () => proposesImageGeneration || proposesImageImport || readsImageGeneration || readsImageImport;
+      const imageSourcesCurrent = () => (!(proposesImageGeneration || readsImageGeneration) || imageGenerationReview?.isCurrent() === true) &&
+        (!(proposesImageImport || readsImageImport) || imageImportReview?.isCurrent() === true);
       let readsModel = false, readsTraining = false, readsTrainingSave = false;
       let designReadAccess: ReturnType<typeof admitWorkspace>;
       const savesFile = request.operation === "plan.submit" &&
@@ -564,6 +580,7 @@ export function composeManagedHeadlessPlanReview(options: {
           step.operation === "data.prepare-local-dataset" || step.operation === "data.save-prepared-dataset" ||
           step.operation === "context.generate-pack" || step.operation === "context.generate-rag" || step.operation === "context.save-result");
       const usesModel = request.operation === "plan.submit" && request.proposal.requests.some(step => step.operation === "context.generate-rag" || step.operation === "context.query");
+      if (proposesImageGeneration && imageGenerationReview?.allowNew !== true || proposesImageImport && imageImportReview?.allowNew !== true) return forbidden;
       if (request.operation === "plan.submit" && request.proposal.requests.some(step =>
         step.operation === "systems.invoke-lifecycle" ? !allowSystemOperations :
           step.operation === "systems.approve-release" ? !allowSystemReleases :
@@ -584,7 +601,9 @@ export function composeManagedHeadlessPlanReview(options: {
         step.operation === "data.save-local-source" ? !finalize : step.operation === "data.prepare-local-dataset" ? !getDatasetStart :
           step.operation === "data.save-provider-source" && !finalizeProvider))
         return forbidden;
-      const baseScopes = usesModel ? savesFile ? ragScopes : queryScopes : savesFile ? filePlanScopes : planScopes;
+      const ordinaryBaseScopes = usesModel ? savesFile ? ragScopes : queryScopes : savesFile ? filePlanScopes : planScopes;
+      const baseScopes = [...new Set([...ordinaryBaseScopes, ...(proposesImageGeneration ? ["model:read"] as const : []),
+        ...(proposesImageImport ? ["artifact:read", "artifact:write"] as const : [])])];
       const reviewScopes = [...baseScopes, "model:read", "model:write"] as const;
       const trainingScopes = [...reviewScopes, "artifact:read"] as const;
       const sourceScopes = [...reviewScopes, "provider-credential:use", ...(preparesTraining ? ["artifact:read"] as const : [])] as const;
@@ -601,10 +620,11 @@ export function composeManagedHeadlessPlanReview(options: {
             actual?.organizationId === scope.organizationId && actual.principalId === scope.principalId;
         } catch {return false;}
       };
-      const current = () => access.current() && (!(preparesModel || preparesModelSave || readsModel) || registration.modelSourceRead === true) &&
+      const current = () => imageSourcesCurrent() && (!usesImages() || trainingCurrent() && isHeadlessReadCurrent(imageHostCurrent)) &&
+        access.current() && (!(preparesModel || preparesModelSave || readsModel) || registration.modelSourceRead === true) &&
         (!(preparesModel || readsModel || preparesModelSave) || (isModelHostCurrent === undefined && !preparesModelSave || isHeadlessReadCurrent(isModelHostCurrent))) && (!(preparesTraining || readsTraining || preparesTrainingSave || readsTrainingSave) || trainingCurrent()) &&
         (!(preparesTrainingSave || readsTrainingSave) || isHeadlessReadCurrent(trainingHostCurrent)) &&
-        (!(allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations) || trainingCurrent());
+        (!(allowAssetPlanChanges || allowAssetDraftChanges || allowAssetDraftTransitions || allowSystemDesignChanges || allowSystemBuilds || allowSystemTests || allowSystemReleases || allowSystemOperations) || trainingCurrent()) && imageSourcesCurrent();
       if (request.operation === "plan.submit" && request.proposal.requests.some(step => (step.operation === "systems.request-build" || step.operation === "systems.approve-release"))) {
         designReadAccess = admit(request.target, request.operation, registration, isOpen, [...planScopes, "artifact:read", "artifact:write",
           ...(request.proposal.requests.some(step => (step.operation === "systems.request-build" || step.operation === "systems.approve-release") && step.input.requiredScopes.includes("model:read"))
@@ -670,14 +690,21 @@ export function composeManagedHeadlessPlanReview(options: {
             await authorizeOwned(owner))) return false;
           if (requested === "read") {
             const partition = owner.forOrganization(organizationId);
-            const modelPermissions = await readStructuredHeadlessPlanModelPermission(partition, target, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations);
+            const modelPermissions = await readStructuredHeadlessPlanModelPermission(partition, target, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations,
+              imageGenerationReview?.source, imageImportReview?.source);
             const savePermissions = !modelPermissions && allowTrainingSave
               ? await readStructuredHeadlessTrainingSavePlanPermission(partition, target, async () => current()) : undefined;
             const trainingPermissions = !modelPermissions && (!savePermissions || savePermissions.requiresTrainingInputs) && getModelTrainingInputs
               ? await readStructuredHeadlessTrainingPlanPermission(partition, target, async () => current()) : undefined;
             const permissions = modelPermissions ?? savePermissions ?? trainingPermissions;
-            if (!permissions || !current()) return false;
+            if (!permissions) return false;
+            readsImageGeneration = "requiresImageGeneration" in permissions && permissions.requiresImageGeneration === true;
+            readsImageImport = "requiresImageImport" in permissions && permissions.requiresImageImport === true;
+            if (!current()) return false;
             const designScopes: SecurityScope[] = [
+              ...((readsImageGeneration || readsImageImport) && permissions.requiresModelRead ? ["model:read"] as const : []),
+              ...(readsImageGeneration && "requiresContextModelRead" in permissions && permissions.requiresContextModelRead === true ? ["artifact:read"] as const : []),
+              ...(readsImageImport ? ["artifact:write"] as const : []),
               ...("requiresSystemOperation" in permissions && permissions.requiresSystemOperation === true ? HEADLESS_SYSTEM_OPERATION_SCOPES.filter(scope => scope !== "model:read" || permissions.requiresModelRead) : []),
               ...("requiresSystemDesignModelRead" in permissions && permissions.requiresSystemDesignModelRead === true ? ["model:read" as const] : []),
               ...("requiresArtifactRead" in permissions && permissions.requiresArtifactRead === true ? ["artifact:read" as const] : []),
@@ -706,7 +733,7 @@ export function composeManagedHeadlessPlanReview(options: {
           return current() && (!readsModel || await modelReviewAccess?.authorizeOwned(owner) === true) &&
             (!(readsTraining || readsTrainingSave) || await trainingReviewAccess?.authorizeOwned(owner) === true) && current();
         }, Date.now, async documents => request.operation === "plan.submit" &&
-          validateHeadlessPlanSavedSources(documents, scope.workspaceId, request.proposal.requests.filter(step => !(assets && step.operation === "assets.change-plan") && !(drafts && step.operation === "assets.change-draft") && !(transitions && step.operation === "assets.transition-draft") && !(designs && step.operation === "systems.apply-edits") && !(builds && (step.operation === "systems.request-build" || step.operation === "systems.approve-release")) && !(allowSystemTests && step.operation === "systems.test-build") && !(allowSystemReleases && step.operation === "systems.approve-release") && !(allowSystemOperations && step.operation === "systems.invoke-lifecycle")), current, async step => {
+          validateHeadlessPlanSavedSources(documents, scope.workspaceId, request.proposal.requests.filter(step => !(imageGenerationReview && step.operation === "models.generate-image") && !(imageImportReview && step.operation === "models.import-images") && !(assets && step.operation === "assets.change-plan") && !(drafts && step.operation === "assets.change-draft") && !(transitions && step.operation === "assets.transition-draft") && !(designs && step.operation === "systems.apply-edits") && !(builds && (step.operation === "systems.request-build" || step.operation === "systems.approve-release")) && !(allowSystemTests && step.operation === "systems.test-build") && !(allowSystemReleases && step.operation === "systems.approve-release") && !(allowSystemOperations && step.operation === "systems.invoke-lifecycle")), current, async step => {
             if (!finalize || !current()) return false;
             const { idempotencyKey: _key, ...selected } = step.input;
             const observed = await readStructuredHeadlessLocalFileSelection(documents, {
@@ -754,7 +781,8 @@ export function composeManagedHeadlessPlanReview(options: {
           builds ? {allowNew: true, allowStored: true, validate: createOwnedSystemBuildReviewValidation(builds.plans, current)} : undefined,
           allowSystemTests ? {allowNew: true, allowStored: true, validate: testValidation(current)} : undefined,
           allowSystemReleases ? {allowNew: true, allowStored: true, validate: releaseValidation(current)} : undefined,
-          allowSystemOperations ? {allowNew: true, allowStored: true, validate: operationValidation(current)} : undefined);
+          allowSystemOperations ? {allowNew: true, allowStored: true, validate: operationValidation(current)} : undefined,
+          imageGenerationReview?.source, imageImportReview?.source);
         const outcome = request.operation === "plan.submit"
           ? await reviews.propose({ target, isCurrent: () => current() && (preparedSaves?.isCurrent() ?? true) && (preparedTrainedSaves?.isCurrent() ?? true), proposal: {
               ...request.proposal.scope,

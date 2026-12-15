@@ -714,6 +714,10 @@ export async function readStructuredHeadlessPlanModelPermission(partition: Struc
     requiresArtifactWrite: importsImages || review.requests.some(request => request.operation === "context.save-result" || request.operation === "systems.request-build" || request.operation === "systems.test-build" || request.operation === "systems.approve-release"),
     ...(generatesImages ? {requiresImageGeneration: true as const} : {}),
     ...(importsImages ? {requiresImageImport: true as const, requiresArtifactRead: true as const} : {}),
+    // Image-only ModelRead must not borrow Context's broader scopes; an actual
+    // mixed Context request must still retain those original requirements.
+    ...(generatesImages && review.requests.some(request => request.operation === "context.generate-rag" || request.operation === "context.query")
+      ? {requiresContextModelRead: true as const} : {}),
     ...(review.requests.some(request => request.operation === "systems.approve-release") ? {requiresSystemRelease: true as const, requiresArtifactRead: true as const} : {}),
     ...(review.requests.some(request => request.operation === "systems.test-build") ? {requiresSystemTest: true as const, requiresArtifactRead: true as const} : {}),
     ...(review.requests.some(request => request.operation === "systems.invoke-lifecycle") ? {requiresSystemOperation: true as const, requiresArtifactRead: true as const} : {}),

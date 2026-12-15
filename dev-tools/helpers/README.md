@@ -1,5 +1,18 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Original image-host approval checks
+
+The exact seventeen-file host approval contribution selects the whole new
+Core/SQLite host workflow file, strict source/fixture types, existing image and
+ordinary approval/UI consumers, both host type checks, server build and relevant
+documentation/architecture/agent gates. Its controller verifies complete scope,
+partial/unknown/duplicate scope, missing/nonregular support and explicit broader
+fallback, then executes the real fixed whole-file command. No test-name filter,
+model, provider or full-system suite is used. These tests cover private original
+composition with controlled source metadata, not Root/tool/native or final
+qualification. Other contributions and explicit broader requests retain their
+existing routing.
+
 ## Image-plan permission-fact checks
 
 `image-plan-permission-facts-node` executes the complete original generation and

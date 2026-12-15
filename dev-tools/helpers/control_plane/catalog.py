@@ -62721,6 +62721,57 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+# Private original host/repository image approval composition. Only the complete
+# contribution can narrow selection; every actual consumer remains executable.
+IMAGE_HOST_APPROVAL_SCOPE = (
+    "modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts",
+    "modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts",
+    "modules/hosts/shared/composition/headlessImagePlanReviews.ts",
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts",
+    "modules/hosts/shared/composition/tests/headless-image-host-approval.fixture.ts",
+    "modules/hosts/shared/composition/tests/headless-image-host-approval.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-image-plan-review.unit.test.ts",
+    "modules/hosts/desktop/composition/README.md",
+    "modules/hosts/server/composition/README.md",
+    "modules/hosts/shared/composition/README.md",
+    "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_image_host_approval.py",
+    "dev-tools/helpers/README.md",
+    "docs/diagnostics/ai-development-control-plane.md",
+)
+IMAGE_HOST_APPROVAL_NODE_TESTS = (IMAGE_HOST_APPROVAL_SCOPE[7],)
+IMAGE_HOST_APPROVAL_CHECKS = {
+    "headless-image-host-approval-unit", "headless-image-host-approval-types",
+    "headless-image-plan-approval-unit", "headless-image-plan-approval-types",
+    "headless-image-plan-approval-legacy-unit", "headless-image-plan-approval-server-types",
+    "headless-image-plan-approval-desktop-types", "headless-image-import-approval-unit",
+    "headless-image-import-approval-types", "normal-image-generation-server-build",
+    "documentation", "agent-support", "architecture", "control-plane",
+}
+IMAGE_HOST_APPROVAL_REQUIRED = tuple(dict.fromkeys(IMAGE_HOST_APPROVAL_SCOPE +
+    IMAGE_PLAN_APPROVAL_SUPPORT + IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT + IMAGE_IMPORT_APPROVAL_SUPPORT +
+    ("dev-tools/config/contributor-check-profiles.json", "apps/desktop/tsconfig.desktop.json",
+     "apps/server/tsconfig.json", "dev-tools/helpers/tests/test_control_plane_focused.py")))
+PUBLISHED_FORM_CHECKS.update({
+    "headless-image-host-approval-unit": {
+        "automatic_sources": IMAGE_HOST_APPROVAL_SCOPE[:9] + (IMAGE_HOST_APPROVAL_SCOPE[14],),
+        "automatic_required_files": IMAGE_HOST_APPROVAL_SCOPE[:9] + (IMAGE_HOST_APPROVAL_SCOPE[14],),
+        "automatic_coverage_sources": IMAGE_HOST_APPROVAL_SCOPE,
+        "sources": IMAGE_HOST_APPROVAL_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--") + IMAGE_HOST_APPROVAL_NODE_TESTS,
+        "timeout": 180,
+    },
+    "headless-image-host-approval-types": {
+        "companion_to": "headless-image-host-approval-unit", "sources": IMAGE_HOST_APPROVAL_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") + IMAGE_HOST_APPROVAL_SCOPE[:9],
+        "timeout": 180,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -67540,6 +67591,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         if controller is not None:
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
                 part for name in ("test_control_plane_image_plan_permission_facts.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (len(paths) == len(IMAGE_HOST_APPROVAL_SCOPE)
+            and set(paths) == set(IMAGE_HOST_APPROVAL_SCOPE)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= IMAGE_HOST_APPROVAL_CHECKS
+            and "headless-image-host-approval-unit" in selected_ids
+            and _DeferredSupport(root, IMAGE_HOST_APPROVAL_REQUIRED)):
+        selected = [check for check in checks if check["id"] in IMAGE_HOST_APPROVAL_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-image-host-approval-unit", "headless-image-host-approval-types"}
+            covered[name] = sorted(set(covered[name]) & IMAGE_HOST_APPROVAL_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_image_host_approval.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:
