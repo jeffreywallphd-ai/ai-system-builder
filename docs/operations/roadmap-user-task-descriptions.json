@@ -3991,6 +3991,26 @@
           "Normal image controls keep working. Real image-model and app-connection tests stay in their existing tasks."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-original-host-approval-admission",
+      "source_definition_digest": "20bd275a54ec1f885f6106c7304358d52781a4e2ffe3dfe2d3ee8dfdff603d47",
+      "user_description": {
+        "title": "Review image plans in both apps",
+        "purpose": "Use the existing approval workflow to review image tasks before they run.",
+        "scope": [
+          "Connect generation and separate image import plans to existing Desktop and server approval tools.",
+          "Check current user, client and workspace permissions and the original saved sources before allowing a decision.",
+          "Support approval of a whole plan or one change through the app popup or authenticated chat.",
+          "Keep generation and import as separate decisions.",
+          "Refuse missing or changed access. Preserve authorized denial, cancellation and revocation.",
+          "Keep ordinary plans working and unconfigured public image actions unavailable.",
+          "Feature tests use original approval software and controlled source callbacks. Actual image bytes, app connections and runtime tests remain in the later tasks."
+        ]
+      }
     }
   ]
 }
