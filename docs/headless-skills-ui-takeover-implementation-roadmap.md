@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-15T07:55:54Z`
+- Updated: `2026-12-15T09:37:30Z`
 
 ## Objective
 
@@ -925,7 +925,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Define the exact image approval contract (`image-exact-approval-contract`): complete
   - Prepare image proposals from current model and file reads (`image-current-proposal-preparation`): complete
   - Review and approve an exact image task (`review-exact-image-task`): complete
-- **Generate and import images**: 13 of 19 tasks complete
+- **Generate and import images**: 14 of 19 tasks complete
   - Prepare the original image task (`image-original-task-preparation`): complete
   - Hold generated images for import approval (`image-reviewable-result-custody`): complete
   - Start only the installed image runtime (`image-installed-runtime-startup`): complete
@@ -939,7 +939,7 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Use approved image actions through shared chat tools (`image-shared-headless-actions`): complete
   - Recover safely from refused image preparation (`image-original-checkpoint-source-retirement`): complete
   - Review image plans in both app hosts (`image-original-host-approval-admission`): complete
-  - Connect the original Desktop image sources (`image-desktop-root-sources`): planned
+  - Connect the original Desktop image sources (`image-desktop-root-sources`): complete
   - Use images in the Desktop assistant and approval views (`image-desktop-assistant-approval-connection`): planned
   - Connect image actions in the Desktop app (`image-desktop-tool-wiring`): planned
   - Connect the original Managed image sources (`image-managed-root-sources`): planned
