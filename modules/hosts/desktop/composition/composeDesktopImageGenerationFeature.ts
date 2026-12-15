@@ -6,6 +6,7 @@ import {composeOrdinaryImageGeneration, type OrdinaryImageGenerationAdmission} f
 import { createFilesystemGeneratedImagePersistenceAdapter } from "../../../adapters/storage/filesystem";
 import { createLocalModelCheckpointResolverAdapter } from "../../../adapters/model/local";
 import { createRuntimePreparedModelCheckpointResolver } from "../../shared/createRuntimePreparedModelCheckpointResolver";
+import {createOriginalGeneratedImageOutputReader} from "../../../adapters/storage/filesystem/artifact-store/createOriginalGeneratedImageOutputReader";
 import type { LoggingPort } from "../../../application/ports/logging";
 
 export interface ComposeDesktopImageGenerationFeatureOptions {
@@ -41,10 +42,23 @@ export function composeDesktopImageGenerationFeature(
           message: `Image generation model checkpoint resolution: ${JSON.stringify(entry)}`,
         }),
     });
+  const approvedImageCapabilities = (() => {
+    try {
+      return {
+        generatedImageOutputInspection: createOriginalGeneratedImageOutputReader({comfyUiOutputRoot: join(options.comfyUi.installRoot, "output")}),
+        installedImageTaskPreparation: options.comfyUi.imageRuntimeTaskRegistry?.installedImageTaskPreparation,
+      };
+    } catch {
+      // Strict private-root restrictions cannot disable ordinary image controls.
+      // An incomplete approved family gets neither preparation nor a fallback.
+      return undefined;
+    }
+  })();
   const generation = composeOrdinaryImageGeneration({generation: {
       taskAuthority: options.taskAuthority,
       taskReconciler: options.runtime.taskReconciler,
       runtimeTaskRegistry: options.runtime.runtimeTaskRegistry,
+      ...approvedImageCapabilities,
       modelCheckpointResolver: createRuntimePreparedModelCheckpointResolver({
         runtime: options.comfyUi.supervisorPort,
         modelCheckpointResolver: localModelCheckpointResolver,
@@ -53,6 +67,8 @@ export function composeDesktopImageGenerationFeature(
     }, ...(options.ordinaryImageGenerationAdmission ? {readOrdinaryAdmission: () => options.ordinaryImageGenerationAdmission} : {})});
   return {
     generateImageUseCase: generation.normalGeneration,
+    // Trusted private application source; public routes keep their own owners.
+    originalImageGeneration: generation.generation,
     observeOriginalImageSettlement: generation.observeOriginalImageSettlement,
     imageGenerationFinalizationOrchestrator:
       new ImageGenerationFinalizationOrchestratorService({

@@ -1034,3 +1034,24 @@ question path and its internal lazy `questionTemplateResolver`. Workspace policy
 and organization-scoped ingestion metadata supply current saved-import choices.
 The source list runs only when Sources is requested. Training preferences use
 the supported parameter schema and cannot override active runtime limits.
+
+## Original approved image application source
+
+The Image feature retains one original application owner. Its normal entry keeps
+ordinary admission and controls. The private `originalImageGeneration` source
+composes the same native adapter's installed-only preparation and the original
+exact PNG output reader. Missing installed-only support cannot use ordinary
+startup. Construction and preparation are inert. Approved images retain separate
+output review/import permission and cannot use automatic finalization.
+The private reader requires a normalized absolute local root. Unsupported private
+root settings leave both approved preparation and inspection unavailable. They do
+not prevent ordinary image construction or generation with an existing relative
+or network-share configuration, and approved requests cannot fall back to it.
+
+Focused factory/application/output-reader tests use declared controlled HTTP and
+checkpoint admission. These component checks do not enable Desktop tools or
+qualify an installed runtime, Model, native process or paired UI journey. Actual
+Root policy/source validation, original invocation retention, host tool activation
+and real image qualification remain in the same pending Desktop integration.
+That work must also qualify original source/IO closure after late permission
+withdrawal. A denied start does not retire unknown checkpoint preparation.

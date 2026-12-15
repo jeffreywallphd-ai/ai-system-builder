@@ -10536,3 +10536,17 @@ application/task owners, safe checkpoint reader, PNG inspection/publication and
 artifact-first create-only persistence. Native engine/checkpoint admission and
 source validators are declared controlled boundaries. This is no real engine,
 supplier, platform custody, Desktop/server provider or parent qualification.
+
+The private Desktop Image feature exposes its same original application source
+for future approved-tool composition. It receives only the original installed-only
+native preparation and exact output-file reader; no missing-capability ordinary
+startup fallback is permitted. The normal headed entry, shared admission,
+original settlement observer and separate review/import policy remain. This
+construction-only wiring grants no public tool, source authority, installed-engine
+readiness, new model lane or native cleanup proof.
+Unsupported private output roots omit both approved preparation and inspection.
+The strict private reader is unchanged; relative/network-root ordinary image
+configuration remains usable without becoming an approved-start fallback.
+Late checkpoint permission withdrawal still retains unknown original preparation.
+The pending Desktop integration must qualify its original source/IO closure;
+separate checkpoint-inspector closure cannot replace the invocation's witness.
