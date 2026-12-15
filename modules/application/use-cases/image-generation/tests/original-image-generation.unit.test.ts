@@ -6,6 +6,7 @@ import {OwnedTaskReconcilerService} from "../../../services/runtime/owned-task-r
 import {createComfyUiImageGenerationRuntimeAdapter} from "../../../../adapters/runtime/comfyui/createComfyUiImageGenerationRuntimeAdapter";
 import {createRuntimeCapabilityStatus} from "../../../../contracts/runtime";
 import type {ApplicationRequestContext} from "../../../ports";
+import type {ApprovedImageGenerationAdmission} from "../../../ports/image/approved-image-generation.port";
 
 const context: ApplicationRequestContext = {workspaceId: "workspace.original-image", organizationId: "org.image" as never, principalId: "synthetic.user"};
 const request = {prompt: "synthetic image", model: "registered.model", width: 64, height: 64, steps: 1,
@@ -102,4 +103,100 @@ test("missing original runtime preparation is unavailable while default image be
   assert.equal(f.useCase.prepareOriginalImageGenerationInvocation(request, context), undefined);
   const ack = await f.useCase.startImageGeneration(request, context); assert.equal(ack.status, "queued");
   f.terminal(); await f.reconciler.reconcileNow(); assert.equal(f.counters().cleaned, 1);
+});
+
+function approvedSourceFixture() {
+  const f = fixture();
+  const state = {current: true, closed: false, resolutions: 0, runtimeEntries: 0, policies: 0,
+    wait: undefined as Promise<void> | undefined, afterResolve: () => {}, prepare: async (): Promise<any> => undefined};
+  const resolveCheckpoint: ApprovedImageGenerationAdmission["resolveCheckpoint"] = async () => {
+    state.resolutions++;
+    try {await state.wait; state.afterResolve(); return {checkpoint: "synthetic.safetensors"};}
+    finally {state.closed = true;}
+  };
+  const source = {resolveCheckpoint, isResolutionSettled: () => state.closed};
+  const admission: {-readonly [K in keyof ApprovedImageGenerationAdmission]: ApprovedImageGenerationAdmission[K]} = {
+    isCurrent: () => state.current, async authorize() {state.policies++; return state.current;},
+    resolveCheckpoint, originalCheckpointSource: source};
+  const useCase = new GenerateImageUseCase({...f.dependencies, installedImageTaskPreparation: {
+    async prepareImageTask() {state.runtimeEntries++; return state.prepare();}}});
+  return {...f, state, source, admission, useCase,
+    prepare: () => useCase.prepareApprovedImageGenerationInvocation(request, context, admission)};
+}
+
+test("exact original source closes refused no-start setup after foreground closure, without renewed permission or IO", async () => {
+  const f = approvedSourceFixture(), wait = deferred<void>(); f.state.wait = wait.promise;
+  f.state.afterResolve = () => {f.state.current = false;};
+  const original = f.prepare(); assert.ok(original);
+  const run = original.invoke(); await tick(); assert.equal(f.state.resolutions, 1);
+  assert.equal(await original.isSettled(), false);
+  wait.resolve(); await assert.rejects(run);
+  const policies = f.state.policies;
+  assert.equal(await original.isSettled(), true); assert.equal(await original.isSettled(), true);
+  assert.equal(f.state.policies, policies); assert.equal(f.state.runtimeEntries, 0);
+  assert.equal(f.state.resolutions, 1); assert.equal(f.counters().submissions, 0);
+});
+
+test("generic resolution completion still cannot prove no-start closure", async () => {
+  const f = approvedSourceFixture(); delete f.admission.originalCheckpointSource;
+  f.state.afterResolve = () => {f.state.current = false;};
+  const original = f.prepare(); assert.ok(original); await assert.rejects(original.invoke());
+  assert.equal(f.state.closed, true); assert.equal(await original.isSettled(), false);
+});
+
+test("entered runtime preparation stays unknown despite a closed source and absent, failed or opaque child", async () => {
+  for (const prepare of [async () => undefined, async () => {throw Error("synthetic");}, async () => ({}),
+    () => {throw Error("synthetic synchronous handoff");}]) {
+    const f = approvedSourceFixture(); f.state.prepare = prepare;
+    const original = f.prepare(); assert.ok(original); await assert.rejects(original.invoke());
+    assert.equal(f.state.closed, true); assert.equal(f.state.runtimeEntries, 1);
+    assert.equal(await original.isSettled(), false); assert.equal(f.counters().submissions, 0);
+  }
+});
+
+test("source substitution, active/nonboolean witnesses and witness reentry never retire no-start ownership", async () => {
+  for (const mode of ["pair", "resolver", "observer", "promise", "nonboolean", "reentry"] as const) {
+    const f = approvedSourceFixture(); let original: ReturnType<typeof f.prepare>;
+    f.state.afterResolve = () => {
+      f.state.current = false;
+      if (mode === "pair") f.admission.originalCheckpointSource = {...f.source};
+      if (mode === "resolver") f.source.resolveCheckpoint = async () => ({checkpoint: "foreign.safetensors"});
+      if (mode === "observer") f.source.isResolutionSettled = () => true;
+    };
+    if (mode === "promise") f.source.isResolutionSettled = (() => Promise.resolve(true)) as never;
+    if (mode === "nonboolean") f.source.isResolutionSettled = (() => 1) as never;
+    if (mode === "reentry") f.source.isResolutionSettled = () => {void original!.isSettled(); return true;};
+    original = f.prepare(); assert.ok(original); await assert.rejects(original.invoke());
+    assert.equal(await original.isSettled(), false, mode);
+    f.source.isResolutionSettled = () => true;
+    assert.equal(await original.isSettled(), false, mode + " stays unknown");
+    assert.equal(f.state.runtimeEntries, 0);
+  }
+});
+
+test("an unpaired or active source is refused inertly, without invoking supplied hooks", () => {
+  for (const mode of ["foreign", "getter", "proxy"] as const) {
+    const f = approvedSourceFixture(); let hooks = 0;
+    if (mode === "foreign") f.source.resolveCheckpoint = async () => ({checkpoint: "foreign.safetensors"});
+    if (mode === "getter") Object.defineProperty(f.source, "isResolutionSettled", {get() {hooks++; return () => true;}});
+    if (mode === "proxy") f.admission.originalCheckpointSource = new Proxy(f.source, {ownKeys() {hooks++; return [];}});
+    assert.equal(f.prepare(), undefined, mode); assert.equal(hooks, 0);
+    assert.equal(f.state.resolutions, 0); assert.equal(f.state.policies, 0);
+  }
+});
+
+test("opaque or hooked original resolution cannot borrow a positive closure witness", async () => {
+  for (const mode of ["thenable", "own-then", "sync-throw"] as const) {
+    const f = approvedSourceFixture(); let hooks = 0;
+    const promise = Promise.resolve({checkpoint: "synthetic.safetensors"});
+    Object.defineProperty(promise, "then", {get() {hooks++; return Promise.prototype.then;}});
+    f.source.resolveCheckpoint = f.admission.resolveCheckpoint = (() => {
+      if (mode === "sync-throw") throw Error("unknown source handoff");
+      return mode === "own-then" ? promise : {then() {hooks++;}};
+    }) as never;
+    f.source.isResolutionSettled = () => true;
+    const original = f.prepare(); assert.ok(original); await assert.rejects(original.invoke());
+    assert.equal(await original.isSettled(), false, mode); assert.equal(hooks, 0);
+    assert.equal(f.state.runtimeEntries, 0);
+  }
 });

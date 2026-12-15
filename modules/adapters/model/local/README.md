@@ -60,6 +60,20 @@ check. Later proposal, approval, runtime execution and separate image import
 must independently validate their current authority. Ordinary headed checkpoint
 selection and copying retain their existing behavior.
 
+`createOriginalApprovedImageCheckpointSource` supplies a private, one-use
+resolver and its own synchronous closure witness. Use that exact pair for one
+approved invocation. The witness reads cached facts only. It does not rerun
+permission checks, read files, cancel work or clean up storage after withdrawal.
+It confirms completed source/cache reads, actual closed read/write descriptors
+and removal of this source's known staging file. The verified cache is retained.
+
+Only this qualified path requires original native Promise observations and void
+close/removal results. Pending operations, opaque returns, changed Model
+callbacks, reentry and unconfirmed closure/removal keep its witness false.
+Generic resolvers retain their existing behavior and supply no such witness.
+This remains cooperative local evidence, not immutable storage, a physical quota
+or protection against another process using the same account.
+
 The optional `reviewedStorage` configuration adds a private reviewed-copy session
 to the existing generated-model adapter. Default callers retain the ordinary
 copy method. Binding captures closed request, context, limits and original

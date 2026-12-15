@@ -1,12 +1,13 @@
 import fileOperations, { lstat, mkdtemp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
-import { mock } from "node:test";
+import { mock, test } from "node:test";
+import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { after, describe, expect, it } from "../../../../testing/node-test";
-import { checkpointFileDigest, createLocalModelCheckpointResolverAdapter } from "../createLocalModelCheckpointResolverAdapter";
+import { checkpointFileDigest, createLocalModelCheckpointResolverAdapter, observeOriginalCheckpointIO } from "../createLocalModelCheckpointResolverAdapter";
 
 const ownedDirectories: {path: string; boundary: string; ino: bigint; dev: bigint}[] = [];
 async function tempDir(prefix: string) {
@@ -30,6 +31,38 @@ after(async () => {
 function registryWith(record: Record<string, unknown>) {
   return { listModels: async () => ({ models: [record] }) } as never;
 }
+
+test("qualified original digest checks actual descriptor closure while generic digest compatibility stays intact", async () => {
+  const directory = await tempDir("original-checkpoint-close-"), file = join(directory, "small.safetensors");
+  await writeFile(file, Buffer.alloc(32, 7));
+  for (const originalClosure of [false, true]) {
+    const originalOpen = fileOperations.open;
+    let close!: () => Promise<void>, restoreClose!: () => void;
+    const hook = mock.method(fileOperations, "open", async (...args: Parameters<typeof originalOpen>) => {
+      const handle = await originalOpen(...args); close = handle.close.bind(handle);
+      const closeHook = mock.method(handle, "close", async () => {}); restoreClose = () => closeHook.mock.restore();
+      return handle;
+    }); syncBuiltinESMExports();
+    try {
+      if (originalClosure) await assert.rejects(checkpointFileDigest(file, 32, () => {}, false, true), /closure is unconfirmed/);
+      else assert.equal((await checkpointFileDigest(file, 32)).byteLength, 32);
+    } finally {hook.mock.restore(); restoreClose(); syncBuiltinESMExports(); await close();}
+  }
+});
+
+test("original IO boxes an already fulfilled active value before validation and never invokes its hooks", async () => {
+  for (const mode of ["getter", "thenable", "proxy", "inherited"] as const) {
+    let hooks = 0, unconfirmed = 0;
+    const raw = {}, pending = Promise.resolve(raw);
+    if (mode === "getter" || mode === "thenable") Object.defineProperty(raw, "then", {get() {
+      hooks++; return mode === "getter" ? undefined : () => {hooks++;};
+    }});
+    if (mode === "proxy") Object.setPrototypeOf(raw, new Proxy({}, {get() {hooks++;}, getOwnPropertyDescriptor() {hooks++; return undefined;}}));
+    if (mode === "inherited") Object.setPrototypeOf(raw, Object.defineProperty({}, "then", {get() {hooks++;}}));
+    await assert.rejects(observeOriginalCheckpointIO(pending, () => {unconfirmed++;}), /closure is unconfirmed/);
+    assert.equal(hooks, 0, mode); assert.equal(unconfirmed, 1, mode);
+  }
+});
 
 describe("read-only safetensors inspection", () => {
   const packed = (header: unknown, payload = Buffer.alloc(4, 7)) => {

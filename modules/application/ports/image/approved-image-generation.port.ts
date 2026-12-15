@@ -39,6 +39,16 @@ export interface ApprovedImageGenerationAdmission {
   readonly isCurrent: () => boolean;
   readonly authorize: () => Promise<boolean>;
   readonly resolveCheckpoint: (request: Readonly<ResolveModelCheckpointRequest>, fence: ApprovedImageGenerationFence) => Promise<ResolveModelCheckpointResult>;
+  readonly originalCheckpointSource?: OriginalApprovedImageCheckpointSource;
+}
+
+/** Private same-original pair, never serialized or reconstructed from status.
+ * The resolver must be the exact admission callback. The synchronous witness
+ * reads cached closure facts only; it runs no policy, IO, cleanup or runtime.
+ * True covers this source's handles and owned staging, not native execution. */
+export interface OriginalApprovedImageCheckpointSource {
+  readonly resolveCheckpoint: ApprovedImageGenerationAdmission["resolveCheckpoint"];
+  readonly isResolutionSettled: () => boolean;
 }
 
 export interface ApprovedImageGenerationFence {

@@ -70,9 +70,9 @@ export class GenerateImageUseCase {
   public prepareApprovedImageGenerationInvocation(raw: ImageGenerationRequest, rawContext: ApplicationRequestContext,
     admission: ApprovedImageGenerationAdmission): ApprovedImageGenerationInvocation | undefined {
     try {
-      const {fence, resolver} = this.captureApprovedImageAdmission(admission);
+      const {fence, resolver, sourceSettled} = this.captureApprovedImageAdmission(admission);
       const original = this.prepareOriginalImageInvocation(raw, rawContext,
-        Object.freeze({assertCurrent: fence.assertCurrent, assertAllowed: fence.authorize}), resolver, true);
+        Object.freeze({assertCurrent: fence.assertCurrent, assertAllowed: fence.authorize}), resolver, true, sourceSettled);
       return original?.prepareObservation ? original as ApprovedImageGenerationInvocation : undefined;
     } catch {return;}
   }
@@ -85,7 +85,7 @@ export class GenerateImageUseCase {
   }
 
   private prepareOriginalImageInvocation(raw: ImageGenerationRequest, rawContext: ApplicationRequestContext,
-    permission?: RuntimeImageTaskAdmission, resolver?: ModelCheckpointResolverPort, outputReviewRequired = false):
+    permission?: RuntimeImageTaskAdmission, resolver?: ModelCheckpointResolverPort, outputReviewRequired = false, sourceSettled?: () => boolean):
       (HeadlessAutomationInvocation<StartRuntimeTaskResult> & Partial<Pick<ApprovedImageGenerationInvocation, "prepareObservation">>) | undefined {
     const unavailable = () => new Error("Original image invocation is unavailable.");
     const thisUseCase = this;
@@ -145,7 +145,7 @@ export class GenerateImageUseCase {
         current(); await Reflect.apply(canStart, authority, [context.workspaceId]); current();
         if (permission && supplied) {if (await Reflect.apply(supplied.assertAllowed as Function, permission, []) !== undefined) throw unavailable(); current();}
       }});
-      let invoked = false, closed = false, unused = false, faulted = false, confirmed = false, preparationEntered = false;
+      let invoked = false, closed = false, unused = false, faulted = false, confirmed = false, preparationEntered = false, runtimePreparationEntered = false;
       let acceptedRequestId: string | undefined;
       let child: PreparedRuntimeImageTask | undefined, childMethods: Record<string, unknown> | undefined;
       let observation: Promise<boolean> | undefined;
@@ -171,7 +171,8 @@ export class GenerateImageUseCase {
       const original: OriginalImageStart = Object.freeze({admission, outputReviewRequired, ...(resolver ? {resolver} : {}),
         beginPreparation() {preparationEntered = true;},
         prepare(value: Parameters<NonNullable<RuntimeTaskRegistryPort["prepareImageTask"]>>[0]) {
-          current(); return observe(Reflect.apply(prepare, preparation, [value, admission]));
+          current(); runtimePreparationEntered = true;
+          return observe(Reflect.apply(prepare, preparation, [value, admission]));
         },
         start: () => observe(childCall("start")),
         attach(value: PreparedRuntimeImageTask) {
@@ -218,6 +219,11 @@ export class GenerateImageUseCase {
         if (confirmed) return Promise.resolve(true);
         if (!invoked || !closed || faulted) return Promise.resolve(false);
         if (unused) {confirmed = true; return Promise.resolve(true);}
+        if (!runtimePreparationEntered && !child && sourceSettled) {
+          try {structureCurrent(); const settled = sourceSettled(); structureCurrent(); if (settled) confirmed = true;}
+          catch {faulted = true;}
+          return Promise.resolve(confirmed);
+        }
         if (!child || !childMethods) return Promise.resolve(false);
         if (observation) return observation;
         observation = Promise.resolve().then(async () => {
@@ -265,13 +271,41 @@ export class GenerateImageUseCase {
   /** Capture trusted methods without calling policy, resolver or runtime. */
   private captureApprovedImageAdmission(admission: ApprovedImageGenerationAdmission) {
     const denied = () => new Error("Approved image generation is unavailable.");
-    const keys = ["isCurrent", "authorize", "resolveCheckpoint"];
+    const methodKeys = ["isCurrent", "authorize", "resolveCheckpoint"];
+    const keys = [...methodKeys, "originalCheckpointSource"];
     let captured: Record<string, unknown>;
     try {
       if (types.isProxy(admission)) throw denied();
       captured = readStrictPassiveRecord(admission, keys);
-      if (keys.some(key => typeof captured[key] !== "function" || types.isProxy(captured[key]))) throw denied();
+      if (methodKeys.some(key => typeof captured[key] !== "function" || types.isProxy(captured[key]))) throw denied();
     } catch {throw denied();}
+    const source = captured.originalCheckpointSource;
+    const sourceKeys = ["resolveCheckpoint", "isResolutionSettled"];
+    const sourceFields = source === undefined ? undefined : (() => {
+      if (!source || typeof source !== "object" || types.isProxy(source)) throw denied();
+      const fields = readStrictPassiveRecord(source, sourceKeys);
+      if (Object.keys(fields).length !== 2 || fields.resolveCheckpoint !== captured.resolveCheckpoint ||
+          sourceKeys.some(key => typeof fields[key] !== "function" || types.isProxy(fields[key]))) throw denied();
+      return fields;
+    })();
+    let sourceFault = false, samplingSource = false;
+    const sourceSettled = sourceFields ? () => {
+      if (sourceFault || samplingSource) {sourceFault = true; return false;}
+      samplingSource = true;
+      try {
+        const same = () => {
+          const now = readStrictPassiveRecord(admission, keys), pair = readStrictPassiveRecord(source, sourceKeys);
+          return now.originalCheckpointSource === source && now.resolveCheckpoint === captured.resolveCheckpoint &&
+            Object.keys(pair).length === 2 && sourceKeys.every(key => pair[key] === sourceFields[key]);
+        };
+        if (!same()) throw denied();
+        const result: unknown = Reflect.apply(sourceFields.isResolutionSettled as Function, source, []);
+        if (typeof result !== "boolean") {observeOriginalModelPromise(result, () => undefined, () => undefined); throw denied();}
+        if (!same()) throw denied();
+        return !sourceFault && result;
+      } catch {sourceFault = true; return false;}
+      finally {samplingSource = false;}
+    } : undefined;
     const current = () => {
       try {
         const same = () => {
@@ -296,8 +330,17 @@ export class GenerateImageUseCase {
       await authorize(); assertCurrent();
       let value: Record<string, unknown>;
       try {
-        const result = await (captured.resolveCheckpoint as ApprovedImageGenerationAdmission["resolveCheckpoint"])
-          .call(admission, Object.freeze({...selected}), fence);
+        let raw: ReturnType<ApprovedImageGenerationAdmission["resolveCheckpoint"]>;
+        try {raw = (captured.resolveCheckpoint as ApprovedImageGenerationAdmission["resolveCheckpoint"])
+          .call(admission, Object.freeze({...selected}), fence);}
+        catch {if (sourceFields) sourceFault = true; throw denied();}
+        const pending = sourceFields && observeOriginalModelPromise(raw, value => ({value}), () => {throw denied();});
+        if (sourceFields && (!pending || Object.getOwnPropertyDescriptor(raw, "then"))) {
+          sourceFault = true;
+          if (pending) void Promise.prototype.then.call(pending, undefined, () => {});
+          throw denied();
+        }
+        const result = sourceFields ? ((await pending) as {value: unknown}).value : await raw;
         if (types.isProxy(result)) throw denied();
         value = readStrictPassiveRecord(result, ["checkpoint"]);
       } catch {throw denied();}
@@ -307,7 +350,7 @@ export class GenerateImageUseCase {
           !/^[A-Za-z0-9][A-Za-z0-9._-]*\.safetensors$/.test(checkpoint) || checkpoint.includes("..")) throw denied();
       return {checkpoint};
     }});
-    return Object.freeze({fence, resolver});
+    return Object.freeze({fence, resolver, sourceSettled});
   }
 
   private async startOwned(

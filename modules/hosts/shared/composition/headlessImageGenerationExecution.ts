@@ -77,9 +77,12 @@ export function composeApprovedImageGenerationExecution(options: {
       if (result !== true) {observeOriginalModelPromise(result, () => undefined, () => undefined); return live = false;}
       structure(); return live = !closed && live;
     } catch {return live = false;}};
-    const native = async <T>(raw: unknown): Promise<{value: T}> => {
+    const native = async <T>(raw: unknown, unobserved: () => void = () => {}): Promise<{value: T}> => {
       const pending = observeOriginalModelPromise(raw, value => ({ok: true, value}), () => ({ok: false}));
-      if (!pending || Object.getOwnPropertyDescriptor(raw, "then")) throw unavailable();
+      if (!pending || Object.getOwnPropertyDescriptor(raw, "then")) {
+        unobserved(); if (pending) void Promise.prototype.then.call(pending, undefined, () => {});
+        throw unavailable();
+      }
       const box = await pending as {ok: boolean; value?: unknown}; if (!box.ok) throw unavailable(); return {value: box.value as T};
     };
     try {
@@ -115,15 +118,29 @@ export function composeApprovedImageGenerationExecution(options: {
           Object.getPrototypeOf(generation) !== GenerateImageUseCase.prototype ||
           originalModelServiceMethod(generation, "prepareApprovedImageGenerationInvocation", unavailable) !== originalPreparation ||
           !admission || types.isProxy(admission)) return {kind: "unconfirmed"};
-      const admissionKeys = ["isCurrent", "authorize", "resolveCheckpoint"], admissionFields = readStrictPassiveRecord(admission, admissionKeys);
-      if (Object.keys(admissionFields).length !== 3 || Object.values(admissionFields).some(value => typeof value !== "function" || types.isProxy(value))) return {kind: "unconfirmed"};
-      let runtimeLive = true;
+      const methodKeys = ["isCurrent", "authorize", "resolveCheckpoint"], admissionKeys = [...methodKeys, "originalCheckpointSource"],
+        admissionFields = readStrictPassiveRecord(admission, admissionKeys);
+      if (methodKeys.some(key => typeof admissionFields[key] !== "function" || types.isProxy(admissionFields[key]))) return {kind: "unconfirmed"};
+      const source = admissionFields.originalCheckpointSource, sourceKeys = ["resolveCheckpoint", "isResolutionSettled"];
+      if (source !== undefined && (!source || typeof source !== "object" || types.isProxy(source))) return {kind: "unconfirmed"};
+      const sourceFields = source === undefined ? undefined : readStrictPassiveRecord(source, sourceKeys);
+      if (sourceFields && (Object.keys(sourceFields).length !== 2 ||
+          sourceFields.resolveCheckpoint !== admissionFields.resolveCheckpoint ||
+          sourceKeys.some(key => typeof sourceFields[key] !== "function" || types.isProxy(sourceFields[key])))) return {kind: "unconfirmed"};
+      const sourceStructure = () => {
+        const row = readStrictPassiveRecord(resolved, ["generation", "admission"]), controls = readStrictPassiveRecord(admission, admissionKeys);
+        if (row.generation !== generation || row.admission !== admission || admissionKeys.some(key => controls[key] !== admissionFields[key])) return false;
+        if (sourceFields) {
+          const pair = readStrictPassiveRecord(source, sourceKeys);
+          if (Object.keys(pair).length !== 2 || sourceKeys.some(key => pair[key] !== sourceFields[key])) return false;
+        }
+        return true;
+      };
+      let runtimeLive = true, sourceUnconfirmed = false;
       const runtimeStructure = () => {
         if (!runtimeLive || !current() || Object.getPrototypeOf(generation) !== GenerateImageUseCase.prototype ||
             originalModelServiceMethod(generation, "prepareApprovedImageGenerationInvocation", unavailable) !== originalPreparation) return false;
-        const row = readStrictPassiveRecord(resolved, ["generation", "admission"]), controls = readStrictPassiveRecord(admission, admissionKeys);
-        if (row.generation !== generation || row.admission !== admission || admissionKeys.some(key => controls[key] !== admissionFields[key])) return false;
-        return true;
+        return sourceStructure();
       };
       const runtimeCurrent = () => {try {
         if (!runtimeStructure()) return runtimeLive = false;
@@ -131,6 +148,17 @@ export function composeApprovedImageGenerationExecution(options: {
         if (yes !== true) {observeOriginalModelPromise(yes, () => undefined, () => undefined); return runtimeLive = false;}
         return runtimeLive = runtimeStructure();
       } catch {return runtimeLive = false;}};
+      const resolveCheckpoint: ApprovedImageGenerationAdmission["resolveCheckpoint"] = async (request, control) => {
+        if (!runtimeCurrent()) throw unavailable();
+        let pending: unknown;
+        try {pending = Reflect.apply(admissionFields.resolveCheckpoint as Function, admission, [request, control]);}
+        catch {sourceUnconfirmed = true; throw unavailable();}
+        const raw = (await native<unknown>(pending, () => {sourceUnconfirmed = true;})).value;
+        if (!runtimeCurrent() || types.isProxy(raw)) throw unavailable();
+        const result = readStrictPassiveRecord(raw, ["checkpoint"]);
+        if (Object.keys(result).length !== 1 || typeof result.checkpoint !== "string" || !runtimeCurrent()) throw unavailable();
+        return {checkpoint: result.checkpoint};
+      };
       const fence: ApprovedImageGenerationAdmission = Object.freeze({isCurrent: runtimeCurrent,
         async authorize() {
           if (!runtimeCurrent()) return false;
@@ -143,15 +171,15 @@ export function composeApprovedImageGenerationExecution(options: {
             (await stepOwner.authorize(owner, effect, runtimeCurrent)).ok,
             () => {if (!runtimeCurrent()) throw unavailable();}]))).value;
           return approved === true && runtimeCurrent();
-        }, async resolveCheckpoint(request: Parameters<ApprovedImageGenerationAdmission["resolveCheckpoint"]>[0],
-          control: Parameters<ApprovedImageGenerationAdmission["resolveCheckpoint"]>[1]) {
-          if (!runtimeCurrent()) throw unavailable();
-          const raw = (await native<unknown>(Reflect.apply(admissionFields.resolveCheckpoint as Function, admission, [request, control]))).value;
-          if (!runtimeCurrent() || types.isProxy(raw)) throw unavailable();
-          const result = readStrictPassiveRecord(raw, ["checkpoint"]);
-          if (Object.keys(result).length !== 1 || typeof result.checkpoint !== "string" || !runtimeCurrent()) throw unavailable();
-          return {checkpoint: result.checkpoint};
-        }});
+        }, resolveCheckpoint,
+        ...(sourceFields ? {originalCheckpointSource: Object.freeze({resolveCheckpoint, isResolutionSettled() {
+          // Closure survives permission withdrawal. This reads only captured
+          // source identity and its original cache, never runtimeCurrent/policy.
+          if (sourceUnconfirmed || !sourceStructure()) throw unavailable();
+          const result = Reflect.apply(sourceFields.isResolutionSettled as Function, source, []);
+          if (!sourceStructure()) throw unavailable();
+          return result as boolean;
+        }})} : {})});
       if (!runtimeCurrent()) return {kind: "denied"};
       const context = Object.freeze(Object.fromEntries(contextFields.map(key => [key, effect.target.scope[key as keyof typeof effect.target.scope]])));
       const original = Reflect.apply(originalPreparation, generation, [{...bound.prepared.generationRequest, model: effect.request.input.model.modelRecordId}, context, fence]) as ReturnType<GenerateImageUseCase["prepareApprovedImageGenerationInvocation"]>;

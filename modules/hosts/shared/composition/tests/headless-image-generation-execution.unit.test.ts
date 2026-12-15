@@ -93,6 +93,59 @@ function executionOptions(f: Awaited<ReturnType<typeof imageExecutionFixture>>, 
 }
 const queryFor = (effect: Awaited<ReturnType<typeof imageExecutionFixture>>["effect"]) => ({target: effect.target, approvalRevision: effect.approvalRevision, step: effect.step});
 
+test("shared source capture rejects a proxy before reflection and cannot register or dispatch it", async t => {
+  const f = await imageExecutionFixture(t, "Core"), app = imageApplicationFixture(f); let hooks = 0, retains = 0;
+  app.admission.originalCheckpointSource = new Proxy({resolveCheckpoint: app.admission.resolveCheckpoint, isResolutionSettled: () => true}, {
+    getPrototypeOf() {hooks++; return Object.prototype;}, ownKeys() {hooks++; return [];},
+    getOwnPropertyDescriptor() {hooks++; return undefined;}});
+  const execution = composeApprovedImageGenerationExecution(executionOptions(f, app, {retainOriginalInvocation() {retains++; return true;}}));
+  assert.equal((await execution.runApproved(queryFor(f.effect), {prompt: f.prompt}, () => true)).kind, "unconfirmed");
+  assert.equal(hooks, 0); assert.equal(retains, 0); assert.equal(app.native.submissions + app.native.installedStarts, 0);
+});
+
+for (const storage of ["Core", "SQLite"] as const) test(`${storage} source-only closure releases its own original participant while independent work retains the shared lane`, async t => {
+  const f = await imageExecutionFixture(t, storage), app = imageApplicationFixture(f);
+  let sourceClosed = false, otherClosed = false, forward!: HeadlessCatalogForward;
+  const originalResolver = app.admission.resolveCheckpoint;
+  const resolveCheckpoint: typeof originalResolver = async (...args) => {
+    try {return await originalResolver(...args);} finally {sourceClosed = true;}
+  };
+  app.admission.resolveCheckpoint = resolveCheckpoint;
+  app.admission.originalCheckpointSource = Object.freeze({resolveCheckpoint, isResolutionSettled: () => sourceClosed});
+  app.native.beforeResolve = async () => {f.state.allowed = false;};
+  const broker = createHeadlessToolBroker({enablePlanReview: true, forward: (...args) => forward(...args)});
+  const originals = composeOriginalModelInvocationScope(broker);
+  const retained: HeadlessAutomationInvocation<unknown>[] = [];
+  const execution = composeApprovedImageGenerationExecution(executionOptions(f, app, {retainOriginalInvocation(original) {
+    retained.push(original); return originals.retainOriginalInvocation(original);
+  }}));
+  let independent: HeadlessAutomationInvocation<unknown>;
+  forward = originals.bindOriginalForward(async () => {
+    independent = Object.freeze({async invoke() {}, async isSettled() {return otherClosed;}});
+    assert.equal(originals.retainOriginalInvocation(independent), true);
+    assert.equal((await execution.runApproved(queryFor(f.effect), {prompt: f.prompt}, () => f.state.current)).kind, "unconfirmed");
+    return {ok: false, code: "headless.forbidden"};
+  });
+  const signal = new AbortController().signal;
+  const original = originals.tools.prepare({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify({
+    hostIncarnationId: f.effect.target.hostIncarnationId, workspaceId: f.effect.target.scope.workspaceId,
+    fingerprint: f.effect.target.fingerprint, approvalRevision: f.effect.approvalRevision, step: 1})}, {signal, isCurrent: () => f.state.current});
+  assert.ok(original);
+  const admission = new ExclusiveAutomationAdmissionService({hostIncarnationId: f.effect.target.hostIncarnationId, isAdmissionReady: () => true});
+  const owner = {...f.effect.target.scope, hostIncarnationId: f.effect.target.hostIncarnationId, automationId: randomUUID(), isCurrent: () => f.state.current};
+  const acquired = admission.tryAcquire(owner); assert.equal(acquired.kind, "admitted"); if (acquired.kind !== "admitted") return;
+  await acquired.lease.call(original, signal);
+  assert.equal(sourceClosed, true); assert.equal(retained.length, 1); assert.equal(await retained[0].isSettled(), true);
+  assert.equal(app.native.submissions + app.native.installedStarts, 0);
+  assert.equal(await original.isSettled(), false); assert.equal(acquired.lease.retire(), false);
+  assert.equal(admission.tryAcquire({...owner, automationId: randomUUID()}).kind, "busy");
+  otherClosed = true;
+  assert.equal(await original.isSettled(), true); assert.equal(await acquired.lease.observeOriginalSettlement(), true);
+  assert.equal(acquired.lease.retire(), true);
+  const rows = await f.scoped.listDocuments<{phase: string}>("headless/images/plan-tasks");
+  assert.equal(rows.length, 1); assert.equal(rows[0].value.phase, "issued");
+});
+
 for (const storage of ["Core", "SQLite"] as const) {
   test(`${storage} exact approved image executes the original installed task once and replays without private text`, async t => {
     const f = await imageExecutionFixture(t, storage), app = imageApplicationFixture(f), retained: HeadlessAutomationInvocation<unknown>[] = [];

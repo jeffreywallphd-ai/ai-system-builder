@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {randomUUID} from "node:crypto";
-import {writeFile} from "node:fs/promises";
+import {mkdir, readdir, writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {imageToolFixture} from "./headless-image-tool-actions.fixture";
 import {composeHeadlessImageToolActions} from "../headlessImageToolActions";
@@ -9,6 +9,28 @@ import {HEADLESS_CONTRACT_VERSION} from "../../../../contracts/headless";
 import {ExclusiveAutomationAdmissionService} from "../../../../application/services/headless-automation/exclusive-automation-admission.service";
 import {inspectStructuredHeadlessImageTask} from "../../../../adapters/persistence/system-builder/createStructuredHeadlessImageTaskStore";
 import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
+import {createOriginalApprovedImageCheckpointSource} from "../../../../adapters/model/local/createApprovedImageCheckpointResolverAdapter";
+
+for (const storage of ["Core", "SQLite"] as const) test(`${storage}: actual original source cleanup retires refused broker setup without resetting saved history`, async t => {
+  const f = await imageToolFixture(t, storage), checkpointDirectory = join(f.directory, "checkpoint-cache"); await mkdir(checkpointDirectory);
+  const source = createOriginalApprovedImageCheckpointSource({models: f.models, reference: f.checkpointReference,
+    checkpointDirectory, maximumCheckpointBytes: 1024 ** 2, minimumFreeDiskBytes: 0});
+  f.app.admission.resolveCheckpoint = source.resolveCheckpoint; f.app.admission.originalCheckpointSource = source;
+  f.state.onModel = async () => {if (f.state.checkpointReads === 2) f.f.state.allowed = false;};
+  const refused = await f.call("aisb_run_approved_build_step", f.startInput);
+  assert.deepEqual(refused.outcome, {kind: "unconfirmed", code: "headless.unavailable"}); assert.equal(f.state.checkpointReads, 2);
+  assert.equal(source.isResolutionSettled(), true);
+  assert.equal(await refused.invocation.isSettled(), true);
+  assert.equal(f.app.native.installedStarts + f.app.native.ordinaryStarts + f.app.native.submissions, 0);
+  assert.deepEqual(await readdir(checkpointDirectory), []);
+  const rows = await f.f.scoped.listDocuments<{phase: string}>("headless/images/plan-tasks");
+  assert.equal(rows.length, 1); assert.equal(rows[0].value.phase, "issued");
+  const reads = f.state.checkpointReads; f.f.state.allowed = true;
+  const replay = await f.call("aisb_run_approved_build_step", f.startInput);
+  assert.deepEqual(replay.outcome, {kind: "unconfirmed", code: "headless.unavailable"}); assert.equal(f.state.checkpointReads, reads);
+  assert.deepEqual(await f.f.scoped.listDocuments("headless/images/plan-tasks"), rows);
+  await f.assertSource();
+});
 
 for (const storage of ["Core", "SQLite"] as const) test(`${storage}: actual shared broker inspects, generates, controls, reviews and separately imports original images`, async t => {
   const f = await imageToolFixture(t, storage);

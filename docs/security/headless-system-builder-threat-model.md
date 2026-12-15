@@ -10547,6 +10547,36 @@ readiness, new model lane or native cleanup proof.
 Unsupported private output roots omit both approved preparation and inspection.
 The strict private reader is unchanged; relative/network-root ordinary image
 configuration remains usable without becoming an approved-start fallback.
-Late checkpoint permission withdrawal still retains unknown original preparation.
-The pending Desktop integration must qualify its original source/IO closure;
+Late checkpoint permission withdrawal retains unknown generic preparation.
+The private original-source capability can prove only its own known closure;
 separate checkpoint-inspector closure cannot replace the invocation's witness.
+
+## Refused image preparation and original source retirement
+
+Security-relevant: retiring an original image participant can release the shared
+automation lane. Only a trusted, nonserialized same-resolver/witness pair supplies
+source evidence. Capture callback identity before effects and check it again at
+observation. The source witness reads cached facts only; permission withdrawal
+cannot require renewed policy calls or IO merely to observe original closure.
+
+The qualified resolver observes original native Promises without invoking own
+then/constructor hooks. It requires void close results and closed descriptors,
+then confirms removal of only its unchanged known staging name. Opaque returns,
+reentry, changed callbacks or unconfirmed cleanup remain sticky unknown. Retain
+published cache bytes and all uncertain source data. The generic adapter keeps
+its original behavior and gains no stronger attestation.
+
+Record runtime preparation entry before handing off to its callback. Refused
+setup can settle from source evidence only after foreground completion and only
+if that runtime handoff never happened. Entered-but-missing, throwing or opaque
+children stay held. Other metadata/native/cleanup participants independently
+retain their original leases. Source closure does not reset an issued task,
+authorize a retry or fabricate accepted execution. No installer, model lane,
+privilege, storage policy or cleanup authority is added.
+
+Focused evidence uses actual small local source/cache/staging IO, original
+application ownership, Core/SQLite transactions, broker scope and shared-lane
+admission. It covers pending IO, failed/nonvoid/hooked closes, uncertain removal,
+source substitution, active witnesses, reentry and entered-runtime refusal.
+These cooperative same-account observations provide no hostile-process custody,
+immutable source, engine/model readiness, Desktop/server or parent qualification.

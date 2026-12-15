@@ -9,7 +9,7 @@ import path from "node:path";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import type {ModelInventoryRecord} from "../../../../contracts/model";
 import type {ApprovedImageGenerationFence, ImageCheckpointInspectionAuthority} from "../../../../application/ports/image/approved-image-generation.port";
-import {createApprovedImageCheckpointResolverAdapter, createImageCheckpointInspectionAdapter} from "../createApprovedImageCheckpointResolverAdapter";
+import {createApprovedImageCheckpointResolverAdapter, createImageCheckpointInspectionAdapter, createOriginalApprovedImageCheckpointSource} from "../createApprovedImageCheckpointResolverAdapter";
 
 async function fixture(t: TestContext) {
   const parent = path.resolve(tmpdir()), root = await mkdtemp(path.join(parent, "image-checkpoint-"));
@@ -428,4 +428,118 @@ test("a pending original point read retains the only resolver slot until it sett
     assert.equal(f.state.reads, 1);
   } finally {release(); await first;}
   assert.deepEqual(await readFile(f.targetFile), f.bytes);
+});
+
+test("original source witness covers actual source/cache/staging closure and performs no IO or policy", async t => {
+  const f = await fixture(t), source = createOriginalApprovedImageCheckpointSource(f.dependencies);
+  assert.ok(Object.isFrozen(source)); assert.equal(source.isResolutionSettled(), false);
+  assert.deepEqual(await source.resolveCheckpoint(f.request, f.fence), {checkpoint: path.basename(f.targetFile)});
+  assert.equal(source.isResolutionSettled(), true);
+  assert.deepEqual(await readdir(f.target), [path.basename(f.targetFile)]);
+  const reads = f.state.reads; f.state.current = false;
+  const hooks = ["open", "lstat", "unlink", "realpath"].map(name => mock.method(fileOperations, name as "open", () => {throw Error("Witness performed IO");}));
+  syncBuiltinESMExports();
+  try {assert.equal(source.isResolutionSettled(), true); assert.equal(f.state.reads, reads);}
+  finally {for (const hook of hooks) hook.mock.restore(); syncBuiltinESMExports();}
+  // Another original source may verify the retained cache, but not reuse this
+  // one-use resolver to perform a second generation's preparation.
+  const cached = createOriginalApprovedImageCheckpointSource(f.dependencies); f.state.current = true;
+  assert.deepEqual(await cached.resolveCheckpoint(f.request, f.fence), {checkpoint: path.basename(f.targetFile)});
+  assert.equal(cached.isResolutionSettled(), true);
+  await assert.rejects(source.resolveCheckpoint(f.request, f.fence)); assert.equal(source.isResolutionSettled(), false);
+});
+
+test("pending original source and attempted resolver reentry stay unconfirmed", async t => {
+  const f = await fixture(t); let release!: () => void, entered!: () => void;
+  const observed = new Promise<void>(resolve => {entered = resolve;});
+  f.state.readGate = new Promise<void>(resolve => {release = resolve;}); f.state.onRead = () => entered();
+  const source = createOriginalApprovedImageCheckpointSource(f.dependencies), run = source.resolveCheckpoint(f.request, f.fence);
+  try {
+    await observed; assert.equal(source.isResolutionSettled(), false);
+    await assert.rejects(source.resolveCheckpoint(f.request, f.fence));
+  } finally {release(); await assert.rejects(run);}
+  assert.equal(source.isResolutionSettled(), false);
+});
+
+test("original source confirms safely closed permission refusal but not a changed Model callback", async t => {
+  for (const mode of ["permission", "method"] as const) {
+    const f = await fixture(t), source = createOriginalApprovedImageCheckpointSource(f.dependencies);
+    f.state.onRead = () => {
+      if (mode === "permission") f.state.current = false;
+      else f.models.readRecordedModel = async () => f.model;
+    };
+    await assert.rejects(source.resolveCheckpoint(f.request, f.fence));
+    assert.equal(source.isResolutionSettled(), mode === "permission", mode);
+    assert.deepEqual(await readdir(f.target), []);
+  }
+});
+
+test("a synchronous Model handoff failure cannot borrow closure from a pending original read", async t => {
+  const f = await fixture(t); let release!: () => void;
+  const pending = new Promise<void>(resolve => {release = resolve;}); let launched = false, closed = false;
+  const source = createOriginalApprovedImageCheckpointSource({...f.dependencies, models: {
+    readRecordedModel() {
+      launched = true; void pending.then(() => {closed = true;});
+      throw Error("Synthetic failure after entering original IO");
+    }}});
+  try {
+    await assert.rejects(source.resolveCheckpoint(f.request, f.fence));
+    assert.equal(launched, true); assert.equal(closed, false);
+    assert.equal(source.isResolutionSettled(), false);
+  } finally {release(); await pending;}
+  assert.equal(closed, true); assert.equal(source.isResolutionSettled(), false);
+});
+
+test("original reader/writer close needs a genuine void completion and an actually closed descriptor", async t => {
+  for (const role of ["digest", "reader", "writer"] as const) for (const outcome of ["nonvoid", "open", "throw", "hooked"] as const) {
+    const f = await fixture(t), source = createOriginalApprovedImageCheckpointSource(f.dependencies);
+    const originalOpen = fileOperations.open; let sourceReads = 0, hooks = 0;
+    let retained: Awaited<ReturnType<typeof originalOpen>> | undefined, close: (() => Promise<void>) | undefined;
+    let restoreClose: (() => void) | undefined;
+    const hook = mock.method(fileOperations, "open", async (...args: Parameters<typeof originalOpen>) => {
+      const handle = await originalOpen(...args);
+      if (args[0] === f.sourceFile && args[1] === "r") sourceReads++;
+      if (!retained && (role === "writer" ? args[1] === "wx" : args[0] === f.sourceFile && sourceReads === (role === "digest" ? 1 : 2))) {
+        retained = handle; close = handle.close.bind(handle);
+        const closeHook = mock.method(handle, "close", (() => {
+          if (outcome === "throw") return Promise.reject(Error("Synthetic close failure"));
+          if (outcome === "open") return Promise.resolve();
+          const pending = close!().then(() => outcome === "nonvoid" ? 1 : undefined);
+          if (outcome === "hooked") Object.defineProperty(pending, "then", {get() {hooks++; return Promise.prototype.then;}});
+          return pending;
+        }) as never);
+        restoreClose = () => closeHook.mock.restore();
+      }
+      return handle;
+    }); syncBuiltinESMExports();
+    try {
+      await assert.rejects(source.resolveCheckpoint(f.request, f.fence), /approved image checkpoint is unavailable/);
+      assert.equal(source.isResolutionSettled(), false, role + "/" + outcome); assert.equal(hooks, 0);
+      await assert.rejects(source.resolveCheckpoint(f.request, f.fence));
+    } finally {
+      hook.mock.restore(); restoreClose?.(); syncBuiltinESMExports();
+      await new Promise<void>(resolve => setImmediate(resolve));
+      if (retained && retained.fd !== -1) await close!();
+    }
+  }
+});
+
+test("original source cannot retire held, failed or nonvoid owned staging removal", async t => {
+  for (const outcome of ["held", "throw", "nonvoid"] as const) {
+    const f = await fixture(t), source = createOriginalApprovedImageCheckpointSource(f.dependencies);
+    const originalUnlink = fileOperations.unlink;
+    let entered!: () => void, release!: () => void;
+    const observed = new Promise<void>(resolve => {entered = resolve;}), gate = new Promise<void>(resolve => {release = resolve;});
+    const hook = mock.method(fileOperations, "unlink", (async (file: Parameters<typeof originalUnlink>[0]) => {
+      entered(); if (outcome === "held") await gate;
+      if (outcome === "throw") throw Error("Synthetic removal failure");
+      await originalUnlink(file); return outcome === "nonvoid" ? 1 : undefined;
+    }) as never); syncBuiltinESMExports();
+    const run = source.resolveCheckpoint(f.request, f.fence);
+    try {
+      if (outcome === "held") {await observed; assert.equal(source.isResolutionSettled(), false); release(); await run;}
+      else await assert.rejects(run);
+      assert.equal(source.isResolutionSettled(), outcome === "held", outcome);
+    } finally {release(); hook.mock.restore(); syncBuiltinESMExports();}
+  }
 });

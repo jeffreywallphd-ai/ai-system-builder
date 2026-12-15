@@ -1297,3 +1297,19 @@ entry outcomes stay held. Image frames join the same metadata accounting, and
 byte frames retain their independent original close proof. After byte retention,
 invoke its original currentness gate without an intervening callback: withdrawal
 then takes the known no-start close path rather than orphaning unused preparation.
+
+## Original image checkpoint closure
+
+Approved image execution can forward the exact original checkpoint resolver and
+its private closure witness. The application captures that pair; replacement,
+active or nonboolean witnesses cannot release ownership. Its settlement read
+checks only original source identity and cached IO facts, without consulting a
+permission that may since have been withdrawn.
+
+Known source closure can settle refused setup only after the foreground ends
+and before runtime preparation was entered. Entry is recorded before calling
+the installed-runtime producer. A missing, failed or opaque runtime child then
+stays unknown even if checkpoint IO has closed. Generic resolvers remain held.
+Other original metadata, native and cleanup participants still retain the same
+shared lane. The saved issued task remains uncertain and cannot be replayed as
+a fresh start. This adds no retry, reset, cleanup or public-host authority.

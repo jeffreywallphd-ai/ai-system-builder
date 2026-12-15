@@ -2,6 +2,7 @@ import { constants } from "node:fs";
 import { copyFile, mkdir, open, readdir, stat } from "node:fs/promises";
 import {createHash} from "node:crypto";
 import { extname, join } from "node:path";
+import {types} from "node:util";
 
 import type { ModelRegistryPort, ModelCheckpointResolverPort } from "../../../application/ports/model";
 
@@ -11,21 +12,60 @@ export class CheckpointReadCloseUnconfirmedError extends Error {
   constructor() {super("Checkpoint read closure is unconfirmed.");}
 }
 
+const CheckpointPromise = Promise, checkpointThen = Promise.prototype.then;
+const checkpointSpecies = Object.getOwnPropertyDescriptor(CheckpointPromise, Symbol.species);
+/** Observe the original native operation without caller then/constructor hooks.
+ * Invalid observations cannot prove that an IO operation has finished. */
+export function observeOriginalCheckpointIO<T>(value: Promise<T>, onUnconfirmed: () => void = () => {}): Promise<T> {
+  if (!value || types.isProxy(value) || !types.isPromise(value) ||
+      Object.getPrototypeOf(value) !== CheckpointPromise.prototype) throw new CheckpointReadCloseUnconfirmedError();
+  const own = Object.getOwnPropertyDescriptor(value, "constructor"),
+    inherited = Object.getOwnPropertyDescriptor(CheckpointPromise.prototype, "constructor"),
+    species = Object.getOwnPropertyDescriptor(CheckpointPromise, Symbol.species);
+  if (own && (!("value" in own) || own.value !== undefined && own.value !== CheckpointPromise) ||
+      !inherited || !("value" in inherited) || inherited.value !== CheckpointPromise || !species ||
+      species.get !== checkpointSpecies?.get || species.set !== checkpointSpecies?.set || species.value !== checkpointSpecies?.value)
+    throw new CheckpointReadCloseUnconfirmedError();
+  // Drain genuine rejection without invoking an own then property.
+  const boxed = Reflect.apply(checkpointThen, value, [(result: T) => ({value: result})]);
+  const observed = Reflect.apply(checkpointThen, boxed, [(box: {value: T}) => {
+    try {
+      const raw = box.value;
+      // Keep raw fulfillment boxed until it is safe to return into Promise
+      // resolution. Reflection must not touch a Proxy or invoke a then getter.
+      if (raw && (typeof raw === "object" || typeof raw === "function")) {
+        let at: object | null = raw;
+        for (let depth = 0; at; depth++, at = Object.getPrototypeOf(at)) {
+          if (depth >= 32 || types.isProxy(at) || types.isPromise(at) || Object.getOwnPropertyDescriptor(at, "then"))
+            throw new CheckpointReadCloseUnconfirmedError();
+        }
+      }
+      return raw;
+    } catch {onUnconfirmed(); throw new CheckpointReadCloseUnconfirmedError();}
+  }]);
+  if (Object.getOwnPropertyDescriptor(value, "then")) {
+    void Reflect.apply(checkpointThen, observed, [undefined, () => {}]);
+    throw new CheckpointReadCloseUnconfirmedError();
+  }
+  return observed;
+}
+
 /** Stream a regular file with constant memory and detect mutation during reading.
  * Exact-profile callers separately reject aliased paths and supply pinned bounds.
  * Optional structural inspection never allocates tensor payloads or loads a model. */
-export async function checkpointFileDigest(file: string, maximumBytes: number, assertCurrent: () => void = () => {}, inspectSafetensorsHeader = false) {
+export async function checkpointFileDigest(file: string, maximumBytes: number, assertCurrent: () => void = () => {}, inspectSafetensorsHeader = false, originalClosure = false) {
   if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 0 || typeof inspectSafetensorsHeader !== "boolean") throw Error("Checkpoint bytes are unavailable.");
-  assertCurrent(); const handle = await open(file, "r");
+  const io = <T>(value: Promise<T>) => originalClosure ? observeOriginalCheckpointIO(value) : value;
+  assertCurrent(); const handle = await io(open(file, "r"));
   try {
-    const before = await handle.stat({bigint: true});
+    const before = await io(handle.stat({bigint: true}));
     if (!before.isFile() || !Number.isSafeInteger(maximumBytes) || maximumBytes < 0 || before.size > BigInt(maximumBytes)) throw Error("Checkpoint bytes are unavailable.");
     if (inspectSafetensorsHeader) {
       const invalid = () => Error("Checkpoint header is unavailable.");
       const readExactly = async (size: number, position: number) => {
         const bytes = Buffer.alloc(size); let offset = 0;
         while (offset < size) {
-          assertCurrent(); const result = await handle.read(bytes, offset, size - offset, position + offset); assertCurrent();
+          assertCurrent(); const result = await io(handle.read(bytes, offset, size - offset, position + offset)); assertCurrent();
           if (!result.bytesRead) throw invalid(); offset += result.bytesRead;
         }
         return bytes;
@@ -54,19 +94,19 @@ export async function checkpointFileDigest(file: string, maximumBytes: number, a
     }
     const hash = createHash("sha256"), buffer = Buffer.alloc(64 * 1024); let size = 0;
     for (;;) {
-      assertCurrent(); const read = await handle.read(buffer, 0, buffer.length, null);
+      assertCurrent(); const read = await io(handle.read(buffer, 0, buffer.length, null));
       size += read.bytesRead;
       if (size > maximumBytes) throw Error("Checkpoint bytes exceed their bound.");
       if (!read.bytesRead) break;
       hash.update(buffer.subarray(0, read.bytesRead));
     }
-    const after = await handle.stat({bigint: true}); assertCurrent();
+    const after = await io(handle.stat({bigint: true})); assertCurrent();
     if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size || before.mtimeNs !== after.mtimeNs || BigInt(size) !== before.size) throw Error("Checkpoint bytes changed.");
     return {sha256: hash.digest("hex"), byteLength: size};
   } finally {
     try {
-      const result: unknown = await handle.close();
-      if (result !== undefined || inspectSafetensorsHeader && handle.fd !== -1) throw new CheckpointReadCloseUnconfirmedError();
+      const result: unknown = await io(handle.close());
+      if (result !== undefined || (inspectSafetensorsHeader || originalClosure) && handle.fd !== -1) throw new CheckpointReadCloseUnconfirmedError();
     } catch {throw new CheckpointReadCloseUnconfirmedError();}
   }
 }
