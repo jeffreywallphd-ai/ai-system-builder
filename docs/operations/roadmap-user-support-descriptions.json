@@ -8528,6 +8528,36 @@
           "No action is needed from you for this implementation work."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "37b393b14cbad240424114423e9784046aff687c4da98107ddc9343c1586f39e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop image feature now exposes its existing image service for the assistant connection.",
+          "The connection is still being added.",
+          "Approved image actions use only the installed-runtime preparation port.",
+          "If a folder is unsuitable for the private reader, approved starts stay unavailable.",
+          "Normal image controls and the shared queue keep working.",
+          "Focused tests checked permission changes and cleanup of the test files."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b46b461b7dd705316bb1bfeff5f7eeb6c0d720ecc40d175370f9703f669703b8",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This contribution does not complete the Desktop connection or the roadmap.",
+          "The agent still needs to connect approvals, tools and app requests.",
+          "The agent still needs to prove source cleanup after late permission changes.",
+          "Real image generation and the complete Desktop and server-based journeys remain pending.",
+          "Final software tests remain pending.",
+          "No action is needed from you."
+        ]
+      }
     }
   ]
 }

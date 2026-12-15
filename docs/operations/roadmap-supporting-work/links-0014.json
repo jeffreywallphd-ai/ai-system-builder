@@ -1131,6 +1131,40 @@
       "limitations": [
         "Reviewed local component support only. Actual installed Desktop and Managed assistant journeys, real-provider requests, task35 and increment/roadmap qualification remain pending. Earlier failed and refused evidence and unconfirmed profiles remain preserved. No model download, model accuracy test, native training or full-system qualification occurred. No user action is needed for this implementation work."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-desktop-image-provider-20261214-r466",
+      "work_criteria": [
+        "desktop-original-image-provider",
+        "security-desktop-image-provider",
+        "desktop-image-provider-evidence"
+      ],
+      "receipt_digest": "fd1ca05de33b42c4ee99fb5603a6d087d963a1f9214fac11bdc4fc8d1a6af2be",
+      "review_digest": "e1bde2ca32281eb9f7dfc26009b8bc1e68eceb409e560cb5f0f272ec26d3ad5b",
+      "scope": "The Desktop Image feature exposes its same original application for the assistant connection. Approved preparation uses the existing installed-only port and bounded output reader. Unsupported private reader folders keep approved starts unavailable while normal image controls and the shared queue work. Focused tests cover ordinary and approved paths, changed permissions and owned test-file cleanup.",
+      "limitations": [
+        "Reviewed provider support only. The agent must still connect Desktop approvals, tools and app requests and qualify original source cleanup after late permission changes. Real installed-engine/model work, Desktop/Managed image journeys and final qualification remain pending. This record completes no task, criterion, increment or roadmap. No action is needed from the user."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-desktop-image-provider-20261214-r466",
+      "work_criteria": [
+        "desktop-original-image-provider",
+        "security-desktop-image-provider",
+        "desktop-image-provider-evidence"
+      ],
+      "receipt_digest": "fd1ca05de33b42c4ee99fb5603a6d087d963a1f9214fac11bdc4fc8d1a6af2be",
+      "review_digest": "e1bde2ca32281eb9f7dfc26009b8bc1e68eceb409e560cb5f0f272ec26d3ad5b",
+      "scope": "The Desktop Image feature exposes its same original application for the assistant connection. Approved preparation uses the existing installed-only port and bounded output reader. Unsupported private reader folders keep approved starts unavailable while normal image controls and the shared queue work. Focused tests cover ordinary and approved paths, changed permissions and owned test-file cleanup.",
+      "limitations": [
+        "Reviewed provider support only. The agent must still connect Desktop approvals, tools and app requests and qualify original source cleanup after late permission changes. Real installed-engine/model work, Desktop/Managed image journeys and final qualification remain pending. This record completes no task, criterion, increment or roadmap. No action is needed from the user."
+      ]
     }
   ]
 }
