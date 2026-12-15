@@ -1,5 +1,36 @@
 # Shared host composition
 
+## Shared original image tools
+
+`composeHeadlessImageToolActions` joins the existing checkpoint inspector,
+approved generation, original task controls, output review and exact image import
+owners. Supply all original providers and current authenticated scope. There is
+no fallback owner, second runtime lane, installer, restart adoption or destructive
+finalizer. The actual Desktop/server providers and installed engine journeys
+remain separate qualification.
+
+Every request retains an original command before entry. Original metadata
+is recursively checked at the Node boundary before portable reflection. Nested
+Proxies and accessors cannot run hooks or reach policy/source/business owners.
+Only primitive transient text uses the separate existing image bound; the normal
+metadata copier keeps its limits. Original metadata
+promises remain observed even when their acknowledgement is refused. Unknown
+returns or unconfirmed checkpoint closure remain held. Source inspection uses
+fresh policy in the original owned transaction and the same original inspector's
+closure proof; finishing the foreground response alone proves no native exit.
+Step replies re-read the original approval and unchanged deadline after effects.
+Import takes no transient prompt and keeps its own exact approval and original
+artifact-first create-only finalizer.
+
+The original invocation scope derives image controls only from its own fresh
+generation acknowledgement after original registration. Exact same-task progress,
+output review and Stop can continue that invocation without another model call
+or capacity reservation. Foreign IDs, revision changes, replayed starts and
+compound/substituted owners supply no control binding. A pure pre-Root routing
+refusal can settle only its own empty child. Other registered IO and the original
+native task remain independently mandatory. All public responses are validated
+and omit physical paths, native IDs and prompt text.
+
 Exact import plans require their own `validateImageImport` callback in the shared
 saved-source validator. A generation validator, missing callback, non-true result
 or withdrawn invocation cannot supply it. Only current metadata belongs in this

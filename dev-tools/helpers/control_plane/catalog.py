@@ -2257,6 +2257,81 @@ IMAGE_IMPORT_OWNER_SCOPE = IMAGE_IMPORT_OWNER_REQUIRED + (
     "dev-tools/helpers/control_plane/catalog.py", IMAGE_IMPORT_OWNER_CONTROLLER,
     "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
 )
+
+IMAGE_TOOL_ACTIONS_REQUIRED = (
+    'modules/application/ports/image/approved-image-generation.port.ts',
+    'modules/adapters/model/local/createApprovedImageCheckpointResolverAdapter.ts',
+    'modules/contracts/headless/headless-image-actions.ts',
+    'modules/contracts/headless/headless-plan-step-wire.ts',
+    'modules/contracts/headless/headless-read-request.ts',
+    'modules/contracts/headless/headless-read-result.ts',
+    'modules/contracts/headless/index.ts',
+    'modules/contracts/headless/tests/headless-image-actions.unit.test.ts',
+    'modules/hosts/shared/composition/headlessImageToolActions.ts',
+    'modules/hosts/shared/composition/tests/headless-image-tool-actions.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-image-tool-actions.fixture.ts',
+    'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+    'modules/hosts/shared/composition/originalHeadlessTaskControlSelection.ts',
+    'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+)
+IMAGE_TOOL_ACTIONS_TRANSPORT = (
+    'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts',
+    'modules/adapters/transport/headless-mcp/headlessCatalogForwarding.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts',
+)
+IMAGE_TOOL_ACTIONS_TESTS = (
+    'modules/contracts/headless/tests/headless-image-actions.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-image-tool-actions.unit.test.ts',
+    'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+    'modules/adapters/model/local/tests/createApprovedImageCheckpointResolverAdapter.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/tests/headless-tool-broker.unit.test.ts',
+)
+IMAGE_TOOL_ACTIONS_SCOPE = (
+    'modules/application/ports/image/approved-image-generation.port.ts',
+    'modules/adapters/model/local/createApprovedImageCheckpointResolverAdapter.ts',
+    'modules/contracts/headless/headless-image-actions.ts',
+    'modules/contracts/headless/headless-plan-step-wire.ts',
+    'modules/contracts/headless/headless-read-request.ts',
+    'modules/contracts/headless/headless-read-result.ts',
+    'modules/contracts/headless/index.ts',
+    'modules/contracts/headless/tests/headless-image-actions.unit.test.ts',
+    'modules/contracts/README.md',
+    'modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts',
+    'modules/adapters/transport/headless-mcp/headlessCatalogForwarding.ts',
+    'modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts',
+    'modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts',
+    'modules/adapters/transport/headless-mcp/README.md',
+    'modules/hosts/shared/composition/headlessImageToolActions.ts',
+    'modules/hosts/shared/composition/tests/headless-image-tool-actions.unit.test.ts',
+    'modules/hosts/shared/composition/tests/headless-image-tool-actions.fixture.ts',
+    'modules/hosts/shared/composition/README.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_image_tool_actions.py',
+    'dev-tools/helpers/README.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'modules/hosts/shared/composition/originalModelInvocationScope.ts',
+    'modules/hosts/shared/composition/originalHeadlessTaskControlSelection.ts',
+    'modules/hosts/shared/composition/tests/original-model-invocation-scope.unit.test.ts',
+)
+IMAGE_TOOL_ACTIONS_CONTROLLER = 'dev-tools/helpers/tests/test_control_plane_image_tool_actions.py'
+IMAGE_TOOL_ACTIONS_SUPPORT = IMAGE_TOOL_ACTIONS_REQUIRED + (IMAGE_TOOL_ACTIONS_CONTROLLER,)
+IMAGE_TOOL_ACTIONS_TRIGGER = (
+    "modules/contracts/headless/headless-plan-step-wire.ts",
+    "modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts",
+    "modules/hosts/shared/composition/headlessImageToolActions.ts",
+    "modules/hosts/shared/composition/tests/headless-image-tool-actions.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-image-tool-actions.fixture.ts",
+    "modules/contracts/headless/headless-image-actions.ts",
+    "modules/contracts/headless/tests/headless-image-actions.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts",
+    "modules/hosts/shared/composition/originalModelInvocationScope.ts",
+    "modules/hosts/shared/composition/originalHeadlessTaskControlSelection.ts",
+    "dev-tools/helpers/control_plane/catalog.py", IMAGE_TOOL_ACTIONS_CONTROLLER,
+)
+
 STORY_TASK_REQUIRED = (
     "dev-tools/helpers/control_plane/candidate.py", "dev-tools/helpers/control_plane/work.py",
     "dev-tools/helpers/control_plane/deterministic_support.py", "dev-tools/helpers/control_plane/catalog.py",
@@ -47213,6 +47288,22 @@ PUBLISHED_FORM_CHECKS = {
         "companion_to": "managed-workflow-read-unit", "sources": MANAGED_WORKFLOW_READ_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json"),
     },
+    "headless-image-tool-actions-unit": {
+        "automatic_sources": IMAGE_TOOL_ACTIONS_REQUIRED + IMAGE_TOOL_ACTIONS_TRANSPORT,
+        "automatic_required_files": IMAGE_TOOL_ACTIONS_SUPPORT, "sources": IMAGE_TOOL_ACTIONS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--") + IMAGE_TOOL_ACTIONS_TESTS,
+        "timeout": 240,
+    },
+    "headless-image-tool-actions-types": {
+        "companion_to": "headless-image-tool-actions-unit", "sources": IMAGE_TOOL_ACTIONS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM", "--jsx", "react-jsx")
+            + IMAGE_TOOL_ACTIONS_REQUIRED + tuple(p for p in IMAGE_TOOL_ACTIONS_TRANSPORT if p.endswith(".ts")) + IMAGE_TOOL_ACTIONS_TESTS,
+    },
+    "headless-image-tool-actions-controller": {
+        "interpreter": "python", "companion_to": "headless-image-tool-actions-unit", "sources": IMAGE_TOOL_ACTIONS_SCOPE,
+        "command": ("-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane_image_tool_actions.py"), "timeout": 180,
+    },
     "headless-image-import-owner-unit": {
         "automatic_sources": IMAGE_IMPORT_OWNER_REQUIRED, "automatic_required_files": IMAGE_IMPORT_OWNER_SUPPORT,
         "sources": IMAGE_IMPORT_OWNER_SCOPE,
@@ -62805,6 +62896,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             and _asset_bridge_only(root, list(DESKTOP_ASSISTANT_JOURNEY_GUARDS), DESKTOP_ASSISTANT_JOURNEY_GUARDS)):
         required.update({"desktop-assistant-journey-protocol", "desktop-assistant-journey-owners",
             "desktop-assistant-journey-types", "desktop-assistant-journey-packaged"})
+    if (set(IMAGE_TOOL_ACTIONS_TRIGGER) <= set(paths) <= set(IMAGE_TOOL_ACTIONS_SCOPE) and len(paths) == len(set(paths))
+            and _DeferredSupport(root, IMAGE_TOOL_ACTIONS_SUPPORT + IMAGE_TOOL_ACTIONS_TRANSPORT + IMAGE_IMPORT_OWNER_SUPPORT)
+            and _DeferredSupport(root, HEADLESS_SYSTEM_BUILD_PUBLIC_REQUIRED)):
+        # Include consumers of source already adopted in the successor baseline.
+        # Their real fixed commands stay mandatory without cosmetic source edits.
+        required.update(("headless-image-import-owner-unit", "headless-image-import-owner-types",
+            "headless-system-build-public-unit", "headless-system-build-public-types", "headless-system-build-public-mcp-types",
+            "headless-system-build-public-server-build", "headless-system-build-public-thin-build"))
     required.update(name for name, check in PUBLISHED_FORM_CHECKS.items()
                     if set(paths).intersection(check.get("automatic_sources", ())) and _automatic_files_available(root, check))
     selective_support = (SELECTIVE_STARTUP_REQUIRED
@@ -64361,6 +64460,38 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         selected = [check for check in selected if check["id"] in image_task_output_coverage]
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity in image_task_output_coverage]
+    image_tool_checks = {"headless-image-tool-actions-unit", "headless-image-tool-actions-types", "headless-image-tool-actions-controller"}
+    image_tool_coverage = image_tool_checks | {"headless-image-import-owner-unit", "headless-image-import-owner-types",
+        "headless-public-approved-build-unit", "headless-public-approved-build-types", "headless-public-approved-build-mcp-types",
+        "headless-public-approved-build-transport", "headless-public-approved-build-server-build", "headless-public-approved-build-thin-build",
+        "headless-system-build-public-unit", "headless-system-build-public-types", "headless-system-build-public-mcp-types",
+        "headless-system-build-public-server-build", "headless-system-build-public-thin-build",
+        "headless-image-plan-approval-unit", "headless-image-plan-approval-types", "headless-image-plan-approval-legacy-unit",
+        "headless-image-plan-approval-server-types", "headless-image-plan-approval-desktop-types",
+        "headless-build-plan-owner-unit", "headless-build-plan-owner-types", "headless-build-plan-owner-mcp-types",
+        "headless-build-plan-owner-server-build", "headless-build-plan-owner-thin-build",
+        "headless-approved-build-execution-unit", "headless-approved-build-execution-types",
+        "headless-approved-build-execution-server-build", "headless-approved-build-execution-thin-build",
+        "documentation", "agent-support", "architecture"}
+    if (set(IMAGE_TOOL_ACTIONS_TRIGGER) <= set(paths) <= set(IMAGE_TOOL_ACTIONS_SCOPE) and len(paths) == len(set(paths))
+            and explicit_required <= image_tool_coverage
+            and all(_automatic_files_available(root, {"automatic_required_files": group}) for group in (
+                IMAGE_TOOL_ACTIONS_SUPPORT, IMAGE_TOOL_ACTIONS_TRANSPORT, IMAGE_TOOL_ACTIONS_TESTS,
+                IMAGE_IMPORT_OWNER_SUPPORT, IMAGE_IMPORT_OWNER_ORIGINALS, IMAGE_IMPORT_APPROVAL_SUPPORT,
+                IMAGE_PLAN_APPROVAL_SUPPORT, IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT,
+                GENERATED_IMAGE_PUBLICATION_SUPPORT, IMAGE_CREATE_ONLY_SUPPORT))
+            and _DeferredSupport(root, HEADLESS_BUILD_PLAN_OWNER_REQUIRED)
+            and _DeferredSupport(root, HEADLESS_APPROVED_BUILD_EXECUTION_REQUIRED)
+            and _DeferredSupport(root, HEADLESS_PUBLIC_APPROVED_BUILD_REQUIRED)
+            and _DeferredSupport(root, HEADLESS_SYSTEM_BUILD_PUBLIC_REQUIRED)
+            and {"headless-public-approved-build-unit", "headless-public-approved-build-types", "headless-public-approved-build-mcp-types",
+                "headless-public-approved-build-transport", "headless-public-approved-build-server-build", "headless-public-approved-build-thin-build",
+                "headless-system-build-public-unit", "headless-system-build-public-types", "headless-system-build-public-mcp-types",
+                "headless-system-build-public-server-build", "headless-system-build-public-thin-build"} <= {check["id"] for check in selected}
+            and image_tool_checks <= {check["id"] for check in selected}):
+        selected = [check for check in selected if check["id"] in image_tool_coverage]
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity in image_tool_coverage]
     image_import_owner_checks = {"headless-image-import-owner-unit", "headless-image-import-owner-types", "headless-image-import-owner-controller"}
     image_import_owner_coverage = image_import_owner_checks | {"headless-image-plan-approval-unit", "headless-image-plan-approval-types",
         "headless-image-plan-approval-legacy-unit", "headless-image-plan-approval-server-types", "headless-image-plan-approval-desktop-types",

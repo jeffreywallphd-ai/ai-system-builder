@@ -476,6 +476,11 @@ function createForwarder(options: {
       copiedInput = copied.request;
     }
     const input = copiedInput;
+    // Public Desktop/Managed image routes require their later complete host
+    // composition. The private shared broker family does not enable them here.
+    if (input.operation === "models.cancel-image" || input.operation === "models.preview-image-inputs" ||
+        input.operation === "models.image-task" || input.operation === "models.review-images")
+      return {ok: false, code: "headless.forbidden"};
     if ((headless.isHeadlessSystemOperationReadOperation(input.operation) || (input.operation === "systems.prepare-release" || input.operation === "systems.compare-releases") || input.operation === "systems.prepare-build" || input.operation === "systems.prepare-design-change" || input.operation === "systems.lifecycle-inputs" || headless.isHeadlessModelTaskReadOperation(input.operation) || input.operation === "models.preview-source" || input.operation === "models.preview-training-inputs" || headless.isHeadlessModelReadOperation(input.operation) || input.operation === headless.HEADLESS_ASSET_TRUST_OPERATION || input.operation === headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || headless.isHeadlessAssetDraftInputOperation(input.operation) || headless.isHeadlessAssetPlanInputOperation(input.operation) || headless.isHeadlessAssetReadOperation(input.operation) || headless.isHeadlessDataReadOperation(input.operation) || headless.isHeadlessContextReadOperation(input.operation) || input.operation === "context.task" || input.operation === "context.saved" || input.operation === "context.preview-query" || input.operation === "context.preview-rebuild") && !options.planReviewAddress) return {ok: false, code: "headless.forbidden"};
     if (input.operation === "data.prepare-local-file" || input.operation === "data.prepare-provider-file") {
       const provider = input.operation === "data.prepare-provider-file";

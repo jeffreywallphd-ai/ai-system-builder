@@ -6001,3 +6001,17 @@ refused returns and currentness withdrawal after original IO retention. Preserve
 the original passing-but-review-incomplete receipt and failed calibration when
 qualifying those corrections. Actual local settlement does not prove an unknown
 effect succeeded, authorize a retry or close a native process.
+## Shared image-action feature verification
+
+The exact shared image-tool source set admits bounded feature verification when
+all original approval/import/persistence/broker/checkpoint support is present as
+regular files. Whole focused files cover actual shared entry, source reads,
+original task controls, separate image import and Core/SQLite persistence. Strict
+types include original scope consumers; existing host types and relevant builds
+remain selected. Missing support, duplicate/unknown paths or explicitly broader
+requirements retain generic fallback. The controller verifies this selection;
+the canonical receipt executes its fixed feature commands once.
+
+These checks use declared controlled native/model and provider-validator inputs.
+They grant no real engine/model, actual Desktop/Managed provider, native custody
+or final roadmap qualification. Accepted model-accuracy checks are not repeated.

@@ -1049,3 +1049,13 @@ regressions. They distinguish an unknown acknowledgement from completed IO, join
 original native settlement without invoking modified then hooks, and check that
 known no-start byte preparation does not remain orphaned. Replay still performs
 current metadata IO while reusing the exact existing file and image identities.
+## Shared image-tool feature checks
+
+The exact shared image-action scope selects complete contract/broker/original
+invocation/checkpoint tests and strict types. It retains actual image-import,
+approval, build/execution, Desktop/server types and relevant builds. The routing
+controller tests missing/nonregular original support and unknown/duplicate scope
+fallbacks; the receipt executor runs the fixed feature commands once. No test
+name filter, model execution, accuracy rerun or whole-software suite is selected.
+This verifies shared local implementation only, not actual provider integration
+or parent qualification. Explicit broader checks are never removed.

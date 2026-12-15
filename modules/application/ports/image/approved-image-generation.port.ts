@@ -79,3 +79,10 @@ export interface ImageCheckpointInspectionPort {
   inspectCheckpoint(target: Readonly<ImageCheckpointInspectionTarget>,
     authority: ImageCheckpointInspectionAuthority): Promise<Readonly<ImageCheckpointInspectionResult>>;
 }
+
+/** Original process-local inspector closure, independent of request outcome.
+ * False/unknown must remain retained; it proves neither immutable custody nor
+ * generation readiness. Existing generic inspectors grant no such proof. */
+export interface OriginalImageCheckpointInspectionPort extends ImageCheckpointInspectionPort {
+  isInspectionSettled(): boolean;
+}

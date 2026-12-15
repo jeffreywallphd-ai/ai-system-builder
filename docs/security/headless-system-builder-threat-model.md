@@ -10509,3 +10509,30 @@ Promise settlement; opaque returns remain held without executing then hooks.
 Byte admission immediately enters the original producer after retention, whose
 currentness gate confirms a known no-start close when the caller withdrew. These
 changes add no unused-frame discard, retry, adoption or broader cleanup right.
+## Shared image-action tool boundary
+
+Security-relevant: model-selected tools cross saved Model/checkpoint reads,
+approved original generation/control/review and artifact-backed image creation.
+The shared family receives actor, client, organization, workspace and currentness
+from the authenticated original host invocation, never JSON authority. Strict
+versioned codecs correlate source/task/step and bound all metadata. Private image
+ingress rejects nested Node Proxies/accessors before portable reflection; this
+also covers direct private callers outside the JSON broker. Only copied primitive
+private text can use the existing image length limit. Private image
+text is request-lifetime only and digest-bound by the original generation owner.
+Image import remains a separate exact consent and original create-only flow.
+
+One complete trusted opt-in extends existing tools within their current byte and
+count budgets. Missing or changed providers, foreign source/task identity, stale
+approval, unknown IO and policy withdrawal deny. Original command frames retain
+metadata and source IO before entry; the original inspector's independent close
+state remains mandatory. A fresh original generation ACK can bind only its own
+task controls. Routing refusals before Root entry settle only known empty child
+frames, preserving all other original/native participants. No automatic retry,
+adoption, deletion, installer or second model lane is introduced.
+
+Focused evidence uses the actual broker/invocation scope, Core and SQLite,
+application/task owners, safe checkpoint reader, PNG inspection/publication and
+artifact-first create-only persistence. Native engine/checkpoint admission and
+source validators are declared controlled boundaries. This is no real engine,
+supplier, platform custody, Desktop/server provider or parent qualification.

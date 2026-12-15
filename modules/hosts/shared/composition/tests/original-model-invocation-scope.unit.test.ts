@@ -55,6 +55,53 @@ for (const mode of ["original", "empty", "preexisting", "compound", "substituted
 }
 type Scope = ReturnType<typeof composeOriginalModelInvocationScope>;
 
+for (const mode of ["original", "empty", "replayed", "foreign-task", "foreign-revision", "compound", "substituted"] as const) {
+  test(`image continuation requires a fresh original ACK and exact task: ${mode}`, async () => {
+    let scope!: Scope, forward!: HeadlessCatalogForward, reads = 0;
+    const taskId = randomUUID(), hostIncarnationId = randomUUID(), workspaceId = createWorkspaceId("original-image-control");
+    const target = {hostIncarnationId, workspaceId, fingerprint: "a".repeat(64), approvalRevision: 2, step: 1};
+    const native = {async invoke() {assert.fail("cannot reissue native work");}, async isSettled() {return false;}};
+    const broker = createHeadlessToolBroker({enablePlanReview: true, enableImageActions: true, forward: (...args) => forward(...args)});
+    scope = composeOriginalModelInvocationScope(broker);
+    forward = scope.bindOriginalForward(async request => {
+      if (request.operation !== "plan.run-step") {reads++; return forbidden;}
+      if (mode !== "empty") assert.equal(scope.retainOriginalInvocation(native), true);
+      if (mode === "compound") await forward({version: "aisb-headless-v1", operation: "host.describe", input: {}});
+      if (mode === "substituted") native.isSettled = async () => true;
+      return {ok: true, value: {kind: mode === "replayed" ? "replayed" : "started", operation: "models.generate-image",
+        fingerprint: target.fingerprint, approvalRevision: 2, step: 1, expiresAt: 1800000000000, reference: {workspaceId, taskId}}};
+    });
+    const original = scope.tools.prepare({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify({...target, imagePrompt: {prompt: "private image"}})}, control());
+    assert.ok(original?.controlTask); await original.invoke();
+    const before = reads;
+    await original.controlTask(mode === "foreign-revision" ? {name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify({...target, approvalRevision: 3, cancelImageTaskId: taskId})}
+      : {name: "aisb_model_workflow", argumentsJson: JSON.stringify({hostIncarnationId, workspaceId, selection: {kind: "image-task", taskId: mode === "foreign-task" ? randomUUID() : taskId}})}, control());
+    assert.equal(reads - before, mode === "original" ? 1 : 0);
+    if (mode === "original") assert.equal(await original.isSettled(), false);
+  });
+}
+
+test("a refused pre-Root control preserves other registered IO and permits later valid controls only after settlement", async () => {
+  let scope!: Scope, forward!: HeadlessCatalogForward, controls = 0, extra = false, extraDone = false;
+  const finite = createHeadlessToolBroker({enablePlanReview: true, forward: (...args) => forward(...args)});
+  const broker: HeadlessToolBrokerPort = {listTools: finite.listTools, describe: finite.describe, call(request, context) {
+    if (extra) assert.equal(scope.retainOriginalInvocation({async invoke() {assert.fail();}, async isSettled() {return extraDone;}}), true);
+    return finite.call(request, context);
+  }};
+  scope = composeOriginalModelInvocationScope(broker);
+  forward = scope.bindOriginalForward(async request => {
+    if (request.operation === "plan.run-step") assert.equal(scope.retainOriginalInvocation({async invoke() {assert.fail();}, async isSettled() {return false;}}), true);
+    else controls++; return forbidden;
+  });
+  const hostIncarnationId = randomUUID(), workspaceId = createWorkspaceId("refused-original-control"), fingerprint = "a".repeat(64);
+  const original = scope.tools.prepare({name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify({hostIncarnationId, workspaceId, fingerprint, approvalRevision: 1, step: 1})}, control());
+  assert.ok(original?.controlTask); await original.invoke(); extra = true;
+  await original.controlTask({name: "aisb_host_describe", argumentsJson: "{}"}, control()); extra = false;
+  const valid = {name: "aisb_model_workflow", argumentsJson: JSON.stringify({hostIncarnationId, workspaceId, selection: {kind: "plan-step", fingerprint, step: 1}})};
+  await original.controlTask(valid, control()); assert.equal(controls, 0); assert.equal(await original.isSettled(), false);
+  extraDone = true; await original.controlTask(valid, control()); assert.equal(controls, 1); assert.equal(await original.isSettled(), false);
+});
+
 function setup(forward: (scope: Scope) => Promise<void> = async () => {}) {
   let scope!: Scope, calls = 0;
   const broker = createHeadlessToolBroker({async forward() {calls++; await forward(scope); return forbidden;}});

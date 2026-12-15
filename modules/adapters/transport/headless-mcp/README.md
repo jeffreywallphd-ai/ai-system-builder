@@ -760,3 +760,20 @@ grant no retry; no cancellation race releases the original automation or model
 owner. The broker awaits the original call's settlement and performs no automatic
 retry. These component checks do not qualify provider calls, global admission,
 background-task cleanup, installed host journeys or the whole assistant.
+## Optional shared image tools
+
+Only a trusted complete `enableImageActions` configuration in plan-review mode
+extends the existing catalog; it adds no tools or budget. `aisb_model_workflow`
+accepts `image-inputs`, `image-task` and `image-outputs`. Approved generation uses
+`imagePrompt` on `aisb_run_approved_build_step`; Stop uses `cancelImageTaskId`
+with the original step/revision. These inputs are mutually exclusive with older
+query/build/test controls. Import needs a separate exact plan approval.
+
+Plan preview re-inspects the exact saved checkpoint or original output review
+through the forwarder before returning the preview. It cannot accept an agent's
+assertion of readiness. The original broker/approval/task scope still owns every
+permission and original IO lifetime. Private text retains its image limit while
+the unchanged 16 KiB input, 128 KiB result, 256 KiB discovery and 34-tool ceilings
+remain mandatory. Default schemas/modes remain unchanged. Actual Desktop and
+Managed network image routes stay closed until their later provider wiring;
+this private family does not enable the ordinary MCP forwarder.

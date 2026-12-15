@@ -11,6 +11,7 @@ import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
 import type {HeadlessCatalogForward} from "../../../adapters/transport/headless-mcp/registerHeadlessToolCatalog";
 import {HEADLESS_TOOL_INPUT_BYTES} from "../../../adapters/transport/headless-mcp/headlessToolCatalogLimits";
 import {captureOriginalHeadlessTaskStep, captureOriginalHeadlessBuildControl, matchesOriginalHeadlessTaskControl,
+  captureOriginalHeadlessImageControl, type OriginalHeadlessImageControlBinding,
   type OriginalHeadlessBuildControlBinding} from "./originalHeadlessTaskControlSelection";
 import type {InAppFrontierAssistantOptions, RootInAppFrontierAssistantOptions} from "./composeInAppFrontierAssistant";
 import type {composeExternalHeadlessQuestionChannel, RootExternalHeadlessQuestionOptions} from "./composeExternalHeadlessQuestionChannel";
@@ -135,6 +136,7 @@ interface Frame {
   readonly controlFor?: Frame;
   forwardBinding?: ReturnType<typeof captureOriginalHeadlessTaskStep> | false;
   buildControl?: OriginalHeadlessBuildControlBinding;
+  imageControl?: OriginalHeadlessImageControlBinding;
   conversationBinding?: {readonly hostIncarnationId: HeadlessAutomationOwner["hostIncarnationId"];
     readonly workspaceId: HeadlessAutomationOwner["workspaceId"]; readonly sessionId: string; turnId?: string} | false;
   controlling: boolean;
@@ -210,8 +212,15 @@ export function composeOriginalModelInvocationScope(broker: HeadlessToolBrokerPo
         if (original) {
           if (!frame || frame.controlFor !== original || original.controlFrame !== frame || frame.controlForwarded ||
               original.fault || !original.controlling ||
-              !(original.forwardBinding ? matchesOriginalHeadlessTaskControl(original.forwardBinding, request, original.buildControl) : matchesConversationControl(original.conversationBinding, request)))
+              !(original.forwardBinding ? matchesOriginalHeadlessTaskControl(original.forwardBinding, request, original.buildControl, original.imageControl) : matchesConversationControl(original.conversationBinding, request))) {
+            // This exact child is refused before Root entry. Record that local
+            // no-background-work fact so a mistyped control cannot strand a
+            // pending child forever. Existing participants/faults still prevent
+            // the fence; the original native task remains independently owned.
+            if (frame && frame.controlFor === original && original.controlFrame === frame && !frame.controlForwarded)
+              scope.fenceBackgroundWork();
             return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
+          }
           // Consume before entering Root or any of its callbacks. Direct
           // reentry cannot create a second or untracked control dispatch.
           frame.controlForwarded = true;
@@ -258,6 +267,7 @@ export function composeOriginalModelInvocationScope(broker: HeadlessToolBrokerPo
               if (frame.forwardBinding === originalStep && !frame.fault && frame.invoking && !frame.closed &&
                   frame.native.size + frame.async.size > beforeOriginals && originalsCurrent(frame)) {
                 frame.buildControl = captureOriginalHeadlessBuildControl(originalStep, raw);
+                frame.imageControl = captureOriginalHeadlessImageControl(originalStep, raw);
               }
             } catch {frame.fault = true;}
           }, () => {frame.fault = true;});

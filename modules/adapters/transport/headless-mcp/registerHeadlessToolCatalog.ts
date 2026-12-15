@@ -21,6 +21,8 @@ export interface HeadlessToolCatalogOptions {
   readonly managed?: boolean;
   readonly enablePlanReview?: boolean;
   readonly enableModelTaskControl?: boolean;
+  /** Trusted complete image family only; incomplete/default hosts stay closed. */
+  readonly enableImageActions?: boolean;
   readonly enableAuthoring?: boolean;
   readonly enableConversation?: boolean;
   readonly enableManagedConsent?: boolean;
@@ -45,6 +47,7 @@ export function registerHeadlessToolCatalog(server: HeadlessToolRegistrar, optio
 const managed = options.managed === true;
 const enablePlanReview = options.enablePlanReview === true;
 const enableModelTaskControl = enablePlanReview && options.enableModelTaskControl === true;
+const enableImageActions = enablePlanReview && options.enableImageActions === true;
 const enableAuthoring = !enablePlanReview && options.enableAuthoring === true;
 const enableConversation = !enablePlanReview && options.enableConversation === true;
 const enableManagedConsent = managed && !enablePlanReview && options.enableManagedConsent === true;
@@ -71,7 +74,7 @@ function toolResult<T extends { ok: boolean }>(result:T) {
 
 async function invoke(request: HeadlessReadRequest | HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest |
   HeadlessApprovedTurnRequest | HeadlessWindowRequest | HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest |
-  HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest | HeadlessSystemBuildCancellationRequest | HeadlessSystemTestTaskRequest | HeadlessSystemTestCancellationRequest,
+  HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest | HeadlessSystemBuildCancellationRequest | HeadlessSystemTestTaskRequest | HeadlessSystemTestCancellationRequest | headless.HeadlessImageReadRequest | headless.HeadlessImageCancellationRequest,
   signal?: AbortSignal) {
   return toolResult(await forward?.(request, signal) ?? { ok: false, code: "headless.unavailable" });
 }
@@ -255,6 +258,8 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
   const allowModelReferenceSave = enablePlanReview;
   const allowModelTraining = enablePlanReview;
   const allowModelTrainingSave = enablePlanReview;
+  const allowModelImageGeneration = enableImageActions;
+  const allowModelImageImport = enableImageActions;
   const allowAssetPlanChanges = enablePlanReview;
   const allowAssetDraftChanges = enablePlanReview;
   const allowAssetDraftTransitions = enablePlanReview;
@@ -378,7 +383,7 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
       return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
     });
     server.registerTool("aisb_model_workflow", {
-      description: "Review exact saved training inputs and active limits with training-inputs (models.preview-training-inputs), inspect a Hugging Face source, poll original download/training progress, or review cached completion history by exact task or plan-step. For progress use training-task (models.training-task); for recorded training results use completed-training (models.review-training). Require the corresponding advertised operation and original plan-review client/workspace. Omitted training-review mode reads only the original settled cache. Explicit completed-training mode current-files observes existing settled candidate files through their original owner, with no cache fallback. It returns verified digests/counts/bytes and optional bounded reported execution facts; no private inventory locators. Neither mode polls/settles/starts training, evaluates a model or grants Save. It returns historical Model/Dataset/recipe/candidate references and optional previously recorded finite comparison marked measurement-only; it performs no scoring or quality test. Cached history keeps files/readiness/hardware/quality unchecked or unrecorded; current observation still grants no readiness, resource or quality proof. Saving needs separate approval. Polling sends no unsolicited messages to an idle model. Source inspection can contact Hugging Face with the configured credential; completed-download returns historical source metadata. No prompts, samples, paths, raw errors/logs, quality acceptance, new model/download, cancellation or registry save. Unknown grants no retry. Saved inventory stays in aisb_model_metadata.",
+      description: "Review exact saved training inputs and active limits with training-inputs (models.preview-training-inputs), inspect a Hugging Face source, poll original download/training progress, or review cached completion history by exact task or plan-step. For progress use training-task (models.training-task); for recorded training results use completed-training (models.review-training). Require the corresponding advertised operation and original plan-review client/workspace. Omitted training-review mode reads only the original settled cache. Explicit completed-training mode current-files observes existing settled candidate files through their original owner, with no cache fallback. It returns verified digests/counts/bytes and optional bounded reported execution facts; no private inventory locators. Neither mode polls/settles/starts training, evaluates a model or grants Save. It returns historical Model/Dataset/recipe/candidate references and optional previously recorded finite comparison marked measurement-only; it performs no scoring or quality test. Cached history keeps files/readiness/hardware/quality unchecked or unrecorded; current observation still grants no readiness, resource or quality proof. Saving needs separate approval. Polling sends no unsolicited messages to an idle model. Source inspection can contact Hugging Face with the configured credential; completed-download returns historical source metadata. No prompts, samples, paths, raw errors/logs, quality acceptance, new model/download, cancellation or registry save. Unknown grants no retry. Saved inventory stays in aisb_model_metadata." + (enableImageActions ? " Image support: image-inputs inspects an exact saved safetensors checkpoint, image-task polls the original task, and image-outputs reviews exact PNG facts for separately approved import. No image model is loaded by these reads." : ""),
       inputSchema: z.strictObject({...workspaceTarget, selection: z.discriminatedUnion("kind", [
         z.strictObject({kind: z.literal("training-inputs"), model: trainingModelReference, dataset: trainingDatasetReference}),
         z.strictObject({kind: z.literal("source"), modelId: z.string().min(3).max(193), revision: z.string().regex(/^[a-f0-9]{40}$/).optional()}),
@@ -388,9 +393,21 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
         z.strictObject({kind: z.literal("completed-download"), task: ownedModelSelection}),
         z.strictObject({kind: z.literal("training-task"), task: ownedModelSelection}),
         z.strictObject({kind: z.literal("completed-training"), task: ownedModelSelection, mode: z.literal("current-files").optional()}),
+        ...(enableImageActions ? [
+          z.strictObject({kind: z.literal("image-inputs"), modelRecordId: z.string().refine(headless.isHeadlessModelRecordId),
+            updatedAt: z.string().refine(headless.isHeadlessModelTimestamp), fileName: z.string().min(1).max(240)}),
+          z.strictObject({kind: z.literal("image-task"), taskId: hostIncarnationId}),
+          z.strictObject({kind: z.literal("image-outputs"), taskId: hostIncarnationId}),
+        ] : []),
       ])}),
       annotations: {...queryHints, openWorldHint: true},
     }, ({selection, ...target}, context) => {
+      if (selection.kind === "image-inputs" || selection.kind === "image-task" || selection.kind === "image-outputs") {
+        const {kind, ...fields} = selection;
+        const parsed = headless.readHeadlessImageReadRequest({version, operation: kind === "image-inputs" ? "models.preview-image-inputs" :
+          kind === "image-task" ? "models.image-task" : "models.review-images", input: {...target, ...fields}}, target.hostIncarnationId as HeadlessHostIncarnationId);
+        return parsed.ok ? invoke(parsed.request, context.mcpReq.signal) : invalidAuthoring();
+      }
       if (selection.kind === "training-inputs") {
         const parsed = headless.readHeadlessModelTrainingInputsRequest({version, operation: "models.preview-training-inputs",
           input: {...target, model: selection.model, dataset: selection.dataset}}, target.hostIncarnationId as HeadlessHostIncarnationId);
@@ -706,6 +723,18 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
       maximumDurationSeconds: z.number().int().min(1).max(3600), inferenceMode: z.enum(["text2text", "causal", "chat", "text-to-image"]).optional()}),
     z.strictObject({operation: z.literal("models.train"), idempotencyKey, name: z.string().min(1).max(160),
       model: trainingModelReference, dataset: trainingDatasetReference, training: trainingSettings, resourcePolicy: trainingResourcePolicy}),
+    ...(enableImageActions ? [
+      z.strictObject({operation: z.literal("models.generate-image"), idempotencyKey, name: z.string().min(1).max(160),
+        model: trainingModelReference, promptDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/), negativePromptDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/).optional(),
+        checkpointReference: z.strictObject({workspaceId, modelRecordId: z.string().refine(headless.isHeadlessModelRecordId),
+          updatedAt: z.string().refine(headless.isHeadlessModelTimestamp), fileName: z.string().min(1).max(240), byteLength: positiveInteger,
+          sha256: z.string().regex(/^[a-f0-9]{64}$/)}),
+        settings: z.strictObject({width: positiveInteger, height: positiveInteger, steps: positiveInteger, cfg: z.number(), seed: z.number().int(),
+          numImages: positiveInteger, denoise: z.number().optional(), sampler: z.string().min(1).max(128).optional(), scheduler: z.string().min(1).max(128).optional()})}),
+      z.strictObject({operation: z.literal("models.import-images"), idempotencyKey, name: z.string().min(1).max(160), taskId: hostIncarnationId,
+        reviewDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/), images: z.array(z.strictObject({index: z.number().int().min(0).max(7), mediaType: z.literal("image/png"),
+          width: z.number().int().min(64).max(4096), height: z.number().int().min(64).max(4096), byteLength: z.number().int().min(57).max(512 * 1024 * 1024), sha256: z.string().regex(/^[a-f0-9]{64}$/)})).min(1).max(8)}),
+    ] : []),
     z.strictObject({operation: z.literal("models.save-training"), idempotencyKey, name: z.string().min(1).max(160),
       taskId: z.string().uuid(), candidateDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/)}),
     z.strictObject({operation: z.literal("models.save-download"), idempotencyKey, name: z.string().min(1).max(160),
@@ -752,7 +781,7 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
     annotations: queryHints,
   }, async (input, context) => {
     if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations });
+    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowModelImageGeneration, allowModelImageImport, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations });
     if (!proposal.ok) return invalidAuthoring();
     const { scope, requests, preview } = proposal;
 
@@ -762,6 +791,25 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
     let templates: ReadonlySet<string> | undefined;
     const records = new Map<SystemBuilderSystemId, HeadlessSystemSummary>();
     for (const request of requests) {
+      if (request.operation === "models.generate-image") {
+        if (!enableImageActions) return invalidAuthoring();
+        const selected: headless.HeadlessImageReadRequest = {version, operation: "models.preview-image-inputs", input: {
+          hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId, ...request.input.model,
+          fileName: request.input.checkpointReference.fileName}};
+        const raw = await forward?.(selected, signal);
+        const result = headless.readHeadlessImageActionResult(raw, selected);
+        if (!result.ok || result.operation !== "models.preview-image-inputs" || !isDeepStrictEqual(result.value.checkpointReference, request.input.checkpointReference)) return toolResult(unavailable);
+        continue;
+      }
+      if (request.operation === "models.import-images") {
+        if (!enableImageActions) return invalidAuthoring();
+        const selected: headless.HeadlessImageReadRequest = {version, operation: "models.review-images", input: {
+          hostIncarnationId: input.hostIncarnationId, workspaceId: input.workspaceId, taskId: request.input.taskId}};
+        const result = headless.readHeadlessImageActionResult(await forward?.(selected, signal), selected);
+        if (!result.ok || result.operation !== "models.review-images" || result.value.reviewDigest !== request.input.reviewDigest ||
+            request.input.images.some(image => !isDeepStrictEqual(result.value.images[image.index], image))) return toolResult(unavailable);
+        continue;
+      }
       if (request.operation === "systems.apply-edits") {
         const original = headless.headlessOriginalSystemDesignRequest(request);
         const {previewDigest: _digest, ...target} = original.input;
@@ -1041,7 +1089,7 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
     async function reviewPlan(operation: "plan.submit" | "plan.status", input: { hostIncarnationId: string }, signal?: AbortSignal) {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
       const raw = { version, operation, input };
-      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations });
+      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowModelImageGeneration, allowModelImageImport, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations });
       return decoded.ok ? invoke({ ...decoded.request, version }, signal) : invalidAuthoring();
     }
     server.registerTool("aisb_request_build_plan_approval", {
@@ -1053,17 +1101,23 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
       inputSchema: z.strictObject(reviewTarget), annotations: queryHints,
     }, (input, context) => reviewPlan("plan.status", input, context.mcpReq.signal));
     server.registerTool("aisb_run_approved_build_step", {
-      description: "Run the next exact approved change. To request Stop for an original System test, supply cancelTestTaskId with that task's original plan/step/approval revision. To cancel an accepted System build, supply its cancelBuildId with the original step/revision. Choose at most one of cancelTestTaskId, cancelBuildId or contextQuery. Cancel requires current ownership and scopes but does not renew approval or assert worker cleanup. For a new Context query, supply its exact approved transient contextQuery. Recover uncertain execution only with the same step/revision while approval is current.",
+      description: "Run the next exact approved change. To request Stop for an original System test, supply cancelTestTaskId with that task's original plan/step/approval revision. To cancel an accepted System build, supply its cancelBuildId with the original step/revision. Choose at most one of cancelTestTaskId, cancelBuildId or contextQuery. Cancel requires current ownership and scopes but does not renew approval or assert worker cleanup. For a new Context query, supply its exact approved transient contextQuery. Recover uncertain execution only with the same step/revision while approval is current." + (enableImageActions ? " Image support: provide imagePrompt with exact approved prompt/negativePrompt text for generation, or cancelImageTaskId with its original step/revision for Stop. Never combine these with another control or query. Image import has its own separate exact approval and accepts no prompt." : ""),
       inputSchema: z.strictObject({ ...reviewTarget, approvalRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
         step: z.number().int().min(1).max(headless.HEADLESS_MAX_BUILD_PLAN_STEPS),
         contextQuery: z.string().min(1).max(headless.HEADLESS_CONTEXT_QUERY_MAX_CHARACTERS).optional(),
         cancelBuildId: z.string().length(36).refine(headless.isHeadlessHostIncarnationId, "Invalid accepted build ID").optional(),
-        cancelTestTaskId: z.string().uuid().optional() }),
+        cancelTestTaskId: z.string().uuid().optional(),
+        ...(enableImageActions ? {imagePrompt: z.strictObject({prompt: z.string().min(1).max(10000), negativePrompt: z.string().max(10000).optional()}).optional(),
+          cancelImageTaskId: z.string().uuid().optional()} : {}) }),
       annotations: { ...writeHints, destructiveHint: true },
     }, (input, context) => {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-      const {contextQuery, cancelBuildId, cancelTestTaskId, ...target} = input;
-      if ([contextQuery, cancelBuildId, cancelTestTaskId].filter(value => value !== undefined).length > 1) return invalidAuthoring();
+      const {contextQuery, cancelBuildId, cancelTestTaskId, imagePrompt, cancelImageTaskId, ...target} = input;
+      if ([contextQuery, cancelBuildId, cancelTestTaskId, imagePrompt, cancelImageTaskId].filter(value => value !== undefined).length > 1) return invalidAuthoring();
+      if (cancelImageTaskId !== undefined) {
+        const cancelled = headless.readHeadlessImageActionRequest({version, operation: "models.cancel-image", input: {...target, taskId: cancelImageTaskId}}, target.hostIncarnationId);
+        return cancelled.ok ? invoke(cancelled.request, context.mcpReq.signal) : invalidAuthoring();
+      }
       if (cancelTestTaskId !== undefined) {
         const cancelled = headless.readHeadlessSystemTestCancellationRequest({version, operation: "systems.cancel-test",
           input: {...target, taskId: cancelTestTaskId}}, target.hostIncarnationId);
@@ -1076,7 +1130,8 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
         return cancelled.ok ? invoke(cancelled.request, context.mcpReq.signal) : invalidAuthoring();
       }
       const decoded = headless.readHeadlessPlanStepRequest({ version, operation: "plan.run-step", input: target,
-        ...(contextQuery === undefined ? {} : {transient: {contextQuery}}) }, target.hostIncarnationId);
+        ...(imagePrompt !== undefined ? {transient: imagePrompt} : contextQuery === undefined ? {} : {transient: {contextQuery}}) }, target.hostIncarnationId,
+        {allowModelImageGeneration: enableImageActions});
       return decoded.ok ? invoke(decoded.request, context.mcpReq.signal) : invalidAuthoring();
     });
   }

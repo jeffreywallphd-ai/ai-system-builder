@@ -18,6 +18,7 @@ import {normalizeSystemBuilderSystemId, normalizeSystemBuilderRevisionId, type S
 import {readHeadlessSystemLifecycleIdentity} from "./headless-system-lifecycle-inputs";
 import {readHeadlessSystemReleaseReference,type HeadlessSystemReleaseReference} from "./headless-system-release-reference";
 import {readHeadlessSystemOperationReferenceProjection, type HeadlessSystemOperationReference} from "./headless-system-operation";
+import {readHeadlessImportedImageReference, type HeadlessImportedImageReference} from "./headless-image-actions";
 
 export const HEADLESS_PLAN_STEP_PATH = "/aisb-headless/v1/plan-step";
 export const MANAGED_HEADLESS_PLAN_STEP_PATH = "/api/headless/agent/plan-step";
@@ -37,7 +38,8 @@ export type HeadlessPlanStepRequest = {
   readonly operation: "plan.run-step";
   readonly input: HeadlessPlanStepTarget;
   /** Request-lifetime only. Never include in an effect, saved plan or diagnostic. */
-  readonly transient?: {readonly contextQuery: string};
+  readonly transient?: {readonly contextQuery: string; readonly prompt?: never; readonly negativePrompt?: never} |
+    {readonly contextQuery?: never; readonly prompt: string; readonly negativePrompt?: string};
 };
 type SavedEffect = Extract<Extract<HeadlessAuthoringWireResult, { ok: true }>["value"], { kind: "committed" | "replayed" }>;
 type LocalFileReference = Pick<HeadlessLocalFileImportRequest["input"], "workspaceId" | "taskId" | "fileId" | "taskRevision">;
@@ -59,6 +61,11 @@ type StartedModelDownloadEffect = {readonly kind: "started" | "replayed"; readon
 
 type StartedModelTrainingEffect = {readonly kind: "started" | "replayed"; readonly operation: "models.train";
   readonly reference: {readonly workspaceId: WorkspaceId; readonly taskId: string}};
+
+type StartedImageEffect = {readonly kind: "started" | "replayed"; readonly operation: "models.generate-image";
+  readonly reference: {readonly workspaceId: WorkspaceId; readonly taskId: string}};
+type ImportedImageEffect = {readonly kind: "committed" | "replayed"; readonly operation: "models.import-images";
+  readonly reference: HeadlessImportedImageReference};
 type SavedModelReferenceEffect = {readonly kind: "committed" | "replayed"; readonly operation: "models.save-download";
   readonly reference: HeadlessSavedModelReference};
 type SavedTrainingModelEffect = {readonly kind: "committed" | "replayed"; readonly operation: "models.save-training";
@@ -74,17 +81,22 @@ export type HeadlessStartedSystemTestEffect = {readonly kind: "started" | "repla
   readonly reference: {readonly workspaceId: WorkspaceId; readonly taskId: string}};
 export type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |
   {readonly ok: false; readonly code: "headless.not-started"} |
-  { readonly ok: true; readonly value: (SavedEffect | SavedLocalFileEffect | PublishedSystemReleaseEffect | HeadlessCompletedSystemOperationEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect | HeadlessStartedSystemTestEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
+  { readonly ok: true; readonly value: (StartedImageEffect | ImportedImageEffect | SavedEffect | SavedLocalFileEffect | PublishedSystemReleaseEffect | HeadlessCompletedSystemOperationEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect | HeadlessStartedSystemTestEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
     { readonly expiresAt: number } };
 
 const invalid = { ok: false, code: "headless.invalid-request" } as const;
 const unavailable = { ok: false, code: "headless.unavailable" } as const;
 
-export function readHeadlessPlanStepRequest(value: unknown, expectedHost: HeadlessHostIncarnationId):
+export function readHeadlessPlanStepRequest(value: unknown, expectedHost: HeadlessHostIncarnationId,
+  options?: {readonly allowModelImageGeneration?: boolean}):
   { readonly ok: true; readonly request: HeadlessPlanStepRequest } |
   { readonly ok: false; readonly code: "headless.invalid-request" | "headless.host-changed" } {
   try {
-    const outer = readStrictPassiveRecord(copyBoundedPassiveData(value), ["version", "operation", "input", "transient"]);
+    // Copy public metadata separately. Private image text retains its existing
+    // 10000-character image bound, instead of the 2048-character metadata bound.
+    const supplied = readStrictPassiveRecord(value, ["version", "operation", "input", "transient"]);
+    const {transient: privateText, ...metadata} = supplied;
+    const outer = readStrictPassiveRecord(copyBoundedPassiveData(metadata), ["version", "operation", "input"]);
     const {version, operation, input} = outer;
     if (version !== HEADLESS_CONTRACT_VERSION || operation !== "plan.run-step") return invalid;
     const { hostIncarnationId, workspaceId, fingerprint, approvalRevision, step } = readStrictPassiveRecord(
@@ -94,10 +106,19 @@ export function readHeadlessPlanStepRequest(value: unknown, expectedHost: Headle
         !strictPositiveInteger(approvalRevision) || !strictPositiveInteger(step) || step > HEADLESS_MAX_BUILD_PLAN_STEPS) return invalid;
     if (hostIncarnationId !== expectedHost) return { ok: false, code: "headless.host-changed" };
     let transient: HeadlessPlanStepRequest["transient"];
-    if ("transient" in outer) {
-      const data = readStrictPassiveRecord(outer.transient, ["contextQuery"]);
-      if (!isHeadlessContextQuestion(data.contextQuery)) return invalid;
-      transient = {contextQuery: data.contextQuery};
+    if ("transient" in supplied) {
+      const data = readStrictPassiveRecord(privateText, ["contextQuery", "prompt", "negativePrompt"]);
+      if ("contextQuery" in data) {
+        if (Object.keys(data).length !== 1 || !isHeadlessContextQuestion(data.contextQuery)) return invalid;
+        transient = {contextQuery: data.contextQuery};
+      } else {
+        if (options?.allowModelImageGeneration !== true) return invalid;
+        const valid = (raw: unknown, empty = false): raw is string => typeof raw === "string" && raw.length <= 10000 &&
+          (empty || raw.trim().length > 0) && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(raw) &&
+          !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(raw);
+        if (!valid(data.prompt) || "negativePrompt" in data && !valid(data.negativePrompt, true)) return invalid;
+        transient = {prompt: data.prompt, ...("negativePrompt" in data ? {negativePrompt: data.negativePrompt as string} : {})};
+      }
     }
     return { ok: true, request: { version, operation, input: { hostIncarnationId, workspaceId, fingerprint, approvalRevision, step },
       ...(transient ? {transient} : {}) } };
@@ -122,7 +143,7 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
     const raw = readStrictPassiveRecord(copyBoundedPassiveData(value), ["ok", "code", "value"]);
     if (raw.ok === false && !("value" in raw)) {
       if (raw.code === "headless.not-started" && Object.keys(raw).length === 2 &&
-          (options?.allowContextPackGeneration === true || options?.allowContextRagGeneration === true || options?.allowContextQuery === true || options?.allowModelDownload === true || options?.allowModelTraining === true || options?.allowSystemBuilds === true || systemOperationsEnabled(options)))
+          (options?.allowContextPackGeneration === true || options?.allowContextRagGeneration === true || options?.allowContextQuery === true || options?.allowModelDownload === true || options?.allowModelTraining === true || options?.allowModelImageGeneration === true || options?.allowSystemBuilds === true || systemOperationsEnabled(options)))
         return {ok: false, code: "headless.not-started"};
       const fault = readHeadlessAuthoringWireResult({ ok: false, code: raw.code });
       return fault.ok ? unavailable : fault;
@@ -142,6 +163,17 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
     if ("outcome" in body || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;
     if ("operation" in operationField) {
       const operation = operationField.operation;
+      if (operation === "models.import-images") {
+        if (options?.allowModelImageImport !== true || kind !== "committed" && kind !== "replayed") return unavailable;
+        const saved = readHeadlessImportedImageReference(reference, exact.workspaceId);
+        return saved ? {ok: true, value: {kind, operation, fingerprint, step, approvalRevision, expiresAt, reference: saved}} : unavailable;
+      }
+      if (operation === "models.generate-image") {
+        if (options?.allowModelImageGeneration !== true || kind !== "started" && kind !== "replayed") return unavailable;
+        const saved = readStrictPassiveRecord(reference, ["workspaceId", "taskId"]);
+        if (Object.keys(saved).length !== 2 || saved.workspaceId !== exact.workspaceId || !isHeadlessHostIncarnationId(saved.taskId)) return unavailable;
+        return {ok: true, value: {kind, operation, fingerprint, step, approvalRevision, expiresAt, reference: {workspaceId: exact.workspaceId, taskId: saved.taskId}}};
+      }
       if(operation==="systems.approve-release") {
         if(options?.allowSystemReleases!==true||(kind!=="committed"&&kind!=="replayed"))return unavailable;
         const saved=readHeadlessSystemReleaseReference(reference);

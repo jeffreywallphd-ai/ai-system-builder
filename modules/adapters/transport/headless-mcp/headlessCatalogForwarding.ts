@@ -10,13 +10,14 @@ import type {
   HeadlessModelTaskCancellationResult, HeadlessTrainingCancellationResult, HeadlessSystemBuildCancellationResult,
   HeadlessSystemTestTaskResult, HeadlessPlanReviewAgentResult, HeadlessPlanStepResult,
   HeadlessLocalFileImportResult, HeadlessProviderFileImportResult,
+  HeadlessImageCancellationRequest, HeadlessImageReadRequest, HeadlessImageActionResult,
 } from "../../../contracts/headless/index.js";
 
 export type HeadlessPlanReviewForwardRequest = HeadlessPlanReviewAgentRequest & {readonly version: typeof HEADLESS_CONTRACT_VERSION};
 export type HeadlessCatalogForwardRequest = HeadlessReadRequest | HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest |
   HeadlessApprovedTurnRequest | HeadlessWindowRequest | HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest |
   HeadlessSystemBuildCancellationRequest | HeadlessSystemTestTaskRequest | HeadlessSystemTestCancellationRequest |
-  HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest | HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest;
+  HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest | HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessImageReadRequest | HeadlessImageCancellationRequest;
 
 export type HeadlessCatalogReadResult = {ok: true; operation: HeadlessReadRequest["operation"]; value: unknown} | {
   ok: false; code: "headless.invalid-request" | "headless.unsupported-version" | "headless.unsupported-operation" |
@@ -26,5 +27,5 @@ export type HeadlessCatalogReadResult = {ok: true; operation: HeadlessReadReques
 export type HeadlessCatalogForwardResult = HeadlessCatalogReadResult | HeadlessAuthoringWireResult | HeadlessApprovedTurnResult |
   HeadlessWindowResult | HeadlessModelTaskCancellationResult | HeadlessTrainingCancellationResult |
   HeadlessSystemBuildCancellationResult | HeadlessSystemTestTaskResult | HeadlessPlanReviewAgentResult |
-  HeadlessPlanStepResult | HeadlessLocalFileImportResult | HeadlessProviderFileImportResult;
+  HeadlessPlanStepResult | HeadlessLocalFileImportResult | HeadlessProviderFileImportResult | HeadlessImageActionResult;
 export type HeadlessCatalogForward = (request: HeadlessCatalogForwardRequest, signal?: AbortSignal) => Promise<HeadlessCatalogForwardResult>;

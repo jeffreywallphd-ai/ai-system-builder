@@ -5,7 +5,7 @@ import path from "node:path";
 import {isDeepStrictEqual, types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import type {ModelRegistryPort} from "../../../application/ports/model";
-import type {ApprovedImageGenerationAdmission, ApprovedImageGenerationFence, ImageCheckpointInspectionAuthority, ImageCheckpointInspectionPort, ImageCheckpointInspectionTarget} from "../../../application/ports/image/approved-image-generation.port";
+import type {ApprovedImageGenerationAdmission, ApprovedImageGenerationFence, ImageCheckpointInspectionAuthority, OriginalImageCheckpointInspectionPort, ImageCheckpointInspectionTarget} from "../../../application/ports/image/approved-image-generation.port";
 import {checkpointFileDigest, CheckpointReadCloseUnconfirmedError} from "./createLocalModelCheckpointResolverAdapter";
 
 /** Private predeclared reference; bind it to the exact approved plan before use.
@@ -80,7 +80,7 @@ function modelSnapshot(value: unknown) {
 export function createImageCheckpointInspectionAdapter(dependencies: {
   readonly models: Pick<ModelRegistryPort, "readRecordedModel">;
   readonly maximumCheckpointBytes: number;
-}): ImageCheckpointInspectionPort {
+}): OriginalImageCheckpointInspectionPort {
   const denied = () => Error("The image checkpoint inspection is unavailable.");
   const models = dependencies.models, maximum = dependencies.maximumCheckpointBytes;
   const method = () => {
@@ -103,7 +103,7 @@ export function createImageCheckpointInspectionAdapter(dependencies: {
         typeof row.updatedAt !== "string" || !Number.isFinite(Date.parse(row.updatedAt)) || new Date(row.updatedAt).toISOString() !== row.updatedAt || !fileName(row.fileName)) throw denied();
     return Object.freeze({...row}) as unknown as Readonly<ImageCheckpointInspectionTarget>;
   };
-  return Object.freeze({async inspectCheckpoint(raw: Readonly<ImageCheckpointInspectionTarget>, authority: ImageCheckpointInspectionAuthority) {
+  return Object.freeze({isInspectionSettled() {return !active && !closureUnconfirmed;}, async inspectCheckpoint(raw: Readonly<ImageCheckpointInspectionTarget>, authority: ImageCheckpointInspectionAuthority) {
     if (active || closureUnconfirmed) throw denied();
     active = true;
     try {

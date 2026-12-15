@@ -1,5 +1,26 @@
 # Contracts
 
+## Shared image-action contracts
+
+The image family adds exact saved-checkpoint inspection, original task status,
+output review and separate cancellation data. Responses contain finite progress,
+safe checkpoint references or exact image facts. They contain no prompts, native
+payloads, physical paths or cleanup/readiness claims. Cancellation cannot enter
+the read endpoint. An import result contains the original logical `artifacts/`
+identity and newly created image IDs; it grants no filesystem access.
+
+Image prompt text is transient and requires an explicit image-capable step
+decoder. Its existing 10000-character bound is separate from metadata bounds;
+the shared tool's unchanged 16 KiB encoded input limit also applies. Context
+queries, generation text and controls cannot be mixed. Generation and import
+result variants require independent capability flags. Default decoders and
+incomplete Desktop/server configurations remain closed.
+The default advertised read inventory also stays unchanged. Hosts must add the
+separate image-operation list only after binding the complete original family.
+The private image read decoder and forwarding union remain separate from the
+generic read request/result unions. Unwired hosts keep their existing exhaustive
+handlers and cannot inherit image reads through a generic type or default list.
+
 ## Separate generated-image import intent
 
 The standalone `models.import-images` reader describes an exact task, output
@@ -21,10 +42,13 @@ its existing popup/chat approval codecs. Missing, inherited or active flags do
 not enable it. Earlier preview bytes remain unchanged. Plans refuse generation,
 release/lifecycle decisions and overlapping task/image selections in the same
 import plan. The saved approval owner requires a distinct current import-source
-validator; generation validators cannot substitute for it. The original task,
-bytes, permission and import execution still need separate composition. Public
-tools/hosts, read/step effects, file writes and image registration remain
-unavailable. Node ingress must reject proxies before pure contract reflection,
+validator; generation validators cannot substitute for it. Production hosts must
+bind the original task, bytes, permission and import execution through their own
+qualified composition. Public
+host routes remain unavailable until their complete original providers qualify.
+The shared private broker family can compose the existing original image owners
+under its separate trusted opt-in; this enables no host by itself.
+Node ingress must reject proxies before pure contract reflection,
 as for other contract families.
 
 ## Neutral questions and answers

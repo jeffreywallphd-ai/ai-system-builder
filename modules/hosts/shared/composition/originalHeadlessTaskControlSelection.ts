@@ -9,11 +9,28 @@ import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, readHeadlessPlan
   readHeadlessDatasetTaskStatusRequest, readHeadlessDatasetTaskReviewRequest, readHeadlessSystemTestTaskRequest,
   readHeadlessSystemTestCancellationRequest, readHeadlessSystemBuildCancellationRequest,
   readHeadlessPlanStepResult, readHeadlessSystemLifecycleInputsRequest,
+  readHeadlessImageActionRequest,
   type HeadlessPlanStepTarget} from "../../../contracts/headless";
 
 const buildControlBrand = Symbol("original-build-control");
 export interface OriginalHeadlessBuildControlBinding {readonly [buildControlBrand]: true}
 const buildControls = new WeakMap<OriginalHeadlessBuildControlBinding, Readonly<{step: HeadlessPlanStepTarget; buildId: string}>>();
+const imageControlBrand = Symbol("original-image-control");
+export interface OriginalHeadlessImageControlBinding {readonly [imageControlBrand]: true}
+const imageControls = new WeakMap<OriginalHeadlessImageControlBinding, Readonly<{step: HeadlessPlanStepTarget; taskId: string}>>();
+
+/** Same original fresh-start ACK restriction as build controls. A replay or a
+ * standalone task ID cannot adopt an image invocation or unlock its lane. */
+export function captureOriginalHeadlessImageControl(original: Readonly<HeadlessPlanStepTarget>, raw: unknown): OriginalHeadlessImageControlBinding | undefined {
+  try {
+    const step = captureOriginalHeadlessTaskStep({version: HEADLESS_CONTRACT_VERSION, operation: "plan.run-step", input: copyHeadlessModelPlanData(original)});
+    if (!step) return;
+    const parsed = readHeadlessPlanStepResult(copyHeadlessModelPlanData(raw), step, {allowLocalFileSave: false, allowModelImageGeneration: true});
+    if (!parsed.ok || !("operation" in parsed.value) || parsed.value.operation !== "models.generate-image" || parsed.value.kind !== "started") return;
+    const handle: OriginalHeadlessImageControlBinding = Object.freeze({[imageControlBrand]: true as const});
+    imageControls.set(handle, Object.freeze({step, taskId: parsed.value.reference.taskId})); return handle;
+  } catch {return;}
+}
 
 /** Private original-Root observation only. The caller must also prove that the
  * same actual invocation registered its originals. This handle never supplies
@@ -39,7 +56,7 @@ export function captureOriginalHeadlessTaskStep(raw: unknown): Readonly<Headless
     const outer = readStrictPassiveRecord(raw, ["version", "operation", "input", "transient"]);
     const input = readStrictPassiveRecord(outer.input, ["hostIncarnationId", "workspaceId", "fingerprint", "approvalRevision", "step"]);
     if (!isHeadlessHostIncarnationId(input.hostIncarnationId)) return;
-    const parsed = readHeadlessPlanStepRequest(raw, input.hostIncarnationId);
+    const parsed = readHeadlessPlanStepRequest(raw, input.hostIncarnationId, {allowModelImageGeneration: true});
     // Retain identity only, never the original transient query or tool result.
     return parsed.ok ? Object.freeze({...parsed.request.input}) : undefined;
   } catch {return;}
@@ -51,7 +68,7 @@ type Selected = {readonly ok: false} | {readonly ok: true; readonly request: {re
 }}};
 
 export function matchesOriginalHeadlessTaskControl(original: Readonly<HeadlessPlanStepTarget>, raw: unknown,
-  buildControl?: OriginalHeadlessBuildControlBinding): boolean {
+  buildControl?: OriginalHeadlessBuildControlBinding, imageControl?: OriginalHeadlessImageControlBinding): boolean {
   try {
     if (types.isProxy(original) || types.isProxy(raw)) return false;
     const binding = captureOriginalHeadlessTaskStep({version: HEADLESS_CONTRACT_VERSION, operation: "plan.run-step", input: original});
@@ -64,6 +81,13 @@ export function matchesOriginalHeadlessTaskControl(original: Readonly<HeadlessPl
     const sameStep = (input: HeadlessPlanStepTarget) => input.hostIncarnationId === host && input.workspaceId === binding.workspaceId &&
       input.fingerprint === binding.fingerprint && input.approvalRevision === binding.approvalRevision && input.step === binding.step;
     switch (outer.operation) {
+      case "models.image-task": case "models.review-images": case "models.cancel-image": {
+        if (!imageControl || types.isProxy(imageControl)) return false;
+        const captured = imageControls.get(imageControl), parsed = readHeadlessImageActionRequest(copied, host);
+        return !!captured && sameStep(captured.step) && parsed.ok && parsed.request.operation !== "models.preview-image-inputs" &&
+          parsed.request.input.workspaceId === binding.workspaceId && parsed.request.input.taskId === captured.taskId &&
+          (parsed.request.operation !== "models.cancel-image" || sameStep(parsed.request.input));
+      }
       case "systems.lifecycle-inputs": {
         if (!buildControl || types.isProxy(buildControl)) return false;
         const captured = buildControls.get(buildControl), parsed = readHeadlessSystemLifecycleInputsRequest(copied, host);
