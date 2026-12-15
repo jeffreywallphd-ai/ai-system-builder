@@ -12,6 +12,7 @@ from typing import Callable
 
 from .common import MAX_JSON, digest, fields, identifier, now, read_json, refuse, relative
 from .storage import atomic_write, canonical_bytes, confined_path, exclusive_lock
+from .receipt_storage import ReceiptObjects, STORAGE_SCHEMA as RECEIPT_STORAGE_SCHEMA
 
 
 def state_bytes(value):
@@ -50,6 +51,15 @@ class Records:
             refuse("state.invalid", "Local state has an unsupported schema.")
         if "state_digest" in value and value["state_digest"] != digest({k: v for k, v in value.items() if k != "state_digest"}):
             refuse("state.integrity", "Local state integrity failed; original bytes were preserved.")
+        if "receipt_storage_migration" in value:
+            event = value["receipt_storage_migration"]
+            keys = {"schema_version", "at", "authority_ref", "before_state_digest"}
+            fields(event, keys, keys)
+            if (event["schema_version"] != "receipt-storage-migration-event-v1" or
+                    not isinstance(event["at"], str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", event["at"]) or
+                    not isinstance(event["before_state_digest"], str) or not re.fullmatch(r"[a-f0-9]{64}", event["before_state_digest"])):
+                refuse("receipt.migration", "The receipt representation history is invalid.")
+            identifier(event["authority_ref"])
         if "storage_archive_events" in value:
             events = value["storage_archive_events"]
             if not isinstance(events, list) or len(events) > MAX_ARCHIVE_EVENTS:
@@ -163,17 +173,19 @@ class Records:
         references = {}
         if not isinstance(value, dict):
             refuse("state.invalid", "Local state has an unsupported schema.")
-        if value.get("schema_version") == STORAGE_SCHEMA:
+        if value.get("schema_version") in {STORAGE_SCHEMA, RECEIPT_STORAGE_SCHEMA}:
             fields(value, {"schema_version", "state", "storage_digest"}, {"schema_version", "state", "storage_digest"})
             if value["storage_digest"] != digest({k: v for k, v in value.items() if k != "storage_digest"}):
                 refuse("archive.storage-integrity", "The physical record index failed its integrity check.")
             wire = value["state"]
             if not isinstance(wire, dict) or "state_digest" not in wire:
                 refuse("state.integrity", "The logical state is missing its integrity record.")
+            if value["schema_version"] == RECEIPT_STORAGE_SCHEMA and "receipt_storage_migration" not in wire:
+                refuse("receipt.migration", "Receipt objects require their recorded representation migration.")
             self.validate({k: v for k, v in wire.items() if k != "state_digest"})
             references = {k: v for k, v in wire["work_items"].items()
                           if isinstance(v, dict) and v.get("schema_version") == ARCHIVE_SCHEMA}
-            if not references or len(references) > MAX_ARCHIVES:
+            if (not references and value["schema_version"] == STORAGE_SCHEMA) or len(references) > MAX_ARCHIVES:
                 refuse("archive.capacity", "The completed-work archive count exceeds its fixed bound.")
             total = 0
             for work_id, reference in references.items():
@@ -186,8 +198,14 @@ class Records:
                 total += info.st_size
             if total > MAX_ARCHIVE_INPUT_BYTES:
                 refuse("archive.capacity", "Completed-work input exceeds its fixed aggregate bound.")
+            receipts = ReceiptObjects(self.root)
+            receipt_refs = receipts.references(wire["work_items"])
+            if receipt_refs and value["schema_version"] != RECEIPT_STORAGE_SCHEMA:
+                refuse("receipt.reference", "Receipt objects require their versioned physical envelope.")
+            if value["schema_version"] == RECEIPT_STORAGE_SCHEMA:
+                receipt_refs = receipts.check_budget(wire["work_items"], total, len(references), MAX_ARCHIVE_INPUT_BYTES, MAX_ARCHIVES)
             logical = dict(wire)
-            logical["work_items"] = dict(wire["work_items"])
+            logical["work_items"] = receipts.inflate(wire["work_items"], receipt_refs)
             for work_id, reference in references.items():
                 logical["work_items"][work_id] = self._read_archive(reference, work_id)
         else:
@@ -196,6 +214,8 @@ class Records:
             if any(isinstance(w, dict) and w.get("schema_version") == ARCHIVE_SCHEMA
                    for w in value.get("work_items", {}).values()):
                 refuse("archive.storage-integrity", "Archive references require their physical integrity envelope.")
+            if ReceiptObjects.references(value.get("work_items", {})):
+                refuse("receipt.reference", "Receipt objects require their versioned physical envelope.")
         if "state_digest" not in logical:
             refuse("state.integrity", "Persisted local state is missing its integrity record.")
         return self.validate(logical), references
@@ -242,7 +262,7 @@ class Records:
             refuse("snapshot.integrity", "The source snapshot content identity is invalid.")
         return value
 
-    def _externalize_baselines(self, state, immutable_ids=()):
+    def _externalize_baselines(self, state, immutable_ids=(), *, publish=True):
         for work_id, work in state["work_items"].items():
             if work_id in immutable_ids:
                 continue
@@ -257,7 +277,7 @@ class Records:
             if path.exists():
                 if digest(read_json(path)) != identity:
                     refuse("snapshot.integrity", "Existing immutable snapshot bytes changed; they were preserved.")
-            else:
+            elif publish:
                 atomic_write(path, payload)
             work["baseline"] = {"schema_version": "source-snapshot-reference-v1", "snapshot_digest": identity}
 
@@ -276,7 +296,7 @@ class Records:
         if not isinstance(j["successor"], dict) or (not version2 and "state_digest" not in j["successor"]):
             refuse("transaction.integrity", "The recovery successor lacks its integrity record; original bytes were preserved.")
         if version2:
-            if j["successor"].get("schema_version") != STORAGE_SCHEMA:
+            if j["successor"].get("schema_version") not in {STORAGE_SCHEMA, RECEIPT_STORAGE_SCHEMA}:
                 refuse("transaction.invalid", "The archive journal is missing its physical envelope.")
             successor, references = self._decode_storage(j["successor"])
         else:
@@ -298,7 +318,9 @@ class Records:
                                           (successor["revision"], digest(successor))})
         # Recovery must use the same bound as normal publication. A compact
         # journal must never expand into an unreadable indented state file.
-        payload = state_bytes(self._encode_storage(successor, references))
+        # The decoded successor is already validated. Retain its exact physical
+        # representation, including receipt references, through recovery.
+        payload = state_bytes(j["successor"])
         atomic_write(self.path, payload)
         atomic_write(self.index, canonical_bytes({"schema_version": "development-index-v1", "revision": successor["revision"], "state_digest": digest(successor)}))
         if version2:
@@ -370,9 +392,34 @@ class Records:
     def mutate(self, transition: Callable, *, expected_revision=None, fault_after=None):
         return self._mutate(transition, expected_revision=expected_revision, fault_after=fault_after)
 
-    def _mutate(self, transition: Callable, *, expected_revision=None, fault_after=None, archive_ids=(), bootstrap_manifest=None):
+    def preflight_mutation(self, transition: Callable):
+        """Check a private bounded successor without publishing evidence."""
+        return self._mutate(transition, dry_run=True)
+
+    def externalize_receipts(self, request, *, fault_after=None):
+        """One lossless representation migration; no Work lifecycle transition."""
+        keys = {"schema_version", "expected_revision", "expected_state_digest", "authority_ref"}
+        fields(request, keys, keys)
+        if (request["schema_version"] != "receipt-storage-migration-v1" or
+                type(request["expected_revision"]) is not int or request["expected_revision"] < 0 or
+                not isinstance(request["expected_state_digest"], str) or not re.fullmatch(r"[a-f0-9]{64}", request["expected_state_digest"])):
+            refuse("receipt.migration", "Provide the exact bounded receipt migration predecessor.")
+        authority = identifier(request["authority_ref"])
+        def transition(state):
+            if digest(state) != request["expected_state_digest"] or "receipt_storage_migration" in state:
+                refuse("receipt.migration", "Receipt migration is stale or already recorded.")
+            state["receipt_storage_migration"] = {"schema_version": "receipt-storage-migration-event-v1",
+                "at": now(), "authority_ref": authority, "before_state_digest": request["expected_state_digest"]}
+            return {"history_removed": False, "qualification_changed": False}
+        return self._mutate(transition, expected_revision=request["expected_revision"],
+                            externalize_receipts=True, fault_after=fault_after)
+
+    def _mutate(self, transition: Callable, *, expected_revision=None, fault_after=None, archive_ids=(), bootstrap_manifest=None,
+                externalize_receipts=False, dry_run=False):
         with exclusive_lock(self.lock):
             self._bootstrap_guard(bootstrap_manifest)
+            if dry_run and self.journal.exists():
+                refuse("transaction.pending", "Recover the pending record transaction before capacity preflight.")
             self._recover()
             current, references, current_wire = self._load_storage()
             if references:
@@ -386,7 +433,7 @@ class Records:
             # and existing evidence are never removed or recomputed.
             if set(archive_ids) & set(references) or len(references) + len(archive_ids) > MAX_ARCHIVES:
                 refuse("archive.capacity", "Archival requires new completed IDs within the fixed archive count.")
-            self._externalize_baselines(successor, set(references) | set(archive_ids))
+            self._externalize_baselines(successor, set(references) | set(archive_ids), publish=not dry_run)
             references = dict(references)
             payloads = {}
             for work_id in archive_ids:
@@ -416,21 +463,32 @@ class Records:
             successor["updated_at"] = now()
             successor["state_digest"] = digest(successor)
             stored = self._encode_storage(successor, references)
+            receipt_payloads = {}
+            if externalize_receipts or current_wire.get("schema_version") == RECEIPT_STORAGE_SCHEMA:
+                receipts = ReceiptObjects(self.root)
+                stored, receipt_payloads = receipts.prepare(stored, set(references))
+                receipts.check_budget(stored["state"]["work_items"], total, len(references),
+                                      MAX_ARCHIVE_INPUT_BYTES, MAX_ARCHIVES, receipt_payloads)
             state_payload = state_bytes(stored)
             self.validate(successor)
             # The journal wraps the same state. Indenting that nested object can
             # exceed its reader bound even when the state itself fits. Whitespace
             # is not part of the parsed-value digest or recovery contract.
-            journal = {"schema_version": "development-transaction-v2" if references else "development-transaction-v1",
+            has_envelope = stored.get("schema_version") in {STORAGE_SCHEMA, RECEIPT_STORAGE_SCHEMA}
+            journal = {"schema_version": "development-transaction-v2" if has_envelope else "development-transaction-v1",
                        "before": digest(current), "successor": stored}
-            if references:
+            if has_envelope:
                 journal["before_storage_digest"] = digest(current_wire)
             journal_payload = (json.dumps(journal, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
             if len(journal_payload) > MAX_JSON:
                 refuse("state.capacity", "The bounded local recovery journal is full.", "Preserve and archive completed local work before admitting more records.")
+            if dry_run:
+                return result
             # Exact state and journal sizes pass before any archive publication.
             # A failed write may leave a harmless immutable object, never a live
             # reference to unwritten history. Such objects are not auto-deleted.
+            if receipt_payloads:
+                ReceiptObjects(self.root).publish(receipt_payloads)
             for work_id, payload in payloads.items():
                 path, info = self._archive_leaf(references[work_id]["archive_digest"])
                 if info is None:

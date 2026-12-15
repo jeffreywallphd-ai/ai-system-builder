@@ -686,7 +686,8 @@ Exact completed unclaimed work can move from the hot wire representation to
 immutable content-addressed objects. This is storage externalization within the
 existing cooperative local model, not retention deletion or new qualification.
 Specs, events, receipts, reviews, completion facts and baseline representations
-stay unchanged. Active and pending work remains inline. `Records.load()` returns
+stay unchanged. Active and pending Work lifecycle records remain inline; their
+immutable executed receipts can use the separate representation below. `Records.load()` returns
 the same complete logical v1 state and historical work objects.
 
 A closed `development-state-storage-v1` envelope binds the physical representation
@@ -702,9 +703,59 @@ before their references. A v2 journal binds aligned full-logical and physical
 predecessor identities; recovery accepts only the exact predecessor pair or
 already-published successor pair, and checks the index before and after repair.
 Legacy v1 state/journals remain supported. All physical JSON/journal bounds stay
-8 MiB. Archive input has its own aggregate 8 MiB and 1,024-object bound, so full
-loading has at most 16 MiB of encoded input across both tiers. Requests cap at
-128 IDs and audit history at 64 events. Missing or invalid history fails closed.
+8 MiB. Immutable history input has the existing aggregate 64 MiB and 2,048-object
+bound, so full loading has at most 72 MiB of encoded input across both tiers.
+Requests cap at 128 IDs and archival audit history at 2,048 events. Missing or
+invalid history fails closed. These are cooperative input bounds, not physical
+disk quotas or process-memory measurements.
+
+### Immutable execution receipt objects
+
+When the hot index fills with unfinished history, the explicit
+`Records.externalize_receipts` representation migration reuses immutable companion
+JSON. Its request binds the exact logical predecessor revision and digest plus a
+bounded authority reference. It changes no Work, claim, outcome, receipt order,
+failed evidence or completion fact. The migration event records the predecessor.
+It does not make unfinished Work eligible for completed-work archival.
+
+The `development-state-storage-v2` physical envelope replaces supported inline
+executed receipts with `execution-receipt-reference-v1` entries beneath the fixed
+receipt directory. Each entry binds the Work ID, original execution receipt
+digest and separate full-object digest. The original execution digest excludes
+its own field; the immutable object identity covers the complete canonical file.
+Unsupported legacy receipt values remain inline. Existing completed archive
+objects and their complete-only admission remain unchanged.
+
+Hydration precedes logical state/Work hashing, review and every consumer. Ordered
+references reconstruct independent values. Archive bytes and receipt bytes share
+the existing 64 MiB/2,048-object input budget; repeated references count before
+expansion. Each file and the recovery journal retain their 8 MiB bounds. No-follow
+ancestor checks, regular single-link files, identity rechecks and exact hashes
+protect cooperative publication. New receipt objects are create-only. Unknown,
+partial or changed objects are preserved and refused. Objects publish before the
+existing exact-predecessor journal; recovery retains the declared physical form.
+No automatic deletion or physical custody guarantee is added.
+
+Verification first checks a transient upper bound for its possible receipt and
+complete recovery journal. This sizing value is never published as execution
+evidence. Insufficient capacity refuses before any check starts. Actual publication
+rechecks capacity and ownership; preflight does not reserve against other writers.
+Update persistent readers before migration, independently review the exact source
+and migration effects, and compare every logical Work/receipt identity afterward.
+Legacy formats remain readable. A rollback must retain the new decoder while
+references exist; old readers fail closed. Never reinterpret an unsaved test run
+as passing evidence.
+
+The explicit `control-plane-receipt-storage` check runs whole storage, archive,
+recovery, Work delivery, local-usage and review-projection test modules, plus its
+registration tests. It is additive and has no automatic path patterns. It never
+replaces the global control-plane check or changes historical routing guards.
+A successor that adopts existing edits must name this complete feature cohort
+and the applicable gates explicitly, then independently review the full adopted
+source. This evidence qualifies only the declared receipt-storage repair. Keep
+earlier failed broad runs, unexecuted checks and unconfirmed worker cleanup as
+unresolved evidence for their owning qualification; a feature pass cannot clear
+those obligations or qualify another feature.
 
 A capacity bootstrap is a disclosed exceptional recovery, not a fabricated normal
 work claim. It requires exact before-source/store/index/branch/roadmap proof, an

@@ -10,7 +10,7 @@ from pathlib import Path
 from . import catalog
 from .candidate import changed, roadmap_authority, snapshot
 from .common import digest, fields, identifier, inside, now, relative, refuse, text
-from .execution import execute
+from .execution import execute, MAX_OUTPUT
 from .contracts import ControlError
 from .records import Records
 from .storage import confined_path
@@ -218,6 +218,31 @@ class Work:
         owned(w, invocation, claim_id)
         before_work = digest(w)
         current, plan = self.context(w)
+        # Capacity is checked with a transient upper bound, never stored as an
+        # execution result. Actual publication still rechecks current state.
+        bounded_attempts = []
+        for check in plan["selected"]:
+            bounded_attempts.append({"check_id": check["id"], "status": "incomplete-output", "exit_code": -99999999999,
+                "duration_ms": 99999999999999.99, "command_digest": "f" * 64,
+                "output": {name: {"sha256": "f" * 64, "bytes": MAX_OUTPUT + 1, "truncated": False} for name in ("stdout", "stderr")},
+                "failure_diagnostics": {"schema_version": "check-failure-diagnostics-v1",
+                    "error_kinds": ["AssertionError", "TypeError", "ReferenceError", "SyntaxError", "RangeError", "TimeoutError"],
+                    "error_codes": ["ERR_ASSERTION", "ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND", "ERR_TEST_FAILURE", "ERR_TEST_TIMEOUT"],
+                    "failed_tests": 100000, "test_locations": [{"path": "m" * 400, "line": 10000000, "column": 10000000} for _ in range(8)]}})
+        estimate = {"schema_version": "execution-receipt-v1", "work_id": work_id, "spec_digest": w["spec_digest"],
+            "authority_digest": w["authority_digest"], "source_digest": current["source_digest"], "head": current["head"], "plan": plan,
+            "environment": {"python": platform.python_version(), "platform": platform.system()}, "attempts": bounded_attempts,
+            "source_stable": False, "qualification": "failed", "recorded_at": now()}
+        estimate["receipt_digest"] = digest(estimate)
+        def preflight(state):
+            work = get_work(state, work_id)
+            owned(work, invocation, claim_id)
+            if digest(work) != before_work:
+                refuse("work.concurrent-change", "Work changed before capacity preflight.")
+            work["receipts"].append(estimate)
+            work["status"] = "verifying"
+            work["events"].append({"at": now(), "code": "verification.failed"})
+        self.records.preflight_mutation(preflight)
         attempts = [execute(self.root, c, paths=plan["changed_paths"]) for c in plan["selected"]]
         try:
             after, after_plan = self.context(w)

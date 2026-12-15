@@ -54441,6 +54441,19 @@ def definitions(root: Path) -> list[dict]:
 # BEGIN USER INPUT PROFILE DEFINITIONS
         *user_input_checks.definitions(root),
 # END USER INPUT PROFILE DEFINITIONS
+        # Explicit additive feature evidence; never replaces automatic broad checks.
+        {"id": "control-plane-receipt-storage", "patterns": [], "argv": [py, "-B", "-m", "unittest",
+            "dev-tools.helpers.tests.test_control_plane_receipt_storage",
+            "dev-tools.helpers.tests.test_control_plane_archives",
+            "dev-tools.helpers.tests.test_control_plane_journal_capacity",
+            "dev-tools.helpers.tests.test_control_plane_snapshots",
+            "dev-tools.helpers.tests.test_control_plane_delivery",
+            "dev-tools.helpers.tests.test_control_plane_archive_allowance",
+            "dev-tools.helpers.tests.test_control_plane_local_usage",
+            "dev-tools.helpers.tests.test_control_plane_user_presentation",
+            "dev-tools.helpers.tests.test_control_plane_criterion_presentation",
+            "dev-tools.helpers.tests.test_control_plane_review_wire",
+            "dev-tools.helpers.tests.test_control_plane_receipt_check"], "timeout": 600},
         {"id": "frontier-drawer-controller", "patterns": [], "argv": [py, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_frontier_drawer", "dev-tools.helpers.tests.test_control_plane_focused"], "timeout": 180},
         {"id": "completion-standardande2e", "patterns": [], "argv": [node, "dev-tools/scripts/testing/run-test-suite.mjs", "--suite=standardande2e"], "timeout": 2100},
         {"id": "completion-all", "patterns": [], "argv": [node, "dev-tools/scripts/testing/run-test-suite.mjs", "--suite=all"], "timeout": 1800},

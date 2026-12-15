@@ -1,9 +1,12 @@
 """Approved bounded count/aggregate delta keeps conservative routing."""
 from pathlib import Path
+from contextlib import contextmanager
+import hashlib
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
@@ -19,6 +22,32 @@ def selected(paths=None, required=('documentation', 'agent-support'), root=ROOT)
         list(required), 'a' * 64)['selected']}
 
 
+@contextmanager
+def exact_synthetic_capacity_fixture():
+    """Test a pinned capacity-only delta without blessing evolving live code."""
+    parent = ROOT / '.local-codex/t'
+    parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=parent, prefix='archive-routing-') as folder:
+        root = Path(folder)
+        for name in catalog.ARCHIVE_ALLOWANCE_REQUIRED:
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, target)
+        current = ('"""Synthetic source for routing only; never executed.\n'
+            '        72 MiB does not increase any individual JSON,\n"""\n'
+            'MAX_ARCHIVES = 2048\nMAX_ARCHIVE_INPUT_BYTES = 64 * 1024 * 1024\n'
+            'MAX_ARCHIVE_BATCH = 128\nMAX_ARCHIVE_EVENTS = MAX_ARCHIVES\n')
+        replacements = catalog.ARCHIVE_ALLOWANCE_GUARDS[RECORDS][1]
+        previous = current
+        for new, old in replacements:
+            assert previous.count(new) == 1
+            previous = previous.replace(new, old, 1)
+        (root / RECORDS).write_text(current, encoding='utf8')
+        test_guard = (hashlib.sha256(previous.encode('utf8')).hexdigest(), replacements)
+        with patch.dict(catalog.ARCHIVE_ALLOWANCE_GUARDS, {RECORDS: test_guard}):
+            yield root
+
+
 class ArchiveAllowanceRoutingTests(unittest.TestCase):
     def normal_or_refused(self, root):
         try:
@@ -28,7 +57,9 @@ class ArchiveAllowanceRoutingTests(unittest.TestCase):
             pass
 
     def test_exact_capacity_delta_preserves_archives_recovery_delivery_and_old_routing(self):
-        checks = selected()
+        with exact_synthetic_capacity_fixture() as root:
+            checks = selected(root=root)
+            self.assertTrue(catalog._asset_bridge_only(root, [RECORDS], catalog.ARCHIVE_ALLOWANCE_GUARDS))
         self.assertEqual(set(checks), {'documentation', 'agent-support', 'control-plane'})
         expected = [sys.executable, '-B', '-m', 'unittest', 'discover',
             '-s', 'dev-tools/helpers/tests', '-p', 'test_control_plane*.py']
@@ -42,7 +73,8 @@ class ArchiveAllowanceRoutingTests(unittest.TestCase):
              (('MAX_ARCHIVE_EVENTS = MAX_ARCHIVES', 'MAX_ARCHIVE_EVENTS = 64'),)))
         self.assertFalse(catalog._asset_bridge_only(ROOT, [RECORDS],
             catalog.HEADLESS_PUBLIC_SYSTEM_RELEASE_GUARDS))
-        self.assertTrue(catalog._asset_bridge_only(ROOT, [RECORDS],
+        # Later receipt-storage behavior must not inherit this old exemption.
+        self.assertFalse(catalog._asset_bridge_only(ROOT, [RECORDS],
             catalog.ARCHIVE_ALLOWANCE_GUARDS))
         self.assertEqual(catalog.ARCHIVE_ALLOWANCE_GUARDS[RECORDS][0],
             '24bbe8700342178d3a5525fa4f202a5fece1432b88964a391d6f731191f7bfb1')
@@ -58,15 +90,8 @@ class ArchiveAllowanceRoutingTests(unittest.TestCase):
                     selected(paths, required)['control-plane']['argv'])
 
     def test_missing_nonregular_or_unrecognized_delta_cannot_borrow_the_profile(self):
-        parent = ROOT / '.local-codex/t'
-        parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=parent, prefix='archive-routing-') as folder:
-            root = Path(folder)
-            self.assertTrue(root.resolve().is_relative_to(parent.resolve()))
-            for name in catalog.ARCHIVE_ALLOWANCE_REQUIRED:
-                target = root / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(ROOT / name, target)
+        with exact_synthetic_capacity_fixture() as root:
+            self.assertTrue(root.resolve().is_relative_to((ROOT / '.local-codex/t').resolve()))
             self.assertIn('test_control_plane_archives.',
                 selected(root=root)['control-plane']['argv'])
             for name in catalog.ARCHIVE_ALLOWANCE_REQUIRED:
