@@ -1,5 +1,13 @@
 # Image Generation Context Pack
 
+Existing headless qualification inputs use the pinned authorized cache, original
+saved Model size, SQLite policy, checkpoint inspector and managed installer
+status. The helper creates only fresh isolated input records for both hosts;
+verification refuses reseeding or changed bindings. It reads exact Git HEAD and
+checks the managed Python entry without executing it. Hash/header and source
+metadata observations grant no supplier, checkout, dependency, runtime or native
+qualification. Borrowed data stays unchanged. See `dev-tools/README.md`.
+
 Desktop headless image support is an explicit paired plan-review/MCP opt-in over
 the original Root image source and shared lane. Generation, same-original task
 controls, output review and separately approved import use the same app services.

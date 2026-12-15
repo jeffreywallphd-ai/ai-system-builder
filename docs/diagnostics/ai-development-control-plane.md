@@ -1,3 +1,15 @@
+## Existing headless image inputs
+
+The fixed `headless-image-inputs-*` profile executes whole fixture and original
+checkpoint/installer programs, strict changed types, original headless actions,
+relevant gates and a genuine existing-input read. Prepare the fresh input registry
+explicitly before verification; see `dev-tools/README.md`. Verification never
+reseeds missing records or acquires a model/runtime. Candidate-bound receipts
+retain each actual check's output hash. Require exact scope, regular support and
+explicit input intent for narrowing; unknown, duplicate, missing-support or
+broader requests retain generic checks. Recorded-source/hash observations do not
+qualify loading, dependencies, native cleanup, hosts or the parent roadmap.
+
 ## Original Root image-tool entry checks
 
 The exact twelve-file original Root image-entry contribution uses fixed whole-file

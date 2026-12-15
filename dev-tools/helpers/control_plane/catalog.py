@@ -63225,6 +63225,62 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+# Existing cached image inputs: no engine/app launch, installation or model load.
+HEADLESS_IMAGE_INPUTS_SCOPE = (
+    "dev-tools/scripts/qualification/visual-composer/headless-image-inputs.ts",
+    "dev-tools/scripts/qualification/tests/headless-image-inputs.unit.test.ts",
+    "dev-tools/scripts/qualification/visual-composer/image-host-input-records.ts",
+    "dev-tools/scripts/qualification/visual-composer/image-host-fixture.ts",
+    "dev-tools/scripts/qualification/visual-composer/image-host-server-entry.ts",
+    "dev-tools/scripts/qualification/tests/image-host-input-records.unit.test.ts",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_image_inputs.py",
+    "dev-tools/README.md", "dev-tools/helpers/README.md",
+    "docs/diagnostics/ai-development-control-plane.md",
+    "docs/context/packs/image-generation.pack.md",
+    "docs/security/headless-system-builder-threat-model.md",
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+)
+HEADLESS_IMAGE_INPUTS_TESTS = (HEADLESS_IMAGE_INPUTS_SCOPE[1], HEADLESS_IMAGE_INPUTS_SCOPE[5],
+    "dev-tools/scripts/qualification/tests/image-host-inputs.unit.test.mjs",
+    "dev-tools/scripts/qualification/tests/image-host-launch-plan.unit.test.mjs",
+    "dev-tools/scripts/qualification/tests/image-host-shutdown.unit.test.mjs",
+    "dev-tools/scripts/qualification/tests/image-host-wiring.unit.test.mjs",
+    "dev-tools/scripts/qualification/tests/image-generation-host-oracles.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/image-host-preview.unit.test.ts",
+    "modules/adapters/model/local/tests/createApprovedImageCheckpointResolverAdapter.unit.test.ts",
+    "modules/adapters/runtime/installer/git/tests/createGitRuntimeInstallerAdapter.unit.test.ts",
+    "modules/adapters/runtime/installer/comfyui/tests/createComfyUiRuntimeInstaller.unit.test.ts",
+    "modules/adapters/runtime/comfyui/tests/installed-image-startup.unit.test.ts",
+)
+HEADLESS_IMAGE_INPUTS_TYPES = HEADLESS_IMAGE_INPUTS_SCOPE[:6]
+HEADLESS_IMAGE_INPUTS_TRIGGER = HEADLESS_IMAGE_INPUTS_SCOPE[:6] + (HEADLESS_IMAGE_INPUTS_SCOPE[7],)
+HEADLESS_IMAGE_INPUTS_CHECKS = {"headless-image-inputs-unit", "headless-image-inputs-types", "headless-image-inputs-actual",
+    "headless-image-tool-actions-unit", "headless-image-tool-actions-types", "documentation", "architecture", "agent-support", "control-plane"}
+HEADLESS_IMAGE_INPUTS_REQUIRED = tuple(dict.fromkeys(HEADLESS_IMAGE_INPUTS_SCOPE + HEADLESS_IMAGE_INPUTS_TESTS +
+    IMAGE_TOOL_ACTIONS_SUPPORT + IMAGE_TOOL_ACTIONS_TRANSPORT + IMAGE_TOOL_ACTIONS_TESTS + (
+        "dev-tools/scripts/qualification/visual-composer/image-host-inputs.mjs",
+        "dev-tools/scripts/qualification/visual-composer/image-host-launch-plan.mjs",
+        "dev-tools/helpers/tests/test_control_plane_focused.py")))
+PUBLISHED_FORM_CHECKS.update({
+    "headless-image-inputs-unit": {
+        "automatic_sources": HEADLESS_IMAGE_INPUTS_TRIGGER, "automatic_required_files": HEADLESS_IMAGE_INPUTS_SCOPE,
+        "automatic_coverage_sources": HEADLESS_IMAGE_INPUTS_SCOPE, "sources": HEADLESS_IMAGE_INPUTS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--") + HEADLESS_IMAGE_INPUTS_TESTS,
+        "timeout": 240,
+    },
+    "headless-image-inputs-types": {
+        "companion_to": "headless-image-inputs-unit", "sources": HEADLESS_IMAGE_INPUTS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM", "--jsx", "react-jsx") + HEADLESS_IMAGE_INPUTS_TYPES,
+        "timeout": 180,
+    },
+    "headless-image-inputs-actual": {
+        "companion_to": "headless-image-inputs-unit", "sources": HEADLESS_IMAGE_INPUTS_SCOPE,
+        "command": ("--import", "tsx", HEADLESS_IMAGE_INPUTS_SCOPE[0], "--verify-existing-inputs"), "timeout": 300,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68151,6 +68207,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_managed_image_connector.", "test_control_plane_managed_image_sources.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(HEADLESS_IMAGE_INPUTS_SCOPE)
+            and (any(name in HEADLESS_IMAGE_INPUTS_TRIGGER for name in paths) or "headless-image-inputs-unit" in explicit_required)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= HEADLESS_IMAGE_INPUTS_CHECKS
+            and _DeferredSupport(root, HEADLESS_IMAGE_INPUTS_REQUIRED)):
+        selected = [check for check in checks if check["id"] in HEADLESS_IMAGE_INPUTS_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-image-inputs-unit", "headless-image-inputs-types", "headless-image-inputs-actual"}
+            covered[name] = sorted(set(covered[name]) & HEADLESS_IMAGE_INPUTS_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_headless_image_inputs.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

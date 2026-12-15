@@ -45,7 +45,7 @@ export async function seedDesktopImageInputs(environment:NodeJS.ProcessEnv):Prom
   for(const leaf of ["image-temp","controlled-model-cache"])mkdirSync(path.join(root!,leaf),{recursive:true});
   const database=await openLocalSqliteDatabase({policy:resolveLocalSqliteDatabasePolicy({dataRootDirectory:root!})});
   try{const identity=await readLocalIdentityProfile(database.documents);if(!identity)return deny();
-    return await seedImageInputRecords({rootDirectory:root!,checkpointDirectory:imageHostLayout(repoRoot,facts.runId).checkpointRoot,documents:database.documents.forOrganization(identity.organizationId),fixture:imageFixture(facts,"packaged-desktop",journey)});
+    return await seedImageInputRecords({rootDirectory:root!,checkpointDirectory:imageHostLayout(repoRoot,facts.runId).checkpointRoot,checkpointBytes:facts.checkpointBytes,documents:database.documents.forOrganization(identity.organizationId),fixture:imageFixture(facts,"packaged-desktop",journey)});
   }finally{database.close();}
 }
 async function main(){

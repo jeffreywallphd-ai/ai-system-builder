@@ -1,5 +1,14 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The `headless-image-inputs-*` feature profile keeps the whole input, launch-plan,
+shutdown, wiring, checkpoint, original installer and installed-startup programs,
+strict changed types and original headless action checks. Its actual check reads
+the fixed existing input declaration and registry; it cannot prepare, download,
+install or launch anything. Exact bounded scope, unique paths, explicit input
+intent and every regular support file are required for controller narrowing.
+Missing support, unknown paths or broader check requests retain normal selection.
+Input verification grants no native, runtime, host or parent qualification.
+
 ## Original Root image-entry checks
 
 The complete twelve-file Root image-entry contribution runs the new whole-file

@@ -5045,3 +5045,13 @@ default catalogs remain unchanged. Original browser popup and authenticated-chat
 approvals govern both modes with separate reviewed-output import. Controlled
 Core/SQLite, API and SDK peers do not qualify actual models, engines, PostgreSQL,
 browser/native hosts or the parent roadmap; those checks remain separate.
+
+Existing-input qualification composes the original Model registry, SQLite
+identity/workspace authorization, managed installer status and checkpoint
+inspector. It borrows the exact authorized cache and managed source and creates
+only a fresh isolated input profile. Saved Model size comes from inspected
+bytes. Verification binds existing records to the declaration and never reseeds,
+adopts partial data or launches anything. The fixed Git probe reads only HEAD;
+reported source, regular Python and local hash/header facts do not attest
+checkout integrity, supplier rights, dependencies or native/runtime readiness.
+Preserve borrowed data and previous evidence; actual host journeys remain pending.

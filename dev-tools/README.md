@@ -1,5 +1,45 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Existing headless image inputs
+
+`scripts/qualification/visual-composer/headless-image-inputs.ts` verifies the
+already authorized, pinned SD1.5 checkpoint and existing managed ComfyUI. It
+never downloads, installs, repairs, launches Python, loads weights, or creates
+image tasks, results or approvals. It borrows the original files without copying
+them. The small input registry is separate from ordinary app data.
+
+Prepare a reviewed, ignored declaration at
+`.local-codex/headless-image-qualification/inputs.json` with schema version
+`headless-image-input-declaration-v1`, a fresh `runId`, the original
+`acquisitionRun`, repo-relative `comfyRelative`, exact `comfyCommitSha`, and the
+current candidate's `sourceRevision`. The compiled profile pins the model
+repository, revision, filename, byte count and hash; JSON cannot replace it.
+Run through the repository Node runtime:
+
+```text
+node --import tsx dev-tools/scripts/qualification/visual-composer/headless-image-inputs.ts --prepare-inputs
+node --import tsx dev-tools/scripts/qualification/visual-composer/headless-image-inputs.ts --verify-existing-inputs
+```
+
+Preparation requires a new directory and creates only identity, workspace and
+saved Model inputs for both hosts, including the inspected byte count.
+Verification checks the existing binding and Model revisions; it never reseeds
+or adopts partial data. Both modes use the original SQLite, authorization,
+installer-status and safe checkpoint inspector. Metadata is bounded; links,
+aliases, wrong hashes, changed source records and missing managed Python deny.
+The Git probe reads only HEAD, with no diff/filter, fetch or checkout.
+After the installer/Git waits, repeat original checkpoint/Model authorization
+inspection and compare the same record set, binding bytes and file identities.
+Metadata-only checks cannot substitute for that final inspection.
+
+Keep the acquisition record and borrowed installation unchanged. Output reports
+current local hash/header and recorded-source observations, without paths or raw
+errors. The license is a reported label, not a rights assessment. HEAD equality
+does not verify checkout contents, supplier integrity, dependencies or native
+custody. Actual Desktop/Managed execution, cleanup and roadmap qualification
+remain separate. Missing inputs make the real verification check fail; synthetic
+fixture passes cannot substitute for them.
+
 The focused helper selects exact whole files when every affected path is a
 current source-owned, recognized non-AI executable test. Mixed source, helper,
 configuration, documentation or unknown inputs retain owner expansion. Runner,

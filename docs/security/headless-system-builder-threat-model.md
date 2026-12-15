@@ -10878,7 +10878,31 @@ reply lineage and unchanged turn limits. Preserve instrumented multi-tool timing
 failures separately; neither a smaller fixture turn nor a frozen-slot proof grants
 real-host performance, native settlement or parent qualification.
 
-### External Managed image handoffs
+### Existing image qualification inputs
+
+Qualification setup borrows only the compiled pinned checkpoint and declared
+existing managed installation. Passive closed declarations cannot select a
+profile, command, installer, URL or executable callback. Verify each physical
+parent before creating fresh input storage; deny links/aliases and multiply
+linked input files. Bound metadata, SQLite size and fixed read-only Git output.
+Recheck metadata across installer/Git waits and borrowed snapshots after original
+inspection. Use current organization/workspace read authority and exact saved
+Model revisions, size, safe-weight header and local hash. Close database/file IO
+before reporting success. Existing partial storage is never adopted or removed.
+After the last installer/Git wait, repeat original checkpoint/Model/permission
+inspection and compare the exact record set. Recheck binding bytes, source and
+Python identities with nanosecond timestamps across bounded final metadata IO;
+same-size replacement or late record/permission changes cannot reuse old hashes.
+
+This is cooperative local qualification, not protection from a hostile process
+under the same account. Git HEAD is not checkout/supplier attestation, and a
+regular Python entry is not dependency or runtime health. The reported license
+label grants no rights. No download, installation, repair, Python/model launch,
+approval or image task occurs. Public evidence contains only bounded metadata,
+safe stages and digests. Actual hosts and native cleanup remain separately
+pending; preserve borrowed data and previous failures on rollback.
+
+### External Managed image request ownership
 
 The original plan-review registration, current tenant/principal/workspace,
 exact saved plan/checkpoint and original request delivery remain separate from

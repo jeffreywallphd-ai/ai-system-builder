@@ -27,7 +27,7 @@ async function start(){
     owner=await createServer({env:process.env,structuredDocuments:documents,runtimeDatabases:createVisualComposerQualificationRuntimeDatabase(),
       pythonRuntimeEnvironmentPreparer:createControlledRuntimeEnvironmentPreparer({repoRoot:process.cwd(),runRoot:layout.serverRuntimeRoot,environment:process.env})});
     if(owner.config.storageRootDirectory!==path.join(layout.runRoot,"thin-storage"))throw new Error("Fixed image storage root is required.");
-    for(const journey of ["create-register","task-recovery"] as const)await seedImageInputRecords({rootDirectory:owner.config.storageRootDirectory,checkpointDirectory:layout.checkpointRoot,documents,fixture:imageFixture(facts,"thin-chrome",journey)});
+    for(const journey of ["create-register","task-recovery"] as const)await seedImageInputRecords({rootDirectory:owner.config.storageRootDirectory,checkpointDirectory:layout.checkpointRoot,checkpointBytes:facts.checkpointBytes,documents,fixture:imageFixture(facts,"thin-chrome",journey)});
     listener=createServerListener(owner);const active=listener;
     await new Promise<void>((resolve,reject)=>{active.once("error",reject);active.listen(owner!.config.port,()=>{active.off("error",reject);resolve();});});
   }catch{await close();throw new Error("Image Server startup did not complete.");}
