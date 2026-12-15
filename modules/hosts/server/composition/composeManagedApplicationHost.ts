@@ -37,7 +37,7 @@ export function composeManagedApplicationHost(options: ApplicationOptions): Serv
   const assembly = composeHeadlessHostAutomation(Object.freeze({
     host: Object.freeze({documents, hostIncarnationId,
       isHostCurrent: () => root !== undefined, isAdmissionReady: () => root !== undefined}),
-    catalog: Object.freeze({managed: true, enablePlanReview: true, enableModelTaskControl: true,
+    catalog: Object.freeze({managed: true, enablePlanReview: true, enableModelTaskControl: true, enableImageActions: true,
       enableAuthoring: false, enableConversation: false, enableManagedConsent: false, enableManagedDelivery: false,
       enablePresentation: false, guides: undefined,
       async forward() {return {ok: false as const, code: "headless.forbidden" as const};}}),

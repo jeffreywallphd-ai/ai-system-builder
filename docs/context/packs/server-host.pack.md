@@ -193,7 +193,7 @@ qualification is implied.
   original transactions, stable reads, request context and installed preparation.
 - Reuse original `ordinaryImages.generation`, its output inspector and runtime.
   Preserve organization-pinned metadata/imports, source/IO/native closure and separate consent.
-- Installed-only startup shares one retained startup/Stop frame with ordinary
-  controls. Preserve existing normal mode/CUDA recovery only for ordinary work;
+- Installed-only startup shares the ordinary startup/Stop frame. Normal mode/CUDA recovery stays ordinary-only;
   approved starts cannot install, repair or use an ordinary fallback.
-- No Managed app/browser/external image activation or real model/engine, PostgreSQL, native lifecycle or actual-host qualification follows.
+- The private app forwards images through this same source and shared broker. Browser popup/chat reuse exact stable-read approvals and separate import consent.
+- External image transports and real model/engine, PostgreSQL, native lifecycle and actual-host qualification remain separate.

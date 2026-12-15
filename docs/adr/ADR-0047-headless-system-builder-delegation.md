@@ -4993,6 +4993,33 @@ normal-only configured CUDA recovery. Approved image work has no ordinary-start,
 installer, repair or recovery fallback. Unsupported or uncertain ownership stays
 unavailable. Root shutdown joins original source/setup work before runtime closure.
 
-This is private source composition. Managed app/browser approvals, external image
-transport, real checkpoint/runtime and actual-host qualification are separate
-roadmap tasks. Controlled source and Root evidence grants none of those passes.
+The supported Managed app selects image branches in its existing shared catalog.
+Only its private assistant receives the original image family. Inert Root ports
+deny until the original generation owner is composed; they create no second
+executor or admission lane. External agent image handlers remain disabled until
+their own transport connection is qualified.
+
+Private image flags and original source/method identities stay fixed across
+permission waits. App proposal and browser popup/chat approval owners reuse the
+same metadata validators, saved plan/revision/deadline and current tenant,
+principal, client and workspace. Browser view decoding requires the existing
+stable-read publisher; the thin client accepts only the bounded exact preview.
+Generation and reviewed-output import keep separate approvals and both modes.
+Per-delivery document authority is separate from the accepted task's lifetime.
+Later task reads/Stop require fresh request authorization.
+
+Already validated frozen document/browser/delivery slots may use the existing
+`hasFrozenOwnDataValues` structural proof. It caches no callback outcome or grant.
+Mutable children and class/prototype methods retain current identity checks;
+dynamic callbacks, policy, key/clock and postwait fences remain unchanged.
+
+Controlled Root/controller, browser route/client and shared view checks use
+synthetic files and controlled native/provider boundaries. They grant no real
+model/engine, browser/PostgreSQL, native lifecycle, actual-host or parent pass.
+
+The controlled VM journey can perform one image tool per assistant turn while
+carrying the exact prior actual result on the same document/session. Each tool
+keeps normal outbound projection and final provider response. The existing 60s
+turn budget and 55s observation remain; a finite aggregate fixture timeout covers
+the additional turns. Preserve prior instrumented multi-tool timing failures and
+existing bounded multi-tool regressions. VM timing is not actual-host performance.

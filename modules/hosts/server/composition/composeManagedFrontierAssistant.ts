@@ -14,6 +14,7 @@ import {originalModelMethod, originalModelServiceMethod} from "../../../applicat
 import type {FrontierAssistantApiDocumentControl} from "../../../adapters/transport/api-express/frontier-assistant/registerFrontierAssistantApiRoutes";
 import type {ManagedHeadlessBrowserIdentity} from "../security/resolveManagedHeadlessClientPolicy";
 import {composeInAppAssistantDocuments} from "../../shared/composition/composeInAppAssistantDocuments";
+import {hasFrozenOwnDataValues} from "../../shared/composition/frozenSourceRecord";
 
 const unavailable = () => new Error("Managed assistant ownership is unavailable.");
 const proofPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -42,9 +43,12 @@ function browser(raw: ManagedHeadlessBrowserIdentity): Browser {
   const current = originalModelMethod(raw, "isCurrent", unavailable),
     sameCredential = originalModelMethod(binding as {sameCredential(other: object): boolean}, "sameCredential", unavailable);
   if (!current || !sameCredential) throw unavailable();
-  const fixed = () => {const latest = readStrictPassiveRecord(raw, keys);
-    return Object.keys(latest).length === keys.length && keys.every(key => latest[key] === fields[key]) &&
-      originalModelMethod(binding as {sameCredential(other: object): boolean}, "sameCredential", unavailable) === sameCredential;};
+  const fixedSlots = hasFrozenOwnDataValues(raw, fields), fixedBinding = hasFrozenOwnDataValues(binding, {sameCredential});
+  const fixed = () => {
+    if (!fixedSlots) {const latest = readStrictPassiveRecord(raw, keys);
+      if (Object.keys(latest).length !== keys.length || !keys.every(key => latest[key] === fields[key])) return false;}
+    // A frozen browser record does not prove its credential child's identity.
+    return fixedBinding || originalModelMethod(binding as {sameCredential(other: object): boolean}, "sameCredential", unavailable) === sameCredential;};
   return Object.freeze({organizationId: fields.organizationId, principalId: fields.principalId, clientId: fields.registeredClientId, binding,
     current: () => positive(() => fixed() && Reflect.apply(current, raw, []) === true && fixed()),
     same(other: Browser) {
@@ -60,7 +64,8 @@ function delivery(raw: FrontierAssistantApiDocumentControl) {
       fields.proof !== undefined && (typeof fields.proof !== "string" || !proofPattern.test(fields.proof))) throw unavailable();
   const current = originalModelMethod(raw, "isCurrent", unavailable), publish = originalModelMethod(raw, "publishProof", unavailable);
   if (!current || !publish) throw unavailable();
-  const fixed = () => {const latest = readStrictPassiveRecord(raw, keys);
+  const fixedSlots = hasFrozenOwnDataValues(raw, fields);
+  const fixed = () => {if (fixedSlots) return true; const latest = readStrictPassiveRecord(raw, keys);
     return Object.keys(latest).length === keys.length && keys.every(key => latest[key] === fields[key]);};
   return Object.freeze({kind: fields.kind, proof: fields.proof as string | undefined,
     current: () => positive(() => fixed() && Reflect.apply(current, raw, []) === true && fixed()),

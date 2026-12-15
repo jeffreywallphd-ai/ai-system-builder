@@ -148,5 +148,6 @@ physical host qualification remain separate work; component tests grant no pass.
   and organization-scoped storage. Construction/discovery starts no runtime.
 - Startup and Stop retain original asynchronous work; unknown outcomes stay held.
   Ordinary configured recovery remains separate from approved installed-only
-  execution. Public/app image consumers and real runtime/host qualification remain
-  their own tasks.
+  execution. The private Managed assistant now forwards to this same source;
+  browser popup/chat preserve both approval modes and separate import consent.
+- External image transports and real runtime/host qualification stay separate.

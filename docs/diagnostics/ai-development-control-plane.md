@@ -6137,3 +6137,37 @@ fixes. These checks do not activate Managed app/browser/external image consumers
 or supply real model/engine, PostgreSQL, native, host or final qualification.
 
 A central composeServerHost.ts change alone retains the default broader coverage. Use an image-specific source/test/controller trigger or explicitly request headless-managed-image-sources-unit to select the fixed image profile for that Root alone.
+
+## Managed assistant and browser image checks
+
+The fixed `headless-managed-image-assistant-*` programs cover original Managed
+app/Root/request adaptation, shared forwarding and actual approval route/client/
+view consumers. Retain original sources/startup, ordinary images, plan/approval
+regressions, strict source/server types, server/thin builds and the repository's
+docs/architecture/agent/controller gates. Run whole programs without name filters.
+Recognized unique scopes and complete regular support are required. Unknown,
+duplicate, missing/nonregular or explicitly broader scope retains normal fallback.
+Root-only changes require explicit image-assistant intent. The controller checks
+routing, not a duplicate protected-key/Root journey. Controlled provider/native
+fixtures qualify their handoffs only; real model/engine, browser/PostgreSQL,
+native lifecycle, external image transport and final acceptance stay separate.
+
+Shared document changes retain whole original document and both host controller
+tests, the Desktop image app regression and both host types. Root fixtures may
+split image tools across ordinary assistant turns while retaining exact actual
+reply lineage, both approval modes/channels and same-task controls. Keep normal
+outbound screening and the existing turn budget. A larger finite aggregate case
+timeout does not change runtime policy. Preserve instrumented multi-tool timing
+failures and qualify real/bundled-host performance separately.
+
+The original browser consent document lasts twelve seconds and normally renews
+through the browser's existing observation flow. A controlled Root fixture must
+register a fresh current view before each approval sequence; it must not stretch
+that lifetime to cover long assistant turns. The chat/task document remains its
+same original owner. Preserve stale-document diagnostic failures separately.
+
+The fixed combined Desktop/Managed Vitest check allows 600 seconds for sequential
+execution. Its earlier 420-second aggregate ceiling was insufficient for the
+separately observed journey times. Individual case, observation, app-turn,
+consent, native and resource limits stay unchanged. Preserve the timed-out
+receipt; a budget adjustment grants no pass or cleanup proof.

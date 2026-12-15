@@ -1184,3 +1184,31 @@ whole program. Controlled composition evidence grants no PostgreSQL, real model/
 engine, native lifecycle, public image consumer or roadmap qualification.
 
 A central composeServerHost.ts change alone retains the default broader coverage. Use an image-specific source/test/controller trigger or explicitly request headless-managed-image-sources-unit to select the fixed image profile for that Root alone.
+
+## Managed assistant image checks
+
+The fixed `headless-managed-image-assistant-*` profile retains original source/
+startup, normal/shared images, app forwarding and host approvals. Whole focused
+programs exercise the original Managed assistant/Root, fresh request deliveries,
+actual browser route/client and shared popup/chat views. Strict source/host types,
+server/thin builds and docs/agent/architecture/controller gates remain selected.
+The controller checks selection and conservative fallback; it does not repeat the
+costly Root journeys inside its own tests. Source support must be complete regular
+files; scopes must be recognized and unique. Explicit broader checks keep generic
+fallback. A central Root-only change needs an explicit named profile or an image-
+assistant test/controller trigger. Controlled native/provider inputs grant no
+real engine/model, browser/PostgreSQL, physical host or roadmap qualification.
+
+The profile also retains whole original shared-document and both host controller
+programs, plus the Desktop app image regression and both host types when changing
+shared document reflection. A controlled one-image-tool-per-turn journey keeps
+normal result projection and original turn limits; its longer finite case timeout
+is aggregate test time only. Preserve earlier VM timing failures and actual-host
+performance gaps. Temporary traces/profilers are diagnostic, not qualifying code.
+
+The combined Desktop/Managed Vitest program has a fixed 600-second ceiling.
+Its earlier 420-second ceiling was shorter than the separately observed journey
+times combined. This allowance covers sequential test execution only; the
+Managed case stays at 330 seconds, observation at 55 seconds, app turns at 60
+seconds and browser consent at 12 seconds. Keep the earlier timed-out receipt;
+only a fresh complete passing run proves the combined program and cleanup.

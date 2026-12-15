@@ -8,6 +8,21 @@ import type {HeadlessHostIncarnationId} from "../../../../contracts/headless";
 import type {InAppAssistantPreparedSource, InAppAssistantSourceFactory} from "../../../../application/ports/frontier-assistant";
 import {composeInAppAssistantDocuments} from "../composeInAppAssistantDocuments";
 
+for (const frozen of [false, true]) test(`original ${frozen ? "frozen" : "mutable"} document slots never cache live permission`, async t => {
+  const hostIncarnationId=randomUUID() as HeadlessHostIncarnationId,workspaceId=createWorkspaceId("document-live-slots"),organizationId=createOrganizationId("document-live-slots");
+  let live=true,human=true,allowed=true,policyCalls=0;
+  const documents=composeInAppAssistantDocuments({hostIncarnationId,identity:{organizationId,principalId:"synthetic-document-user"},isOpen:()=>true,
+    workspaces:{async readWorkspace(id){return {workspaceId:id,organizationId,displayName:"Synthetic",status:"active",createdAt:"2026-12-10T00:00:00Z",updatedAt:"2026-12-10T00:00:00Z"};}},
+    authorization:{async authorizeWorkspaceOperation(){policyCalls++;if(!allowed)throw Error("Synthetic permission withdrawal");}},
+    factory:Object.freeze<InAppAssistantSourceFactory>({async prepare(){assert.fail("Reading caller permission cannot prepare a provider");}})});
+  t.after(()=>documents.port.close());
+  const raw={key:{},isCurrent:()=>live,canDecide:()=>human},doc=frozen?Object.freeze(raw):raw;
+  const caller=await documents.resolveCaller(doc,workspaceId);assert.ok(caller);assert.equal(caller.isCurrent(),true);
+  assert.equal(await caller.authorize("decide"),true);human=false;assert.equal(await caller.authorize("decide"),false);
+  human=true;allowed=false;assert.equal(await caller.authorize("read"),false);assert.ok(policyCalls>=3);
+  allowed=true;live=false;assert.equal(caller.isCurrent(),false);assert.equal(await documents.resolveCaller(doc,workspaceId),undefined);
+});
+
 test("one original Root source identity cannot be adopted by another actor's document owner", async t => {
   const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId, workspaceId = createWorkspaceId("shared-app-documents"),
     organizationId = createOrganizationId("shared-app-documents"), sourceIdentities = new WeakSet<object>();

@@ -1,5 +1,11 @@
 # Shared host composition
 
+Original app document slots can reuse `hasFrozenOwnDataValues` after complete
+passive validation. This proves only unchanged own values. Document liveness,
+decision permission, policy, clocks, mutable children and mutable/class-backed
+methods stay freshly checked before and after callbacks and waits. No permission,
+protected-content result or native settlement is cached.
+
 ## Private external image connection
 
 Only the captured original Root can create `createRootExternalImages`. It uses

@@ -63042,6 +63042,86 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+MANAGED_IMAGE_ASSISTANT_SCOPE = (
+    "modules/hosts/shared/composition/composeInAppAssistantDocuments.ts",
+    "modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-frontier-assistant.unit.test.ts",
+    "modules/hosts/shared/composition/README.md",
+    "modules/hosts/server/composition/composeServerHost.ts",
+    "modules/hosts/server/composition/composeManagedApplicationHost.ts",
+    "modules/hosts/server/composition/composeManagedFrontierAssistantForward.ts",
+    "modules/hosts/server/composition/composeManagedFrontierAssistant.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessImageSources.ts",
+    "modules/hosts/server/composition/tests/managed-image-forward.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-image-assistant-connection.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-headless-image-sources.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-application-host.unit.test.ts",
+    "modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts",
+    "modules/adapters/transport/api-express/headless/tests/managed-browser-image-approval.integration.test.ts",
+    "apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts",
+    "apps/thin-client/src/features/workspace/api/tests/managed-browser-plan-approval.unit.test.ts",
+    "modules/ui/shared/headless/tests/HeadlessImagePlanApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessImageImportPlanApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/README.md", "apps/thin-client/README.md",
+    "modules/adapters/transport/api-express/README.md", "modules/hosts/server/composition/README.md",
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md", "docs/context/packs/server-host.pack.md",
+    "docs/context/packs/image-generation.pack.md", "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_managed_image_assistant.py",
+    "dev-tools/helpers/README.md", "docs/diagnostics/ai-development-control-plane.md",
+)
+MANAGED_IMAGE_ASSISTANT_NODE_TESTS = (
+    "modules/hosts/shared/composition/tests/in-app-assistant-documents.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-frontier-assistant.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-frontier-assistant.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-image-forward.unit.test.ts",
+    "modules/adapters/transport/api-express/headless/tests/managed-browser-image-approval.integration.test.ts",
+    "modules/ui/shared/headless/tests/HeadlessImagePlanApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessImageImportPlanApproval.interaction.ui.test.tsx",
+)
+MANAGED_IMAGE_ASSISTANT_VITEST_TESTS = (
+    "modules/hosts/desktop/composition/tests/desktop-image-assistant-connection.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-image-assistant-connection.unit.test.ts",
+    "apps/thin-client/src/features/workspace/api/tests/managed-browser-plan-approval.unit.test.ts",
+)
+MANAGED_IMAGE_ASSISTANT_TYPES = tuple(name for name in MANAGED_IMAGE_ASSISTANT_SCOPE if name.endswith((".ts", ".tsx")))
+MANAGED_IMAGE_ASSISTANT_TRIGGER = tuple(name for name in MANAGED_IMAGE_ASSISTANT_NODE_TESTS + MANAGED_IMAGE_ASSISTANT_VITEST_TESTS + (
+    "dev-tools/helpers/tests/test_control_plane_managed_image_assistant.py",) if name in MANAGED_IMAGE_ASSISTANT_SCOPE)
+MANAGED_IMAGE_ASSISTANT_CHECKS = MANAGED_IMAGE_SOURCES_CHECKS | {
+    "headless-image-app-forward-unit", "headless-image-app-forward-types",
+    "headless-image-host-approval-unit", "headless-image-host-approval-types",
+    "headless-managed-image-assistant-unit", "headless-managed-image-assistant-types",
+    "headless-managed-image-assistant-vitest", "headless-managed-image-assistant-thin-build",
+    "headless-image-plan-approval-desktop-types",
+}
+MANAGED_IMAGE_ASSISTANT_REQUIRED = tuple(dict.fromkeys(MANAGED_IMAGE_ASSISTANT_SCOPE + MANAGED_IMAGE_SOURCES_REQUIRED +
+    IMAGE_APP_FORWARD_REQUIRED + IMAGE_HOST_APPROVAL_REQUIRED + MANAGED_IMAGE_ASSISTANT_NODE_TESTS + MANAGED_IMAGE_ASSISTANT_VITEST_TESTS +
+    ("modules/hosts/desktop/composition/tests/desktop-image-assistant.fixture.ts", "apps/thin-client/tsconfig.json",
+     "modules/hosts/shared/composition/frozenSourceRecord.ts")))
+PUBLISHED_FORM_CHECKS.update({
+    "headless-managed-image-assistant-unit": {
+        "automatic_sources": MANAGED_IMAGE_ASSISTANT_TRIGGER, "automatic_required_files": MANAGED_IMAGE_ASSISTANT_TYPES,
+        "automatic_coverage_sources": MANAGED_IMAGE_ASSISTANT_SCOPE, "sources": MANAGED_IMAGE_ASSISTANT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=20000", "--") + MANAGED_IMAGE_ASSISTANT_NODE_TESTS,
+        "timeout": 180,
+    },
+    "headless-managed-image-assistant-types": {
+        "companion_to": "headless-managed-image-assistant-unit", "sources": MANAGED_IMAGE_ASSISTANT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM", "--jsx", "react-jsx") + MANAGED_IMAGE_ASSISTANT_TYPES,
+        "timeout": 180,
+    },
+    "headless-managed-image-assistant-vitest": {
+        "companion_to": "headless-managed-image-assistant-unit", "sources": MANAGED_IMAGE_ASSISTANT_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + MANAGED_IMAGE_ASSISTANT_VITEST_TESTS, "timeout": 600,
+    },
+    "headless-managed-image-assistant-thin-build": {
+        "companion_to": "headless-managed-image-assistant-unit", "sources": MANAGED_IMAGE_ASSISTANT_SCOPE,
+        "command": ("node_modules/vite/bin/vite.js", "build", "apps/thin-client", "--config", "apps/thin-client/vite.config.ts"), "timeout": 180,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -67941,6 +68021,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_managed_image_sources.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(MANAGED_IMAGE_ASSISTANT_SCOPE)
+            and (any(name in MANAGED_IMAGE_ASSISTANT_TRIGGER for name in paths) or "headless-managed-image-assistant-unit" in explicit_required)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= MANAGED_IMAGE_ASSISTANT_CHECKS
+            and _DeferredSupport(root, MANAGED_IMAGE_ASSISTANT_REQUIRED)):
+        selected = [check for check in checks if check["id"] in MANAGED_IMAGE_ASSISTANT_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-managed-image-assistant-unit", "headless-managed-image-assistant-types", "headless-managed-image-assistant-vitest"}
+            covered[name] = sorted(set(covered[name]) & MANAGED_IMAGE_ASSISTANT_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_managed_image_assistant.", "test_control_plane_managed_image_sources.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

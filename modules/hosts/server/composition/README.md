@@ -6,8 +6,9 @@ The original proposal and browser/chat approval owners can receive separate
 `imageGenerationReview` and `imageImportReview` metadata sources. Require the
 original organization-context getter and stable-read publication; proposals also
 require the original model-host lifetime. Capture passive own flags and original
-validators, and recheck their identities after waits. Default Roots and public
-transports remain image-disabled.
+validators, and recheck their identities after waits. The supported shared app
+Root selects the original image family for its private assistant. External image
+transports remain disabled until their separate connection is qualified.
 
 Use current actor/workspace/client policy and the existing exact plan,
 fingerprint, revision, deadline, approval modes and channels. Generation requires
@@ -18,7 +19,21 @@ while authorized denial, cancellation and revocation stay available. A validator
 compares metadata only in the original transaction; it starts no file or model
 work. Controlled Core/SQLite tests are not PostgreSQL, browser, Root, native
 execution or final roadmap qualification. Generic System dispatch still denies
-images; actual tool activation and image execution are separate tasks.
+images; the app instead forwards to the original private image family. Its source
+selection and finite flags remain fixed across permission waits. Browser popup/
+chat readers accept exact image views only with the stable-read publisher. Each
+HTTP delivery retains original document/credential proof. Accepted tasks keep
+their existing owner after delivery; later controls require fresh request policy.
+Controlled Root/route/client tests remain separate from real browser/PostgreSQL,
+installed model/engine/native and final roadmap qualification.
+
+Validated frozen browser/delivery records reuse the existing own-slot proof.
+A frozen outer record cannot qualify a mutable credential child: its original
+method still needs fresh checks. Browser/document liveness and decision authority
+remain dynamic. This reduces repeated reflection without changing permissions.
+The browser's short-lived consent registration is separate from the retained chat
+document. Feature fixtures register a current approval view before each sequence;
+they cannot borrow an expired view to approve the still-owned task.
 
 `composeManagedDatasetPreparationFeature` reuses the same normal Dataset owner
 as Desktop. The Root forwards trusted optional construction-time admission.

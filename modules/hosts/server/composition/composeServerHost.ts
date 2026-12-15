@@ -723,6 +723,7 @@ export interface ServerHostComposition {
     readonly planReview?: ReturnType<typeof composeManagedHeadlessPlanReview> & {
       readonly allowModelDownload?: true; readonly allowModelReferenceSave?: true;
       readonly allowModelTraining?: true; readonly allowModelTrainingSave?: true;
+      readonly allowModelImageGeneration?: true; readonly allowModelImageImport?: true;
       readonly allowAssetPlanChanges?: boolean;
       readonly allowAssetDraftChanges?: boolean;
       readonly allowAssetDraftTransitions?: boolean;
@@ -1737,6 +1738,24 @@ export function composeServerHost(
           workspaces: workspaceFoundation.workspaceRepositories.workspaceRepository, contexts,
           authorization: new AuthorizeWorkspaceOperationService({ organizationContext: contexts, authorizer: managed.authorize }) });
       }
+      const approvedImageCapabilities=(()=>{try{return {
+        installedImageTaskPreparation:imageRuntimeTaskRegistry.installedImageTaskPreparation,
+        generatedImageOutputInspection:createOriginalGeneratedImageOutputReader({comfyUiOutputRoot:joinHostPath(comfyUiInstallRoot,"output")}),
+      };}catch{return undefined;}})();
+      type ManagedImages = ReturnType<typeof composeManagedHeadlessImageSources>;
+      let managedImages: ManagedImages | undefined;
+      // The original generation owner is composed below. These inert private
+      // ports keep one selection and deny until that same Root source exists.
+      const appImageReviews = sharedHeadlessAutomation && normalModelOwners && approvedImageCapabilities?.installedImageTaskPreparation &&
+        managedDocuments?.publishWithStableReads && contexts && options.managedHeadlessAgent ? Object.freeze({
+          imageGenerationReview: Object.freeze<ManagedImages["imageGenerationReview"]>({allowNew:true,allowStored:true,
+            async validate(...args) {return await managedImages?.imageGenerationReview.validate?.(...args) === true;}}),
+          imageImportReview: Object.freeze<ManagedImages["imageImportReview"]>({allowNew:true,allowStored:true,
+            async validate(...args) {return await managedImages?.imageImportReview.validate?.(...args) === true;}}),
+        }) : undefined;
+      const appImageActions = appImageReviews ? Object.freeze({hostIncarnationId,
+        async run(...args: Parameters<ManagedImages["run"]>) {return managedImages ? managedImages.run(...args) : {ok:false as const,code:"headless.unavailable" as const};},
+      }) : undefined;
       let workflowReadOwners: {metadata: HeadlessWorkflowMetadataUseCase; status: HeadlessConversationStatusUseCase} | undefined;
       if (options.managedHeadlessAgent && managedDocuments && systemBuilder && contexts && workspaceAuthorization) {
         const workspaces = workspaceFoundation.workspaceRepositories.workspaceRepository;
@@ -1811,6 +1830,7 @@ export function composeServerHost(
           ? ingestionTasks.finalizeApprovedProviderFile.bind(ingestionTasks) : undefined;
         const managedAgentConfiguration = options.managedHeadlessAgent;
         const createPlanReview = (captureAppOriginals: boolean) => composeManagedHeadlessPlanReview({
+            ...(captureAppOriginals ? appImageReviews : {}),
             ...(captureAppOriginals && sharedHeadlessAutomation ? {
               originalModelInvocationCapture: sharedHeadlessAutomation.originals,
               isDatasetHostCurrent: trainingHostCurrent,
@@ -1857,6 +1877,7 @@ export function composeServerHost(
         for (const owner of [originalPlanReview, appPlanReview]) if (owner) headlessBuildOwners.add(owner);
         const withPlanReviewFlags = (review: ReturnType<typeof composeManagedHeadlessPlanReview>) => Object.assign(review,
           managedAgentConfiguration.modelSourceRead === true ? {allowModelDownload: true as const, allowModelReferenceSave: true as const} : {},
+          review === appPlanReview && appImageReviews ? {allowModelImageGeneration:true as const,allowModelImageImport:true as const} : {},
           headlessTrainingResources ? {allowModelTraining: true as const, allowModelTrainingSave: true as const} : {});
         const createReads = (captureAppOriginals: boolean) => composeManagedAgentReads({...scoped, systems: systemBuilder.useCases, ingestionTasks,
             ...(captureAppOriginals && sharedHeadlessAutomation ? {originalModelInvocationCapture: sharedHeadlessAutomation.originals} : {}),
@@ -2050,6 +2071,7 @@ export function composeServerHost(
             planReview: withPlanReviewFlags(appPlanReview)});
           const forward = composeManagedFrontierAssistantForward({getHandlers: () => managedHeadlessAgent === originalHandlers ? appHandlers : undefined, isCurrent: assistantCurrent,
             originalModelInvocationCapture: sharedHeadlessAutomation.originals,
+            ...(appImageActions ? {imageActions:appImageActions} : {}),
             async resolveGrant(caller) {
               const entry = originalAppCaller(caller), context = contexts.getCurrentOrganizationContext();
               if (!entry || context?.organizationId !== caller.organizationId || context.principalId !== caller.principalId ||
@@ -2105,6 +2127,7 @@ export function composeServerHost(
             artifacts:artifactCatalog, runs:runs.executionRunRepository});
           const planReviewClientId = options.managedHeadlessAgent.planReviewClientId;
           const planApprovals = planReviewClientId || frontierAssistant ? composeManagedHeadlessPlanApprovals({hostIncarnationId,
+            ...(frontierAssistant ? appImageReviews : {}),
             planClientId:planReviewClientId, platform:managedDocuments, rootDirectory:registerOptions.storageRootDirectory,
             ...(frontierAssistant ? {async captureAppClients(owner: StructuredDocumentStore,
               identity: {organizationId: OrganizationRequestContext["organizationId"]; principalId: string}, workspaceId: WorkspaceId) {
@@ -2885,10 +2908,6 @@ export function composeServerHost(
             "checkpoints",
           ),
         });
-      const approvedImageCapabilities=(()=>{try{return {
-        installedImageTaskPreparation:imageRuntimeTaskRegistry.installedImageTaskPreparation,
-        generatedImageOutputInspection:createOriginalGeneratedImageOutputReader({comfyUiOutputRoot:joinHostPath(comfyUiInstallRoot,"output")}),
-      };}catch{return undefined;}})();
       const ordinaryImages = composeOrdinaryImageGeneration({generation: {
         ...approvedImageCapabilities,
         taskAuthority: imageTaskAuthority,
@@ -2903,7 +2922,7 @@ export function composeServerHost(
         options.ordinaryImageGenerationAdmission ? {readOrdinaryAdmission: () => options.ordinaryImageGenerationAdmission} : {})});
       normalModelOwners?.retain(ordinaryImages, ["observeOriginalImageSettlement"]);
       if (sharedHeadlessAutomation && normalModelOwners && approvedImageCapabilities?.installedImageTaskPreparation && managedDocuments?.publishWithStableReads && contexts && options.managedHeadlessAgent) {
-        headlessImageSources.add(composeManagedHeadlessImageSources({hostIncarnationId, documents: managedDocuments,
+        managedImages = composeManagedHeadlessImageSources({hostIncarnationId, documents: managedDocuments,
           rootDirectory: registerOptions.storageRootDirectory, contexts, placement: options.managedHeadlessAgent.placement,
           originals: sharedHeadlessAutomation.originals,
           isCurrent() {
@@ -2911,7 +2930,8 @@ export function composeServerHost(
             try {taskReconciler.assertAccepting(); return true;} catch {return false;}
           },
           async getSources() {return Object.freeze({generation: ordinaryImages.generation, models: modelRegistry, installRoot: comfyUiInstallRoot});},
-        }));
+        });
+        headlessImageSources.add(managedImages);
       }
       const generateImageUseCase = ordinaryModelAutomationAdmission ? {
         readImageGeneration: ordinaryImages.normalGeneration.readImageGeneration.bind(ordinaryImages.normalGeneration),

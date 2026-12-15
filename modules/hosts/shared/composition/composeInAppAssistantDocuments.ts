@@ -11,6 +11,7 @@ import type {InAppAssistantCaller, InAppAssistantHostPort, InAppAssistantSourceF
 import {createInAppAssistantService, IN_APP_ASSISTANT_SESSION_CAPACITY} from "../../../application/services/frontier-assistant/in-app-assistant.service";
 import {originalModelMethod, originalModelServiceMethod} from "../../../application/use-cases/model/original-model-task-support";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
+import {hasFrozenOwnDataValues} from "./frozenSourceRecord";
 
 /** Main-process capability for one original app document. Focus is deliberately
  * separate: a background chat remains current; human decisions need canDecide. */
@@ -32,7 +33,8 @@ function document(raw: InAppAssistantDocument) {
   if (Object.keys(fields).length !== 3 || !fields.key || typeof fields.key !== "object" || types.isProxy(fields.key) ||
       typeof fields.isCurrent !== "function" || types.isProxy(fields.isCurrent) ||
       typeof fields.canDecide !== "function" || types.isProxy(fields.canDecide)) throw unavailable();
-  const same = () => {const latest = readStrictPassiveRecord(raw, ["key", "isCurrent", "canDecide"]);
+  const fixedSlots = hasFrozenOwnDataValues(raw, fields);
+  const same = () => {if (fixedSlots) return true; const latest = readStrictPassiveRecord(raw, ["key", "isCurrent", "canDecide"]);
     return Object.keys(latest).length === 3 && latest.key === fields.key && latest.isCurrent === fields.isCurrent && latest.canDecide === fields.canDecide;};
   return Object.freeze({key: fields.key,
     current: () => positive(() => same() && positive(() => Reflect.apply(fields.isCurrent as Function, raw, [])) && same()),
@@ -68,6 +70,11 @@ export function composeInAppAssistantDocuments(options: {
     authorize = originalModelServiceMethod(authorization, "authorizeWorkspaceOperation", unavailable),
     prepare = originalModelMethod(factory, "prepare", unavailable);
   if (!isHeadlessHostIncarnationId(hostIncarnationId) || !read || !authorize || !prepare) throw unavailable();
+  // This proves method slots only. Callback outcomes and mutable/class-backed
+  // methods remain fresh, including after every original await or callback.
+  const fixedRead = hasFrozenOwnDataValues(workspaces, {readWorkspace:read}),
+    fixedAuthorize = hasFrozenOwnDataValues(authorization, {authorizeWorkspaceOperation:authorize}),
+    fixedPrepare = hasFrozenOwnDataValues(factory, {prepare});
   const slots = new Set<Slot>(), callers = new WeakMap<object, Slot>(), pending = new Set<object>();
   const sourceIdentities = options.sourceIdentities, seenSources = sourceIdentities ?? new WeakSet<object>();
   const hasSource = WeakSet.prototype.has, addSource = WeakSet.prototype.add;
@@ -90,8 +97,9 @@ export function composeInAppAssistantDocuments(options: {
   const fixed = () => options.hostIncarnationId === hostIncarnationId && options.identity === identity &&
     identity.organizationId === organizationId && identity.principalId === principalId && options.workspaces === workspaces &&
     options.authorization === authorization && options.factory === factory && options.isOpen === isOpen && options.sourceIdentities === sourceIdentities &&
-    originalModelServiceMethod(workspaces, "readWorkspace", unavailable) === read &&
-    originalModelServiceMethod(authorization, "authorizeWorkspaceOperation", unavailable) === authorize && originalModelMethod(factory, "prepare", unavailable) === prepare;
+    (fixedRead || originalModelServiceMethod(workspaces, "readWorkspace", unavailable) === read) &&
+    (fixedAuthorize || originalModelServiceMethod(authorization, "authorizeWorkspaceOperation", unavailable) === authorize) &&
+    (fixedPrepare || originalModelMethod(factory, "prepare", unavailable) === prepare);
   const live = () => positive(() => !closed && fixed() && positive(isOpen) && fixed());
   const ownerCurrent = (slot: Slot) => live() && slots.has(slot) && !slot.retired && slot.document.current();
   const ownedFactory = Object.freeze<InAppAssistantSourceFactory>({async prepare(caller, control) {

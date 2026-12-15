@@ -1,5 +1,11 @@
 # Thin Client App
 
+Browser plan approval accepts exact local image generation and reviewed-image
+import views through the existing popup or chat. The bounded same-origin reader
+keeps original document proof, fingerprint, decision revision and expiry checks.
+Generation does not authorize saving outputs. The app uses the shared approval
+controls; decoding a known view grants no operation permission.
+
 The private System contents client uses the original browser document proof,
 same-origin transport, bounded response reader and cancellation behavior. It
 accepts only a delivered queue position, keeps complete saved data inside the

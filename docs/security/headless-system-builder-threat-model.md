@@ -10840,5 +10840,40 @@ call an ordinary startup, install, repair or alternate mode fallback.
 Tests cover source/context/tenant withdrawal, passive ingress, original IO/file
 closure uncertainty, held setup/Stop, original installed preparation and actual
 Root output review with synthetic safe files and controlled native/HTTP edges.
-No app/browser/external image activation follows. Real checkpoint/model/engine,
-PostgreSQL, native lifecycle and actual-host evidence remain separate obligations.
+That source evidence alone grants no consumer activation. The private app
+connection below supplies its separately tested consumer; external image
+transport and real checkpoint/model/engine, PostgreSQL, native lifecycle and
+actual-host evidence remain separate obligations.
+
+## Managed assistant and browser image handoffs
+
+Security-relevant: the private app assistant requests approved local images
+through the shared broker and original Managed image family. Protect exact model/
+output bytes, private prompts/keys/paths, current tenant/workspace policy, browser
+documents, plan approvals and native tasks. No external registration, provider-
+source permission, second lane or executor is created. Discovery is passive.
+
+Capture a passive own image selection and finite original flags. Recheck source/
+method identities and current actor/client/workspace after waits. Only an explicit
+current non-image decline may enter ordinary execution. Changed, foreign, active
+or opaque inputs cannot become an absent-source fallback. App/browser approvals
+reuse original metadata validation and stable publication. Browser decoding
+accepts image views only with that publisher; the client checks fingerprint,
+revision, deadline and displayed state. Both channels and modes retain separate
+output-import consent.
+
+An HTTP response ending is not task settlement. Retain accepted work under its
+original document/native owners; require fresh request policy for read/Stop.
+Controlled Root/request, route/client and shared-view tests cover these handoffs
+and denials without real models or frontier calls. Actual browser/PostgreSQL,
+engine/model and physical native-host qualification remain separate. Rollback
+omits private image selection and never selects an ordinary fallback.
+
+Repeated descriptor validation can be skipped only for already validated frozen
+own slots through the existing structural proof. That proof says nothing about
+callback results or a mutable credential child. Keep fresh original child/method,
+document/browser/permission/key/clock checks and every callback/wait fence.
+Controlled VM tests may use one image tool per turn with original projection,
+reply lineage and unchanged turn limits. Preserve instrumented multi-tool timing
+failures separately; neither a smaller fixture turn nor a frozen-slot proof grants
+real-host performance, native settlement or parent qualification.

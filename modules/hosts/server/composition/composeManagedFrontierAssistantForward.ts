@@ -18,17 +18,26 @@ const unavailable = {ok: false, code: "headless.unavailable"} as const;
 const flags = ["allowLocalFileSave", "allowProviderFileSave", "allowLocalDatasetPreparation", "allowDatasetResultSave",
   "allowContextPackGeneration", "allowContextRagGeneration", "allowContextResultSave", "allowContextQuery", "allowModelDownload",
   "allowModelReferenceSave", "allowModelTraining", "allowModelTrainingSave", "allowAssetPlanChanges", "allowAssetDraftChanges",
-  "allowAssetDraftTransitions", "allowSystemDesignChanges", "allowSystemBuilds", "allowSystemTests", "allowSystemReleases", "allowSystemOperations"] as const;
+  "allowAssetDraftTransitions", "allowSystemDesignChanges", "allowSystemBuilds", "allowSystemTests", "allowSystemReleases", "allowSystemOperations",
+  "allowModelImageGeneration", "allowModelImageImport"] as const;
 
 /** Internal app actor adaptation only. No OIDC registration/credential is forged
  * and no legacy direct-authoring/conversation/presentation role is combined.
  * Original handlers still check stored policy and exact approvals themselves. */
 export function composeManagedFrontierAssistantForward(options: {
   readonly originalModelInvocationCapture?: Pick<OriginalModelInvocationCapture, "retainOriginalInvocation">;
+  readonly imageActions?: ForwardPorts["imageActions"];
   readonly getHandlers: () => Handlers | undefined;
   readonly resolveGrant: (caller: InAppAssistantCaller) => Promise<DesktopHeadlessAuthoringWireGrant | undefined>;
   readonly isCurrent: () => boolean;
 }) {
+  if (!options || types.isProxy(options)) return;
+  const imageSelection = Object.getOwnPropertyDescriptor(options, "imageActions");
+  if (!imageSelection && "imageActions" in options || imageSelection && (!imageSelection.enumerable || !("value" in imageSelection))) return;
+  const sameImageSelection = () => {
+    const latest = Object.getOwnPropertyDescriptor(options, "imageActions");
+    return imageSelection ? !!latest?.enumerable && "value" in latest && latest.value === imageSelection.value : !latest && !("imageActions" in options);
+  };
   const {getHandlers, resolveGrant, isCurrent} = options, handlers = getHandlers();
   const retainPreview = captureOriginalTrainingInvocationRegistration(options);
   if (!handlers || types.isProxy(handlers)) return;
@@ -47,11 +56,12 @@ export function composeManagedFrontierAssistantForward(options: {
   function flag(name: string) {
     if (!plan || types.isProxy(plan)) return undefined;
     const field = Object.getOwnPropertyDescriptor(plan, name);
-    if (field && !("value" in field) || !field && name in plan) throw new Error("Original Managed capability is unavailable.");
+    if (field && (!("value" in field) || (name === "allowModelImageGeneration" || name === "allowModelImageImport") && !field.enumerable) ||
+        !field && name in plan) throw new Error("Original Managed capability is unavailable.");
     return field?.value;
   }
   for (const name of flags) capabilities.set(name, flag(name));
-  const fixed = () => options.getHandlers === getHandlers && options.resolveGrant === resolveGrant && options.isCurrent === isCurrent &&
+  const fixed = () => sameImageSelection() && options.getHandlers === getHandlers && options.resolveGrant === resolveGrant && options.isCurrent === isCurrent &&
     getHandlers() === handlers && handlers.planReview === plan && originals.every(({owner, key, method}) =>
       originalModelMethod(owner as Record<string, unknown>, key) === method) && flags.every(name => flag(name) === capabilities.get(name));
   const current = () => {try {return fixed() && Reflect.apply(isCurrent, options, []) === true && fixed();} catch {return false;}};
@@ -64,6 +74,7 @@ export function composeManagedFrontierAssistantForward(options: {
   };
   const selectedFlags = Object.fromEntries(flags.filter(name => capabilities.get(name) === true).map(name => [name, true])) as Partial<Record<typeof flags[number], true>>;
   const ports: Parameters<typeof composeInAppHeadlessForward>[0] = {
+    ...(imageSelection ? {imageActions: imageSelection.value as ForwardPorts["imageActions"]} : {}),
     async resolveGrant(caller) {if (!current()) return; const result = await Reflect.apply(resolveGrant, options, [caller]); return current() ? result : undefined;},
     async read(request, fresh) {
       if (!current()) return unavailable;

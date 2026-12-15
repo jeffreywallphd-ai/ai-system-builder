@@ -84,6 +84,16 @@ test("Managed task delivery retains the presented original proof after Stop and 
 });
 
 function wait() {let release!: () => void; const promise = new Promise<void>(done => {release = done;}); return {promise, release};}
+
+test("a frozen browser record cannot hide replacement of its mutable credential child", async t => {
+  const f=fixture();t.after(()=>f.owner.port.close());
+  const binding={sameCredential(other:object){return other===binding;}},browser=Object.freeze({...f.browser,credentialBinding:binding});
+  const opening=f.control("open"),caller=await f.owner.resolveCaller(browser,f.workspaceId,opening.frame);assert.ok(caller);
+  const opened=await f.execute(caller,{kind:"open"});assert.ok(opened.ok);assert.ok(opening.delivery.published);
+  assert.equal(caller.isCurrent(),true);Object.defineProperty(binding,"sameCredential",{value:()=>true});
+  assert.equal(caller.isCurrent(),false);
+  assert.equal(await f.owner.resolveCaller(browser,f.workspaceId,f.control("read",opening.delivery.published).frame),undefined);
+});
 for (const held of ["policy", "physical"] as const) test(`Managed stopped history survives denied fresh Open after held ${held} check`, async t => {
   const f = fixture(); t.after(() => f.owner.port.close()); const chat = await f.open();
   await f.execute(chat.caller, {kind: "stop", sessionId: chat.sessionId});

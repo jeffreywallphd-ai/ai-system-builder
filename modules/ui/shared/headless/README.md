@@ -16,6 +16,11 @@ request and the original owner validates every advancing grant. Dismissal and
 denial retain their original behavior. No new modal, approval store or executor
 is introduced. Controlled UI tests qualify rendering and decisions, not real hosts.
 
+The Managed browser popup and chat use these same image views. Their route and
+thin-client readers recognize the finite generation/import metadata; the original
+stable-read publisher, exact fingerprint/revision/deadline and current document
+remain required. Rendering or decoding cannot grant generation or import consent.
+
 An optional `HeadlessPlanApprovalReference` is a private UI locator for one
 current question. It supplies no grant or human-action proof. The dialog first
 finds the exact workspace/client/fingerprint in its original authorized list,

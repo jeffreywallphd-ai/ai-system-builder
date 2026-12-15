@@ -1,5 +1,11 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The original browser plan popup/chat routes decode image generation and reviewed-
+output import views only when their original owner supplies the
+stable-read publisher. Current browser proof, exact origin/framing, finite body/
+reply limits and final publication checks remain required. Known metadata flags
+enable decoding only; external image execution is a separate connection.
+
 The sibling private System POST is
 `/api/headless/browser/delivery/system-contents`. Its exact central policy is
 non-public WorkspaceRead/AssetRead; method/case/path variants remain denied.
