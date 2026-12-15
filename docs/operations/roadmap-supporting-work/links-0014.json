@@ -1201,6 +1201,140 @@
       "limitations": [
         "Reviewed startup support only. The agent must still connect original Desktop source/approval owners, public tools and internal app requests. The actual Desktop/server image journeys, installed engine/model, native custody and final roadmap qualification remain pending. This contribution completes no task or parent criterion. No action is needed from the user."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-image-plan-permission-facts-20261214-r532",
+      "work_criteria": [
+        "image-plan-permission-facts",
+        "security-image-plan-permission-facts"
+      ],
+      "receipt_digest": "98b7e0c0019c39680958f24a3998a5282af85bcaecc02f1f260b7cf293139155",
+      "review_digest": "51950e6215fbf14115ec9eda4bd6e4ee23fa29c569c665725d5baa23a04bcc03",
+      "scope": "The existing private plan owner can identify the exact saved model and artifact permissions needed for image generation and import. Focused checks and separate review cover passive metadata and current authority; this starts no model or file action.",
+      "limitations": [
+        "These records show reviewed private components only. The agent must still connect the actual Desktop and server tools, verify installed image inputs, run the real host image journeys and finish roadmap qualification. They grant no new task or parent pass and require no action from the user."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-image-plan-permission-facts-20261214-r532",
+      "work_criteria": [
+        "image-plan-permission-facts",
+        "security-image-plan-permission-facts"
+      ],
+      "receipt_digest": "98b7e0c0019c39680958f24a3998a5282af85bcaecc02f1f260b7cf293139155",
+      "review_digest": "51950e6215fbf14115ec9eda4bd6e4ee23fa29c569c665725d5baa23a04bcc03",
+      "scope": "The existing private plan owner can identify the exact saved model and artifact permissions needed for image generation and import. Focused checks and separate review cover passive metadata and current authority; this starts no model or file action.",
+      "limitations": [
+        "These records show reviewed private components only. The agent must still connect the actual Desktop and server tools, verify installed image inputs, run the real host image journeys and finish roadmap qualification. They grant no new task or parent pass and require no action from the user."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-image-host-approval-20261215-r552",
+      "work_criteria": [
+        "original-image-host-approvals",
+        "image-host-current-source-and-policy",
+        "security-original-image-host-approvals"
+      ],
+      "receipt_digest": "77cd63f016e8849760c9809f566b1ce3017cf75ccbae83cb8c5ebf65e09107dc",
+      "review_digest": "5b1561f5b345dc7dc219a973a5f7b84e187a3b01a408b2316a8a05d9beaeb477",
+      "scope": "The original Desktop and server plan owners can review and decide exact image generation and import plans. Both approval modes use current saved sources and the same original actor and workspace checks. Task18 is recorded separately; these links grant no parent qualification.",
+      "limitations": [
+        "These records show reviewed private components only. The agent must still connect the actual Desktop and server tools, verify installed image inputs, run the real host image journeys and finish roadmap qualification. They grant no new task or parent pass and require no action from the user."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-image-host-approval-20261215-r552",
+      "work_criteria": [
+        "original-image-host-approvals",
+        "image-host-current-source-and-policy",
+        "security-original-image-host-approvals"
+      ],
+      "receipt_digest": "77cd63f016e8849760c9809f566b1ce3017cf75ccbae83cb8c5ebf65e09107dc",
+      "review_digest": "5b1561f5b345dc7dc219a973a5f7b84e187a3b01a408b2316a8a05d9beaeb477",
+      "scope": "The original Desktop and server plan owners can review and decide exact image generation and import plans. Both approval modes use current saved sources and the same original actor and workspace checks. Task18 is recorded separately; these links grant no parent qualification.",
+      "limitations": [
+        "These records show reviewed private components only. The agent must still connect the actual Desktop and server tools, verify installed image inputs, run the real host image journeys and finish roadmap qualification. They grant no new task or parent pass and require no action from the user."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-root-image-tool-entry-20261215-r579",
+      "work_criteria": [
+        "original-root-image-tool-entry",
+        "foreground-image-tool-delivery",
+        "security-original-root-image-entry"
+      ],
+      "receipt_digest": "2999d925cdb4fa7e7b183638240860e72e53d0ded07356d710d4c12c57620a82",
+      "review_digest": "0280cca3850bcdcd6bc7437758a186bdf1fcdd1c4367fdaf4b8561b553e0419c",
+      "scope": "The private original app entry routes image tools through the same broker and model lane. Current start replies do not release pending native work. A proven pre-entry refusal can close only its own empty frame; original participants and uncertain work stay held.",
+      "limitations": [
+        "These records show reviewed private components only. The agent must still connect the actual Desktop and server tools, verify installed image inputs, run the real host image journeys and finish roadmap qualification. They grant no new task or parent pass and require no action from the user."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-root-image-tool-entry-20261215-r579",
+      "work_criteria": [
+        "original-root-image-tool-entry",
+        "foreground-image-tool-delivery",
+        "security-original-root-image-entry"
+      ],
+      "receipt_digest": "2999d925cdb4fa7e7b183638240860e72e53d0ded07356d710d4c12c57620a82",
+      "review_digest": "0280cca3850bcdcd6bc7437758a186bdf1fcdd1c4367fdaf4b8561b553e0419c",
+      "scope": "The private original app entry routes image tools through the same broker and model lane. Current start replies do not release pending native work. A proven pre-entry refusal can close only its own empty frame; original participants and uncertain work stay held.",
+      "limitations": [
+        "These records show reviewed private components only. The agent must still connect the actual Desktop and server tools, verify installed image inputs, run the real host image journeys and finish roadmap qualification. They grant no new task or parent pass and require no action from the user."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-image-app-forward-20261215-r594",
+      "work_criteria": [
+        "current-app-image-forward",
+        "original-app-image-consumers",
+        "security-app-image-forward"
+      ],
+      "receipt_digest": "fd010a0d5e5bc615de149ff376499da1e25749eb5941383158749f34d3f82e88",
+      "review_digest": "65b98a44552e85dcea1b14fe910c4aee3d95f6503b1df9eb6202609d3dd489da",
+      "scope": "The existing private in-app forwarder supports an exact original image source. Controlled Core/SQLite tests cover start, progress, output review, separately approved import and Stop with the same original owners and model lane. Late source or caller withdrawal denies ordinary fallback.",
+      "limitations": [
+        "These records show reviewed private components only. The agent must still connect the actual Desktop and server tools, verify installed image inputs, run the real host image journeys and finish roadmap qualification. They grant no new task or parent pass and require no action from the user."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-image-app-forward-20261215-r594",
+      "work_criteria": [
+        "current-app-image-forward",
+        "original-app-image-consumers",
+        "security-app-image-forward"
+      ],
+      "receipt_digest": "fd010a0d5e5bc615de149ff376499da1e25749eb5941383158749f34d3f82e88",
+      "review_digest": "65b98a44552e85dcea1b14fe910c4aee3d95f6503b1df9eb6202609d3dd489da",
+      "scope": "The existing private in-app forwarder supports an exact original image source. Controlled Core/SQLite tests cover start, progress, output review, separately approved import and Stop with the same original owners and model lane. Late source or caller withdrawal denies ordinary fallback.",
+      "limitations": [
+        "These records show reviewed private components only. The agent must still connect the actual Desktop and server tools, verify installed image inputs, run the real host image journeys and finish roadmap qualification. They grant no new task or parent pass and require no action from the user."
+      ]
     }
   ]
 }

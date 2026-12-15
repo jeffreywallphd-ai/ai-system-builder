@@ -8586,6 +8586,68 @@
           "No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "81e3b92eea5b63fe1a8d44f307659030672ac7152f56bbcbdd4aa3231bb3d847",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app can identify which saved model and file permissions an image plan needs.",
+          "Automated tests and a separate agent review checked this private component.",
+          "It does not start a model or copy files."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "1320dc357f6ab9304d34bb49cd9d9d0a8c5510293c50cba9a3aec099b7aeb1cf",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The original Desktop and server approval handlers can review exact image plans.",
+          "Both approval modes check saved model and file details and current user permissions.",
+          "Task18 has its own completed-work record."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "b4588c231f887d93b31fd5e31028038929ac4c9f012c932df7b8ca1034526788",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "A private app connection routes image tools through the existing automation service.",
+          "A start reply does not release a running model.",
+          "A refused request releases its slot only when no work started and no other work is pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "517a98203d195a8318d575cc290d17b7a1a8d5adaf5db13b6aaaa2c358830187",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The private assistant connection can route image start, progress, review, import and Stop requests.",
+          "Automated tests checked these actions with synthetic images and the original app components.",
+          "Changing the connection or user access prevents a stale request from selecting another handler."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "10b2f99973f8559eb292062443a9811553a0daad1952241ab211322301195dda",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These are completed private components.",
+          "The agent still needs to connect the actual Desktop and server tools.",
+          "Tests with the installed image engine and complete app journeys remain pending.",
+          "Final roadmap tests remain pending.",
+          "No action is needed from you."
+        ]
+      }
     }
   ]
 }
