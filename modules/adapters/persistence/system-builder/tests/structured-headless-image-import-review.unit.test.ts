@@ -64,6 +64,27 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite" = "Core") {
 }
 
 for (const storage of ["Core", "SQLite"] as const) {
+  test(`${storage} private import permission facts require only the separate complete import source owner`, async t => {
+    const f = await fixture(t, storage); assert.ok((await f.reviews.propose({...f.query, proposal: f.proposal})).ok);
+    const facts = (images?: ImageImportReviewOptions, imports?: ImageImportReviewOptions) =>
+      readStructuredHeadlessPlanModelPermission(f.partition, f.target, false, false, false, false, false, false, false, images, imports);
+    assert.equal(await facts(), undefined);
+    assert.equal(await facts(f.imports), undefined, "generation support cannot enable import");
+    const before = f.state.validations;
+    assert.deepEqual(await facts(undefined, f.imports), {requiresModelRead: false, requiresArtifactWrite: true,
+      requiresArtifactRead: true, requiresImageImport: true});
+    assert.equal(f.state.validations, before);
+    assert.equal(await readStructuredApprovedPlan(f.partition, f.target, 1, 1), undefined);
+    for (const incomplete of [{allowStored: true}, {allowNew: true, validate: f.imports.validate}, Object.create(f.imports)])
+      assert.equal(await facts(undefined, incomplete as ImageImportReviewOptions), undefined);
+    const imports = {...f.imports}, partition = {...f.partition,
+      async readDocument<T>(...args: Parameters<typeof f.partition.readDocument<T>>) {
+        const row = await f.partition.readDocument<T>(...args); imports.validate = async () => true; return row;
+      }};
+    assert.equal(await readStructuredHeadlessPlanModelPermission(partition, f.target,
+      false, false, false, false, false, false, false, undefined, imports), undefined);
+  });
+
   for (const channel of ["app-popup", "authenticated-chat"] as const) for (const mode of ["whole-plan", "each-change"] as const) {
     test(`${storage} exact image import uses original ${channel}/${mode} approval without execution`, async t => {
       const f = await fixture(t, storage), proposed = await f.reviews.propose({...f.query, proposal: f.proposal}); assert.ok(proposed.ok, JSON.stringify(proposed));

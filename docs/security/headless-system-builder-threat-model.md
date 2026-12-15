@@ -1,5 +1,26 @@
 # Headless System Builder threat model
 
+## Private image-plan permission facts
+
+The original saved-plan permission reader can project image requirements only
+when trusted composition supplies a complete stored-source configuration for
+that exact family. Generation and import opt-ins are separate. Capture passive
+own fields and an original validator, then recheck identity after the original
+metadata read. Inherited, accessor, proxy, missing and changed configurations
+remain denied. Do not execute a validator or inspect image/checkpoint files in
+this projection.
+
+Generation requires ModelRead. Import requires ArtifactRead and ArtifactWrite;
+generation cannot substitute for import approval. Supported ordinary steps keep
+their requirements. The parser still refuses a combined generation/import plan
+so that import retains its separate decision. These finite facts are not grants
+or runtime/source proof.
+The original host must authorize the current actor and exact target before use,
+and the original approval transaction must still validate current sources.
+Existing public callers supply no image configuration and remain disabled.
+Actual Desktop/Managed tool wiring, engine/model/native and final qualification
+remain pending. This adds no download, retry, cleanup or storage authority.
+
 ## Normal Desktop activation
 
 The trusted main process selects the shared assembly over the original platform

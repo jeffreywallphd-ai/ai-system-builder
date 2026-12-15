@@ -18,7 +18,7 @@ callback at precommit and result publication. Precommit withdrawal rolls back;
 withdrawal after a confirmed commit withholds the reply and preserves the grant.
 Import proposals reuse the bounded encoded canonical JSON and original decision
 revision, expiry, policy and execution fences. Generic step execution and Model
-permission projection refuse import. An approval creates no bytes, artifacts or
+permission projection without a complete private source refuse import. An approval creates no bytes, artifacts or
 images and cannot supply original task/review or recovery authority. Core/SQLite
 metadata evidence is separate from actual public/Managed/runtime qualification.
 
@@ -56,6 +56,25 @@ read/decision-only factory can receive the same image validator and exposes no
 proposal method. Existing public permission readers and generic execution stores
 refuse image steps until their original permission/dispatch owners are wired.
 Approval cannot fall through to an ordinary System mutation or import an image.
+
+### Private image permission facts
+
+`readStructuredHeadlessPlanModelPermission` accepts separate optional stored-image
+source configurations after its existing arguments. Each requires its own passive
+`allowStored: true` and original validator. Missing, inherited, active or changed
+configuration supplies no image facts. Capture and recheck the original fields
+around the saved-plan read. Existing callers supply neither option and stay denied.
+
+Generation contributes ModelRead requirements. Import separately contributes
+ArtifactRead and ArtifactWrite requirements. Supported ordinary steps retain
+their requirements. The parser still refuses generation and import in the same
+plan; import keeps its separate decision. Neither family can enable the other.
+This reader
+does not invoke validators, read checkpoint/output bytes, create an approval,
+start a runtime or import anything. The original host must authorize the exact
+current target and returned requirements; its original review/decision transaction
+must still validate current sources. Actual host/tool and runtime qualification
+remain separate.
 
 ## Original System build attempt ownership
 

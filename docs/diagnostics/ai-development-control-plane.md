@@ -1,3 +1,14 @@
+## Image-plan permission-fact checks
+
+The exact nine-file image permission-fact contribution selects the whole
+generation/import approval files plus existing image/ordinary approval and UI
+consumers, affected Desktop/server types, and relevant documentation,
+architecture and agent gates. The controller cohort executes its routing tests
+and the existing generic focused-check tests. Missing or nonregular support,
+partial/unknown/duplicate scope and explicit broader requests retain fallback.
+No test-name filter, model, engine or whole-system suite is introduced.
+The scoped pass cannot replace pending actual host/native or final qualification.
+
 ## Application approval clock checks
 
 `headless-plan-review-clock-unit`, `-types` and `-controller` run the whole new

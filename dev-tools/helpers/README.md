@@ -1,5 +1,17 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Image-plan permission-fact checks
+
+`image-plan-permission-facts-node` executes the complete original generation and
+import approval files. The exact nine-file contribution also retains the
+existing image approval/import checks, ordinary approval/UI consumers, affected
+Desktop/server types and documentation, architecture and agent gates.
+Its controller checks partial, unknown, duplicate, missing/nonregular support
+and explicit broader fallback, then executes the fixed whole-file command.
+Only that exact scope can select the focused controller cohort; other routes
+and explicit full-framework requests keep their existing behavior. This is
+component evidence, not host/engine/native or final qualification.
+
 The `headless-plan-review-clock-*` profiles execute whole application-clock,
 current import and original approval/UI test files, strict affected types and
 the original Desktop/server approval type consumers. The new application cases

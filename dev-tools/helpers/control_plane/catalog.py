@@ -62694,6 +62694,33 @@ PUBLISHED_FORM_CHECKS.update({
         "timeout": 180,
     },
 })
+# Private image approval permission facts: exact scoped contribution only.
+IMAGE_PLAN_PERMISSION_SCOPE = (
+    'modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-image-plan-review.unit.test.ts',
+    'modules/adapters/persistence/system-builder/tests/structured-headless-image-import-review.unit.test.ts',
+    'modules/adapters/persistence/system-builder/README.md',
+    'docs/security/headless-system-builder-threat-model.md',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_image_plan_permission_facts.py',
+    'docs/diagnostics/ai-development-control-plane.md',
+    'dev-tools/helpers/README.md',
+)
+IMAGE_PLAN_PERMISSION_NODE_TESTS = IMAGE_PLAN_PERMISSION_SCOPE[1:3]
+IMAGE_PLAN_PERMISSION_REQUIRED = tuple(dict.fromkeys(IMAGE_PLAN_PERMISSION_SCOPE + IMAGE_PLAN_APPROVAL_SUPPORT +
+    IMAGE_PLAN_APPROVAL_LEGACY_SUPPORT + IMAGE_IMPORT_APPROVAL_SUPPORT +
+    ("dev-tools/config/contributor-check-profiles.json", "dev-tools/helpers/tests/test_control_plane_focused.py")))
+PUBLISHED_FORM_CHECKS.update({
+    "image-plan-permission-facts-node": {
+        "automatic_sources": IMAGE_PLAN_PERMISSION_SCOPE[:3],
+        "automatic_required_files": IMAGE_PLAN_PERMISSION_SCOPE,
+        "automatic_coverage_sources": IMAGE_PLAN_PERMISSION_SCOPE,
+        "sources": IMAGE_PLAN_PERMISSION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--") + IMAGE_PLAN_PERMISSION_NODE_TESTS,
+        "timeout": 180,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -67498,6 +67525,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
                 part for name in ("test_control_plane_desktop_image_installed_owner.", "test_control_plane_normal_image_generation.",
                     "test_control_plane_focused.", *SUPPORT_REGISTRY_TESTS) for part in ("-k", name)]
+    if (len(paths) == len(IMAGE_PLAN_PERMISSION_SCOPE)
+            and set(paths) == set(IMAGE_PLAN_PERMISSION_SCOPE)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= {'architecture', 'headless-image-import-approval-unit', 'headless-image-plan-approval-server-types', 'headless-image-plan-approval-legacy-unit', 'headless-image-plan-approval-unit', 'image-plan-permission-facts-node', 'documentation', 'headless-image-import-approval-types', 'headless-image-plan-approval-types', 'headless-image-plan-approval-desktop-types', 'agent-support'}
+            and "image-plan-permission-facts-node" in selected_ids
+            and _DeferredSupport(root, IMAGE_PLAN_PERMISSION_REQUIRED)):
+        reference_checks = set(explicit_required) | {'architecture', 'headless-image-import-approval-unit', 'headless-image-plan-approval-server-types', 'headless-image-plan-approval-legacy-unit', 'headless-image-plan-approval-unit', 'image-plan-permission-facts-node', 'documentation', 'headless-image-import-approval-types', 'control-plane', 'headless-image-plan-approval-types', 'headless-image-plan-approval-desktop-types', 'agent-support'}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"image-plan-permission-facts-node"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+                part for name in ("test_control_plane_image_plan_permission_facts.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

@@ -665,12 +665,38 @@ export async function readStructuredHeadlessSystemOperationReview(partition: Str
   return review?.requests.length === 1 && review.requests[0]?.operation === "systems.invoke-lifecycle" ? review.requests : undefined;
 }
 
-/** Finite permission facts only; the caller must authorize this exact owner/target first. */
-export async function readStructuredHeadlessPlanModelPermission(partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, allowAssetDraftChanges = false, allowAssetDraftTransitions = false, allowSystemDesignChanges = false, allowSystemBuilds = false, allowSystemTests = false, allowSystemReleases = false, allowSystemOperations = false) {
+/** Capture only a complete private stored-source configuration. This projection
+ * never invokes its validator; the original review/decision transaction must
+ * still validate sources and authorize the returned permission requirements. */
+function captureStoredImagePermissionSource(value: unknown): (() => boolean) | undefined {
+  try {
+    if (!value || typeof value !== "object" || types.isProxy(value)) return;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return;
+    const keys = ["allowNew", "allowStored", "validate"], original = readStrictPassiveRecord(value, keys);
+    if (original.allowStored !== true || typeof original.validate !== "function" || types.isProxy(original.validate)) return;
+    return () => {
+      try {
+        if (types.isProxy(value) || Object.getPrototypeOf(value) !== prototype) return false;
+        const current = readStrictPassiveRecord(value, keys);
+        return Object.keys(current).length === Object.keys(original).length &&
+          Object.keys(original).every(key => current[key] === original[key]);
+      } catch {return false;}
+    };
+  } catch {return;}
+}
+
+/** Finite permission facts only; the caller must authorize this exact owner/target first.
+ * Complete private image sources are distinct opt-ins. Existing public callers
+ * supply neither and remain denied; these facts are never an approval grant. */
+export async function readStructuredHeadlessPlanModelPermission(partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget, allowAssetDraftChanges = false, allowAssetDraftTransitions = false, allowSystemDesignChanges = false, allowSystemBuilds = false, allowSystemTests = false, allowSystemReleases = false, allowSystemOperations = false,
+  images?: ImageGenerationReviewOptions, imports?: ImageImportReviewOptions) {
   if (!validTarget(target) || partition.organizationId !== target.scope.organizationId) return;
+  const imageSourceCurrent = captureStoredImagePermissionSource(images), importSourceCurrent = captureStoredImagePermissionSource(imports);
   const review = await readReview(partition, target, planKey(target));
-  // Existing public compositions have no image permission/execution owner.
-  if (review?.requests.some(request => request.operation === "models.generate-image" || request.operation === "models.import-images")) return;
+  const generatesImages = review?.requests.some(request => request.operation === "models.generate-image") === true,
+    importsImages = review?.requests.some(request => request.operation === "models.import-images") === true;
+  if (generatesImages && imageSourceCurrent?.() !== true || importsImages && importSourceCurrent?.() !== true) return;
   // Existing app owners have no System-test execution permission owner.
   if (review?.requests.some(request => request.operation === "systems.approve-release") && allowSystemReleases !== true) return;
   if (review?.requests.some(request => request.operation === "systems.invoke-lifecycle") && allowSystemOperations !== true) return;
@@ -682,10 +708,12 @@ export async function readStructuredHeadlessPlanModelPermission(partition: Struc
   // Existing public approval compositions have no training permission owner.
   // A stored private preview cannot silently activate that missing policy.
   if (review?.requests.some(request => request.operation === "models.train" || request.operation === "models.save-training")) return;
-  return review ? {requiresModelRead: review.requests.some(request => request.operation === "context.generate-rag" || request.operation === "context.query" ||
+  return review ? {requiresModelRead: generatesImages || review.requests.some(request => request.operation === "context.generate-rag" || request.operation === "context.query" ||
       (request.operation === "systems.apply-edits" || request.operation === "systems.request-build" || request.operation === "systems.approve-release") && request.input.requiredScopes.includes("model:read") ||
       request.operation === "systems.invoke-lifecycle" && [...request.input.resources, ...(request.input.relatedRelease?.resources ?? [])].some(resource => resource.kind === "model-record")),
-    requiresArtifactWrite: review.requests.some(request => request.operation === "context.save-result" || request.operation === "systems.request-build" || request.operation === "systems.test-build" || request.operation === "systems.approve-release"),
+    requiresArtifactWrite: importsImages || review.requests.some(request => request.operation === "context.save-result" || request.operation === "systems.request-build" || request.operation === "systems.test-build" || request.operation === "systems.approve-release"),
+    ...(generatesImages ? {requiresImageGeneration: true as const} : {}),
+    ...(importsImages ? {requiresImageImport: true as const, requiresArtifactRead: true as const} : {}),
     ...(review.requests.some(request => request.operation === "systems.approve-release") ? {requiresSystemRelease: true as const, requiresArtifactRead: true as const} : {}),
     ...(review.requests.some(request => request.operation === "systems.test-build") ? {requiresSystemTest: true as const, requiresArtifactRead: true as const} : {}),
     ...(review.requests.some(request => request.operation === "systems.invoke-lifecycle") ? {requiresSystemOperation: true as const, requiresArtifactRead: true as const} : {}),

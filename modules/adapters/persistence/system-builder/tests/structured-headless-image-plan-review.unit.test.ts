@@ -71,6 +71,72 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite" = "Core") {
   return {platform, partition, host, scope, first, proposal, caps, parsed, target, query, state, policy, validate, images, args, reviews, decide};
 }
 
+for (const storage of ["Core", "SQLite"] as const) {
+  test(`${storage} private image permission facts require the distinct complete stored source owner`, async t => {
+    const f = await fixture(t, storage); assert.ok((await f.reviews.propose({...f.query, proposal: f.proposal})).ok);
+    const facts = (images?: ImageGenerationReviewOptions, imports?: ImageGenerationReviewOptions,
+      partition = f.partition, target = f.target) => readStructuredHeadlessPlanModelPermission(
+        partition, target, false, false, false, false, false, false, false, images, imports);
+    const before = f.state.validations;
+    assert.equal(await facts(), undefined);
+    assert.equal(await facts(undefined, f.images), undefined, "import support cannot enable generation");
+    assert.deepEqual(await facts(f.images), {requiresModelRead: true, requiresArtifactWrite: false, requiresImageGeneration: true});
+    assert.equal(f.state.validations, before, "permission facts must not call a source validator or perform its file work");
+    assert.equal(await readStructuredApprovedPlan(f.partition, f.target, 1, 1), undefined, "facts never grant approval");
+    for (const patch of [{organizationId: createOrganizationId("org.foreign")}, {workspaceId: createWorkspaceId("workspace.foreign")},
+      {principalId: "principal.foreign"}, {registeredClientId: randomUUID()}])
+      assert.equal(await facts(f.images, undefined, f.partition, {...f.target, scope: {...f.scope, ...patch}}), undefined);
+    assert.equal(await facts(f.images, undefined, f.platform.forOrganization(createOrganizationId("org.foreign"))), undefined);
+    let traps = 0;
+    const active = Object.defineProperty({allowStored: true}, "validate", {enumerable: true, get() {traps++; throw Error("PRIVATE");}});
+    const proxy = new Proxy({}, {getPrototypeOf() {traps++; throw Error("PRIVATE");}, ownKeys() {traps++; throw Error("PRIVATE");}});
+    const callback = new Proxy(f.validate, {apply() {traps++; throw Error("PRIVATE");}});
+    for (const incomplete of [{allowStored: true}, {validate: f.validate}, {allowNew: true, validate: f.validate},
+      Object.create(f.images), active, proxy, {allowStored: true, validate: callback}])
+      assert.equal(await facts(incomplete as ImageGenerationReviewOptions), undefined);
+    assert.equal(traps, 0);
+  });
+
+  test(`${storage} an image capability changed during the original metadata read supplies no permission facts`, async t => {
+    const f = await fixture(t, storage); assert.ok((await f.reviews.propose({...f.query, proposal: f.proposal})).ok);
+    for (const change of ["validator", "stored", "shape"] as const) {
+      const images = {...f.images}; let reads = 0;
+      const partition = {...f.partition, async readDocument<T>(...args: Parameters<typeof f.partition.readDocument<T>>) {
+        const row = await f.partition.readDocument<T>(...args); reads++;
+        if (change === "validator") images.validate = async () => true;
+        else if (change === "stored") images.allowStored = false;
+        else Object.defineProperty(images, "extra", {value: true, enumerable: true});
+        return row;
+      }};
+      assert.equal(await readStructuredHeadlessPlanModelPermission(partition, f.target,
+        false, false, false, false, false, false, false, images), undefined);
+      assert.equal(reads, 1);
+    }
+  });
+
+  test(`${storage} generation with ordinary steps keeps image facts and separate import decisions`, async t => {
+    const f = await fixture(t, storage);
+    const proposal = {...f.proposal, steps: [...f.proposal.steps, {operation: "models.import-images", idempotencyKey: randomUUID(),
+      name: "Reviewed image", taskId: randomUUID(), reviewDigest: "sha256:" + "d".repeat(64),
+      images: [{index: 0, mediaType: "image/png", width: 64, height: 64, byteLength: 1234, sha256: "e".repeat(64)}]}]};
+    assert.equal(parseHeadlessBuildPlanProposal(proposal, f.host, {...f.caps, allowModelImageImport: true}).ok, false,
+      "generation and import must retain separate plans");
+    const ordinaryProposal = {...f.proposal, steps: [{operation: "systems.create", idempotencyKey: randomUUID(),
+      name: "Support System", templateId: "reference.secured-data-review@1.0.0"}, ...f.proposal.steps]};
+    const parsed = parseHeadlessBuildPlanProposal(ordinaryProposal, f.host, f.caps); assert.ok(parsed.ok);
+    const target = {...f.target, fingerprint: hash(parsed.preview)};
+    // Controlled metadata eligibility only. No image bytes, runtime or import.
+    const images = {allowNew: true, allowStored: true, async validate() {return true as const;}},
+      imports = {allowNew: true, allowStored: true, async validate() {return true as const;}};
+    const args = [...f.args] as typeof f.args; args[26] = images; args[27] = imports;
+    assert.ok((await createStructuredHeadlessPlanReviewRepository(...args).propose({...f.query, target, proposal: ordinaryProposal})).ok);
+    const facts = (generation?: ImageGenerationReviewOptions, importing?: ImageGenerationReviewOptions) =>
+      readStructuredHeadlessPlanModelPermission(f.partition, target, false, false, false, false, false, false, false, generation, importing);
+    assert.equal(await facts(undefined, imports), undefined);
+    assert.deepEqual(await facts(images), {requiresModelRead: true, requiresArtifactWrite: false, requiresImageGeneration: true});
+  });
+}
+
 for (const storage of ["Core", "SQLite"] as const) for (const channel of ["app-popup", "authenticated-chat"] as const)
 for (const mode of ["whole-plan", "each-change"] as const)
 test(`${storage} exact image approval uses original ${channel}/${mode} records without executing`, async t => {
