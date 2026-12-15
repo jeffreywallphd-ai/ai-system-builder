@@ -8558,6 +8558,34 @@
           "No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "37da99b2dff02d6df9c9ad51a1154106cfe8629ac0b2d6686114ee76e017c979",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop image service can now prepare an approved task using its existing installed runtime.",
+          "It checks app shutdown, current permissions and ownership before and after startup work.",
+          "Approved starts cannot install or repair the runtime.",
+          "Normal image controls keep working.",
+          "Focused tests cover shutdown, changed settings, missing support and logging."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4e585c335ea9c3c31da3c5a9e209ec6e19ba1e9c0de0c1cd4387ee4fb25562b7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This contribution does not complete the Desktop connection.",
+          "The agent still needs to connect the Desktop approval checks and assistant requests.",
+          "Tests with the installed image runtime and complete Desktop and server journeys remain pending.",
+          "Final roadmap tests remain pending.",
+          "No action is needed from you."
+        ]
+      }
     }
   ]
 }

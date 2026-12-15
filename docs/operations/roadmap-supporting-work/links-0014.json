@@ -1165,6 +1165,42 @@
       "limitations": [
         "Reviewed provider support only. The agent must still connect Desktop approvals, tools and app requests and qualify original source cleanup after late permission changes. Real installed-engine/model work, Desktop/Managed image journeys and final qualification remain pending. This record completes no task, criterion, increment or roadmap. No action is needed from the user."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-desktop-installed-image-owner-20261214-r504",
+      "work_criteria": [
+        "desktop-installed-image-producer",
+        "desktop-image-lifecycle-fence",
+        "desktop-image-focused-owner-evidence",
+        "security-desktop-installed-image-owner"
+      ],
+      "receipt_digest": "287e9c4b727d63393b7bd4f31e13db72d5ab47ced4fe74d13d0227698d100b88",
+      "review_digest": "03f978e7899cc7db3ac9b7deb9180477a0102d8c05456f0e2a1707cd3bafe7de",
+      "scope": "The same original Desktop image supervisor now exposes installed-only startup before the runtime adapter captures it. Root admission, current permissions and supervisor identity are checked around setup and native handoff. Ordinary starts remain supported. Focused tests cover missing support, changed settings, shutdown, mode changes and synchronous logging.",
+      "limitations": [
+        "Reviewed startup support only. The agent must still connect original Desktop source/approval owners, public tools and internal app requests. The actual Desktop/server image journeys, installed engine/model, native custody and final roadmap qualification remain pending. This contribution completes no task or parent criterion. No action is needed from the user."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-desktop-installed-image-owner-20261214-r504",
+      "work_criteria": [
+        "desktop-installed-image-producer",
+        "desktop-image-lifecycle-fence",
+        "desktop-image-focused-owner-evidence",
+        "security-desktop-installed-image-owner"
+      ],
+      "receipt_digest": "287e9c4b727d63393b7bd4f31e13db72d5ab47ced4fe74d13d0227698d100b88",
+      "review_digest": "03f978e7899cc7db3ac9b7deb9180477a0102d8c05456f0e2a1707cd3bafe7de",
+      "scope": "The same original Desktop image supervisor now exposes installed-only startup before the runtime adapter captures it. Root admission, current permissions and supervisor identity are checked around setup and native handoff. Ordinary starts remain supported. Focused tests cover missing support, changed settings, shutdown, mode changes and synchronous logging.",
+      "limitations": [
+        "Reviewed startup support only. The agent must still connect original Desktop source/approval owners, public tools and internal app requests. The actual Desktop/server image journeys, installed engine/model, native custody and final roadmap qualification remain pending. This contribution completes no task or parent criterion. No action is needed from the user."
+      ]
     }
   ]
 }
