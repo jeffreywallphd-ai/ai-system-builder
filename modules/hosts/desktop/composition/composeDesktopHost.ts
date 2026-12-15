@@ -1157,6 +1157,7 @@ export function composeDesktopHost(
                 applicationSettings,
                 readRuntimeSettingString,
                 getArtifacts: getArtifactFeatures,
+                assertAccepting: () => taskReconciler.assertAccepting(),
               });
               readComfyUiLifecycleState = () => feature.supervisorPort.getLifecycleState();
               const startOwnedImage = feature.supervisorPort.start.bind(feature.supervisorPort);

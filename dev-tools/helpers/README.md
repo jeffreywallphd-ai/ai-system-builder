@@ -1059,3 +1059,13 @@ fallbacks; the receipt executor runs the fixed feature commands once. No test
 name filter, model execution, accuracy rerun or whole-software suite is selected.
 This verifies shared local implementation only, not actual provider integration
 or parent qualification. Explicit broader checks are never removed.
+
+## Desktop installed-only image owner cohort
+
+The exact nine-file Desktop image producer contribution uses fixed whole-file
+producer/Root and ordinary image consumers with integrated host type/build
+checks. Its controller tests complete-source selection, every missing/nonregular
+support file, unknown/duplicate/partial scopes and explicit broader fallback, and
+executes the actual fixed Node program. No arbitrary command or test-name filter
+is accepted. Historical routes and full-framework qualification remain intact;
+these focused passes cannot clear unrelated pending evidence.

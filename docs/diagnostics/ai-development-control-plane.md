@@ -6015,3 +6015,18 @@ the canonical receipt executes its fixed feature commands once.
 These checks use declared controlled native/model and provider-validator inputs.
 They grant no real engine/model, actual Desktop/Managed provider, native custody
 or final roadmap qualification. Accepted model-accuracy checks are not repeated.
+
+## Desktop installed-only image producer checks
+
+`desktop-installed-image-owner-node` executes the whole original Desktop image
+producer and Root composition test files. The exact nine-file producer scope
+retains the whole ordinary image consumer cohort, strict types, Desktop types and
+server build, documentation, agent-support and architecture checks. Its bounded
+controller cohort adds the source-complete routing tests, original normal image
+and focused-routing tests, and supporting-work registry tests.
+
+Every required original file must be regular and available. Partial, unknown,
+duplicate or nonregular scopes and explicit broader checks retain generic
+fallback. Existing routes and historical qualification are unchanged. Controller
+evidence executes the actual fixed Node command; it grants no actual engine,
+native ownership, host-tool, parent or whole-system qualification.

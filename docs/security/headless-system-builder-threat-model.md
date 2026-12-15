@@ -10580,3 +10580,33 @@ admission. It covers pending IO, failed/nonvoid/hooked closes, uncertain removal
 source substitution, active witnesses, reentry and entered-runtime refusal.
 These cooperative same-account observations provide no hostile-process custody,
 immutable source, engine/model readiness, Desktop/server or parent qualification.
+
+## Desktop installed-only image producer ownership
+
+Security-relevant: the original Desktop wrapper now carries installed-only
+authority into its same ComfyUI supervisor. Root supplies its original accepting
+guard before the task adapter captures methods. Incomplete construction omits
+approved preparation; ordinary image controls retain their existing entry.
+
+Capture original settings, logging, constructor and supervisor callbacks. Bind
+the original actor fence to the Root guard and startup generation. Check both
+around asynchronous waits and inside the native supervisor's own admission.
+Starting a second owner while startup/Stop is pending is refused. Ordinary
+concurrent starts join the same original frame.
+The logging port's permitted synchronous void remains supported; a logging
+acknowledgement cannot substitute for original native/IO or Stop closure.
+
+Installed-only startup delegates only to the original installed-only producer.
+It cannot install, repair or fall back to normal activation. A device-mode change
+cannot discard an uncertain supervisor. Observe its exact original Stop Promise,
+require void completion, and join prior startup before replacement. Unknown
+original startup/IO remains sticky and prevents successful Stop qualification;
+a status string or later acknowledgement cannot retire it.
+
+Trusted constructor factories permit deterministic tests without filesystem,
+GPU subprocess, engine, installer, HTTP or model effects. They are no wire or
+Settings extension and change no default supplier. Focused tests cover withdrawal
+across settings/configuration/native waits, current host closure, overlap,
+confirmed and uncertain mode changes, source mutation and missing capabilities.
+Actual Root tool/source/approval connection, real Desktop/server workflows and
+native/engine/model/parent qualification remain separate pending work.

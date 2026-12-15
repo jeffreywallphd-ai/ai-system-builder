@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {test} from "node:test";
+import {test, type TestContext} from "node:test";
 import {createHash, randomUUID} from "node:crypto";
 import {mkdtemp, rm, mkdir, writeFile, realpath, lstat} from "node:fs/promises";
 import {dirname, join, resolve} from "node:path";
@@ -18,6 +18,173 @@ import {GenerateImageUseCase} from "../../../../application/use-cases/image-gene
 import type {ApprovedImageGenerationAdmission} from "../../../../application/ports/image/approved-image-generation.port";
 import type {RuntimeImageTaskAdmission} from "../../../../application/ports/runtime";
 import {generatedPng} from "../../../shared/composition/tests/headless-image-output-import.fixture";
+import {composeDesktopComfyUiImageRuntimeFeature, type ComposeDesktopComfyUiImageRuntimeFeatureOptions, type DesktopComfyUiImageRuntimeFactories} from "../composeDesktopComfyUiImageRuntimeFeature";
+import type {RuntimeInstallerPort} from "../../../../application/ports/runtime-installer";
+import type {ComfyUiRuntimeSupervisor, ComfyUiRuntimeStatus} from "../../../../adapters/runtime/comfyui";
+import {DEFAULT_COMFYUI_REPOSITORY_URL} from "../../../../adapters/runtime/installer/comfyui/createComfyUiRuntimeInstaller";
+
+/** Constructor, installer-status and native supervisor effects are controlled.
+ * No file, GPU process, engine, installer, HTTP request or model is started. */
+function desktopImageProducerFixture(t: TestContext, guarded = true, synchronousLogging = false) {
+  const keys = ["COMFYUI_INSTALL_ROOT", "COMFYUI_AUTO_INSTALL", "COMFYUI_RUNTIME_DEVICE_MODE", "COMFYUI_ACCELERATOR"];
+  const before = keys.map(key => process.env[key]);
+  process.env.COMFYUI_INSTALL_ROOT = resolve(".local-codex/t", "controlled-image-" + randomUUID()); process.env.COMFYUI_AUTO_INSTALL = "1";
+  delete process.env.COMFYUI_RUNTIME_DEVICE_MODE; delete process.env.COMFYUI_ACCELERATOR;
+  const releases: (() => void)[] = [];
+  const gate = () => {let release!: () => void; const promise = new Promise<void>(resolve => {release = resolve;}); releases.push(release); return {promise, release};};
+  const state = {accepting: true, allowed: true, gpu: "cpu", reads: 0, factories: 0, ordinary: 0, installed: 0, stops: 0, installs: 0,
+    settingsWait: undefined as Promise<void> | undefined, installerWait: undefined as Promise<void> | undefined,
+    nativeWait: undefined as Promise<void> | undefined, stopWait: undefined as Promise<void> | undefined,
+    status: "stopped" as ComfyUiRuntimeStatus, missingInstalled: false, nonvoidStop: false,
+    onLog: () => {}, nativeResult: undefined as (() => Promise<void>) | undefined};
+  const supervisors: ComfyUiRuntimeSupervisor[] = [];
+  const installer: RuntimeInstallerPort = {async ensureInstalled() {state.installs++; throw Error("Installation is forbidden");},
+    async repairInstall() {state.installs++; throw Error("Repair is forbidden");},
+    async getInstallStatus(request) {return {targetId: request.targetId, installRoot: request.installRoot, status: "installed",
+      source: {type: "git", repositoryUrl: DEFAULT_COMFYUI_REPOSITORY_URL}};}};
+  const factories: DesktopComfyUiImageRuntimeFactories = {
+    detectGpu: () => false,
+    async createInstaller() {await state.installerWait; return installer;},
+    createSupervisor() {
+      state.factories++;
+      const original: ComfyUiRuntimeSupervisor = {
+        async start() {state.ordinary++; state.status = "ready";},
+        ...(state.missingInstalled ? {} : {startWithoutInstalling: state.nativeResult ?? (async (admission: RuntimeImageTaskAdmission) => {
+          await admission.assertAllowed(); admission.assertCurrent(); await state.nativeWait; admission.assertCurrent();
+          state.installed++; state.status = "ready";
+        })}),
+        async stop() {state.stops++; await state.stopWait; state.status = "stopped"; if (state.nonvoidStop) return 1 as never;},
+        getStatus: () => state.status, isRunning: () => state.status === "ready", async getHealth() {return {status: state.status, url: "http://controlled.invalid", port: 8188, lastCheckAt: 0};},
+        getRecentRuntimeOutput: () => [], getRuntimeDeviceMode: () => "cpu"};
+      supervisors.push(original); return original;
+    }};
+  const options: ComposeDesktopComfyUiImageRuntimeFeatureOptions = {
+    runtimeRootDirectory: resolve(".local-codex/t"),
+    loggingPort: {log: synchronousLogging ? () => {state.onLog();} : async () => {state.onLog();}} as never,
+    applicationSettings: {async readValues() {state.reads++; await state.settingsWait; return [{key: "image.gpuType", value: state.gpu}];}} as never,
+    async readRuntimeSettingString() {return undefined;}, async getArtifacts() {throw Error("Artifacts are forbidden");},
+    ...(guarded ? {assertAccepting() {if (!state.accepting) throw Error("Synthetic host closure");}} : {})};
+  const feature = composeDesktopComfyUiImageRuntimeFeature(options, factories);
+  const admission: RuntimeImageTaskAdmission = {assertCurrent() {if (!state.allowed) throw Error("Synthetic withdrawal");},
+    async assertAllowed() {if (!state.allowed) throw Error("Synthetic withdrawal");}};
+  t.after(async () => {
+    for (const release of releases) release();
+    // Only synthetic in-memory supervisor effects exist. Unknown outcomes stay
+    // unknown in production; no native/file cleanup is claimed by this fixture.
+    try {await feature.supervisorPort.stop();} catch {}
+    keys.forEach((key, index) => {if (before[index] === undefined) delete process.env[key]; else process.env[key] = before[index];});
+  });
+  return {state, gate, options, factories, feature, admission, supervisors};
+}
+
+test("Desktop producer exposes installed-only startup before adapter capture and reuses one original supervisor", async t => {
+  const f = desktopImageProducerFixture(t);
+  assert.ok(f.feature.imageRuntimeTaskRegistry.installedImageTaskPreparation);
+  await f.feature.supervisorPort.startWithoutInstalling(f.admission);
+  await f.feature.supervisorPort.startWithoutInstalling(f.admission);
+  assert.deepEqual([f.state.factories, f.state.installed, f.state.ordinary, f.state.installs], [1, 2, 0, 0]);
+  assert.equal(f.feature.supervisorPort.getLifecycleState(), "ready");
+});
+
+test("Desktop producer without a complete Root guard preserves ordinary startup and omits approved preparation", async t => {
+  const f = desktopImageProducerFixture(t, false);
+  assert.equal(f.feature.supervisorPort.startWithoutInstalling, undefined);
+  assert.equal(f.feature.imageRuntimeTaskRegistry.installedImageTaskPreparation, undefined);
+  await f.feature.supervisorPort.start(); assert.equal(f.state.ordinary, 1); assert.equal(f.state.installed, 0);
+});
+
+for (const installed of [false, true]) test(`Desktop ${installed ? "installed-only" : "ordinary"} startup accepts a valid synchronous logger`, async t => {
+  const f = desktopImageProducerFixture(t, true, true);
+  if (installed) await f.feature.supervisorPort.startWithoutInstalling(f.admission);
+  else await f.feature.supervisorPort.start();
+  assert.equal(f.state.ordinary, installed ? 0 : 1); assert.equal(f.state.installed, installed ? 1 : 0);
+  assert.equal(f.state.installs, 0); assert.equal(f.feature.supervisorPort.getLifecycleState(), "ready");
+  await f.feature.supervisorPort.stop(); assert.equal(f.feature.supervisorPort.getLifecycleState(), "stopped");
+});
+
+for (const stage of ["settings", "installer", "native"] as const) test(`Desktop installed producer rechecks withdrawal after ${stage} wait`, async t => {
+  const f = desktopImageProducerFixture(t), gate = f.gate();
+  if (stage === "settings") f.state.settingsWait = gate.promise;
+  if (stage === "installer") f.state.installerWait = gate.promise;
+  if (stage === "native") f.state.nativeWait = gate.promise;
+  const run = f.feature.supervisorPort.startWithoutInstalling(f.admission);
+  await new Promise<void>(resolve => setImmediate(resolve)); f.state.allowed = false; gate.release();
+  await assert.rejects(run); assert.equal(f.state.installed + f.state.ordinary + f.state.installs, 0);
+  if (stage !== "native") assert.equal(f.state.factories, 0);
+});
+
+test("Desktop normal starts join one frame while an overlapping installed start cannot gain a second owner", async t => {
+  const f = desktopImageProducerFixture(t), gate = f.gate(); f.state.settingsWait = gate.promise;
+  const first = f.feature.supervisorPort.start(), second = f.feature.supervisorPort.start(); assert.equal(first, second);
+  await assert.rejects(f.feature.supervisorPort.startWithoutInstalling(f.admission));
+  gate.release(); await first; assert.deepEqual([f.state.reads, f.state.factories, f.state.ordinary, f.state.installed], [1, 1, 1, 0]);
+});
+
+test("Desktop Stop waits for a pending original setup frame and prevents later native handoff", async t => {
+  const f = desktopImageProducerFixture(t), gate = f.gate(); f.state.settingsWait = gate.promise;
+  const run = f.feature.supervisorPort.startWithoutInstalling(f.admission);
+  await new Promise<void>(resolve => setImmediate(resolve)); let closed = false;
+  f.state.accepting = false; const stop = f.feature.supervisorPort.stop().then(() => {closed = true;});
+  await new Promise<void>(resolve => setImmediate(resolve)); assert.equal(closed, false);
+  gate.release(); await assert.rejects(run); await stop;
+  assert.equal(f.state.factories + f.state.installed + f.state.ordinary, 0);
+  await assert.rejects(f.feature.supervisorPort.startWithoutInstalling(f.admission));
+});
+
+test("Desktop mode change replaces only an original supervisor whose Stop returned a known void completion", async t => {
+  const f = desktopImageProducerFixture(t);
+  await f.feature.supervisorPort.startWithoutInstalling(f.admission); f.state.gpu = "nvidia";
+  await f.feature.supervisorPort.startWithoutInstalling(f.admission);
+  assert.deepEqual([f.state.factories, f.state.installed, f.state.stops, f.state.ordinary, f.state.installs], [2, 2, 1, 0, 0]);
+});
+
+test("Desktop uncertain Stop retains the original supervisor and refuses another startup", async t => {
+  const f = desktopImageProducerFixture(t);
+  await f.feature.supervisorPort.startWithoutInstalling(f.admission); f.state.gpu = "nvidia"; f.state.nonvoidStop = true;
+  await assert.rejects(f.feature.supervisorPort.startWithoutInstalling(f.admission));
+  assert.equal(f.state.factories, 1); assert.equal(f.feature.supervisorPort.getLifecycleState(), "unhealthy");
+  await assert.rejects(f.feature.supervisorPort.start()); assert.equal(f.state.factories, 1);
+  f.state.nonvoidStop = false;
+  await assert.rejects(f.feature.supervisorPort.stop()); assert.equal(f.feature.supervisorPort.getLifecycleState(), "unhealthy");
+});
+
+test("Desktop a refused original Promise retains startup uncertainty even after a later Stop acknowledgement", async t => {
+  const f = desktopImageProducerFixture(t), gate = f.gate(); let hooks = 0, entered = 0;
+  const pending = gate.promise;
+  Object.defineProperty(pending, "then", {get() {hooks++; return Promise.prototype.then;}});
+  f.state.nativeResult = () => {entered++; return pending;};
+  await assert.rejects(f.feature.supervisorPort.startWithoutInstalling(f.admission));
+  assert.equal(entered, 1); assert.equal(hooks, 0); assert.equal(f.feature.supervisorPort.getLifecycleState(), "unhealthy");
+  await assert.rejects(f.feature.supervisorPort.stop());
+  gate.release(); await new Promise<void>(resolve => setImmediate(resolve));
+  await assert.rejects(f.feature.supervisorPort.start()); assert.equal(f.state.factories, 1); assert.equal(hooks, 0);
+});
+
+test("Desktop missing installed-only support never falls back to ordinary startup", async t => {
+  const f = desktopImageProducerFixture(t); f.state.missingInstalled = true;
+  await assert.rejects(f.feature.supervisorPort.startWithoutInstalling(f.admission));
+  assert.equal(f.state.installed + f.state.ordinary + f.state.installs, 0);
+  await f.feature.supervisorPort.start(); assert.equal(f.state.ordinary, 1);
+});
+
+test("Desktop source and admission changes cannot enter a replacement callback", async t => {
+  const f = desktopImageProducerFixture(t); let hooks = 0;
+  const proxy = new Proxy(f.admission, {ownKeys() {hooks++; return [];}});
+  await assert.rejects(f.feature.supervisorPort.startWithoutInstalling(proxy)); assert.equal(hooks, 0); assert.equal(f.state.reads, 0);
+  f.state.onLog = () => {f.supervisors[0].startWithoutInstalling = async () => {hooks++;};};
+  await assert.rejects(f.feature.supervisorPort.startWithoutInstalling(f.admission)); assert.equal(hooks, 0); assert.equal(f.state.installed, 0);
+  await assert.rejects(f.feature.supervisorPort.startWithoutInstalling(f.admission)); assert.equal(hooks, 0);
+});
+
+test("Desktop an active currentness callback cannot clear its pending original IO through Stop", async t => {
+  const f = desktopImageProducerFixture(t), gate = f.gate();
+  f.admission.assertCurrent = (() => gate.promise) as never;
+  await assert.rejects(f.feature.supervisorPort.startWithoutInstalling(f.admission));
+  assert.equal(f.state.factories + f.state.installed + f.state.ordinary, 0);
+  await assert.rejects(f.feature.supervisorPort.stop());
+  gate.release(); await new Promise<void>(resolve => setImmediate(resolve));
+  await assert.rejects(f.feature.supervisorPort.start()); assert.equal(f.feature.supervisorPort.getLifecycleState(), "unhealthy");
+});
 
 for (const install of ["local", "relative", "unc"] as const) for (const configured of [false, true]) test(
   `Desktop image feature: ${configured ? "shared original admission" : "default compatibility"}${install === "local" ? "" : ` (${install} install root)`}`, async t => {

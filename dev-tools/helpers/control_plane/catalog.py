@@ -62660,6 +62660,40 @@ PUBLISHED_FORM_CHECKS.update({
 QUALIFICATION_PROFILE_PATTERNS["host-setup-policy"].append("dev-tools/scripts/qualification/visual-composer/sanitized-qualification-reporter.mjs")
 QUALIFICATION_PROFILE_PATTERNS["host-setup-policy"].append("dev-tools/scripts/qualification/tests/sanitized-qualification-reporter.unit.test.mjs")
 # END COLLECTOR SUPPORT PROFILE METADATA
+
+# Fixed whole-file consumers for the original Desktop image producer. Only its
+# complete nine-file contribution can narrow the controller cohort. Older
+# routes and explicit broader requests remain unchanged.
+DESKTOP_INSTALLED_IMAGE_OWNER_SCOPE = (
+    "modules/hosts/desktop/composition/composeDesktopComfyUiImageRuntimeFeature.ts",
+    "modules/hosts/desktop/composition/composeDesktopHost.ts",
+    "modules/hosts/desktop/composition/tests/desktop-original-image-generation.unit.test.ts",
+    "modules/hosts/desktop/composition/README.md",
+    "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_desktop_image_installed_owner.py",
+    "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/README.md",
+)
+DESKTOP_INSTALLED_IMAGE_OWNER_NODE_TESTS = (
+    "modules/hosts/desktop/composition/tests/desktop-original-image-generation.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/composeDesktopHost.unit.test.ts",
+)
+DESKTOP_INSTALLED_IMAGE_OWNER_REQUIRED = tuple(dict.fromkeys(
+    DESKTOP_INSTALLED_IMAGE_OWNER_SCOPE + DESKTOP_INSTALLED_IMAGE_OWNER_NODE_TESTS +
+    NORMAL_IMAGE_GENERATION_NODE_TESTS + NORMAL_IMAGE_GENERATION_TYPES +
+    ("dev-tools/config/contributor-check-profiles.json", "apps/desktop/tsconfig.desktop.json",
+     "dev-tools/helpers/tests/test_control_plane_focused.py")))
+PUBLISHED_FORM_CHECKS.update({
+    "desktop-installed-image-owner-node": {
+        "automatic_sources": DESKTOP_INSTALLED_IMAGE_OWNER_SCOPE[:3],
+        "automatic_required_files": tuple(dict.fromkeys(DESKTOP_INSTALLED_IMAGE_OWNER_SCOPE + DESKTOP_INSTALLED_IMAGE_OWNER_NODE_TESTS)),
+        "automatic_coverage_sources": DESKTOP_INSTALLED_IMAGE_OWNER_SCOPE,
+        "sources": DESKTOP_INSTALLED_IMAGE_OWNER_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--") + DESKTOP_INSTALLED_IMAGE_OWNER_NODE_TESTS,
+        "timeout": 180,
+    },
+})
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -67444,6 +67478,26 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller["argv"] = generic_argv
         controller["timeout"] = generic_timeout
 # END COLLECTOR SUPPORT ROUTING
+    if (len(paths) == len(DESKTOP_INSTALLED_IMAGE_OWNER_SCOPE)
+            and set(paths) == set(DESKTOP_INSTALLED_IMAGE_OWNER_SCOPE)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= {"documentation", "agent-support", "architecture",
+                "normal-image-generation-node", "normal-image-generation-types", "normal-image-generation-server-build",
+                "normal-image-generation-desktop-types", "desktop-installed-image-owner-node"}
+            and "desktop-installed-image-owner-node" in selected_ids
+            and _DeferredSupport(root, DESKTOP_INSTALLED_IMAGE_OWNER_REQUIRED)):
+        reference_checks = set(explicit_required) | {"desktop-installed-image-owner-node", "normal-image-generation-node",
+            "normal-image-generation-types", "normal-image-generation-server-build", "normal-image-generation-desktop-types",
+            "documentation", "agent-support", "architecture", "control-plane"}
+        selected = [check for check in selected if check["id"] in reference_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"desktop-installed-image-owner-node"}
+            covered[name] = sorted(set(covered[name]) & reference_checks | related)
+        controller = next((check for check in selected if check["id"] == "control-plane"), None)
+        if controller is not None:
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+                part for name in ("test_control_plane_desktop_image_installed_owner.", "test_control_plane_normal_image_generation.",
+                    "test_control_plane_focused.", *SUPPORT_REGISTRY_TESTS) for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

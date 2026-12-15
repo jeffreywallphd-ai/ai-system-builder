@@ -1055,3 +1055,30 @@ Root policy/source validation, original invocation retention, host tool activati
 and real image qualification remain in the same pending Desktop integration.
 That work must also qualify original source/IO closure after late permission
 withdrawal. A denied start does not retire unknown checkpoint preparation.
+
+## Original installed-only image startup
+
+The Desktop ComfyUI feature captures the original Root accepting guard before
+constructing its runtime task adapter. Complete guarded construction exposes
+installed-only preparation on that same runtime; construction without the guard
+keeps ordinary image startup and omits the private preparation capability.
+
+One startup frame joins concurrent ordinary calls and refuses a different
+installed owner. It checks original host and actor admission around settings,
+installer construction, logging and native handoff. The original installed-only
+supervisor checks managed installation and readiness. No ordinary Start,
+installation or repair fallback enters the approved path.
+The declared synchronous logging return remains supported. Logging acknowledgements
+do not supply native, IO or Stop closure evidence.
+
+Stop joins pending setup and the original supervisor's own Stop. Mode changes
+replace an owner only after its preceding start frame has closed and its exact
+Stop returned a qualified void completion. Changed source methods and uncertain
+returns remain held. A later Stop acknowledgement cannot clear unknown startup
+or IO. Status is descriptive and cannot substitute for original closure.
+
+Optional constructor factories are trusted process-local composition functions
+for controlled component tests. Root uses the original engine, installer and GPU
+probe defaults; no request, Settings record or model can select a replacement.
+These producer checks do not qualify actual host tools, installed model/engine
+execution, native custody or the full image workflow.
