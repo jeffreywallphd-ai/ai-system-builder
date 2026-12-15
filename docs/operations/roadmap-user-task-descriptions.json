@@ -4011,6 +4011,82 @@
           "Feature tests use original approval software and controlled source callbacks. Actual image bytes, app connections and runtime tests remain in the later tasks."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-desktop-root-sources",
+      "source_definition_digest": "645011422eff5b7bbbd257d67969eda497d701698c5602431473f6a970616dc5",
+      "user_description": {
+        "title": "Connect Desktop image sources",
+        "purpose": "Use the app's existing image services for approved tasks.",
+        "scope": [
+          "Connect the saved model, image, file and runtime services inside the Desktop app.",
+          "Check the current saved model and approved file details before generation or import.",
+          "Track setup work separately from a running model and keep one model active at a time.",
+          "Keep discovery free of model starts, installations and file actions.",
+          "Use focused tests for current access, changed sources, safe refusal and shutdown.",
+          "Keep assistant, approval and external-tool entry closed until their connection tasks pass."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-desktop-assistant-approval-connection",
+      "source_definition_digest": "ca665883e7b6ae466d17cceba76b4bbc938b418fd562b46ca7669dc141828703",
+      "user_description": {
+        "title": "Use images in the Desktop assistant",
+        "purpose": "Start and review approved image work through the assistant and approval windows.",
+        "scope": [
+          "Connect the existing assistant to the original image services.",
+          "Show image approval details in the app popup and authenticated chat.",
+          "Support approval of a whole plan or one change, with separate generation and import decisions.",
+          "Keep progress and Stop tied to the same task and current user access.",
+          "Preserve normal image controls and keep private prompts and file paths hidden.",
+          "Run focused app and automated UI tests with declared test inputs. External tools and real image-engine tests have separate tasks."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-managed-root-sources",
+      "source_definition_digest": "19cf2e0fa071539bff3731aef565a53cab8cdf1ee2a6857838d70e01daa5ea2f",
+      "user_description": {
+        "title": "Connect server image sources",
+        "purpose": "Use the server's existing image services with the correct organization and workspace access.",
+        "scope": [
+          "Connect saved models, files, images and runtime services inside the server app.",
+          "Use the current organization, user, client and workspace access settings.",
+          "Keep setup work, running models and shutdown under their original services.",
+          "Keep image generation and image import as separate approved actions.",
+          "Refuse missing or unsupported runtime and source support without installing anything.",
+          "Run focused composition tests. Keep assistant, browser approvals and external entry closed until their tasks pass."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-managed-assistant-approval-connection",
+      "source_definition_digest": "c0ba926b67f21fc7d5d23055f71dc102d9c9b5ceceb6824082d877f51308f02a",
+      "user_description": {
+        "title": "Use images in the server assistant",
+        "purpose": "Review and control approved image tasks in the server assistant and browser.",
+        "scope": [
+          "Connect the existing server assistant and browser approval views to the original image services.",
+          "Check current organization, user, client and workspace access after each wait.",
+          "Support both approval modes through the popup and authenticated chat.",
+          "Keep image generation and image import as separate decisions.",
+          "Keep accepted work after an HTTP reply and control the same original task without another model slot.",
+          "Run focused app and browser-client tests. External agent tools and real database, host and image-engine tests remain separate."
+        ]
+      }
     }
   ]
 }
