@@ -1,3 +1,14 @@
+## Original Root image-tool entry checks
+
+The exact twelve-file original Root image-entry contribution uses fixed whole-file
+new and existing image/assembly/invocation/ordinary consumers, strict types, both
+host type consumers, server build and relevant docs/agent/architecture gates.
+Only complete bounded regular support can select its focused controller cohort;
+partial, unknown, duplicate, missing/nonregular and explicit broader requests keep
+fallback. Its controller executes the actual Node command. It starts no real
+model, engine or provider and runs no full-system suite. This private component
+cannot complete the pending Desktop task or any parent criterion.
+
 ## Image-plan permission-fact checks
 
 The exact nine-file image permission-fact contribution selects the whole

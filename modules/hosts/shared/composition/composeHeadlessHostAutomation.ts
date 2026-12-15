@@ -1,4 +1,5 @@
 import {types} from "node:util";
+import {createRootHeadlessToolEntry, type RootHeadlessToolEntryOptions, type RootHeadlessToolContext} from "./rootHeadlessToolEntry";
 import {randomUUID} from "node:crypto";
 import {hasFrozenOwnDataValues} from "./frozenSourceRecord";
 import {AsyncLocalStorage} from "node:async_hooks";
@@ -33,7 +34,7 @@ export interface HeadlessHostAutomationOptions {
 }
 const hostKeys = ["documents", "hostIncarnationId", "isHostCurrent", "isAdmissionReady"] as const;
 const catalogFlags = ["managed", "enablePlanReview", "enableModelTaskControl", "enableAuthoring", "enableConversation",
-  "enableManagedConsent", "enableManagedDelivery", "enablePresentation"] as const;
+  "enableManagedConsent", "enableManagedDelivery", "enablePresentation", "enableImageActions"] as const;
 const catalogKeys = [...catalogFlags, "forward", "guides"] as const;
 const assistantKeys = ["credentials", "containsProtectedContent", "policy", "requestReview", "now", "fetch"] as const;
 const ownerKeys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "automationId"] as const;
@@ -66,7 +67,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     };
   };
   const sameInput = identityGuard(options, ["host", "catalog", "assistant"], fields),
-    sameHostFields = identityGuard(host, hostKeys, hostFields), sameCatalog = identityGuard(catalog, catalogKeys, catalogFields),
+    sameHostFields = identityGuard(host, hostKeys, hostFields), sameCatalog = identityGuard(catalog, Object.keys(catalogFields), catalogFields),
     sameAssistant = identityGuard(assistant, assistantKeys, assistantFields);
   const sameHost = () => {
     try {return sameHostFields();} catch {return false;}
@@ -203,12 +204,19 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     },
   });
   const originals = composeOriginalModelInvocationScope(broker);
+  const rootToolEntries = new AsyncLocalStorage<RootHeadlessToolContext>();
   finite = createHeadlessToolBroker({...catalogFields, guides,
     ...(forward ? {forward: originals.bindOriginalForward((...args) => {
       if (!fixed() || !physicalCurrent()) return Promise.resolve({ok: false as const, code: "headless.unavailable" as const});
       const dispatch = dispatches.getStore();
-      if (dispatch) dispatch.forwarded = true;
       const app = appInvocations.getStore();
+      const rootTool = rootToolEntries.getStore();
+      if (rootTool) {
+        if (app) return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
+        try {return rootTool.forward(...args);}
+        finally {if (dispatch && rootTool.didEnterForward()) dispatch.forwarded = true;}
+      }
+      if (dispatch) dispatch.forwarded = true;
       if (app) return app.forward(...args);
       return Reflect.apply(forward, catalog, args);
     })} : {})} as Catalog);
@@ -375,6 +383,13 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
   };
   registerOriginalHeadlessHostAssembly(assembly, {documents: host.documents, hostIncarnationId: host.hostIncarnationId,
     admission, originals, createInAppSource, createRootInAppSource, createRootExternalQuestions,
+    createRootToolEntry(options: RootHeadlessToolEntryOptions) {
+      return createRootHeadlessToolEntry({isHostCurrent: admissionReady,
+        enter: (context, action) => {
+          if (rootToolEntries.getStore() || appInvocations.getStore()) throw unavailable();
+          return rootToolEntries.run(context, action);
+        }}, options);
+    },
     isCurrent: () => fixed() && physicalCurrent(), stopAdmission: assembly.stopAdmission,
     connectRoot(current) {
       if (rootConnected || typeof current !== "function" || types.isProxy(current)) throw unavailable();

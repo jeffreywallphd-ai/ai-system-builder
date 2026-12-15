@@ -1,5 +1,40 @@
 # Headless System Builder threat model
 
+## Private Root image-tool context and foreground delivery
+
+The registered original Root can create a passive private forward/current entry.
+Reject missing, inherited, active, proxy or changed callbacks and synchronous
+reentry. The same original broker and invocation scope select Root context;
+no request can supply a function, source, role or approval. Context routing creates
+no second executor or model lane. It cannot request approval or enable the
+credentialless external controller. Catalog image support is a separate trusted
+opt-in; immutable catalogs that omit it keep their original closed behavior and
+fast identity checks. Mutable replacement still refuses execution.
+
+Keep original returned Promises and their actual observations. The entry owns no
+native closure or publication permission; original callers must retain real IO,
+authorize the current actor and exact operation, decode the result and recheck
+before disclosure. The fixed ordinary image-tool acknowledgment consumer validates
+only a bounded passive tool envelope. Actual image-result validation remains with
+the original producer and Root caller. Reuse existing foreground delivery without
+loosening retirement: the acknowledgment and pending native lease are independent.
+Progress and Stop use the exact retained original invocation and fresh context,
+with no new capacity reservation or adoption from a saved task ID. Unknown outcomes
+stay held and cannot authorize cleanup or a fresh model call.
+
+The private context keeps an entry fact for each run and sets it immediately
+before invoking the original Root callback, including callbacks that throw or
+return unsupported data. A refusal before that point can select only the
+existing empty-frame fence; it cannot clear another participant or a fault.
+Overlapping async runs retain separate facts. No reply, error or task status
+establishes this no-entry fact or native completion.
+
+Controlled original Core/SQLite tests cover generation, same-task controls,
+review and separately approved artifact/image import. They do not qualify public
+Root/transport activation, actual installed engine/model, process custody or final
+roadmap acceptance. Roll back by omitting the private entry and image catalog
+configuration; keep saved records, ordinary controls and unknown ownership.
+
 ## Original host image-plan decisions
 
 Private Desktop and Managed proposal/read/decision composition accepts only

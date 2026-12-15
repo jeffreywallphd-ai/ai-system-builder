@@ -1,4 +1,5 @@
 import {AsyncLocalStorage} from "node:async_hooks";
+import type {RootHeadlessToolEntry, RootHeadlessToolEntryOptions} from "./rootHeadlessToolEntry";
 import {hasFrozenOwnDataValues} from "./frozenSourceRecord";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
@@ -41,6 +42,7 @@ interface OriginalHeadlessHostAssembly {
   createInAppSource(options: InAppFrontierAssistantOptions, mode?: "production" | "controlled-qualification"): InAppAssistantSourceFactory | undefined;
   createRootInAppSource(options: RootInAppFrontierAssistantOptions, mode?: "production" | "controlled-qualification"): InAppAssistantSourceFactory | undefined;
   createRootExternalQuestions(options: RootExternalHeadlessQuestionOptions): ReturnType<typeof composeExternalHeadlessQuestionChannel> | undefined;
+  createRootToolEntry(options: RootHeadlessToolEntryOptions): RootHeadlessToolEntry | undefined;
   isCurrent(): boolean;
   stopAdmission(): void;
   connectRoot(isCurrent: () => boolean): void;
@@ -90,7 +92,8 @@ export function captureOriginalHeadlessHostAssembly(options: {
     registeredClientId: fields.registeredClientId, originals: binding.originals,
     isCurrent: () => same() && binding.isCurrent() === true && same(), stopAdmission: binding.stopAdmission,
     bindOriginalOwners: binding.bindOriginalOwners, createInAppSource: binding.createInAppSource,
-    createRootInAppSource: binding.createRootInAppSource, createRootExternalQuestions: binding.createRootExternalQuestions});
+    createRootInAppSource: binding.createRootInAppSource, createRootExternalQuestions: binding.createRootExternalQuestions,
+    createRootToolEntry: binding.createRootToolEntry});
 }
 export type CapturedOriginalHeadlessHostAssembly = NonNullable<ReturnType<typeof captureOriginalHeadlessHostAssembly>>;
 type Method = (...args: any[]) => any;

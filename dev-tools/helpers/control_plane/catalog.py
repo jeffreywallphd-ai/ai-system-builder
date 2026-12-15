@@ -62772,6 +62772,52 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+ROOT_IMAGE_ENTRY_SCOPE = (
+    "modules/hosts/shared/composition/rootHeadlessToolEntry.ts",
+    "modules/hosts/shared/composition/composeHeadlessHostAutomation.ts",
+    "modules/hosts/shared/composition/originalModelInvocationScope.ts",
+    "modules/hosts/shared/composition/ordinaryTrainingAutomation.ts",
+    "modules/hosts/shared/composition/tests/root-headless-image-tool-entry.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-image-tool-actions.fixture.ts",
+    "modules/hosts/shared/composition/README.md",
+    "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_root_image_entry.py",
+    "dev-tools/helpers/README.md",
+    "docs/diagnostics/ai-development-control-plane.md",
+)
+ROOT_IMAGE_ENTRY_NODE_TESTS = (ROOT_IMAGE_ENTRY_SCOPE[4],
+    "modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-automation-client.unit.test.ts",
+    "modules/hosts/shared/composition/tests/host-automation-admission.unit.test.ts",
+    "modules/hosts/shared/composition/tests/ordinary-training-automation.unit.test.ts")
+ROOT_IMAGE_ENTRY_CHECKS = {
+    "headless-root-image-entry-unit", "headless-root-image-entry-types",
+    "headless-image-tool-actions-unit", "headless-image-tool-actions-types",
+    "normal-image-generation-node", "normal-image-generation-types",
+    "headless-image-plan-approval-desktop-types", "headless-image-plan-approval-server-types",
+    "normal-image-generation-server-build", "documentation", "agent-support", "architecture", "control-plane",
+}
+ROOT_IMAGE_ENTRY_REQUIRED = tuple(dict.fromkeys(ROOT_IMAGE_ENTRY_SCOPE + ROOT_IMAGE_ENTRY_NODE_TESTS +
+    IMAGE_TOOL_ACTIONS_SUPPORT + IMAGE_TOOL_ACTIONS_TRANSPORT + IMAGE_TOOL_ACTIONS_TESTS + NORMAL_IMAGE_GENERATION_TYPES +
+    ("dev-tools/config/contributor-check-profiles.json", "apps/desktop/tsconfig.desktop.json",
+     "apps/server/tsconfig.json", "dev-tools/helpers/tests/test_control_plane_focused.py")))
+PUBLISHED_FORM_CHECKS.update({
+    "headless-root-image-entry-unit": {
+        "automatic_sources": ROOT_IMAGE_ENTRY_SCOPE[:6] + (ROOT_IMAGE_ENTRY_SCOPE[9],),
+        "automatic_required_files": ROOT_IMAGE_ENTRY_SCOPE[:6] + (ROOT_IMAGE_ENTRY_SCOPE[9],),
+        "automatic_coverage_sources": ROOT_IMAGE_ENTRY_SCOPE, "sources": ROOT_IMAGE_ENTRY_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--") + ROOT_IMAGE_ENTRY_NODE_TESTS,
+        "timeout": 180,
+    },
+    "headless-root-image-entry-types": {
+        "companion_to": "headless-root-image-entry-unit", "sources": ROOT_IMAGE_ENTRY_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") +
+            ROOT_IMAGE_ENTRY_SCOPE[:6] + ROOT_IMAGE_ENTRY_NODE_TESTS[1:], "timeout": 180,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -67604,6 +67650,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_image_host_approval.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (len(paths) == len(ROOT_IMAGE_ENTRY_SCOPE)
+            and set(paths) == set(ROOT_IMAGE_ENTRY_SCOPE)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= ROOT_IMAGE_ENTRY_CHECKS
+            and "headless-root-image-entry-unit" in selected_ids
+            and _DeferredSupport(root, ROOT_IMAGE_ENTRY_REQUIRED)):
+        selected = [check for check in checks if check["id"] in ROOT_IMAGE_ENTRY_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-root-image-entry-unit", "headless-root-image-entry-types"}
+            covered[name] = sorted(set(covered[name]) & ROOT_IMAGE_ENTRY_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_root_image_entry.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

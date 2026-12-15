@@ -1,5 +1,17 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+## Original Root image-entry checks
+
+The complete twelve-file Root image-entry contribution runs the new whole-file
+assembly/admission/image pipeline cases and existing image, original invocation,
+host-assembly and ordinary image consumers. Strict types, both affected host type
+checks, server build and relevant documentation, architecture and agent gates
+remain required. Fixed routing checks cover incomplete/unknown/duplicate scope,
+missing/nonregular support and explicit broader fallback, then execute the real
+whole-file command. No test-name filter or complete software suite is used.
+This is partial private Desktop integration support with controlled native ports;
+it supplies no public Root/transport, engine/model, native or parent qualification.
+
 ## Original image-host approval checks
 
 The exact seventeen-file host approval contribution selects the whole new

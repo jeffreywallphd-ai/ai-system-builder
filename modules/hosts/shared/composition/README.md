@@ -1,5 +1,39 @@
 # Shared host composition
 
+## Private Root image-tool entry
+
+`rootHeadlessToolEntry` provides context routing for a trusted Root over the same
+original broker and invocation scope. Only the privately registered Root binding
+can create it. It is not exposed on the returned public assembly, a transport or
+renderer API. Capture complete passive own callbacks without invoking them;
+construction and discovery start no policy, provider, model, file or runtime work.
+Currentness checks fence callback replacement and synchronous reentry. The Root
+entry has no approval authority. Existing external-client behavior stays intact.
+
+Preserve the original return and async context after entry. The caller still owns
+actual admission, business permission, result decoding and current publication.
+An entered callback or returned Promise proves no IO/native settlement. The fixed
+`OrdinaryImageToolAutomation` acknowledgment parser reuses the existing ordinary
+foreground-delivery owner: an acknowledgment may be shown while the original
+lease remains occupied. Same-original controls use the retained invocation and
+fresh request context without another reservation. Only original completion can
+release the lane; malformed/unknown work stays retained. The parser validates the
+tool envelope, not its operation-specific JSON or permission.
+
+Each private run records actual entry immediately before its original Root
+callback. A refused forward can fence only that run's empty original frame;
+existing participants or faults still prevent the fence. Entered, throwing or
+opaque callbacks remain retained. Concurrent async runs never share or reset
+their entry facts. This distinction is independent of replies and task status.
+
+Core/SQLite fixtures use the actual assembly, broker, durable admission and
+original image generation/control/review/import compositions with small synthetic
+files and controlled native/checkpoint inputs. Their assembly seam is test-only;
+ordinary fixtures keep their original construction. Install cleanup before setup
+callbacks; after task creation, require original settlement before deleting the
+exact fresh fixture directory. These checks enable no public image route or app
+Root and qualify no real engine/model, native custody or parent roadmap.
+
 ## Original image-plan source capture
 
 `captureHeadlessImagePlanReviewSource` captures one private generation or import

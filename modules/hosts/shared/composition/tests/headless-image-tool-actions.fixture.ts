@@ -7,8 +7,8 @@ import {dirname, join} from "node:path";
 import {isDeepStrictEqual} from "node:util";
 import {HEADLESS_CONTRACT_VERSION, parseHeadlessBuildPlanProposal, type HeadlessModelImageApprovalRequest} from "../../../../contracts/headless";
 import type {ModelInventoryRecord} from "../../../../contracts/model";
-import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
-import type {HeadlessToolCallOutcome} from "../../../../application/ports/headless-tools";
+import type {HeadlessAutomationInvocation, DurableAutomationAdmissionPort} from "../../../../application/ports/headless-automation";
+import type {HeadlessToolCallOutcome, HeadlessToolBrokerPort} from "../../../../application/ports/headless-tools";
 import {HeadlessBuildPlanReviewUseCase} from "../../../../application/use-cases/system-builder/headless-build-plan-review.use-case";
 import {createStructuredHeadlessPlanReviewRepository} from "../../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
 import {createOriginalGeneratedImageOutputReader} from "../../../../adapters/storage/filesystem/artifact-store/createOriginalGeneratedImageOutputReader";
@@ -22,15 +22,32 @@ import {composeApprovedImageTaskControls} from "../headlessImageGenerationTaskCo
 import {composeApprovedImageOutputReview} from "../headlessImageGenerationOutputReview";
 import {composeApprovedImageOutputImport} from "../headlessImageOutputImport";
 import {composeHeadlessImageToolActions} from "../headlessImageToolActions";
-import {composeOriginalModelInvocationScope} from "../originalModelInvocationScope";
+import {composeOriginalModelInvocationScope, type OriginalModelInvocationScope} from "../originalModelInvocationScope";
+import type {RootHeadlessToolEntry} from "../rootHeadlessToolEntry";
+
+export type ImageToolFixtureAssembly = (input: {
+  documents: Parameters<typeof composeApprovedImageGenerationExecution>[0]["documents"];
+  host: HeadlessModelImageApprovalRequest["input"]["hostIncarnationId"];
+  scope: Parameters<ReturnType<typeof composeHeadlessImageToolActions>["run"]>[1];
+  forward: HeadlessCatalogForward;
+}) => {broker: HeadlessToolBrokerPort; invocationScope: OriginalModelInvocationScope;
+  rootEntry: RootHeadlessToolEntry; admission: DurableAutomationAdmissionPort};
 
 /** Original broker/scope/Core-or-SQLite/application/checkpoint reader/PNG IO and
  * artifact-first persistence. Installation, native HTTP and generation's
  * checkpoint admission remain controlled; no real model/host is qualified. */
-export async function imageToolFixture(t: TestContext, storage: "Core" | "SQLite" = "Core", privatePrompt?: string) {
+export async function imageToolFixture(t: TestContext, storage: "Core" | "SQLite" = "Core", privatePrompt?: string, assemble?: ImageToolFixtureAssembly) {
   const f = await imageExecutionFixture(t, storage);
   if (privatePrompt !== undefined) f.prompt = privatePrompt;
   const boundary = await realpath(tmpdir()), directory = await realpath(await mkdtemp(join(boundary, "shared-image-tools-"))), identity = await lstat(directory, {bigint: true});
+  // Constructors below are inert. Install cleanup before the trusted assembly
+  // seam can fail; once tasks exist, their original settlement is mandatory.
+  let settle = async () => {};
+  t.after(async () => {
+    await settle();
+    const current = await lstat(directory, {bigint: true}); assert.equal(dirname(directory), boundary); assert.equal(await realpath(directory), directory);
+    assert.ok(current.isDirectory() && !current.isSymbolicLink()); assert.equal(current.dev, identity.dev); assert.equal(current.ino, identity.ino); await rm(directory, {recursive: true});
+  });
   const source = join(directory, "source"), output = join(directory, "output"), artifacts = join(directory, "artifacts");
   for (const folder of [source, output, artifacts]) await mkdir(folder);
   const header = Buffer.from(JSON.stringify({weight: {dtype: "F32", shape: [1], data_offsets: [0, 4]}})), prefix = Buffer.alloc(8);
@@ -64,8 +81,9 @@ export async function imageToolFixture(t: TestContext, storage: "Core" | "SQLite
   assert.ok((await decide(f.effect.target.fingerprint)).ok);
   const app = imageApplicationFixture(f, createOriginalGeneratedImageOutputReader({comfyUiOutputRoot: output}));
   let forward!: HeadlessCatalogForward;
-  const broker = createHeadlessToolBroker({enablePlanReview: true, enableModelTaskControl: true, enableImageActions: true, forward: (...args) => forward(...args)});
-  const invocationScope = composeOriginalModelInvocationScope(broker), originals: HeadlessAutomationInvocation<unknown>[] = [];
+  const assembled = assemble?.({documents: f.documents, host, scope, forward: (...args) => forward(...args)});
+  const broker = assembled?.broker ?? createHeadlessToolBroker({enablePlanReview: true, enableModelTaskControl: true, enableImageActions: true, forward: (...args) => forward(...args)});
+  const invocationScope = assembled?.invocationScope ?? composeOriginalModelInvocationScope(broker), originals: HeadlessAutomationInvocation<unknown>[] = [];
   const capture = {retainOriginalInvocation(original: HeadlessAutomationInvocation<unknown>) {
     if (!state.retains) return false;
     const accepted = invocationScope.retainOriginalInvocation(original); if (accepted) originals.push(original); return accepted;
@@ -83,7 +101,7 @@ export async function imageToolFixture(t: TestContext, storage: "Core" | "SQLite
   const options = {hostIncarnationId: host, documents: f.documents, plans, checkpoints, execution, controls, review, importer, originals: capture,
     now: () => f.state.time, async authorizeCheckpointRead(_owner: unknown, actual: typeof scope) {await state.onPolicy(); return f.state.allowed && isDeepStrictEqual(actual, scope);}};
   const family = composeHeadlessImageToolActions(options);
-  forward = invocationScope.bindOriginalForward(async (request, signal) => {
+  const dispatch: HeadlessCatalogForward = async (request, signal) => {
     if (request.operation === "plan.submit" || request.operation === "plan.status") {
       const target = {hostIncarnationId: host, fingerprint: request.target.fingerprint, scope};
       const query = {target, isCurrent: () => f.state.current && !signal?.aborted};
@@ -93,7 +111,8 @@ export async function imageToolFixture(t: TestContext, storage: "Core" | "SQLite
       return result.ok ? {ok: true, value: {fingerprint: target.fingerprint, ...result.snapshot.state}} : {ok: false, code: "headless.forbidden"};
     }
     return await family.run(request, scope, () => f.state.current && !signal?.aborted) ?? {ok: false, code: "headless.forbidden"};
-  });
+  };
+  forward = assembled ? dispatch : invocationScope.bindOriginalForward(dispatch);
   const invocations: HeadlessAutomationInvocation<unknown>[] = [];
   const context = () => ({signal: new AbortController().signal, isCurrent: () => f.state.current});
   const call = async (name: string, input: unknown, parent?: ReturnType<typeof invocationScope.tools.prepare>) => {
@@ -104,15 +123,13 @@ export async function imageToolFixture(t: TestContext, storage: "Core" | "SQLite
     const outcome = await invocation.invoke() as HeadlessToolCallOutcome;
     return {outcome, reply: outcome.kind === "reply" ? JSON.parse(outcome.resultJson) : undefined, invocation};
   };
-  t.after(async () => {
+  settle = async () => {
     app.native.terminal = true; await family.waitForOperations(); await execution.waitForStarts(); await controls.waitForOperations(); await review.waitForOperations(); await importer.waitForOperations();
     for (const original of originals) assert.equal(await original.isSettled(), true, "original IO must settle before fixture cleanup");
-    const current = await lstat(directory, {bigint: true}); assert.equal(dirname(directory), boundary); assert.equal(await realpath(directory), directory);
-    assert.ok(current.isDirectory() && !current.isSymbolicLink()); assert.equal(current.dev, identity.dev); assert.equal(current.ino, identity.ino); await rm(directory, {recursive: true});
-  });
+  };
   const target = {hostIncarnationId: host, workspaceId: scope.workspaceId};
   const startInput = {...target, fingerprint: f.effect.target.fingerprint, approvalRevision: 2, step: 1, imagePrompt: {prompt: f.prompt}};
-  return {f, app, state, models, model, checkpoints, plans, decisions, decide, broker, family, options, originals, invocations, invocationScope,
+  return {f, app, state, models, model, checkpoints, plans, decisions, decide, broker, family, options, originals, invocations, invocationScope, assembled,
     target, startInput, call, directory, source, output, artifacts, png, checkpoint, proposal, checkpointReference,
     async assertSource() {assert.deepEqual(await readFile(join(source, "synthetic.safetensors")), checkpoint); assert.deepEqual(await readFile(join(output, "synthetic.png")), png);},
     async imageRecords() {return (await f.scoped.readDocument<{assets: Record<string, unknown>}>(".catalog", "image-assets.json"))?.value.assets ?? {};}};

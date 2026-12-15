@@ -1,4 +1,6 @@
 import {types} from "node:util";
+import type {HeadlessToolCallOutcome} from "../../../application/ports/headless-tools";
+import {HEADLESS_TOOL_RESULT_BYTES} from "../../../adapters/transport/headless-mcp/headlessToolCatalogLimits";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import type {ModelTrainingResult, ValidateModelResult, StartModelDownloadTaskResult, DownloadModelResult} from "../../../contracts/model";
 import {normalizeModelInventoryRecord, type ModelInventoryRecord} from "../../../contracts/model";
@@ -282,6 +284,26 @@ function imageAcknowledgement(raw: unknown): Readonly<StartRuntimeTaskResult> {
 }
 export class OrdinaryImageGenerationAutomation extends OrdinaryModelAutomation<StartRuntimeTaskResult> {
   constructor(admission: DurableAutomationAdmissionPort) {super(admission, imageAcknowledgement);}
+}
+
+/** Fixed private image-tool foreground acknowledgment. The original producer
+ * validates the image result and the Root must repeat its request/policy checks
+ * before delivery. This envelope grants no permission or physical completion. */
+function imageToolAcknowledgement(raw: unknown): Readonly<HeadlessToolCallOutcome> {
+  if (!raw || typeof raw !== "object" || types.isProxy(raw) || ![Object.prototype, null].includes(Object.getPrototypeOf(raw))) throw unavailable();
+  const row = readStrictPassiveRecord(raw, ["kind", "resultJson", "isError", "code"]);
+  if (row.kind === "reply" && Object.keys(row).length === 3 && typeof row.resultJson === "string" &&
+      Buffer.byteLength(row.resultJson, "utf8") <= HEADLESS_TOOL_RESULT_BYTES && typeof row.isError === "boolean")
+    return Object.freeze({kind: "reply", resultJson: row.resultJson, isError: row.isError});
+  if (row.kind === "not-dispatched" && Object.keys(row).length === 2 &&
+      ["headless.unavailable", "headless.invalid-request", "headless.busy"].includes(row.code as string))
+    return Object.freeze({kind: "not-dispatched", code: row.code as Extract<HeadlessToolCallOutcome, {kind: "not-dispatched"}>["code"]});
+  if (row.kind === "unconfirmed" && Object.keys(row).length === 2 && row.code === "headless.unavailable")
+    return Object.freeze({kind: "unconfirmed", code: row.code});
+  throw unavailable();
+}
+export class OrdinaryImageToolAutomation extends OrdinaryModelAutomation<HeadlessToolCallOutcome> {
+  constructor(admission: DurableAutomationAdmissionPort) {super(admission, imageToolAcknowledgement);}
 }
 
 type DatasetStartOutcome = Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startPrepareTrainingDataset"]>>;
