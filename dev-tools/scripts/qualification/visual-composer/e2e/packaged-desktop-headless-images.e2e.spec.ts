@@ -6,7 +6,7 @@ import {_electron as electron,type ElectronApplication} from "playwright";
 import {APPROVED_IMAGE_INPUT} from "../headless-image-inputs";
 import {runHeadlessImageWorkflow,type ImageWorkflowUi} from "../headless-image-workflow-journey";
 import {DESKTOP_IMAGE_JOURNEY_TITLE,desktopImageEnvironment,readImageHostDeclaration,installImageProcessObservation,
-  requireUnusedImagePort,prepareImageHostEvidence} from "../headless-image-host-profile";
+  requireUnusedImagePort,prepareImageHostEvidence,imageCleanupFailureFacts} from "../headless-image-host-profile";
 import {captureImageHostFixture} from "../image-generation-host-oracles";
 import {desktopAssetToolCaller,requireDesktopAssetFocusConsent} from "../desktop-asset-workflow-profile";
 import {assetWorkflowFailureFacts} from "../headless-asset-workflow-journey";
@@ -93,7 +93,7 @@ test(DESKTOP_IMAGE_JOURNEY_TITLE,async()=>{
   finally{
     report("cleanup");try{await client?.close();evidence.sdk_closed=true;}catch{cleanupFailed=true;}
     if(closeProfile){try{const closed=await closeProfile();evidence.original_app_closed=closed.originalAppClosed;evidence.original_image_native_exit_confirmed=closed.originalImageNativeExitConfirmed;
-      evidence.native_observers_closed=closed.nativeObserversClosed;evidence.fresh_profile_removed=closed.freshProfileRemoved;}catch{cleanupFailed=true;}}
+      evidence.native_observers_closed=closed.nativeObserversClosed;evidence.fresh_profile_removed=closed.freshProfileRemoved;}catch(error){Object.assign(evidence,imageCleanupFailureFacts(error));cleanupFailed=true;}}
     else if(app){try{await app.close();}catch{/* Original outcome stays unconfirmed. */}cleanupFailed=true;}
     else cleanupFailed=true;
     await Promise.all([...pendingMarkers]);passed=passed&&!cleanupFailed&&!markerFailed&&Object.values(evidence).every(value=>value===true);

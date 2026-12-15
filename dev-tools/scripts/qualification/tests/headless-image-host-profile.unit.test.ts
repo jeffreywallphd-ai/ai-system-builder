@@ -2,7 +2,7 @@ import test,{type TestContext} from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import {mkdtemp,mkdir,writeFile,readFile,lstat,realpath,rm,rename,link,truncate} from "node:fs/promises";
-import {allocateDesktopImageProfile,desktopImageEnvironment,imageDesktopDataRoot,readImageHostDeclaration,prepareImageHostEvidence,DESKTOP_IMAGE_JOURNEY_ARGUMENTS} from "../visual-composer/headless-image-host-profile";
+import {allocateDesktopImageProfile,desktopImageEnvironment,imageDesktopDataRoot,readImageHostDeclaration,prepareImageHostEvidence,DESKTOP_IMAGE_JOURNEY_ARGUMENTS,imageCleanupFailureFacts} from "../visual-composer/headless-image-host-profile";
 import {headlessDesktopMcpFlags} from "../visual-composer/e2e/headless-desktop-fixture";
 import type {ElectronApplication} from "playwright";
 import type {observeOwnedNativeProcessExit} from "../visual-composer/owned-native-process-exit.mjs";
@@ -16,17 +16,46 @@ async function fixture(t:TestContext){
 }
 function nativePeer(dataRoot:string,fault?:string){
   const launcher={pid:1001,exitCode:null as number|null,signalCode:null as string|null},calls:number[]=[],closed:number[]=[];let evaluations=0,appClosed=0;
-  const app={process:()=>launcher,async evaluate(){evaluations++;if(evaluations===1)return {mainPid:1001,parentPid:1000,dataRoot};
+  const app={process:()=>launcher,async evaluate(){evaluations++;if(evaluations<=2)return {mainPid:fault==="changed-app"&&evaluations===2?9999:1001,parentPid:1000,dataRoot};
     if(fault==="missing-native")throw Error("Synthetic missing owner.");return {mainPid:fault==="changed-app"?9999:1001,parentPid:1000,dataRoot,imagePid:2002};},
-    async close(){appClosed++;if(fault==="app-close")throw Error("Synthetic close failure.");launcher.exitCode=0;}}as unknown as ElectronApplication;
+    async close(){appClosed++;if(fault==="app-close")throw Error("Synthetic close failure.");launcher.exitCode=fault==="launcher-exit"?1:0;}}as unknown as ElectronApplication;
   const observe=(async(pid:number,{rootPid}:{rootPid:number})=>{
     if(fault==="admission"&&pid===2002)throw Error("Synthetic native denial.");calls.push(pid);
-    return {admission:{pid,rootPid,parentPid:pid===1001?1000:1001,chain:pid===1001?[1001]:[2002,1001]},
-      outcome:Promise.resolve().then(()=>{if(fault==="worker-exit"&&pid===2002)throw Error("Synthetic missing exit.");return {phase:"exited",pid,rootPid,exitCode:pid===2002?1:0,retired:[{pid,exitCode:pid===2002?1:0}]};}),
+    return {admission:{pid,rootPid:fault==="app-admission"&&pid===1001?9999:rootPid,parentPid:pid===1001?1000:1001,chain:pid===1001?[1001]:[2002,1001]},
+      outcome:Promise.resolve().then(()=>{if(fault==="worker-exit"&&pid===2002)throw Error("Synthetic missing exit.");return {phase:"exited",pid,rootPid,exitCode:pid===2002||fault==="app-exit"?1:0,retired:[{pid,exitCode:pid===2002||fault==="app-exit"?1:0}]};}),
       async close(){closed.push(pid);if(fault==="observer-close"&&pid===2002)throw Error("Synthetic observer close failure.");}};
   })as typeof observeOwnedNativeProcessExit;
   return {app,observe,calls,closed,appClosed:()=>appClosed};
 }
+
+test("missing image observation retains the profile and preserves original app-native exit facts",async t=>{
+  const f=await fixture(t),peer=nativePeer(f.dataRoot,"missing-native"),profile=allocateDesktopImageProfile(f.root,runId,peer.observe);
+  await writeFile(path.join(f.dataRoot,"retained.txt"),"synthetic");const close=await profile.bindOriginalApp(peer.app);
+  let failure:unknown;try{await close();assert.fail("Missing image proof must refuse cleanup.");}catch(error){failure=error;}
+  assert.deepEqual(peer.calls,[1001]);assert.deepEqual(peer.closed,[1001]);assert.equal(peer.appClosed(),1);
+  assert.deepEqual(imageCleanupFailureFacts(failure),{original_app_closed:true,original_image_native_exit_confirmed:false,native_observers_closed:true,fresh_profile_removed:false});
+  assert.equal(Object.isFrozen(imageCleanupFailureFacts(failure)),true);
+  assert.equal(imageCleanupFailureFacts(new Error("lookalike")),undefined);
+  assert.equal(imageCleanupFailureFacts(new Proxy({}, {get(){assert.fail("Do not inspect a foreign error.");}})),undefined);
+  assert.equal(await readFile(path.join(f.dataRoot,"retained.txt"),"utf8"),"synthetic");
+});
+
+for(const fault of ["app-admission","app-exit","launcher-exit","app-close"])
+  test(`failed ${fault} cannot report original app closure or delete the profile`,async t=>{
+    const f=await fixture(t),peer=nativePeer(f.dataRoot,fault),profile=allocateDesktopImageProfile(f.root,runId,peer.observe),close=await profile.bindOriginalApp(peer.app);
+    let failure:unknown;try{await close();assert.fail("Invalid app shutdown must refuse cleanup.");}catch(error){failure=error;}
+    assert.equal(imageCleanupFailureFacts(failure)?.original_app_closed,false);
+    assert.equal(imageCleanupFailureFacts(failure)?.fresh_profile_removed,false);
+    assert.equal(peer.appClosed(),1);assert((await lstat(f.dataRoot)).isDirectory());assert.deepEqual(peer.closed,peer.calls);
+  });
+
+test("a rejected native outcome cannot confirm observer closure when its close returns",async t=>{
+  const f=await fixture(t),peer=nativePeer(f.dataRoot,"worker-exit"),profile=allocateDesktopImageProfile(f.root,runId,peer.observe),close=await profile.bindOriginalApp(peer.app);
+  let failure:unknown;try{await close();assert.fail("The rejected native outcome must retain the profile.");}catch(error){failure=error;}
+  assert.deepEqual(peer.closed,[1001,2002],"Both close methods returned, independently of native outcomes.");
+  assert.deepEqual(imageCleanupFailureFacts(failure),{original_app_closed:true,original_image_native_exit_confirmed:false,native_observers_closed:false,fresh_profile_removed:false});
+  assert((await lstat(f.dataRoot)).isDirectory());
+});
 test("original MCP modes stay unchanged; images require explicit plan-review opt-in",()=>{
   for(const [mode,key]of [["author","AUTHORING"],["conversation","CONVERSATION"],["presentation","PRESENTATION"],["plan-review","PLAN_REVIEW"]]as const)
     assert.deepEqual(headlessDesktopMcpFlags(mode),{["AISB_HEADLESS_ENABLE_"+key]:"1"});

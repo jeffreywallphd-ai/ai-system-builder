@@ -4826,3 +4826,11 @@ approval in a fresh execution chat; no original work is retried or assumed close
 Only this fixture's authenticated built-in-library GET has a 30-second setup
 bound; other fixture HTTP requests keep 10 seconds. Original finite HTTP failure
 codes are recorded without inspecting thrown messages or exposing response text.
+
+The Desktop image test observes its original app before it requires an image
+worker. An early refusal can retain bounded app-shutdown facts without claiming
+that an image worker ran or exited. Missing worker, source or cleanup proof keeps
+the fresh profile and the failed qualification open. Only owner-minted failure
+facts are reported; lookalike errors cannot grant shutdown or deletion evidence.
+An observer with a rejected native outcome stays unconfirmed even if its close
+method returns. This does not erase separately confirmed app shutdown facts.

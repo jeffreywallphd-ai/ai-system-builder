@@ -24,6 +24,13 @@ export const DESKTOP_IMAGE_JOURNEY_ARGUMENTS=Object.freeze(["node_modules/@playw
   "--config=dev-tools/config/playwright.visual-composer.config.ts","--project=packaged-desktop","--workers=1","--retries=0","--forbid-only",
   `--grep=${DESKTOP_IMAGE_JOURNEY_TITLE}$`,"packaged-desktop-headless-images.e2e.spec.ts"]);
 const reportScope="Original Desktop/MCP image feature only; no quality scoring or parent pass.";
+type ImageCleanupFailureFacts=Readonly<{original_app_closed:boolean;original_image_native_exit_confirmed:boolean;
+  native_observers_closed:boolean;fresh_profile_removed:boolean}>;
+const cleanupFailures=new WeakMap<object,ImageCleanupFailureFacts>();
+/** Only this owner's errors carry facts. Lookalikes cannot supply native proof. */
+export function imageCleanupFailureFacts(error:unknown):ImageCleanupFailureFacts|undefined {
+  return error!==null&&(typeof error==="object"||typeof error==="function")?cleanupFailures.get(error):undefined;
+}
 const evidenceKeys=["saved_model_visible","exact_current_checkpoint","out_of_bounds_request_refused","unapproved_generation_refused","approved_original_task",
   "original_plan_task_lineage","original_task_observed","exact_output_reviewed","unapproved_import_refused","exact_import_replayed_without_duplicate",
   "real_saved_image_visible","withdrawn_mutations_and_revoked_reads_refused","accepted_task_read_survives_plan_withdrawal","saved_image_survives_reload","real_stdio_paired","sdk_closed",
@@ -148,24 +155,46 @@ async function closeDesktopImageProfile(options:{root:string;dataRoot:string;run
   launcher:ReturnType<ElectronApplication["process"]>;launcherPid:number;close:ElectronApplication["close"];evaluate:ElectronApplication["evaluate"];
   main:{mainPid:number;parentPid:number;dataRoot:string};observeExit:typeof observeOwnedNativeProcessExit}){
   const {root,dataRoot,runId,launcher,launcherPid,close,evaluate,main}=options,observe=options.observeExit,observers:Awaited<ReturnType<typeof observe>>[]=[],errors:unknown[]=[];
+  const facts={original_app_closed:false,original_image_native_exit_confirmed:false,native_observers_closed:false,fresh_profile_removed:false};
+  const admitted=new Set<Awaited<ReturnType<typeof observe>>>();
+  const confirmedOutcomes=new Set<Awaited<ReturnType<typeof observe>>>();
+  let mainExited=false,appCloseSucceeded=false,closedObservers=0;
+  try {
   assert.equal(dataRoot,imageDesktopDataRoot(root,runId));
-  try{const identity=await evaluate(({app})=>{
+  try{
+    // Missing image proof still refuses deletion, but must not prevent the
+    // original app from being observed and drained through its own handle.
+    assert.deepEqual(await evaluate(({app})=>({mainPid:process.pid,parentPid:process.ppid,dataRoot:app.getPath("userData")})),main);
+    const appObservation=await observe(main.mainPid,{rootPid:launcherPid});observers.push(appObservation);
+    assert.equal(appObservation.admission.pid,main.mainPid);assert.equal(appObservation.admission.rootPid,launcherPid);
+    assert.equal(appObservation.admission.parentPid,main.parentPid);
+    admitted.add(appObservation);
+    const identity=await evaluate(({app})=>{
     const state=(globalThis as typeof globalThis&{__aisbImageProcessObservation?:{processes:{pid?:number;exitCode:number|null}[];overflow:boolean}}).__aisbImageProcessObservation;
     if(!state||state.overflow||state.processes.length!==1||!state.processes[0].pid||state.processes[0].exitCode!==null)throw Error("Original image process is unavailable.");
     return {mainPid:process.pid,parentPid:process.ppid,dataRoot:app.getPath("userData"),imagePid:state.processes[0].pid};
   });
     assert.deepEqual({mainPid:identity.mainPid,parentPid:identity.parentPid,dataRoot:identity.dataRoot},main);
-    for(const pid of [identity.mainPid,identity.imagePid]){const observation=await observe(pid,{rootPid:launcherPid});observers.push(observation);assert.equal(observation.admission.pid,pid);assert.equal(observation.admission.rootPid,launcherPid);}
+    const imageObservation=await observe(identity.imagePid,{rootPid:launcherPid});observers.push(imageObservation);
+    assert.equal(imageObservation.admission.pid,identity.imagePid);assert.equal(imageObservation.admission.rootPid,launcherPid);
+    admitted.add(imageObservation);
   }catch(error){errors.push(error);}
-  try{await close();}catch(error){errors.push(error);}
-  for(const observer of observers){try{const result=await observer.outcome;assert.equal(result.rootPid,launcherPid);assert.equal(result.pid,observer.admission.pid);
+  try{await close();appCloseSucceeded=true;}catch(error){errors.push(error);}
+  for(const observer of observers){try{const result=await observer.outcome;assert.ok(admitted.has(observer));assert.equal(result.rootPid,launcherPid);assert.equal(result.pid,observer.admission.pid);
     // Original Stop can terminate the sidecar on Windows. Its finite native
     // exit code proves termination, not success or graceful model shutdown.
     // The original app/launcher must still close successfully.
     assert.ok(Number.isInteger(result.exitCode)&&result.exitCode>=0&&result.exitCode<=0xffffffff);
     if(result.pid===main.mainPid)assert.equal(result.exitCode,0);
-    assert.ok(result.retired?.length&&result.retired.every(entry=>entry.pid===result.pid&&result.pid!==main.mainPid||entry.exitCode===0));}catch(error){errors.push(error);}
-    finally{try{await observer.close();}catch(error){errors.push(error);}}}
+    assert.ok(result.retired?.length&&result.retired.every(entry=>entry.pid===result.pid&&result.pid!==main.mainPid||entry.exitCode===0));
+    confirmedOutcomes.add(observer);
+    if(result.pid===main.mainPid)mainExited=true;else facts.original_image_native_exit_confirmed=true;
+    }catch(error){errors.push(error);}
+    finally{try{await observer.close();closedObservers++;}catch(error){errors.push(error);}}}
+  facts.original_app_closed=appCloseSucceeded&&mainExited&&launcher.exitCode===0&&launcher.signalCode===null;
+  // An aborted observer can reject before its own helper process closes.
+  // close() fulfillment alone cannot upgrade that unknown physical outcome.
+  facts.native_observers_closed=observers.length>0&&closedObservers===observers.length&&confirmedOutcomes.size===observers.length;
   if(errors.length||observers.length!==2||launcher.exitCode!==0||launcher.signalCode!==null)throw unavailable();
   const verify=async()=>{const st=await regular(root,dataRoot,true);assert.equal(st.dev,options.originalDirectory.dev);assert.equal(st.ino,options.originalDirectory.ino);};
   await verify();let entries=0,bytes=0;const pending=[{directory:dataRoot,depth:0}];
@@ -175,7 +204,11 @@ async function closeDesktopImageProfile(options:{root:string;dataRoot:string;run
       if(stat.isDirectory())pending.push({directory:selected,depth:current.depth+1});
       else{assert.ok(stat.isFile()&&stat.nlink===1&&stat.size<=32*1024**2);bytes+=stat.size;assert.ok(bytes<=128*1024**2);}}}
   await verify();await rm(dataRoot,{recursive:true});await assert.rejects(lstat(dataRoot),{code:"ENOENT"});
+  facts.fresh_profile_removed=true;
   return {originalAppClosed:true,originalImageNativeExitConfirmed:true,nativeObserversClosed:true,freshProfileRemoved:true,bytes};
+  }catch{
+    const error=unavailable();cleanupFailures.set(error,Object.freeze({...facts}));throw error;
+  }
 }
 
 async function main(){

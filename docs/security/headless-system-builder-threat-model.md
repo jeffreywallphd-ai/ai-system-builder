@@ -10949,3 +10949,13 @@ dispatch it. The generated host-specific four-schema profiles add no tool or
 grant. Focused synthetic Core/SQLite, Root, API and SDK denial tests are local
 support; PostgreSQL, actual engine/model and native/browser-host evidence remain
 pending. Rollback closes the image connection without dropping existing custody.
+
+Desktop image qualification retains original app observation even when a read
+fails before image startup. Admission, native app exit, launcher exit and observer
+closure are separate facts. Bounded owner-minted error metadata can preserve those
+facts on a failed run; foreign errors cannot supply them. Missing image-worker
+proof still refuses profile deletion and actual feature qualification. A stage,
+refusal or empty task list is never proof that native image work was unused.
+An observer's rejected or unknown outcome cannot confirm physical helper closure
+through a fulfilled close method. Preserve the separate app facts and retain the
+profile; successful qualification still needs every original native exit proof.
