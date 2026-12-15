@@ -1,5 +1,22 @@
 ## Existing headless image inputs
 
+The `desktop-headless-image-*` definition profile includes whole related input,
+checkpoint/installer, orchestration, SDK/stdio/default-mode programs, strict
+types and packaged-case collection. Exact bounded scope and current support are
+required; broader requests retain normal gates. This is partial source support.
+The real `desktop-headless-image-actual` check is explicit and cannot be selected
+by a companion relationship. It executes one original MCP/paired Desktop image
+workflow with the existing authorized model and original runtime/storage owners.
+No source-only or synthetic pass completes that task. Actual generation/import,
+native cleanup, Managed execution and parent qualification keep distinct proof.
+Use the bounded immutable per-run stage/final evidence described in
+`dev-tools/README.md`; a cleanup failure retains its original failure stage and
+files. No accepted model-accuracy test is repeated.
+The unchanged System case remains whole in collection/its runtime owner. Its
+pre-existing untyped lifecycle JavaScript import is not a new CommonJS type
+entrypoint. Strict checking covers changed/new sources and the original Asset
+consumer with the browser iterable library; compiler strictness is unchanged.
+
 The fixed `headless-image-inputs-*` profile executes whole fixture and original
 checkpoint/installer programs, strict changed types, original headless actions,
 relevant gates and a genuine existing-input read. Prepare the fresh input registry

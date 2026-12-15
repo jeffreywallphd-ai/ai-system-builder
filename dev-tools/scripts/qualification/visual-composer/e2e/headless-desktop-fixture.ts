@@ -11,10 +11,11 @@ import { createDesktopPinnedLoopbackAgent } from "../../../../../modules/adapter
 import { readHeadlessAuthoringWireResult } from "../../../../../modules/contracts/headless";
 import { pickFormDesktopSystemEnvironment } from "./form-composer-desktop-profile";
 import {allocateModelWindowProfile, allocatePretrainedSystemProfile, modelWindowRuntimeEnvironment} from "../headless-model-window-profile";
+import {allocateDesktopImageProfile} from "../headless-image-host-profile";
 
 type HeadlessFixturePairing = "author" | "conversation" | "presentation" | "plan-review";
 
-export function prepareHeadlessDesktopProfile(mode: HeadlessFixturePairing | "window-isolation" | "model-reveal" | "pretrained-system" = "author") {
+export function prepareHeadlessDesktopProfile(mode: HeadlessFixturePairing | "window-isolation" | "model-reveal" | "pretrained-system" | "image" = "author") {
   const root = process.cwd();
   const runId = process.env.VISUAL_COMPOSER_QUALIFICATION_RUN_ID;
   assert.ok(runId && /^[a-z0-9-]{20,80}$/.test(runId), "The Headless Desktop test requires the owned run identity.");
@@ -22,13 +23,14 @@ export function prepareHeadlessDesktopProfile(mode: HeadlessFixturePairing | "wi
   const base = path.join(root, "artifacts", "qualification", "visual-composer", "d", runKey, "desktop");
   assert.ok(process.env.VISUAL_COMPOSER_DESKTOP_DATA_ROOT === base && realpathSync(base) === base,
     "The Headless Desktop profile must be within the physical run root.");
+  const imageProfile = mode === "image" ? allocateDesktopImageProfile(root,runId) : undefined;
   const modelProfile = mode === "pretrained-system" ? allocatePretrainedSystemProfile(base) :
     mode === "model-reveal" ? allocateModelWindowProfile(base) : undefined;
-  const dataRoot = modelProfile?.dataRoot ?? path.join(base, mode === "conversation" ? "headless-conversation" :
+  const dataRoot = imageProfile?.dataRoot ?? modelProfile?.dataRoot ?? path.join(base, mode === "conversation" ? "headless-conversation" :
     mode === "presentation" ? "headless-presentation" :
     mode === "plan-review" ? "headless-plan-review" :
     mode === "window-isolation" ? "headless-window-isolation" : "headless-paired");
-  if (!modelProfile) {
+  if (!modelProfile && !imageProfile) {
     assert.ok(!lstatSync(dataRoot, { throwIfNoEntry: false }), "The Headless Desktop test requires a fresh profile.");
     mkdirSync(dataRoot);
   }
@@ -44,7 +46,7 @@ export function prepareHeadlessDesktopProfile(mode: HeadlessFixturePairing | "wi
       PYTHON_RUNTIME_ARGS: "dev-tools/scripts/qualification/visual-composer/controlled-conversation-runtime-worker.mjs",
       PYTHON_RUNTIME_WORKER_DIR: root, PYTHON_RUNTIME_QUALIFICATION_SCENARIO: "headless-conversation",
     } : {}) };
-  const seedExecutable = modelProfile ? process.env.VISUAL_COMPOSER_ELECTRON_NODE_EXECUTABLE :
+  const seedExecutable = modelProfile || imageProfile ? process.env.VISUAL_COMPOSER_ELECTRON_NODE_EXECUTABLE :
     path.join(root, "node_modules", "electron", "dist", "electron.exe");
   assert.ok(seedExecutable && path.isAbsolute(seedExecutable), "The owned Model seed executable is unavailable.");
   const seed = spawnSync(seedExecutable,
@@ -52,7 +54,7 @@ export function prepareHeadlessDesktopProfile(mode: HeadlessFixturePairing | "wi
       "dev-tools/scripts/qualification/visual-composer/visual-composer-desktop-seed.ts"],
     { cwd: root, env: { ...env, ELECTRON_RUN_AS_NODE: "1" }, windowsHide: true, timeout: 30_000 });
   assert.ok(seed.status === 0, "Unable to seed the owned Headless Desktop profile.");
-  return { dataRoot, env, modelProfile, executablePath: path.join(root, "out", "ai-system-builder-win32-x64", "ai-system-builder.exe") };
+  return { dataRoot, env, modelProfile, imageProfile, executablePath: path.join(root, "out", "ai-system-builder-win32-x64", "ai-system-builder.exe") };
 }
 
 export function seedApprovedHeadlessConversation(profile: ReturnType<typeof prepareHeadlessDesktopProfile>, workspaceId: string, modelRecordId: string) {
@@ -139,15 +141,14 @@ export async function exchangePairing(address: string, fingerprint: string, pair
 }
 
 export async function connectMcp(address: string, fingerprint: string, credential: string, onDroppedCommittedCreate?: () => void,
-  mode: HeadlessFixturePairing = "author", onProcessIdentity?: (identity: Readonly<{readPid(): number | null}>) => void) {
+  mode: HeadlessFixturePairing = "author", onProcessIdentity?: (identity: Readonly<{readPid(): number | null}>) => void,
+  imageActions = false) {
+  const flags=headlessDesktopMcpFlags(mode,imageActions);
   const client = new Client({ name: "packaged-headless-fixture", version: "1.0.0" });
   const transport = new StdioClientTransport({
     command: process.execPath, args: ["--import", "tsx", "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts"],
     env: { AISB_HEADLESS_ENDPOINT: address, AISB_HEADLESS_FINGERPRINT: fingerprint,
-      AISB_HEADLESS_CREDENTIAL: credential, ...(mode === "conversation" ? { AISB_HEADLESS_ENABLE_CONVERSATION: "1" }
-        : mode === "presentation" ? { AISB_HEADLESS_ENABLE_PRESENTATION: "1" }
-        : mode === "plan-review" ? { AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1" }
-        : { AISB_HEADLESS_ENABLE_AUTHORING: "1" }), TSX_DISABLE_CACHE: "1" },
+      AISB_HEADLESS_CREDENTIAL: credential, ...flags, TSX_DISABLE_CACHE: "1" },
     stderr: "ignore", maxBufferSize: 256 * 1024,
   });
   try { await client.connect(transport); onProcessIdentity?.(Object.freeze({readPid: () => transport.pid})); }
@@ -175,6 +176,13 @@ export async function connectMcp(address: string, fingerprint: string, credentia
     };
   }
   return client;
+}
+
+export function headlessDesktopMcpFlags(mode:HeadlessFixturePairing,imageActions=false){
+  assert.ok(["author","conversation","presentation","plan-review"].includes(mode)&&typeof imageActions==="boolean"&&(!imageActions||mode==="plan-review"),
+    "Image tools require the explicit plan-review test profile.");
+  return Object.freeze({...(mode==="conversation"?{AISB_HEADLESS_ENABLE_CONVERSATION:"1"}:mode==="presentation"?{AISB_HEADLESS_ENABLE_PRESENTATION:"1"}:
+    mode==="plan-review"?{AISB_HEADLESS_ENABLE_PLAN_REVIEW:"1"}:{AISB_HEADLESS_ENABLE_AUTHORING:"1"}),...(imageActions?{AISB_HEADLESS_ENABLE_IMAGE_ACTIONS:"1"}:{})});
 }
 
 function isCommittedCreateReply(result: unknown): boolean {

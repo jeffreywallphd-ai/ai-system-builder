@@ -10880,6 +10880,30 @@ real-host performance, native settlement or parent qualification.
 
 ### Existing image qualification inputs
 
+The real Desktop test opts its plan-review client into the same image schemas.
+Existing author/conversation/presentation/plan-review defaults stay unchanged;
+an incompatible or non-boolean image switch denies before SDK process creation.
+The test never seeds tasks/results/approvals or replaces image services, worker
+arguments or bytes. An unrelated text-sidecar peer supplies no image proof.
+Real paired UI approvals retain both modes and separate import permission.
+
+Only an exclusive fresh allocation mints image-profile cleanup. Capture original
+app methods/process identity, observe the original ComfyUI child passively, join
+original app shutdown and require both native handle outcomes and closed
+observers. Native sidecar termination is distinct from generation success; app
+shutdown must succeed. Verify original directory identity, every regular
+contained entry and unchanged ordinary cleanup bounds before removal. Missing,
+changed or unconfirmed ownership, IO, process proof or observer cleanup preserves
+the entire profile. Never remove borrowed runtime/model or published cache data.
+The fixed loopback-port check refuses an existing/uncertain listener rather than
+adopting it. Run one app with no automatic retries and preserve bounded per-run
+stage/final evidence, with no raw worker output or private prompt/credential.
+
+Definition peers, SDK fixtures and UI collection do not qualify real image
+execution or native custody. Actual output must be decoded/hashed in the original
+app and agree with its exact task/review/import facts. Supplier/checkout integrity,
+unrelated host evidence and overall roadmap acceptance remain separate.
+
 Qualification setup borrows only the compiled pinned checkpoint and declared
 existing managed installation. Passive closed declarations cannot select a
 profile, command, installer, URL or executable callback. Verify each physical

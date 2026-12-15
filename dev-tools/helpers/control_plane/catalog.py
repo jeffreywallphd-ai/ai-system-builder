@@ -63281,6 +63281,77 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+# Desktop real-image definitions and the separately requested actual feature.
+# Definition evidence never starts a package/engine or supplies a Task26 pass.
+DESKTOP_HEADLESS_IMAGE_SCOPE = (
+    "dev-tools/scripts/qualification/visual-composer/headless-image-workflow-journey.ts",
+    "dev-tools/scripts/qualification/tests/headless-image-workflow-journey.unit.test.ts",
+    "dev-tools/scripts/qualification/visual-composer/headless-image-host-profile.ts",
+    "dev-tools/scripts/qualification/tests/headless-image-host-profile.unit.test.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-images.e2e.spec.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_desktop_headless_images.py",
+    "dev-tools/README.md", "dev-tools/helpers/README.md",
+    "docs/diagnostics/ai-development-control-plane.md", "docs/context/packs/image-generation.pack.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+)
+DESKTOP_HEADLESS_IMAGE_TESTS = (DESKTOP_HEADLESS_IMAGE_SCOPE[1], DESKTOP_HEADLESS_IMAGE_SCOPE[3]) + HEADLESS_IMAGE_INPUTS_TESTS
+DESKTOP_HEADLESS_IMAGE_MCP_TESTS = (
+    "modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts",
+    "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts",
+)
+DESKTOP_HEADLESS_IMAGE_COLLECT = (DESKTOP_HEADLESS_IMAGE_SCOPE[4],
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless.e2e.spec.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-assets.e2e.spec.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts",
+)
+# The unchanged System case imports an untyped legacy lifecycle .mjs. Keep its
+# whole Playwright collection/runtime ownership; do not create a false new strict
+# entrypoint for it. Strict changed sources and the existing Asset consumer stay.
+DESKTOP_HEADLESS_IMAGE_TYPES = DESKTOP_HEADLESS_IMAGE_SCOPE[:6] + DESKTOP_HEADLESS_IMAGE_COLLECT[2:3]
+DESKTOP_HEADLESS_IMAGE_TRIGGER = DESKTOP_HEADLESS_IMAGE_SCOPE[:6] + (DESKTOP_HEADLESS_IMAGE_SCOPE[7],)
+DESKTOP_HEADLESS_IMAGE_CHECKS = {"desktop-headless-image-unit", "desktop-headless-image-types", "desktop-headless-image-mcp", "desktop-headless-image-collect",
+    "headless-image-tool-actions-unit", "headless-image-tool-actions-types", "documentation", "architecture", "agent-support", "control-plane"}
+DESKTOP_HEADLESS_IMAGE_ACTUAL = "desktop-headless-image-actual"
+DESKTOP_HEADLESS_IMAGE_REQUIRED = tuple(dict.fromkeys(DESKTOP_HEADLESS_IMAGE_SCOPE + DESKTOP_HEADLESS_IMAGE_TESTS +
+    DESKTOP_HEADLESS_IMAGE_MCP_TESTS + DESKTOP_HEADLESS_IMAGE_COLLECT + HEADLESS_IMAGE_INPUTS_REQUIRED + (
+        "dev-tools/config/playwright.visual-composer.config.ts",
+        "dev-tools/scripts/qualification/visual-composer/owned-native-process-exit.mjs",
+        "dev-tools/scripts/qualification/visual-composer/headless-model-window-profile.ts",
+        "dev-tools/scripts/qualification/visual-composer/desktop-asset-workflow-profile.ts")))
+PUBLISHED_FORM_CHECKS.update({
+    "desktop-headless-image-unit": {
+        "automatic_sources": DESKTOP_HEADLESS_IMAGE_TRIGGER, "automatic_required_files": DESKTOP_HEADLESS_IMAGE_SCOPE,
+        "automatic_coverage_sources": DESKTOP_HEADLESS_IMAGE_SCOPE, "sources": DESKTOP_HEADLESS_IMAGE_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--") + DESKTOP_HEADLESS_IMAGE_TESTS,
+        "timeout": 240,
+    },
+    "desktop-headless-image-types": {
+        "companion_to": "desktop-headless-image-unit", "sources": DESKTOP_HEADLESS_IMAGE_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx") + DESKTOP_HEADLESS_IMAGE_TYPES,
+        "timeout": 180,
+    },
+    "desktop-headless-image-mcp": {
+        "companion_to": "desktop-headless-image-unit", "sources": DESKTOP_HEADLESS_IMAGE_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=90000", "--") + DESKTOP_HEADLESS_IMAGE_MCP_TESTS,
+        "timeout": 240,
+    },
+    "desktop-headless-image-collect": {
+        "companion_to": "desktop-headless-image-unit", "sources": DESKTOP_HEADLESS_IMAGE_SCOPE,
+        "command": ("node_modules/@playwright/test/cli.js", "test", "--config=dev-tools/config/playwright.visual-composer.config.ts",
+            "--project=packaged-desktop", "--list", "--reporter=list", "--workers=1", "--retries=0", "--forbid-only") + DESKTOP_HEADLESS_IMAGE_COLLECT,
+        "timeout": 120,
+    },
+    "desktop-headless-image-actual": {
+        # Explicit only: no automatic source or companion relationship.
+        "sources": DESKTOP_HEADLESS_IMAGE_SCOPE,
+        "command": ("--import", "tsx", DESKTOP_HEADLESS_IMAGE_SCOPE[2], "--run-desktop"), "timeout": 960,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68220,6 +68291,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_headless_image_inputs.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(DESKTOP_HEADLESS_IMAGE_SCOPE)
+            and (any(name in DESKTOP_HEADLESS_IMAGE_TRIGGER for name in paths) or "desktop-headless-image-unit" in explicit_required)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= DESKTOP_HEADLESS_IMAGE_CHECKS | {DESKTOP_HEADLESS_IMAGE_ACTUAL}
+            and _DeferredSupport(root, DESKTOP_HEADLESS_IMAGE_REQUIRED)):
+        image_checks = DESKTOP_HEADLESS_IMAGE_CHECKS | ({DESKTOP_HEADLESS_IMAGE_ACTUAL} if DESKTOP_HEADLESS_IMAGE_ACTUAL in explicit_required else set())
+        selected = [check for check in checks if check["id"] in image_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "desktop-headless-image-unit", "desktop-headless-image-types", "desktop-headless-image-mcp", "desktop-headless-image-collect"}
+            covered[name] = sorted(set(covered[name]) & image_checks | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_desktop_headless_images.", "test_control_plane_headless_image_inputs.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

@@ -2,6 +2,49 @@
 
 ## Existing headless image inputs
 
+### Real Desktop image workflow
+
+The fixed `headless-image-host-profile.ts --run-desktop` developer check builds
+the current package and runs one image journey through production stdio MCP and
+the paired app. It requires the authorized existing checkpoint/managed engine
+and the existing Desktop test-window focus preference. It calls no installer,
+download, paid provider or model-quality scorer. Run one host at a time:
+
+```text
+node --import tsx dev-tools/scripts/qualification/visual-composer/headless-image-host-profile.ts --run-desktop
+```
+
+The case uses one 256 by 256 image with two sampling steps, whole-plan generation
+approval, and a separate each-change import approval. It checks original task
+lineage/progress, out-of-bounds refusal, current PNG facts, exact import replay,
+withdrawn access and the saved image after reload. The actual app decodes/hashes
+its artifact preview; a controlled output cannot qualify real generation.
+Withdrawing a plan stops new changes. The accepted task still has current read
+permission. Removing the client stops its status and image-output reads.
+
+The image profile has its own exclusive allocation/cleanup closure. Existing
+Model profiles and all four original pairing modes retain their behavior.
+Images require an explicit image switch on a plan-review client. The original
+ComfyUI child is observed without replacing arguments, results or services.
+Cleanup joins original app shutdown and native handle observations for app and
+image process before removing only the fresh profile. The sidecar can have a
+finite termination code under original Windows Stop; this is physical exit,
+not model success or a claim of graceful worker shutdown. The app must exit
+successfully. Unknown outcomes preserve the profile and earlier evidence.
+
+Borrowed installation/checkpoint files and published runtime caches remain under
+their original owners. This helper cannot remove them. The existing ordinary
+cleanup bounds remain 32 MiB per file, 128 MiB total, 4,096 entries and depth 24.
+An unrelated controlled text sidecar cannot produce image evidence. Helper
+windows stay hidden; the paired test app uses its existing focus consent.
+
+Each fresh run preserves at most 64 small stage records and one bounded final
+summary under `.local-codex/headless-image-qualification/host-runs/`. Final status
+includes cleanup and the actual failure stage. It contains only source/opaque
+image facts, finite codes and boolean checks. Definition/unit/type/collection
+passes remain partial support; actual Desktop execution needs its explicit
+`desktop-headless-image-actual` check, and supplies no parent roadmap pass.
+
 `scripts/qualification/visual-composer/headless-image-inputs.ts` verifies the
 already authorized, pinned SD1.5 checkpoint and existing managed ComfyUI. It
 never downloads, installs, repairs, launches Python, loads weights, or creates

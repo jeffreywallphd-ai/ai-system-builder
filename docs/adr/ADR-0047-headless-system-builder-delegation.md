@@ -5055,3 +5055,16 @@ adopts partial data or launches anything. The fixed Git probe reads only HEAD;
 reported source, regular Python and local hash/header facts do not attest
 checkout integrity, supplier rights, dependencies or native/runtime readiness.
 Preserve borrowed data and previous evidence; actual host journeys remain pending.
+
+The actual Desktop image test uses the production stdio client/Root and original
+paired app approvals. An explicit image switch is limited to its plan-review
+fixture; the four existing client modes and Model profile types stay intact.
+The image profile is separately allocated, carries a one-use cleanup closure,
+observes the original native image process without changing execution, and
+removes fresh data only after original shutdown, native exit and bounded tree
+checks. Retain borrowed/published runtime cache data under its original owner.
+The case verifies one small genuine PNG, task/review/import lineage, both approval
+modes, replay/withdrawal and the saved original app preview after reload. It does
+not score images. Definition, types and collection are partial support; the real
+host command is explicit. Its pass remains separate from Managed and final
+qualification, supplier/immutable-file claims and stronger storage service work.

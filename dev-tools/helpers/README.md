@@ -1,5 +1,21 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The `desktop-headless-image-*` definition slice keeps whole input/installer,
+journey/profile, official SDK/stdio and legacy default-catalog programs, strict
+new/affected types and collection of the related packaged cases. Its exact
+bounded scope and complete regular support can narrow the controller; missing,
+duplicate, unknown or explicit broader work retains fallback. Definition checks
+never imply a real app/model run. Only an explicit `desktop-headless-image-actual`
+request adds the fixed real Desktop command. Its 960-second executor cap surrounds
+the 900-second launcher and unchanged 600-second case/120-second observation;
+it changes no product, native, consent or retry limits. The actual case must
+confirm original app/image native exit and fresh-profile cleanup. Partial
+definition support cannot complete Task26 or a parent acceptance criterion.
+The unchanged System case imports an existing untyped lifecycle JavaScript
+module. Keep that whole case in collection and its actual owner, rather than
+inventing a new strict CommonJS gate for legacy code. New/changed sources, the
+original Asset consumer and browser iterable types retain strict checking.
+
 The `headless-image-inputs-*` feature profile keeps the whole input, launch-plan,
 shutdown, wiring, checkpoint, original installer and installed-startup programs,
 strict changed types and original headless action checks. Its actual check reads

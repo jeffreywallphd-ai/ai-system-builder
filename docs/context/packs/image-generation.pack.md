@@ -8,6 +8,14 @@ checks the managed Python entry without executing it. Hash/header and source
 metadata observations grant no supplier, checkout, dependency, runtime or native
 qualification. Borrowed data stays unchanged. See `dev-tools/README.md`.
 
+The real Desktop image definition uses production stdio MCP, original app
+pairing/approval controls and the installed engine. One small image has separate
+generation/import approvals and exact saved-preview checks after reload. The
+image profile owns a fresh cleanup closure and both original native observations;
+unknown outcomes preserve files. Definition/collection peers are partial support.
+Only explicit actual execution can qualify Desktop; Managed and parent closure
+remain separate. Existing default pairing profiles stay unchanged.
+
 Desktop headless image support is an explicit paired plan-review/MCP opt-in over
 the original Root image source and shared lane. Generation, same-original task
 controls, output review and separately approved import use the same app services.
