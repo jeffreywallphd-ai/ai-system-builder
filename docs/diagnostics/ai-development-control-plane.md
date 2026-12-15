@@ -6067,3 +6067,13 @@ source metadata and policy denial. It starts no image engine, model or provider,
 does not activate public tools and supplies no actual Root/browser/PostgreSQL,
 native/source-byte or final qualification. Existing routes and explicit broader
 requests stay unchanged. No test-name filter or full-system suite is added.
+
+## Private app image-forward slice
+
+The exact `IMAGE_APP_FORWARD_SCOPE` retains fixed whole-file adapter and ordinary
+app-forward tests, shared original image actions, strict Desktop/server types,
+server build and the documentation, agent, architecture and bounded controller
+gates. Complete regular support is mandatory; partial, duplicate, unknown or
+explicitly broader scopes keep the existing fallback. A passed slice qualifies
+only the private current-caller forwarding component. It grants no Task19,
+public-host, installed/native or final roadmap pass.

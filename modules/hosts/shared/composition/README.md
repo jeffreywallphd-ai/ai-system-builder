@@ -1,5 +1,31 @@
 # Shared host composition
 
+## Private in-app image forwarding
+
+The existing `composeInAppHeadlessForward` can accept one optional original image
+source with its exact host and `run` callback. Capture complete passive own fields;
+construction starts no policy, IO or model work. Both private image-plan flags
+must be configured. Missing configuration keeps normal app forwarding unchanged.
+Invalid or replaced configuration cannot become an absent-source fallback.
+
+Resolve the same current app grant and bind each request to its original
+organization, person, client, workspace and host. Recheck that identity and source
+after waits. Pass only the parsed image contract and trusted scope to the original
+image family, which retains its own IO/native work in the existing invocation.
+The adapter creates no second broker, executor, approval or model reservation.
+
+Only a known native-Promise result of `undefined` can decline a non-image plan
+step to the existing ordinary handler. A private image prompt cannot take that
+fallback. Refused, malformed or opaque outcomes never select another executor.
+After the awaited decline, recheck the exact source and caller synchronously
+before entering the ordinary handler. Its original authorization still applies.
+Parse passive results against the exact image operation or image plan step before
+disclosure; progress and Stop are not physical completion evidence.
+
+Focused original Core/SQLite assembly, image generation/control/review/import and
+ordinary-forward tests qualify this private adapter. Actual app Root, IPC,
+loopback/MCP, installed engine/model and host/final qualification remain pending.
+
 ## Private Root image-tool entry
 
 `rootHeadlessToolEntry` provides context routing for a trusted Root over the same

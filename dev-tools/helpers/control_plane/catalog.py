@@ -62818,6 +62818,44 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+IMAGE_APP_FORWARD_SCOPE = (
+    "modules/hosts/shared/composition/composeInAppHeadlessForward.ts",
+    "modules/hosts/shared/composition/tests/in-app-headless-image-forward.unit.test.ts",
+    "modules/hosts/shared/composition/README.md",
+    "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_image_app_forward.py",
+    "dev-tools/helpers/README.md",
+    "docs/diagnostics/ai-development-control-plane.md",
+)
+IMAGE_APP_FORWARD_NODE_TESTS = (IMAGE_APP_FORWARD_SCOPE[1],
+    "modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts")
+IMAGE_APP_FORWARD_CHECKS = {
+    "headless-image-app-forward-unit", "headless-image-app-forward-types",
+    "headless-image-tool-actions-unit", "headless-image-tool-actions-types",
+    "headless-image-plan-approval-desktop-types", "headless-image-plan-approval-server-types",
+    "normal-image-generation-server-build", "documentation", "agent-support", "architecture", "control-plane",
+}
+IMAGE_APP_FORWARD_REQUIRED = tuple(dict.fromkeys(IMAGE_APP_FORWARD_SCOPE + IMAGE_APP_FORWARD_NODE_TESTS +
+    IMAGE_TOOL_ACTIONS_SUPPORT + IMAGE_TOOL_ACTIONS_TRANSPORT + IMAGE_TOOL_ACTIONS_TESTS + ROOT_IMAGE_ENTRY_SCOPE[:6] +
+    ("dev-tools/config/contributor-check-profiles.json", "apps/desktop/tsconfig.desktop.json",
+     "apps/server/tsconfig.json", "dev-tools/helpers/tests/test_control_plane_focused.py")))
+PUBLISHED_FORM_CHECKS.update({
+    "headless-image-app-forward-unit": {
+        "automatic_sources": IMAGE_APP_FORWARD_SCOPE[:2] + (IMAGE_APP_FORWARD_SCOPE[5],),
+        "automatic_required_files": IMAGE_APP_FORWARD_SCOPE[:2] + (IMAGE_APP_FORWARD_SCOPE[5],),
+        "automatic_coverage_sources": IMAGE_APP_FORWARD_SCOPE, "sources": IMAGE_APP_FORWARD_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=15000", "--") + IMAGE_APP_FORWARD_NODE_TESTS,
+        "timeout": 180,
+    },
+    "headless-image-app-forward-types": {
+        "companion_to": "headless-image-app-forward-unit", "sources": IMAGE_APP_FORWARD_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") +
+            IMAGE_APP_FORWARD_SCOPE[:2] + IMAGE_APP_FORWARD_NODE_TESTS[1:], "timeout": 180,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -67663,6 +67701,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_root_image_entry.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (len(paths) == len(IMAGE_APP_FORWARD_SCOPE)
+            and set(paths) == set(IMAGE_APP_FORWARD_SCOPE)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= IMAGE_APP_FORWARD_CHECKS
+            and "headless-image-app-forward-unit" in selected_ids
+            and _DeferredSupport(root, IMAGE_APP_FORWARD_REQUIRED)):
+        selected = [check for check in checks if check["id"] in IMAGE_APP_FORWARD_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-image-app-forward-unit", "headless-image-app-forward-types"}
+            covered[name] = sorted(set(covered[name]) & IMAGE_APP_FORWARD_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_image_app_forward.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

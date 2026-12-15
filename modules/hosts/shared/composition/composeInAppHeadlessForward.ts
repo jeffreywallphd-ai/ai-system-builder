@@ -3,22 +3,61 @@ import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {HEADLESS_READ_OPERATIONS, parseHeadlessReadRequest, readHeadlessPlanReviewAgentRequest,
   readHeadlessPlanStepRequest, readHeadlessModelTaskCancellationRequest, readHeadlessTrainingCancellationRequest,
   readHeadlessSystemBuildCancellationRequest, readHeadlessSystemTestTaskRequest, readHeadlessSystemTestCancellationRequest,
-  readHeadlessLocalFileImportRequest, readHeadlessProviderFileImportRequest} from "../../../contracts/headless";
+  readHeadlessLocalFileImportRequest, readHeadlessProviderFileImportRequest,
+  isHeadlessHostIncarnationId, readHeadlessImageActionRequest, readHeadlessImageActionResult, readHeadlessPlanStepResult,
+  type HeadlessHostIncarnationId, type HeadlessPlanStepRequest, type HeadlessImageReadRequest, type HeadlessImageCancellationRequest} from "../../../contracts/headless";
 import type {InAppAssistantCaller} from "../../../application/ports/frontier-assistant";
 import type {startDesktopHeadlessLoopback, DesktopHeadlessAuthoringWireGrant} from "../../../adapters/transport/headless-loopback/startDesktopHeadlessLoopback";
 import type {HeadlessCatalogForward, HeadlessCatalogForwardResult} from "../../../adapters/transport/headless-mcp/headlessCatalogForwarding";
-import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
+import {captureOriginalModelData, observeOriginalModelPromise, originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
+import type {composeHeadlessImageToolActions} from "./headlessImageToolActions";
 
-type Ports = Pick<Parameters<typeof startDesktopHeadlessLoopback>[0], "read" | "planReview" | "modelTaskControl" | "dataPreview">;
+type OriginalPorts = Pick<Parameters<typeof startDesktopHeadlessLoopback>[0], "read" | "planReview" | "modelTaskControl" | "dataPreview">;
+type Ports = Omit<OriginalPorts, "planReview"> & {readonly planReview?: NonNullable<OriginalPorts["planReview"]> & {
+  readonly allowModelImageGeneration?: true; readonly allowModelImageImport?: true;
+}};
 const denied = Object.freeze({ok: false, code: "headless.forbidden"} as const);
 const unavailable = Object.freeze({ok: false, code: "headless.unavailable"} as const);
+type ImageActions = Pick<ReturnType<typeof composeHeadlessImageToolActions>, "run"> & {readonly hostIncarnationId: HeadlessHostIncarnationId};
+
+/** Optional private source only. Invalid selection cannot become an absent-source
+ * fallback, and discovery/capture invokes no provider or currentness callback. */
+function captureImageActions(options: object) {
+  const invalid = {source: undefined, run: undefined, host: undefined, same: () => false};
+  try {
+    if (types.isProxy(options)) return invalid;
+    const descriptor = Object.getOwnPropertyDescriptor(options, "imageActions");
+    if (!descriptor && "imageActions" in options || descriptor && (!descriptor.enumerable || !("value" in descriptor))) return invalid;
+    const supplied = descriptor?.value;
+    const sameSelection = () => {
+      const latest = Object.getOwnPropertyDescriptor(options, "imageActions");
+      return descriptor ? !!latest?.enumerable && "value" in latest && latest.value === supplied : !latest && !("imageActions" in options);
+    };
+    if (supplied === undefined) return {source: undefined, run: undefined, host: undefined, same: sameSelection};
+    if (!supplied || typeof supplied !== "object" || types.isProxy(supplied)) return invalid;
+    const prototype = Object.getPrototypeOf(supplied), keys = ["hostIncarnationId", "run"];
+    if (prototype !== Object.prototype && prototype !== null) return invalid;
+    const fields = readStrictPassiveRecord(supplied, keys);
+    if (Object.keys(fields).length !== 2 || !isHeadlessHostIncarnationId(fields.hostIncarnationId) ||
+        typeof fields.run !== "function" || types.isProxy(fields.run)) return invalid;
+    return {source: supplied as ImageActions, run: fields.run as ImageActions["run"], host: fields.hostIncarnationId, same() {
+      try {
+        if (!sameSelection() || types.isProxy(supplied) || Object.getPrototypeOf(supplied) !== prototype) return false;
+        const current = readStrictPassiveRecord(supplied, keys);
+        return Object.keys(current).length === 2 && keys.every(key => current[key] === fields[key]);
+      } catch {return false;}
+    }};
+  } catch {return invalid;}
+}
 
 /** Private Root adapter. Reuses the original authorized read/plan handlers and
  * their publication owners. It creates no external registration or executor.
  * Legacy direct-authoring, conversation and window-control roles stay separate. */
 export function composeInAppHeadlessForward(options: Ports & {
   readonly resolveGrant: (caller: InAppAssistantCaller) => Promise<DesktopHeadlessAuthoringWireGrant | undefined>;
+  readonly imageActions?: ImageActions;
 }): (caller: InAppAssistantCaller, ...args: Parameters<HeadlessCatalogForward>) => ReturnType<HeadlessCatalogForward> {
+  const images = captureImageActions(options);
   const {resolveGrant, read, planReview, modelTaskControl, dataPreview} = options;
   const capture = <T extends object, K extends keyof T>(owner: T | undefined, key: K): T[K] | undefined =>
     owner ? originalModelMethod(owner, key) : undefined;
@@ -31,7 +70,13 @@ export function composeInAppHeadlessForward(options: Ports & {
     capture(planReview, "execute") === plan && capture(planReview, "runStep") === step && capture(planReview, "cancelSystemBuild") === cancelBuild &&
     capture(planReview, "readSystemTestTask") === readTest && capture(planReview, "cancelSystemTest") === cancelTest &&
     capture(modelTaskControl, "execute") === cancelDownload && capture(modelTaskControl, "executeTraining") === cancelTraining &&
-    capture(dataPreview, "execute") === previewLocal && capture(dataPreview, "executeProvider") === previewProvider;
+    capture(dataPreview, "execute") === previewLocal && capture(dataPreview, "executeProvider") === previewProvider && images.same();
+  const imageCapabilities = () => !!planReview && !types.isProxy(planReview) &&
+    ["allowModelImageGeneration", "allowModelImageImport"].every(key => {
+      const value = Object.getOwnPropertyDescriptor(planReview, key);
+      return !!value && "value" in value && value.value === true;
+    });
+  const imageConfigured = !!images.source && imageCapabilities();
   return async (caller, request, signal) => {
     const current = () => fixed() && caller.isCurrent() === true;
     const delivery = () => current() && !signal?.aborted;
@@ -43,6 +88,31 @@ export function composeInAppHeadlessForward(options: Ports & {
           grant.planReview !== true || grant.authoring?.length || grant.conversation || grant.presentation || grant.isCurrent?.() !== true) return;
       return {...grant, isReadCurrent: delivery, isOperationCurrent: delivery};
     };
+    // Bind this request to the original trusted caller, rather than following a
+    // mutable caller to a different subject while the original work is pending.
+    const imageHost = caller.hostIncarnationId;
+    const imageScope = Object.freeze({organizationId: caller.organizationId, principalId: caller.principalId,
+      workspaceId: caller.workspaceId, registeredClientId: caller.registeredClientId});
+    const imageCurrent = () => delivery() && imageConfigured && imageCapabilities() && images.host === imageHost &&
+      caller.hostIncarnationId === imageHost && caller.organizationId === imageScope.organizationId && caller.principalId === imageScope.principalId &&
+      caller.workspaceId === imageScope.workspaceId && caller.registeredClientId === imageScope.registeredClientId && fixed();
+    async function image(request: HeadlessPlanStepRequest | HeadlessImageReadRequest | HeadlessImageCancellationRequest): Promise<HeadlessCatalogForwardResult | undefined> {
+      if (!images.source || !images.run || !imageCurrent() || !await fresh() || !imageCurrent()) return denied;
+      // The original image family retains its IO/native participants before any
+      // effect. This adapter never creates another executor or model lease.
+      const raw: unknown = Reflect.apply(images.run, images.source, [request, imageScope, imageCurrent]);
+      const pending = observeOriginalModelPromise(raw, value => ({ok: true as const, value}), () => ({ok: false as const}));
+      if (!pending || Object.getOwnPropertyDescriptor(raw, "then")) return unavailable;
+      const observed = await pending as {readonly ok: true; readonly value: unknown} | {readonly ok: false};
+      if (!observed.ok || !imageCurrent() || !await fresh() || !imageCurrent()) return denied;
+      if (observed.value === undefined) return request.operation === "plan.run-step" && request.transient?.prompt === undefined ? undefined : unavailable;
+      const data = captureOriginalModelData(observed.value, () => Error("The original image reply is unavailable."));
+      const parsed = request.operation === "plan.run-step" ? readHeadlessPlanStepResult(data, request.input,
+        {allowLocalFileSave: false, allowModelImageGeneration: true, allowModelImageImport: true}) : readHeadlessImageActionResult(data, request);
+      if (request.operation === "plan.run-step" && parsed.ok && (!("operation" in parsed.value) ||
+          parsed.value.operation !== "models.generate-image" && parsed.value.operation !== "models.import-images")) return unavailable;
+      return imageCurrent() ? parsed : denied;
+    }
     // A result wrapper is not publication permission. Only the original owner
     // can publish an accepted step or re-read a current task under its lock.
     async function publish(outcome: unknown): Promise<HeadlessCatalogForwardResult> {
@@ -66,6 +136,12 @@ export function composeInAppHeadlessForward(options: Ports & {
       if (types.isProxy(request) || !delivery()) return denied;
       const grant = await fresh(); if (!grant) return denied;
       const host = caller.hostIncarnationId;
+      if (request.operation === "models.preview-image-inputs" || request.operation === "models.image-task" ||
+          request.operation === "models.review-images" || request.operation === "models.cancel-image") {
+        const parsed = readHeadlessImageActionRequest(request, host);
+        if (!parsed.ok || parsed.request.input.workspaceId !== imageScope.workspaceId) return denied;
+        return await image(parsed.request) ?? unavailable;
+      }
       if ((HEADLESS_READ_OPERATIONS as readonly string[]).includes(request.operation)) {
         const parsed = parseHeadlessReadRequest(request, host);
         if (!parsed.ok || "workspaceId" in parsed.request.input && parsed.request.input.workspaceId !== caller.workspaceId) return denied;
@@ -85,8 +161,15 @@ export function composeInAppHeadlessForward(options: Ports & {
         return await fresh() ? result : denied;
       }
       if (request.operation === "plan.run-step") {
-        const parsed = readHeadlessPlanStepRequest(request, host);
+        const parsed = readHeadlessPlanStepRequest(request, host, {allowModelImageGeneration: imageConfigured});
         if (!parsed.ok || parsed.request.input.workspaceId !== caller.workspaceId || !planReview || !step || planReview.hostIncarnationId !== host) return denied;
+        if (images.source) {
+          const selected = await image(parsed.request);
+          if (selected !== undefined) return selected;
+          // The decline crossed an await. A queued withdrawal can run after
+          // the source's final check; fence exact source/caller before entry.
+          if (!imageCurrent()) return denied;
+        }
         return await publish(await Reflect.apply(step, planReview, [parsed.request, grant, fresh]));
       }
       if (request.operation === "models.cancel-download" || request.operation === "models.cancel-training") {

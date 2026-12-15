@@ -1,5 +1,35 @@
 # Headless System Builder threat model
 
+## Private in-app image-source forwarding
+
+Security-relevant: add one optional private image source to the existing in-app
+forwarder. Capture its own passive host/callback without effects. Refuse proxy,
+inherited, active, incomplete or changed configuration. Read captured original
+callbacks, not a late getter. Require the complete image-plan configuration;
+absent sources preserve existing non-image traffic and public image denial.
+
+The original current grant and per-request caller snapshot bind person, client,
+organization, workspace and host. Recheck after permission and source waits and
+after the last currentness callback. JSON supplies no actor, callback, permission
+or model lease. The original image family owns task/IO/native admission; this
+adapter adds no executor or route to another runtime.
+
+Observe only original native-Promise returns. Never assimilate a foreign thenable
+or own `then` hook. Only an explicit known `undefined` decline permits ordinary
+non-image plan execution, and never when a transient image prompt is present.
+Refusals, faults, source replacement and unknown outcomes cannot trigger that
+fallback. After an awaited decline, a final synchronous source/caller fence precedes
+ordinary business entry; queued withdrawal cannot select that fallback. The
+ordinary owner's own fresh authorization and publication checks remain required.
+Copy passive results and validate the exact operation, task and scope with the
+existing closed contracts. Private paths, prompts and debug fields cannot be
+published through this adapter. A reply or Stop result proves no native exit.
+
+Controlled original Core/SQLite fixtures cover shared admission, generation,
+progress, output review, separate import approval and Stop, plus ordinary app
+compatibility. They grant no public Root/transport activation, installed-engine
+or real model, native custody, host workflow or parent qualification.
+
 ## Private Root image-tool context and foreground delivery
 
 The registered original Root can create a passive private forward/current entry.

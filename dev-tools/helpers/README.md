@@ -1106,3 +1106,15 @@ support file, unknown/duplicate/partial scopes and explicit broader fallback, an
 executes the actual fixed Node program. No arbitrary command or test-name filter
 is accepted. Historical routes and full-framework qualification remain intact;
 these focused passes cannot clear unrelated pending evidence.
+
+## Private app image-forward checks
+
+`headless-image-app-forward-unit` runs the complete original app image-forward and
+ordinary-forward files, with a strict-type companion. The slice also retains
+original Desktop/server type consumers, shared image actions and server build.
+Only the exact eight-file adapter slice with all regular support can select its
+bounded controller route.
+Missing/nonregular support, partial/duplicate/unknown scopes or explicitly broader
+checks retain the normal fallback. No test-name filtering or full-system/model
+execution is introduced. This is private adapter evidence, not public app/engine,
+native or parent qualification.
