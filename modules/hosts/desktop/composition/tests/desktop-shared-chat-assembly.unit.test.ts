@@ -21,6 +21,9 @@ test("actual Desktop Root uses the original shared chat reservation before norma
   const handlers=new Map<string,Function>();
   host.registerDesktopIpc({ipcMain:{handle(channel,handler){handlers.set(channel,handler);}},senderTrust:{isTrustedSender:()=>true},
     storageRootDirectory:f.folder,runtimeRootDirectory:join(f.folder,"runtime")});
+  const imageSources = host.getHeadlessImageSources(); assert.ok(imageSources);
+  assert.equal(host.getHeadlessImageSources(), imageSources, "Same private retained handle.");
+  assert.ok(imageSources.imageGenerationReview); assert.ok(imageSources.imageImportReview);
   for(const [channel,request] of [
     [DESKTOP_MODEL_DOWNLOAD_START_REQUEST_CHANNEL,createDesktopModelDownloadStartRequest({workspaceId:f.workspaceId,
       provider:"huggingface",modelRecordId:"model.synthetic-download",modelId:"synthetic/model",revision:"a".repeat(40)})],

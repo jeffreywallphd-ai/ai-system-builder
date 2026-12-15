@@ -1100,3 +1100,28 @@ options enable no Root, tool, native execution, installation or implicit import;
 the generic System step executor still refuses images. Focused Core/SQLite tests
 use declared controlled source metadata. Actual host/engine workflows and final
 qualification remain separate.
+
+## Private original image sources
+
+`getHeadlessImageSources()` returns a main-process-only handle after IPC
+composition. Reading the handle and its two metadata validators starts no image
+feature or IO. Explicit scoped image requests retain original foreground and
+setup IO before preparing the same retained Assets/Model, image application,
+Comfy and artifact owners. Ordinary approved steps and unknown task controls
+leave these features unloaded. The runtime lookup uses the already retained
+original generation instance; it never calls a lazy getter.
+
+Generation validates current Model metadata and exact approved checkpoint bytes.
+The inspector uses the saved positive Model byte count as its read ceiling;
+unknown sizes deny. Exact checkpoint preparation keeps its approved byte ceiling
+and preflights space for the existing eight 64 MiB output-file bound. This is
+bounded local preflight, not a physical quota or protection from hostile
+processes under the same account. Import needs a separate approved plan and the
+same retained output review. Cancellation does not confer import permission.
+
+Shutdown closes new source admission and joins original setup/foreground IO
+before stopping owned runtimes. Unsupported setup/IO stays unconfirmed; replies
+and metadata never settle independent native owners. Public app, popup approval,
+IPC, loopback and MCP image entries remain unconfigured in this component.
+Controlled Core/SQLite/source tests do not qualify an installed image engine,
+actual host workflow or the roadmap.

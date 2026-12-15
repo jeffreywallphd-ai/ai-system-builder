@@ -6077,3 +6077,10 @@ gates. Complete regular support is mandatory; partial, duplicate, unknown or
 explicitly broader scopes keep the existing fallback. A passed slice qualifies
 only the private current-caller forwarding component. It grants no Task19,
 public-host, installed/native or final roadmap pass.
+
+The exact `DESKTOP_IMAGE_SOURCES_SCOPE` has fixed whole-file Desktop original
+source/lifetime/Root/shutdown/startup checks and strict source/host types, plus
+existing shared image/app compatibility, server build and docs/agent/architecture
+gates. Its bounded controller tests complete support and all conservative
+fallback cases and executes the actual fixed Node program. A component pass
+grants no public image capability, installed/native evidence or parent pass.

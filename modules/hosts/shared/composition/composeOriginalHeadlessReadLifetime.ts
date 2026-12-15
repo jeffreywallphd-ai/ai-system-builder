@@ -1,5 +1,5 @@
 import {types} from "node:util";
-import type {HeadlessReadResult, HeadlessModelTaskCancellationResult, HeadlessTrainingTaskResult} from "../../../contracts/headless";
+import type {HeadlessReadResult, HeadlessModelTaskCancellationResult, HeadlessTrainingTaskResult, HeadlessImageActionResult, HeadlessPlanStepResult} from "../../../contracts/headless";
 import type {startDesktopHeadlessLoopback} from "../../../adapters/transport/headless-loopback";
 import {captureOriginalTrainingInvocationRegistration} from "./originalModelInvocationScope";
 import {observeOriginalHeadlessPromise} from "./originalHeadlessPromise";
@@ -10,6 +10,14 @@ type DataPreviewFacade = NonNullable<Parameters<typeof startDesktopHeadlessLoopb
 type LocalPreviewResult = Awaited<ReturnType<DataPreviewFacade["execute"]>>;
 type ProviderPreviewResult = Awaited<ReturnType<NonNullable<DataPreviewFacade["executeProvider"]>>>;
 type OriginalRegistration = ReturnType<typeof captureOriginalTrainingInvocationRegistration>;
+
+/** Fixed Desktop image-source setup and foreground IO. Native/checkpoint owners
+ * remain independent participants in the same original invocation. */
+export function composeOriginalHeadlessImageActionLifetime<Args extends unknown[]>(register: OriginalRegistration,
+  source: (...args: Args) => Promise<HeadlessImageActionResult | HeadlessPlanStepResult | undefined>) {
+  if (!register) throw new Error("Original image registration is unavailable.");
+  return composeOriginalForegroundLifetime(register, source, unavailable);
+}
 
 /** Private composition for the two fixed read pipelines, never a request-selected
  * executor. Their own closed I/O is one original participant. It cannot settle

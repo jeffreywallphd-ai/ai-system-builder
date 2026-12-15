@@ -159,3 +159,10 @@ pending beyond synthetic Root/API/SDK tests. See ADR47 and ADR49.
   proof. These checks do not qualify default activation, Managed chat, drawer UX,
   installed hosts, providers or final roadmap completion. See ADR-0047 and the
   Headless threat model before changing these boundaries.
+
+Desktop image-source composition is a private main-process handle over retained
+original feature owners. Construction/discovery is inert; ordinary steps and
+unknown controls do not load image features. Shutdown joins setup IO before
+stopping runtimes. Source qualification does not enable public/app/approval
+image entries or qualify actual native workflows. See the Desktop composition
+README and headless threat model.

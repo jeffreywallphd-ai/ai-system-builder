@@ -11,6 +11,7 @@ import {createOrganizationId} from "../../../../contracts/organization";
 import {composeOriginalHeadlessReadLifetime, composeOriginalHeadlessPlanMetadataLifetime,
   composeOriginalHeadlessPlanStepLifetime, composeOriginalHeadlessSystemTestReadLifetime,
   composeOriginalHeadlessSystemTestCancelLifetime, composeOriginalHeadlessSystemBuildCancelLifetime} from "../composeOriginalHeadlessReadLifetime";
+import {composeOriginalHeadlessImageActionLifetime} from "../composeOriginalHeadlessReadLifetime";
 import {captureOriginalTrainingInvocationRegistration} from "../originalModelInvocationScope";
 import type {HeadlessAutomationInvocation} from "../../../../application/ports/headless-automation";
 
@@ -48,6 +49,15 @@ function fixture(managed: boolean, capture?: object) {
 }
 
 const unavailable = {ok: false, code: "headless.unavailable"} as const;
+
+test("fixed image lifetime requires an original and owns setup independently of native participants", async () => {
+  assert.throws(() => composeOriginalHeadlessImageActionLifetime(undefined, async () => unavailable));
+  let original!: HeadlessAutomationInvocation<unknown>, release!: () => void;
+  const pending = new Promise<void>(resolve => {release = resolve;});
+  const run = composeOriginalHeadlessImageActionLifetime(value => {original = value; return true;}, async () => {await pending; return unavailable;});
+  const result = run(); assert.equal(await original.isSettled(), false);
+  release(); assert.deepEqual(await result, unavailable); assert.equal(await original.isSettled(), true);
+});
 function ownedRead(source: () => Promise<HeadlessReadResult>) {
   let original: HeadlessAutomationInvocation<unknown> | undefined;
   const options = {originalModelInvocationCapture: {retainOriginalInvocation(value: HeadlessAutomationInvocation<unknown>) {

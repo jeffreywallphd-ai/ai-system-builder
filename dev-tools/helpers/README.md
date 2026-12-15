@@ -1118,3 +1118,25 @@ Missing/nonregular support, partial/duplicate/unknown scopes or explicitly broad
 checks retain the normal fallback. No test-name filtering or full-system/model
 execution is introduced. This is private adapter evidence, not public app/engine,
 native or parent qualification.
+
+## Desktop original image-source checks
+
+`headless-desktop-image-sources-unit` runs four fixed whole-file source, original
+lifetime, actual Root and startup-laziness consumers. Its separate Vitest
+companion runs the two shutdown and assistant-drain files.
+The fixed Node program also retains the three providers' protocol consumers,
+the actual Desktop assistant plan-IO flow, and the complete 35-tool app catalog
+regression. The provider bound matches the existing shared port; all other
+payload/permission limits remain unchanged and a 36-tool definition refuses.
+The public approval contract also preserves all 35 names; the shared port derives
+that count from the contract. Original API/IPC correlation and malformed/overflow
+denials remain covered.
+Its strict-type companion and original image/app/host type/build checks remain
+selected. Only the exact twenty-four-file source slice with complete regular support
+uses its bounded controller route. Partial, duplicate, unknown, missing or
+nonregular support and explicitly broader requests retain the normal fallback.
+One exact nine-file successor correction uses the same full programs only when
+all fifteen inherited source files retain their pinned content. Fresh candidate
+verification and review cover all twenty-four declared owned paths; no old pass
+or altered Work baseline is accepted. Any inherited source drift keeps fallback.
+No test-name filter, model-accuracy rerun or full-system qualification is added.

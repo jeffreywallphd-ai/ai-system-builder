@@ -1391,3 +1391,9 @@ stays unknown even if checkpoint IO has closed. Generic resolvers remain held.
 Other original metadata, native and cleanup participants still retain the same
 shared lane. The saved issued task remains uncertain and cannot be replayed as
 a fresh start. This adds no retry, reset, cleanup or public-host authority.
+
+The fixed `composeOriginalHeadlessImageActionLifetime` consumer requires an
+original registration before Desktop image setup/foreground IO. It shares the
+existing original invocation and model lane. Its known foreground closure cannot
+retire independent native, checkpoint, output or metadata participants. Unknown
+source effects remain held. No request chooses a source or an executor.

@@ -9,7 +9,7 @@ Explicit global TLS-verification disablement refuses before credential/network u
 Factories bind original methods and perform no I/O. The original credential
 service remains responsible for current organization/provider use permission.
 The host must also authorize source disclosure, spending and global admission.
-This adapter is not selected by production hosts yet.
+Configured app hosts select these adapters through the shared assistant controller.
 
 Requests use explicit model/output/deadline choices, function tools only,
 `parallel_tool_calls:false`, `store:false`, `background:false` and disabled truncation.
@@ -30,7 +30,11 @@ diagnostics. Returned failures use fixed codes.
 ## Bounds and original ownership
 
 Requests and history are limited to 256 KiB, with at most 128 history items and
-32 admitted reply attempts. Tool discovery retains the existing 34-tool ceiling.
+32 admitted reply attempts. The original catalog retains its 34-tool ceiling.
+The app can add its existing user-input tool, for at most 35 tools, as defined by
+the shared application port. All provider adapters use that same bound; a
+36-tool definition is refused before any credential or network use. Adding the
+question tool grants no action permission, approval or additional model lane.
 User text/instructions are limited to 32 KiB, output text to 64 KiB, function
 arguments to 16 KiB and tool results to 128 KiB. The host explicitly selects
 1–8192 output tokens and a 1000–180000 ms deadline within this adapter's ceilings.

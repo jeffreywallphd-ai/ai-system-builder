@@ -62856,6 +62856,78 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+DESKTOP_IMAGE_SOURCES_SCOPE = (
+    "modules/hosts/desktop/composition/composeDesktopHeadlessImageSources.ts",
+    "modules/hosts/desktop/composition/composeDesktopHost.ts",
+    "modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-image-sources.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts",
+    "modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts",
+    "modules/hosts/desktop/composition/README.md",
+    "modules/hosts/shared/composition/README.md",
+    "docs/context/packs/desktop-host.pack.md",
+    "docs/context/packs/image-generation.pack.md",
+    "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_desktop_image_sources.py",
+    "dev-tools/helpers/README.md",
+    "docs/diagnostics/ai-development-control-plane.md",
+    "modules/hosts/desktop/composition/tests/desktop-assistant-read-drain.unit.test.ts",
+    "modules/adapters/model/frontier/createFrontierAssistantProviderAdapter.ts",
+    "modules/adapters/model/frontier/tests/openai-frontier-assistant.unit.test.ts",
+    "modules/adapters/model/frontier/tests/frontier-app-tool-catalog.unit.test.ts",
+    "modules/adapters/model/frontier/README.md",
+    "modules/contracts/frontier-assistant/frontier-assistant.ts",
+    "modules/contracts/frontier-assistant/tests/frontier-assistant.unit.test.ts",
+    "modules/contracts/frontier-assistant/README.md",
+    "modules/application/ports/headless-tools/headless-tool-broker.port.ts",
+)
+# Exact successor correction only. The inherited original contribution is
+# fixed by content; fresh full source/consumer checks and review are mandatory.
+DESKTOP_IMAGE_SOURCES_CORRECTION_SCOPE = ('dev-tools/helpers/README.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_desktop_image_sources.py', 'docs/security/headless-system-builder-threat-model.md', 'modules/application/ports/headless-tools/headless-tool-broker.port.ts', 'modules/contracts/frontier-assistant/README.md', 'modules/contracts/frontier-assistant/frontier-assistant.ts', 'modules/contracts/frontier-assistant/tests/frontier-assistant.unit.test.ts', 'modules/hosts/desktop/composition/composeDesktopHeadlessImageSources.ts')
+DESKTOP_IMAGE_SOURCES_ADOPTED_GUARDS = {'modules/hosts/desktop/composition/composeDesktopHost.ts': ('159ab820c5397d9c9133c831a58d387a90aea77a08722aeb1a8fa47011797615', ()), 'modules/hosts/shared/composition/composeOriginalHeadlessReadLifetime.ts': ('7be137afd392468b8e8d5947a30914ab4b4257564527cd4260ac6a2f907906a9', ()), 'modules/hosts/desktop/composition/tests/desktop-headless-image-sources.unit.test.ts': ('fda1bb45d0515d2162b6c7fa64233a70e6c0bf953980067bbcdadecc7ad2af7f', ()), 'modules/hosts/desktop/composition/tests/desktop-shared-chat-assembly.unit.test.ts': ('9e0cb70c9426336e2d64590d73182cfb4e256ea0f58c99fe92f69ae9f78c5a5a', ()), 'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts': ('5743bba837518b89f3db066e9dc97ea656f360814c1ffdecf254bbc0e3952d0e', ()), 'modules/hosts/desktop/composition/README.md': ('0fa662f3a6241eaffc43136ec9faa4cfa216cc0c3c00211df9ce5f46690b8822', ()), 'modules/hosts/shared/composition/README.md': ('dba4cecdf83b482b08d089a68391ebeae5f5ec1be6a8e722b009799e265e1d0f', ()), 'docs/context/packs/desktop-host.pack.md': ('98184b5d4a46bf406e00bfade77f70b8f3099b1ffa2f14f98a4e31bbb28d9337', ()), 'docs/context/packs/image-generation.pack.md': ('7eb5623539eadea5226f0ac9295a20aa60d8abe10e9feade57bc78dd6c522848', ()), 'docs/diagnostics/ai-development-control-plane.md': ('22af73f5c08d14aa2162630a1a008975d16af16f7a881e7557b32c88aa3a8c88', ()), 'modules/hosts/desktop/composition/tests/desktop-assistant-read-drain.unit.test.ts': ('00c9b4e210c7fd83521749abb49fdceb4c7daea7afa5ccfb336123e7889f3ca0', ()), 'modules/adapters/model/frontier/createFrontierAssistantProviderAdapter.ts': ('648d65f9fe77e0997c3b5b437825af040a93ea85e656f9a63a4a2972aa17c459', ()), 'modules/adapters/model/frontier/tests/openai-frontier-assistant.unit.test.ts': ('3a06cc57b038fe50fda6159d952c7e585960c7ce580a2d1ba9695a56a16be447', ()), 'modules/adapters/model/frontier/tests/frontier-app-tool-catalog.unit.test.ts': ('6d617f50ebec3089a4ad3afbd02ec1eb887e0c7c63a4ebf0dd0e5eb46ae61285', ()), 'modules/adapters/model/frontier/README.md': ('084f308328ff5f8bbef327c7254e24725a9ecbb83c703f7e827a2dfe1a670bff', ())}
+
+DESKTOP_IMAGE_SOURCES_NODE_TESTS = DESKTOP_IMAGE_SOURCES_SCOPE[3:6] + (
+    "modules/hosts/desktop/composition/tests/desktopStartupLazyComposition.unit.test.ts",
+    "modules/adapters/model/frontier/tests/frontier-app-tool-catalog.unit.test.ts",
+    "modules/adapters/model/frontier/tests/openai-frontier-assistant.unit.test.ts",
+    "modules/adapters/model/frontier/tests/anthropic-frontier-assistant.unit.test.ts",
+    "modules/adapters/model/frontier/tests/gemini-frontier-assistant.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-assistant-plan-io.unit.test.ts",
+    "modules/contracts/frontier-assistant/tests/frontier-assistant.unit.test.ts",
+)
+DESKTOP_IMAGE_SOURCES_VITEST_TESTS = (
+    "modules/hosts/desktop/composition/tests/desktop-owned-shutdown.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-assistant-read-drain.unit.test.ts",
+)
+DESKTOP_IMAGE_SOURCES_CHECKS = IMAGE_APP_FORWARD_CHECKS | {
+    "headless-desktop-image-sources-unit", "headless-desktop-image-sources-types", "headless-desktop-image-sources-vitest",
+    "normal-image-generation-node", "normal-image-generation-types",
+}
+DESKTOP_IMAGE_SOURCES_REQUIRED = tuple(dict.fromkeys(DESKTOP_IMAGE_SOURCES_SCOPE + DESKTOP_IMAGE_SOURCES_NODE_TESTS +
+    DESKTOP_IMAGE_SOURCES_VITEST_TESTS + IMAGE_APP_FORWARD_REQUIRED + IMAGE_APP_FORWARD_NODE_TESTS +
+    ("dev-tools/helpers/run_vitest_checks.mjs", "node_modules/vitest/package.json")))
+PUBLISHED_FORM_CHECKS.update({
+    "headless-desktop-image-sources-unit": {
+        "automatic_sources": DESKTOP_IMAGE_SOURCES_SCOPE[:6] + (DESKTOP_IMAGE_SOURCES_SCOPE[12],),
+        "automatic_required_files": DESKTOP_IMAGE_SOURCES_SCOPE[:6] + (DESKTOP_IMAGE_SOURCES_SCOPE[12],),
+        "automatic_coverage_sources": DESKTOP_IMAGE_SOURCES_SCOPE, "sources": DESKTOP_IMAGE_SOURCES_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=20000", "--") + DESKTOP_IMAGE_SOURCES_NODE_TESTS,
+        "timeout": 240,
+    },
+    "headless-desktop-image-sources-types": {
+        "companion_to": "headless-desktop-image-sources-unit", "sources": DESKTOP_IMAGE_SOURCES_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM") +
+            DESKTOP_IMAGE_SOURCES_SCOPE[:6] + DESKTOP_IMAGE_SOURCES_SCOPE[16:19] +
+            (DESKTOP_IMAGE_SOURCES_SCOPE[20], DESKTOP_IMAGE_SOURCES_SCOPE[21], DESKTOP_IMAGE_SOURCES_SCOPE[23]), "timeout": 180,
+    },
+    "headless-desktop-image-sources-vitest": {
+        "companion_to": "headless-desktop-image-sources-unit", "sources": DESKTOP_IMAGE_SOURCES_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + DESKTOP_IMAGE_SOURCES_VITEST_TESTS, "timeout": 180,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -67714,6 +67786,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_image_app_forward.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (((len(paths) == len(DESKTOP_IMAGE_SOURCES_SCOPE) and set(paths) == set(DESKTOP_IMAGE_SOURCES_SCOPE))
+            or (len(paths) == len(DESKTOP_IMAGE_SOURCES_CORRECTION_SCOPE) and set(paths) == set(DESKTOP_IMAGE_SOURCES_CORRECTION_SCOPE)
+                and _asset_bridge_only(root, list(DESKTOP_IMAGE_SOURCES_ADOPTED_GUARDS), DESKTOP_IMAGE_SOURCES_ADOPTED_GUARDS)))
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= DESKTOP_IMAGE_SOURCES_CHECKS
+            and "headless-desktop-image-sources-unit" in selected_ids
+            and _DeferredSupport(root, DESKTOP_IMAGE_SOURCES_REQUIRED)):
+        selected = [check for check in checks if check["id"] in DESKTOP_IMAGE_SOURCES_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-desktop-image-sources-unit", "headless-desktop-image-sources-types"}
+            covered[name] = sorted(set(covered[name]) & DESKTOP_IMAGE_SOURCES_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_desktop_image_sources.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

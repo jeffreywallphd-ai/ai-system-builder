@@ -1,6 +1,8 @@
+import {FRONTIER_ASSISTANT_WIRE_LIMITS} from "../../../contracts/frontier-assistant";
+
 /** Original catalog <=34 plus one explicitly composed question tool. Existing
  * discovery bytes remain fixed; this grants no model calls or action authority. */
-export const HEADLESS_TOOL_BROKER_LIMITS = Object.freeze({tools: 35, discoveryBytes: 256 * 1024});
+export const HEADLESS_TOOL_BROKER_LIMITS = Object.freeze({tools: FRONTIER_ASSISTANT_WIRE_LIMITS.tools, discoveryBytes: 256 * 1024});
 /** Framework-neutral descriptions. Input schemas are serialized JSON, never executable objects. */
 export interface HeadlessToolDescription {
   readonly name: string;

@@ -122,3 +122,10 @@ generation or native cleanup.
   main-only evidence leaves ComfyUI/model workers and native job proof pending.
 - Helper tests and collection are source support. Actual hosts/full testing stay
   deferred; accepted model accuracy is not rerun. See `dev-tools/README.md`.
+
+The Desktop private source handle reuses the shared original image family and
+existing Assets/Model/runtime/artifact owners. Current metadata, exact safe
+checkpoint bytes and separately approved output import remain distinct checks.
+Saved Model size bounds inspection; unknown size denies. Foreground setup and
+native lifetimes are separate. Actual public connections, installed inputs and
+physical host qualification remain separate work; component tests grant no pass.

@@ -10725,3 +10725,37 @@ across settings/configuration/native waits, current host closure, overlap,
 confirmed and uncertain mode changes, source mutation and missing capabilities.
 Actual Root tool/source/approval connection, real Desktop/server workflows and
 native/engine/model/parent qualification remain separate pending work.
+
+### Desktop original image-source boundary
+
+The common frontier provider guard shares the existing application port's
+35-tool bound: the original 34-tool catalog plus the app's one user-input tool.
+All three providers accept the complete unchanged app definition at construction
+without credential/network use, and refuse 36 tools. Byte/schema, permission,
+outbound approval and single-lane limits remain independent and unchanged.
+Public approval names retain that same bound and all original names, without
+truncation. The shared application port derives the count from the contract;
+request/response bytes, correlation, expiry and permission checks remain intact.
+
+The trusted main-process handle reuses retained original feature owners and the
+original invocation/model lane. No renderer, external broker, app forwarder or
+approval consumer is enabled by exposing this private handle. Passive getters
+and discovery do not initialize features. Current actor/workspace policy precedes
+image setup; approved non-image steps decline before setup. Unknown task controls
+cannot reconstruct an owner.
+
+Model metadata is read through the supplied owning transaction. Inspection is
+bounded by a positive saved byte count; generation separately verifies the exact
+approved safe-weight length/SHA and retains original checkpoint IO. Existing
+output bounds inform free-disk preflight without asserting a physical quota.
+Import requires current ArtifactRead/Write policy, separate consent and the same
+retained original output/task lineage. Attempt-local import guards use point
+reads only; no nested transaction or mutation capability is added.
+
+Original setup and foreground IO are registered before entry, separately from
+native/checkpoint/output participants. A modified native Promise is refused, but
+its intrinsic settlement is still joined at shutdown. Opaque effects remain
+unconfirmed. Source admission closes and setup drains before runtime shutdown,
+preventing known late constructors from escaping the stop sequence. Real
+engine/model/native and host qualification remain pending beyond controlled
+Core/SQLite/synthetic-checkpoint/PNG component evidence.

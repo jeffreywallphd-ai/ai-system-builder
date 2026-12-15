@@ -35,7 +35,7 @@ it.skipIf(process.platform !== "win32")("first original Desktop shutdown waits f
   const app = host.getFrontierAssistant(); assert.ok(app);
   const caller = await app.resolveCaller({key: {}, isCurrent: () => true, canDecide: () => true}, f.workspaceId); assert.ok(caller);
   const opened = await app.port.execute(createFrontierAssistantRequest({version: FRONTIER_ASSISTANT_VERSION,
-    workspaceId: f.workspaceId, kind: "open"}, randomUUID()), caller); assert.ok(opened.ok);
+    workspaceId: f.workspaceId, kind: "open"}, randomUUID()), caller); assert.ok(opened.ok, JSON.stringify(opened));
   const request = createFrontierAssistantRequest({version: FRONTIER_ASSISTANT_VERSION, workspaceId: f.workspaceId,
     kind: "read", sessionId: opened.value.sessionId}, randomUUID());
   hold = true;

@@ -15,6 +15,12 @@ original approval owner still makes and enforces decisions. Hiding a drawer is
 separate from the explicit Stop command. Stop and terminal text do not establish
 native task settlement.
 
+Approval displays carry at most 35 exact tool names: the original catalog of
+34 tools plus the app's existing user-input tool. The application port and all
+provider adapters share this contract bound. Displays retain all 35 names;
+36 names, duplicates, active entries and invalid correlations still refuse.
+This count grants no new operation, provider request or spending permission.
+
 Readers reject unknown fields, accessors on ordinary records, malformed nested
 values, mismatched correlations and byte overflow. Node adapters must reject
 proxies before using pure contract readers; browser contracts cannot identify a

@@ -1,6 +1,7 @@
 import {captureOriginalHeadlessHostAssembly, captureOriginalTrainingInvocationRegistration, type OriginalHeadlessHostAssemblySelection,
   type CapturedOriginalHeadlessHostAssembly} from "../../shared/composition/originalModelInvocationScope";
 import {composeDesktopFrontierAssistant} from "./composeDesktopFrontierAssistant";
+import {composeDesktopHeadlessImageSources} from "./composeDesktopHeadlessImageSources";
 import {composeHeadlessQuestionTemplates, type HeadlessQuestionTemplateScope} from "../../shared/composition/composeHeadlessQuestionTemplates";
 import {composeInAppHeadlessForward} from "../../shared/composition/composeInAppHeadlessForward";
 import {composeOriginalHeadlessReadLifetime, composeOriginalHeadlessLocalFilePreviewLifetime,
@@ -399,6 +400,8 @@ export interface DesktopHostComposition {
   ) => void;
   /** Main-process use only; the future connector must authenticate every request. */
   getHeadlessReadHandler: () => DesktopHeadlessReadHandler | undefined;
+  /** Private original source handle. No renderer or transport capability. */
+  getHeadlessImageSources: () => ReturnType<typeof composeDesktopHeadlessImageSources> | undefined;
   getFrontierAssistant: () => ReturnType<typeof composeDesktopFrontierAssistant> | undefined;
   /** Interactive main-process entry point. Never expose the object to a renderer. */
   getHeadlessConnection: () => DesktopHeadlessConnection | undefined;
@@ -850,6 +853,7 @@ export function composeDesktopHost(
 
   const taskReconciler = createOwnedTaskReconciler();
   let headlessReadHandler: DesktopHeadlessReadHandler | undefined;
+  let headlessImageSources: ReturnType<typeof composeDesktopHeadlessImageSources> | undefined;
   let headlessUserInput: ReturnType<typeof composeDesktopHeadlessUserInput>;
   let frontierAssistant: ReturnType<typeof composeDesktopFrontierAssistant> | undefined;
   let headlessConnection: DesktopHeadlessConnection | undefined;
@@ -893,8 +897,9 @@ export function composeDesktopHost(
       headlessConversation?.stopAdmission();
       taskReconciler.stopAccepting();
       closeImageAdmission?.();
+      headlessImageSources?.closeAdmission();
       const failures: unknown[] = [];
-      const failed = (stage: "connection" | "system-owners" | "owned-runtimes" | "conversation" |
+      const failed = (stage: "connection" | "system-owners" | "image-sources" | "owned-runtimes" | "conversation" |
         "model-observers" | "app-observers" | "question-observers" | "audit", error: unknown) => {
         failures.push(error);
         // Diagnostics cannot replace a failed owner or expose its exception.
@@ -907,6 +912,9 @@ export function composeDesktopHost(
       };
       try {await headlessConnection?.close(); headlessConnection = undefined;} catch (error) {failed("connection", error);}
       try {await Promise.all([...headlessBuildOwners].map(owner => owner.waitForSystemBuildIdle())); headlessBuildOwners.clear();} catch (error) {failed("system-owners", error);}
+      // Join original lazy setup before stopping runtimes. A late constructor
+      // must not create a runtime after its shutdown check has already passed.
+      try {await headlessImageSources?.waitForOperations();} catch (error) {failed("image-sources", error);}
       try {
         await shutdownOwnedTasks({ reconciler: taskReconciler,
           stopPython: async () => { if (pythonRuntimeFoundationPromise) await (await pythonRuntimeFoundationPromise).supervisor.stop(); },
@@ -976,6 +984,7 @@ export function composeDesktopHost(
     },
     getFeatureLifecycleState: featureLifecycle.getFeatureLifecycleState,
     getHeadlessReadHandler: () => headlessReadHandler,
+    getHeadlessImageSources: () => headlessImageSources,
     getFrontierAssistant: () => frontierAssistant,
     getHeadlessConnection: () => headlessConnection,
     getHeadlessPlanApprovals: () => headlessPlanApprovals,
@@ -2503,6 +2512,17 @@ export function composeDesktopHost(
       if (!headlessReadAdmissionClosed && !headlessReadHandler && identity && workspaceAuthorization && systemBuilder) {
         const hostIncarnationId = sharedHeadlessAutomation?.hostIncarnationId ?? randomUUID();
         if (isHeadlessHostIncarnationId(hostIncarnationId)) {
+          if (sharedHeadlessAutomation && platformDocuments?.organizationId === undefined && platformDocuments?.runInOwnedTransaction) {
+            headlessImageSources = composeDesktopHeadlessImageSources({hostIncarnationId, documents: platformDocuments,
+              rootDirectory: registerOptions.storageRootDirectory, identity, originals: sharedHeadlessAutomation.originals,
+              isCurrent: () => !headlessReadAdmissionClosed && sharedHeadlessAutomation.isCurrent(),
+              async getSources() {
+                const image = await getImageGenerationFeatures();
+                const assets = await getAssetFeatures();
+                const comfyUi = await getComfyUiImageRuntimeFeatures();
+                return Object.freeze({generation: image.originalImageGeneration, models: assets.modelRegistry, installRoot: comfyUi.installRoot});
+              }});
+          }
           // Set only by this Root's private app forwarder, never by API data or
           // absence of an original frame. Public connector entry stays ordinary.
           const inAppEntry = new AsyncLocalStorage<true>();

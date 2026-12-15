@@ -3,6 +3,7 @@ import {test} from "node:test";
 import {createOpenAIFrontierAssistantAdapter, OPENAI_ASSISTANT_ENDPOINT, FRONTIER_ASSISTANT_LIMITS} from "../createOpenAIFrontierAssistantAdapter";
 import type {FrontierAssistantConversationDefinition, FrontierAssistantReplyControl} from "../../../../application/ports/frontier-assistant";
 import {HEADLESS_TOOL_MAX_PER_MODE, HEADLESS_TOOL_INPUT_BYTES, HEADLESS_TOOL_RESULT_BYTES} from "../../../transport/headless-mcp/headlessToolCatalogLimits";
+import {HEADLESS_TOOL_BROKER_LIMITS} from "../../../../application/ports/headless-tools";
 
 type Event = Record<string, unknown>;
 const key = "synthetic-openai-key";
@@ -139,7 +140,8 @@ test("request, text and event framing budgets reject without hidden retry", asyn
   assert.equal(f.requests.length,1);
   const truncated = fixture([response(textEvents(),{truncate:true})]); assert.equal((await truncated.session.reply({kind:'user',text:'Hello'},control())).kind,'unconfirmed');
   assert.equal(await truncated.session.isSettled(),false);
-  assert.equal(FRONTIER_ASSISTANT_LIMITS.tools,HEADLESS_TOOL_MAX_PER_MODE);
+  assert.equal(HEADLESS_TOOL_MAX_PER_MODE,34);
+  assert.equal(FRONTIER_ASSISTANT_LIMITS.tools,HEADLESS_TOOL_BROKER_LIMITS.tools);
   assert.equal(FRONTIER_ASSISTANT_LIMITS.argumentBytes,HEADLESS_TOOL_INPUT_BYTES);
   assert.equal(FRONTIER_ASSISTANT_LIMITS.resultBytes,HEADLESS_TOOL_RESULT_BYTES);
 });

@@ -15,7 +15,7 @@ export const FRONTIER_ASSISTANT_OPERATION = createTransportOperation("assistant"
 // Serialized JSON can use six bytes per control character. Keep the text
 // ceilings independent; the bounded envelope must still carry their worst case.
 export const FRONTIER_ASSISTANT_WIRE_LIMITS = Object.freeze({requestBytes: 256 * 1024, responseBytes: 512 * 1024,
-  userBytes: 32 * 1024, textBytes: 64 * 1024, tools: 34, providerCalls: 32,
+  userBytes: 32 * 1024, textBytes: 64 * 1024, tools: 35, providerCalls: 32,
   allocatedOutputTokens: 262144, inputBytes: 128 * 1024, turnMs: 180000});
 const C = FRONTIER_ASSISTANT_WIRE_LIMITS;
 const failures = ["assistant.invalid-request", "assistant.unavailable", "assistant.key-required", "assistant.authentication",

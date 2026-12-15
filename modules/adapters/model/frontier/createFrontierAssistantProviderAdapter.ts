@@ -1,6 +1,7 @@
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
 import {normalizeAssistantModelSelection} from "../../../contracts/settings";
+import {HEADLESS_TOOL_BROKER_LIMITS} from "../../../application/ports/headless-tools";
 import type {FrontierAssistantProviderPort, FrontierAssistantConversationDefinition, FrontierAssistantInput,
   FrontierAssistantTurnOutcome, FrontierAssistantFailureCode, FrontierAssistantReplyControl} from "../../../application/ports/frontier-assistant";
 import {readBoundedServerSentEvents} from "./boundedServerSentEvents";
@@ -11,7 +12,7 @@ export const FRONTIER_ASSISTANT_ENDPOINTS = Object.freeze({
 });
 export type FrontierAssistantSupportedProvider = keyof typeof FRONTIER_ASSISTANT_ENDPOINTS;
 export const FRONTIER_ASSISTANT_LIMITS = Object.freeze({requestBytes: 256 * 1024, historyItems: 128,
-  turns: 32, tools: 34, textBytes: 64 * 1024, inputTextBytes: 32 * 1024, argumentBytes: 16 * 1024,
+  turns: 32, tools: HEADLESS_TOOL_BROKER_LIMITS.tools, textBytes: 64 * 1024, inputTextBytes: 32 * 1024, argumentBytes: 16 * 1024,
   resultBytes: 128 * 1024, maximumOutputTokens: 8192, maximumTimeoutMs: 180_000});
 export type JsonObject = Record<string, unknown>;
 type Failure = Extract<FrontierAssistantTurnOutcome, {kind: "not-dispatched" | "failed" | "unconfirmed"}>;

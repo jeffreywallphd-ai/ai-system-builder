@@ -174,3 +174,25 @@ test("approval displays preserve exact source permissions without becoming permi
   assert.equal(readFrontierAssistantView({...pending, approval: {...approval, permissions: {...permissions, toolNames: active}}}, request), undefined);
   assert.equal(hooks, 0);
 });
+
+test("approval display carries all 34 original tools plus the question tool and still refuses 36", () => {
+  const request = createFrontierAssistantRequest({...selected, kind: "read"}, randomUUID());
+  const toolNames = Array.from({length: 34}, (_, index) => `aisb_feature_${String.fromCharCode(97 + Math.floor(index / 26))}${String.fromCharCode(97 + index % 26)}`);
+  toolNames.push("aisb_request_user_input"); assert.equal(C.tools, 35);
+  const permissions = {provider: "openai", modelId: "fixture-model", workspaceId, messages: true, toolNames,
+    maximumProviderCalls: 4, maximumAllocatedOutputTokens: 256, maximumInputBytes: C.userBytes, maximumTurnDurationMs: 5000, expiresAt: 1800000000000};
+  const approval = {fingerprint: "a".repeat(64), revision: 1, step: 1, inputKind: "user", inputBytes: 10, permissions};
+  const pending = {...view(), phase: "approval-required", turn: {turnId, phase: "running"}, approval};
+  const parsed = readFrontierAssistantView(pending, request); assert.ok(parsed?.approval);
+  assert.deepEqual(parsed.approval.permissions.toolNames, toolNames); assert.ok(Object.isFrozen(parsed.approval.permissions.toolNames));
+  const response = createFrontierAssistantSuccess(request, parsed);
+  assert.deepEqual(readFrontierAssistantResponse(serialize(response), request), response);
+  assert.ok(readDesktopFrontierAssistantResponse(serialize(createDesktopFrontierAssistantResponse(response)), request));
+  const withNames = (names: unknown) => ({...pending, approval: {...approval, permissions: {...permissions, toolNames: names}}});
+  assert.equal(readFrontierAssistantView(withNames([...toolNames, "aisb_excess"]), request), undefined);
+  assert.equal(readFrontierAssistantView(withNames([...toolNames.slice(0, -1), toolNames[0]]), request), undefined);
+  const active = [...toolNames]; let hooks = 0;
+  Object.defineProperty(active, "34", {enumerable: true, get() {hooks++; return "aisb_request_user_input";}});
+  assert.equal(readFrontierAssistantView(withNames(active), request), undefined); assert.equal(hooks, 0);
+  assert.equal(readFrontierAssistantView({...pending, sessionId: randomUUID()}, request), undefined);
+});
