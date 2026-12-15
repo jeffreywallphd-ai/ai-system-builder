@@ -10877,3 +10877,27 @@ Controlled VM tests may use one image tool per turn with original projection,
 reply lineage and unchanged turn limits. Preserve instrumented multi-tool timing
 failures separately; neither a smaller fixture turn nor a frozen-slot proof grants
 real-host performance, native settlement or parent qualification.
+
+### External Managed image handoffs
+
+The original plan-review registration, current tenant/principal/workspace,
+exact saved plan/checkpoint and original request delivery remain separate from
+accepted native task ownership. Image controls require that registration; source
+preview also requires explicit Model source permission. Unknown, active, replaced
+or foreign selectors/replies cannot delegate to ordinary execution or acquire a
+second owner. Preserve original promises through metadata waits and shutdown.
+
+Before one approved-step send, the original stable reader rechecks current
+policy, deadline, source/method and delivery. A known send with confirmed cleanup
+survives normal HTTP closure; unsupported asynchronous send callbacks and unknown
+publisher cleanup stay held and unconfirmed. Neither outcome retires native work
+or grants retry/import consent. Import always binds its own current reviewed set.
+
+Managed MCP requires explicit plan and image switches, the configured verified
+HTTPS origin and organization/workspace. Retain CA verification, fixed routes,
+no redirects/proxying, four active requests, bounded transient text and closed
+correlated replies. Default clients omit optional image discovery and cannot
+dispatch it. The generated host-specific four-schema profiles add no tool or
+grant. Focused synthetic Core/SQLite, Root, API and SDK denial tests are local
+support; PostgreSQL, actual engine/model and native/browser-host evidence remain
+pending. Rollback closes the image connection without dropping existing custody.

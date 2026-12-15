@@ -63122,6 +63122,109 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+MANAGED_IMAGE_CONNECTOR_SCOPE = (
+    "modules/hosts/server/composition/composeManagedHeadlessImageConnection.ts",
+    "modules/hosts/server/composition/composeServerHost.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts",
+    "modules/hosts/server/composition/composeManagedHeadlessImageSources.ts",
+    "modules/hosts/server/composition/composeManagedAgentReads.ts",
+    "modules/hosts/server/composition/tests/managed-headless-image-connection.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-image-sources-connection.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-headless-image-sources.unit.test.ts",
+    "apps/server/src/createServer.ts", "apps/server/src/tests/create-server.unit.test.ts",
+    "modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts",
+    "modules/adapters/transport/api-express/headless/tests/managed-headless-image-routes.integration.test.ts",
+    "modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts",
+    "modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.ts",
+    "modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts",
+    "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts",
+    "modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts",
+    "modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts",
+    "modules/adapters/transport/headless-mcp/tests/managed-headless-image-connector.integration.test.mts",
+    "modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts",
+    "modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts",
+    "skills/control-ai-system-builder/SKILL.md", "skills/control-ai-system-builder/references/mcp-tools.json",
+    "skills/control-ai-system-builder/references/models.md",
+    "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts",
+    "modules/hosts/server/composition/README.md", "apps/server/README.md",
+    "modules/adapters/transport/api-express/README.md", "modules/adapters/transport/headless-mcp/README.md",
+    "modules/contracts/headless/README.md", "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/context/packs/server-host.pack.md", "docs/context/packs/image-generation.pack.md",
+    "docs/security/headless-system-builder-threat-model.md", "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_managed_image_connector.py", "dev-tools/helpers/README.md",
+    "docs/diagnostics/ai-development-control-plane.md",
+)
+MANAGED_IMAGE_CONNECTOR_NODE_TESTS = (
+    "apps/server/src/tests/create-server.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-headless-image-connection.unit.test.ts",
+    "modules/adapters/transport/api-express/headless/tests/managed-headless-image-routes.integration.test.ts",
+    "modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts",
+    "modules/adapters/transport/api-express/security/apiRouteSecurityPolicy.unit.test.ts",
+)
+MANAGED_IMAGE_CONNECTOR_MCP_TESTS = (
+    "modules/adapters/transport/headless-mcp/tests/managed-headless-image-connector.integration.test.mts",
+    "modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts",
+    "modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts",
+    "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts",
+)
+MANAGED_IMAGE_CONNECTOR_VITEST_TESTS = (
+    "modules/hosts/server/composition/tests/managed-image-assistant-connection.unit.test.ts",
+)
+# The unchanged legacy SDK stdio runtime program imports ESM/import.meta. Keep it
+# whole in MCP_TESTS, with strict production/new ESM entrypoints in MTS_TYPES;
+# it is not a CommonJS compiler entrypoint.
+MANAGED_IMAGE_CONNECTOR_TYPES = tuple(name for name in MANAGED_IMAGE_CONNECTOR_SCOPE if name.endswith(".ts") and
+    name != "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts")
+MANAGED_IMAGE_CONNECTOR_MTS_TYPES = DESKTOP_IMAGE_CONNECTOR_MTS_TYPES + (MANAGED_IMAGE_CONNECTOR_MCP_TESTS[0],)
+MANAGED_IMAGE_CONNECTOR_TRIGGER = (MANAGED_IMAGE_CONNECTOR_SCOPE[0],
+    "modules/hosts/server/composition/tests/managed-headless-image-connection.unit.test.ts",
+    "modules/adapters/transport/api-express/headless/tests/managed-headless-image-routes.integration.test.ts", MANAGED_IMAGE_CONNECTOR_MCP_TESTS[0],
+    "dev-tools/helpers/tests/test_control_plane_managed_image_connector.py")
+MANAGED_IMAGE_CONNECTOR_CHECKS = MANAGED_IMAGE_SOURCES_CHECKS | {
+    "headless-image-app-forward-unit", "headless-image-app-forward-types",
+    "headless-image-host-approval-unit", "headless-image-host-approval-types",
+    "headless-managed-image-connector-unit", "headless-managed-image-connector-types",
+    "headless-managed-image-connector-mcp", "headless-managed-image-connector-esm-types",
+    "headless-managed-image-connector-vitest",
+}
+MANAGED_IMAGE_CONNECTOR_REQUIRED = tuple(dict.fromkeys(MANAGED_IMAGE_CONNECTOR_SCOPE + MANAGED_IMAGE_SOURCES_REQUIRED +
+    IMAGE_APP_FORWARD_REQUIRED + IMAGE_HOST_APPROVAL_REQUIRED + MANAGED_IMAGE_CONNECTOR_NODE_TESTS +
+    MANAGED_IMAGE_CONNECTOR_MCP_TESTS + MANAGED_IMAGE_CONNECTOR_MTS_TYPES + MANAGED_IMAGE_CONNECTOR_VITEST_TESTS +
+    ("node_modules/@modelcontextprotocol/client/package.json", "modules/hosts/desktop/composition/tests/desktop-image-assistant.fixture.ts")))
+PUBLISHED_FORM_CHECKS.update({
+    "headless-managed-image-connector-unit": {
+        "automatic_sources": MANAGED_IMAGE_CONNECTOR_TRIGGER, "automatic_required_files": MANAGED_IMAGE_CONNECTOR_TYPES,
+        "automatic_coverage_sources": MANAGED_IMAGE_CONNECTOR_SCOPE, "sources": MANAGED_IMAGE_CONNECTOR_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--") + MANAGED_IMAGE_CONNECTOR_NODE_TESTS,
+        "timeout": 180,
+    },
+    "headless-managed-image-connector-types": {
+        "companion_to": "headless-managed-image-connector-unit", "sources": MANAGED_IMAGE_CONNECTOR_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM", "--jsx", "react-jsx") + MANAGED_IMAGE_CONNECTOR_TYPES,
+        "timeout": 180,
+    },
+    "headless-managed-image-connector-mcp": {
+        "companion_to": "headless-managed-image-connector-unit", "sources": MANAGED_IMAGE_CONNECTOR_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=90000", "--") + MANAGED_IMAGE_CONNECTOR_MCP_TESTS,
+        "timeout": 240,
+    },
+    "headless-managed-image-connector-esm-types": {
+        "companion_to": "headless-managed-image-connector-unit", "sources": MANAGED_IMAGE_CONNECTOR_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "nodenext", "--moduleResolution", "nodenext", "--esModuleInterop", "--lib", "ES2024,DOM") + MANAGED_IMAGE_CONNECTOR_MTS_TYPES,
+        "timeout": 180,
+    },
+    "headless-managed-image-connector-vitest": {
+        "companion_to": "headless-managed-image-connector-unit", "sources": MANAGED_IMAGE_CONNECTOR_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + MANAGED_IMAGE_CONNECTOR_VITEST_TESTS, "timeout": 600,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68034,6 +68137,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_managed_image_assistant.", "test_control_plane_managed_image_sources.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(MANAGED_IMAGE_CONNECTOR_SCOPE)
+            and (any(name in MANAGED_IMAGE_CONNECTOR_TRIGGER for name in paths) or "headless-managed-image-connector-unit" in explicit_required)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= MANAGED_IMAGE_CONNECTOR_CHECKS
+            and _DeferredSupport(root, MANAGED_IMAGE_CONNECTOR_REQUIRED)):
+        selected = [check for check in checks if check["id"] in MANAGED_IMAGE_CONNECTOR_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-managed-image-connector-unit", "headless-managed-image-connector-types", "headless-managed-image-connector-mcp",
+                "headless-managed-image-connector-esm-types", "headless-managed-image-connector-vitest"}
+            covered[name] = sorted(set(covered[name]) & MANAGED_IMAGE_CONNECTOR_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_managed_image_connector.", "test_control_plane_managed_image_sources.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

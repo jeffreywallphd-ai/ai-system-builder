@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import {randomUUID} from "node:crypto";
+import {createOrganizationId} from "../../../../modules/contracts/organization";
 
 import { describe, expect, it } from "../../../../modules/testing/node-test";
 import type { StructuredLogEvent } from "../../../../modules/contracts/logging";
@@ -13,11 +15,25 @@ import {
   DEFAULT_SERVER_RUNTIME_ROOT_DIRECTORY_NAME,
   DEFAULT_SERVER_STORAGE_ROOT_DIRECTORY_NAME,
   createServer,
+  identifyManagedHeadlessRouteCaller,
   resolveDefaultServerRuntimeRootDirectory,
   resolveDefaultServerStorageRootDirectory,
   resolveServerAppRootDirectory,
   resolveServerRuntimeConfig,
 } from "../createServer";
+
+describe("Managed image control registration",()=>{
+  it("selects only the plan-review identity and refuses an unavailable plan connection",()=>{
+    const purposes:string[]=[],planner={organizationId:createOrganizationId("server-image-purpose"),principalId:"synthetic-owner",
+      registeredClientId:randomUUID(),purpose:"plan-review" as const,isCurrent:()=>true};
+    const policy:Parameters<typeof identifyManagedHeadlessRouteCaller>[0]={identify(input){purposes.push(input.purpose);return input.purpose==="plan-review"?planner:undefined;}};
+    expect(identifyManagedHeadlessRouteCaller(policy,{},"image-task-control",true)).toBe(planner);
+    expect(purposes).toEqual(["plan-review"]);purposes.length=0;
+    expect(identifyManagedHeadlessRouteCaller(policy,{},"image-task-control",false)).toBeUndefined();expect(purposes).toEqual([]);
+    const ordinary={...planner,purpose:"agent" as const};
+    expect(identifyManagedHeadlessRouteCaller({identify:()=>ordinary},{},"image-task-control",true)).toBeUndefined();
+  });
+});
 
 describe("resolveServerRuntimeConfig", () => {
   it("uses stable server-owned defaults when environment overrides are absent in CJS runtime", () => {

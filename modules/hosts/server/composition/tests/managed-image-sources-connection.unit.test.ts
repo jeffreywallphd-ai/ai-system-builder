@@ -15,9 +15,9 @@ import {createInMemoryStructuredDocumentStore,createOrganizationContextStructure
 import {createTenantPlacementConfig} from "../../../../contracts/config";
 import {createLocalModelRegistryAdapter} from "../../../../adapters/persistence/model";
 import {AuthorizeOperationService,createOrganizationAuthorizationPolicy} from "../../../../application/services/security";
-import {createStructuredHeadlessPlanReviewRepository} from "../../../../adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository";
-import {HeadlessBuildPlanReviewUseCase} from "../../../../application/use-cases/system-builder/headless-build-plan-review.use-case";
-import {HEADLESS_CONTRACT_VERSION as version,parseHeadlessBuildPlanProposal,readHeadlessImageActionRequest,readHeadlessImageActionResult} from "../../../../contracts/headless";
+import {HEADLESS_CONTRACT_VERSION as version,parseHeadlessBuildPlanProposal,readHeadlessPlanReviewAgentRequest,
+  type DesktopPlanApprovalView,type DesktopPlanApprovalSelection} from "../../../../contracts/headless";
+import type {VerifiedOidcCredentialBinding} from "../../../../adapters/security/oidc/createOidcBearerTokenVerifierAdapter";
 import {generatedPng} from "../../../shared/composition/tests/headless-image-output-import.fixture";
 import type {RuntimeImageTaskAdmission} from "../../../../application/ports/runtime";
 import {DEFAULT_COMFYUI_REPOSITORY_URL} from "../../../../adapters/runtime/installer/comfyui/createComfyUiRuntimeInstaller";
@@ -94,7 +94,7 @@ async function fixture(stable=true){
     persistence:{documents,organizationDocuments:createOrganizationContextStructuredDocumentStore(documents,contexts)},
     organizationContextProvider:contexts,organizationAuthorizer:authorizer,originalModelDownloads:{placement},headlessHostAutomation:selection,
     managedSavedState:{authorize:authorizer,listActiveSystems:async()=>[]},
-    managedHeadlessAgent:{placement,planReviewClientId:selection.registeredClientId,browserObservationAuthorizer:authorizer},
+    managedHeadlessAgent:{placement,planReviewClientId:selection.registeredClientId,browserObservationAuthorizer:authorizer,modelSourceRead:true as const},
     async pythonRuntimeEnvironmentPreparer(){assert.fail("No Python installer/runtime is allowed");},
     artifactRepo:{providerCredentialRootDirectory:join(f.folder,"credentials"),huggingFaceTokenConfigFilePath:join(f.folder,"no-token.json")},logSink(){}};
   const runtimeRoot=join(f.folder,"runtime"),installRoot=join(runtimeRoot,"runtime-installs","comfyui");
@@ -106,12 +106,15 @@ async function fixture(stable=true){
   return {f,documents,identity,options,host,installRoot,context(value:typeof actor){actor=value;},assembly};
 }
 
-it("actual Managed Root uses its original installed-only image preparation and output reader",async()=>{
+it("actual Managed Root connection uses original image planning, browser decisions, installed-only execution and separate import",async()=>{
   const r=await fixture(),source=captured.source;assert.ok(source&&captured.options);
   assert.equal(native.installed+native.ordinary+native.submissions+native.installs,0);
   const root=captured.root;assert.ok(root?.createRootExternalImages);
-  const entry=root.createRootExternalImages(Object.freeze({isCurrent:()=>true,run:source.run.bind(source)}));assert.ok(entry);
-  // This is a trusted private Root consumer, not activation of public server tools.
+  const handlers=r.host.getManagedHeadlessAgent(),entry=handlers?.imageActions,plans=handlers?.planReview,consent=r.host.getManagedBrowserConsent();
+  assert.ok(entry&&plans&&consent?.planApproval);
+  assert.ok(entry.getOperations()?.includes("models.review-images"));
+  assert.equal(root.createRootExternalImages(Object.freeze({isCurrent:()=>true,run:source.run.bind(source)})),undefined,
+    "The actual Root already owns the one original image connection; a second factory cannot replace it.");
   const scope={...r.identity,registeredClientId:r.options.headlessHostAutomation.registeredClientId,workspaceId:r.f.workspaceId};
   const {requestId:_request,...owner}=scope;
   const target={hostIncarnationId:root.hostIncarnationId,workspaceId:r.f.workspaceId};
@@ -122,34 +125,71 @@ it("actual Managed Root uses its original installed-only image preparation and o
   await models.registerDownloadedModel({workspaceId:r.f.workspaceId,modelRecordId:"model.synthetic-image-root",displayName:"Synthetic",provider:"huggingface",source:"local",
     artifactForm:"checkpoint",serializationFormat:"safetensors",taskTags:["text-to-image"],localPath:modelPath,sizeBytes:checkpoint.length});
   const model=await models.readRecordedModel!(r.f.workspaceId,"model.synthetic-image-root");assert.ok(model);
-  const actor={...owner,isCurrent:()=>true};
-  const run=(request:unknown)=>entry.run(request,actor,()=>true);
+  let live=true;
+  const principal={organizationId:owner.organizationId,principalId:owner.principalId};
+  const actor={...principal,registeredClientId:owner.registeredClientId,purpose:"plan-review" as const,modelSourceRead:true as const,isCurrent:()=>live};
+  const discovered=await handlers.read({version,operation:"host.describe",input:{}},actor,()=>live);
+  assert.ok(discovered.ok&&discovered.operation==="host.describe");assert.ok(discovered.value.imageOperations?.includes("models.generate-image"));
+  assert.equal(native.installed+native.submissions+native.installs,0,"Image discovery cannot initialize a runtime.");
+  const run=(request:unknown)=>entry.execute(request,actor,()=>live);
+  const binding:VerifiedOidcCredentialBinding=Object.freeze({sameCredential(other:VerifiedOidcCredentialBinding){return other===binding;}});
+  const browser=Object.freeze({...principal,purpose:"browser" as const,registeredClientId:randomUUID(),credentialBinding:binding,isCurrent:()=>live});
+  const propose=async(steps:object[])=>{
+    const input={...target,steps},parsed=parseHeadlessBuildPlanProposal(input,target.hostIncarnationId,
+      {allowLocalFileSave:false,allowModelImageGeneration:true,allowModelImageImport:true});assert.ok(parsed.ok);
+    const fingerprint=createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
+    const request=readHeadlessPlanReviewAgentRequest({version,operation:"plan.submit",input:{...input,fingerprint}},target.hostIncarnationId,
+      {allowLocalFileSave:false,allowModelImageGeneration:true,allowModelImageImport:true});assert.ok(request.ok);
+    assert.ok((await plans(request.request,actor,()=>live)).ok);return fingerprint;
+  };
+  const approve=async(fingerprint:string,chat=false)=>{
+    const tab=await consent.register(browser,r.f.workspaceId,()=>live);assert.ok(tab?.target&&tab.proof);
+    const call=async(input:object)=>{
+      const result=await consent.planApproval!({identity:browser,target:tab.target,proof:tab.proof},
+        {...input,document:tab.target} as Parameters<NonNullable<typeof consent.planApproval>>[1],()=>live,chat?"authenticated-chat":"app-popup");
+      assert.ok(result);assert.equal(result.canPublish(),true);
+      if(result.publishIfCurrent)assert.equal(await result.publishIfCurrent(()=>result.canPublish()),true);
+      return result.value;
+    };
+    const selection:DesktopPlanApprovalSelection={workspaceId:target.workspaceId,registeredClientId:owner.registeredClientId,fingerprint};
+    const view=await call({operation:"open",selection}) as DesktopPlanApprovalView;assert.ok(view.viewId);
+    const state=await call({operation:"decide",decision:{selection,viewId:view.viewId,expectedRevision:view.state.revision,
+      decision:chat?{kind:"approve",mode:"each-change",step:1}:{kind:"approve",mode:"whole-plan"}}}) as DesktopPlanApprovalView["state"];
+    assert.equal(state.status,"approved");return state.revision;
+  };
   const preview=await run({version,operation:"models.preview-image-inputs",input:{...target,modelRecordId:model.modelRecordId,updatedAt:model.updatedAt??model.createdAt,fileName:"synthetic.safetensors"}});
-  assert.ok(preview.ok&&"value"in preview,JSON.stringify(preview));assert.equal(native.installed+native.ordinary+native.submissions,0);
-  const reference=(preview.value as {checkpointReference:object}).checkpointReference,prompt="Synthetic blue square";
-  const proposal={...target,steps:[{operation:"models.generate-image",idempotencyKey:randomUUID(),name:"Synthetic root image",
+  assert.ok(preview.ok&&preview.operation==="models.preview-image-inputs",JSON.stringify(preview));assert.equal(native.installed+native.ordinary+native.submissions,0);
+  const reference=preview.value.checkpointReference,prompt="Synthetic blue square";
+  const fingerprint=await propose([{operation:"models.generate-image",idempotencyKey:randomUUID(),name:"Synthetic root image",
     model:{modelRecordId:model.modelRecordId,updatedAt:model.updatedAt??model.createdAt},checkpointReference:reference,
-    promptDigest:"sha256:"+createHash("sha256").update(prompt).digest("hex"),settings:{width:64,height:64,steps:1,cfg:1,seed:0,numImages:1,sampler:"euler",scheduler:"normal",denoise:1}}]};
-  const parsed=parseHeadlessBuildPlanProposal(proposal,target.hostIncarnationId,{allowLocalFileSave:false,allowModelImageGeneration:true});assert.ok(parsed.ok);
-  const fingerprint=createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex"),planTarget={hostIncarnationId:target.hostIncarnationId,scope:owner,fingerprint};
-  const args:Parameters<typeof createStructuredHeadlessPlanReviewRepository>=[r.documents,async()=>true];args[26]=source.imageGenerationReview;args[27]=source.imageImportReview;
-  const plans=createStructuredHeadlessPlanReviewRepository(...args);assert.ok((await plans.propose({target:planTarget,proposal,isCurrent:()=>true})).ok);
-  const decisions=new HeadlessBuildPlanReviewUseCase(plans,()=>Date.now());
-  assert.ok((await decisions.decide({fingerprint,expectedRevision:1,decision:{kind:"approve",mode:"whole-plan"}},target.hostIncarnationId,owner,
-    {...r.identity,channel:"app-popup",isCurrent:()=>true,canDecide:async()=>true})).ok);
+    promptDigest:"sha256:"+createHash("sha256").update(prompt).digest("hex"),settings:{width:64,height:64,steps:1,cfg:1,seed:0,numImages:1,sampler:"euler",scheduler:"normal",denoise:1}}]);
+  const start=(approvalRevision:number)=>entry.runStep({version,operation:"plan.run-step",input:{...target,fingerprint,approvalRevision,step:1},transient:{prompt}},actor,()=>live);
+  assert.equal((await start(1))?.result.ok,false);assert.equal(native.installed+native.submissions,0);
+  const approvalRevision=await approve(fingerprint);
   try{
-    const started=await run({version,operation:"plan.run-step",input:{...target,fingerprint,approvalRevision:2,step:1},transient:{prompt}});
-    assert.ok(started.ok&&"value"in started,JSON.stringify({started,native,lifecycle:captured.startup?.getLifecycleState()}));assert.equal(native.installed,1);assert.equal(native.ordinary+native.installs,0);assert.equal(native.submissions,1);
-    const taskId=(started.value as {reference:{taskId:string}}).reference.taskId;native.terminal=true;
+    const started=await start(approvalRevision);
+    assert.ok(started?.result.ok,JSON.stringify({started,native,lifecycle:captured.startup?.getLifecycleState()}));assert.equal(native.installed,1);assert.equal(native.ordinary+native.installs,0);assert.equal(native.submissions,1);
+    assert.equal(await started.publishIfCurrent?.(()=>true),true);
+    const taskId=(started.result.value as {reference:{taskId:string}}).reference.taskId;
+    const progress=await run({version,operation:"models.image-task",input:{...target,taskId}});assert.ok(progress.ok);
+    native.terminal=true;
     const reviewRequest={version,operation:"models.review-images",input:{...target,taskId}};
-    const parsedReview=readHeadlessImageActionRequest(reviewRequest,target.hostIncarnationId);assert.ok(parsedReview.ok);
-    const reviewed=readHeadlessImageActionResult(await run(reviewRequest),parsedReview.request);
+    const reviewed=await run(reviewRequest);
     assert.ok(reviewed.ok&&reviewed.operation==="models.review-images",JSON.stringify(reviewed));assert.equal(reviewed.value.images.length,1);
-    assert.equal(await entry.observeOriginalSettlement(),true);
+    const imageRecords=async()=>(await r.f.organizationDocuments.readDocument<{assets:Record<string,unknown>}>(".catalog","image-assets.json"))?.value.assets??{};
+    assert.equal(Object.keys(await imageRecords()).length,0);
+    const importing=await propose([{operation:"models.import-images",idempotencyKey:randomUUID(),name:"Synthetic reviewed Root image",taskId,
+      reviewDigest:reviewed.value.reviewDigest,images:reviewed.value.images}]);
+    assert.equal((await entry.runStep({version,operation:"plan.run-step",input:{...target,fingerprint:importing,approvalRevision:1,step:1}},actor,()=>live))?.result.ok,false);
+    assert.equal(Object.keys(await imageRecords()).length,0);
+    const importRevision=await approve(importing,true);
+    const saved=await entry.runStep({version,operation:"plan.run-step",input:{...target,fingerprint:importing,approvalRevision:importRevision,step:1}},actor,()=>live);
+    assert.ok(saved?.result.ok,JSON.stringify(saved));assert.equal(saved.result.value.kind,"committed");assert.equal(await saved.publishIfCurrent?.(()=>true),true);
+    assert.equal(Object.keys(await imageRecords()).length,1);assert.equal(native.submissions,1);assert.equal(r.f.reads(),0);
     const described=await r.host.getManagedHeadlessAgent()!.read({version,operation:"host.describe",input:{}},{...r.identity,purpose:"agent",registeredClientId:owner.registeredClientId},()=>true);
-    assert.ok(described.ok);assert.equal("imageOperations"in described.value,false,"Private source composition does not advertise public image routes.");
-  }finally{native.terminal=true;entry.closeAdmission();await entry.waitForOperations();await r.host.shutdownBackgroundTasks();}
-},90000);
+    assert.ok(described.ok);assert.equal("imageOperations"in described.value,false,"Ordinary agent discovery cannot borrow plan-review image capability.");
+  }finally{live=true;native.terminal=true;await r.host.shutdownBackgroundTasks();}
+},150000);
 
 it("actual Managed Root without stable publication keeps private image sources unconfigured",async()=>{
   const r=await fixture(false);assert.equal(captured.source,undefined);assert.equal(native.installed+native.ordinary+native.submissions+native.installs,0);

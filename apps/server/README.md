@@ -334,3 +334,15 @@ still required. There is no extra public assistant activation switch. Unsupporte
 profiles retain the existing server features with assistant use unavailable.
 Startup does not read provider keys or start provider, model or installer work.
 The full authenticated browser and PostgreSQL journey is qualified separately.
+
+## External approved image actions
+
+The original plan-review registration can use the Root's complete image
+connection. Ordinary agent credentials cannot use image controls. Check
+`imageOperations` on current discovery; the flags describe configured support,
+not an installed model, available RAM or engine readiness. The exact image Stop
+POST uses `/api/headless/agent/image-task-control` with existing Model write
+policy. Approved execution remains on the plan-step route. Each new request
+rechecks the original actor and workspace; an ended request does not settle a
+native task. Review and output import require separate consent. Focused route
+and controlled Root checks do not replace actual-host/PostgreSQL qualification.

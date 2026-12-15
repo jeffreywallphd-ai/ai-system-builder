@@ -150,4 +150,5 @@ physical host qualification remain separate work; component tests grant no pass.
   Ordinary configured recovery remains separate from approved installed-only
   execution. The private Managed assistant now forwards to this same source;
   browser popup/chat preserve both approval modes and separate import consent.
-- External image transports and real runtime/host qualification stay separate.
+- External Managed image routes now reuse that original Root/broker source and separate request/native lifetimes. Explicit MCP plan/image opt-in keeps fixed verified HTTPS paths and the same four tool schemas.
+- Real runtime/host qualification stays separate from controlled Root/API/SDK evidence.

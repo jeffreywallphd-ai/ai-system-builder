@@ -328,7 +328,7 @@ export function composeManagedHeadlessImageSources(options: {
     const plans = createStructuredHeadlessPlanReviewRepository(...args);
     const tools = composeHeadlessImageToolActions({hostIncarnationId: host, documents, plans, checkpoints, execution, controls, review, importer, originals,
       now: time, authorizeCheckpointRead: (owner, scope) => authorize(owner, scope, "read")});
-    return Object.freeze({tools, execution, controls, review, importer});
+    return Object.freeze({tools, execution, controls, review, importer, isCurrent: sourceCurrent});
   }
   async function prepare(check: () => boolean) {
     if (setup) return setup;
@@ -389,6 +389,74 @@ export function composeManagedHeadlessImageSources(options: {
       return (await observed as {selected:Selection}).selected;
     } catch {return;}
   };
+  // Publication rechecks only decision/source/policy metadata. Like classify,
+  // it needs no new model invocation and supplies no execution or native proof.
+  // The Root connection retains and correlates the actual producer reply.
+  const publishStep = async (raw:unknown, rawScope:HeadlessOperationScope,
+    operation:"models.generate-image"|"models.import-images", check:()=>boolean, publish:()=>boolean):Promise<boolean> => {
+    let entered=false;
+    try {
+      if (!current() || !family || typeof check!=="function" || types.isProxy(check) ||
+          typeof publish!=="function" || types.isProxy(publish) ||
+          operation!=="models.generate-image" && operation!=="models.import-images") return false;
+      const parsed=readHeadlessPlanStepRequest(captureRequest(raw),host,{allowModelImageGeneration:true});
+      const scope=Object.freeze(captureOriginalModelData(rawScope,failure)) as HeadlessOperationScope,identity=actor();
+      if (!parsed.ok || parsed.request.input.workspaceId!==scope.workspaceId ||
+          Object.keys(readStrictPassiveRecord(scope,["organizationId","principalId","registeredClientId","workspaceId"])).length!==4 ||
+          operation==="models.import-images" && parsed.request.transient!==undefined) return false;
+      const live=()=>{try {
+        if (!current() || family?.isCurrent()!==true) return false;
+        const yes:unknown=check();if(yes!==true)observeOriginalModelPromise(yes,()=>undefined,()=>undefined);
+        return yes===true && matches(scope) && isDeepStrictEqual(actor(),identity) &&
+          isDeepStrictEqual(captureOriginalModelData(rawScope,failure),scope) && current() && family?.isCurrent()===true;
+      }catch{return false;}};
+      if (!live()) return false;
+      const {fingerprint,approvalRevision,step}=parsed.request.input;
+      let checked=false,validated=false,invoked=false,sent=false,deadline:number|undefined;
+      entered=true;
+      const pending:unknown=Reflect.apply(captured[5]!,documents,[async (owner:StructuredDocumentStore)=>{
+        if(checked){unconfirmed=true;return false;}checked=true;
+        try {
+          if (!live() || types.isProxy(owner) || owner.organizationId!==undefined || owner.runInOwnedTransaction!==undefined ||
+              !await authorize(owner,scope,operation==="models.import-images"?"import":"plan") || !live()) return false;
+          const saved=await readStructuredApprovedPlan(owner.forOrganization(scope.organizationId),
+            {hostIncarnationId:host,scope,fingerprint},approvalRevision,step);
+          const request=saved?.requests[step-1];
+          if (!saved || time()>=saved.expiresAt || request?.operation!==operation || !live()) return false;
+          deadline=saved.expiresAt;
+          const ready=request.operation==="models.generate-image" ? await generationMetadata(owner,request,scope,live) :
+            request.operation==="models.import-images" && await importMetadata(owner,request,scope);
+          return validated=!!ready && live();
+        }catch{return false;}
+      },()=>{
+        if(invoked){unconfirmed=true;return false;}invoked=true;
+        // The clock can itself call host code. Check it before the last fresh
+        // source/authority fence, and recheck expiry after all async metadata.
+        if(!validated || deadline===undefined || time()>=deadline || !live())return false;
+        const yes:unknown=publish();
+        if(typeof yes!=="boolean"){
+          unconfirmed=true;
+          // An unsupported async send may still be active after refusal. Join
+          // its actual Promise without reading a caller's then hook. Unknown
+          // acknowledgement remains sticky even after original settlement.
+          const joined=observeOriginalModelPromise(yes,()=>undefined,()=>undefined);
+          if(joined){originalIO.add(joined);void joined.then(()=>originalIO.delete(joined),()=>originalIO.delete(joined));}
+          return false;
+        }
+        return sent=yes;
+      }]);
+      let supported=false;
+      const observed=observeOriginalModelPromise(pending,value=>{
+        if(!supported || typeof value!=="boolean"){unconfirmed=true;throw failure();}return {value};
+      },()=>{unconfirmed=true;return {value:false};});
+      supported=!!observed&&!Object.getOwnPropertyDescriptor(pending,"then");
+      if(observed){originalIO.add(observed);void observed.then(()=>originalIO.delete(observed),()=>originalIO.delete(observed));}
+      if(!supported || !observed){unconfirmed=true;return false;}
+      // The guarded send can end its HTTP request before DB release finishes.
+      // A known successful publication is historical, not a new live grant.
+      return (await observed as {value:boolean}).value && sent && !unconfirmed;
+    }catch{if(entered)unconfirmed=true;return false;}
+  };
   const runOriginal = composeOriginalHeadlessImageActionLifetime(originals.retainOriginalInvocation, async (raw: unknown, rawScope: HeadlessOperationScope, check: () => boolean) => {
     try {
       if (!current() || types.isProxy(check) || typeof check !== "function") return forbidden;
@@ -425,6 +493,11 @@ export function composeManagedHeadlessImageSources(options: {
     } catch {return unavailable;}
   });
   return Object.freeze({imageGenerationReview, imageImportReview,
+    publishStep(raw:unknown,scope:HeadlessOperationScope,operation:"models.generate-image"|"models.import-images",check:()=>boolean,publish:()=>boolean) {
+      if(closed || unconfirmed || operations.size>=1024)return Promise.resolve(false);
+      const pending=publishStep(raw,scope,operation,check,publish);operations.add(pending);
+      void pending.then(()=>operations.delete(pending),()=>operations.delete(pending));return pending;
+    },
     classify(raw:unknown,scope:HeadlessOperationScope,check:()=>boolean) {
       if (closed || unconfirmed || operations.size >= 1024) return Promise.resolve(undefined);
       const pending = classify(raw,scope,check);operations.add(pending);

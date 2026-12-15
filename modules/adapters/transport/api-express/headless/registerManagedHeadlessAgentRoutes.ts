@@ -53,7 +53,10 @@ import {isHeadlessAssetReadOperation, isHeadlessAssetPlanInputOperation, HEADLES
   readHeadlessAssetInventory, readHeadlessAssetRecord, readHeadlessAssetCompositionPreview,
   readHeadlessAssetPlanInputs, readHeadlessPreparedAssetPlanChange} from "../../../../contracts/headless";
 import {copyHeadlessAssetPlanningData, freezeHeadlessAssetPlanningData, captureHeadlessAssetPlanningMethod} from "../../../../application/use-cases/asset/headless-asset-planning-data";
+import {originalModelMethod} from "../../../../application/use-cases/model/original-model-task-support";
 import {isHeadlessWorkflowReadOperation, readHeadlessWorkflowReadResult} from "../../../../contracts/headless";
+import {HEADLESS_IMAGE_OPERATIONS,isHeadlessImageReadOperation,readHeadlessImageReadRequest,readHeadlessImageActionRequest,readHeadlessImageActionResult,
+  type HeadlessImageReadRequest,type HeadlessImageCancellationRequest,type HeadlessImageActionResult} from "../../../../contracts/headless";
 import {parseHeadlessApprovedTurnRequest, readHeadlessApprovedTurnResult,
   type HeadlessApprovedTurnInput, type HeadlessApprovedTurnResult} from "../../../../contracts/headless";
 import { SYSTEM_BUILDER_TEMPLATE_IDS, isSystemBuilderStatus, isSystemBuilderSystemId, normalizeSystemBuilderRevisionId } from "../../../../contracts/system-builder";
@@ -165,6 +168,14 @@ export type ManagedAgentRouteHandlers<Agent> = {
     readonly allowSystemReleases?: boolean; readonly allowSystemOperations?: boolean;
   readonly allowModelTraining?: boolean;
   readonly allowModelTrainingSave?: boolean;
+  readonly allowModelImageGeneration?: boolean;
+  readonly allowModelImageImport?: boolean;
+  readonly imageActions?: {
+    readonly execute:(input:HeadlessImageReadRequest|HeadlessImageCancellationRequest,agent:Agent,current:()=>boolean)=>Promise<HeadlessImageActionResult>;
+    readonly runStep:(input:HeadlessPlanStepRequest,agent:Agent,current:()=>boolean)=>Promise<{
+      readonly result:HeadlessPlanStepResult;readonly publishIfCurrent?:(publish:()=>boolean)=>Promise<boolean>;
+    }|undefined>;
+  };
   readonly trainingTaskControl?: (input: HeadlessTrainingCancellationRequest, agent: Agent,
     current: () => boolean) => Promise<unknown>;
   readonly modelTaskControl?: (input: HeadlessModelTaskCancellationRequest, agent: Agent,
@@ -219,10 +230,11 @@ export function registerManagedHeadlessAgentRoutes<Agent extends object>(
       if (kind === "user-input" && !handlers.userInput) return failure(response, 404, "headless.unavailable");
       if (kind === "window" && !handlers.window) return failure(response, 404, "headless.unavailable");
       if (kind === "plan-review" && !handlers.planReview) return failure(response, 404, "headless.unavailable");
-      if (kind === "plan-step" && !handlers.planStep && !handlers.cancelSystemBuild && !handlers.readSystemTestTask && !handlers.cancelSystemTest) return failure(response, 404, "headless.unavailable");
+      if (kind === "plan-step" && !handlers.planStep && !handlers.imageActions && !handlers.cancelSystemBuild && !handlers.readSystemTestTask && !handlers.cancelSystemTest) return failure(response, 404, "headless.unavailable");
       if (kind === "local-file-preview" && !handlers.localFilePreview) return failure(response, 404, "headless.unavailable");
       if (kind === "provider-file-preview" && !handlers.providerFilePreview) return failure(response, 404, "headless.unavailable");
       if (kind === "model-task-control" && !handlers.modelTaskControl && !handlers.trainingTaskControl) return failure(response, 400, "headless.unsupported-operation");
+      if (kind === "image-task-control" && !handlers.imageActions) return failure(response, 400, "headless.unsupported-operation");
       const checkCurrent = handlers.isCurrent;
       const agent = handlers.identify({
         auth: getExpressAuthContext(request), organization: getExpressOrganizationContext(request),
@@ -321,6 +333,8 @@ async function respond<Agent>(
         allowContextRagGeneration: handlers.allowContextRagGeneration === true,
         allowContextResultSave: handlers.allowContextResultSave === true, allowContextQuery: handlers.allowContextQuery === true,
         allowModelDownload: handlers.allowModelDownload === true,
+        allowModelImageGeneration: !!handlers.imageActions && handlers.allowModelImageGeneration === true,
+        allowModelImageImport: !!handlers.imageActions && handlers.allowModelImageImport === true,
         allowModelReferenceSave: handlers.allowModelReferenceSave === true, allowAssetPlanChanges: handlers.allowAssetPlanChanges === true,
           allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true, allowSystemBuilds: handlers.allowSystemBuilds === true, allowSystemTests: handlers.allowSystemTests === true, allowSystemReleases: handlers.allowSystemReleases === true, allowSystemOperations: handlers.allowSystemOperations === true,
         allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
@@ -334,6 +348,17 @@ async function respond<Agent>(
     if (!result.ok) return failure(response, requestErrorStatus(result.code), result.code);
     if (result.value.expiresAt <= Date.now()) return failure(response, 410, "headless.plan-expired");
     return send(response, result);
+  }
+  if(kind==="image-task-control" || kind==="read" && isHeadlessImageReadOperation((value as {operation?:unknown}).operation)){
+    const actions=handlers.imageActions,execute=actions&&originalModelMethod(actions,"execute");
+    if(!actions||!execute)return failure(response,400,"headless.unsupported-operation");
+    const parsed=kind==="image-task-control"?readHeadlessImageActionRequest(value,handlers.hostIncarnationId):readHeadlessImageReadRequest(value,handlers.hostIncarnationId);
+    if(!parsed.ok)return failure(response,requestErrorStatus(parsed.code),parsed.code);
+    if(kind==="image-task-control"&&parsed.request.operation!=="models.cancel-image")return failure(response,400,"headless.unsupported-operation");
+    if(parsed.request.operation==="models.preview-image-inputs"&&handlers.allowModelSourceRead!==true)return failure(response,403,"headless.forbidden");
+    const result=readHeadlessImageActionResult(copyHeadlessAssetPlanningData(await Reflect.apply(execute,actions,[parsed.request,agent,current])),parsed.request);
+    if(!current()||handlers.imageActions!==actions||originalModelMethod(actions,"execute")!==execute)return failure(response,403,"headless.forbidden");
+    return result.ok?send(response,result):failure(response,requestErrorStatus(result.code),result.code);
   }
   if (kind === "model-task-control") {
     const training = (value as {operation?: unknown})?.operation === "models.cancel-training";
@@ -401,13 +426,32 @@ async function respond<Agent>(
     return;
   }
   if (kind === "plan-step") {
-    const parsed = readHeadlessPlanStepRequest(value, handlers.hostIncarnationId);
+    const parsed = readHeadlessPlanStepRequest(value, handlers.hostIncarnationId,{allowModelImageGeneration:!!handlers.imageActions&&handlers.allowModelImageGeneration===true});
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
-    if (!handlers.planStep) return failure(response, 404, "headless.unavailable");
+    if (!handlers.planStep&&!handlers.imageActions) return failure(response, 404, "headless.unavailable");
     // Body parsing and the original caller remain inside the short deadline.
     // Only this decoded execution can receive the finite startup response budget.
     if (!extendApprovedStep()) return failure(response, 403, "headless.forbidden");
-    const outcome = await handlers.planStep(parsed.request, agent, current);
+    const images=handlers.imageActions;
+    const imageRun=images&&originalModelMethod(images,"runStep");
+    const sameImageSource=()=>handlers.imageActions===images&&(!images||originalModelMethod(images,"runStep")===imageRun);
+    if(images&&!imageRun)return failure(response,503,"headless.unavailable");
+    const image=images&&await Reflect.apply(imageRun!,images,[parsed.request,agent,current]) as Awaited<ReturnType<NonNullable<typeof images>["runStep"]>>;
+    if(!current()||!sameImageSource())return failure(response,403,"headless.forbidden");
+    if(image===undefined&&!handlers.planStep)return failure(response,404,"headless.unavailable");
+    let outcome:Awaited<ReturnType<NonNullable<typeof handlers.planStep>>>;
+    if(image!==undefined){
+      if(!image||types.isProxy(image))return failure(response,503,"headless.unavailable");
+      const fields=readStrictPassiveRecord(image,["result","publishIfCurrent"]);
+      if(!Object.prototype.hasOwnProperty.call(fields,"result"))return failure(response,503,"headless.unavailable");
+      const publish=originalModelMethod(image,"publishIfCurrent");
+      if(fields.publishIfCurrent!==undefined&&!publish)return failure(response,503,"headless.unavailable");
+      outcome={result:copyHeadlessAssetPlanningData(fields.result) as HeadlessPlanStepResult,
+        ...(publish?{publishIfCurrent:(send:()=>boolean)=>{
+          if(!current()||!sameImageSource()||originalModelMethod(image,"publishIfCurrent")!==publish)return Promise.resolve(false);
+          return Reflect.apply(publish,image,[()=>current()&&sameImageSource()&&originalModelMethod(image,"publishIfCurrent")===publish&&send()]) as Promise<boolean>;
+        }}:{})};
+    }else outcome=await handlers.planStep!(parsed.request,agent,current);
     if (!current()) return failure(response, 403, "headless.forbidden");
     const result = readHeadlessPlanStepResult(outcome.result, parsed.request.input,
       { allowLocalFileSave: handlers.allowLocalFileSave === true, allowProviderFileSave: handlers.allowProviderFileSave === true,
@@ -417,12 +461,14 @@ async function respond<Agent>(
         allowContextRagGeneration: handlers.allowContextRagGeneration === true,
         allowContextResultSave: handlers.allowContextResultSave === true, allowContextQuery: handlers.allowContextQuery === true,
         allowModelDownload: handlers.allowModelDownload === true,
+        allowModelImageGeneration: !!images && handlers.allowModelImageGeneration === true,
+        allowModelImageImport: !!images && handlers.allowModelImageImport === true,
         allowModelReferenceSave: handlers.allowModelReferenceSave === true, allowAssetPlanChanges: handlers.allowAssetPlanChanges === true,
           allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true, allowSystemBuilds: handlers.allowSystemBuilds === true, allowSystemTests: handlers.allowSystemTests === true, allowSystemReleases: handlers.allowSystemReleases === true, allowSystemOperations: handlers.allowSystemOperations === true,
         allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
     if (!result.ok) return failure(response, requestErrorStatus(result.code), result.code);
     const sent = await outcome.publishIfCurrent?.(() => {
-      if (!current() || response.headersSent || result.value.expiresAt <= Date.now()) return false;
+      if (!current() || response.headersSent || result.value.expiresAt <= Date.now() || !sameImageSource()) return false;
       send(response, result);
       return response.statusCode === 200 && response.headersSent;
     });
@@ -581,8 +627,20 @@ async function respond<Agent>(
       if (version !== HEADLESS_CONTRACT_VERSION || hostIncarnationId !== handlers.hostIncarnationId ||
           !Array.isArray(workspaces) || workspaces.length > 128 || workspaces.some(id => !isWorkspaceId(id) || hasKnownPassiveCredential(id)))
         return failure(response, 503, "headless.unavailable");
+      let imageOperations:typeof HEADLESS_IMAGE_OPERATIONS[number][]|undefined;
+      if(handlers.imageActions&&handlers.allowModelImageGeneration===true&&handlers.allowModelImageImport===true){
+        if(types.isProxy(result.value))return failure(response,503,"headless.unavailable");
+        const field=Object.getOwnPropertyDescriptor(result.value,"imageOperations");
+        if(field){if(!field.enumerable||!("value"in field))return failure(response,503,"headless.unavailable");
+          const values=copyHeadlessAssetPlanningData(field.value);
+          if(!Array.isArray(values)||values.length>HEADLESS_IMAGE_OPERATIONS.length||new Set(values).size!==values.length||
+              values.some(value=>!HEADLESS_IMAGE_OPERATIONS.some(operation=>operation===value)))return failure(response,503,"headless.unavailable");
+          imageOperations=HEADLESS_IMAGE_OPERATIONS.filter(operation=>values.includes(operation)&&
+            (operation!=="models.preview-image-inputs"||handlers.allowModelSourceRead===true));
+        }
+      }
       return send(response, {ok: true, operation: result.operation,
-        value: {version, hostIncarnationId, workspaces, operations: [...availableReads,
+        value: {version, hostIncarnationId, workspaces,...(imageOperations?.length?{imageOperations}:{}), operations: [...availableReads,
           ...(handlers.allowWorkflowReads === true ? result.value.operations.filter(isHeadlessWorkflowReadOperation) : []),
           ...(handlers.planReview ? result.value.operations.filter(operation => isHeadlessSystemOperationReadOperation(operation) || isHeadlessSystemReleaseReadOperation(operation) || operation === "systems.prepare-build" || operation === "systems.prepare-design-change" || operation === "systems.lifecycle-inputs" || isHeadlessAssetReadOperation(operation) || isHeadlessAssetDraftInputOperation(operation) || isHeadlessAssetPlanInputOperation(operation) || operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || isHeadlessModelTaskReadOperation(operation) || operation === "models.preview-source" && handlers.allowModelSourceRead === true || isHeadlessModelReadOperation(operation) || isHeadlessDataReadOperation(operation) ||
             isHeadlessContextReadOperation(operation) || operation === "context.task" || operation === "context.saved" || operation === "context.preview-query" || operation === "context.preview-rebuild") : [])]}});

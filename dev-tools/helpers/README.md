@@ -1212,3 +1212,21 @@ times combined. This allowance covers sequential test execution only; the
 Managed case stays at 330 seconds, observation at 55 seconds, app turns at 60
 seconds and browser consent at 12 seconds. Keep the earlier timed-out receipt;
 only a fresh complete passing run proves the combined program and cleanup.
+
+The Managed image connector profile keeps complete original source/normal-app,
+stable approval, actual Root, API, official SDK/stdio, Desktop forwarding and
+strict CommonJS/ESM programs, plus server build and relevant repository gates.
+Its fixed 600-second in-app regression allowance is aggregate test time only;
+all individual/native/resource/consent limits remain. The Root journey appears
+once in the inherited source program. Narrowing needs exact bounded scope,
+unique paths, explicit connector intent and every original support file.
+Unknown/missing support or explicit broader requests retain the generic checks.
+Controlled peers never qualify actual runtime/model, PostgreSQL or native hosts.
+
+The unchanged legacy SDK stdio program remains a whole runtime check. It imports
+ESM modules and is not a CommonJS type entrypoint. The production ESM modules and
+new image ESM tests receive their own strict NodeNext check; changed CommonJS
+sources/tests retain strict CommonJS checking. No compiler option is relaxed.
+The server entrypoint test uses the repository's Node test wrapper and runs in
+the whole Node program. The real Managed assistant regression uses Vitest and
+stays in its own whole Vitest program. A runner mismatch cannot qualify a file.

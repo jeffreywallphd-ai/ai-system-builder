@@ -5023,3 +5023,25 @@ keeps normal outbound projection and final provider response. The existing 60s
 turn budget and 55s observation remain; a finite aggregate fixture timeout covers
 the additional turns. Preserve prior instrumented multi-tool timing failures and
 existing bounded multi-tool regressions. VM timing is not actual-host performance.
+
+The external Managed image connection now adapts the original plan-review
+registration and fresh organization request context to the existing shared image
+entry and Root broker. It owns no alternate executor, source family or lane.
+Registration lifetime owns accepted work; each HTTP delivery is independently
+current. Root shutdown closes admission, joins original source/foreground IO,
+and observes original native settlement through the existing shutdown owner.
+
+Image selection delegates only an explicit current non-image step. Stable-read
+publication rechecks the exact saved plan, revision, deadline, source, current
+policy and delivery immediately before its one synchronous send. After a known
+send and confirmed publisher cleanup, normal response closure is not a fresh
+denial; unsupported asynchronous callbacks or unknown cleanup stay unconfirmed.
+No transport acknowledgement constitutes physical completion.
+
+The central Managed API retains plan-review purpose and fixed paths. The optional
+Managed MCP image profile uses the existing HTTPS CA, organization/workspace,
+request-count, byte, correlation and uncertain-write rules. Desktop pinning and
+default catalogs remain unchanged. Original browser popup and authenticated-chat
+approvals govern both modes with separate reviewed-output import. Controlled
+Core/SQLite, API and SDK peers do not qualify actual models, engines, PostgreSQL,
+browser/native hosts or the parent roadmap; those checks remain separate.

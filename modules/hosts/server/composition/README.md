@@ -952,9 +952,28 @@ approved import preserve tenant/principal/client/workspace and original ownershi
 Imports use organization-scoped storage. Source setup and file closure remain in
 original invocation accounting; shutdown closes and joins every retained source.
 
+The private `publishStep` guard rechecks the exact image decision, current Model
+or retained import metadata, original family selection and organization/workspace
+policy through the existing stable point-read publisher. Root retains the actual
+producer reply; this metadata guard cannot create an invocation, execute a step
+or prove worker retirement. Its original Promise and unknown cleanup remain in
+shutdown accounting. It grants no external image activation by itself.
+Expiry, source and request authority are checked before the synchronous send.
+A confirmed send remains acknowledged after its HTTP delivery closes; unsupported
+send callbacks and unknown database cleanup remain held, without retry authority.
+
 The Managed startup composer joins the original startup and Stop frames. Approved
 work calls only installed-only startup. Ordinary configured mode selection and
 its existing normal-only CUDA recovery remain available. Unknown results cannot
 authorize restart or task retirement. Unsupported private composition stays off
 while ordinary image controls remain available. Controlled Root/Core/SQLite tests
 do not qualify PostgreSQL, real checkpoint/engine bytes or native/host behavior.
+
+The external Managed planner now connects once to this original family through
+`composeManagedHeadlessImageConnection`. It retains the original registration
+and adapts each fresh organization/request delivery separately. A subsequent
+factory call with different options cannot create another image owner. Public
+metadata is passive, plan-review-only and filtered by source consent. API and MCP
+reuse the same plan, stable publisher, task readers and Stop, with no ordinary
+execution fallback. Root closes this connection's admission, joins foreground IO
+and observes native settlement after the original native shutdown fence.

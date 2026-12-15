@@ -492,6 +492,7 @@ export async function createServer(
       const handlers = serverHost.getManagedHeadlessAgent();
       const consent = serverHost.getManagedBrowserConsent();
       const planReview = handlers?.planReview;
+      const imageActions=handlers?.imageActions;
       const runPlanStep = planReview?.runStep;
       const sendApprovedTurn = handlers?.conversation?.bind(handlers);
       const previewSelectedFile = planReview?.previewSelectedFile;
@@ -502,6 +503,10 @@ export async function createServer(
         allowWorkflowReads: handlers.workflowReads === true,
         allowModelSourceRead: clientPolicy.modelSourceReadAvailable,
         read: handlers.read,
+        ...(imageActions?{imageActions:{
+          execute:async(input,agent,current)=>agent.purpose==="plan-review"?imageActions.execute(input,agent,current):denied,
+          runStep:async(input,agent,current)=>agent.purpose==="plan-review"?imageActions.runStep(input,agent,current):{result:denied},
+        }}:{}),
         ...(handlers.userInput ? {userInput: async (input, agent, current) => agent.purpose === "agent"
           ? handlers.userInput!(input, agent, current) : {result: denied, canPublish: () => false}} : {}),
         author: async (input, agent, current) => agent.purpose === "agent" ? handlers.author(input, agent, current) : denied,
@@ -523,6 +528,8 @@ export async function createServer(
           allowModelReferenceSave: planReview.allowModelReferenceSave,
           allowModelTraining: planReview.allowModelTraining,
           allowModelTrainingSave: planReview.allowModelTrainingSave,
+          allowModelImageGeneration:planReview.allowModelImageGeneration,
+          allowModelImageImport:planReview.allowModelImageImport,
           allowAssetPlanChanges: planReview.allowAssetPlanChanges,
           allowAssetDraftChanges: planReview.allowAssetDraftChanges, allowAssetDraftTransitions: planReview.allowAssetDraftTransitions,
           allowSystemDesignChanges: planReview.allowSystemDesignChanges, allowSystemBuilds: planReview.allowSystemBuilds, allowSystemTests: planReview.allowSystemTests, allowSystemReleases: planReview.allowSystemReleases, allowSystemOperations: planReview.allowSystemOperations,
@@ -752,7 +759,7 @@ export function identifyManagedHeadlessRouteCaller(
   kind: keyof typeof MANAGED_HEADLESS_AGENT_PATHS,
   planReviewAvailable: boolean,
 ) {
-  const planOnly = kind === "plan-review" || kind === "plan-step" || kind === "model-task-control" ||
+  const planOnly = kind === "plan-review" || kind === "plan-step" || kind === "model-task-control" || kind === "image-task-control" ||
     kind === "local-file-preview" || kind === "provider-file-preview";
   if (!planOnly) {
     const agent = policy.identify({...input, purpose: "agent"});

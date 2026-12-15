@@ -188,7 +188,6 @@ host/worker/database and SDK process cleanup is required; no provider or model
 qualification is implied.
 
 ## Private original image sources
-
 - The supported shared Managed Root selects the private image family only with
   original transactions, stable reads, request context and installed preparation.
 - Reuse original `ordinaryImages.generation`, its output inspector and runtime.
@@ -196,4 +195,5 @@ qualification is implied.
 - Installed-only startup shares the ordinary startup/Stop frame. Normal mode/CUDA recovery stays ordinary-only;
   approved starts cannot install, repair or use an ordinary fallback.
 - The private app forwards images through this same source and shared broker. Browser popup/chat reuse exact stable-read approvals and separate import consent.
-- External image transports and real model/engine, PostgreSQL, native lifecycle and actual-host qualification remain separate.
+- The external planner reuses that Root family and shared broker. Fixed API/MCP paths preserve original registration, current delivery, stable publication and task custody; source preview needs separate consent.
+- Real model/engine, PostgreSQL, native lifecycle and actual-host qualification remain separate.

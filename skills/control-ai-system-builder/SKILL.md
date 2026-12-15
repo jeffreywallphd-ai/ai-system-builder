@@ -37,9 +37,9 @@ client's secure configuration. Keep codes and credentials out of chat and logs.
 The version2 reference keeps default schemas in `tools` and lists exact mode
 overrides in `schema_overrides`. Apply only the overrides for your configured
 mode and explicitly enabled profile; they do not enable it on another host.
-For requested Desktop image generation, read the image workflow in
+For requested Desktop or Managed image generation, read the image workflow in
 [Recorded model metadata](references/models.md). Require advertised
-`imageOperations` and the explicitly enabled Desktop image connector. Keep
+`imageOperations` and the explicitly enabled image connector for that host. Keep
 generation and output import approvals separate. Do not install or download a
 model, retry uncertain work or infer native completion from discovery.
 

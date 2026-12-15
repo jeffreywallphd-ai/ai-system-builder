@@ -46,10 +46,14 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite" = "Core") {
   await models.registerDownloadedModel({workspaceId: scope.workspaceId, modelRecordId: f.model.modelRecordId, displayName: "Synthetic image model", source: "local",
     provider: "huggingface", localPath: f.source, artifactForm: "checkpoint", serializationFormat: "safetensors", taskTags: ["text-to-image"], sizeBytes: f.checkpoint.length});
   await mkdir(join(f.directory, "models", "checkpoints"), {recursive: true});
+  const publication={beforeSend:async()=>{},result:undefined as unknown,skipCheck:false};
   // Controlled stable-publication capability over the original serial owner.
   // This is Core/SQLite component evidence, never PostgreSQL qualification.
   const documents:StructuredDocumentStore={...f.f.documents,async publishWithStableReads(check,publish){
-    return f.f.documents.runInOwnedTransaction!(async owner=>await check(owner)&&publish(),()=>{});
+    return f.f.documents.runInOwnedTransaction!(async owner=>{
+      const allowed=publication.skipCheck||await check(owner);await publication.beforeSend();
+      const sent=allowed&&publish();return publication.result===undefined?sent:publication.result as boolean;
+    },()=>{});
   }};
   const state = {calls: 0, current: true, onSources: async () => {}, result: undefined as unknown,
     actorReads:0, actor:{organizationId:scope.organizationId,principalId:scope.principalId,requestId:"synthetic-managed-image"} as
@@ -81,8 +85,112 @@ async function fixture(t: TestContext, storage: "Core" | "SQLite" = "Core") {
   const startRequest={version,operation:"plan.run-step",input:{...f.target,fingerprint:f.startInput.fingerprint,approvalRevision:f.startInput.approvalRevision,step:1},transient:{prompt:f.f.prompt}};
   const finish = async () => {f.app.native.terminal = true; source.closeAdmission(); direct.closeAdmission(); await source.waitForOperations(); await direct.waitForOperations();
     for (const original of retained) assert.equal(await original.isSettled(), true, "Original IO must close before fixture cleanup.");};
-  return {...f, scope, models, state, options, source, direct, broker, originalScope, retained, call, preview,startRequest, finish, repositories};
+  return {...f, scope, models, state, options, source, direct, broker, originalScope, retained, call, preview,startRequest, finish, repositories,publication};
 }
+
+test("Managed image publication checks the exact decision without a new model invocation or native settlement",async t=>{
+  const f=await fixture(t);
+  try{
+    const start=await f.call("aisb_run_approved_build_step",f.startInput);assert.equal(start.reply?.ok,true);
+    const count=f.retained.length;let sent=0;
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>true,()=>{sent++;return true;}),true);
+    assert.equal(sent,1);assert.equal(f.retained.length,count);assert.equal(f.state.calls,1);assert.equal(f.app.native.submissions,1);
+    assert.equal(await start.invocation.isSettled(),false,"A metadata send cannot settle original native work.");
+  }finally{await f.finish();}
+});
+
+test("Managed image publication refuses a different decision, foreign scope, missing Model permission or expired approval",async t=>{
+  const f=await fixture(t);
+  try{
+    assert.equal((await f.call("aisb_run_approved_build_step",f.startInput)).reply?.ok,true);let sent=0;
+    const send=()=>{sent++;return true;};
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.import-images",()=>true,send),false);
+    assert.equal(await f.source.publishStep({...f.startRequest,input:{...f.startRequest.input,fingerprint:"0".repeat(64)}},f.scope,"models.generate-image",()=>true,send),false);
+    assert.equal(await f.source.publishStep(f.startRequest,{...f.scope,principalId:"different-synthetic-owner"},"models.generate-image",()=>true,send),false);
+    assert.equal(await withoutModelRead(()=>f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>true,send)),false);
+    f.f.state.time+=24*60*60*1000;
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>true,send),false);
+    assert.equal(sent,0);assert.equal(f.app.native.submissions,1);
+  }finally{await f.finish();}
+});
+
+test("Managed image publication rechecks original request authority immediately before sending",async t=>{
+  const f=await fixture(t);
+  try{
+    assert.equal((await f.call("aisb_run_approved_build_step",f.startInput)).reply?.ok,true);let live=true,sent=0;
+    f.publication.beforeSend=async()=>{live=false;};
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>live,()=>{sent++;return true;}),false);
+    assert.equal(sent,0);assert.equal(f.app.native.submissions,1);
+  }finally{await f.finish();}
+});
+
+test("Managed image publication cannot send when its publisher skips the required policy check",async t=>{
+  const f=await fixture(t);
+  try{
+    assert.equal((await f.call("aisb_run_approved_build_step",f.startInput)).reply?.ok,true);let sent=0;
+    f.publication.skipCheck=true;
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>true,()=>{sent++;return true;}),false);
+    assert.equal(sent,0);
+    f.publication.skipCheck=false;
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>true,()=>{sent++;return true;}),true);
+    assert.equal(sent,1);assert.equal(f.app.native.submissions,1);
+  }finally{await f.finish();}
+});
+
+test("Managed image publication refuses approval expiry after metadata validation",async t=>{
+  const f=await fixture(t);
+  try{
+    assert.equal((await f.call("aisb_run_approved_build_step",f.startInput)).reply?.ok,true);let sent=0;
+    f.publication.beforeSend=async()=>{f.f.state.time+=24*60*60*1000;};
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>true,()=>{sent++;return true;}),false);
+    assert.equal(sent,0);assert.equal(f.app.native.submissions,1);
+  }finally{await f.finish();}
+});
+
+test("A guarded synchronous image send can retire its own delivery without undoing publication",async t=>{
+  const f=await fixture(t);
+  try{
+    const start=await f.call("aisb_run_approved_build_step",f.startInput);assert.equal(start.reply?.ok,true);
+    let delivery=true,sent=0;
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>delivery,()=>{sent++;delivery=false;return true;}),true);
+    assert.equal(sent,1);assert.equal(await start.invocation.isSettled(),false,"Publishing cannot retire the separate native owner.");
+  }finally{await f.finish();}
+});
+
+test("Managed image publication refuses and joins an unsupported asynchronous send callback",async t=>{
+  const f=await fixture(t);let release!:()=>void;
+  const pending=new Promise<boolean>(resolve=>{release=()=>resolve(true);});
+  try{
+    assert.equal((await f.call("aisb_run_approved_build_step",f.startInput)).reply?.ok,true);
+    const publish=(()=>pending) as unknown as ()=>boolean;
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>true,publish),false);
+    f.app.native.terminal=true;f.source.closeAdmission();let ended=false;
+    const closing=f.source.waitForOperations().then(()=>{ended=true;return undefined;},error=>{ended=true;return error;});
+    await new Promise(resolve=>setTimeout(resolve,20));assert.equal(ended,false,"The actual send Promise must remain joined.");
+    release();assert.ok(await closing instanceof Error,"An unsupported send acknowledgement cannot confirm cleanup.");
+    for(const original of f.retained)assert.equal(await original.isSettled(),true);
+  }finally{
+    release();f.app.native.terminal=true;f.source.closeAdmission();
+    await assert.rejects(f.source.waitForOperations(),/original Managed image source is unavailable/);
+    f.direct.closeAdmission();await f.direct.waitForOperations();
+  }
+});
+
+test("Managed image publication rejects replaced source selection and active request metadata without invoking hooks",async t=>{
+  const f=await fixture(t);
+  try{
+    f.state.result={generation:f.app.generation,models:f.models,installRoot:f.directory};
+    assert.equal((await f.call("aisb_run_approved_build_step",f.startInput)).reply?.ok,true);let hooks=0,sent=0;
+    const raw=new Proxy(f.startRequest,{ownKeys(){hooks++;throw Error("No active metadata");}});
+    assert.equal(await f.source.publishStep(raw,f.scope,"models.generate-image",()=>true,()=>{sent++;return true;}),false);
+    const send=new Proxy(()=>true,{apply(){hooks++;throw Error("No active publisher");}});
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>true,send),false);
+    (f.state.result as {generation:unknown}).generation={};
+    assert.equal(await f.source.publishStep(f.startRequest,f.scope,"models.generate-image",()=>true,()=>{sent++;return true;}),false);
+    assert.equal(hooks,0);assert.equal(sent,0);assert.equal(f.app.native.submissions,1);
+    (f.state.result as {generation:unknown}).generation=f.app.generation;
+  }finally{await f.finish();}
+});
 
 for (const storage of ["Core", "SQLite"] as const) test(`${storage}: original Managed source is inert, previews exact bytes and starts the existing image owner`, async t => {
   const f = await fixture(t, storage);
@@ -115,6 +223,10 @@ for (const storage of ["Core", "SQLite"] as const) test(`${storage}: original Ma
     assert.ok((await f.decide(fingerprint)).ok);
     const imported = await withoutModelRead(() => f.call("aisb_run_approved_build_step", {...f.target, fingerprint, approvalRevision: 2, step: 1}));
     assert.equal(imported.reply?.ok, true, JSON.stringify(imported.outcome)); assert.equal(imported.reply.value.kind, "committed");
+    let published=0;
+    assert.equal(await withoutModelRead(()=>f.source.publishStep({version,operation:"plan.run-step",
+      input:{...f.target,fingerprint,approvalRevision:2,step:1}},f.scope,"models.import-images",()=>true,()=>{published++;return true;})),true);
+    assert.equal(published,1,"Separately approved import uses Artifact permission without adding Model read.");
     assert.equal(Object.keys(await f.imageRecords()).length, 1);
     assert.equal(f.app.native.submissions, 1); assert.equal(f.state.calls, 1);
     await f.assertSource();

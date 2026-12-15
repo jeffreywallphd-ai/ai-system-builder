@@ -234,3 +234,21 @@ list/read/answer is available in the browser envelope. Both routes detach and
 validate bounded results before the final original delivery fence. They enable
 no provider request, window takeover, approval, arbitrary endpoint or private app
 result read.
+
+## Managed images
+
+The complete original Root image connection enables four bounded image reads on
+the existing agent read path and approved generation/import on plan-step. The
+separate exact POST `/api/headless/agent/image-task-control` accepts only image
+Stop, under workspace read and Model read/write policy. Production admission
+requires the plan-review registration; ordinary agent/browser identities cannot
+substitute. Checkpoint preview also requires original Model source consent.
+
+Only an explicit current non-image step may delegate to ordinary execution.
+Malformed, replaced or unknown image outcomes refuse. Copy and correlate all
+replies before final currentness checks. Successful steps publish once through
+the original stable-read boundary, with fresh clock, policy, source and request
+checks before send. Normal HTTP closure after a confirmed send does not make
+that send unknown; it proves no native cleanup. Retain transient text bounds and
+separate import approval. These routes provide no generic upload, installer,
+provider fallback, adoption or retry authority.

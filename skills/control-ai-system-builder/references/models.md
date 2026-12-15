@@ -1,16 +1,19 @@
 # Recorded model metadata
 
-## Generate a Desktop image and separately save its output
+## Generate a Desktop or Managed image and separately save its output
 
 Install this guide, `SKILL.md` and generated `mcp-tools.json` from the same
-repository revision. Use a separately paired Desktop plan-review client.
+repository revision. Use a separately paired Desktop plan-review client or an
+authenticated Managed plan-review registration for the exact organization and workspace.
 Configure `AISB_HEADLESS_ENABLE_PLAN_REVIEW=1` and
 `AISB_HEADLESS_ENABLE_IMAGE_ACTIONS=1` in the client's secure connector setup.
-The `desktop-image-actions` profile overrides four existing `plan-review`
-schemas. Apply only its `schema_overrides` to the reference's default `tools`
+The `desktop-image-actions` profile overrides four existing `plan-review` schemas.
+For Managed, use `managed-image-actions` with `managed-plan-review` instead.
+Apply only the matching host's `schema_overrides` to the reference's default `tools`
 after enabling that profile. Base discovery modes and tool lists stay unchanged.
-Managed image connections remain unavailable until their own host wiring is
-qualified. A schema or configured route proves no installed model or runtime.
+Managed uses its configured verified HTTPS origin, organization and workspace;
+never use a Desktop credential or an ordinary agent registration as a substitute.
+A schema or configured route proves no installed model or runtime.
 
 1. Read `aisb_host_describe`. Require the exact operation in `imageOperations`.
    Use an exact saved Model ID and update timestamp from the selected workspace.

@@ -15,6 +15,7 @@ const modes = [
   { name: "model-task-control", authoring: false, conversation: false, planReview: true, modelTaskControl: true },
   { name: "managed-model-task-control", authoring: false, conversation: false, planReview: true, modelTaskControl: true, managed: true },
   { name: "desktop-image-plan-review", authoring:false,conversation:false,planReview:true,images:true },
+  { name: "managed-image-plan-review", authoring:false,conversation:false,planReview:true,images:true,managed:true },
 ] as const;
 const entrypoint = fileURLToPath(new URL("./serveHeadlessMcpReadAdapter.mts", import.meta.url));
 const repository = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -67,9 +68,10 @@ export async function collectHeadlessMcpToolReference() {
       }
       if("images" in mode&&mode.images){
         if(variants.length!==imageVariants.size||variants.some(row=>!imageVariants.has(row.name)))throw Error("Incomplete image schema overrides.");
-        const base=listings.find(row=>row.mode==="plan-review");
+        const baseMode="managed" in mode&&mode.managed?"managed-plan-review":"plan-review";
+        const base=listings.find(row=>row.mode===baseMode);
         if(!base||JSON.stringify(base.tools)!==JSON.stringify([...names].sort()))throw Error("Image support cannot change the base plan-review tool list.");
-        overrides.push({mode:"plan-review",profile:"desktop-image-actions",tools:variants.sort((a,b)=>a.name.localeCompare(b.name))});
+        overrides.push({mode:baseMode,profile:baseMode==="managed-plan-review"?"managed-image-actions":"desktop-image-actions",tools:variants.sort((a,b)=>a.name.localeCompare(b.name))});
       }else listings.push({ mode: mode.name, tools: [...names].sort() });
     } finally {
       await client.close();

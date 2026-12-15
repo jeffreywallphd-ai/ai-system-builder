@@ -1,14 +1,16 @@
 # Headless tools over MCP
 
-## Desktop image mode
+## Desktop and Managed image modes
 
 With an already paired plan-review connection, explicitly set
 `AISB_HEADLESS_ENABLE_IMAGE_ACTIONS=1` and `AISB_HEADLESS_ENABLE_PLAN_REVIEW=1`.
 The same four Model/plan tools gain image schemas; no tool is added. Discovery
-starts no source, file, provider, installation or model work. Managed image
-activation remains separate. Ordinary and unconfigured schemas keep refusing it.
+starts no source, file, provider, installation or model work. Managed uses the
+same two explicit switches with its authenticated plan-review registration,
+configured organization/workspace and verified HTTPS origin. Ordinary and
+unconfigured schemas keep refusing image actions.
 
-The production forwarder uses the same pinned TLS agent, fixed POST routes,
+The production forwarder uses the same Desktop pinned TLS or Managed trusted-CA agent, fixed POST routes,
 four-request client budget and bounded JSON. Image reads map to the existing
 read route, Stop to the separate fixed image control path, and approved image
 generation/import to the existing step path. Correlate exact immutable requests
@@ -16,10 +18,13 @@ and closed replies. Unknown Stop or execution results grant no retry. Preserve
 the transient prompt's existing character and encoded request-byte limits.
 
 The generated version2 reference preserves default `tools` and supplies exactly
-four `schema_overrides` for the `desktop-image-actions` profile of `plan-review`.
+four `schema_overrides` for each of `desktop-image-actions`/`plan-review` and
+`managed-image-actions`/`managed-plan-review`.
 Base discovery modes and tool lists stay unchanged. Install it with the
 portable skill and Model guide from the same revision. Do not silently merge
-image schemas into ordinary or Managed modes. Each override is collected from
+image schemas into ordinary or image-disabled modes. A default Managed reader
+projects valid discovery without optional image operations; it cannot dispatch them.
+Each override is collected from
 the actual production SDK catalog without a connection, pin or credential.
 
 ## Original question continuation
@@ -796,6 +801,6 @@ through the forwarder before returning the preview. It cannot accept an agent's
 assertion of readiness. The original broker/approval/task scope still owns every
 permission and original IO lifetime. Private text retains its image limit while
 the unchanged 16 KiB input, 128 KiB result, 256 KiB discovery and 34-tool ceilings
-remain mandatory. Default schemas/modes remain unchanged. Actual Desktop and
-Managed network image routes stay closed until their later provider wiring;
+remain mandatory. Default schemas/modes remain unchanged. Desktop and Managed
+network image routes require their original complete host connection and current authority;
 this private family does not enable the ordinary MCP forwarder.

@@ -65,7 +65,7 @@ function modelSourcePreview(workspaceId: string) {
 test("managed agent routes stay exact in the central deny-by-default API", () => {
   for (const [kind, path] of Object.entries(MANAGED_HEADLESS_AGENT_PATHS)) {
     const scopes = kind === "conversation" ? ["workspace:read", "asset:read", "asset:write", "runtime:read", "model:read"] :
-      kind === "model-task-control" ? ["workspace:read", "model:read", "model:write"] : kind === "local-file-preview" || kind === "provider-file-preview" ? ["workspace:read", "artifact:read"] :
+      kind === "model-task-control" || kind === "image-task-control" ? ["workspace:read", "model:read", "model:write"] : kind === "local-file-preview" || kind === "provider-file-preview" ? ["workspace:read", "artifact:read"] :
       ["workspace:read", "asset:read", ...(kind === "plan-review" || kind === "plan-step" ? ["asset:write"] : [])];
     assert.deepEqual(resolveApiRoutePolicy("POST", path), {public: false, scopes});
     for (const method of ["GET", "HEAD", "DELETE", "PATCH"])
@@ -97,7 +97,7 @@ test("managed cancellation refuses asynchronous, throwing and truthy authority c
     await once(server, "listening"); const address = server.address(); assert.ok(address && typeof address !== "string");
     for (const next of ["promise", "reject", "throw", "thenable", "truthy"]) {
       mode = next;
-      const response = await fetch(`http://127.0.0.1:${address.port}${MANAGED_HEADLESS_AGENT_PATHS["model-task-control"]}`,
+      const response:Awaited<ReturnType<typeof fetch>> = await fetch(`http://127.0.0.1:${address.port}${MANAGED_HEADLESS_AGENT_PATHS["model-task-control"]}`,
         {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({version: HEADLESS_CONTRACT_VERSION,
           operation: "models.cancel-download", input: {hostIncarnationId, workspaceId, selection: {kind: "task", taskId}}})});
       assert.equal(response.status, 403, next); assert.deepEqual(await response.json(), {ok: false, code: "headless.forbidden"});
@@ -437,6 +437,7 @@ test("managed plan routes admit only exact proposals, status and an approved ste
     await once(server, "listening");
     const address = server.address();
     assert.ok(address && typeof address !== "string");
+    const origin = `http://127.0.0.1:${address.port}`;
     const scope = {hostIncarnationId, workspaceId};
     const steps = [{operation:"systems.create", name:"Synthetic proposal",
       templateId:"reference.secured-data-review@1.0.0", idempotencyKey:randomUUID()}];
@@ -546,9 +547,9 @@ test("managed plan routes admit only exact proposals, status and an approved ste
     assert.equal(trainingReviewCalls, beforeBadTrainingReview); trainingReviewMode = "valid";
 
     const proposal = {version:HEADLESS_CONTRACT_VERSION, operation:"plan.submit", input:{...scope, fingerprint, steps}};
-    const planPath = MANAGED_HEADLESS_AGENT_PATHS["plan-review"];
-    async function request(body: object | string, token = "fixture-plan", route = planPath, org = organizationId) {
-      const response = await fetch(`http://127.0.0.1:${address.port}${route}`, {
+    const planPath:string = MANAGED_HEADLESS_AGENT_PATHS["plan-review"];
+    async function request(body: object | string, token = "fixture-plan", route:string = planPath, org = organizationId) {
+      const response = await fetch(origin+route, {
         method:"POST", headers:{authorization:`Bearer ${token}`, "x-organization-id":org, "content-type":"application/json"},
         body:typeof body === "string" ? body : JSON.stringify(body),
       });
@@ -656,7 +657,7 @@ test("managed plan routes admit only exact proposals, status and an approved ste
     preparationReady = true;
     assert.equal((await request(preparationRequest, "fixture-agent", readRoute)).status, 403);
     for (const [operation, target] of [["data.dataset-versions", {datasetId: "dataset.synthetic", versionIds: ["version.001"]}],
-      ["data.compare-dataset-versions", {fromVersionId: "version.001", toVersionId: "version.002"}]]) {
+      ["data.compare-dataset-versions", {fromVersionId: "version.001", toVersionId: "version.002"}]]as const) {
       const query = {version: HEADLESS_CONTRACT_VERSION, operation, input: {...scope, ...target}};
       assert.equal((await request(query, "fixture-plan", readRoute)).status, 200);
       statusMismatch = true;

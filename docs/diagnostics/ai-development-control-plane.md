@@ -6171,3 +6171,22 @@ execution. Its earlier 420-second aggregate ceiling was insufficient for the
 separately observed journey times. Individual case, observation, app-turn,
 consent, native and resource limits stay unchanged. Preserve the timed-out
 receipt; a budget adjustment grants no pass or cleanup proof.
+
+The Managed external image connector slice retains whole source/normal-app,
+Root, approval, API, MCP/SDK, type and server-build checks. It includes the
+original in-app regression without duplicating the expensive Root journey.
+Use only the exact source scope and explicit connector trigger; all required
+support must exist. Missing/unknown/duplicate paths and broader check intent
+retain conservative fallback. Fixed aggregate runner budgets change no product
+deadline or runtime policy. Synthetic peer passes remain separate from real
+model/engine, native, browser/PostgreSQL and parent qualification.
+
+Keep compiler families separate: execute the unchanged legacy SDK stdio program
+whole, check production/new ESM entrypoints under strict NodeNext, and check
+changed CommonJS sources/tests under strict CommonJS. Do not infer a CommonJS
+failure in imported ESM/import.meta as a production runtime failure, omit the
+legacy runtime program, or relax strict compiler options to make it pass.
+Keep test frameworks distinct too: the server entrypoint's Node wrapper belongs
+to the Node program; the original Managed assistant belongs to Vitest. Both whole
+programs must pass. Console output from Node tests inside an empty Vitest suite
+is not a Vitest qualification pass.

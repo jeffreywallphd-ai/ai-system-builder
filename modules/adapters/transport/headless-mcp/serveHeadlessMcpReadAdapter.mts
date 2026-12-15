@@ -9,7 +9,7 @@ import {createHeadlessQuestionMcpSession, hasHeadlessQuestionContinuation} from 
 const requestedMode = process.env.AISB_HEADLESS_MODE;
 const managed = requestedMode === "managed";
 const enablePlanReview = process.env.AISB_HEADLESS_ENABLE_PLAN_REVIEW === "1";
-const enableImageActions=!managed&&enablePlanReview&&process.env.AISB_HEADLESS_ENABLE_IMAGE_ACTIONS==="1";
+const enableImageActions=enablePlanReview&&process.env.AISB_HEADLESS_ENABLE_IMAGE_ACTIONS==="1";
 const enableModelTaskControl = enablePlanReview && process.env.AISB_HEADLESS_ENABLE_MODEL_TASK_CONTROL === "1";
 const enableAuthoring = !enablePlanReview && process.env.AISB_HEADLESS_ENABLE_AUTHORING === "1";
 const enableConversation = !enablePlanReview && process.env.AISB_HEADLESS_ENABLE_CONVERSATION === "1";
@@ -21,7 +21,7 @@ const forward = managed ? createManagedHeadlessMcpReadForwarder({
   credential: process.env.AISB_HEADLESS_MANAGED_CREDENTIAL,
   organizationId: process.env.AISB_HEADLESS_MANAGED_ORGANIZATION_ID,
   workspaceId: process.env.AISB_HEADLESS_MANAGED_WORKSPACE_ID,
-}, enableAuthoring, enableManagedConsent, enableManagedDelivery, enablePlanReview, enableModelTaskControl, enableConversation) : requestedMode === undefined || requestedMode === "desktop" ? createHeadlessMcpReadForwarder(
+}, enableAuthoring, enableManagedConsent, enableManagedDelivery, enablePlanReview, enableModelTaskControl, enableConversation, enableImageActions) : requestedMode === undefined || requestedMode === "desktop" ? createHeadlessMcpReadForwarder(
   process.env.AISB_HEADLESS_ENDPOINT, process.env.AISB_HEADLESS_FINGERPRINT, process.env.AISB_HEADLESS_CREDENTIAL,
   enableAuthoring, enableConversation, enablePresentation, enablePlanReview, enableModelTaskControl,enableImageActions,
 ) : undefined;

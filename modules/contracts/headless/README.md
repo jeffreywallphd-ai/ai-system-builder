@@ -32,3 +32,9 @@ Task status, output facts, a cancellation acknowledgement and model metadata are
 independent of native completion. Replies omit private prompts, physical paths,
 credentials and raw worker output. Portable codecs cannot identify JavaScript
 proxies without evaluating traps; Node ingress must reject them before decoding.
+
+Desktop and Managed image connections reuse these same closed codecs. The
+Managed image-control path is a fixed authenticated Stop endpoint, separate
+from generic reads and approved steps. Public discovery exposes image operations
+only for a configured original family and authorized planner. Client opt-in and
+schema discovery grant no business, model-source, import or native authority.

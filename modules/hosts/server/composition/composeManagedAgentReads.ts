@@ -62,6 +62,8 @@ import type {HeadlessWorkflowMetadataUseCase} from "../../../application/use-cas
 import type {HeadlessConversationStatusUseCase} from "../../../application/use-cases/system-run-workflow/headless-conversation-status.use-case";
 import type {OrganizationRole} from "../../../contracts/organization";
 import {isDesktopHeadlessClientId, parseHeadlessReadRequest} from "../../../contracts/headless";
+import {HEADLESS_IMAGE_OPERATIONS,type HeadlessImageOperation} from "../../../contracts/headless";
+import {originalModelMethod,observeOriginalModelPromise} from "../../../application/use-cases/model/original-model-task-support";
 
 const denied = {ok: false, code: "headless.forbidden"} as const;
 const unavailable = {ok: false, code: "headless.unavailable"} as const;
@@ -77,6 +79,7 @@ export function composeManagedAgentReads(options: {
   readonly contexts: OrganizationRequestContextProviderPort;
   readonly authorization: WorkspaceOperationAuthorizationPort;
   readonly systems: Pick<SystemBuilderCompositionRoot["useCases"], "listTemplates" | "read">;
+  readonly getImageOperations?:()=>readonly HeadlessImageOperation[]|undefined;
   /** Original read projections only; these factories must not start runtime work. */
   readonly getWorkflowMetadata?: () => Promise<Pick<HeadlessWorkflowMetadataUseCase, "list" | "prepare">>;
   readonly readWorkflowRole?: (identity: Pick<OrganizationRequestContext, "organizationId" | "principalId">) => Promise<OrganizationRole | undefined>;
@@ -113,6 +116,7 @@ export function composeManagedAgentReads(options: {
   readonly getDatasetTaskReview?: () => Promise<Pick<ReadHeadlessDatasetTaskReviewUseCase, "execute">>;
 }) {
   const getTrainingInputs = captureHeadlessTrainingMethod<GetHeadlessModelTrainingInputs>(options, "getTrainingInputs");
+  const getImageOperations=originalModelMethod(options,"getImageOperations");
   const getSystemLifecycleInputs = captureHeadlessTrainingMethod<GetHeadlessSystemLifecycleInputs>(options, "getSystemLifecycleInputs");
   const readSystemLifecycle = composeHeadlessSystemLifecycleRead({hostIncarnationId: options.hostIncarnationId, getInputs: getSystemLifecycleInputs, workspaces: options.workspaces, authorization: options.authorization});
   const getSystemDesignPreparation = captureHeadlessTrainingMethod<GetHeadlessSystemDesignPreparation>(options, "getSystemDesignPreparation");
@@ -230,10 +234,25 @@ export function composeManagedAgentReads(options: {
     const {operation, input} = capturedRequest;
     const previewNeedsModel = capturedRequest.operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION && headlessAssetPreviewNeedsModelRead(capturedRequest.input.selection);
     if (operation === "host.describe") {
+      let imageOperations:HeadlessImageOperation[]|undefined;
+      if(identity.purpose==="plan-review"&&isDesktopHeadlessClientId(identity.registeredClientId)&&getImageOperations){
+        let raw:unknown;
+        try{
+          if(originalModelMethod(options,"getImageOperations")!==getImageOperations)return denied;
+          raw=Reflect.apply(getImageOperations,options,[]);
+          if(raw!==undefined){const copied=copyHeadlessModelPlanData(raw);
+            if(!Array.isArray(copied)||copied.length>HEADLESS_IMAGE_OPERATIONS.length||new Set(copied).size!==copied.length||
+                copied.some(value=>!HEADLESS_IMAGE_OPERATIONS.some(operation=>operation===value)))return unavailable;
+            imageOperations=HEADLESS_IMAGE_OPERATIONS.filter(operation=>copied.includes(operation)&&
+              (operation!=="models.preview-image-inputs"||identity.modelSourceRead===true));
+          }
+        }catch{observeOriginalModelPromise(raw,()=>undefined,()=>undefined);return unavailable;}
+        if(!current()||originalModelMethod(options,"getImageOperations")!==getImageOperations)return denied;
+      }
       // Discovery gives the host identity only. Operator configuration supplies
       // the exact workspace for later requests without enumerating tenant data.
       return {ok: true, operation, value: {version: HEADLESS_CONTRACT_VERSION, hostIncarnationId: options.hostIncarnationId,
-        workspaces: [], operations: [
+        workspaces: [], ...(imageOperations?.length?{imageOperations}:{}), operations: [
           ...(identity.purpose === "agent" && isDesktopHeadlessClientId(identity.registeredClientId) && getWorkflowMetadata && readWorkflowRole ? ["workflows.list", "workflows.prepare"] as const : []),
           ...(identity.purpose === "agent" && isDesktopHeadlessClientId(identity.registeredClientId) && getConversationStatus ? ["conversation-tasks.read"] as const : []),
           ...(identity.purpose === "plan-review" && options.getModelMetadata ? ["models.inventory", "models.record"] as const : []),

@@ -165,13 +165,33 @@ type AuthoringRequest = HeadlessSemanticBatchRequest | HeadlessSystemManagementR
 const unknownWrite: HeadlessAuthoringWireResult = { ok: false, code: "headless.operation-unconfirmed" };
 const unknownTurn = { ok: false, code: "headless.operation-unconfirmed" } as const;
 export const MANAGED_HEADLESS_READS = ["host.describe", "templates.list", "systems.read", "plan.capabilities"] as const;
+/** Capture before any outer scope access. Private image text keeps its separate
+ * 10000-character bound; public metadata keeps the existing smaller bound. */
+function capturePlanStepRequest(raw:unknown,allowImages:boolean):ReturnType<typeof headless.readHeadlessPlanStepRequest>{
+  const invalid={ok:false,code:"headless.invalid-request"}as const;
+  try{
+    if(types.isProxy(raw))return invalid;
+    const supplied=passiveData.readStrictPassiveRecord(raw,["version","operation","input","transient"]);
+    const {transient,...metadata}=supplied,fields=originalModelData.captureOriginalModelData(metadata);
+    const target=passiveData.readStrictPassiveRecord(fields.input,["hostIncarnationId","workspaceId","fingerprint","approvalRevision","step"]);
+    if(!isHeadlessHostIncarnationId(target.hostIncarnationId))return invalid;
+    let captured:unknown=fields;
+    if("transient"in supplied){
+      if(types.isProxy(transient))return invalid;
+      const text=passiveData.readStrictPassiveRecord(transient,["contextQuery","prompt","negativePrompt"]);
+      if(Object.values(text).some(value=>typeof value!=="string"||value.length>10000))return invalid;
+      captured={...fields,transient:text};
+    }
+    return headless.readHeadlessPlanStepRequest(captured,target.hostIncarnationId,{allowModelImageGeneration:allowImages});
+  }catch{return invalid;}
+}
 export function createManagedHeadlessMcpReadForwarder(configuration: {
   readonly httpsOrigin?: string;
   readonly credential?: string;
   readonly organizationId?: string;
   readonly workspaceId?: string;
 }, enableAuthoring = false, enableConsent = false, enableDelivery = false, enablePlanReview = false, enableModelTaskControl = false,
-  enableConversation = false) {
+  enableConversation = false, enableImageActions = false) {
   const {httpsOrigin, credential, organizationId, workspaceId} = configuration;
   const allowedReads = [...MANAGED_HEADLESS_READS, ...(!enablePlanReview ? headless.HEADLESS_WORKFLOW_READ_OPERATIONS : []), ...(enablePlanReview ? [...headless.HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS, "systems.prepare-build", "systems.prepare-release", "systems.compare-releases", "systems.prepare-design-change", "systems.lifecycle-inputs", ...headless.HEADLESS_MODEL_TASK_READ_OPERATIONS, "models.preview-source", "models.preview-training-inputs", ...headless.HEADLESS_MODEL_READ_OPERATIONS, ...headless.HEADLESS_ASSET_READ_OPERATIONS, headless.HEADLESS_ASSET_TRUST_OPERATION, headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION, ...headless.HEADLESS_ASSET_PLAN_INPUT_OPERATIONS, ...headless.HEADLESS_ASSET_DRAFT_INPUT_OPERATIONS, ...headless.HEADLESS_DATA_READ_OPERATIONS, "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query"] as const : [])];
   if (typeof httpsOrigin !== "string" || httpsOrigin.length > 256 ||
@@ -189,6 +209,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   const planReviewAddress = enablePlanReview ? new URL(headless.MANAGED_HEADLESS_PLAN_REVIEW_PATH, origin) : undefined;
   const planStepAddress = enablePlanReview ? new URL(headless.MANAGED_HEADLESS_PLAN_STEP_PATH, origin) : undefined;
   const modelTaskControlAddress = enablePlanReview && enableModelTaskControl ? new URL(headless.MANAGED_HEADLESS_MODEL_TASK_CONTROL_PATH, origin) : undefined;
+  const imageTaskControlAddress = enablePlanReview && enableImageActions ? new URL(headless.MANAGED_HEADLESS_IMAGE_TASK_CONTROL_PATH, origin) : undefined;
   const localFilePreviewAddress = enablePlanReview ? new URL(headless.MANAGED_HEADLESS_LOCAL_FILE_PREVIEW_PATH, origin) : undefined;
   const providerFilePreviewAddress = enablePlanReview ? new URL(headless.MANAGED_HEADLESS_PROVIDER_FILE_PREVIEW_PATH, origin) : undefined;
   const headers = {"x-organization-id": organizationId};
@@ -198,6 +219,8 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   // Each fixed POST independently prevents proxying and redirect following.
   const agent = new Agent({rejectUnauthorized: true, keepAlive: false, maxSockets: MAX_ACTIVE});
   const guard = (input: ForwardRequest) => {
+    if (input.operation === "models.cancel-image" || headless.isHeadlessImageReadOperation(input.operation))
+      return enablePlanReview && enableImageActions && "input" in input && "workspaceId" in input.input && input.input.workspaceId === workspaceId;
     if (input.operation === "systems.cancel-build" || input.operation === "systems.test-task" || input.operation === "systems.cancel-test") return enablePlanReview && input.input.workspaceId === workspaceId;
     if (input.operation === "models.cancel-download" || input.operation === "models.cancel-training") return enablePlanReview && enableModelTaskControl && input.input.workspaceId === workspaceId;
     if (input.operation === "data.prepare-provider-file" || input.operation === "data.prepare-local-file")
@@ -216,7 +239,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
           allowedReads.some(operation => operation === input.operation))));
   };
   const forward = createForwarder({address, authoringAddress, conversationAddress, presentationAddress,
-    questionAddress, questionWorkspaceId: workspaceId,
+    questionAddress, questionWorkspaceId: workspaceId, imageTaskControlAddress, allowImageActions: enablePlanReview && enableImageActions,
     planReviewAddress, planStepAddress, modelTaskControlAddress, localFilePreviewAddress, providerFilePreviewAddress, agent, authorization: `Bearer ${credential}`,
     allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, allowSystemBuilds: enablePlanReview, allowSystemTests: enablePlanReview, allowSystemReleases: enablePlanReview, allowSystemOperations: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enableConsent,
@@ -225,6 +248,27 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
     allowApprovedSessionIds: !enablePlanReview && enableConversation,
     headers, presentationHeaders, managedSemanticApply: true});
   const managedForward = async (input: ForwardRequest, signal?: AbortSignal): Promise<ForwardResult> => {
+    // Select the family from an own passive tag. Capture the image request before
+    // the outer workspace guard so an active/mutable caller cannot choose one
+    // tenant for admission and another for the actual fixed HTTPS dispatch.
+    if (!input || typeof input !== "object" || types.isProxy(input)) return {ok:false,code:"headless.invalid-request"};
+    const tag = Object.getOwnPropertyDescriptor(input,"operation");
+    if (!tag?.enumerable || !("value" in tag)) return {ok:false,code:"headless.invalid-request"};
+    if (tag.value === "models.cancel-image" || headless.isHeadlessImageReadOperation(tag.value)) {
+      try {
+        const captured = originalModelData.captureOriginalModelData(input);
+        if (!("input" in captured) || !("hostIncarnationId" in captured.input)) return {ok:false,code:"headless.invalid-request"};
+        const parsed = tag.value === "models.cancel-image" ? headless.readHeadlessImageActionRequest(captured,captured.input.hostIncarnationId) :
+          headless.readHeadlessImageReadRequest(captured,captured.input.hostIncarnationId);
+        if (!parsed.ok) return parsed;
+        input = parsed.request;
+      } catch {return {ok:false,code:"headless.invalid-request"};}
+    }
+    if(tag.value==="plan.run-step"){
+      const parsed=capturePlanStepRequest(input,enablePlanReview&&enableImageActions);
+      if(!parsed.ok)return parsed;
+      input=parsed.request;
+    }
     if (input.operation === "context.preview-query") {
       const copied = headless.readHeadlessContextQueryPreviewRequest(input, input.input.hostIncarnationId);
       if (!copied.ok) return {ok: false, code: "headless.invalid-request"};
@@ -240,9 +284,13 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
     if (input.version === headless.UI_CONTROL_VERSION) return managedWindow.readManagedWindowResult(result, input);
     if (resultHasOperation(result, "host.describe")) {
       const described = resultValue["host.describe"].safeParse(result.value);
-      if (!described.success || described.data.imageOperations!==undefined || described.data.workspaces.some(id => id !== workspaceId) ||
+      if (!described.success || described.data.workspaces.some(id => id !== workspaceId) ||
           described.data.operations.some(operation => !allowedReads.some(allowed => allowed === operation)))
         return unavailable;
+      if (!(enablePlanReview && enableImageActions) && described.data.imageOperations !== undefined) {
+        const {imageOperations: _images, ...ordinary} = described.data;
+        return {ok:true,operation:"host.describe",value:ordinary};
+      }
     }
     return result;
   };
@@ -535,20 +583,7 @@ function createForwarder(options: {
     }
     if (input.operation === "plan.run-step") {
       if (!options.planStepAddress) return { ok: false, code: "headless.forbidden" };
-      let captured:unknown;
-      try {
-        if (types.isProxy(input))return {ok:false,code:"headless.invalid-request"};
-        const supplied=passiveData.readStrictPassiveRecord(input,["version","operation","input","transient"]);
-        const {transient,...metadata}=supplied;
-        const fields=originalModelData.captureOriginalModelData(metadata);
-        if ("transient" in supplied) {
-          if (types.isProxy(transient))return {ok:false,code:"headless.invalid-request"};
-          const text=passiveData.readStrictPassiveRecord(transient,["contextQuery","prompt","negativePrompt"]);
-          if (Object.values(text).some(value=>typeof value!=="string"||value.length>10000))return {ok:false,code:"headless.invalid-request"};
-          captured={...fields,transient:text};
-        }else captured=fields;
-      }catch{return {ok:false,code:"headless.invalid-request"};}
-      const accepted = headless.readHeadlessPlanStepRequest(captured, input.input.hostIncarnationId,{allowModelImageGeneration:options.allowImageActions===true});
+      const accepted = capturePlanStepRequest(input,options.allowImageActions===true);
       if (!accepted.ok) return accepted;
       if (active >= MAX_ACTIVE || signal?.aborted) return unavailable;
       active++;
