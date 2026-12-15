@@ -3973,6 +3973,24 @@
           "Desktop and server connections and real image-model tests remain the next tasks. This task does not complete those tests."
         ]
       }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "record_id": "image-original-checkpoint-source-retirement",
+      "source_definition_digest": "4f5bf36c8d084e284df644d23b71f8d7bb98b11d197fa7f32e9bfff61ec95c71",
+      "user_description": {
+        "title": "Recover safely from refused image setup",
+        "purpose": "Recover safely when setup is refused before the image runtime is asked to prepare.",
+        "scope": [
+          "Wait for the original file reads, writes and temporary files to finish closing.",
+          "Keep unfinished, failed or uncertain setup work held in the queue.",
+          "Record when runtime preparation starts. A missing reply cannot prove that no work started.",
+          "Keep other pending work held until its own checks confirm closure.",
+          "Normal image controls keep working. Real image-model and app-connection tests stay in their existing tasks."
+        ]
+      }
     }
   ]
 }
