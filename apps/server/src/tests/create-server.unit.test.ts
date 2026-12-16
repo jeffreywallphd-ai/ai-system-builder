@@ -1,6 +1,6 @@
 // @test-duration long
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { lstat, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {randomUUID} from "node:crypto";
@@ -23,6 +23,53 @@ import {
 } from "../createServer";
 
 describe("Managed image control registration",()=>{
+  it("refuses a controlled image installation before production or invalid startup", async () => {
+    const installRoot = path.resolve(".local-codex", "controlled-image-value-only");
+    for (const mode of [undefined, "development", "production"])
+      await expect(createServer({env: {NODE_ENV: mode}, controlledImageEngineInstallation: {installRoot}}))
+        .rejects.toThrow("controlled server image installation is unavailable");
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = "test";
+    try {
+      let hooks = 0;
+      for (const prototype of [{env: {NODE_ENV: "production"}}, Object.defineProperty({}, "env", {
+        get() {hooks++; throw Error("Synthetic inherited environment.");}})])
+        await expect(createServer(Object.assign(Object.create(prototype), {controlledImageEngineInstallation: {installRoot}})))
+          .rejects.toThrow("controlled server image installation is unavailable");
+      expect(hooks).toBe(0);
+    } finally {if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous;}
+  });
+
+  it("passes the captured test image installation through the original application bootstrap", async () => {
+    const parent = await realpath(tmpdir());
+    const directory = await realpath(await mkdtemp(path.join(parent, "controlled-server-image-")));
+    const allocated = await lstat(directory, {bigint: true});
+    const storage = path.join(directory, "storage"), runtime = path.join(directory, "runtime");
+    const installRoot = path.join(directory, "separate-engine-value-only");
+    const events: StructuredLogEvent[] = [];
+    let created: Awaited<ReturnType<typeof createServer>> | undefined, closed = false;
+    try {
+      created = await createServer({env: {NODE_ENV: "test", SERVER_STORAGE_ROOT: storage,
+        SERVER_RUNTIME_ROOT: runtime, COMFYUI_AUTO_INSTALL: "0"}, controlledImageEngineInstallation: {installRoot},
+        logSink(_serialized, event) {events.push(event);}});
+      expect(events.find(event => event.event === "runtime.comfyui.server.configuration")?.data).toMatchObject({
+        comfyUiInstallRoot: installRoot, comfyUiInstallRootSource: "controlled-test-installation",
+        serverStorageRootDirectory: storage, serverRuntimeRootDirectory: runtime, autoInstall: false});
+      expect(events.find(event => event.event === "runtime.python.server.configuration")?.data).toMatchObject({
+        pythonRuntimeRootDirectory: path.join(runtime, "models", "huggingface"), pythonRuntimeRootSource: "SERVER_RUNTIME_ROOT"});
+    } finally {
+      if (created) {await created.shutdownBackgroundTasks(); await created.closePersistence(); closed = true;}
+      // A returned host must confirm shutdown before its fresh fixture is removed.
+      if (closed) {
+        const current = await lstat(directory, {bigint: true});
+        expect(current.isDirectory() && !current.isSymbolicLink()).toBe(true);
+        expect([current.dev, current.ino]).toEqual([allocated.dev, allocated.ino]);
+        expect(await realpath(directory)).toBe(directory); expect(path.dirname(directory)).toBe(parent);
+        await rm(directory, {recursive: true, force: true});
+      }
+    }
+  });
+
   it("selects only the plan-review identity and refuses an unavailable plan connection",()=>{
     const purposes:string[]=[],planner={organizationId:createOrganizationId("server-image-purpose"),principalId:"synthetic-owner",
       registeredClientId:randomUUID(),purpose:"plan-review" as const,isCurrent:()=>true};

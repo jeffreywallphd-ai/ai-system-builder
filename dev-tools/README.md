@@ -5007,3 +5007,14 @@ The Desktop image test selects the Data page from the canonical Desktop menu
 definition for its existing artifacts key; the Thin host keeps its own label.
 Fixed saved-image navigation/readback markers preserve the journal bound and
 all original catalog, PNG, preview, reload and current-authority assertions.
+
+
+The approved Managed image test-engine change has one exact source cohort. It
+runs complete passive-selection, original Root/bootstrap registration, profile,
+installer/startup/source, MCP and model UI programs, affected strict types and
+the original server build. Both broad-root deltas must reverse to pinned source;
+all 19 distinct changed paths and every regular confined support file are
+required. Missing, duplicate, mixed, partial or explicitly broader intent keeps
+conservative checks. No test-name filter, actual model/host, download, repair,
+accuracy test or full-system suite is selected. Real-host execution and native
+cleanup remain separate. Ordinary defaults and five-second reads are unchanged.

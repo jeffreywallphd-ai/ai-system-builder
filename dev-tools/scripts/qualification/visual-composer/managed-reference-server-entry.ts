@@ -98,6 +98,7 @@ async function main() {
           throw new Error("The managed browser test requires its exact built thin client and local test origin.");
       }
       const host = await createServer({env:process.env,postgresDatabase:database,
+        ...(imageProfile ? {controlledImageEngineInstallation:Object.freeze({installRoot:imageProfile.comfyRoot})} : {}),
         ...(systemConfiguration ? {runtimeDatabases: createManagedPostgresSystemRuntimeDatabaseAdapter({
           provisioningConfig: resolvePostgresPoolConfig({DATABASE_URL: systemConfiguration.provisioningUrl, POSTGRES_SSL_MODE: "disable"}),
           credentials: createFilesystemSystemRuntimePostgresCredentialStore(systemConfiguration.credentialRoot),

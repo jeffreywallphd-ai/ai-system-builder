@@ -11035,3 +11035,19 @@ independent original task/saved-image checks. A later refusal cannot qualify an
 earlier uncertain mutation. An unchanged child-process count alone cannot prove
 no new generation in a running engine. These tests grant no retry, native exit,
 profile removal, broader permission or parent qualification.
+
+
+The approved test-only image installation is trusted constructor data, not a
+request or environment selection. Capture at both original bootstraps rejects
+proxies, accessors, inherited option environments, malformed/extra fields, relative/remote roots and production
+before side effects. Copy and freeze the single normalized local root. The
+private entry supplies only its fixed validated profile and qualified installed
+input. Original installer/status/ref, managed Python and safe checkpoint checks
+remain; auto-install stays disabled in this fixture. Storage/runtime/text/cache
+ownership is not borrowed. Pin the fixture's existing server port explicitly;
+do not replace sources, share a process or add a producer. Original actor,
+client, tenant, workspace, consent, serialized admission, resource/retry,
+five-second read and native/profile retirement controls remain. Preserve old
+failures, unknown profiles and borrowed data. Controlled tests qualify source
+and registration only; genuine image execution and cleanup require real-host
+evidence. Unavailable proof retains files and qualification remains pending.

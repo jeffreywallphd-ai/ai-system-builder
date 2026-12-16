@@ -186,7 +186,6 @@ readers and permission controls serve both hosts. Natural expiry, disconnected
 client refusal and membership retirement keep original ownership. Original
 host/worker/database and SDK process cleanup is required; no provider or model
 qualification is implied.
-
 ## Private original image sources
 - The supported shared Managed Root selects the private image family only with
   original transactions, stable reads, request context and installed preparation.
@@ -197,3 +196,4 @@ qualification is implied.
 - The private app forwards images through this same source and shared broker. Browser popup/chat reuse exact stable-read approvals and separate import consent.
 - The external planner reuses that Root family and shared broker. Fixed API/MCP paths preserve original registration, current delivery, stable publication and task custody; source preview needs separate consent.
 - Real model/engine, PostgreSQL, native lifecycle and actual-host qualification remain separate.
+The isolated Managed image fixture can select its already qualified engine through the trusted test-only constructor option. Both original bootstraps capture passive local-root data and refuse production. Fresh runtime, storage, text-worker and cache ownership remain separate. Its existing server port is explicitly 8188; ordinary placement and port defaults are unchanged. Original installed-only startup, source checks, five-second reads and native/profile retirement still apply. Configuration and source tests are not a real-host pass.

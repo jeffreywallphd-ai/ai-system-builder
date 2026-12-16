@@ -5,6 +5,7 @@ import http from "node:http";
 import https from "node:https";
 import path from "node:path";
 import { types } from "node:util";
+import {captureControlledServerImageEngineInstallation, type ControlledServerImageEngineInstallation} from "../../../modules/hosts/server/composition/controlledServerImageEngine";
 
 import express from "express";
 
@@ -94,6 +95,8 @@ export interface CreateServerOptions {
   runtimeDatabases?: ServerSystemRuntimeDatabaseAdapter;
   /** Explicit nonproduction composition seam; never configurable by an API or environment flag. */
   pythonRuntimeEnvironmentPreparer?: ServerPythonRuntimeEnvironmentPreparer;
+  /** Trusted test-only selection; normal server placement is unchanged. */
+  controlledImageEngineInstallation?: ControlledServerImageEngineInstallation;
   /** Trusted nonproduction transport only; never supplied by API or environment data. */
   controlledHuggingFaceArtifactTransport?: ControlledHuggingFaceArtifactTransport;
 }
@@ -293,6 +296,7 @@ export function resolveServerRuntimeConfig(
 export async function createServer(
   options: CreateServerOptions = {},
 ): Promise<CreatedServer> {
+  const controlledImageEngineInstallation = captureControlledServerImageEngineInstallation(options);
   const env = options.env ?? process.env;
   const controlledArtifactTransport = resolveControlledArtifactTransport(options.controlledHuggingFaceArtifactTransport, env);
   const pythonRuntimeEnvironmentPreparer = options.pythonRuntimeEnvironmentPreparer;
@@ -420,6 +424,7 @@ export async function createServer(
         browserObservationAuthorizer: passiveBrowserObserveAuthorizer} : undefined,
       runtimeDatabases: options.runtimeDatabases,
       pythonRuntimeEnvironmentPreparer,
+      ...(controlledImageEngineInstallation ? {controlledImageEngineInstallation} : {}),
       ...(persistenceDocuments
         ? {
             persistence: {

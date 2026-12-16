@@ -63497,6 +63497,47 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+
+# User-approved installed-engine selection for the isolated image fixture.
+# The whole exact source outcome is required before narrowing shared roots.
+MANAGED_IMAGE_TEST_ENGINE_SCOPE = ('modules/hosts/server/composition/composeServerHost.ts', 'modules/hosts/server/composition/controlledServerImageEngine.ts', 'modules/hosts/server/composition/tests/controlled-server-image-engine.unit.test.ts', 'modules/hosts/server/composition/tests/composeServerHost.unit.test.ts', 'apps/server/src/createServer.ts', 'apps/server/src/tests/create-server.unit.test.ts', 'dev-tools/scripts/qualification/visual-composer/headless-managed-image-profile.ts', 'dev-tools/scripts/qualification/tests/headless-managed-image-profile.unit.test.ts', 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts', 'modules/hosts/server/composition/README.md', 'apps/server/README.md', 'docs/context/packs/server-host.pack.md', 'docs/adr/ADR-0047-headless-system-builder-delegation.md', 'docs/security/headless-system-builder-threat-model.md', 'dev-tools/helpers/control_plane/catalog.py', 'dev-tools/helpers/tests/test_control_plane_managed_image_test_engine.py', 'dev-tools/README.md', 'dev-tools/helpers/README.md', 'docs/diagnostics/ai-development-control-plane.md')
+MANAGED_IMAGE_TEST_ENGINE_TESTS = (
+    "modules/hosts/server/composition/tests/controlled-server-image-engine.unit.test.ts",
+    "modules/hosts/server/composition/tests/composeServerHost.unit.test.ts",
+    "apps/server/src/tests/create-server.unit.test.ts",
+)
+MANAGED_IMAGE_TEST_ENGINE_TYPES = tuple(name for name in MANAGED_IMAGE_TEST_ENGINE_SCOPE if name.endswith(".ts"))
+MANAGED_IMAGE_TEST_ENGINE_GUARDS = {'modules/hosts/server/composition/composeServerHost.ts': ('44685be299fbe4351d44259ac9413b0117489b6e335b0f84d9ab96d712b7a9c3', (('import {createOriginalGeneratedImageOutputReader} from "../../../adapters/storage/filesystem/artifact-store/createOriginalGeneratedImageOutputReader";\nimport { requireManagedComfyUiInstall, resolveComfyUiAutoInstall } from "../../shared/resolveComfyUiAutoInstall";\nimport {captureControlledServerImageEngineInstallation, type ControlledServerImageEngineInstallation} from "./controlledServerImageEngine";\nimport { createStructuredAssetDefinitionPublication } from "../../../adapters/persistence/asset-publication";\nimport { createOwnedTaskReconciler } from "../../shared/createOwnedTaskReconciler";\n', 'import {createOriginalGeneratedImageOutputReader} from "../../../adapters/storage/filesystem/artifact-store/createOriginalGeneratedImageOutputReader";\nimport { requireManagedComfyUiInstall, resolveComfyUiAutoInstall } from "../../shared/resolveComfyUiAutoInstall";\nimport { createStructuredAssetDefinitionPublication } from "../../../adapters/persistence/asset-publication";\nimport { createOwnedTaskReconciler } from "../../shared/createOwnedTaskReconciler";\n'), ('  /** Trusted nonproduction ordinary-start seam; installed-only starts never use it. */\n  pythonRuntimeEnvironmentPreparer?: ServerPythonRuntimeEnvironmentPreparer;\n  /** Trusted test-only installed engine; never selected by API, Settings or env. */\n  controlledImageEngineInstallation?: ControlledServerImageEngineInstallation;\n}\n\n', '  /** Trusted nonproduction ordinary-start seam; installed-only starts never use it. */\n  pythonRuntimeEnvironmentPreparer?: ServerPythonRuntimeEnvironmentPreparer;\n}\n\n'), ('\nexport type ServerComfyUiInstallRootSource =\n  "SERVER_RUNTIME_ROOT" | "default-server-runtime-root" | "controlled-test-installation";\nexport type ServerComfyUiLaunchPythonExecutableSource =\n  "ambient" | "managed-venv" | "skip-python-setup";\n', '\nexport type ServerComfyUiInstallRootSource =\n  "SERVER_RUNTIME_ROOT" | "default-server-runtime-root";\nexport type ServerComfyUiLaunchPythonExecutableSource =\n  "ambient" | "managed-venv" | "skip-python-setup";\n'), ('  options: ComposeServerHostOptions = {},\n): ServerHostComposition {\n  const controlledImageEngineInstallation = captureControlledServerImageEngineInstallation(options);\n  const comfyUiAutoInstall = resolveComfyUiAutoInstall(options.env ?? process.env);\n  const pythonRuntimeEnvironmentPreparer = options.pythonRuntimeEnvironmentPreparer;\n', '  options: ComposeServerHostOptions = {},\n): ServerHostComposition {\n  const comfyUiAutoInstall = resolveComfyUiAutoInstall(options.env ?? process.env);\n  const pythonRuntimeEnvironmentPreparer = options.pythonRuntimeEnvironmentPreparer;\n'), ('          registerOptions.runtimeRootDirectory ?? defaultRuntimeRootDirectory,\n      });\n      const runtimeResolution = controlledImageEngineInstallation ? {\n        installRoot: controlledImageEngineInstallation.installRoot,\n        source: "controlled-test-installation" as const,\n      } : resolveServerComfyUiInstallRoot({\n        env,\n        runtimeRootDirectory: serverRuntimeResolution.runtimeRootDirectory,\n', '          registerOptions.runtimeRootDirectory ?? defaultRuntimeRootDirectory,\n      });\n      const runtimeResolution = resolveServerComfyUiInstallRoot({\n        env,\n        runtimeRootDirectory: serverRuntimeResolution.runtimeRootDirectory,\n'), ('            resolveHostPath(registerOptions.storageRootDirectory) !==\n            serverRuntimeResolution.runtimeRootDirectory,\n          autoInstall: comfyUiAutoInstall,\n          runtimeDeviceMode,\n          pythonEnvironmentMode,\n', '            resolveHostPath(registerOptions.storageRootDirectory) !==\n            serverRuntimeResolution.runtimeRootDirectory,\n          autoInstall: true,\n          runtimeDeviceMode,\n          pythonEnvironmentMode,\n'))), 'apps/server/src/createServer.ts': ('e68d7a22151e9574fad93974b06a135ec631707eb930c589720d01e0c3990f73', (('import path from "node:path";\nimport { types } from "node:util";\nimport {captureControlledServerImageEngineInstallation, type ControlledServerImageEngineInstallation} from "../../../modules/hosts/server/composition/controlledServerImageEngine";\n\nimport express from "express";\n', 'import path from "node:path";\nimport { types } from "node:util";\n\nimport express from "express";\n'), ('  /** Explicit nonproduction composition seam; never configurable by an API or environment flag. */\n  pythonRuntimeEnvironmentPreparer?: ServerPythonRuntimeEnvironmentPreparer;\n  /** Trusted test-only selection; normal server placement is unchanged. */\n  controlledImageEngineInstallation?: ControlledServerImageEngineInstallation;\n  /** Trusted nonproduction transport only; never supplied by API or environment data. */\n  controlledHuggingFaceArtifactTransport?: ControlledHuggingFaceArtifactTransport;\n', '  /** Explicit nonproduction composition seam; never configurable by an API or environment flag. */\n  pythonRuntimeEnvironmentPreparer?: ServerPythonRuntimeEnvironmentPreparer;\n  /** Trusted nonproduction transport only; never supplied by API or environment data. */\n  controlledHuggingFaceArtifactTransport?: ControlledHuggingFaceArtifactTransport;\n'), ('  options: CreateServerOptions = {},\n): Promise<CreatedServer> {\n  const controlledImageEngineInstallation = captureControlledServerImageEngineInstallation(options);\n  const env = options.env ?? process.env;\n  const controlledArtifactTransport = resolveControlledArtifactTransport(options.controlledHuggingFaceArtifactTransport, env);\n', '  options: CreateServerOptions = {},\n): Promise<CreatedServer> {\n  const env = options.env ?? process.env;\n  const controlledArtifactTransport = resolveControlledArtifactTransport(options.controlledHuggingFaceArtifactTransport, env);\n'), ('      runtimeDatabases: options.runtimeDatabases,\n      pythonRuntimeEnvironmentPreparer,\n      ...(controlledImageEngineInstallation ? {controlledImageEngineInstallation} : {}),\n      ...(persistenceDocuments\n        ? {\n', '      runtimeDatabases: options.runtimeDatabases,\n      pythonRuntimeEnvironmentPreparer,\n      ...(persistenceDocuments\n        ? {\n')))}
+MANAGED_IMAGE_TEST_ENGINE_CHECKS = MANAGED_IMAGE_HOST_DEFINITION_CHECKS | MANAGED_IMAGE_SOURCES_CHECKS | {
+    "managed-image-test-engine-unit", "managed-image-test-engine-types"}
+# One original server build is enough; do not run two aliases of the same build.
+MANAGED_IMAGE_TEST_ENGINE_CHECKS -= {"normal-image-generation-server-build"}
+MANAGED_IMAGE_TEST_ENGINE_CONTROLLERS = (
+    "test_control_plane_managed_image_test_engine.", "test_control_plane_managed_headless_images.",
+    "test_control_plane_managed_image_sources.", "test_control_plane_desktop_headless_images.",
+    "test_control_plane_headless_image_inputs.", "test_control_plane_focused.",
+)
+MANAGED_IMAGE_TEST_ENGINE_REQUIRED = tuple(dict.fromkeys(MANAGED_IMAGE_TEST_ENGINE_SCOPE +
+    MANAGED_IMAGE_TEST_ENGINE_TESTS + MANAGED_IMAGE_HOST_DEFINITION_REQUIRED + MANAGED_IMAGE_SOURCES_REQUIRED +
+    tuple("dev-tools/helpers/tests/" + name[:-1] + ".py" for name in MANAGED_IMAGE_TEST_ENGINE_CONTROLLERS)))
+PUBLISHED_FORM_CHECKS.update({
+    "managed-image-test-engine-unit": {
+        "automatic_sources": MANAGED_IMAGE_TEST_ENGINE_SCOPE[:9],
+        "automatic_required_files": MANAGED_IMAGE_TEST_ENGINE_SCOPE[:16],
+        "automatic_coverage_sources": MANAGED_IMAGE_TEST_ENGINE_SCOPE, "sources": MANAGED_IMAGE_TEST_ENGINE_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--") + MANAGED_IMAGE_TEST_ENGINE_TESTS,
+        "timeout": 180,
+    },
+    "managed-image-test-engine-types": {
+        "companion_to": "managed-image-test-engine-unit", "sources": MANAGED_IMAGE_TEST_ENGINE_SCOPE,
+        # Original Root tests use import.meta. Check those as ESM, retaining the
+        # existing production CommonJS types and original server build separately.
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2022",
+            "--module", "ESNext", "--moduleResolution", "bundler", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx") + MANAGED_IMAGE_TEST_ENGINE_TYPES,
+        "timeout": 180,
+    },
+})
+
 # Download journey maintenance qualifies the shared definition, never an actual
 # model/provider/browser/native run. Explicit broader controller intent survives.
 PAIRED_MODEL_DOWNLOAD_SCOPE = (
@@ -68690,6 +68731,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", *HISTORY_BYTE_ALLOWANCE_CONTROLLERS]
         controller["timeout"] = min(controller["timeout"], 600)
+    # Only the complete approved fixture change can narrow these broad roots.
+    # Reversing exactly its source delta must recover both pinned predecessors.
+    if (len(paths) == len(set(paths)) and set(paths) == set(MANAGED_IMAGE_TEST_ENGINE_SCOPE)
+            and explicit_required <= MANAGED_IMAGE_TEST_ENGINE_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, MANAGED_IMAGE_TEST_ENGINE_REQUIRED)
+            and _asset_bridge_only(root, list(MANAGED_IMAGE_TEST_ENGINE_GUARDS), MANAGED_IMAGE_TEST_ENGINE_GUARDS)):
+        selected = [check for check in checks if check["id"] in MANAGED_IMAGE_TEST_ENGINE_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "managed-image-test-engine-unit", "managed-image-test-engine-types"}
+            covered[name] = sorted(set(covered[name]) & MANAGED_IMAGE_TEST_ENGINE_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in MANAGED_IMAGE_TEST_ENGINE_CONTROLLERS for part in ("-k", name)]
+        controller["timeout"] = min(controller["timeout"], 1200)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

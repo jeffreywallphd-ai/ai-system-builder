@@ -71,6 +71,51 @@ async function withRegisteredHostFixture(
 }
 
 describe("composeServerHost", () => {
+  it("refuses controlled image selection before invalid or production host initialization", () => {
+    const sink = testDouble.fn();
+    const installRoot = resolve(".local-codex", "controlled-image-value-only");
+    for (const mode of [undefined, "development", "production"]) {
+      expect(() => composeServerHost({env: {NODE_ENV: mode}, logSink: sink,
+        controlledImageEngineInstallation: {installRoot}})).toThrow("controlled server image installation is unavailable");
+    }
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = "test";
+    try {
+      let hooks = 0;
+      for (const prototype of [{env: {NODE_ENV: "production"}}, Object.defineProperty({}, "env", {
+        get() {hooks++; throw Error("Synthetic inherited environment.");}})]) {
+        expect(() => composeServerHost(Object.assign(Object.create(prototype), {
+          logSink: sink, controlledImageEngineInstallation: {installRoot}})))
+          .toThrow("controlled server image installation is unavailable");
+      }
+      expect(hooks).toBe(0);
+    } finally {if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous;}
+    expect(sink).not.toHaveBeenCalled();
+  });
+
+  it("keeps real server data and text roots isolated when a test selects an image installation", async () => {
+    const sink = testDouble.fn();
+    const installRoot = resolve(".local-codex", "controlled-image-value-only");
+    const original = {installRoot};
+    await withRegisteredHostFixture({env: {NODE_ENV: "test", COMFYUI_AUTO_INSTALL: "0",
+      COMFYUI_INSTALL_ROOT: resolve(".local-codex", "ignored-image-env")}, logSink: sink,
+      controlledImageEngineInstallation: original}, (_host, locations) => {
+      original.installRoot = resolve(".local-codex", "changed-image-value");
+      const events = sink.mock.calls.map(call => call[1] as StructuredLogEvent);
+      const image = events.find(event => event.event === "runtime.comfyui.server.configuration");
+      const text = events.find(event => event.event === "runtime.python.server.configuration");
+      expect(image?.data).toMatchObject({comfyUiInstallRoot: installRoot, comfyUiInstallRootSource: "controlled-test-installation",
+        installRootSource: "controlled-test-installation", serverStorageRootDirectory: locations.storageRootDirectory,
+        serverRuntimeRootDirectory: locations.runtimeRootDirectory, autoInstall: false, pythonEnvironmentMode: "managed-venv",
+        launchPythonExecutable: join(installRoot, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python"),
+        skipPythonSetup: false, skipPythonValidation: false});
+      expect(text?.data).toMatchObject({serverStorageRootDirectory: locations.storageRootDirectory,
+        serverRuntimeRootDirectory: locations.runtimeRootDirectory,
+        pythonRuntimeRootDirectory: join(locations.runtimeRootDirectory, "models", "huggingface"),
+        pythonRuntimeRootSource: "default-server-runtime-root"});
+    });
+  });
+
   it("installed-only Managed composition binds host retirement and a read-only verifier without installer fallback", () => {
     const source = readFileSync(resolve("modules/hosts/server/composition/composeServerHost.ts"), "utf8");
     expect(source).toContain("pythonRuntimeFoundation.bindHostAdmission(() => taskReconciler.assertAccepting())");
@@ -111,7 +156,7 @@ describe("composeServerHost", () => {
       logSink: sink,
     });
 
-    expectTypeOf(host.loggingPort).toExtend<LoggingPort>();
+    expectTypeOf<typeof host.loggingPort>().toExtend<LoggingPort>();
     expect(host.loggingConfig).toEqual({
       verbosity: "verbose",
       level: "debug",
@@ -204,7 +249,7 @@ describe("composeServerHost", () => {
   it("uses updated host token configuration for Hugging Face store operations", async () => {
     const hubClient = {
       fileExists: testDouble.fn(async () => true),
-      uploadFile: testDouble.fn(async () => undefined),
+      uploadFile: testDouble.fn(async (_input: {accessToken?: string}) => undefined),
       downloadFile: testDouble.fn(
         async () => new Response(new Uint8Array([1]), { status: 200 }),
       ),
@@ -227,10 +272,8 @@ describe("composeServerHost", () => {
       },
       content: new Uint8Array([1, 2, 3]),
     });
-    const uploadCall = hubClient.uploadFile.mock.calls[0]?.[0] as {
-      accessToken?: string;
-    };
-    expect(uploadCall.accessToken).toBe("hf_token_updated");
+    const uploadCall = hubClient.uploadFile.mock.calls[0]?.[0];
+    expect(uploadCall?.accessToken).toBe("hf_token_updated");
   });
 
   it("registers server artifact upload routes using a provided app port without creating express", async () => {

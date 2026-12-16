@@ -26,6 +26,7 @@ import {composeManagedHeadlessImageConnection} from "./composeManagedHeadlessIma
 import {composeManagedImageRuntimeStartup} from "./composeManagedImageRuntimeStartup";
 import {createOriginalGeneratedImageOutputReader} from "../../../adapters/storage/filesystem/artifact-store/createOriginalGeneratedImageOutputReader";
 import { requireManagedComfyUiInstall, resolveComfyUiAutoInstall } from "../../shared/resolveComfyUiAutoInstall";
+import {captureControlledServerImageEngineInstallation, type ControlledServerImageEngineInstallation} from "./controlledServerImageEngine";
 import { createStructuredAssetDefinitionPublication } from "../../../adapters/persistence/asset-publication";
 import { createOwnedTaskReconciler } from "../../shared/createOwnedTaskReconciler";
 import { createSystemFoundationInitializationError } from "../../../application/services/asset-packs";
@@ -462,6 +463,8 @@ export interface ComposeServerHostOptions {
   runtimeDatabases?: ServerSystemRuntimeDatabaseAdapter;
   /** Trusted nonproduction ordinary-start seam; installed-only starts never use it. */
   pythonRuntimeEnvironmentPreparer?: ServerPythonRuntimeEnvironmentPreparer;
+  /** Trusted test-only installed engine; never selected by API, Settings or env. */
+  controlledImageEngineInstallation?: ControlledServerImageEngineInstallation;
 }
 
 export type ServerPythonRuntimeEnvironmentPreparer = NonNullable<
@@ -489,7 +492,7 @@ export interface RegisterServerApiOptions {
 }
 
 export type ServerComfyUiInstallRootSource =
-  "SERVER_RUNTIME_ROOT" | "default-server-runtime-root";
+  "SERVER_RUNTIME_ROOT" | "default-server-runtime-root" | "controlled-test-installation";
 export type ServerComfyUiLaunchPythonExecutableSource =
   "ambient" | "managed-venv" | "skip-python-setup";
 export type ServerPythonRuntimeMode = "worker-sidecar";
@@ -747,6 +750,7 @@ export {
 export function composeServerHost(
   options: ComposeServerHostOptions = {},
 ): ServerHostComposition {
+  const controlledImageEngineInstallation = captureControlledServerImageEngineInstallation(options);
   const comfyUiAutoInstall = resolveComfyUiAutoInstall(options.env ?? process.env);
   const pythonRuntimeEnvironmentPreparer = options.pythonRuntimeEnvironmentPreparer;
   if (pythonRuntimeEnvironmentPreparer !== undefined) {
@@ -984,7 +988,10 @@ export function composeServerHost(
         runtimeRootDirectory:
           registerOptions.runtimeRootDirectory ?? defaultRuntimeRootDirectory,
       });
-      const runtimeResolution = resolveServerComfyUiInstallRoot({
+      const runtimeResolution = controlledImageEngineInstallation ? {
+        installRoot: controlledImageEngineInstallation.installRoot,
+        source: "controlled-test-installation" as const,
+      } : resolveServerComfyUiInstallRoot({
         env,
         runtimeRootDirectory: serverRuntimeResolution.runtimeRootDirectory,
       });
@@ -1110,7 +1117,7 @@ export function composeServerHost(
           storageRuntimeRootsDistinct:
             resolveHostPath(registerOptions.storageRootDirectory) !==
             serverRuntimeResolution.runtimeRootDirectory,
-          autoInstall: true,
+          autoInstall: comfyUiAutoInstall,
           runtimeDeviceMode,
           pythonEnvironmentMode,
           basePythonCommand,

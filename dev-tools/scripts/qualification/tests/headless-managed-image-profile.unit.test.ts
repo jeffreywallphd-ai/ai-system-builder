@@ -69,7 +69,8 @@ test("runtime overrides preserve the original unpinned-request metadata and disa
   const env=managedImageRuntimeEnvironment(root,runId,source,declaration);
   assert.equal(env.COMFYUI_AUTO_INSTALL,"0");assert.equal(env.COMFYUI_INSTALL_REF,undefined);
   assert.equal(env.COMFYUI_INSTALL_ROOT,path.join(root,"engine/comfyui"));assert.equal(env.COMFYUI_PYTHON_ENVIRONMENT_MODE,"managed-venv");
-  assert.equal(env.COMFYUI_BASE_URL,"http://127.0.0.1:8188");assert.equal(env.HF_HUB_OFFLINE,"1");assert.equal(env.TRANSFORMERS_OFFLINE,"1");assert.equal(env.PIP_NO_INDEX,"1");
+  assert.equal(env.COMFYUI_BASE_URL,"http://127.0.0.1:8188");assert.equal(env.SERVER_COMFYUI_PORT,"8188");
+  assert.equal(env.HF_HUB_OFFLINE,"1");assert.equal(env.TRANSFORMERS_OFFLINE,"1");assert.equal(env.PIP_NO_INDEX,"1");
   assert.equal(env.MANAGED_REFERENCE_IMAGE_RUN_ID,runId);assert.equal(env.MANAGED_REFERENCE_IMAGE_SOURCE,source);
   assert.equal("DATABASE_URL"in env,false);assert.equal("NODE_EXTRA_CA_CERTS"in env,false);assert.equal("PYTHON_RUNTIME_COMMAND"in env,false);
   assert.equal("HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS"in env,false);assert(Object.isFrozen(env));

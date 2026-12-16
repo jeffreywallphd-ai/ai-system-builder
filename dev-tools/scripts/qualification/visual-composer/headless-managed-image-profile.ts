@@ -72,7 +72,7 @@ export function managedImageRuntimeEnvironment(root:string,runId:string,sourceRe
     MANAGED_REFERENCE_IMAGE_SOURCE:sourceRevision,COMFYUI_AUTO_INSTALL:"0",COMFYUI_INSTALL_ROOT:selected.comfyRoot,
     // The original installation records no requested ref. Its separately
     // verified commit is not a replacement for that original installer fact.
-    COMFYUI_INSTALL_REF:undefined,COMFYUI_BASE_URL:"http://127.0.0.1:8188",COMFYUI_PYTHON_ENVIRONMENT_MODE:"managed-venv",
+    COMFYUI_INSTALL_REF:undefined,COMFYUI_BASE_URL:"http://127.0.0.1:8188",SERVER_COMFYUI_PORT:"8188",COMFYUI_PYTHON_ENVIRONMENT_MODE:"managed-venv",
     COMFYUI_RUNTIME_DEVICE_MODE:"auto",COMFYUI_PYTHON_COMMAND:path.join(selected.comfyRoot,".venv",process.platform==="win32"?"Scripts/python.exe":"bin/python"),
     HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1",HF_DATASETS_OFFLINE:"1",PIP_NO_INDEX:"1",PYTHONNOUSERSITE:"1",PYTHONDONTWRITEBYTECODE:"1",
     HF_HOME:path.join(cache,"hf-home"),TORCH_HOME:path.join(cache,"torch"),TORCHINDUCTOR_CACHE_DIR:path.join(cache,"torch-inductor"),

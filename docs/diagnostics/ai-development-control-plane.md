@@ -6332,3 +6332,14 @@ For a confirmed start, use its original task ID for progress and output review.
 Check plan-to-task metadata after those observations and before import. The
 original held owner still refuses that metadata until its own settlement
 predicate passes; a succeeded status alone supplies no native-settlement proof.
+
+
+The approved Managed image test-engine change has one exact source cohort. It
+runs complete passive-selection, original Root/bootstrap registration, profile,
+installer/startup/source, MCP and model UI programs, affected strict types and
+the original server build. Both broad-root deltas must reverse to pinned source;
+all 19 distinct changed paths and every regular confined support file are
+required. Missing, duplicate, mixed, partial or explicitly broader intent keeps
+conservative checks. No test-name filter, actual model/host, download, repair,
+accuracy test or full-system suite is selected. Real-host execution and native
+cleanup remain separate. Ordinary defaults and five-second reads are unchanged.

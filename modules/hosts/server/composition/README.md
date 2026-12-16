@@ -977,3 +977,23 @@ metadata is passive, plan-review-only and filtered by source consent. API and MC
 reuse the same plan, stable publisher, task readers and Stop, with no ordinary
 execution fallback. Root closes this connection's admission, joins foreground IO
 and observes native settlement after the original native shutdown fence.
+
+
+## Isolated image test installation
+
+The trusted `controlledImageEngineInstallation` constructor option is available
+only with an explicit test environment. Both server bootstrap and the original
+Root capture one plain, own-data `installRoot` before initialization. Production,
+active values, inherited option environments and non-normalized or non-local roots are refused. This is not an
+API, Settings or environment-variable selection. Ordinary server placement and
+the ignored `COMFYUI_INSTALL_ROOT` variable retain their existing behavior.
+
+The private image entry supplies the option only from its validated fixed profile
+and previously qualified installed engine. The same captured root feeds the
+original installer, managed Python, supervisor, HTTP client and source readers.
+Fresh storage, runtime, text-worker and cache roots remain separate. The fixture
+sets `SERVER_COMFYUI_PORT=8188`; ordinary server default 8189 is unchanged.
+Installed-only startup, status/ref/safe-weight checks, five-second reads and
+native shutdown remain mandatory. The configuration event reports the selected
+auto-install policy accurately. No engine is installed, repaired or copied.
+Source and registration tests do not qualify actual generation or cleanup.

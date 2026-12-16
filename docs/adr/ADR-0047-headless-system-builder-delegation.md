@@ -5098,3 +5098,16 @@ does not change the production connector's uncertain-write contract: a 403 after
 a possible effect must remain unconfirmed. No new endpoint, denial header,
 permission, read deadline or executor is introduced. Native/cleanup and final
 host qualification remain independent obligations.
+
+
+Approved test-only composition exception: the private Managed image fixture may
+reuse its verified existing engine through `controlledImageEngineInstallation`.
+Both original bootstraps capture passive, normalized local-root data before
+initialization and require explicit test mode; either production context denies
+the option. There is no API, Settings or environment selector. One captured
+installation feeds the original installer, derived managed Python, supervisor,
+client and image sources. Original status/ref, safe-weight and installed-only
+checks remain. The fixture sets the existing server port to 8188 and owns fresh
+data/runtime/text/cache separately. Ordinary placement, port 8189, process
+topology and all five-second reads are unchanged. Reuse grants no installation,
+repair, cache adoption, cleanup, native or parent qualification authority.
