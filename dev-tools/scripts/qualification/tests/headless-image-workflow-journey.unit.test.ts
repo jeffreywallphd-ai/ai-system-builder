@@ -15,11 +15,13 @@ function peer(fault?:string){
   const inputs={workspaceId,modelRecordId:"model.image-workflow-fixture",fileName:"fixture.safetensors",byteLength:128,sha256:"a".repeat(64)};
   const image={index:0,mediaType:"image/png",width:256,height:256,byteLength:512,sha256:"b".repeat(64)},reviewDigest="sha256:"+"c".repeat(64);
   const reference={workspaceId,taskId,reviewDigest,images:[{index:0,mediaType:"image/png",source:"generated",assetId:"image.fixture",artifactId:"artifacts/"+"d".repeat(64)}]};
-  const plans=new Map<string,{operation:string;approved:boolean;withdrawn:boolean;used:number;mode?:string}>(),calls:string[]=[],modes:string[]=[],stages:string[]=[];
+  const plans=new Map<string,{operation:string;approved:boolean;withdrawn:boolean;withdrawReads?:number;used:number;mode?:string}>(),calls:string[]=[],modes:string[]=[],stages:string[]=[];
   let generations=0,imports=0,polls=0,modelVisible=0,imageVisible=0,clientRevoked=false,direct=false,hostRefusals=0,sdkNegativeCalls=0,outputReviews=0;
   const expiresAt=Date.now()+60_000;
   const denial=()=>({ok:false,code:"headless.forbidden"});
-  const planState=(fingerprint:string)=>{const plan=plans.get(fingerprint)!;return {ok:true,value:{fingerprint,revision:plan.withdrawn?3:plan.approved?2:1,stepCount:1,
+  const planState=(fingerprint:string)=>{const plan=plans.get(fingerprint)!;
+    if(plan.withdrawReads!==undefined&&!plan.withdrawn&&++plan.withdrawReads===2)plan.withdrawn=true;
+    return {ok:true,value:{fingerprint,revision:plan.withdrawn?(fault==="wrong-withdrawal-revision"?4:3):plan.approved?2:1,stepCount:1,
     expiresAt,status:plan.withdrawn?"revoked":plan.approved?"approved":"pending",approvedSteps:plan.approved?1:0,...(plan.mode?{mode:plan.mode}:{})}};};
   const call:AssetToolCall=async(name,input={})=>{
     calls.push(name);
@@ -86,7 +88,9 @@ function peer(fault?:string){
   };
   const ui={async approve(fingerprint:string,mode:"whole-plan"|"each-change"){const plan=plans.get(fingerprint)!;plan.approved=true;plan.mode=fault===(plan.operation==="models.generate-image"?"generation-mode":"import-mode")?
       (mode==="whole-plan"?"each-change":"whole-plan"):mode;modes.push(mode);},
-    async withdraw(fingerprint:string){plans.get(fingerprint)!.withdrawn=true;},async close(){},async withdrawReadAccess(){clientRevoked=true;},
+    async withdraw(fingerprint:string){const plan=plans.get(fingerprint)!;
+      if(fault==="delayed-withdrawal")plan.withdrawReads=0;
+      else if(fault!=="unsaved-withdrawal")plan.withdrawn=true;},async close(){},async withdrawReadAccess(){clientRevoked=true;},
     async showModel(id:string){assert.equal(id,inputs.modelRecordId);modelVisible++;},
     async showImported(...[actual,images]:Parameters<ImageWorkflowUi["showImported"]>){assert.deepEqual(actual,reference);assert.deepEqual(images,[image]);if(fault==="ui-bytes")throw Error("Synthetic image did not decode.");imageVisible++;},
     async refuseStep(request:Parameters<ImageWorkflowUi["refuseStep"]>[0]){
@@ -142,6 +146,20 @@ for(const [fault,finalStage,taskReads]of [
 test("exact host refusals are independent of MCP uncertain-write replies",async()=>{
   const f=peer("sdk-uncertain");await runHeadlessImageWorkflow(f.options);
   assert.deepEqual(f.refusalCounts(),{hostRefusals:4,sdkNegativeCalls:0});
+  assert.equal(f.counts().generations,1);assert.equal(f.counts().imports,1);
+});
+
+test("the host denial requests wait for both original withdrawal saves",async()=>{
+  const f=peer("delayed-withdrawal"),result=await runHeadlessImageWorkflow(f.options);
+  assert.deepEqual(f.refusalCounts(),{hostRefusals:4,sdkNegativeCalls:0});
+  assert.equal(f.counts().generations,1);assert.equal(f.counts().imports,1);
+  assert.equal(result.evidence.withdrawn_mutations_and_revoked_reads_refused,true);
+});
+
+for(const fault of ["unsaved-withdrawal","wrong-withdrawal-revision"]as const)test(`no denial probe after ${fault}`,async()=>{
+  const f=peer(fault);await assert.rejects(runHeadlessImageWorkflow(f.options));
+  assert.equal(f.stages.at(-1),"withdrawal-import-confirmation");
+  assert.deepEqual(f.refusalCounts(),{hostRefusals:2,sdkNegativeCalls:0});
   assert.equal(f.counts().generations,1);assert.equal(f.counts().imports,1);
 });
 

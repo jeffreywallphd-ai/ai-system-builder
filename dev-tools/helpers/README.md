@@ -1315,6 +1315,9 @@ an explicit request for it is preserved and has the existing900second run cap.
 The actual command requires `--run-managed`; imported definitions cannot start
 Docker, a browser, the app or a model. Controlled lifecycle peers do not establish
 native, real-model, PostgreSQL/browser or parent qualification.
+The shared image test waits for the exact saved withdrawal within the existing
+bounded read loop. It separately reports confirmation, one original host refusal,
+and the unchanged withdrawal record. No withdrawal or denied request is retried.
 
 The exact six-file paired Model download definition cohort retains the whole
 journey program, strict changed consumers and seven original Model contract/Root

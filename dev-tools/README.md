@@ -4870,6 +4870,9 @@ authority. It reuses the original verified-TLS/OIDC/PostgreSQL fixture, installe
 offline engine/checkpoint, MCP tools and browser approval/artifact views. It
 generates one256px image, reviews its real bytes and saves it under separate
 approval. It measures workflow behavior, with no accuracy or aesthetic scoring.
+Both host tests wait for the saved withdrawal before probing the previous
+approval once. The host must refuse that request and leave the saved withdrawal
+unchanged. If the app does not save the withdrawal, the test fails at confirmation.
 The background browser withdraws current membership to test Model read denial.
 Managed registered-client removal remains the separate original Asset journey;
 this image test does not claim to repeat it. Desktop still removes its paired

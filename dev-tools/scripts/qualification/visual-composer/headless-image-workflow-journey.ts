@@ -34,7 +34,7 @@ type ImageStartWitness="unconfirmed"|"accepted-status-unavailable"|`accepted-${I
 export type ImageWorkflowStage="model"|"checkpoint"|"bounds-refusal"|"generation-proposal"|"generation-approval"|"generation-start"|
   "generation-start-reply"|"generation-start-task-lookup"|"generation-task-lineage"|`generation-start-${"call"|"fault"|"reply"}-${ImageStartWitness}`|
   "generation-preview"|"generation-submit"|"generation-refusal"|"import-preview"|"import-submit"|"import-refusal"|
-  "withdrawal-import-refusal"|"withdrawal-generation-refusal"|"progress"|"outputs"|"import-proposal"|"import-approval"|"import"|"saved-image"|"withdrawal"|"complete";
+  `withdrawal-${"import"|"generation"}-${"confirmation"|"refusal"|"unchanged"}`|"progress"|"outputs"|"import-proposal"|"import-approval"|"import"|"saved-image"|"withdrawal"|"complete";
 
 /** Exact original host refusal only. This cannot interpret an uncertain write,
  * an HTTP error, a later denial or process absence as no-effect/native proof. */
@@ -130,12 +130,23 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
     const pending=readHeadlessPlanReviewAgentResult(await call("aisb_request_build_plan_approval",{...scope,steps,fingerprint:preview.fingerprint}),preview.fingerprint,1);
     assert.ok(pending.ok&&pending.value.status==="pending");return {fingerprint:preview.fingerprint,revision:pending.value.revision};
   };
-  const refuse=async(target:HeadlessPlanStepTarget,status:"pending"|"revoked",marker:ImageWorkflowStage,prompt?:string)=>{
-    stage(marker);
+  const refuse=async(target:HeadlessPlanStepTarget,family:"import"|"generation",afterWithdrawal:boolean,prompt?:string)=>{
+    stage(afterWithdrawal?`withdrawal-${family}-confirmation`:`${family}-refusal`);
     const state=async()=>{const result=readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status",{...scope,fingerprint:target.fingerprint}),target.fingerprint,1);
       assert.ok(result.ok);return result.value;};
-    const before=await state();assert.equal(before.status,status);
+    const before=afterWithdrawal?await observeAssetState(async()=>{
+      const current=await state();
+      assert.ok(current.mode===(family==="generation"?"whole-plan":"each-change")&&current.approvedSteps===1);
+      // Clicking Withdraw starts an asynchronous save. Probe the old approval
+      // only once the host confirms the exact saved revocation successor.
+      if(current.status==="approved"&&current.revision===target.approvalRevision)return undefined;
+      assert.ok(current.status==="revoked"&&current.revision===target.approvalRevision+1);
+      return current;
+    }):await state();
+    if(!afterWithdrawal)assert.ok(before.status==="pending"&&before.revision===target.approvalRevision);
+    if(afterWithdrawal)stage(`withdrawal-${family}-refusal`);
     await ui.refuseStep({version:HEADLESS_CONTRACT_VERSION,operation:"plan.run-step",input:target,...(prompt?{transient:{prompt}}:{})});
+    if(afterWithdrawal)stage(`withdrawal-${family}-unchanged`);
     assert.deepEqual(await state(),before,"A refusal must preserve the exact original saved approval state.");
   };
   const approve=async(fingerprint:string,mode:"whole-plan"|"each-change")=>{
@@ -147,7 +158,7 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
     assert.ok(state.ok&&state.value.approvedSteps===1&&state.value.mode===mode);return {...scope,fingerprint,approvalRevision:state.value.revision,step:1};
   };
   const generationPlan=await propose("generation",generation);
-  await refuse({...scope,fingerprint:generationPlan.fingerprint,approvalRevision:generationPlan.revision,step:1},"pending","generation-refusal",IMAGE_WORKFLOW_PROMPT);
+  await refuse({...scope,fingerprint:generationPlan.fingerprint,approvalRevision:generationPlan.revision,step:1},"generation",false,IMAGE_WORKFLOW_PROMPT);
   evidence.unapproved_generation_refused=true;
   stage("generation-approval");const generationTarget=await approve(generationPlan.fingerprint,"whole-plan");
   // A lost or invalid response never authorizes another mutation. The existing
@@ -202,7 +213,7 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   assert.ok(mapped.operation==="models.image-plan");assert.equal(mapped.value.taskId,taskId);evidence.original_plan_task_lineage=true;
   const importPlan=await propose("import",{operation:"models.import-images",idempotencyKey:randomUUID(),name:"Saved qualification image",
     taskId,reviewDigest:reviewed.value.reviewDigest,images});
-  await refuse({...scope,fingerprint:importPlan.fingerprint,approvalRevision:importPlan.revision,step:1},"pending","import-refusal");evidence.unapproved_import_refused=true;
+  await refuse({...scope,fingerprint:importPlan.fingerprint,approvalRevision:importPlan.revision,step:1},"import",false);evidence.unapproved_import_refused=true;
   stage("import-approval");const importTarget=await approve(importPlan.fingerprint,"each-change");
   stage("import");const imported=readHeadlessPlanStepResult(await call("aisb_run_approved_build_step",importTarget),importTarget,capabilities);
   if(!imported.ok)throw new AssetWorkflowDiagnosticError(imported.code);
@@ -212,9 +223,9 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   assert.ok(replay.ok&&replay.value.kind==="replayed");assert.deepEqual(replay.value.reference,reference);evidence.exact_import_replayed_without_duplicate=true;
   await ui.close();stage("saved-image");await ui.showImported(reference,images);evidence.real_saved_image_visible=true;
   stage("withdrawal");await ui.withdraw(importPlan.fingerprint);
-  await refuse(importTarget,"revoked","withdrawal-import-refusal");
+  await refuse(importTarget,"import",true);
   await ui.close();await ui.withdraw(generationPlan.fingerprint);
-  await refuse(generationTarget,"revoked","withdrawal-generation-refusal",IMAGE_WORKFLOW_PROMPT);
+  await refuse(generationTarget,"generation",true,IMAGE_WORKFLOW_PROMPT);
   await ui.close();
   stage("withdrawal");
   // Plan withdrawal stops new mutations. It does not withdraw the client's
