@@ -555,6 +555,14 @@ validation precede any decoration. Publish all files together and restart an old
 server for the new reader. Missing evidence remains unavailable; this format
 cannot complete work, qualify parents or grant source-currentness or authority.
 
+Technical and user-page parity tests compare every required roadmap, status,
+criterion, task, evidence and pagination fact. Different prose lengths can make
+only one page omit optional time/token metrics at the existing response bound.
+Normalize that optional display through `_planning_copy` before comparison and
+allow only the exact `projection.optional-metrics-omitted` diagnostic. Keep
+negative controls for changed status, missing criteria and unexpected diagnostics.
+Do not change production limits or suppress required data to repair a parity test.
+
 The explicit container-v2 test reports finite `fixture_step`, `failure_code` and
 `os_error_code` values. The diagnostic guide maps each step and category; no raw
 filesystem error text or payload is logged. An unexpectedly permitted operation

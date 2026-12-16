@@ -1,0 +1,116 @@
+{
+  "schema_version": "roadmap-supporting-work-links-v1",
+  "links": [
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-managed-image-process-observation-20261216-r977",
+      "work_criteria": [
+        "managed-image-original-process-observation",
+        "security-managed-image-observation-refusal",
+        "managed-image-observation-focused-evidence"
+      ],
+      "receipt_digest": "22b307cacf803b595eee67defa4d2e6533906a32353531ec1998c6b3cf49cc7b",
+      "review_digest": "138211cdd36d17bcf9b5d6376ff109730dc3895e54553cd4245789eb4b0aaa54",
+      "scope": "Reviewed original-process observation binds the exact server, parent, source and image worker without replacing process execution. Whole focused tests reject stale, changed, ambiguous, active and non-passive records. This is controlled source evidence, not native exit or actual-host proof.",
+      "limitations": [
+        "Source-component support only. Actual server/browser/PostgreSQL/image-engine/native execution and Task27 or parent qualification remain pending.",
+        "No process is launched by these focused component tests. Existing read, resource, storage, permission and retry controls remain unchanged."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-managed-image-process-observation-20261216-r977",
+      "work_criteria": [
+        "managed-image-original-process-observation",
+        "security-managed-image-observation-refusal",
+        "managed-image-observation-focused-evidence"
+      ],
+      "receipt_digest": "22b307cacf803b595eee67defa4d2e6533906a32353531ec1998c6b3cf49cc7b",
+      "review_digest": "138211cdd36d17bcf9b5d6376ff109730dc3895e54553cd4245789eb4b0aaa54",
+      "scope": "Reviewed original-process observation binds the exact server, parent, source and image worker without replacing process execution. Whole focused tests reject stale, changed, ambiguous, active and non-passive records. This is controlled source evidence, not native exit or actual-host proof.",
+      "limitations": [
+        "Source-component support only. Actual server/browser/PostgreSQL/image-engine/native execution and Task27 or parent qualification remain pending.",
+        "No process is launched by these focused component tests. Existing read, resource, storage, permission and retry controls remain unchanged."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-managed-image-process-observation-20261216-r977",
+      "work_criteria": [
+        "managed-image-original-process-observation",
+        "security-managed-image-observation-refusal",
+        "managed-image-observation-focused-evidence"
+      ],
+      "receipt_digest": "22b307cacf803b595eee67defa4d2e6533906a32353531ec1998c6b3cf49cc7b",
+      "review_digest": "138211cdd36d17bcf9b5d6376ff109730dc3895e54553cd4245789eb4b0aaa54",
+      "scope": "Reviewed original-process observation binds the exact server, parent, source and image worker without replacing process execution. Whole focused tests reject stale, changed, ambiguous, active and non-passive records. This is controlled source evidence, not native exit or actual-host proof.",
+      "limitations": [
+        "Source-component support only. Actual server/browser/PostgreSQL/image-engine/native execution and Task27 or parent qualification remain pending.",
+        "No process is launched by these focused component tests. Existing read, resource, storage, permission and retry controls remain unchanged."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-managed-image-host-definition-20261216-r984",
+      "work_criteria": [
+        "managed-image-workflow-definition",
+        "security-managed-image-original-owners",
+        "managed-image-fixture-compatibility",
+        "managed-image-definition-focused-evidence"
+      ],
+      "receipt_digest": "b1a6ca8b6e29e9c3a81a58d5f363b479118d013fd43569e1031587f6f3ada289",
+      "review_digest": "7717331ec2ebacc8b237896019064f2bc63577da8304b3f56c34372e45c262f8",
+      "scope": "Reviewed complete Managed image test definition connects the original authenticated PostgreSQL/browser/MCP workflow, separate generation/import approvals, saved PNG review and current-authority denials. Focused checks cover closed identity messages, original shutdown and evidence publication before fresh-profile retirement. No actual-host outcome is supplied.",
+      "limitations": [
+        "Definition and controlled-component evidence only. Real server/browser/PostgreSQL/image-engine/native execution, Task27 and parent qualification remain pending; source tests cannot supply those passes.",
+        "The proposed longer authenticated checkpoint response remains unapproved. All read/header/body, resource, storage, authority and retry controls remain unchanged. No model accuracy or full-system test was run."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-managed-image-host-definition-20261216-r984",
+      "work_criteria": [
+        "managed-image-workflow-definition",
+        "security-managed-image-original-owners",
+        "managed-image-fixture-compatibility",
+        "managed-image-definition-focused-evidence"
+      ],
+      "receipt_digest": "b1a6ca8b6e29e9c3a81a58d5f363b479118d013fd43569e1031587f6f3ada289",
+      "review_digest": "7717331ec2ebacc8b237896019064f2bc63577da8304b3f56c34372e45c262f8",
+      "scope": "Reviewed complete Managed image test definition connects the original authenticated PostgreSQL/browser/MCP workflow, separate generation/import approvals, saved PNG review and current-authority denials. Focused checks cover closed identity messages, original shutdown and evidence publication before fresh-profile retirement. No actual-host outcome is supplied.",
+      "limitations": [
+        "Definition and controlled-component evidence only. Real server/browser/PostgreSQL/image-engine/native execution, Task27 and parent qualification remain pending; source tests cannot supply those passes.",
+        "The proposed longer authenticated checkpoint response remains unapproved. All read/header/body, resource, storage, authority and retry controls remain unchanged. No model accuracy or full-system test was run."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-managed-image-host-definition-20261216-r984",
+      "work_criteria": [
+        "managed-image-workflow-definition",
+        "security-managed-image-original-owners",
+        "managed-image-fixture-compatibility",
+        "managed-image-definition-focused-evidence"
+      ],
+      "receipt_digest": "b1a6ca8b6e29e9c3a81a58d5f363b479118d013fd43569e1031587f6f3ada289",
+      "review_digest": "7717331ec2ebacc8b237896019064f2bc63577da8304b3f56c34372e45c262f8",
+      "scope": "Reviewed complete Managed image test definition connects the original authenticated PostgreSQL/browser/MCP workflow, separate generation/import approvals, saved PNG review and current-authority denials. Focused checks cover closed identity messages, original shutdown and evidence publication before fresh-profile retirement. No actual-host outcome is supplied.",
+      "limitations": [
+        "Definition and controlled-component evidence only. Real server/browser/PostgreSQL/image-engine/native execution, Task27 and parent qualification remain pending; source tests cannot supply those passes.",
+        "The proposed longer authenticated checkpoint response remains unapproved. All read/header/body, resource, storage, authority and retry controls remain unchanged. No model accuracy or full-system test was run."
+      ]
+    }
+  ]
+}

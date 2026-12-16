@@ -348,7 +348,9 @@ class CurrentVersionedPresentationTests(unittest.TestCase):
         self.assertEqual(user['diagnostics'], [])
 
         def canonical_facts(value):
-            result = copy.deepcopy(value)
+            # Different prose lengths can make only one page omit optional
+            # telemetry. Compare required facts through the existing boundary.
+            result = copy.deepcopy(_planning_copy(value, omit=True, strip_marker=True))
             for key in ('source_digest', 'generated_at', 'repository_id', 'presentation_view'):
                 result.pop(key, None)
             def visit(roadmap):
@@ -382,6 +384,24 @@ class CurrentVersionedPresentationTests(unittest.TestCase):
                         row.pop(key, None)
             return result
 
+        def required_diagnostics(value):
+            return [row for row in value['diagnostics']
+                    if row != {'code': 'projection.optional-metrics-omitted'}]
+
+        optional = copy.deepcopy(technical)
+        optional['roadmaps'][0]['scoped_metrics'] = {'status': 'unavailable', 'coverage': 'unavailable'}
+        self.assertEqual(canonical_facts(optional), canonical_facts(technical))
+        changed = copy.deepcopy(technical)
+        changed['roadmaps'][0]['status'] = 'completed' if changed['roadmaps'][0]['status'] != 'completed' else 'executing'
+        self.assertNotEqual(canonical_facts(changed), canonical_facts(technical))
+        missing = copy.deepcopy(technical)
+        missing['roadmaps'][0]['increments'][0]['criteria'].pop()
+        self.assertNotEqual(canonical_facts(missing), canonical_facts(technical))
+        unexpected = copy.deepcopy(technical)
+        unexpected['diagnostics'].append({'code': 'projection.unexpected-parity-probe'})
+        self.assertNotEqual(canonical_facts(unexpected), canonical_facts(technical))
+        malformed_note = {'code': 'projection.optional-metrics-omitted', 'unexpected': True}
+        self.assertEqual(required_diagnostics({'diagnostics': [malformed_note]}), [malformed_note])
         self.assertEqual(canonical_facts(user), canonical_facts(technical))
         # Exhaust every page of one actual, validated immutable snapshot. Each
         # public page pipeline remains real; only redundant disk materialization
@@ -411,7 +431,7 @@ class CurrentVersionedPresentationTests(unittest.TestCase):
                         page = {'view': view, 'page': number}
                         technical_page = project(repository, compact_work_items=True, page=page)
                         user_page = compact_user_project(repository, page=page)
-                        self.assertEqual(user_page['diagnostics'], [])
+                        self.assertEqual(required_diagnostics(user_page), [])
                         self.assertEqual(canonical_facts(user_page), canonical_facts(technical_page))
                         self.assertLessEqual(len(encode_review_projection(user_page)), REVIEW_MAX_BYTES)
                         self.assertEqual(user_page['pagination']['total_records'], len(technical[view]))
@@ -426,7 +446,7 @@ class CurrentVersionedPresentationTests(unittest.TestCase):
                 page = {'view': view, 'page': number}
                 actual = project(repository, compact_work_items=True, page=page)
                 actual_user = compact_user_project(repository, page=page)
-                self.assertEqual(actual_user['diagnostics'], [])
+                self.assertEqual(required_diagnostics(actual_user), [])
                 self.assertEqual(digest(canonical_facts(actual)), expected)
                 self.assertEqual(digest(canonical_facts(actual_user)), expected)
                 self.assertLessEqual(len(encode_review_projection(actual_user)), REVIEW_MAX_BYTES)

@@ -8755,6 +8755,74 @@
           "No new download or model accuracy test occurred."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "f4e27e910e993523dd73c2d0776f768d498d53ac707828e843428ef8c082f9d1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent added and tested checks for the original image process identity.",
+          "The checks reject changed, outdated or ambiguous records."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "fb1df04e809cca224a81601e6b609df5e7c9aedf5af74a551731f6311145158b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests check the component only.",
+          "Real server image generation and shutdown still need testing."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7d849cc59a69359c6eac2bc5f1a701f0c7a3d7a56034da6233ce5a43028f6d3d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests do not launch an image process or change safety limits.",
+          "No action is needed from you for this completed component."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d18e9de4d6db8298b0c93c2e2485661711844a970ebf051fc3304cea36b3964c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The complete server image test is implemented and its focused checks passed.",
+          "It checks approvals, saved image review, access refusals and cleanup rules.",
+          "The test must save its evidence before it can remove its own temporary folder."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7ef3973d960c3040d722ff437c0c2e081110444a76cbc670414513ce0cedcef6",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This proves the test components only.",
+          "Real server image generation and cleanup still need testing."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "0949a9dcee1795a36e502c28b48a197baa277e2754224687c19ccf2e1b50586b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "A longer time allowance for checking the downloaded image model still needs your decision.",
+          "Existing safety limits remain in place.",
+          "No model accuracy or whole-roadmap test was repeated."
+        ]
+      }
     }
   ]
 }
