@@ -9,9 +9,10 @@ import {createDesktopPinnedLoopbackAgent} from "../../../../modules/adapters/tra
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
 import {HEADLESS_CONTRACT_VERSION,readHeadlessModelRecord,readHeadlessImageActionResult,readHeadlessPlanReviewAgentResult,
   HEADLESS_PLAN_STEP_PATH,readHeadlessPlanStepRequest,readHeadlessPlanStepResult,isHeadlessHostIncarnationId,type HeadlessPlanStepRequest,type HeadlessPlanStepTarget,type HeadlessImageReadRequest,type HeadlessImportedImageReference,
-  type HeadlessImageImportSelection} from "../../../../modules/contracts/headless";
+  type HeadlessImageImportSelection,type HeadlessImageActionResult} from "../../../../modules/contracts/headless";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
 import {assetValue,AssetWorkflowDiagnosticError,assertAssetDenied,observeAssetState,type AssetToolCall} from "./headless-asset-workflow-journey";
+import {captureOriginalModelData} from "../../../../modules/application/use-cases/model/original-model-task-support";
 
 export const IMAGE_WORKFLOW_SETTINGS=Object.freeze({width:256,height:256,steps:2,cfg:1,seed:17,numImages:1,sampler:"euler",scheduler:"normal",denoise:1});
 export const IMAGE_WORKFLOW_PROMPT="A blue square on a plain white background.";
@@ -28,7 +29,10 @@ export interface ImageWorkflowUi {
   showImported(reference:HeadlessImportedImageReference,images:readonly HeadlessImageImportSelection[]):Promise<void>;
 }
 export interface ImageWorkflowInputs {workspaceId:string;modelRecordId:string;fileName:string;byteLength:number;sha256:string;}
+type ImageTaskStatus=Extract<HeadlessImageActionResult,{operation:"models.image-task"}>["value"]["status"];
+type ImageStartWitness="unconfirmed"|"accepted-status-unavailable"|`accepted-${ImageTaskStatus}`;
 export type ImageWorkflowStage="model"|"checkpoint"|"bounds-refusal"|"generation-proposal"|"generation-approval"|"generation-start"|
+  "generation-start-reply"|"generation-start-task-lookup"|"generation-task-lineage"|`generation-start-${"call"|"fault"|"reply"}-${ImageStartWitness}`|
   "generation-preview"|"generation-submit"|"generation-refusal"|"import-preview"|"import-submit"|"import-refusal"|
   "withdrawal-import-refusal"|"withdrawal-generation-refusal"|"progress"|"outputs"|"import-proposal"|"import-approval"|"import"|"saved-image"|"withdrawal"|"complete";
 
@@ -104,7 +108,8 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   assert.ok(recorded&&recorded.model.modelRecordId===inputs.modelRecordId&&recorded.model.serializationFormat==="safetensors");
   assert.equal(recorded.model.sizeBytes,inputs.byteLength);evidence.saved_model_visible=true;
   const imageRead=async(request:HeadlessImageReadRequest,selection:Record<string,unknown>)=>{
-    const result=readHeadlessImageActionResult(await call("aisb_model_workflow",{...scope,selection}),request);
+    const reply=captureOriginalModelData(await call("aisb_model_workflow",{...scope,selection}),()=>new AssetWorkflowDiagnosticError("headless.unavailable"));
+    const result=readHeadlessImageActionResult(reply,request);
     if(!result.ok)throw new AssetWorkflowDiagnosticError(result.code);return result;
   };
   stage("checkpoint");const checkpointTarget={...scope,modelRecordId:inputs.modelRecordId,updatedAt:recorded.model.updatedAt,fileName:inputs.fileName};
@@ -145,11 +150,44 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   await refuse({...scope,fingerprint:generationPlan.fingerprint,approvalRevision:generationPlan.revision,step:1},"pending","generation-refusal",IMAGE_WORKFLOW_PROMPT);
   evidence.unapproved_generation_refused=true;
   stage("generation-approval");const generationTarget=await approve(generationPlan.fingerprint,"whole-plan");
-  stage("generation-start");const started=readHeadlessPlanStepResult(await call("aisb_run_approved_build_step",{...generationTarget,imagePrompt:{prompt:IMAGE_WORKFLOW_PROMPT}}),generationTarget,capabilities);
-  if(!started.ok)throw new AssetWorkflowDiagnosticError(started.code);
-  assert.ok("operation"in started.value&&started.value.operation==="models.generate-image"&&started.value.kind==="started");const taskId=started.value.reference.taskId;
+  // A lost or invalid response never authorizes another mutation. The existing
+  // original acceptance lookup is diagnostic only, in this same live fixture.
+  const diagnoseStart=async(origin:"call"|"fault"|"reply")=>{
+    let witness:ImageStartWitness="unconfirmed";stage("generation-start-task-lookup");
+    try{
+      const mapped=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.image-plan",input:{...scope,fingerprint:generationPlan.fingerprint,step:1}},
+        {kind:"image-plan",fingerprint:generationPlan.fingerprint,step:1});
+      if(mapped.operation==="models.image-plan"){
+        witness="accepted-status-unavailable";
+        try{
+          const status=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.image-task",input:{...scope,taskId:mapped.value.taskId}},
+            {kind:"image-task",taskId:mapped.value.taskId});
+          if(status.operation==="models.image-task")witness=`accepted-${status.value.status}`;
+        }catch{/* Keep accepted metadata distinct from an unavailable status. */}
+      }
+    }catch{/* Missing or unreadable mapping is not proof of no effect. */}
+    stage(`generation-start-${origin}-${witness}`);
+  };
+  stage("generation-start");let startReply:unknown;
+  try{startReply=await call("aisb_run_approved_build_step",{...generationTarget,imagePrompt:{prompt:IMAGE_WORKFLOW_PROMPT}});}
+  catch(error){await diagnoseStart("call");throw error;}
+  stage("generation-start-reply");let safeReply:unknown;
+  try{safeReply=captureOriginalModelData(startReply,()=>new AssetWorkflowDiagnosticError("headless.unavailable"));}
+  catch{await diagnoseStart("reply");throw new AssetWorkflowDiagnosticError("headless.unavailable");}
+  const started=readHeadlessPlanStepResult(safeReply,generationTarget,capabilities);
+  if(!started.ok){
+    let origin:"fault"|"reply"="reply";
+    try{const fault=readStrictPassiveRecord(safeReply,["ok","code"]);
+      if(Object.keys(fault).length===2&&fault.ok===false&&fault.code===started.code)origin="fault";
+    }catch{/* Only the closed, canonically decoded fault variant is upstream. */}
+    await diagnoseStart(origin);throw new AssetWorkflowDiagnosticError(started.code);
+  }
+  if(!("operation"in started.value&&started.value.operation==="models.generate-image"&&started.value.kind==="started")){
+    await diagnoseStart("reply");throw new AssetWorkflowDiagnosticError("headless.unavailable");
+  }
+  const taskId=started.value.reference.taskId;
   assert.ok(isHeadlessHostIncarnationId(taskId));evidence.approved_original_task=true;await ui.close();
-  const mapped=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.image-plan",input:{...scope,fingerprint:generationPlan.fingerprint,step:1}},
+  stage("generation-task-lineage");const mapped=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.image-plan",input:{...scope,fingerprint:generationPlan.fingerprint,step:1}},
     {kind:"image-plan",fingerprint:generationPlan.fingerprint,step:1});
   assert.ok(mapped.operation==="models.image-plan");assert.equal(mapped.value.taskId,taskId);evidence.original_plan_task_lineage=true;
   stage("progress");let observations=0;

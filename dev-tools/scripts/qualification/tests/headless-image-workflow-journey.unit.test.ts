@@ -7,6 +7,10 @@ import {assertAssetDenied,type AssetToolCall} from "../visual-composer/headless-
 
 /** Controlled protocol peer only. It supplies no model/engine/UI/native proof. */
 function peer(fault?:string){
+  const sdkFailure={get message(){return assert.fail("Do not inspect the synthetic SDK error.");}};
+  let activeHooks=0;
+  const active=()=>{activeHooks++;throw Error("Do not reflect on an active reply.");};
+  const activeObject=()=>new Proxy({taskId:"synthetic"},{get:active,getPrototypeOf:active,ownKeys:active,getOwnPropertyDescriptor:active});
   const hostIncarnationId=randomUUID(),workspaceId="workspace.image-workflow-fixture",taskId=randomUUID(),updatedAt="2026-12-01T00:00:00.000Z";
   const inputs={workspaceId,modelRecordId:"model.image-workflow-fixture",fileName:"fixture.safetensors",byteLength:128,sha256:"a".repeat(64)};
   const image={index:0,mediaType:"image/png",width:256,height:256,byteLength:512,sha256:"b".repeat(64)},reviewDigest="sha256:"+"c".repeat(64);
@@ -29,10 +33,17 @@ function peer(fault?:string){
       if(kind==="image-inputs")return {ok:true,operation:"models.preview-image-inputs",value:{workspaceId,
         checkpointReference:{...inputs,updatedAt,sha256:fault==="checkpoint-hash"?"0".repeat(64):inputs.sha256},
         verification:{localBytes:"sha256-current-local",header:"safetensors-header-inspected",supplier:"not-checked",runtimeReadiness:"not-checked",nativeCustody:"not-checked"}}};
-      if(kind==="image-plan")return {ok:true,operation:"models.image-plan",value:{workspaceId,fingerprint:selection.fingerprint,step:1,taskId:fault==="task-mismatch"?randomUUID():taskId,nativeCustody:"not-checked"}};
+      if(kind==="image-plan"){
+        if(fault==="start-unknown")return denial();if(fault==="start-lookup-failed")throw sdkFailure;
+        if(fault==="start-active-lookup")return {ok:true,operation:"models.image-plan",value:activeObject()};
+        return {ok:true,operation:"models.image-plan",value:{workspaceId,fingerprint:selection.fingerprint,step:1,taskId:fault==="task-mismatch"?randomUUID():taskId,nativeCustody:"not-checked"}};
+      }
       const generation=[...plans.values()].find(plan=>plan.operation==="models.generate-image");
       if(clientRevoked&&fault!=="withdraw-read"||generation?.withdrawn&&fault==="premature-reveal-loss")return denial();
-      if(kind==="image-task")return {ok:true,operation:"models.image-task",value:{workspaceId,taskId,status:fault==="terminal-failed"?"failed":++polls===1?"running":"succeeded"}};
+      if(kind==="image-task"){
+        if(fault==="start-status-failed")throw sdkFailure;
+        return {ok:true,operation:"models.image-task",value:{workspaceId,taskId,status:fault==="terminal-failed"||fault==="start-task-failed"?"failed":++polls===1?"running":"succeeded"}};
+      }
       assert.equal(kind,"image-outputs");return {ok:true,operation:"models.review-images",value:{workspaceId,taskId,reviewDigest,
         images:[{...image,width:fault==="wrong-output-size"?128:256}],importApprovalRequired:true}};
     }
@@ -54,9 +65,23 @@ function peer(fault?:string){
     let kind:string;
     if(plan.operation==="models.generate-image"){
       assert.deepEqual(input.imagePrompt,{prompt:IMAGE_WORKFLOW_PROMPT});generations++;kind="started";
+      switch(fault){
+        case "start-sdk":throw sdkFailure;
+        case "start-malformed":return {ok:true,value:{kind:"invalid-start"}};
+        case "start-malformed-fault":return {ok:false,code:"headless.unavailable",value:{}};
+        case "start-unknown-code":return {ok:false,code:"unrecognized"};
+        case "start-missing-code":return {ok:false};
+        case "start-active-code":return {ok:false,code:activeObject()};
+        case "start-getter-code":return Object.defineProperty({ok:false},"code",{get:active,enumerable:true});
+        case "start-active-reply":return new Proxy({ok:false,code:"headless.unavailable"},{getPrototypeOf:active,ownKeys:active,getOwnPropertyDescriptor:active});
+        case "start-replayed":kind="replayed";break;
+        case "start-import-ack":return {ok:true,value:{operation:"models.import-images",kind:"committed",fingerprint,approvalRevision:2,step:1,expiresAt:Date.now()+60_000,reference}};
+        case "start-active-reference":break;
+        default:if(fault?.startsWith("start-"))return {ok:false,code:"headless.unavailable"};
+      }
     }else{assert.equal("imagePrompt" in input,false);if(plan.used++===0||fault==="duplicate-import"){imports++;kind="committed";}else kind="replayed";}
     return {ok:true,value:{operation:plan.operation,kind,fingerprint,approvalRevision:2,step:1,expiresAt:Date.now()+60_000,
-      reference:plan.operation==="models.generate-image"?{workspaceId,taskId}:fault==="wrong-import-task"?{...reference,taskId:randomUUID()}:reference}};
+      reference:plan.operation==="models.generate-image"?fault==="start-active-reference"?activeObject():{workspaceId,taskId}:fault==="wrong-import-task"?{...reference,taskId:randomUUID()}:reference}};
   };
   const ui={async approve(fingerprint:string,mode:"whole-plan"|"each-change"){const plan=plans.get(fingerprint)!;plan.approved=true;plan.mode=fault===(plan.operation==="models.generate-image"?"generation-mode":"import-mode")?
       (mode==="whole-plan"?"each-change":"whole-plan"):mode;modes.push(mode);},
@@ -69,10 +94,40 @@ function peer(fault?:string){
       finally{direct=false;}
       if(fault==="refusal-state-drift")plans.get(request.input.fingerprint as string)!.approved=true;
     }};
-  let tick=0;return {inputs,ui,call,modes,calls,stages,counts:()=>({generations,imports,polls,modelVisible,imageVisible}),
+  let tick=0;return {inputs,ui,call,modes,calls,stages,sdkFailure,hooks:()=>activeHooks,counts:()=>({generations,imports,polls,modelVisible,imageVisible}),
     refusalCounts:()=>({hostRefusals,sdkNegativeCalls}),
     options:{inputs,ui,call,stage:(value:string)=>{stages.push(value);},observeTerminal:(read:()=>Promise<string>)=>observeImageTerminal(read,()=>tick,async ms=>{tick+=ms;})}};
 }
+
+for(const [fault,finalStage,taskReads]of [
+  ["start-accepted","generation-start-fault-accepted-running",1],
+  ["start-task-failed","generation-start-fault-accepted-failed",1],
+  ["start-unknown","generation-start-fault-unconfirmed",0],
+  ["start-lookup-failed","generation-start-fault-unconfirmed",0],
+  ["start-status-failed","generation-start-fault-accepted-status-unavailable",1],
+  ["start-malformed","generation-start-reply-accepted-running",1],
+  ["start-sdk","generation-start-call-accepted-running",1],
+  ["start-malformed-fault","generation-start-reply-accepted-running",1],
+  ["start-unknown-code","generation-start-reply-accepted-running",1],
+  ["start-missing-code","generation-start-reply-accepted-running",1],
+  ["start-replayed","generation-start-reply-accepted-running",1],
+  ["start-import-ack","generation-start-reply-accepted-running",1],
+  ["start-active-reply","generation-start-reply-accepted-running",1],
+  ["start-active-code","generation-start-reply-accepted-running",1],
+  ["start-getter-code","generation-start-reply-accepted-running",1],
+  ["start-active-reference","generation-start-reply-accepted-running",1],
+  ["start-active-lookup","generation-start-fault-unconfirmed",0],
+]as const)test(`failed generation ${fault} collects only original read-only facts and stays failed`,async()=>{
+  const f=peer(fault);let caught:unknown;
+  try{await runHeadlessImageWorkflow(f.options);}catch(error){caught=error;}
+  assert.ok(caught!==undefined);if(fault==="start-sdk")assert.ok(caught===f.sdkFailure,"Preserve the original thrown SDK value without inspecting it.");
+  assert.equal(f.counts().generations,1);assert.equal(f.counts().imports,0);assert.equal(f.stages.includes("complete"),false);
+  assert.equal(f.stages.at(-1),finalStage);assert.equal(f.stages.filter(x=>x==="generation-start-task-lookup").length,1);
+  assert.equal(f.hooks(),0,"Node capture must reject active reply fields before portable reflection.");
+  const workflowCalls=f.calls.filter(x=>x==="aisb_model_workflow");
+  assert.equal(workflowCalls.length,2+taskReads,"One checkpoint, one acceptance lookup and at most one exact task status read.");
+  assert.equal(f.stages.some(x=>x.includes(IMAGE_WORKFLOW_PROMPT)||x.includes("model.image-workflow-fixture")),false);
+});
 
 test("exact host refusals are independent of MCP uncertain-write replies",async()=>{
   const f=peer("sdk-uncertain");await runHeadlessImageWorkflow(f.options);
@@ -130,7 +185,7 @@ for(const fault of ["model-id","checkpoint-hash","early-generation","task-mismat
   test(`the definition refuses ${fault} without recording completion`,async()=>{
     const f=peer(fault);await assert.rejects(runHeadlessImageWorkflow(f.options));assert(!f.stages.includes("complete"));
     const expectedStage:Record<string,string>={"model-id":"model","checkpoint-hash":"checkpoint","early-generation":"generation-refusal",
-      "task-mismatch":"generation-start","terminal-failed":"progress","wrong-output-size":"outputs","early-import":"import-refusal",
+      "task-mismatch":"generation-task-lineage","terminal-failed":"progress","wrong-output-size":"outputs","early-import":"import-refusal",
       "wrong-import-task":"import","duplicate-import":"import","withdraw-read":"withdrawal","premature-reveal-loss":"withdrawal","ui-bytes":"saved-image",
       "uncertain-generation":"generation-refusal","uncertain-import":"import-refusal","uncertain-withdrawal":"withdrawal-import-refusal","refusal-state-drift":"generation-refusal",
       "generation-mode":"generation-approval","import-mode":"import-approval"};
