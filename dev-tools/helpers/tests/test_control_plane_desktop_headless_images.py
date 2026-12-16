@@ -48,6 +48,25 @@ class DesktopHeadlessImageTests(unittest.TestCase):
         self.assertFalse(any(arg.startswith("--reporter") or arg == "--list"
             for arg in rows[catalog.DESKTOP_HEADLESS_IMAGE_ACTUAL]["argv"]))
 
+    def test_shared_identity_seed_keeps_general_coverage_without_explicit_image_intent(self):
+        seed = catalog.DESKTOP_QUALIFICATION_IDENTITY_SEED
+        ordinary = selected([seed], ["documentation"])
+        self.assertIn("focused-tests", ordinary)
+        self.assertNotIn(catalog.DESKTOP_HEADLESS_IMAGE_ACTUAL, ordinary)
+
+        checks = selected([seed], ["desktop-headless-image-unit"])
+        self.assertEqual(set(checks), catalog.DESKTOP_HEADLESS_IMAGE_CHECKS)
+        self.assertIn(seed, checks["desktop-headless-image-types"]["argv"])
+
+        both_hosts = selected(
+            [seed, "dev-tools/scripts/qualification/visual-composer/headless-managed-image-workflow.ts",
+             "modules/hosts/server/composition/tests/managed-image-assistant-connection.unit.test.ts"],
+            ["desktop-headless-image-unit", "managed-image-host-definition-unit"],
+        )
+        self.assertEqual(set(both_hosts),
+            catalog.DESKTOP_HEADLESS_IMAGE_CHECKS | catalog.MANAGED_IMAGE_HOST_DEFINITION_CHECKS)
+        self.assertNotIn("managed-image-host-actual", both_hosts)
+
     def test_each_explicit_trigger_preserves_whole_programs_and_shared_catalog_needs_intent(self):
         baseline = selected()
         for name in catalog.DESKTOP_HEADLESS_IMAGE_TRIGGER:

@@ -21,6 +21,9 @@ import type {RuntimeImageTaskAdmission} from "../../../../application/ports/runt
 import {DEFAULT_COMFYUI_REPOSITORY_URL} from "../../../../adapters/runtime/installer/comfyui/createComfyUiRuntimeInstaller";
 
 const native=vi.hoisted(()=>({installed:0,ordinary:0,submissions:0,installs:0,stops:0,terminal:false,status:"stopped" as "stopped"|"ready"}));
+// Seven 55-second turn observations can take 385 seconds, before fixture setup,
+// approval and shutdown. This bound applies only to the synthetic test.
+const MANAGED_IMAGE_TEST_TIMEOUT_MS=450_000;
 // Control only native process/installer and HTTP provider boundaries. App,
 // original Root, broker, generation, source/file readers and storage stay real.
 vi.mock("../../../../adapters/runtime/comfyui",async original=>{
@@ -171,4 +174,4 @@ it.skipIf(process.platform!=="win32")("original Managed assistant and browser ow
     try{await host.shutdownBackgroundTasks();}catch(error){failures.push(error);}
     if(failures.length)throw new AggregateError(primaryFailure?[primaryFailure,...failures]:failures,"Controlled Managed image cleanup is unconfirmed.");
   }
-},330000);
+},MANAGED_IMAGE_TEST_TIMEOUT_MS);

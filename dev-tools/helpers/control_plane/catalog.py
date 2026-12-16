@@ -63322,6 +63322,8 @@ PUBLISHED_FORM_CHECKS.update({
 
 # Desktop real-image definitions and the separately requested actual feature.
 # Definition evidence never starts a package/engine or supplies a Task26 pass.
+DESKTOP_QUALIFICATION_IDENTITY_SEED = "dev-tools/scripts/qualification/visual-composer/visual-composer-desktop-seed.ts"
+
 DESKTOP_HEADLESS_IMAGE_SCOPE = (
     "dev-tools/scripts/qualification/visual-composer/headless-image-workflow-journey.ts",
     "dev-tools/scripts/qualification/tests/headless-image-workflow-journey.unit.test.ts",
@@ -63334,6 +63336,7 @@ DESKTOP_HEADLESS_IMAGE_SCOPE = (
     "dev-tools/README.md", "dev-tools/helpers/README.md",
     "docs/diagnostics/ai-development-control-plane.md", "docs/context/packs/image-generation.pack.md",
     "docs/security/headless-system-builder-threat-model.md", "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    DESKTOP_QUALIFICATION_IDENTITY_SEED,
 )
 DESKTOP_HEADLESS_IMAGE_TESTS = (DESKTOP_HEADLESS_IMAGE_SCOPE[1], DESKTOP_HEADLESS_IMAGE_SCOPE[3]) + HEADLESS_IMAGE_INPUTS_TESTS
 DESKTOP_HEADLESS_IMAGE_MCP_TESTS = (
@@ -63349,7 +63352,11 @@ DESKTOP_HEADLESS_IMAGE_COLLECT = (DESKTOP_HEADLESS_IMAGE_SCOPE[4],
 # The unchanged System case imports an untyped legacy lifecycle .mjs. Keep its
 # whole Playwright collection/runtime ownership; do not create a false new strict
 # entrypoint for it. Strict changed sources and the existing Asset consumer stay.
-DESKTOP_HEADLESS_IMAGE_TYPES = DESKTOP_HEADLESS_IMAGE_SCOPE[:6] + DESKTOP_HEADLESS_IMAGE_COLLECT[2:3]
+DESKTOP_HEADLESS_IMAGE_TYPES = DESKTOP_HEADLESS_IMAGE_SCOPE[:6] + DESKTOP_HEADLESS_IMAGE_COLLECT[2:3] + (
+    DESKTOP_QUALIFICATION_IDENTITY_SEED,
+)
+# The shared seeder still uses general coverage unless the Work explicitly
+# selects this image definition cohort.
 DESKTOP_HEADLESS_IMAGE_TRIGGER = DESKTOP_HEADLESS_IMAGE_SCOPE[:6] + (DESKTOP_HEADLESS_IMAGE_SCOPE[7],)
 DESKTOP_HEADLESS_IMAGE_CHECKS = {"desktop-headless-image-unit", "desktop-headless-image-types", "desktop-headless-image-mcp", "desktop-headless-image-collect",
     "headless-image-tool-actions-unit", "headless-image-tool-actions-types", "documentation", "architecture", "agent-support", "control-plane"}
@@ -68627,7 +68634,9 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     # nor narrows an explicit full controller/affected-test request.
     combined_image_checks = DESKTOP_HEADLESS_IMAGE_CHECKS | MANAGED_IMAGE_HOST_DEFINITION_CHECKS
     combined_image_scope = set(DESKTOP_HEADLESS_IMAGE_SCOPE) | set(MANAGED_IMAGE_HOST_DEFINITION_SCOPE) | {
-        "modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts"}
+        "modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts",
+        "modules/hosts/server/composition/tests/managed-image-assistant-connection.unit.test.ts",
+    }
     if (paths and len(paths) == len(set(paths)) and set(paths) <= combined_image_scope
             and {"desktop-headless-image-unit", "managed-image-host-definition-unit"} <= explicit_required
             and not {"control-plane", "focused-tests"}.intersection(explicit_required)

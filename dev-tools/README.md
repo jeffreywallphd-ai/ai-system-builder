@@ -26,6 +26,13 @@ download, paid provider or model-quality scorer. Run one host at a time:
 node --import tsx dev-tools/scripts/qualification/visual-composer/headless-image-host-profile.ts --run-desktop
 ```
 
+The ordinary Desktop profile seeds its local identity without loading the
+bulk reference fixture. The reference fixture still loads when selected by
+its existing test setting. The server image test reuses Settings when it is
+already open and records the last approval step if the browser check fails.
+The synthetic server assistant check allows 450 seconds for its seven turns,
+approvals, and cleanup, with the existing 55-second observation limit per turn.
+
 The case uses one 256 by 256 image with two sampling steps, whole-plan generation
 approval, and a separate each-change import approval. It checks original task
 lineage/progress, out-of-bounds refusal, current PNG facts, exact import replay,

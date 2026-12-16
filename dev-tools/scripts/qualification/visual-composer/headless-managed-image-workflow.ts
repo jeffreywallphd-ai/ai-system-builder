@@ -112,16 +112,41 @@ export async function qualifyManagedImageWorkflow(){
     await switchFunctionalWorkspace(page,input.workspaceId);evidence.real_browser_workspace_committed=true;
     const dialog=page.getByRole("dialog",{name:"Review plan requests",exact:true});
     const close=async()=>{if(await dialog.isVisible())await dialog.getByRole("button",{name:"Close plan review",exact:true}).click();await dialog.waitFor({state:"hidden"});};
-    const open=async(fingerprint:string)=>{await close();await page.locator('button.ui-shell__settings-button[aria-label="Settings"]').click();
-      await page.getByRole("heading",{name:"Settings",exact:true}).waitFor();await page.getByRole("button",{name:"Review plan requests",exact:true}).click();
+    // The next decision may start on Settings. Avoid resetting its view and
+    // keep the last fixed substage in the summary if the browser test fails.
+    const open=async(fingerprint:string,phase:string)=>{
+      assert.match(fingerprint,/^[a-f0-9]{64}$/);
+      stage=phase+"-close-review";
+      await close();
+      stage=phase+"-settings";
+      const settings=page.getByRole("heading",{name:"Settings",exact:true});
+      if(!await settings.isVisible())await page.locator('button.ui-shell__settings-button[aria-label="Settings"]').click();
+      await settings.waitFor();
+      stage=phase+"-open-review";
+      await page.getByRole("button",{name:"Review plan requests",exact:true}).click();
+      stage=phase+"-select-request";
       await dialog.getByRole("button",{name:new RegExp("^Review request "+fingerprint.slice(0,8)+" from Client ")}).click();
-      await dialog.getByRole("list",{name:"Requested changes",exact:true}).waitFor();await dialog.getByRole("list",{name:"Permissions and limits",exact:true}).waitFor();};
+      stage=phase+"-details";
+      await dialog.getByRole("list",{name:"Requested changes",exact:true}).waitFor();
+      await dialog.getByRole("list",{name:"Permissions and limits",exact:true}).waitFor();
+    };
     const ui:ImageWorkflowUi={
       async refuseStep(request){const reply=await fixture!.request(MANAGED_HEADLESS_PLAN_STEP_PATH,{token:agent.planReview!,organizationId,method:"POST",body:request});
         assertImageHostRefusal({status:reply.status,body:reply.body});},
-      async approve(fingerprint,mode){await open(fingerprint);await dialog.getByRole("radio",{name:mode==="whole-plan"?"Approve all listed changes":"Approve each change separately",exact:true}).check();
-        await dialog.getByRole("button",{name:mode==="whole-plan"?"Approve all changes":"Approve change 1",exact:true}).click();},
-      async withdraw(fingerprint){await open(fingerprint);await dialog.getByRole("button",{name:"Withdraw approval",exact:true}).click();},close,
+      async approve(fingerprint,mode){
+        const phase=stage;
+        await open(fingerprint,phase);
+        stage=phase+"-mode";
+        await dialog.getByRole("radio",{name:mode==="whole-plan"?"Approve all listed changes":"Approve each change separately",exact:true}).check();
+        stage=phase+"-submit-decision";
+        await dialog.getByRole("button",{name:mode==="whole-plan"?"Approve all changes":"Approve change 1",exact:true}).click();
+        stage=phase+"-confirm-saved-decision";
+      },
+      async withdraw(fingerprint){
+        await open(fingerprint,"withdrawal");
+        stage="withdrawal-submit-decision";
+        await dialog.getByRole("button",{name:"Withdraw approval",exact:true}).click();
+      },close,
       async withdrawReadAccess(){await close();await agent.setSyntheticMembershipSuspended!(true);evidence.current_membership_withdrawn=true;},
       async showModel(id){
         await page.getByRole("button",{name:"Models",exact:true}).click();

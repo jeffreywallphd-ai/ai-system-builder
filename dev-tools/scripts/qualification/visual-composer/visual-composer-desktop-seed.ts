@@ -1,7 +1,4 @@
 import path from "node:path";
-import { composeInternalAssetRegistry } from "../../../../modules/hosts/shared/composition/composeInternalAssetRegistry";
-import { createWorkspaceId } from "../../../../modules/contracts/workspace";
-import { seedReferenceBrowseFixture } from "./reference-browse-fixture";
 
 import {
   openLocalSqliteDatabase,
@@ -39,6 +36,12 @@ async function main(): Promise<void> {
     }
     if(process.env.VISUAL_COMPOSER_LARGE_FIXTURE==="1") {
       if(!existing)throw new Error("Reference qualification identity is unavailable.");
+      // Load the asset registry and bulk fixture only for the reference case.
+      const [{ composeInternalAssetRegistry }, { createWorkspaceId }, { seedReferenceBrowseFixture }] = await Promise.all([
+        import("../../../../modules/hosts/shared/composition/composeInternalAssetRegistry"),
+        import("../../../../modules/contracts/workspace"),
+        import("./reference-browse-fixture"),
+      ]);
       const documents=database.documents.forOrganization(existing.organizationId);
       const composition=composeInternalAssetRegistry({rootDirectory:dataRoot,documents});
       const result=await composition.workspaceUseCases.createWorkspace.execute({command:{displayName:"Desktop reference performance"},organizationId:existing.organizationId,generateWorkspaceId:()=>createWorkspaceId("workspace.reference.performance"),selectAfterCreate:true});
