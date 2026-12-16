@@ -6,7 +6,7 @@ import {_electron as electron,type ElectronApplication} from "playwright";
 import {APPROVED_IMAGE_INPUT} from "../headless-image-inputs";
 import {runHeadlessImageWorkflow,refuseDesktopImagePlanStep,type ImageWorkflowUi} from "../headless-image-workflow-journey";
 import {DESKTOP_IMAGE_JOURNEY_TITLE,desktopImageEnvironment,readImageHostDeclaration,installImageProcessObservation,
-  requireUnusedImagePort,prepareImageHostEvidence,imageCleanupFailureFacts,imageLifecycleFailureCode} from "../headless-image-host-profile";
+  requireUnusedImagePort,prepareImageHostEvidence,imageCleanupFailureFacts,imageLifecycleFailureCode,openDesktopImagePlanReview,type DesktopImageReviewPhase} from "../headless-image-host-profile";
 import {captureImageHostFixture} from "../image-generation-host-oracles";
 import {desktopAssetToolCaller,requireDesktopAssetFocusConsent} from "../desktop-asset-workflow-profile";
 import {assetWorkflowFailureFacts} from "../headless-asset-workflow-journey";
@@ -61,18 +61,18 @@ test(DESKTOP_IMAGE_JOURNEY_TITLE,async()=>{
     const credential=await exchangePairing(address,pin,await takePairingCode(app));
     client=await connectMcp(address,pin,credential,undefined,"plan-review",undefined,true);evidence.real_stdio_paired=true;
     const call=desktopAssetToolCaller(client),dialog=page.getByRole("dialog",{name:"Review plan requests",exact:true});
-    const open=async(fingerprint:string)=>{if(await dialog.isVisible())await dialog.getByRole("button",{name:"Close plan review",exact:true}).click();
-      await settings(app!,page);await page.getByRole("button",{name:"Review plan requests",exact:true}).click();
-      await dialog.getByRole("button",{name:new RegExp("^Review request "+fingerprint.slice(0,8)+" from Client ")}).click();
-      await dialog.getByRole("list",{name:"Requested changes",exact:true}).waitFor();await dialog.getByRole("list",{name:"Permissions and limits",exact:true}).waitFor();};
+    const open=(fingerprint:string,phase?:(value:DesktopImageReviewPhase)=>void)=>
+      openDesktopImagePlanReview(page,fingerprint,()=>settings(app!,page),phase);
     const ui:ImageWorkflowUi={
       async refuseStep(request){
         const count=()=>app!.evaluate(()=>{const state=(globalThis as typeof globalThis&{__aisbImageProcessObservation?:{processes:unknown[];overflow:boolean}}).__aisbImageProcessObservation;
           if(!state||state.overflow||state.processes.length>1)throw Error("The original image process count is unavailable.");return state.processes.length;});
         const before=await count();await refuseDesktopImagePlanStep(address,pin,credential,request);assert.equal(await count(),before);
       },
-      async approve(fingerprint,mode){await open(fingerprint);await dialog.getByRole("radio",{name:mode==="whole-plan"?"Approve all listed changes":"Approve each change separately",exact:true}).check();
-        await dialog.getByRole("button",{name:mode==="whole-plan"?"Approve all changes":"Approve change 1",exact:true}).click();},
+      async approve(fingerprint,mode){const family=stage;await open(fingerprint,value=>report(`${family}-${value}`));
+        report(`${family}-mode`);await dialog.getByRole("radio",{name:mode==="whole-plan"?"Approve all listed changes":"Approve each change separately",exact:true}).check();
+        report(`${family}-submit`);await dialog.getByRole("button",{name:mode==="whole-plan"?"Approve all changes":"Approve change 1",exact:true}).click();
+        report(`${family}-status`);},
       async withdraw(fingerprint){await open(fingerprint);await dialog.getByRole("button",{name:"Withdraw approval",exact:true}).click();},
       async close(){if(await dialog.isVisible())await dialog.getByRole("button",{name:"Close plan review",exact:true}).click();await dialog.waitFor({state:"hidden"});},
       async withdrawReadAccess(){await settings(app!,page);const section=page.getByRole("button",{name:"Local chat clients",exact:true});

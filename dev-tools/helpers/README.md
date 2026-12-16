@@ -1371,3 +1371,10 @@ workstation settings from deciding its required checkpoint-read permission.
 The original verified plan client, source/scope checks, file guards and separate
 effect approvals still apply. Standard server configurations keep their existing
 absent/0 denial. The fixture setting proves no real image or native outcome.
+
+Desktop image approval navigation reopens Local chat clients after every
+Settings remount and selects the request inside its original review dialog.
+Fixed pre-action phases distinguish navigation, mode, submission and status
+failures without logging UI content or errors. Opening a request grants no
+permission. Keep the original separate approvals, journal limits and cleanup
+requirements; controlled navigation tests do not qualify a real host.

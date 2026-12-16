@@ -10,7 +10,7 @@ import {createConnection} from "node:net";
 import {types} from "node:util";
 import {copyBoundedPassiveData,readStrictPassiveRecord} from "../../../../modules/contracts/shared";
 import {isHeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
-import type {ElectronApplication} from "playwright";
+import type {ElectronApplication,Page} from "playwright";
 import {APPROVED_IMAGE_INPUT,captureHeadlessImageInputDeclaration,qualifyHeadlessImageInputs,type HeadlessImageInputDeclaration} from "./headless-image-inputs";
 import {captureImageHostFixture,imageHostModelRecord,imageHostWorkspace} from "./image-generation-host-oracles";
 import {seedImageInputRecords} from "./image-host-input-records";
@@ -25,6 +25,24 @@ export const DESKTOP_IMAGE_JOURNEY_ARGUMENTS=Object.freeze(["node_modules/@playw
   "--config=dev-tools/config/playwright.visual-composer.config.ts","--project=packaged-desktop","--workers=1","--retries=0","--forbid-only",
   `--grep=${DESKTOP_IMAGE_JOURNEY_TITLE}$`,"packaged-desktop-headless-images.e2e.spec.ts"]);
 const reportScope="Original Desktop/MCP image feature only; no quality scoring or parent pass.";
+
+export type DesktopImageReviewPhase="close-review"|"settings"|"local-clients"|"open-review"|"select-request"|"changes"|"permissions";
+/** Original UI navigation only. Opening a request never grants approval. */
+export async function openDesktopImagePlanReview(page:Page,fingerprint:string,openSettings:()=>Promise<void>,
+  phase:(value:DesktopImageReviewPhase)=>void=()=>{}){
+  assert.ok(typeof fingerprint==="string"&&/^[a-f0-9]{64}$/.test(fingerprint));
+  const dialog=page.getByRole("dialog",{name:"Review plan requests",exact:true});
+  phase("close-review");if(await dialog.isVisible())await dialog.getByRole("button",{name:"Close plan review",exact:true}).click();
+  phase("settings");await openSettings();
+  phase("local-clients");
+  const section=page.getByRole("button",{name:"Local chat clients",exact:true});
+  if(await section.getAttribute("aria-expanded")!=="true")await section.click();
+  const region=page.getByRole("region",{name:"Local chat clients",exact:true});
+  phase("open-review");await region.getByRole("button",{name:"Review plan requests",exact:true}).click();
+  phase("select-request");await dialog.getByRole("button",{name:new RegExp("^Review request "+fingerprint.slice(0,8)+" from Client ")}).click();
+  phase("changes");await dialog.getByRole("list",{name:"Requested changes",exact:true}).waitFor();
+  phase("permissions");await dialog.getByRole("list",{name:"Permissions and limits",exact:true}).waitFor();
+}
 type ImageCleanupFailureFacts=Readonly<{original_app_closed:boolean;original_image_native_exit_confirmed:boolean;
   native_observers_closed:boolean;fresh_profile_removed:boolean}>;
 const cleanupFailures=new WeakMap<object,ImageCleanupFailureFacts>();

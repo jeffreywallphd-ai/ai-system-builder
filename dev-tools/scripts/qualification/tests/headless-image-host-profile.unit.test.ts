@@ -2,13 +2,62 @@ import test,{type TestContext} from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import {mkdtemp,mkdir,writeFile,readFile,lstat,realpath,rm,rename,link,truncate} from "node:fs/promises";
-import {allocateDesktopImageProfile,desktopImageEnvironment,imageDesktopDataRoot,readImageHostDeclaration,prepareImageHostEvidence,DESKTOP_IMAGE_JOURNEY_ARGUMENTS,imageCleanupFailureFacts,imageLifecycleFailureCode} from "../visual-composer/headless-image-host-profile";
+import {allocateDesktopImageProfile,desktopImageEnvironment,imageDesktopDataRoot,readImageHostDeclaration,prepareImageHostEvidence,DESKTOP_IMAGE_JOURNEY_ARGUMENTS,imageCleanupFailureFacts,imageLifecycleFailureCode,openDesktopImagePlanReview,type DesktopImageReviewPhase} from "../visual-composer/headless-image-host-profile";
 import {headlessDesktopMcpFlags} from "../visual-composer/e2e/headless-desktop-fixture";
-import type {ElectronApplication} from "playwright";
+import type {ElectronApplication,Page} from "playwright";
 import type {observeOwnedNativeProcessExit} from "../visual-composer/owned-native-process-exit.mjs";
 
 const runId="desktop-image-profile-unit-20261215",source="source."+"a".repeat(64),declaration={schemaVersion:"headless-image-input-declaration-v1"as const,
   runId:"image-inputs-unit-20261215",acquisitionRun:"a".repeat(32),sourceRevision:source,comfyRelative:"engine/comfyui",comfyCommitSha:"b".repeat(40)};
+
+/** Page peer models the real Settings remount: the client panel is collapsed
+ * and its trigger is not mounted. It has no approval/model/native capability. */
+function reviewPagePeer(initiallyExpanded=false,fault?:DesktopImageReviewPhase){
+  let expanded=initiallyExpanded,visible=false;const actions:string[]=[],phases:DesktopImageReviewPhase[]=[];
+  const fingerprint="a".repeat(64),failure={get message(){return assert.fail("Do not inspect UI errors.");}};
+  const action=(name:string)=>{if(fault===phases.at(-1))throw failure;actions.push(name);};
+  const dialog={async isVisible(){action("visible");return visible;},getByRole(role:string,options:{name:string|RegExp;exact?:boolean}){
+    if(role==="button"&&options.name==="Close plan review")return {async click(){action("close");visible=false;}};
+    if(role==="button"&&options.name instanceof RegExp){assert.equal(options.name.source,"^Review request "+fingerprint.slice(0,8)+" from Client ");
+      return {async click(){assert.ok(visible);action("select");}};}
+    assert.equal(role,"list");assert.ok(options.name==="Requested changes"||options.name==="Permissions and limits");assert.equal(options.exact,true);
+    return {async waitFor(){assert.ok(visible);action(String(options.name));}};
+  }};
+  const page={getByRole(role:string,options:{name:string;exact?:boolean}){
+    assert.equal(options.exact,true);
+    if(role==="dialog"){assert.equal(options.name,"Review plan requests");return dialog;}
+    if(role==="button"){assert.equal(options.name,"Local chat clients");return {async getAttribute(name:string){assert.equal(name,"aria-expanded");action("expanded");return String(expanded);},
+      async click(){action("toggle");expanded=!expanded;}};}
+    assert.equal(role,"region");assert.equal(options.name,"Local chat clients");return {getByRole(childRole:string,child:{name:string;exact:boolean}){
+      assert.equal(childRole,"button");assert.equal(child.name,"Review plan requests");assert.equal(child.exact,true);
+      return {async click(){assert.ok(expanded,"The original approval trigger is not mounted while clients are collapsed.");action("open");visible=true;}};
+    }};
+  }}as unknown as Page;
+  return {page,fingerprint,actions,phases,failure,async settings(){action("settings");expanded=initiallyExpanded;},phase(value:DesktopImageReviewPhase){phases.push(value);}};
+}
+
+test("image review reopens collapsed client settings on every return from Models",async()=>{
+  const f=reviewPagePeer();
+  await openDesktopImagePlanReview(f.page,f.fingerprint,f.settings,f.phase);
+  await openDesktopImagePlanReview(f.page,f.fingerprint,f.settings,f.phase);
+  assert.equal(f.actions.filter(x=>x==="toggle").length,2);assert.equal(f.actions.filter(x=>x==="open").length,2);
+  assert.equal(f.actions.filter(x=>x==="close").length,1);assert.equal(f.actions.filter(x=>x==="select").length,2);
+  assert.deepEqual(f.phases,["close-review","settings","local-clients","open-review","select-request","changes","permissions",
+    "close-review","settings","local-clients","open-review","select-request","changes","permissions"]);
+});
+test("image review preserves an already expanded client panel and never decides permission",async()=>{
+  const f=reviewPagePeer(true);await openDesktopImagePlanReview(f.page,f.fingerprint,f.settings,f.phase);
+  assert.equal(f.actions.includes("toggle"),false);assert.deepEqual(f.actions,["visible","settings","expanded","open","select","Requested changes","Permissions and limits"]);
+});
+test("image review reports a finite failed phase without reading errors or continuing",async()=>{
+  for(const phase of ["close-review","settings","local-clients","open-review","select-request","changes","permissions"]as const){
+    const f=reviewPagePeer(true,phase);let caught:unknown;
+    try{await openDesktopImagePlanReview(f.page,f.fingerprint,f.settings,f.phase);}catch(error){caught=error;}
+    assert.ok(caught===f.failure,"Preserve the original UI failure without inspecting it.");assert.equal(f.phases.at(-1),phase);assert.equal(f.phases.filter(x=>x===phase).length,1);
+  }
+  const f=reviewPagePeer();await assert.rejects(openDesktopImagePlanReview(f.page,"foreign",f.settings,f.phase));
+  assert.deepEqual(f.actions,[]);assert.deepEqual(f.phases,[]);
+});
 async function fixture(t:TestContext){
   const parent=path.resolve(".local-codex/t");await mkdir(parent,{recursive:true});const root=await mkdtemp(path.join(parent,"headless-image-profile-")),identity=await lstat(root,{bigint:true});
   t.after(async()=>{const st=await lstat(root,{bigint:true});assert.equal(path.dirname(root),parent);assert.equal(await realpath(root),root);assert(!st.isSymbolicLink());assert.equal(st.dev,identity.dev);assert.equal(st.ino,identity.ino);await rm(root,{recursive:true});});
