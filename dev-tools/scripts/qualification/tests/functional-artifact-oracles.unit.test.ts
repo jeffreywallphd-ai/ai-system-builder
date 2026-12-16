@@ -46,14 +46,50 @@ test("actual Desktop callback refuses an oversized array before enumerating its 
   let enumerations=0;const raw=new Proxy(new Array(4097).fill(1),{ownKeys(){enumerations++;throw new Error("Enumeration must not occur.");}});
   await desktop(raw,async()=>{await assert.rejects(readArtifactHostStateInBrowser({host:"packaged-desktop",workspaceId:workspace,key,mode:"inspect"}),/bound/);});assert.equal(enumerations,0);
 });
-async function http(replies:Response[],action:()=>Promise<void>){
+async function http(replies:Response[],action:()=>Promise<void>,credential:unknown="p".repeat(43)){
   const old=globalThis.fetch,storage=Object.getOwnPropertyDescriptor(globalThis,"localStorage"),requests:{url:string;init?:RequestInit}[]=[];
-  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:()=>"p".repeat(43)}});
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:()=>credential}});
   globalThis.fetch=async(input,init)=>{requests.push({url:String(input),init});const reply=replies.shift();if(!reply)throw new Error("Unexpected read.");return reply;};
   try{await action();assert.equal(replies.length,0);}finally{globalThis.fetch=old;if(storage)Object.defineProperty(globalThis,"localStorage",storage);else delete (globalThis as unknown as Record<string,unknown>).localStorage;}
   return requests;
 }
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers:{"content-type":"application/json"}});
+
+// Shape/transport fixtures only: no real key, signature, authentication or claims proof.
+const serverToken=[Buffer.from('{"alg":"RS256","typ":"at+jwt"}').toString("base64url"),
+  Buffer.from('{"sub":"synthetic-browser","exp":1}').toString("base64url"),"s".repeat(43)].join(".");
+test("server artifact readback carries bounded signed-token shapes without claiming authentication",async()=>{
+  for(const token of [serverToken,"a."+"b".repeat(4092)+".c"]){
+    const requests=await http([json({ok:true,value:{items:[]}})],async()=>{
+      assert.deepEqual(await readArtifactHostStateInBrowser({host:"thin-chrome",workspaceId:workspace,key:"",mode:"list"}),[]);
+    },token);
+    assert.equal(requests.length,1);assert.equal(requests[0]!.url,"/api/artifact/browse");
+    assert.equal(new Headers(requests[0]!.init!.headers).get("authorization"),"Bearer "+token);
+    assert.deepEqual(JSON.parse(requests[0]!.init!.body as string),{workspaceId:workspace});
+  }
+});
+
+test("malformed, oversized and active artifact credentials fail before transport",async()=>{
+  let hooks=0;
+  const active=new Proxy({}, {get(){hooks++;throw Error("Synthetic credential coercion.");}});
+  for(const token of [null,undefined,false,0,{},active,new String(serverToken),"",serverToken+".extra",".payload.signature",
+    "header..signature","header.payload.","Bearer "+serverToken,serverToken+"\n",serverToken+"\r",serverToken+" ","a."+"b".repeat(4093)+".c"]){
+    const requests=await http([],async()=>{
+      await assert.rejects(readArtifactHostStateInBrowser({host:"thin-chrome",workspaceId:workspace,key:"",mode:"list",bearer:token as never}),/credential/);
+    },null);
+    assert.equal(requests.length,0);
+  }
+  assert.equal(hooks,0);
+});
+
+test("a server-shaped credential cannot override actual401 or403 artifact refusals",async()=>{
+  for(const status of [401,403]){
+    const requests=await http([json({ok:false,error:{code:status===401?"unauthenticated":"forbidden"}},status)],async()=>{
+      await assert.rejects(readArtifactHostStateInBrowser({host:"thin-chrome",workspaceId:workspace,key,mode:"inspect",bearer:serverToken}),/did not succeed/);
+    });
+    assert.equal(requests.length,1);assert.equal(new Headers(requests[0]!.init!.headers).get("authorization"),"Bearer "+serverToken);
+  }
+});
 test("actual Thin callback binds authenticated read then genuine route403 and refuses invalid-token401",async()=>{
   const token="r".repeat(43);
   const requests=await http([json(detail()),json({ok:false,error:{code:"forbidden",operation:"security.forbidden"}},403)],async()=>{
@@ -99,6 +135,20 @@ test("saved image mode uses the authenticated original Thin media endpoint and e
   assert.deepEqual(await readArtifactHostStateInBrowser({host:"thin-chrome",workspaceId:workspace,key,mode:"image-inspect"}),imageResult(bytes));
  });
  const media=new URL(requests[2]!.url,"https://fixture.invalid");assert.equal(media.pathname,"/api/artifact/media/view");assert.equal(media.searchParams.get("storageKey"),key);assert.equal(media.searchParams.get("workspaceId"),workspace);assert.equal(media.searchParams.get("maximumBytes"),String(1024**2));assert.equal(requests[2]!.init!.method,"GET");
+});
+
+test("saved server image readback carries its original token across exact PNG reads",async()=>{
+ const bytes=imageBytes();
+ for(const explicit of [false,true]){
+  const requests=await http([json(imageDetail(bytes.length)),json(descriptor()),new Response(bytes,{headers:{"content-type":"image/png"}})],async()=>{
+   assert.deepEqual(await readArtifactHostStateInBrowser({host:"thin-chrome",workspaceId:workspace,key,mode:"image-inspect",...(explicit?{bearer:serverToken}:{})}),imageResult(bytes));
+  },serverToken);
+  assert.equal(requests.length,3);
+  for(const request of requests)assert.equal(new Headers(request.init!.headers).get("authorization"),"Bearer "+serverToken);
+  const media=new URL(requests[2]!.url,"https://fixture.invalid");assert.equal(media.pathname,"/api/artifact/media/view");
+  assert.equal(media.searchParams.get("storageKey"),key);assert.equal(media.searchParams.get("workspaceId"),workspace);
+  assert.equal(media.searchParams.get("maximumBytes"),String(1024**2));
+ }
 });
 
 test("saved image mode refuses wrong image metadata, malformed PNG headers and oversized bytes",async()=>{

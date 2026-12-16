@@ -11,7 +11,11 @@ export async function readArtifactHostStateInBrowser({host,workspaceId,key,mode,
   // Match the existing image oracle's ceiling, without widening other modes.
   const imageMode=mode==="image-inspect",mediaMaximum=imageMode?1024*1024:4096;
   const token=host==="thin-chrome"?(bearer??localStorage.getItem("ai-system-builder.paired-device-token")):undefined;
-  if(host==="thin-chrome"&&(!token||!/^[A-Za-z0-9_-]{43}$/.test(token)))throw new Error("The isolated artifact credential is unavailable.");
+  // Existing LAN pairing uses an opaque token; the Managed browser uses OIDC.
+  // This is bounded transport shaping only. The original host authenticates it.
+  if(host==="thin-chrome"&&(typeof token!=="string"||token.length>4096||
+      !/^(?:[A-Za-z0-9_-]{43}|[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.test(token)))
+    throw new Error("The isolated artifact credential is unavailable.");
   if((mode==="readonly-control"||mode==="deny-publication")&&(host!=="thin-chrome"||!bearer))throw new Error("The read-only artifact identity is required.");
   const api=host==="packaged-desktop"?(window as unknown as {desktopApi?:{
     browseArtifacts(input:unknown,context:unknown):Promise<unknown>;

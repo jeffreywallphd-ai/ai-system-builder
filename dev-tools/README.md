@@ -5018,3 +5018,11 @@ required. Missing, duplicate, mixed, partial or explicitly broader intent keeps
 conservative checks. No test-name filter, actual model/host, download, repair,
 accuracy test or full-system suite is selected. Real-host execution and native
 cleanup remain separate. Ordinary defaults and five-second reads are unchanged.
+
+Artifact readback tests carry the existing browser credential unchanged. The
+callback accepts bounded opaque LAN tokens and three-segment OIDC token shapes;
+only the original server verifies authority. Malformed and active values fail
+before a request. Synthetic token fixtures prove transport, not authentication.
+Managed image failures use fixed navigation/list/selection/bytes/preview/reload
+stage labels, with no credential, private content or raw error logging. These
+source checks do not qualify a real image, native cleanup or a roadmap criterion.
