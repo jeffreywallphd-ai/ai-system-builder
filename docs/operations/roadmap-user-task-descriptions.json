@@ -1605,16 +1605,18 @@
       "roadmap_id": "comprehensive-ui-automation",
       "increment_id": "operational-ui-and-coverage-qualification",
       "record_id": "prepare-paired-model-qualification-journeys",
-      "source_definition_digest": "a0d358a2238627650c7f36632b4e2ec99d099fc8ecb6f4cadbc0f661117b495b",
+      "source_definition_digest": "c4daaaa80cd479997e01c19bfdac188a622bbc3c8d0c5fa9202dc8638d5170d0",
       "user_description": {
-        "title": "Prepare focused paired model workflow journeys",
-        "purpose": "Create focused tests that connect an AI client to the real app and check complete model workflows.",
+        "title": "Prepare model download tests",
+        "purpose": "Prepare tests for model downloads through the app and connected assistant.",
         "scope": [
-          "Cover original public download, bounded Tiny training, progress, controlled evaluation results and exact saved replies.",
-          "Reuse the completed Model display and its consent and revoke controls.",
-          "Check replay, lost replies, refused resources, separate Save approval and original worker, I/O, app and profile cleanup.",
-          "Use only the already authorized fixtures and limits. Do not run model accuracy tests or image models.",
-          "Agent work. No action needed. The real execution checks remain pending under the Headless final qualification task."
+          "Cover the desktop app and server-based app. Use only approved test inputs and existing limits.",
+          "Check source choice, download approval, progress and the exact saved model.",
+          "For assistant-run downloads, review the completed result and request a separate Save approval.",
+          "Check repeated requests, lost replies, cancellation and insufficient resources.",
+          "Check that the original worker, open files and temporary test folder close safely.",
+          "Reuse the existing model views. Keep real-host qualification pending until the tests run.",
+          "Do not download new models to prepare these tests or repeat accepted model accuracy tests."
         ]
       }
     },
@@ -4085,6 +4087,42 @@
           "Keep image generation and image import as separate decisions.",
           "Keep accepted work after an HTTP reply and control the same original task without another model slot.",
           "Run focused app and browser-client tests. External agent tools and real database, host and image-engine tests remain separate."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "prepare-paired-training-ui-journeys",
+      "source_definition_digest": "d5545ef34926b6f15968b7f2572ed6cf217bcf88267f294775dd8ff35cee6548",
+      "user_description": {
+        "title": "Prepare Tiny training and Save tests",
+        "purpose": "Prepare tests for training, reviewing and separately saving the generated Tiny model.",
+        "scope": [
+          "Cover both existing app interfaces with approved inputs and limits.",
+          "Check training progress, the original result and the exact saved model.",
+          "Keep training approval and Save approval separate. Reuse existing model views.",
+          "Check repeated requests, lost replies, resource refusals, cancellation and safe cleanup.",
+          "Keep real-host qualification pending until the tests run. Do not download models or grade model accuracy."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "record_id": "prepare-paired-evaluation-text-ui-journeys",
+      "source_definition_digest": "fba1e4e9089fc110545b1f9a15cc82909b73bd31b82dcf57ba52e0492421f271",
+      "user_description": {
+        "title": "Prepare evaluation and text result tests",
+        "purpose": "Prepare tests for delivering evaluation results and reading accepted text results.",
+        "scope": [
+          "Use controlled values to test the evaluation software. These values are not real model quality scores.",
+          "Use both existing app interfaces, the exact selected model and the original result readers.",
+          "Check repeated requests, lost replies, resource refusals and safe cleanup.",
+          "Keep a separate Save approval where the existing workflow requires it. Reuse the existing model views.",
+          "Keep real-host qualification pending until the tests run. Do not add image-model work or repeat accepted accuracy tests."
         ]
       }
     }

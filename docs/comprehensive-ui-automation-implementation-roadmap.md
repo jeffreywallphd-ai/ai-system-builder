@@ -3,7 +3,7 @@
 # Comprehensive Functional UI Automation Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-11-28T13:37:57Z`
+- Updated: `2026-12-16T07:31:03Z`
 
 ## Objective
 
@@ -236,9 +236,11 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Accessible UI and startup observations (`accessible-host-observation-definitions`): complete
 - **Contributor review UI and reliable evidence reporting**: 1 of 1 tasks complete
   - Read-only review UI and reliable test reporting (`review-site-and-run-evidence-recovery`): complete
-- **Run the complete declared UI matrix and fix remaining defects**: 1 of 2 tasks complete
+- **Run the complete declared UI matrix and fix remaining defects**: 1 of 4 tasks complete
   - Complete coverage map and final qualification readiness (`coverage-census-and-qualification-readiness`): complete
-  - Prepare focused paired model workflow journeys (`prepare-paired-model-qualification-journeys`): planned
+  - Prepare model download UI journeys (`prepare-paired-model-qualification-journeys`): planned
+  - Prepare Tiny training and Save UI journeys (`prepare-paired-training-ui-journeys`): planned
+  - Prepare evaluation and text result UI journeys (`prepare-paired-evaluation-text-ui-journeys`): planned
 
 ### Deliverables
 

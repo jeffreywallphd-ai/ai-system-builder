@@ -963,6 +963,14 @@
       "sequence": 46,
       "storyTaskRevisionDigest": "9729af0b377c2efe7768207bd8301d198622e21ad98c9d44c2c7a9a5a0f0e84d",
       "type": "story-tasks-assigned"
+    },
+    {
+      "chunkPlanRevisionDigest": "702371883608e37433a55268126d32595a394a02d51964fd4ae69ba2083e74b3",
+      "eventFingerprint": "5226b42f6c6c369ca6f40231b81596b94c907bb25e00f770b0e4e0249c6d95fd",
+      "recordedAt": "2026-12-16T07:31:03Z",
+      "sequence": 47,
+      "storyTaskRevisionDigest": "bba34ad5c7b5ef814888433cd3c75644df051e71e05012698582f8d5e4c400ff",
+      "type": "work-chunks-reconfigured"
     }
   ],
   "increments": [
@@ -1514,8 +1522,28 @@
               "security-impact-reviewed"
             ],
             "id": "prepare-paired-model-qualification-journeys",
-            "outcome": "Build focused executable Desktop and Managed MCP/app journeys for the original public download and bounded Tiny training flows, controlled evaluation delivery and exact accepted text/result reads. Reuse the completed exact Model selector/card/consent/revoke journeys to show actual saved results rather than rebuilding presentation. Prepare causal replay/lost-response, resource refusal, separate Save and original worker/IO/host/profile cleanup checks using only already authorized exact fixtures and existing budgets. Preserve real execution gaps until the unchanged final qualification task runs and passes. No accuracy tests or image-model work.",
-            "title": "Prepare focused paired model workflow journeys"
+            "outcome": "Prepare executable Desktop and Managed MCP/app journeys for the original public model download workflow. Use only already authorized exact fixtures and existing budgets. Exercise source consent, original transfer approval and progress, causal replay/lost-response and failure recovery, resource refusal and cancellation, exact saved Model/result reads and the existing selector/card/consent/revoke views. Preserve original download worker, IO, SDK, host and owned-profile cleanup obligations. Reuse completed presentation instead of rebuilding it. Add focused definition/oracle and refusal checks with documentation. Actual paired-host execution and current final qualification stay pending until performed; no new acquisition, accepted model accuracy or image-model test.",
+            "title": "Prepare model download UI journeys"
+          },
+          {
+            "criteriaIds": [
+              "coverage-complete-and-honest",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "prepare-paired-training-ui-journeys",
+            "outcome": "Prepare executable Desktop and Managed MCP/app journeys for the original bounded generated-Tiny training workflow, progress, current result review and separately approved Save. Use existing exact authorized fixtures and budgets, original task/result owners and the completed selector/card/consent/revoke views to inspect the actual saved Model. Exercise causal replay/lost-response, resource refusal, cancellation and original worker, IO, SDK, host and owned-profile cleanup without replacing production execution or fabricating success. Add focused definition/oracle and refusal checks with documentation. Actual paired-host execution and current final qualification remain pending until performed. No new download, accepted model-accuracy scoring or image-model work.",
+            "title": "Prepare Tiny training and Save UI journeys"
+          },
+          {
+            "criteriaIds": [
+              "coverage-complete-and-honest",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "prepare-paired-evaluation-text-ui-journeys",
+            "outcome": "Prepare executable Desktop and Managed MCP/app journeys for existing controlled evaluation delivery and exact accepted text/result reads. Test evaluation software with explicitly controlled metrics, never a real model-quality score. Reuse original result readers, selected Model identity and the completed selector/card/consent/revoke views. Preserve causal replay/lost-response, resource refusal, original worker, IO, SDK, host and owned-profile cleanup requirements, and separate Save wherever the existing workflow requires it. Add focused definition/oracle and refusal checks with documentation. Actual paired-host execution and current final qualification stay pending until performed; no new model acquisition, accepted accuracy rerun or image-model work.",
+            "title": "Prepare evaluation and text result UI journeys"
           }
         ],
         "completionTests": [
@@ -1528,7 +1556,7 @@
           "Current coverage and support/user descriptions with exact evidence tiers",
           "Generated roadmap/state and concise temporary report"
         ],
-        "fingerprint": "cfb7d953e0b537931c455b215c97cbc0bdaee399ebc3f9ead43471f61031868b",
+        "fingerprint": "1b93ee3844b64b6e8e3a95497396e3c984e4f461805e1b5a75555ea323e19cdf",
         "focusedTests": [
           "Settings synthetic rendered/hook/API and fixed catalog denial tests for chunk1.",
           "Exact owning thin Security, runtime/readiness, shell and task notification tests for chunk2.",
@@ -1706,11 +1734,65 @@
         "recordedAt": "2026-11-28T13:37:57Z",
         "revision": 1,
         "storiesDigest": "397a7fef0b67b243cfe4bf0e9c827cc60282f84672ca246cc171ecfc127c4179"
+      },
+      {
+        "approvedScopeDigest": "299252410bb192339fd7626a891ae124aedb87091ac9c0d5a4d0951fbb97d8b5",
+        "assignments": [
+          {
+            "storyId": "operational-controls-and-safe-faults",
+            "taskDefinitionDigest": "bf8ec5fd9444bc09252152a9eb108a0e48d8b0c43f3d5fb83551d8136146ddf8",
+            "taskId": "settings-save-and-query-recovery"
+          },
+          {
+            "storyId": "operational-controls-and-safe-faults",
+            "taskDefinitionDigest": "b8a53b5a8853fd79d0a0b9b675a52ca0c869801215b7ee531d6d2d4d57b909ac",
+            "taskId": "operational-task-and-shell-coverage"
+          },
+          {
+            "storyId": "cross-surface-accessibility-and-responsiveness",
+            "taskDefinitionDigest": "f62a0aa691402407a97e5a530c9415ecf50681d5b807f92ba3527cd24523b6b9",
+            "taskId": "accessible-host-observation-definitions"
+          },
+          {
+            "storyId": "review-site-and-evidence-admission",
+            "taskDefinitionDigest": "61315d52d6261c2d0b59435ded02440174eafc29451816656930116249b3dfc3",
+            "taskId": "review-site-and-run-evidence-recovery"
+          },
+          {
+            "storyId": "final-ui-defect-repair-and-qualification",
+            "taskDefinitionDigest": "d1656623deda72e96243054330137f054080f30f438a21f4f90407b752df18b1",
+            "taskId": "coverage-census-and-qualification-readiness"
+          },
+          {
+            "storyId": "final-ui-defect-repair-and-qualification",
+            "taskDefinitionDigest": "c4daaaa80cd479997e01c19bfdac188a622bbc3c8d0c5fa9202dc8638d5170d0",
+            "taskId": "prepare-paired-model-qualification-journeys"
+          },
+          {
+            "storyId": "final-ui-defect-repair-and-qualification",
+            "taskDefinitionDigest": "d5545ef34926b6f15968b7f2572ed6cf217bcf88267f294775dd8ff35cee6548",
+            "taskId": "prepare-paired-training-ui-journeys"
+          },
+          {
+            "storyId": "final-ui-defect-repair-and-qualification",
+            "taskDefinitionDigest": "fba1e4e9089fc110545b1f9a15cc82909b73bd31b82dcf57ba52e0492421f271",
+            "taskId": "prepare-paired-evaluation-text-ui-journeys"
+          }
+        ],
+        "authorityRef": "user-approved-comprehensive-ui-and-task-decomposition",
+        "eventFingerprint": "5226b42f6c6c369ca6f40231b81596b94c907bb25e00f770b0e4e0249c6d95fd",
+        "incrementId": "operational-ui-and-coverage-qualification",
+        "planDigest": "865a322fb77d3688e475124cba054de51acddaccfd6d12d30bcb6e186ff8914e",
+        "priorDigest": "9729af0b377c2efe7768207bd8301d198622e21ad98c9d44c2c7a9a5a0f0e84d",
+        "reason": "Split the unfinished moved paired-model preparation task into three independently reviewable workflow families: download; bounded Tiny training/review/Save; controlled evaluation and accepted text/result reads. Each family keeps both supported hosts and its own original lifetime, refusal/recovery and focused checks. Preserve all five completed tasks and proofs, fixed stories, every criterion, nonchunk plan requirements, current approval, all history and final actual-host/aggregate qualification. This is tracking decomposition only; no software capability, test, model score, resource policy or parent pass is added.",
+        "recordedAt": "2026-12-16T07:31:03Z",
+        "revision": 2,
+        "storiesDigest": "397a7fef0b67b243cfe4bf0e9c827cc60282f84672ca246cc171ecfc127c4179"
       }
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-11-28T13:37:57Z",
+  "updatedAt": "2026-12-16T07:31:03Z",
   "workChunkPlanRevisions": [
     {
       "approvedScopeDigest": "299252410bb192339fd7626a891ae124aedb87091ac9c0d5a4d0951fbb97d8b5",
@@ -1921,6 +2003,246 @@
         "summary": "Complete operational UI definitions and focused regression repairs, then reconcile current coverage and preserve later combined/actual-host qualification."
       },
       "replacementPlanDigest": "7f1d7430eba183824e173973821ea8f618e7194c0df78ee67fd2fff664d0d9c2"
+    },
+    {
+      "approvedScopeDigest": "299252410bb192339fd7626a891ae124aedb87091ac9c0d5a4d0951fbb97d8b5",
+      "authorityRef": "user-approved-comprehensive-ui-and-task-decomposition",
+      "completedChunkIds": [
+        "settings-save-and-query-recovery",
+        "operational-task-and-shell-coverage",
+        "accessible-host-observation-definitions",
+        "review-site-and-run-evidence-recovery",
+        "coverage-census-and-qualification-readiness"
+      ],
+      "criterionIds": [
+        "operational-and-task-ui",
+        "automated-accessibility-and-local-host-observation",
+        "coverage-complete-and-honest",
+        "safe-repeatable-ui-runs",
+        "review-site-ui-regressions",
+        "final-current-ui-and-repository-gates",
+        "security-impact-reviewed"
+      ],
+      "eventFingerprint": "5226b42f6c6c369ca6f40231b81596b94c907bb25e00f770b0e4e0249c6d95fd",
+      "incrementId": "operational-ui-and-coverage-qualification",
+      "originalPlan": {
+        "assumptions": [
+          "The existing renderer, client, public contract and profile architecture is retained with no new dependency or provider.",
+          "The user approved this roadmap and ordered feature-level catch-up before combined testing.",
+          "UI guard fixes do not establish physical host or secret-store qualification; actual final checks remain pending."
+        ],
+        "chunks": [
+          {
+            "criteriaIds": [
+              "operational-and-task-ui",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "settings-save-and-query-recovery",
+            "outcome": "Current Settings reads/writes, retry and drafts preserve exact committed ownership, no duplicate mutation, truthful refresh outcome and fixed public errors. Finite synthetic tests and bounded routing support a reviewed source checkpoint.",
+            "title": "Reliable settings and secret-safe recovery"
+          },
+          {
+            "criteriaIds": [
+              "operational-and-task-ui",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "operational-task-and-shell-coverage",
+            "outcome": "Cover supported Security, runtime/readiness, workspace/shell and task-family actions through owning component/transport fixtures and exact host definitions; repair discovered supported defects with related regressions.",
+            "title": "Operational controls, task notifications and shell recovery"
+          },
+          {
+            "criteriaIds": [
+              "automated-accessibility-and-local-host-observation",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "accessible-host-observation-definitions",
+            "outcome": "Meaningful reusable accessibility and responsiveness assertions, bounded exact host setup and declared observation workloads exist with local oracle tests. Actual packaged/Chrome native observations remain pending until executed.",
+            "title": "Accessible UI and startup observations"
+          },
+          {
+            "criteriaIds": [
+              "review-site-ui-regressions",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "review-site-and-run-evidence-recovery",
+            "outcome": "Read-only review/status/order/work-item/theme/refresh regressions and finite run collection, safe error/cleanup/interruption and missing-evidence selection are exercised at their owned layer. No local support becomes parent qualification.",
+            "title": "Read-only review UI and reliable test reporting"
+          },
+          {
+            "criteriaIds": [
+              "coverage-complete-and-honest",
+              "final-current-ui-and-repository-gates",
+              "security-impact-reviewed"
+            ],
+            "id": "coverage-census-and-qualification-readiness",
+            "outcome": "All39 supported families and current mounted actions are mapped to exact meaningful tests and appropriate hosts with retained missing/failed/not-run evidence. Scoped feature defects are repaired and documentation supports final named host/all-suite qualification; controlled final checks remain pending until actually executed.",
+            "title": "Complete coverage map and final qualification readiness"
+          },
+          {
+            "criteriaIds": [
+              "coverage-complete-and-honest",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "prepare-paired-model-qualification-journeys",
+            "outcome": "Build focused executable Desktop and Managed MCP/app journeys for the original public download and bounded Tiny training flows, controlled evaluation delivery and exact accepted text/result reads. Reuse the completed exact Model selector/card/consent/revoke journeys to show actual saved results rather than rebuilding presentation. Prepare causal replay/lost-response, resource refusal, separate Save and original worker/IO/host/profile cleanup checks using only already authorized exact fixtures and existing budgets. Preserve real execution gaps until the unchanged final qualification task runs and passes. No accuracy tests or image-model work.",
+            "title": "Prepare focused paired model workflow journeys"
+          }
+        ],
+        "completionTests": [
+          "Only increment-relevant operational, accessibility-definition, review-site and evidence/census profiles plus documentation/architecture and triggered agent-support/control-plane gates after all implementation chunks.",
+          "Actual packaged Windows/local Chrome and exact managed-reference subset remain controlled pending until executed.",
+          "Combined standard/end-to-end/AI and affected package/build gates stay at the final cross-roadmap testing boundary requested by the user; accepted model accuracy and OCR are not rerun merely for a checkpoint."
+        ],
+        "documentation": [
+          "Settings feature README and control-plane bounded-profile guidance",
+          "Current coverage and support/user descriptions with exact evidence tiers",
+          "Generated roadmap/state and concise temporary report"
+        ],
+        "fingerprint": "cfb7d953e0b537931c455b215c97cbc0bdaee399ebc3f9ead43471f61031868b",
+        "focusedTests": [
+          "Settings synthetic rendered/hook/API and fixed catalog denial tests for chunk1.",
+          "Exact owning thin Security, runtime/readiness, shell and task notification tests for chunk2.",
+          "Existing technical-accessibility/startup/native-observation definition and bounded lifecycle oracle tests for chunk3; no actual model run.",
+          "Exact review-site DOM/controller, finite report and owned interruption/cleanup tests for chunk4.",
+          "Changed census/admission/schema and exact collection/meaningful assertion checks for chunk5."
+        ],
+        "recordedAt": "2026-10-27T22:46:19Z",
+        "rollback": "Revert only selected owned changes; preserve user/foreign changes, fixed diagnostics, security/host/resource guards, original failures and immutable evidence. Unknown native ownership and retained offload staging remain untouched.",
+        "steps": [
+          "Add synthetic Settings regressions for failed secret save, refresh truthfulness, query/client retirement, duplicate admission and safe errors. Repair the owning renderer and exact bounded Settings check routing; commit tested/reviewed work.",
+          "Inspect and test mounted thin Security, readiness/runtime controls, shell/workspace summaries and each task notification family; repair supported behavior and keep actual host authority separate.",
+          "Extend current keyboard/focus/name/state/reflow and startup observation definitions plus their deterministic oracles. Use current budgets and user-supported native behavior.",
+          "Verify read-only review statuses/order/theme/refresh, safe finite run reporting and restart/interruption admission; fix only reproduced in-scope defects.",
+          "Regenerate the current capability/scenario census; map every39family to meaningful current test and host/evidence tier. Prepare exact remaining actual-host/final checks; do not substitute collection or local fixtures for their outcomes."
+        ],
+        "summary": "Complete operational UI definitions and focused regression repairs, then reconcile current coverage and preserve later combined/actual-host qualification."
+      },
+      "originalPlanDigest": "7f1d7430eba183824e173973821ea8f618e7194c0df78ee67fd2fff664d0d9c2",
+      "reason": "Split the unfinished moved paired-model preparation task into three independently reviewable workflow families: download; bounded Tiny training/review/Save; controlled evaluation and accepted text/result reads. Each family keeps both supported hosts and its own original lifetime, refusal/recovery and focused checks. Preserve all five completed tasks and proofs, fixed stories, every criterion, nonchunk plan requirements, current approval, all history and final actual-host/aggregate qualification. This is tracking decomposition only; no software capability, test, model score, resource policy or parent pass is added.",
+      "recordedAt": "2026-12-16T07:31:03Z",
+      "replacementPlan": {
+        "assumptions": [
+          "The existing renderer, client, public contract and profile architecture is retained with no new dependency or provider.",
+          "The user approved this roadmap and ordered feature-level catch-up before combined testing.",
+          "UI guard fixes do not establish physical host or secret-store qualification; actual final checks remain pending."
+        ],
+        "chunks": [
+          {
+            "criteriaIds": [
+              "operational-and-task-ui",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "settings-save-and-query-recovery",
+            "outcome": "Current Settings reads/writes, retry and drafts preserve exact committed ownership, no duplicate mutation, truthful refresh outcome and fixed public errors. Finite synthetic tests and bounded routing support a reviewed source checkpoint.",
+            "title": "Reliable settings and secret-safe recovery"
+          },
+          {
+            "criteriaIds": [
+              "operational-and-task-ui",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "operational-task-and-shell-coverage",
+            "outcome": "Cover supported Security, runtime/readiness, workspace/shell and task-family actions through owning component/transport fixtures and exact host definitions; repair discovered supported defects with related regressions.",
+            "title": "Operational controls, task notifications and shell recovery"
+          },
+          {
+            "criteriaIds": [
+              "automated-accessibility-and-local-host-observation",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "accessible-host-observation-definitions",
+            "outcome": "Meaningful reusable accessibility and responsiveness assertions, bounded exact host setup and declared observation workloads exist with local oracle tests. Actual packaged/Chrome native observations remain pending until executed.",
+            "title": "Accessible UI and startup observations"
+          },
+          {
+            "criteriaIds": [
+              "review-site-ui-regressions",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "review-site-and-run-evidence-recovery",
+            "outcome": "Read-only review/status/order/work-item/theme/refresh regressions and finite run collection, safe error/cleanup/interruption and missing-evidence selection are exercised at their owned layer. No local support becomes parent qualification.",
+            "title": "Read-only review UI and reliable test reporting"
+          },
+          {
+            "criteriaIds": [
+              "coverage-complete-and-honest",
+              "final-current-ui-and-repository-gates",
+              "security-impact-reviewed"
+            ],
+            "id": "coverage-census-and-qualification-readiness",
+            "outcome": "All39 supported families and current mounted actions are mapped to exact meaningful tests and appropriate hosts with retained missing/failed/not-run evidence. Scoped feature defects are repaired and documentation supports final named host/all-suite qualification; controlled final checks remain pending until actually executed.",
+            "title": "Complete coverage map and final qualification readiness"
+          },
+          {
+            "criteriaIds": [
+              "coverage-complete-and-honest",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "prepare-paired-model-qualification-journeys",
+            "outcome": "Prepare executable Desktop and Managed MCP/app journeys for the original public model download workflow. Use only already authorized exact fixtures and existing budgets. Exercise source consent, original transfer approval and progress, causal replay/lost-response and failure recovery, resource refusal and cancellation, exact saved Model/result reads and the existing selector/card/consent/revoke views. Preserve original download worker, IO, SDK, host and owned-profile cleanup obligations. Reuse completed presentation instead of rebuilding it. Add focused definition/oracle and refusal checks with documentation. Actual paired-host execution and current final qualification stay pending until performed; no new acquisition, accepted model accuracy or image-model test.",
+            "title": "Prepare model download UI journeys"
+          },
+          {
+            "criteriaIds": [
+              "coverage-complete-and-honest",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "prepare-paired-training-ui-journeys",
+            "outcome": "Prepare executable Desktop and Managed MCP/app journeys for the original bounded generated-Tiny training workflow, progress, current result review and separately approved Save. Use existing exact authorized fixtures and budgets, original task/result owners and the completed selector/card/consent/revoke views to inspect the actual saved Model. Exercise causal replay/lost-response, resource refusal, cancellation and original worker, IO, SDK, host and owned-profile cleanup without replacing production execution or fabricating success. Add focused definition/oracle and refusal checks with documentation. Actual paired-host execution and current final qualification remain pending until performed. No new download, accepted model-accuracy scoring or image-model work.",
+            "title": "Prepare Tiny training and Save UI journeys"
+          },
+          {
+            "criteriaIds": [
+              "coverage-complete-and-honest",
+              "safe-repeatable-ui-runs",
+              "security-impact-reviewed"
+            ],
+            "id": "prepare-paired-evaluation-text-ui-journeys",
+            "outcome": "Prepare executable Desktop and Managed MCP/app journeys for existing controlled evaluation delivery and exact accepted text/result reads. Test evaluation software with explicitly controlled metrics, never a real model-quality score. Reuse original result readers, selected Model identity and the completed selector/card/consent/revoke views. Preserve causal replay/lost-response, resource refusal, original worker, IO, SDK, host and owned-profile cleanup requirements, and separate Save wherever the existing workflow requires it. Add focused definition/oracle and refusal checks with documentation. Actual paired-host execution and current final qualification stay pending until performed; no new model acquisition, accepted accuracy rerun or image-model work.",
+            "title": "Prepare evaluation and text result UI journeys"
+          }
+        ],
+        "completionTests": [
+          "Only increment-relevant operational, accessibility-definition, review-site and evidence/census profiles plus documentation/architecture and triggered agent-support/control-plane gates after all implementation chunks.",
+          "Actual packaged Windows/local Chrome and exact managed-reference subset remain controlled pending until executed.",
+          "Combined standard/end-to-end/AI and affected package/build gates stay at the final cross-roadmap testing boundary requested by the user; accepted model accuracy and OCR are not rerun merely for a checkpoint."
+        ],
+        "documentation": [
+          "Settings feature README and control-plane bounded-profile guidance",
+          "Current coverage and support/user descriptions with exact evidence tiers",
+          "Generated roadmap/state and concise temporary report"
+        ],
+        "fingerprint": "1b93ee3844b64b6e8e3a95497396e3c984e4f461805e1b5a75555ea323e19cdf",
+        "focusedTests": [
+          "Settings synthetic rendered/hook/API and fixed catalog denial tests for chunk1.",
+          "Exact owning thin Security, runtime/readiness, shell and task notification tests for chunk2.",
+          "Existing technical-accessibility/startup/native-observation definition and bounded lifecycle oracle tests for chunk3; no actual model run.",
+          "Exact review-site DOM/controller, finite report and owned interruption/cleanup tests for chunk4.",
+          "Changed census/admission/schema and exact collection/meaningful assertion checks for chunk5."
+        ],
+        "recordedAt": "2026-10-27T22:46:19Z",
+        "rollback": "Revert only selected owned changes; preserve user/foreign changes, fixed diagnostics, security/host/resource guards, original failures and immutable evidence. Unknown native ownership and retained offload staging remain untouched.",
+        "steps": [
+          "Add synthetic Settings regressions for failed secret save, refresh truthfulness, query/client retirement, duplicate admission and safe errors. Repair the owning renderer and exact bounded Settings check routing; commit tested/reviewed work.",
+          "Inspect and test mounted thin Security, readiness/runtime controls, shell/workspace summaries and each task notification family; repair supported behavior and keep actual host authority separate.",
+          "Extend current keyboard/focus/name/state/reflow and startup observation definitions plus their deterministic oracles. Use current budgets and user-supported native behavior.",
+          "Verify read-only review statuses/order/theme/refresh, safe finite run reporting and restart/interruption admission; fix only reproduced in-scope defects.",
+          "Regenerate the current capability/scenario census; map every39family to meaningful current test and host/evidence tier. Prepare exact remaining actual-host/final checks; do not substitute collection or local fixtures for their outcomes."
+        ],
+        "summary": "Complete operational UI definitions and focused regression repairs, then reconcile current coverage and preserve later combined/actual-host qualification."
+      },
+      "replacementPlanDigest": "865a322fb77d3688e475124cba054de51acddaccfd6d12d30bcb6e186ff8914e"
     }
   ]
 }
