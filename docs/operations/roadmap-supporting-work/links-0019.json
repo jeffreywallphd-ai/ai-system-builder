@@ -216,6 +216,168 @@
         "This qualifies the source-inventory helper and its closed routing only. It supplies no actual app/image-engine/native/Task26/Task27 or parent qualification, no new attempt authority and no file/process ownership over retained failures.",
         "Failed receipts91a87446 and37e31bca remain preserved and unaccepted. Dedicated source checks do not waive broader failed or unrun final qualification. The generic executor and runner are unchanged; explicit generic focused, whole-controller and actual-host intent keeps its original checks."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-managed-local-model-inventory-20261216-r1067",
+      "work_criteria": [
+        "managed-image-original-model-review-ui",
+        "security-managed-model-details-fields",
+        "managed-image-model-focused-regressions"
+      ],
+      "receipt_digest": "d5c3ba4f8bf673647c41f0af9cd7dc6b3090d65836a826b36825d34a89a56def",
+      "review_digest": "89c246c6f501a9be4d393b82c19034dba5544b2dfa01af2e3487c171277f3cbe",
+      "scope": "Reviewed original server inventory lists current-workspace local models without inheriting a provider search filter. The original Details dialog exposes exact record ID and serialization format, without paths or file reads. Complete Model UI/HTTP/hook, strict consumer, owner, build and routing checks passed. This is source/UI support only.",
+      "limitations": [
+        "The model-list correction does not qualify real image generation, original engine shutdown or retained-profile cleanup. The agent must complete separate Desktop and server app tests.",
+        "Model browsing and downloads retain their provider selection. Workspace authorization, file permissions, read deadlines and earlier failed evidence remain unchanged. No task or parent pass is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-managed-local-model-inventory-20261216-r1067",
+      "work_criteria": [
+        "managed-image-original-model-review-ui",
+        "security-managed-model-details-fields",
+        "managed-image-model-focused-regressions"
+      ],
+      "receipt_digest": "d5c3ba4f8bf673647c41f0af9cd7dc6b3090d65836a826b36825d34a89a56def",
+      "review_digest": "89c246c6f501a9be4d393b82c19034dba5544b2dfa01af2e3487c171277f3cbe",
+      "scope": "Reviewed original server inventory lists current-workspace local models without inheriting a provider search filter. The original Details dialog exposes exact record ID and serialization format, without paths or file reads. Complete Model UI/HTTP/hook, strict consumer, owner, build and routing checks passed. This is source/UI support only.",
+      "limitations": [
+        "The model-list correction does not qualify real image generation, original engine shutdown or retained-profile cleanup. The agent must complete separate Desktop and server app tests.",
+        "Model browsing and downloads retain their provider selection. Workspace authorization, file permissions, read deadlines and earlier failed evidence remain unchanged. No task or parent pass is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-managed-local-model-inventory-20261216-r1067",
+      "work_criteria": [
+        "managed-image-original-model-review-ui",
+        "security-managed-model-details-fields",
+        "managed-image-model-focused-regressions"
+      ],
+      "receipt_digest": "d5c3ba4f8bf673647c41f0af9cd7dc6b3090d65836a826b36825d34a89a56def",
+      "review_digest": "89c246c6f501a9be4d393b82c19034dba5544b2dfa01af2e3487c171277f3cbe",
+      "scope": "Reviewed original server inventory lists current-workspace local models without inheriting a provider search filter. The original Details dialog exposes exact record ID and serialization format, without paths or file reads. Complete Model UI/HTTP/hook, strict consumer, owner, build and routing checks passed. This is source/UI support only.",
+      "limitations": [
+        "The model-list correction does not qualify real image generation, original engine shutdown or retained-profile cleanup. The agent must complete separate Desktop and server app tests.",
+        "Model browsing and downloads retain their provider selection. Workspace authorization, file permissions, read deadlines and earlier failed evidence remain unchanged. No task or parent pass is granted."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-composed-checkpoint-stream-20261216-r1072",
+      "work_criteria": [
+        "bounded-checkpoint-stream",
+        "security-checkpoint-stream-denials",
+        "checkpoint-focused-regression-and-timing"
+      ],
+      "receipt_digest": "5082fa44f407e812da0300483f3b344fdc6a71ec9fe314d934c469b6711174dc",
+      "review_digest": "9a69939e72b5abb861e437821937d27ed859696d968c4f406ebb8912b3beccf3",
+      "scope": "Reviewed serialized1MiB checkpoint reads retain both full hashes, structural checks, five policy waits and all live checks. The original composed Root/source/authorization component measured6.24-6.29seconds before and3.42-3.46seconds after on the pinned cached file. All57resolver cases and seven focused checks passed. These are controlled component measurements, not actual transport or host evidence.",
+      "limitations": [
+        "The streaming improvement still needs real Desktop and server image-workflow evidence. Controlled measurements do not prove actual transport deadlines, engine execution, native shutdown or profile cleanup.",
+        "The original five-second deadline is unchanged. The buffer adds at most768KiB; no cached authority, relaxed hash check, new model execution, download or unknown retained-file cleanup is authorized."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-composed-checkpoint-stream-20261216-r1072",
+      "work_criteria": [
+        "bounded-checkpoint-stream",
+        "security-checkpoint-stream-denials",
+        "checkpoint-focused-regression-and-timing"
+      ],
+      "receipt_digest": "5082fa44f407e812da0300483f3b344fdc6a71ec9fe314d934c469b6711174dc",
+      "review_digest": "9a69939e72b5abb861e437821937d27ed859696d968c4f406ebb8912b3beccf3",
+      "scope": "Reviewed serialized1MiB checkpoint reads retain both full hashes, structural checks, five policy waits and all live checks. The original composed Root/source/authorization component measured6.24-6.29seconds before and3.42-3.46seconds after on the pinned cached file. All57resolver cases and seven focused checks passed. These are controlled component measurements, not actual transport or host evidence.",
+      "limitations": [
+        "The streaming improvement still needs real Desktop and server image-workflow evidence. Controlled measurements do not prove actual transport deadlines, engine execution, native shutdown or profile cleanup.",
+        "The original five-second deadline is unchanged. The buffer adds at most768KiB; no cached authority, relaxed hash check, new model execution, download or unknown retained-file cleanup is authorized."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-composed-checkpoint-stream-20261216-r1072",
+      "work_criteria": [
+        "bounded-checkpoint-stream",
+        "security-checkpoint-stream-denials",
+        "checkpoint-focused-regression-and-timing"
+      ],
+      "receipt_digest": "5082fa44f407e812da0300483f3b344fdc6a71ec9fe314d934c469b6711174dc",
+      "review_digest": "9a69939e72b5abb861e437821937d27ed859696d968c4f406ebb8912b3beccf3",
+      "scope": "Reviewed serialized1MiB checkpoint reads retain both full hashes, structural checks, five policy waits and all live checks. The original composed Root/source/authorization component measured6.24-6.29seconds before and3.42-3.46seconds after on the pinned cached file. All57resolver cases and seven focused checks passed. These are controlled component measurements, not actual transport or host evidence.",
+      "limitations": [
+        "The streaming improvement still needs real Desktop and server image-workflow evidence. Controlled measurements do not prove actual transport deadlines, engine execution, native shutdown or profile cleanup.",
+        "The original five-second deadline is unchanged. The buffer adds at most768KiB; no cached authority, relaxed hash check, new model execution, download or unknown retained-file cleanup is authorized."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-saved-image-review-20261216-r1077",
+      "work_criteria": [
+        "original-saved-image-ui-review",
+        "security-original-image-bytes-and-preview",
+        "saved-image-review-focused-regressions"
+      ],
+      "receipt_digest": "c53f13e8f38ad9615119a7b44ff9c2c316c853689d6bea7febddf6d9403a7d5e",
+      "review_digest": "975232bba9a349ab67af87a3ca460ed95fe11b57c0df53184d61e4488ca76e4e",
+      "scope": "Reviewed image journeys use original host-specific artifact controls, authoritative current-workspace catalog items and exact selected keys before and after reload. They compare stored PNG hashes, lengths and dimensions through authenticated original reads; compressed thumbnail decoding is checked separately. Complete original reader/preview/host-definition, strict consumer, mounted server UI and routing checks passed. This is source evidence only.",
+      "limitations": [
+        "The saved-image test correction supplies no real generated-image, import, native shutdown, cleanup or Task26/27 pass. The agent must execute the original Desktop and server workflows separately.",
+        "Image-only readback stays within the existing1MiB image-oracle ceiling; other modes keep4KiB. Product read APIs, permissions and timeouts are unchanged. All earlier failures and retained data remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-saved-image-review-20261216-r1077",
+      "work_criteria": [
+        "original-saved-image-ui-review",
+        "security-original-image-bytes-and-preview",
+        "saved-image-review-focused-regressions"
+      ],
+      "receipt_digest": "c53f13e8f38ad9615119a7b44ff9c2c316c853689d6bea7febddf6d9403a7d5e",
+      "review_digest": "975232bba9a349ab67af87a3ca460ed95fe11b57c0df53184d61e4488ca76e4e",
+      "scope": "Reviewed image journeys use original host-specific artifact controls, authoritative current-workspace catalog items and exact selected keys before and after reload. They compare stored PNG hashes, lengths and dimensions through authenticated original reads; compressed thumbnail decoding is checked separately. Complete original reader/preview/host-definition, strict consumer, mounted server UI and routing checks passed. This is source evidence only.",
+      "limitations": [
+        "The saved-image test correction supplies no real generated-image, import, native shutdown, cleanup or Task26/27 pass. The agent must execute the original Desktop and server workflows separately.",
+        "Image-only readback stays within the existing1MiB image-oracle ceiling; other modes keep4KiB. Product read APIs, permissions and timeouts are unchanged. All earlier failures and retained data remain preserved."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-saved-image-review-20261216-r1077",
+      "work_criteria": [
+        "original-saved-image-ui-review",
+        "security-original-image-bytes-and-preview",
+        "saved-image-review-focused-regressions"
+      ],
+      "receipt_digest": "c53f13e8f38ad9615119a7b44ff9c2c316c853689d6bea7febddf6d9403a7d5e",
+      "review_digest": "975232bba9a349ab67af87a3ca460ed95fe11b57c0df53184d61e4488ca76e4e",
+      "scope": "Reviewed image journeys use original host-specific artifact controls, authoritative current-workspace catalog items and exact selected keys before and after reload. They compare stored PNG hashes, lengths and dimensions through authenticated original reads; compressed thumbnail decoding is checked separately. Complete original reader/preview/host-definition, strict consumer, mounted server UI and routing checks passed. This is source evidence only.",
+      "limitations": [
+        "The saved-image test correction supplies no real generated-image, import, native shutdown, cleanup or Task26/27 pass. The agent must execute the original Desktop and server workflows separately.",
+        "Image-only readback stays within the existing1MiB image-oracle ceiling; other modes keep4KiB. Product read APIs, permissions and timeouts are unchanged. All earlier failures and retained data remain preserved."
+      ]
     }
   ]
 }

@@ -8957,6 +8957,107 @@
           "The agent must still complete wider testing before the whole roadmap can close."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "50117afef6a4f2a3badb433e4f20b55ddff37128c92e6177bcc46441f964dc94",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Local models now appear in the server model list.",
+          "Model Details shows the record ID and file format.",
+          "The agent tested the original model screens and read interfaces."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bc3a99cdd84b69c0d60ad366d72a6d10770cccd02468fd737e9ce60c17f7f252",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still test image generation and shutdown in each app."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1404ad5e85ad7da0fd265826ab5dade397e1fca8d49c33ccf30e5c9e4d7447b0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The existing permissions and read deadlines still apply.",
+          "Earlier failed test records remain in the history."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "551c69731fcae6367a636950eec2ad998af82df69159b16f395bd4d64144800d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent reduced the file-check overhead while keeping the security checks.",
+          "A focused file check took about 3.4 seconds, down from 6.3 seconds.",
+          "All 57 checkpoint regression tests passed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "848273f820b7cf4f5412af855199993a0e92e9f926fcda580896d9662e3ce316",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must verify these changes in the Desktop and server app tests.",
+          "The component measurements do not complete those app tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4c352b132e96e6c64b1fdc87f9ab4c4f9e4369e90f77cc40ec0bd385491d81fd",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The existing five-second deadline still applies.",
+          "This change adds at most 768 KiB to the read buffer."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "20f4421050a6bc73a0b36fd86312c5c0277a9f9e291632fbd54cf54a7b442726",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The tests now use the correct artifact controls for each app.",
+          "They verify the saved PNG separately from its compressed preview.",
+          "They check the selected file again after reloading the app."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "cc2b91df9d9d8f7ae7d4d65d1ef8f308e5e24cdd452adfb1c3f84547fa352ffa",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still run the real Desktop and server image workflows.",
+          "These source tests do not prove native shutdown or cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "de2525636a482f2e88f4f37df6504a5627b5c76925298da78308efc38038b380",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The product permissions and timeouts have not changed.",
+          "Earlier failures and retained files remain in place."
+        ]
+      }
     }
   ]
 }
