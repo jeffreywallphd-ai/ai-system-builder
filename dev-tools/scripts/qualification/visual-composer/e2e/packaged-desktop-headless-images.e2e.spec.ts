@@ -13,6 +13,12 @@ import {assetWorkflowFailureFacts} from "../headless-asset-workflow-journey";
 import {connectMcp,exchangePairing,installPairingDialogDriver,prepareHeadlessDesktopProfile,takePairingCode} from "./headless-desktop-fixture";
 import {readRenderedImageDimensions} from "./image-generation-host-journey";
 import {readArtifactHostState} from "./artifact-host-browser-reads";
+import {desktopPageDefinitions} from "../../../../../apps/desktop/src/renderer/routes/desktopPages";
+
+// This is the same static menu data used by the Desktop AppShell. The Thin
+// host has its own label; neither host's product navigation is changed here.
+const artifactPages=desktopPageDefinitions.filter(page=>page.key==="artifacts");
+assert.equal(artifactPages.length,1);const artifactPageLabel=artifactPages[0].label;
 
 test.use({trace:"off",screenshot:"off",video:"off"});
 async function focus(app:ElectronApplication,page:Page){const window=await app.browserWindow(page);
@@ -84,7 +90,8 @@ test(DESKTOP_IMAGE_JOURNEY_TITLE,async()=>{
         await expect(card).toHaveCount(1);await expect(card).toContainText("Image qualification checkpoint");await expect(card).toContainText("Serialization: safetensors");},
       async showImported(reference,images){
         assert.equal(reference.workspaceId,fixture.workspaceId);assert.equal(reference.images.length,1);assert.equal(images.length,1);
-        const inspect=async()=>{await page.getByRole("button",{name:"Artifacts",exact:true}).click();await page.getByRole("tab",{name:"Artifact Browser",exact:true}).click();
+        const inspect=async()=>{report("saved-image-navigation");await page.getByRole("button",{name:artifactPageLabel,exact:true}).click();await page.getByRole("tab",{name:"Artifact Browser",exact:true}).click();
+          report("saved-image-readback");
           const items=await readArtifactHostState(page,{host:"packaged-desktop",workspaceId:fixture.workspaceId,key:"",mode:"list"});
           assert.ok(Array.isArray(items));assert.equal(items.length,1);const item=items[0];assert.equal(item.originalName,"Saved qualification image-1.png");
           const card=page.getByRole("region",{name:"Generated artifacts",exact:true}).locator("article");await expect(card).toHaveCount(1,{timeout:120_000});

@@ -4989,3 +4989,8 @@ For a confirmed start, use its original task ID for progress and output review.
 Check plan-to-task metadata after those observations and before import. The
 original held owner still refuses that metadata until its own settlement
 predicate passes; a succeeded status alone supplies no native-settlement proof.
+
+The Desktop image test selects the Data page from the canonical Desktop menu
+definition for its existing artifacts key; the Thin host keeps its own label.
+Fixed saved-image navigation/readback markers preserve the journal bound and
+all original catalog, PNG, preview, reload and current-authority assertions.
