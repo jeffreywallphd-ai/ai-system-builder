@@ -8648,6 +8648,113 @@
           "No action is needed from you."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "34243eb292a637a05983f9fd5e4e889d9c1aca5af11f2254ce5a422688cae3ac",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop image test is implemented and its focused tests passed.",
+          "It checks the app tools, separate approvals, image review, saving and cleanup rules."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c227d4da7abeefa1da662ffcd38746b6a91f94c4d628d3005117f0d69afd732e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This proves the test components, not a completed Desktop image run.",
+          "The real run stopped before image generation.",
+          "The agent still needs to verify real image generation and cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c590501027c50e572e89529c88ea0a7024e225a21a7b6b85b8479d7e6d0a3e07",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Existing safety limits remain in place.",
+          "Accepted model accuracy tests were not repeated.",
+          "Whole-roadmap testing remains pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "cb0710f2935232ba6920771235f1cfa5249bbe687696bdeeb1b9b034fe34def1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Startup failures now retain separate facts about app shutdown, the image process and temporary files.",
+          "Focused tests also cover a failed shutdown observer.",
+          "Missing shutdown evidence prevents deletion and a test pass."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e415ec272f0a29512573f93dd96e1d12cf4e8e716dc7825bc851a3f7b1f545b2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This repairs failure reporting only.",
+          "The earlier failed run and retained files are preserved.",
+          "Real Desktop image generation and cleanup still need testing."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "2f875d9fa046f2a6fb106bf558d8f76aa4b37c9458185f67fa7a3a9d77c0cafd",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This change did not run the model or change safety limits.",
+          "Accepted model accuracy tests were not repeated.",
+          "Whole-roadmap testing remains pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "266eec4ea985bdc961b05074a60db6c9cec6f2820739f210b20c4f0bf0b35cb9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server image test has code to check model inputs and prepare an isolated test layout.",
+          "Focused tests check how that code handles saved model identity and incompatible test settings.",
+          "The original sign-in, database and runtime owners remain in control."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "83da0682e6887e0b04fbc197520e100aef55484848769eadff71981011f3dac1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This completes the input component only.",
+          "The agent still needs to connect and test the complete server image workflow.",
+          "Real image generation, browser actions and cleanup remain pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8085c851500e86b1d8d5e4e1a6dae0cd2feb2ef31ba3e7c6f81bf1b58483c099",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The input-preparation code can create model and workspace input records only.",
+          "No output or approval is inserted to make a test pass.",
+          "No new download or model accuracy test occurred."
+        ]
+      }
     }
   ]
 }

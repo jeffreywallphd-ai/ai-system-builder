@@ -1,0 +1,173 @@
+{
+  "schema_version": "roadmap-supporting-work-links-v1",
+  "links": [
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-desktop-image-journey-definition-20261215-r922",
+      "work_criteria": [
+        "desktop-image-workflow-definition",
+        "security-desktop-image-owned-inputs",
+        "desktop-image-workflow-compatibility",
+        "desktop-image-workflow-focused-evidence"
+      ],
+      "receipt_digest": "9a6e03b9adb2b79281f372d8ebda80b4263e59a6c3835bf53366f8cb17dc04fe",
+      "review_digest": "48cebcfab737c8d717517ee6df9fbda3bc2381c5d9141e0c814241dc71123325",
+      "scope": "Reviewed Desktop image journey definition reuses the original MCP tools, app approvals, genuine PNG review and separate import. Focused checks cover fixture admission, current input identity, native observation and guarded cleanup; no actual-host outcome is supplied.",
+      "limitations": [
+        "Definition and controlled-peer support only. The actual Desktop attempt failed before generation; no image-worker exit, physical cleanup, Task26 or parent pass is supplied.",
+        "Existing checkpoint read policy and all resource, storage, permission and retry controls remain unchanged. No accepted accuracy or full-system suite was repeated."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-desktop-image-journey-definition-20261215-r922",
+      "work_criteria": [
+        "desktop-image-workflow-definition",
+        "security-desktop-image-owned-inputs",
+        "desktop-image-workflow-compatibility",
+        "desktop-image-workflow-focused-evidence"
+      ],
+      "receipt_digest": "9a6e03b9adb2b79281f372d8ebda80b4263e59a6c3835bf53366f8cb17dc04fe",
+      "review_digest": "48cebcfab737c8d717517ee6df9fbda3bc2381c5d9141e0c814241dc71123325",
+      "scope": "Reviewed Desktop image journey definition reuses the original MCP tools, app approvals, genuine PNG review and separate import. Focused checks cover fixture admission, current input identity, native observation and guarded cleanup; no actual-host outcome is supplied.",
+      "limitations": [
+        "Definition and controlled-peer support only. The actual Desktop attempt failed before generation; no image-worker exit, physical cleanup, Task26 or parent pass is supplied.",
+        "Existing checkpoint read policy and all resource, storage, permission and retry controls remain unchanged. No accepted accuracy or full-system suite was repeated."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-desktop-image-journey-definition-20261215-r922",
+      "work_criteria": [
+        "desktop-image-workflow-definition",
+        "security-desktop-image-owned-inputs",
+        "desktop-image-workflow-compatibility",
+        "desktop-image-workflow-focused-evidence"
+      ],
+      "receipt_digest": "9a6e03b9adb2b79281f372d8ebda80b4263e59a6c3835bf53366f8cb17dc04fe",
+      "review_digest": "48cebcfab737c8d717517ee6df9fbda3bc2381c5d9141e0c814241dc71123325",
+      "scope": "Reviewed Desktop image journey definition reuses the original MCP tools, app approvals, genuine PNG review and separate import. Focused checks cover fixture admission, current input identity, native observation and guarded cleanup; no actual-host outcome is supplied.",
+      "limitations": [
+        "Definition and controlled-peer support only. The actual Desktop attempt failed before generation; no image-worker exit, physical cleanup, Task26 or parent pass is supplied.",
+        "Existing checkpoint read policy and all resource, storage, permission and retry controls remain unchanged. No accepted accuracy or full-system suite was repeated."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-desktop-image-failure-evidence-20261215-r948",
+      "work_criteria": [
+        "desktop-image-workflow-definition",
+        "security-desktop-image-owned-inputs",
+        "desktop-image-workflow-compatibility",
+        "desktop-image-workflow-focused-evidence"
+      ],
+      "receipt_digest": "6bba2066d5ef7cbff4c0b793554bfe483ff4725ed9520cec7d07d7476d96d9ed",
+      "review_digest": "5c7a3e09580206b70c039e9b04cb8a866e653c000704d54f6c23de2c11e5c6c8",
+      "scope": "Reviewed failure reporting observes the original app before requiring an image worker and preserves separate bounded app, worker, observer and profile facts after early refusal. Whole focused tests include failed native-observer closure; missing proof still refuses deletion and qualification.",
+      "limitations": [
+        "Partial failure-reporting repair only. Earlier actual failure and retained files remain unchanged; missing worker or physical shutdown proof cannot become cleanup or Task26/parent success.",
+        "No actual app/model/native repeat, timeout/resource/retry change, download, installation, accepted accuracy or whole-system test is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-desktop-image-failure-evidence-20261215-r948",
+      "work_criteria": [
+        "desktop-image-workflow-definition",
+        "security-desktop-image-owned-inputs",
+        "desktop-image-workflow-compatibility",
+        "desktop-image-workflow-focused-evidence"
+      ],
+      "receipt_digest": "6bba2066d5ef7cbff4c0b793554bfe483ff4725ed9520cec7d07d7476d96d9ed",
+      "review_digest": "5c7a3e09580206b70c039e9b04cb8a866e653c000704d54f6c23de2c11e5c6c8",
+      "scope": "Reviewed failure reporting observes the original app before requiring an image worker and preserves separate bounded app, worker, observer and profile facts after early refusal. Whole focused tests include failed native-observer closure; missing proof still refuses deletion and qualification.",
+      "limitations": [
+        "Partial failure-reporting repair only. Earlier actual failure and retained files remain unchanged; missing worker or physical shutdown proof cannot become cleanup or Task26/parent success.",
+        "No actual app/model/native repeat, timeout/resource/retry change, download, installation, accepted accuracy or whole-system test is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-desktop-image-failure-evidence-20261215-r948",
+      "work_criteria": [
+        "desktop-image-workflow-definition",
+        "security-desktop-image-owned-inputs",
+        "desktop-image-workflow-compatibility",
+        "desktop-image-workflow-focused-evidence"
+      ],
+      "receipt_digest": "6bba2066d5ef7cbff4c0b793554bfe483ff4725ed9520cec7d07d7476d96d9ed",
+      "review_digest": "5c7a3e09580206b70c039e9b04cb8a866e653c000704d54f6c23de2c11e5c6c8",
+      "scope": "Reviewed failure reporting observes the original app before requiring an image worker and preserves separate bounded app, worker, observer and profile facts after early refusal. Whole focused tests include failed native-observer closure; missing proof still refuses deletion and qualification.",
+      "limitations": [
+        "Partial failure-reporting repair only. Earlier actual failure and retained files remain unchanged; missing worker or physical shutdown proof cannot become cleanup or Task26/parent success.",
+        "No actual app/model/native repeat, timeout/resource/retry change, download, installation, accepted accuracy or whole-system test is supplied."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-managed-image-input-profile-20261215-r962",
+      "work_criteria": [
+        "managed-image-input-profile",
+        "security-managed-image-profile",
+        "managed-image-profile-focused-evidence"
+      ],
+      "receipt_digest": "b0cf3835767cef4d42d3306154dc422f661c3beacf523e4027da836dc66294b1",
+      "review_digest": "ea7df2440bb1d4dfa481d977683404fcedfa8f46cfd0bc5c266165c81cb915ad",
+      "scope": "Reviewed fixed Managed image input/profile binds current original safe-weight declaration, isolated host layout and exact Model/workspace input registration. Focused tests preserve original installer facts, offline caches, OIDC/TLS/DB owners and reject mixed or active fixture inputs.",
+      "limitations": [
+        "Partial Task27 input/profile support only. Full server wiring, original process observation and actual browser/MCP/PostgreSQL/image-engine/native workflow remain pending; no task or parent qualification is supplied.",
+        "No output, accepted task, approval or execution result is seeded. No download/install/repair, timeout/resource/storage/retry policy change, accepted accuracy or full-system test occurred."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-managed-image-input-profile-20261215-r962",
+      "work_criteria": [
+        "managed-image-input-profile",
+        "security-managed-image-profile",
+        "managed-image-profile-focused-evidence"
+      ],
+      "receipt_digest": "b0cf3835767cef4d42d3306154dc422f661c3beacf523e4027da836dc66294b1",
+      "review_digest": "ea7df2440bb1d4dfa481d977683404fcedfa8f46cfd0bc5c266165c81cb915ad",
+      "scope": "Reviewed fixed Managed image input/profile binds current original safe-weight declaration, isolated host layout and exact Model/workspace input registration. Focused tests preserve original installer facts, offline caches, OIDC/TLS/DB owners and reject mixed or active fixture inputs.",
+      "limitations": [
+        "Partial Task27 input/profile support only. Full server wiring, original process observation and actual browser/MCP/PostgreSQL/image-engine/native workflow remain pending; no task or parent qualification is supplied.",
+        "No output, accepted task, approval or execution result is seeded. No download/install/repair, timeout/resource/storage/retry policy change, accepted accuracy or full-system test occurred."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-managed-image-input-profile-20261215-r962",
+      "work_criteria": [
+        "managed-image-input-profile",
+        "security-managed-image-profile",
+        "managed-image-profile-focused-evidence"
+      ],
+      "receipt_digest": "b0cf3835767cef4d42d3306154dc422f661c3beacf523e4027da836dc66294b1",
+      "review_digest": "ea7df2440bb1d4dfa481d977683404fcedfa8f46cfd0bc5c266165c81cb915ad",
+      "scope": "Reviewed fixed Managed image input/profile binds current original safe-weight declaration, isolated host layout and exact Model/workspace input registration. Focused tests preserve original installer facts, offline caches, OIDC/TLS/DB owners and reject mixed or active fixture inputs.",
+      "limitations": [
+        "Partial Task27 input/profile support only. Full server wiring, original process observation and actual browser/MCP/PostgreSQL/image-engine/native workflow remain pending; no task or parent qualification is supplied.",
+        "No output, accepted task, approval or execution result is seeded. No download/install/repair, timeout/resource/storage/retry policy change, accepted accuracy or full-system test occurred."
+      ]
+    }
+  ]
+}
