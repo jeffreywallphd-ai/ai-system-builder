@@ -4873,6 +4873,10 @@ approval. It measures workflow behavior, with no accuracy or aesthetic scoring.
 Both host tests wait for the saved withdrawal before probing the previous
 approval once. The host must refuse that request and leave the saved withdrawal
 unchanged. If the app does not save the withdrawal, the test fails at confirmation.
+One unavailable status sample may be followed by the next scheduled read of the
+same accepted task. A second missed sample, denied read or invalid result fails
+the test. Generation and import are never repeated to obtain status. The server
+test writes fixed phase names so an outer timeout leaves a diagnostic record.
 The background browser withdraws current membership to test Model read denial.
 Managed registered-client removal remains the separate original Asset journey;
 this image test does not claim to repeat it. Desktop still removes its paired

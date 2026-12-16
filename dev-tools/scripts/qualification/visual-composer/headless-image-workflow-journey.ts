@@ -34,7 +34,8 @@ type ImageStartWitness="unconfirmed"|"accepted-status-unavailable"|`accepted-${I
 export type ImageWorkflowStage="model"|"checkpoint"|"bounds-refusal"|"generation-proposal"|"generation-approval"|"generation-start"|
   "generation-start-reply"|"generation-start-task-lookup"|"generation-task-lineage"|`generation-start-${"call"|"fault"|"reply"}-${ImageStartWitness}`|
   "generation-preview"|"generation-submit"|"generation-refusal"|"import-preview"|"import-submit"|"import-refusal"|
-  `withdrawal-${"import"|"generation"}-${"confirmation"|"refusal"|"unchanged"}`|"progress"|"outputs"|"import-proposal"|"import-approval"|"import"|"saved-image"|"withdrawal"|"complete";
+  `withdrawal-${"import"|"generation"}-${"confirmation"|"refusal"|"unchanged"}`|"progress"|"progress-read-unavailable"|"progress-invalid-reply"|
+  "outputs"|"import-proposal"|"import-approval"|"import"|"saved-image"|"withdrawal"|"complete";
 
 /** Exact original host refusal only. This cannot interpret an uncertain write,
  * an HTTP error, a later denial or process absence as no-effect/native proof. */
@@ -85,13 +86,15 @@ export async function refuseDesktopImagePlanStep(address:string,pin:string,crede
 
 /** Finite observation, no task retry. Clock/sleep substitutions are trusted
  * unit peers only and cannot be selected by a declaration or UI request. */
-export async function observeImageTerminal(read:()=>Promise<string>,clock=()=>performance.now(),sleep=(ms:number)=>pause(ms)){
+export async function observeImageTerminal(read:()=>Promise<string|undefined>,clock=()=>performance.now(),sleep=(ms:number)=>pause(ms)){
   const end=clock()+120_000;
+  let missed=false;
   for(let observations=0;observations<481;observations++){
     const status=await read();
     assert.ok(clock()<end,"The image feature observation deadline expired.");
     if(status==="succeeded")return;
-    assert.ok(["queued","running"].includes(status),"The original image task did not succeed.");
+    if(status===undefined){assert.ok(!missed,"The original image status was unavailable again.");missed=true;}
+    else assert.ok(["queued","running"].includes(status),"The original image task did not succeed.");
     assert.ok(clock()<end,"The image feature observation deadline expired.");await sleep(250);
   }
   throw Error("The image feature observation count expired.");
@@ -107,9 +110,12 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   const recorded=readHeadlessModelRecord(assetValue(await call("aisb_model_metadata",{...scope,selection:{kind:"record",modelRecordId:inputs.modelRecordId}})),{...scope,modelRecordId:inputs.modelRecordId});
   assert.ok(recorded&&recorded.model.modelRecordId===inputs.modelRecordId&&recorded.model.serializationFormat==="safetensors");
   assert.equal(recorded.model.sizeBytes,inputs.byteLength);evidence.saved_model_visible=true;
-  const imageRead=async(request:HeadlessImageReadRequest,selection:Record<string,unknown>)=>{
+  const decodeImageRead=async(request:HeadlessImageReadRequest,selection:Record<string,unknown>)=>{
     const reply=captureOriginalModelData(await call("aisb_model_workflow",{...scope,selection}),()=>new AssetWorkflowDiagnosticError("headless.unavailable"));
-    const result=readHeadlessImageActionResult(reply,request);
+    return {reply,result:readHeadlessImageActionResult(reply,request)};
+  };
+  const imageRead=async(request:HeadlessImageReadRequest,selection:Record<string,unknown>)=>{
+    const {result}=await decodeImageRead(request,selection);
     if(!result.ok)throw new AssetWorkflowDiagnosticError(result.code);return result;
   };
   stage("checkpoint");const checkpointTarget={...scope,modelRecordId:inputs.modelRecordId,updatedAt:recorded.model.updatedAt,fileName:inputs.fileName};
@@ -198,9 +204,18 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   }
   const taskId=started.value.reference.taskId;
   assert.ok(isHeadlessHostIncarnationId(taskId));evidence.approved_original_task=true;await ui.close();
-  stage("progress");let observations=0;
+  stage("progress");let observations=0,reportedProgressMiss=false;
   await(options.observeTerminal??observeImageTerminal)(async()=>{
-    const status=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.image-task",input:{...scope,taskId}}, {kind:"image-task",taskId});
+    const {reply,result:status}=await decodeImageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.image-task",input:{...scope,taskId}}, {kind:"image-task",taskId});
+    if(!status.ok){
+      if(status.code==="headless.unavailable"){
+        let exact=false;
+        try{const fields=readStrictPassiveRecord(reply,["ok","code"]);exact=Object.keys(fields).length===2&&fields.ok===false&&fields.code==="headless.unavailable";}catch{/* Invalid replies remain failures. */}
+        if(exact){if(!reportedProgressMiss)stage("progress-read-unavailable");reportedProgressMiss=true;return undefined;}
+        stage("progress-invalid-reply");
+      }
+      throw new AssetWorkflowDiagnosticError(status.code);
+    }
     assert.ok(status.operation==="models.image-task");observations++;return status.value.status;
   });assert.ok(observations>0);evidence.original_task_observed=true;
   stage("outputs");const reviewed=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.review-images",input:{...scope,taskId}},{kind:"image-outputs",taskId});

@@ -16,7 +16,7 @@ function peer(fault?:string){
   const image={index:0,mediaType:"image/png",width:256,height:256,byteLength:512,sha256:"b".repeat(64)},reviewDigest="sha256:"+"c".repeat(64);
   const reference={workspaceId,taskId,reviewDigest,images:[{index:0,mediaType:"image/png",source:"generated",assetId:"image.fixture",artifactId:"artifacts/"+"d".repeat(64)}]};
   const plans=new Map<string,{operation:string;approved:boolean;withdrawn:boolean;withdrawReads?:number;used:number;mode?:string}>(),calls:string[]=[],modes:string[]=[],stages:string[]=[];
-  let generations=0,imports=0,polls=0,modelVisible=0,imageVisible=0,clientRevoked=false,direct=false,hostRefusals=0,sdkNegativeCalls=0,outputReviews=0;
+  let generations=0,imports=0,polls=0,statusReads=0,modelVisible=0,imageVisible=0,clientRevoked=false,direct=false,hostRefusals=0,sdkNegativeCalls=0,outputReviews=0;
   const expiresAt=Date.now()+60_000;
   const denial=()=>({ok:false,code:"headless.forbidden"});
   const planState=(fingerprint:string)=>{const plan=plans.get(fingerprint)!;
@@ -44,6 +44,10 @@ function peer(fault?:string){
       const generation=[...plans.values()].find(plan=>plan.operation==="models.generate-image");
       if(clientRevoked&&fault!=="withdraw-read"||generation?.withdrawn&&fault==="premature-reveal-loss")return denial();
       if(kind==="image-task"){
+        statusReads++;
+        if(fault==="progress-unavailable"||fault==="one-progress-unavailable"&&statusReads===1)return {ok:false,code:"headless.unavailable"};
+        if(fault==="progress-denied"&&statusReads===1)return denial();
+        if(fault==="progress-invalid"&&statusReads===1)return {ok:true,operation:"models.image-task",value:{workspaceId,taskId:randomUUID(),status:"succeeded"}};
         if(fault==="start-status-failed")throw sdkFailure;
         return {ok:true,operation:"models.image-task",value:{workspaceId,taskId,status:fault==="terminal-failed"||fault==="start-task-failed"?"failed":++polls===1?"running":"succeeded"}};
       }
@@ -99,9 +103,9 @@ function peer(fault?:string){
       finally{direct=false;}
       if(fault==="refusal-state-drift")plans.get(request.input.fingerprint as string)!.approved=true;
     }};
-  let tick=0;return {inputs,ui,call,modes,calls,stages,sdkFailure,hooks:()=>activeHooks,outputReviews:()=>outputReviews,counts:()=>({generations,imports,polls,modelVisible,imageVisible}),
+  let tick=0;return {inputs,ui,call,modes,calls,stages,sdkFailure,hooks:()=>activeHooks,outputReviews:()=>outputReviews,statusReads:()=>statusReads,counts:()=>({generations,imports,polls,modelVisible,imageVisible}),
     refusalCounts:()=>({hostRefusals,sdkNegativeCalls}),
-    options:{inputs,ui,call,stage:(value:string)=>{stages.push(value);},observeTerminal:(read:()=>Promise<string>)=>observeImageTerminal(read,()=>tick,async ms=>{tick+=ms;})}};
+    options:{inputs,ui,call,stage:(value:string)=>{stages.push(value);},observeTerminal:(read:()=>Promise<string|undefined>)=>observeImageTerminal(read,()=>tick,async ms=>{tick+=ms;})}};
 }
 
 test("the full journey respects held image metadata and maps only after original output observation",async()=>{
@@ -147,6 +151,20 @@ test("exact host refusals are independent of MCP uncertain-write replies",async(
   const f=peer("sdk-uncertain");await runHeadlessImageWorkflow(f.options);
   assert.deepEqual(f.refusalCounts(),{hostRefusals:4,sdkNegativeCalls:0});
   assert.equal(f.counts().generations,1);assert.equal(f.counts().imports,1);
+});
+
+test("one unavailable progress sample allows the next scheduled read of the original task",async()=>{
+  const f=peer("one-progress-unavailable"),result=await runHeadlessImageWorkflow(f.options);
+  assert.equal(f.statusReads(),4);assert.equal(f.counts().generations,1);assert.equal(f.counts().imports,1);
+  // Desktop has one spare journal entry on this path. Recovery must add only one.
+  assert.deepEqual(f.stages.filter(x=>x.startsWith("progress")),["progress","progress-read-unavailable"]);
+  assert.equal(result.evidence.original_task_observed,true);
+});
+
+for(const [fault,reads]of [["progress-unavailable",2],["progress-denied",1],["progress-invalid",1]]as const)test(`${fault} does not qualify image progress`,async()=>{
+  const f=peer(fault);await assert.rejects(runHeadlessImageWorkflow(f.options));
+  assert.equal(f.statusReads(),reads);assert.equal(f.counts().generations,1);assert.equal(f.counts().imports,0);
+  assert.equal(f.outputReviews(),0);assert.equal(f.stages.includes("complete"),false);
 });
 
 test("the host denial requests wait for both original withdrawal saves",async()=>{

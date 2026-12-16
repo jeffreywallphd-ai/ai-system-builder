@@ -1318,6 +1318,10 @@ native, real-model, PostgreSQL/browser or parent qualification.
 The shared image test waits for the exact saved withdrawal within the existing
 bounded read loop. It separately reports confirmation, one original host refusal,
 and the unchanged withdrawal record. No withdrawal or denied request is retried.
+Image progress tolerates one exact unavailable reply within the existing
+observation limits. It still requires a valid result from the original task.
+Managed phases use bounded checkpoints in the fresh evidence directory; these
+markers cannot qualify the journey or prove shutdown after a timeout.
 
 The exact six-file paired Model download definition cohort retains the whole
 journey program, strict changed consumers and seven original Model contract/Root

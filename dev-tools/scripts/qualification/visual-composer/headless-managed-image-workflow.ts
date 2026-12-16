@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import {randomUUID} from "node:crypto";
-import {lstatSync,realpathSync} from "node:fs";
+import {lstatSync,realpathSync,writeFileSync} from "node:fs";
 import {lstat,mkdir,realpath,writeFile} from "node:fs/promises";
 import {spawnSync} from "node:child_process";
 import {Client} from "@modelcontextprotocol/client";
@@ -44,7 +44,20 @@ async function diagnosticDirectory(root:string){
 export async function qualifyManagedImageWorkflow(){
   assert.equal(process.argv.length,3);assert.equal(process.argv[2],"--run-managed");assert.equal(process.platform,"win32");
   const root=path.resolve(__dirname,"../../../..");assert.equal(path.resolve(process.cwd()),root);
-  const directory=await diagnosticDirectory(root),source=await readAssetSystemSourceIdentity(root);
+  const directory=await diagnosticDirectory(root),owner=await lstat(directory,{bigint:true}),source=await readAssetSystemSourceIdentity(root);
+  let markersFailed=false,markerCount=0;
+  const checkpoint=(value:string)=>{
+    stage=value;if(markersFailed)return;
+    try{
+      assert.match(value,/^[a-z0-9.-]{1,80}$/);assert.ok(++markerCount<=64);
+      const current=lstatSync(directory,{bigint:true});
+      assert.ok(current.isDirectory()&&current.dev===owner.dev&&current.ino===owner.ino&&realpathSync(directory)===directory);
+      // Only a fixed stage label survives an outer process timeout.
+      const file=path.join(directory,`${String(markerCount).padStart(2,"0")}-${value}.json`);
+      writeFileSync(file,JSON.stringify({schema_version:"managed-image-checkpoint-v1",stage:value})+"\n",{flag:"wx",flush:true});
+    }catch{markersFailed=true;}
+  };
+  const advance=(value:string)=>{checkpoint(value);assert.ok(!markersFailed,"The Managed image checkpoint could not be saved.");};
   const evidence:Record<string,boolean>={};let passed=false,cleanupFailed=false,failureStage:string|undefined,failureCode:string|undefined;
   let toolCode:number|string|null|undefined,shutdownFacts:ReturnType<typeof managedImageFailureFacts>;
   let browser:Browser|undefined,fixture:Awaited<ReturnType<typeof startManagedReferenceHost>>|undefined;
@@ -52,12 +65,12 @@ export async function qualifyManagedImageWorkflow(){
   const clients:Client[]=[];
   let image:Awaited<ReturnType<typeof runHeadlessImageWorkflow>>|undefined;
   try{
-    stage="unused-engine-port";await requireUnusedImagePort();
-    stage="browser-build";buildBrowser(root);
+    advance("unused-engine-port");await requireUnusedImagePort();
+    advance("browser-build");buildBrowser(root);
     for(const key of ["DOCKER_CONTEXT","DOCKER_TLS_VERIFY","DOCKER_CERT_PATH"])delete process.env[key];
     process.env.DOCKER_HOST="npipe:////./pipe/dockerDesktopLinuxEngine";
-    stage="database";databaseOperator=await import("./managed-reference-database.mjs");database=await databaseOperator.acquireDatabase(root);
-    stage="host";fixture=await startManagedReferenceHost(database.database_reference,{headlessAgent:true,headlessBrowser:true,
+    advance("database");databaseOperator=await import("./managed-reference-database.mjs");database=await databaseOperator.acquireDatabase(root);
+    advance("host");fixture=await startManagedReferenceHost(database.database_reference,{headlessAgent:true,headlessBrowser:true,
       headlessBrowserPresentation:true,headlessPlanReview:true,headlessMembershipLoss:true,headlessAssetWorkflow:true,headlessImageWorkflow:true});
     assert.equal(fixture.sourceRevision,source);
     const input=captureManagedImageFixture(fixture.imageFixture,path.basename(fixture.runRoot).slice("managed-".length),source);
@@ -73,13 +86,13 @@ export async function qualifyManagedImageWorkflow(){
           NODE_OPTIONS:"--preserve-symlinks --preserve-symlinks-main",TSX_DISABLE_CACHE:"1"},stderr:"ignore",maxBufferSize:256*1024}));
       return (name:string,args:Record<string,unknown>={})=>callAssetFeatureTool(client,name,args);
     };
-    stage="sdk";const call=await connect();evidence.real_stdio_connected=true;
-    stage="tenant-isolation";const foreign=await connect("qualification.foreign");assertAssetDenied(await foreign("aisb_host_describe"),["headless.forbidden","headless.unavailable"]);evidence.foreign_organization_refused=true;
+    advance("sdk");const call=await connect();evidence.real_stdio_connected=true;
+    advance("tenant-isolation");const foreign=await connect("qualification.foreign");assertAssetDenied(await foreign("aisb_host_describe"),["headless.forbidden","headless.unavailable"]);evidence.foreign_organization_refused=true;
     const other=await fixture.request("/api/workspaces",{token:agent.browser,organizationId,method:"POST",body:{command:{displayName:"Separate image workspace"},selectAfterCreate:false}});
     assert.equal(other.status,201);const described=assetValue(await call("aisb_host_describe"));
     assertAssetDenied(await call("aisb_model_metadata",{hostIncarnationId:described.hostIncarnationId,workspaceId:other.body.value.workspace.workspaceId,
       selection:{kind:"record",modelRecordId:input.modelRecordId}}),["headless.forbidden","headless.not-found"]);evidence.other_workspace_model_refused=true;
-    stage="browser";browser=await chromium.launch({channel:"chrome",headless:true,args:[`--ignore-certificate-errors-spki-list=${fixture.browserPin}`]});
+    advance("browser");browser=await chromium.launch({channel:"chrome",headless:true,args:[`--ignore-certificate-errors-spki-list=${fixture.browserPin}`]});
     const context=await browser.newContext({viewport:{width:1280,height:900},acceptDownloads:false,serviceWorkers:"block"});
     await context.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
     await context.addInitScript(({origin,token})=>{if(location.origin===origin)localStorage.setItem("ai-system-builder.paired-device-token",token);},{origin,token:agent.browser});
@@ -92,7 +105,7 @@ export async function qualifyManagedImageWorkflow(){
       assert.match(response.headers()["content-type"]??"",/^text\/html(?:;|$)/i);
     };
     // Confirm the real shell route before starting any expensive generation.
-    stage="artifact-document";
+    advance("artifact-document");
     requireArtifactDocument(await page.goto(`${origin}${artifactPath}`,{waitUntil:"domcontentloaded",timeout:20_000}));
     evidence.artifact_document_loaded=true;
     await page.getByRole("button",{name:"Artifacts",exact:true}).waitFor({timeout:20_000});
@@ -121,10 +134,12 @@ export async function qualifyManagedImageWorkflow(){
         await details.getByRole("button",{name:"Close model details",exact:true}).click();
       },
       async showImported(reference,images){
-        stage="saved-image-reference";
+        advance("saved-image-reference");
         assert.equal(reference.workspaceId,input.workspaceId);assert.equal(reference.images.length,1);assert.equal(images.length,1);
         const inspect=async(reloaded:boolean)=>{const phase=reloaded?"saved-image-reloaded":"saved-image-initial";
-          stage=phase+"-navigation";await page.getByRole("button",{name:"Artifacts",exact:true}).click();await page.getByRole("tab",{name:"Artifact Browser",exact:true}).click();
+          advance(phase+"-navigation");await page.getByRole("button",{name:"Artifacts",exact:true}).click();await page.getByRole("tab",{name:"Artifact Browser",exact:true}).click();
+          // Keep these quick UI checks in the final failure phase without
+          // spending checkpoint slots on every substep of both reloads.
           stage=phase+"-list";
           const items=await readArtifactHostState(page,{host:"thin-chrome",workspaceId:input.workspaceId,key:"",mode:"list"});
           assert.ok(Array.isArray(items));assert.equal(items.length,1);const item=items[0];assert.equal(item.originalName,"Saved qualification image-1.png");
@@ -132,39 +147,44 @@ export async function qualifyManagedImageWorkflow(){
           const detail=page.locator("section").filter({has:page.getByRole("heading",{name:"Artifact Browser",exact:true})}).last();
           await detail.getByRole("button",{name:item.originalName,exact:true}).click();
           await expect(detail.locator("dt").filter({hasText:/^Selected key/}).locator("xpath=following-sibling::dd[1]")).toHaveText(item.storageKey);
-          stage=phase+"-bytes";
+          advance(phase+"-bytes");
           const stored=await readArtifactHostState(page,{host:"thin-chrome",workspaceId:input.workspaceId,key:item.storageKey,mode:"image-inspect"});
           assert.deepEqual(stored,{requestedWorkspaceId:input.workspaceId,storageKey:item.storageKey,originalName:item.originalName,sourceKind:"generated",sizeBytes:images[0].byteLength,
             sha256:images[0].sha256,contentAvailable:true,hasImportedBacking:false,hasPublishedBacking:false,width:images[0].width,height:images[0].height});
           if(!reloaded)evidence.initial_saved_bytes_confirmed=true;
-          stage=phase+"-preview";const preview=detail.getByRole("region",{name:"Artifact preview",exact:true}).getByRole("img");await expect(preview).toBeVisible();
+          advance(phase+"-preview");const preview=detail.getByRole("region",{name:"Artifact preview",exact:true}).getByRole("img");await expect(preview).toBeVisible();
           await expect.poll(async()=>{try{return await preview.evaluate(readRenderedImageDimensions);}catch{return null;}},{timeout:120_000}).toEqual({width:images[0].width,height:images[0].height});
           if(!reloaded)evidence.initial_saved_preview_confirmed=true;};
-        await inspect(false);stage="saved-image-reload-document";
+        await inspect(false);advance("saved-image-reload-document");
         requireArtifactDocument(await page.reload());evidence.reloaded_artifact_document_confirmed=true;
-        stage="saved-image-reload-workspace";
+        advance("saved-image-reload-workspace");
         await expect(page.getByLabel("Select current workspace",{exact:true})).toHaveValue(input.workspaceId,{timeout:60_000});
         await inspect(true);evidence.saved_image_survives_reload=true;
       },
     };
     image=await runHeadlessImageWorkflow({call,ui,inputs:{workspaceId:input.workspaceId,modelRecordId:input.modelRecordId,fileName:APPROVED_IMAGE_INPUT.fileName,
-      byteLength:APPROVED_IMAGE_INPUT.byteLength,sha256:APPROVED_IMAGE_INPUT.sha256},stage:value=>{stage=value;}});Object.assign(evidence,image.evidence);passed=true;
+      byteLength:APPROVED_IMAGE_INPUT.byteLength,sha256:APPROVED_IMAGE_INPUT.sha256},stage:advance});Object.assign(evidence,image.evidence);passed=true;
   }catch(error){failureStage=stage;failureCode=error instanceof AssetWorkflowDiagnosticError?error.code:"qualification.managed-image-workflow";
     toolCode=error instanceof AssetWorkflowDiagnosticError?error.toolCode:undefined;
   }finally{
-    stage="cleanup";
+    checkpoint("cleanup-browser");
     try{await browser?.close();evidence.browser_closed=!!browser;}catch{cleanupFailed=true;}
+    checkpoint("cleanup-sdk");
     let sdkClosed=clients.length>0;for(const client of clients.reverse())try{await client.close();}catch{sdkClosed=false;cleanupFailed=true;}evidence.sdk_closed=sdkClosed;
+    checkpoint("cleanup-server");
     try{await fixture?.stop();evidence.original_server_closed=!!fixture;
       if(fixture){assert.equal(fixture.report.status,"completed");assert.equal(fixture.report.checks.image_original_worker_native_exit,true);assert.equal(fixture.report.checks.image_native_observers_closed,true);
         evidence.original_image_native_exit_confirmed=true;evidence.native_observers_closed=true;}}
     catch(error){cleanupFailed=true;shutdownFacts=managedImageFailureFacts(error);}
+    checkpoint("cleanup-database");
     try{if(database){assert.ok(databaseOperator);databaseOperator.stopDatabase(root,database.database_reference);evidence.fresh_database_stopped=true;}}catch{cleanupFailed=true;}
+    checkpoint("cleanup-source");
     try{await assertAssetSystemSourceIdentity(root,source);evidence.source_stable=true;}catch{cleanupFailed=true;}
     const hostEvidence=fixture?{...fixture.report,checks:{...fixture.report.checks}}:undefined;
     const imageFacts=image?{taskId:image.taskId,reviewDigest:image.reference.reviewDigest,sha256:image.images[0].sha256,byteLength:image.images[0].byteLength,
       width:image.images[0].width,height:image.images[0].height,assetId:image.reference.images[0].assetId,artifactId:image.reference.images[0].artifactId}:undefined;
-    try{if(fixture&&passed&&!cleanupFailed){
+    checkpoint("cleanup-profile");
+    try{if(fixture&&passed&&!cleanupFailed&&!markersFailed){
       assert.ok(fixture.retireImageProfile);
       const retired=await fixture.retireImageProfile(async()=>{
         const record=JSON.stringify({schema_version:"managed-image-host-pre-retirement-v1",source_revision:source,
@@ -176,13 +196,14 @@ export async function qualifyManagedImageWorkflow(){
       assert.equal(retired.fresh_profile_removed,true);evidence.fresh_profile_removed=true;
     }}
     catch(error){cleanupFailed=true;shutdownFacts=managedImageFailureFacts(error);}
-    const summary={schema_version:"managed-headless-image-workflow-v1",source_revision:source,status:passed&&!cleanupFailed?"passed":"failed",stage:passed&&!cleanupFailed?"complete":failureStage??stage,
-      failure_code:failureCode??null,tool_code:toolCode??null,cleanup_failed:cleanupFailed,evidence,shutdown_facts:shutdownFacts??null,host:hostEvidence??null,
+    const qualified=passed&&!cleanupFailed&&!markersFailed;
+    const summary={schema_version:"managed-headless-image-workflow-v1",source_revision:source,status:qualified?"passed":"failed",stage:qualified?"complete":failureStage??stage,
+      failure_code:failureCode??(markersFailed?"qualification.managed-image-checkpoint":null),tool_code:toolCode??null,cleanup_failed:cleanupFailed,markers_failed:markersFailed,evidence,shutdown_facts:shutdownFacts??null,host:hostEvidence??null,
       ...(imageFacts?{image:imageFacts}:{}),
       registered_client_withdrawal:"separate-original-managed-asset-journey",qualification_scope:"Original Managed/PostgreSQL/browser/MCP image feature only; no accuracy, aesthetics or parent pass."};
     await writeFile(path.join(directory,"summary.json"),JSON.stringify(summary,null,2)+"\n",{flag:"wx"});
   }
-  assert.ok(passed&&!cleanupFailed&&Object.values(evidence).every(value=>value===true),"The Managed image feature remains unqualified; inspect its bounded summary.");
+  assert.ok(passed&&!cleanupFailed&&!markersFailed&&Object.values(evidence).every(value=>value===true),"The Managed image feature remains unqualified; inspect its bounded summary.");
   process.stdout.write('{"status":"passed","feature":"managed-image-workflow"}\n');
 }
 if(require.main===module)void qualifyManagedImageWorkflow().catch(()=>{process.stderr.write(JSON.stringify({status:"failed",code:"qualification.managed-image-workflow",stage,diagnosticId})+"\n");process.exitCode=1;});
