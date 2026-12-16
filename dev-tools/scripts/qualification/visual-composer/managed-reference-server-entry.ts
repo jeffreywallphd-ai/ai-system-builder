@@ -107,7 +107,8 @@ async function main() {
         ...(preparer ? {pythonRuntimeEnvironmentPreparer:preparer} : {})});
       if (serveBrowser) {
         host.app.use("/assets", express.static(path.join(directory, "assets"), {dotfiles:"deny", index:false, redirect:false}));
-        host.app.get(["/", "/systems"], (_request, response) => response.sendFile("index.html", {root: directory}));
+        const browserPaths = imageProfile ? ["/", "/systems", "/artifacts"] : ["/", "/systems"];
+        host.app.get(browserPaths, (_request, response) => response.sendFile("index.html", {root: directory}));
       }
       return host;
     },

@@ -5031,3 +5031,8 @@ The visible-image check runs in the browser as a self-contained callback. Its
 serialized regression has no module helpers; it still requires a complete
 decoded 256 by 256 blob image before and after decoding. Original authenticated
 PNG bytes are verified separately. A preview fixture is not an app-host pass.
+
+The private image fixture also serves the original built app at `/artifacts`.
+The journey requires that exact same-origin HTML document before generation and
+on reload, then checks the current workspace and the saved image again. Other
+fixture paths, ordinary product routes and original API permissions are intact.

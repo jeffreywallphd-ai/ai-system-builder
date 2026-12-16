@@ -7,7 +7,7 @@ import {lstat,mkdir,realpath,writeFile} from "node:fs/promises";
 import {spawnSync} from "node:child_process";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
-import {chromium,expect,type Browser} from "@playwright/test";
+import {chromium,expect,type Browser,type Response} from "@playwright/test";
 import {startManagedReferenceHost} from "./managed-reference-host";
 import {captureManagedImageFixture} from "./headless-managed-image-profile";
 import {APPROVED_IMAGE_INPUT} from "./headless-image-inputs";
@@ -84,7 +84,18 @@ export async function qualifyManagedImageWorkflow(){
     await context.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
     await context.addInitScript(({origin,token})=>{if(location.origin===origin)localStorage.setItem("ai-system-builder.paired-device-token",token);},{origin,token:agent.browser});
     const page=await context.newPage();page.setDefaultTimeout(10_000);
-    await page.goto(`${origin}/systems`,{waitUntil:"domcontentloaded",timeout:20_000});await page.getByRole("heading",{name:"Systems",exact:true}).waitFor({timeout:20_000});
+    const artifactPath="/artifacts";
+    const requireArtifactDocument=(response:Response|null)=>{
+      assert.ok(response&&response.status()===200);
+      const address=new URL(response.url());
+      assert.equal(address.origin,origin);assert.equal(address.pathname,artifactPath);
+      assert.match(response.headers()["content-type"]??"",/^text\/html(?:;|$)/i);
+    };
+    // Confirm the real shell route before starting any expensive generation.
+    stage="artifact-document";
+    requireArtifactDocument(await page.goto(`${origin}${artifactPath}`,{waitUntil:"domcontentloaded",timeout:20_000}));
+    evidence.artifact_document_loaded=true;
+    await page.getByRole("button",{name:"Artifacts",exact:true}).waitFor({timeout:20_000});
     await switchFunctionalWorkspace(page,input.workspaceId);evidence.real_browser_workspace_committed=true;
     const dialog=page.getByRole("dialog",{name:"Review plan requests",exact:true});
     const close=async()=>{if(await dialog.isVisible())await dialog.getByRole("button",{name:"Close plan review",exact:true}).click();await dialog.waitFor({state:"hidden"});};
@@ -125,9 +136,15 @@ export async function qualifyManagedImageWorkflow(){
           const stored=await readArtifactHostState(page,{host:"thin-chrome",workspaceId:input.workspaceId,key:item.storageKey,mode:"image-inspect"});
           assert.deepEqual(stored,{requestedWorkspaceId:input.workspaceId,storageKey:item.storageKey,originalName:item.originalName,sourceKind:"generated",sizeBytes:images[0].byteLength,
             sha256:images[0].sha256,contentAvailable:true,hasImportedBacking:false,hasPublishedBacking:false,width:images[0].width,height:images[0].height});
+          if(!reloaded)evidence.initial_saved_bytes_confirmed=true;
           stage=phase+"-preview";const preview=detail.getByRole("region",{name:"Artifact preview",exact:true}).getByRole("img");await expect(preview).toBeVisible();
-          await expect.poll(async()=>{try{return await preview.evaluate(readRenderedImageDimensions);}catch{return null;}},{timeout:120_000}).toEqual({width:images[0].width,height:images[0].height});};
-        await inspect(false);stage="saved-image-reload";await page.reload();await expect(page.getByLabel("Select current workspace",{exact:true})).toHaveValue(input.workspaceId,{timeout:60_000});await inspect(true);evidence.saved_image_survives_reload=true;
+          await expect.poll(async()=>{try{return await preview.evaluate(readRenderedImageDimensions);}catch{return null;}},{timeout:120_000}).toEqual({width:images[0].width,height:images[0].height});
+          if(!reloaded)evidence.initial_saved_preview_confirmed=true;};
+        await inspect(false);stage="saved-image-reload-document";
+        requireArtifactDocument(await page.reload());evidence.reloaded_artifact_document_confirmed=true;
+        stage="saved-image-reload-workspace";
+        await expect(page.getByLabel("Select current workspace",{exact:true})).toHaveValue(input.workspaceId,{timeout:60_000});
+        await inspect(true);evidence.saved_image_survives_reload=true;
       },
     };
     image=await runHeadlessImageWorkflow({call,ui,inputs:{workspaceId:input.workspaceId,modelRecordId:input.modelRecordId,fileName:APPROVED_IMAGE_INPUT.fileName,
