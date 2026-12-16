@@ -2,8 +2,8 @@
 
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
-- Status: `ready`
-- Updated: `2026-12-16T23:15:03Z`
+- Status: `executing`
+- Updated: `2026-12-16T23:19:57Z`
 
 ## Objective
 
@@ -146,7 +146,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `completed` |
 | 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `completed` |
 | 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `completed` |
-| 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `pending` |
+| 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `implementing` |
 
 ## Increment 1: Use chat tools to author systems and keep saved data synchronized
 
@@ -982,7 +982,7 @@ Disable delegated image tools/presentation while preserving headed functionality
 ## Increment 13: Qualify coverage across the app
 
 - Id: `workspace-controls-and-product-qualification`
-- Status: `pending`
+- Status: `implementing`
 - Dependencies: `plan-from-written-request`, `data-acquisition-and-datasets`, `rag-and-context`, `models-training-and-generation`, `asset-selection-and-custom-creation`, `compose-build-test-publish`, `structured-chat-user-input`, `image-generation-and-output-import`
 
 Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests.
@@ -992,6 +992,28 @@ Deliver consistent support, discovery and actionable handoffs across the major p
 - **Cover workspace, settings and activity** (`workspace-and-settings`): Inspect authorized workspace and capability, support separately approved workspace actions, show safe effective settings, health and task notifications, and send an authorized user to exact setup, secret, identity or security UI when needed.
 - **Account for every major feature** (`capability-matrix`): Map feature, supported hosts, agent intent, typed operation, authority, takeover reveal, task behavior, test and explicit human-only outcomes to each relevant app surface.
 - **Run complete representative journeys** (`cross-product-eval`): Evaluate RAG, training, asset reuse and publishing workflows from written goals. Verify privacy and interruption behavior, compatibility, quality, latency and resource bounds. Run the consolidated exact candidate qualification.
+
+### Tasks by story
+
+Task counts show implementation tracking. Technical qualification remains separate.
+
+- **Cover workspace, settings and activity**: 0 of 7 tasks complete
+  - Read the current workspace and access status (`workspace-access-status`): planned
+  - Prepare an exact workspace action (`workspace-action-intent`): planned
+  - Connect the desktop workspace action to its existing owner (`desktop-workspace-action`): planned
+  - Connect the server workspace action to its existing owner (`managed-workspace-action`): planned
+  - Show safe Settings and readiness status (`workspace-settings-readiness`): planned
+  - Show safe updates for the current task (`workspace-task-activity`): planned
+  - Guide the user to the exact setup controls (`exact-setup-and-admin-handoffs`): planned
+- **Account for every major feature**: 0 of 2 tasks complete
+  - Define the format for the capability map (`capability-matrix-contract`): planned
+  - Account for each advertised app capability (`complete-headless-capability-crosswalk`): planned
+- **Run complete representative journeys**: 0 of 5 tasks complete
+  - Define how the three written-goal tests will be scored (`portfolio-test-policy`): planned
+  - Qualify complete RAG journeys from written goals (`rag-portfolio-journey`): planned
+  - Qualify complete training journeys from written goals (`training-portfolio-journey`): planned
+  - Qualify asset reuse and publishing from written goals (`asset-publishing-portfolio-journey`): planned
+  - Prepare the final qualification candidate (`final-current-candidate-qualification`): planned
 
 ### Deliverables
 
