@@ -6320,3 +6320,8 @@ accepted metadata does not prove native completion. No error, payload or task
 identifier is logged. Existing read deadlines and retirement checks still apply.
 Capture Node replies before portable decoding so active objects run no hooks.
 Malformed faults and unexpected success variants remain reply failures.
+
+For a confirmed start, use its original task ID for progress and output review.
+Check plan-to-task metadata after those observations and before import. The
+original held owner still refuses that metadata until its own settlement
+predicate passes; a succeeded status alone supplies no native-settlement proof.

@@ -16,7 +16,7 @@ function peer(fault?:string){
   const image={index:0,mediaType:"image/png",width:256,height:256,byteLength:512,sha256:"b".repeat(64)},reviewDigest="sha256:"+"c".repeat(64);
   const reference={workspaceId,taskId,reviewDigest,images:[{index:0,mediaType:"image/png",source:"generated",assetId:"image.fixture",artifactId:"artifacts/"+"d".repeat(64)}]};
   const plans=new Map<string,{operation:string;approved:boolean;withdrawn:boolean;used:number;mode?:string}>(),calls:string[]=[],modes:string[]=[],stages:string[]=[];
-  let generations=0,imports=0,polls=0,modelVisible=0,imageVisible=0,clientRevoked=false,direct=false,hostRefusals=0,sdkNegativeCalls=0;
+  let generations=0,imports=0,polls=0,modelVisible=0,imageVisible=0,clientRevoked=false,direct=false,hostRefusals=0,sdkNegativeCalls=0,outputReviews=0;
   const expiresAt=Date.now()+60_000;
   const denial=()=>({ok:false,code:"headless.forbidden"});
   const planState=(fingerprint:string)=>{const plan=plans.get(fingerprint)!;return {ok:true,value:{fingerprint,revision:plan.withdrawn?3:plan.approved?2:1,stepCount:1,
@@ -34,6 +34,7 @@ function peer(fault?:string){
         checkpointReference:{...inputs,updatedAt,sha256:fault==="checkpoint-hash"?"0".repeat(64):inputs.sha256},
         verification:{localBytes:"sha256-current-local",header:"safetensors-header-inspected",supplier:"not-checked",runtimeReadiness:"not-checked",nativeCustody:"not-checked"}}};
       if(kind==="image-plan"){
+        if(fault==="held-metadata"&&outputReviews===0)return {ok:false,code:"headless.unavailable"};
         if(fault==="start-unknown")return denial();if(fault==="start-lookup-failed")throw sdkFailure;
         if(fault==="start-active-lookup")return {ok:true,operation:"models.image-plan",value:activeObject()};
         return {ok:true,operation:"models.image-plan",value:{workspaceId,fingerprint:selection.fingerprint,step:1,taskId:fault==="task-mismatch"?randomUUID():taskId,nativeCustody:"not-checked"}};
@@ -44,7 +45,7 @@ function peer(fault?:string){
         if(fault==="start-status-failed")throw sdkFailure;
         return {ok:true,operation:"models.image-task",value:{workspaceId,taskId,status:fault==="terminal-failed"||fault==="start-task-failed"?"failed":++polls===1?"running":"succeeded"}};
       }
-      assert.equal(kind,"image-outputs");return {ok:true,operation:"models.review-images",value:{workspaceId,taskId,reviewDigest,
+      assert.equal(kind,"image-outputs");outputReviews++;return {ok:true,operation:"models.review-images",value:{workspaceId,taskId,reviewDigest,
         images:[{...image,width:fault==="wrong-output-size"?128:256}],importApprovalRequired:true}};
     }
     if(name==="aisb_preview_build_plan"){
@@ -94,10 +95,19 @@ function peer(fault?:string){
       finally{direct=false;}
       if(fault==="refusal-state-drift")plans.get(request.input.fingerprint as string)!.approved=true;
     }};
-  let tick=0;return {inputs,ui,call,modes,calls,stages,sdkFailure,hooks:()=>activeHooks,counts:()=>({generations,imports,polls,modelVisible,imageVisible}),
+  let tick=0;return {inputs,ui,call,modes,calls,stages,sdkFailure,hooks:()=>activeHooks,outputReviews:()=>outputReviews,counts:()=>({generations,imports,polls,modelVisible,imageVisible}),
     refusalCounts:()=>({hostRefusals,sdkNegativeCalls}),
     options:{inputs,ui,call,stage:(value:string)=>{stages.push(value);},observeTerminal:(read:()=>Promise<string>)=>observeImageTerminal(read,()=>tick,async ms=>{tick+=ms;})}};
 }
+
+test("the full journey respects held image metadata and maps only after original output observation",async()=>{
+  const f=peer("held-metadata"),result=await runHeadlessImageWorkflow(f.options);
+  assert.equal(f.counts().generations,1);assert.equal(f.counts().imports,1);assert.equal(f.outputReviews(),1);
+  assert.ok(f.stages.indexOf("progress")<f.stages.indexOf("outputs"));
+  assert.ok(f.stages.indexOf("outputs")<f.stages.indexOf("generation-task-lineage"));
+  assert.ok(f.stages.indexOf("generation-task-lineage")<f.stages.indexOf("import-preview"));
+  assert.equal(result.evidence.original_plan_task_lineage,true);assert.equal(f.stages.at(-1),"complete");
+});
 
 for(const [fault,finalStage,taskReads]of [
   ["start-accepted","generation-start-fault-accepted-running",1],

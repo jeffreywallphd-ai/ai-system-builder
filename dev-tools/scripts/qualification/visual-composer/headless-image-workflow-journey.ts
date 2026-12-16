@@ -187,9 +187,6 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   }
   const taskId=started.value.reference.taskId;
   assert.ok(isHeadlessHostIncarnationId(taskId));evidence.approved_original_task=true;await ui.close();
-  stage("generation-task-lineage");const mapped=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.image-plan",input:{...scope,fingerprint:generationPlan.fingerprint,step:1}},
-    {kind:"image-plan",fingerprint:generationPlan.fingerprint,step:1});
-  assert.ok(mapped.operation==="models.image-plan");assert.equal(mapped.value.taskId,taskId);evidence.original_plan_task_lineage=true;
   stage("progress");let observations=0;
   await(options.observeTerminal??observeImageTerminal)(async()=>{
     const status=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.image-task",input:{...scope,taskId}}, {kind:"image-task",taskId});
@@ -198,6 +195,11 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   stage("outputs");const reviewed=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.review-images",input:{...scope,taskId}},{kind:"image-outputs",taskId});
   assert.ok(reviewed.operation==="models.review-images"&&reviewed.value.importApprovalRequired===true&&reviewed.value.images.length===1);
   const images=reviewed.value.images;assert.equal(images[0].width,256);assert.equal(images[0].height,256);evidence.exact_output_reviewed=true;
+  // Active progress uses the original ACK task ID. Plan metadata is deliberately
+  // unavailable through a held parent; the original owner must settle first.
+  stage("generation-task-lineage");const mapped=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.image-plan",input:{...scope,fingerprint:generationPlan.fingerprint,step:1}},
+    {kind:"image-plan",fingerprint:generationPlan.fingerprint,step:1});
+  assert.ok(mapped.operation==="models.image-plan");assert.equal(mapped.value.taskId,taskId);evidence.original_plan_task_lineage=true;
   const importPlan=await propose("import",{operation:"models.import-images",idempotencyKey:randomUUID(),name:"Saved qualification image",
     taskId,reviewDigest:reviewed.value.reviewDigest,images});
   await refuse({...scope,fingerprint:importPlan.fingerprint,approvalRevision:importPlan.revision,step:1},"pending","import-refusal");evidence.unapproved_import_refused=true;
