@@ -26,7 +26,7 @@ def state_bytes(value):
 
 
 MAX_ARCHIVES = 2048
-MAX_ARCHIVE_INPUT_BYTES = 64 * 1024 * 1024
+MAX_ARCHIVE_INPUT_BYTES = 128 * 1024 * 1024
 MAX_ARCHIVE_BATCH = 128
 MAX_ARCHIVE_EVENTS = MAX_ARCHIVES
 STORAGE_SCHEMA = "development-state-storage-v1"
@@ -84,7 +84,7 @@ class Records:
 
         The physical index is bounded to MAX_JSON; combined archive input is
         bounded to MAX_ARCHIVE_INPUT_BYTES. Loading at most their combined
-        72 MiB does not increase any individual JSON,
+        136 MiB does not increase any individual JSON,
         journal, model, process or disk admission limit.
         """
         return self._load_storage()[0]

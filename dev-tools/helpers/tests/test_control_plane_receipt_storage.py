@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from control_plane.common import digest, read_json
 from control_plane.contracts import ControlError
-from control_plane.records import Records, STORAGE_SCHEMA as ARCHIVE_STORAGE_SCHEMA
+from control_plane.records import Records, STORAGE_SCHEMA as ARCHIVE_STORAGE_SCHEMA, MAX_ARCHIVE_INPUT_BYTES, MAX_JSON, MAX_ARCHIVES
 from control_plane.receipt_storage import ReceiptObjects, REFERENCE_SCHEMA, STORAGE_SCHEMA
 from control_plane.storage import canonical_bytes
 from test_control_plane_archives import archive_request
@@ -119,6 +119,36 @@ class ReceiptStorageTests(unittest.TestCase):
         self.assertEqual(self.records.load()["work_items"], before)
         with patch("control_plane.records.MAX_ARCHIVES", 1), self.assertRaises(ControlError):
             self.records.load()
+
+    def test_approved_byte_allowance_keeps_the_exact_combined_boundary_and_atomic_refusal(self):
+        self.assertEqual(MAX_ARCHIVE_INPUT_BYTES, 128 * 1024 * 1024)
+        self.assertEqual(MAX_JSON, 8 * 1024 * 1024)
+        self.assertEqual(MAX_ARCHIVES, 2048)
+        self.records.mutate(lambda s: s["work_items"]["work-b"].update(status="complete"))
+        self.records.archive_completed(archive_request(self.records, ["work-b"]))
+        self.migrate()
+        before = self.records.load()["work_items"]
+        inventory = self.inventory()
+        archive_bytes = sum(p.stat().st_size for p in self.records._archive_directory().glob("*.json"))
+        store = ReceiptObjects(self.root)
+        wire = read_json(self.records.path)["state"]["work_items"]
+        refs = store.references(wire)
+        self.assertEqual(len(refs), 1)
+        total = archive_bytes + sum(store.leaf(ref["object_digest"])[1].st_size for _, _, ref in refs)
+        with patch("control_plane.records.MAX_ARCHIVE_INPUT_BYTES", total):
+            self.assertEqual(self.records.load()["work_items"], before)
+            self.records.preflight_mutation(lambda s: None)
+            with self.assertRaises(ControlError):
+                self.records.preflight_mutation(lambda s: s["work_items"]["work-a"]["receipts"].append(
+                    synthetic_receipt("work-a", "must not be published")))
+        self.assertEqual(self.inventory(), inventory)
+        with patch("control_plane.records.MAX_ARCHIVE_INPUT_BYTES", total - 1), \
+                patch.object(self.records, "_read_archive") as archive_read, patch.object(store.__class__, "read") as receipt_read:
+            with self.assertRaises(ControlError):
+                self.records.load()
+            archive_read.assert_not_called()
+            receipt_read.assert_not_called()
+        self.assertEqual(self.inventory(), inventory)
 
     def test_stale_duplicate_unknown_and_malformed_migrations_do_not_publish(self):
         good = request(self.records)

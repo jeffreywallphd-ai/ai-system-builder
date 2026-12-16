@@ -3308,14 +3308,21 @@ archive objects deny full loading. Normal mutation cannot edit archived work.
 Legacy state and journals remain readable. New recovery matches aligned physical
 and logical predecessors and verifies the final index. It retains unfinished
 journals and harmless unreferenced objects instead of deleting them. Per-file and
-journal limits remain 8 MiB; aggregate archive input is capped at 64 MiB and 2,048 objects,
+journal limits remain 8 MiB; referenced archives and immutable receipts share
+128 MiB of history input and a combined 2,048-object limit,
 with at most 128 IDs per request and 2,048 archive audit entries. Each successful
 archive event consumes at least one new archive object, so its event ceiling
 matches the existing object ceiling. All earlier audit entries remain unchanged.
 Each archive object and source snapshot also retains its 8 MiB limit. The
-separate aggregate allowance admits at most 72 MiB of serialized input for a
+separate aggregate allowance admits at most 136 MiB of serialized input for a
 full logical read, including the physical state. Hashes, immutable objects,
 single-link and non-reparse checks, conflict detection and recovery are unchanged.
+The byte-only change is explicitly user-approved. It preserves every old record
+and failure and does not change individual limits or qualify any roadmap task.
+Whole focused storage/recovery/projection and routing programs check the current
+source. The serialized-input limit is not an RSS guarantee. A future rollback
+must preserve history: do not lower the bound once admitted input exceeds 64 MiB
+without a separately approved lossless migration.
 
 If capacity prevents even a repair work record, do not raise the limit, delete
 records, invent a claim or reuse an unrelated work item. Prepare a narrow

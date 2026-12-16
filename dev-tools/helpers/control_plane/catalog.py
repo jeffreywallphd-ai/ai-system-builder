@@ -60579,6 +60579,38 @@ ARCHIVE_ALLOWANCE_GUARDS = {'dev-tools/helpers/control_plane/records.py': (
 
 
 
+# The separately approved byte-only change preserves the earlier source guards.
+# It admits no new object, individual file, runtime or qualification authority.
+HISTORY_BYTE_ALLOWANCE_SCOPE = (
+    'dev-tools/helpers/control_plane/records.py',
+    'dev-tools/helpers/control_plane/catalog.py',
+    'dev-tools/helpers/tests/test_control_plane_archives.py',
+    'dev-tools/helpers/tests/test_control_plane_receipt_storage.py',
+    'dev-tools/helpers/tests/test_control_plane_history_allowance.py',
+    'dev-tools/helpers/README.md', 'dev-tools/README.md',
+    'docs/diagnostics/ai-development-control-plane.md',
+)
+HISTORY_BYTE_ALLOWANCE_CONTROLLERS = (
+    'dev-tools.helpers.tests.test_control_plane_history_allowance',
+    'dev-tools.helpers.tests.test_control_plane_receipt_storage',
+    'dev-tools.helpers.tests.test_control_plane_archives',
+    'dev-tools.helpers.tests.test_control_plane_journal_capacity',
+    'dev-tools.helpers.tests.test_control_plane_snapshots',
+    'dev-tools.helpers.tests.test_control_plane_delivery',
+    'dev-tools.helpers.tests.test_control_plane_archive_allowance',
+    'dev-tools.helpers.tests.test_control_plane_local_usage',
+    'dev-tools.helpers.tests.test_control_plane_user_presentation',
+    'dev-tools.helpers.tests.test_control_plane_criterion_presentation',
+    'dev-tools.helpers.tests.test_control_plane_review_wire',
+    'dev-tools.helpers.tests.test_control_plane_receipt_check',
+)
+HISTORY_BYTE_ALLOWANCE_REQUIRED = tuple(dict.fromkeys(HISTORY_BYTE_ALLOWANCE_SCOPE + tuple(
+    name.replace('.', '/') + '.py' for name in HISTORY_BYTE_ALLOWANCE_CONTROLLERS)))
+HISTORY_BYTE_ALLOWANCE_GUARDS = {'dev-tools/helpers/control_plane/records.py': (
+    'fab563d9abf973563a0ab5eb60baf3fd4a7d8830b15127cac5687e2dadf3641b', (
+        ('MAX_ARCHIVE_INPUT_BYTES = 128 * 1024 * 1024', 'MAX_ARCHIVE_INPUT_BYTES = 64 * 1024 * 1024'),
+        ('        136 MiB does not increase any individual JSON,', '        72 MiB does not increase any individual JSON,'))) }
+
 # Normal Desktop app startup: only the exact reversible bootstrap delta narrows its broad entry point.
 DESKTOP_ASSISTANT_ACTIVATION_SCOPE = ('modules/hosts/desktop/composition/composeDesktopApplicationHost.ts',
  'modules/hosts/desktop/composition/tests/desktop-application-assistant.unit.test.ts',
@@ -68647,6 +68679,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             part for name in ("test_control_plane_headless_image_artifact_review.", "test_control_plane_desktop_headless_images.",
                 "test_control_plane_managed_headless_images.", "test_control_plane_focused.") for part in ("-k", name)]
         controller["timeout"] = min(controller["timeout"], 1200)
+    if (len(paths) == len(set(paths)) and set(paths) == set(HISTORY_BYTE_ALLOWANCE_SCOPE)
+            and explicit_required <= {"documentation", "agent-support"}
+            and _DeferredSupport(root, HISTORY_BYTE_ALLOWANCE_REQUIRED)
+            and _asset_bridge_only(root, paths, HISTORY_BYTE_ALLOWANCE_GUARDS)):
+        ids = {"documentation", "agent-support", "control-plane"}
+        selected = [check for check in checks if check["id"] in ids]
+        for name in paths:
+            covered[name] = ["documentation" if name.endswith(".md") else "control-plane"]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", *HISTORY_BYTE_ALLOWANCE_CONTROLLERS]
+        controller["timeout"] = min(controller["timeout"], 600)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

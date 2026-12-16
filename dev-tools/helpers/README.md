@@ -364,14 +364,26 @@ formatting does not grant qualification or remove old work. Capacity and
 interrupted-recovery regressions are in
 `tests/test_control_plane_journal_capacity.py`.
 
-Completed history can occupy at most 64 MiB across 2,048 immutable archive
-objects. Each object, physical state file, snapshot and recovery journal still
-has an 8 MiB limit. A full logical read therefore admits at most 72 MiB of
-serialized state and archive input. Archival preserves every record, inner
+Referenced completed archives and immutable receipts share one 128 MiB history
+allowance and the existing combined 2,048-object limit. Each object, physical
+state file, snapshot and recovery journal still has an 8 MiB limit. A full logical
+read therefore admits at most 136 MiB of serialized state and history input.
+This input-size bound is not a measured process-memory guarantee.
+Archival preserves every record, inner
 digest and failed attempt; it does not grant a test pass. Aggregate overflow is
 refused before history hydration or archive publication.
-The archive audit ceiling also remains equal to the object ceiling. The count
-increase does not raise any byte limit or permit removal of previous history.
+The archive audit ceiling remains equal to the object ceiling. This byte-only
+increase changes neither count and permits no removal of previous history.
+
+The separately approved byte-only maintenance profile requires its complete
+eight-file scope, every regular supporting file and the exact reversible records
+delta. It runs whole archive, receipt, journal, snapshot, delivery, projection and
+routing programs plus documentation and agent gates. It preserves earlier source
+guards and keeps missing, foreign, duplicate, nonregular, broader or unrecognized
+changes conservative. Exact overflow refuses before hydration or publication;
+the larger allowance cannot override a file or object limit or grant a pass.
+Never lower it after admitted history exceeds the old bound without a separately
+approved lossless migration. Preserved unreferenced files are not deleted.
 
 Roadmap state is separate from that local store. Its unchanged one-MiB physical
 limit can use v1 container pooling and v2 string-value pooling for repeated full
