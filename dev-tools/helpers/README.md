@@ -1286,3 +1286,16 @@ an explicit request for it is preserved and has the existing900second run cap.
 The actual command requires `--run-managed`; imported definitions cannot start
 Docker, a browser, the app or a model. Controlled lifecycle peers do not establish
 native, real-model, PostgreSQL/browser or parent qualification.
+
+The exact six-file paired Model download definition cohort retains the whole
+journey program, strict changed consumers and seven original Model contract/Root
+compatibility programs, plus documentation, architecture and agent gates. Its
+focused controller program covers routing and conservative fallback. Explicit
+whole-controller intent stays whole. Missing support, duplicate/foreign paths,
+unrelated shared-catalog edits or broader intent retain conservative routing.
+Automatic discovery keeps its16entry dependencies within the existing reader
+bound; the complete cohort independently checks all18support files in bounded
+batches. Missing the final support file still refuses the narrow cohort.
+No actual Model/provider/browser/native run or accuracy scoring is selected by
+maintenance. Explicit actual-host requests are preserved for their own authority
+and prerequisites; they never become a source-definition pass.

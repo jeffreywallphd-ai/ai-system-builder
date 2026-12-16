@@ -4872,3 +4872,21 @@ test writes a bounded immutable safe host/image report to a separate evidence
 folder and flushes it before retiring the profile. Publication failure retains
 the profile. The final summary follows retirement. All current read,
 resource, storage and retry controls stay in place; no90second read is enabled.
+
+The shared `headless-model-download-journey.ts` defines the assistant download,
+completion review and separately approved Save flow for paired host tests. It
+checks the pinned source metadata digest, original task/plan lineage, reviewed
+file counts/bytes and exact saved reference. It exercises both approval modes,
+Save replay, withdrawal and current read denial. Original task observations are
+finite; unknown, lost or failed responses grant no automatic download retry,
+settlement or cleanup credit. The SDK reply is captured as bounded passive data
+before decoding. The definition changes no app permissions or resource limits.
+
+Its whole Node test program uses the original Desktop/Managed tool broker and
+schemas with controlled application/UI peers. Each negative test must reach its
+intended stage, so an unrelated earlier error cannot count as its refusal pass.
+These tests qualify the shared definition only. Actual browser/app, source bytes,
+worker/native execution and profile cleanup remain the owning host tests' work.
+Run only the focused definition and original Model compatibility checks while
+preparing those hosts; no model acquisition, accuracy scoring or aggregate suite
+is part of source maintenance.

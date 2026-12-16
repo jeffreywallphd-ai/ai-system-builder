@@ -63436,6 +63436,56 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+# Download journey maintenance qualifies the shared definition, never an actual
+# model/provider/browser/native run. Explicit broader controller intent survives.
+PAIRED_MODEL_DOWNLOAD_SCOPE = (
+    "dev-tools/scripts/qualification/visual-composer/headless-model-download-journey.ts",
+    "dev-tools/scripts/qualification/tests/headless-model-download-journey.unit.test.ts",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_paired_model_download_journey.py",
+    "dev-tools/README.md", "dev-tools/helpers/README.md",
+)
+PAIRED_MODEL_DOWNLOAD_TESTS = (
+    "modules/contracts/headless/tests/headless-model-source-preview.unit.test.ts",
+    "modules/contracts/headless/tests/headless-model-download-plan.unit.test.ts",
+    "modules/contracts/headless/tests/headless-model-step-execution.unit.test.ts",
+    "modules/contracts/headless/tests/headless-model-metadata.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-model-download-host-review.unit.test.ts",
+    "modules/hosts/shared/composition/tests/ordinary-model-download-automation.unit.test.ts",
+    "modules/hosts/shared/composition/tests/ordinary-model-direct-download-automation.unit.test.ts",
+)
+PAIRED_MODEL_DOWNLOAD_REQUIRED = PAIRED_MODEL_DOWNLOAD_SCOPE + PAIRED_MODEL_DOWNLOAD_TESTS + (
+    "modules/adapters/transport/headless-mcp/createHeadlessToolBroker.ts",
+    "modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts",
+    "modules/application/use-cases/model/original-model-task-support.ts",
+    "modules/hosts/shared/composition/tests/headless-model-download-root-fixture.ts",
+    "dev-tools/helpers/tests/test_control_plane_focused.py",
+)
+PAIRED_MODEL_DOWNLOAD_CHECKS = {"documentation", "architecture", "agent-support", "control-plane",
+    "paired-model-download-journey-unit", "paired-model-download-journey-types", "paired-model-download-original-compatibility"}
+PUBLISHED_FORM_CHECKS.update({
+    "paired-model-download-journey-unit": {
+        "automatic_sources": PAIRED_MODEL_DOWNLOAD_SCOPE[:2] + PAIRED_MODEL_DOWNLOAD_SCOPE[3:4],
+        # The original presence reader accepts16paths per batch. Automatic
+        # admission stays bounded; the closed cohort separately requires all18.
+        "automatic_required_files": PAIRED_MODEL_DOWNLOAD_REQUIRED[:16],
+        "automatic_coverage_sources": PAIRED_MODEL_DOWNLOAD_SCOPE, "sources": PAIRED_MODEL_DOWNLOAD_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--", PAIRED_MODEL_DOWNLOAD_SCOPE[1]),
+        "timeout": 120,
+    },
+    "paired-model-download-journey-types": {
+        "companion_to": "paired-model-download-journey-unit", "sources": PAIRED_MODEL_DOWNLOAD_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable") + PAIRED_MODEL_DOWNLOAD_SCOPE[:2],
+        "timeout": 180,
+    },
+    "paired-model-download-original-compatibility": {
+        "companion_to": "paired-model-download-journey-unit", "sources": PAIRED_MODEL_DOWNLOAD_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--") + PAIRED_MODEL_DOWNLOAD_TESTS,
+        "timeout": 240,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68412,6 +68462,23 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
 # BEGIN USER INPUT PROFILE ROUTING
     selected, covered = user_input_checks.refine(root, paths, explicit_required, checks, selected, covered)
 # END USER INPUT PROFILE ROUTING
+    # This source-only definition has no automatic actual-host execution. Keep
+    # an explicitly requested whole controller run whole, even in this cohort.
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(PAIRED_MODEL_DOWNLOAD_SCOPE)
+            and (set(paths).intersection(PAIRED_MODEL_DOWNLOAD_SCOPE[:2] + PAIRED_MODEL_DOWNLOAD_SCOPE[3:4])
+                 or "paired-model-download-journey-unit" in explicit_required)
+            and explicit_required <= PAIRED_MODEL_DOWNLOAD_CHECKS
+            and _DeferredSupport(root, PAIRED_MODEL_DOWNLOAD_REQUIRED)):
+        selected = [check for check in checks if check["id"] in PAIRED_MODEL_DOWNLOAD_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "paired-model-download-journey-unit", "paired-model-download-journey-types", "paired-model-download-original-compatibility"}
+            covered[name] = sorted(set(covered[name]) & PAIRED_MODEL_DOWNLOAD_CHECKS | related)
+        if "control-plane" not in explicit_required:
+            controller = next(check for check in selected if check["id"] == "control-plane")
+            controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
+                "-p", "test_control_plane*.py", "-k", "test_control_plane_paired_model_download_journey.", "-k", "test_control_plane_focused."]
+            controller["timeout"] = min(controller["timeout"], 1200)
     # Finalize the closed registry profile after other routing refinements.
     # Its guides must not accidentally select model/context execution cohorts.
     # Mixed, duplicate, unknown or explicitly broader intent remains conservative.
