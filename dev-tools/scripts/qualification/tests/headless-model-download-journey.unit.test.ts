@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import {createHash, randomUUID} from "node:crypto";
 import {createHeadlessToolBroker} from "../../../../modules/adapters/transport/headless-mcp/createHeadlessToolBroker";
 import type {HeadlessCatalogForward, HeadlessCatalogForwardResult} from "../../../../modules/adapters/transport/headless-mcp/headlessCatalogForwarding";
-import {runHeadlessModelDownloadJourney, observeDownloadTerminal, type DownloadJourneyUi} from "../visual-composer/headless-model-download-journey";
+import {runHeadlessModelDownloadJourney, runHeadlessModelDownloadCancellationJourney, observeDownloadTerminal,
+  observeDownloadCancellation, type DownloadJourneyUi} from "../visual-composer/headless-model-download-journey";
 import type {AssetToolCall} from "../visual-composer/headless-asset-workflow-journey";
 import type {HeadlessModelTaskValue} from "../../../../modules/contracts/headless";
 
 /** Original broker/schema forwarding with controlled application and UI peers.
  * No actual app, provider bytes, worker, native process or cleanup is qualified. */
-function peer(fault?: string, managed = false) {
+function peer(fault?: string, managed = false, cancellation = false) {
   const hostIncarnationId = randomUUID(), workspaceId = "workspace.download-journey", taskId = randomUUID();
   const modelRecordId = "model_headless_" + "d".repeat(32), revision = "a".repeat(40), modelId = "Fixture/test-model";
   const source = {provider: "huggingface", modelId, revision, format: "transformers-safetensors", license: {kind: "unknown"},
@@ -20,14 +21,18 @@ function peer(fault?: string, managed = false) {
   const inputs = {workspaceId, modelId, revision, manifestDigest, allowedOrigins: ["https://huggingface.co"], maximumDurationSeconds: 2};
   type Plan = {operation: string; approved: boolean; withdrawn: boolean; used: number; mode?: string};
   const plans = new Map<string, Plan>(), operations: string[] = [], stages: string[] = [], views: string[] = [], modes: string[] = [];
-  let downloadFingerprint = "", starts = 0, saves = 0, polls = 0, revoked = false, trapCalls = 0;
+  let downloadFingerprint = "", starts = 0, saves = 0, polls = 0, revoked = false, trapCalls = 0, cancels = 0, cancelledReads = 0;
+  const cancellationLoss = new Error("Synthetic lost cancellation reply.");
   const denied = () => ({ok: false as const, code: "headless.forbidden" as const});
   const state = (fingerprint: string) => {const plan = plans.get(fingerprint)!; return {fingerprint, stepCount: 1,
     revision: plan.withdrawn ? 3 : plan.approved ? 2 : 1, expiresAt: Date.now() + 60_000, approvedSteps: plan.approved ? 1 : 0,
     status: plan.withdrawn ? "revoked" : plan.approved ? "approved" : "pending", ...(plan.mode ? {mode: plan.mode} : {})};};
   const task = () => ({workspaceId, taskId: fault === "wrong-task" ? randomUUID() : taskId,
     plan: {fingerprint: fault === "wrong-plan" ? "0".repeat(64) : downloadFingerprint, step: 1},
-    state: fault === "unknown" ? "unknown" : fault === "failed" ? "failed" : fault === "cancelled" ? "cancelled" : ++polls < 3 ? "running" : "succeeded",
+    state: cancellation ? !cancels ? "running" : (++cancelledReads, fault === "cancel-unknown" ? "unknown" :
+      fault === "cancel-failed" ? "failed" : fault === "cancel-completed" ? "succeeded" :
+      fault === "cancel-ack-only" ? "running" : "cancelled") :
+      fault === "unknown" ? "unknown" : fault === "failed" ? "failed" : fault === "cancelled" ? "cancelled" : ++polls < 3 ? "running" : "succeeded",
     percent: 50, registration: "requires-separate-approval", runtimeReadiness: "not-checked"});
   const reference = () => ({workspaceId, modelRecordId, taskId: fault === "save-task" ? randomUUID() : taskId,
     manifestDigest: fault === "save-digest" ? "sha256:" + "0".repeat(64) : manifestDigest, storageAuthority: "reference-only", runtimeReadiness: "not-checked"});
@@ -57,6 +62,17 @@ function peer(fault?: string, managed = false) {
       else {assert.equal(input.selection.fingerprint, downloadFingerprint); assert.equal(input.selection.step, 1);}
       return reply(task());
     }
+    if (request.operation === "models.cancel-download") {
+      assert.ok(cancellation); assert.equal(cancels++, 0, "A cancellation request must not be repeated.");
+      if (input.selection.kind === "task") assert.equal(input.selection.taskId, taskId);
+      else {assert.equal(input.selection.fingerprint, downloadFingerprint); assert.equal(input.selection.step, 1);}
+      if (fault === "cancel-unconfirmed") return {ok: false, code: "headless.operation-unconfirmed"};
+      return reply({workspaceId, taskId: fault === "cancel-wrong-task" ? randomUUID() : taskId,
+        plan: {fingerprint: fault === "cancel-wrong-plan" ? "0".repeat(64) : downloadFingerprint, step: 1},
+        state: fault === "cancel-ack-unknown" ? "unknown" : fault === "cancel-ack-failed" ? "failed" :
+          fault === "cancel-ack-completed" ? "succeeded" : fault === "cancel-ack-only" ? "cancelled" : "running", percent: null,
+        registration: "requires-separate-approval", runtimeReadiness: "not-checked", cancellationAccepted: fault !== "cancel-refused"});
+    }
     if (request.operation === "models.review-download") {
       assert.deepEqual(input.selection, {kind: "task", taskId});
       return reply({workspaceId, taskId, plan: {fingerprint: downloadFingerprint, step: 1}, modelId,
@@ -81,11 +97,17 @@ function peer(fault?: string, managed = false) {
     return {ok: true, value: {kind, operation: plan.operation, fingerprint: input.fingerprint, step: 1, approvalRevision: 2,
       expiresAt: Date.now() + 60_000, reference: plan.operation === "models.download" ? {workspaceId, taskId} : reference()}} as HeadlessCatalogForwardResult;
   };
-  const broker = createHeadlessToolBroker({managed, enablePlanReview: true, forward});
+  const broker = createHeadlessToolBroker({managed, enablePlanReview: true, enableModelTaskControl: cancellation, forward});
   const call: AssetToolCall = async (name, input = {}) => {
     const outcome = await broker.call({name, argumentsJson: JSON.stringify(input)}, {signal: new AbortController().signal, isCurrent: () => true});
     if (outcome.kind !== "reply") return {ok: false, code: "headless.unavailable"};
     const result = JSON.parse(outcome.resultJson);
+    if (name === "aisb_cancel_model_download") {
+      if (fault === "cancel-lost") throw cancellationLoss;
+      if (fault === "cancel-proxy") result.value.plan = new Proxy({}, {getPrototypeOf() {trapCalls++; throw Error("Do not reflect.");}});
+      if (fault === "cancel-getter") Object.defineProperty(result.value, "cancellationAccepted", {enumerable: true,
+        get() {trapCalls++; throw Error("Do not invoke.");}});
+    }
     if (name === "aisb_model_workflow" && input.selection && (input.selection as any).kind === "source") {
       if (fault === "nested-proxy") result.value.source.license = new Proxy({}, {getPrototypeOf() {trapCalls++; throw Error("Do not reflect.");}});
       if (fault === "getter") Object.defineProperty(result.value.source, "revision", {enumerable: true, get() {trapCalls++; throw Error("Do not invoke.");}});
@@ -102,9 +124,11 @@ function peer(fault?: string, managed = false) {
     async withdraw(fingerprint) {plans.get(fingerprint)!.withdrawn = true;}, async withdrawReadAccess() {revoked = true;},
   };
   let tick = 0;
-  return {broker, operations, stages, views, modes, counts: () => ({starts, saves, polls, trapCalls}), options: {inputs, ui, call,
+  return {broker, operations, stages, views, modes, cancellationLoss, counts: () => ({starts, saves, polls, trapCalls, cancels, cancelledReads}), options: {inputs, ui, call,
     stage: (stage: string) => {stages.push(stage);}, observeTerminal: (read: () => Promise<HeadlessModelTaskValue>, seconds: number) =>
-      observeDownloadTerminal(read, seconds, () => tick, async ms => {tick += ms;})}};
+      observeDownloadTerminal(read, seconds, () => tick, async ms => {tick += ms;}),
+    observeCancellation: (read: () => Promise<HeadlessModelTaskValue>, seconds: number) =>
+      observeDownloadCancellation(read, seconds, () => tick, async ms => {tick += ms;})}};
 }
 
 for (const managed of [false, true]) test(`original ${managed ? "Managed" : "Desktop"} broker forwards the whole separately approved journey`, async () => {
@@ -165,4 +189,58 @@ test("a successful read must complete strictly before the original observation d
     else await assert.rejects(pending);
     assert.equal(reads, 1); assert.equal(sleeps, 0);
   }
+});
+
+for (const managed of [false, true]) for (const selection of ["task", "plan-step"] as const)
+  test(`original ${managed ? "Managed" : "Desktop"} cancellation by ${selection} observes the original cancelled task`, async () => {
+    const f = peer(undefined, managed, true);
+    const result = await runHeadlessModelDownloadCancellationJourney({...f.options, cancellationSelection: selection});
+    assert.equal(f.counts().starts, 1); assert.equal(f.counts().cancels, 1); assert.equal(f.counts().saves, 0);
+    assert.equal(f.counts().cancelledReads, 2, "A cancelled read is required after acknowledgement and after withdrawal.");
+    assert.deepEqual(f.modes, ["whole-plan"]); assert.deepEqual(f.views, ["source", "download", "download"]);
+    assert.equal(f.stages.at(-1), "complete"); assert.ok(Object.values(result.evidence).every(value => value === true));
+    assert.equal(result.nativeCleanup, "not-qualified");
+    assert.equal(f.operations.some(op => /review-download|models.record|train|image|evaluate/.test(op)), false);
+  });
+
+for (const fault of ["cancel-refused", "cancel-wrong-task", "cancel-wrong-plan", "cancel-unconfirmed", "cancel-lost",
+  "cancel-proxy", "cancel-getter", "cancel-ack-unknown", "cancel-ack-failed", "cancel-ack-completed",
+  "cancel-unknown", "cancel-failed", "cancel-completed", "cancel-ack-only"])
+  test(`cancellation detects ${fault} at its owning stage with no repeated effect`, async () => {
+    const f = peer(fault, false, true);
+    const pending = runHeadlessModelDownloadCancellationJourney({...f.options, cancellationSelection: "task"});
+    if (fault === "cancel-lost") await assert.rejects(pending, error => error === f.cancellationLoss);
+    else await assert.rejects(pending);
+    assert.equal(f.stages.at(-1), ["cancel-unknown", "cancel-failed", "cancel-completed", "cancel-ack-only"].includes(fault)
+      ? "cancel-observation" : "cancel-request");
+    assert.equal(f.counts().starts, 1); assert.equal(f.counts().cancels, 1); assert.equal(f.counts().saves, 0);
+    assert.equal(f.counts().trapCalls, 0); assert.equal(f.stages.includes("complete"), false);
+    if (f.stages.at(-1) === "cancel-request") assert.equal(f.counts().cancelledReads, 0);
+    if (fault === "cancel-ack-only") assert.equal(f.counts().cancelledReads, 8, "The unchanged real clock bound ends observation before another read.");
+  });
+
+test("an unsupported cancellation selector fails before any source or effect request", async () => {
+  const f = peer(undefined, false, true);
+  await assert.rejects(runHeadlessModelDownloadCancellationJourney({...f.options, cancellationSelection: "foreign" as "task"}));
+  assert.deepEqual(f.operations, []); assert.equal(f.counts().starts, 0); assert.equal(f.counts().cancels, 0);
+});
+
+test("cancellation observation requires its own terminal read before the deadline and keeps the original count bound", async () => {
+  for (const state of ["succeeded", "failed", "unknown"] as const) {
+    let reads = 0;
+    await assert.rejects(observeDownloadCancellation(async () => {reads++; return {state} as HeadlessModelTaskValue;}, 1));
+    assert.equal(reads, 1);
+  }
+  for (const elapsed of [999, 1000, 1001]) {
+    let tick = 0, reads = 0;
+    const pending = observeDownloadCancellation(async () => {reads++; tick = elapsed; return {state: "cancelled"} as HeadlessModelTaskValue;},
+      1, () => tick, async () => {});
+    if (elapsed < 1000) assert.equal((await pending).state, "cancelled"); else await assert.rejects(pending);
+    assert.equal(reads, 1);
+  }
+  for (const budget of [0, NaN, Infinity, 3601, 1.1])
+    await assert.rejects(observeDownloadCancellation(async () => {assert.fail("No read");}, budget));
+  let reads = 0;
+  await assert.rejects(observeDownloadCancellation(async () => {reads++; return {state: "running"} as HeadlessModelTaskValue;}, 1, () => 0, async () => {}));
+  assert.equal(reads, 5);
 });

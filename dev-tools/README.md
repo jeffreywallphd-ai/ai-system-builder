@@ -4896,6 +4896,17 @@ finite; unknown, lost or failed responses grant no automatic download retry,
 settlement or cleanup credit. The SDK reply is captured as bounded passive data
 before decoding. The definition changes no app permissions or resource limits.
 
+The separate `runHeadlessModelDownloadCancellationJourney` reuses that same
+source, approval and start preparation. It sends one cancellation for the exact
+task or plan-step, checks its typed acknowledgement, then reads the original
+task until its state is cancelled. It shows the original task before and after
+that observation, checks plan withdrawal and read revocation, and requests no
+Save. Refused, foreign, malformed or lost replies stop the test without a second
+cancellation. Unknown, failed, completed, stuck or late observations cannot pass.
+The existing clock/count bounds apply before and after each read. Cancelled task
+metadata does not prove worker, IO or native shutdown; the result explicitly
+keeps physical cleanup unqualified for the owning real-host test.
+
 Its whole Node test program uses the original Desktop/Managed tool broker and
 schemas with controlled application/UI peers. Each negative test must reach its
 intended stage, so an unrelated earlier error cannot count as its refusal pass.

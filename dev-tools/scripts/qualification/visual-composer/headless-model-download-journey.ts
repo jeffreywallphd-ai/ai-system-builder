@@ -5,7 +5,7 @@ import {createHash, randomUUID} from "node:crypto";
 import {setTimeout as pause} from "node:timers/promises";
 import {captureOriginalModelData} from "../../../../modules/application/use-cases/model/original-model-task-support";
 import {readHeadlessModelSourcePreviewValue, readHeadlessModelTaskValue, readHeadlessModelDownloadReviewValue,
-  readHeadlessModelRecord, readHeadlessPlanReviewAgentResult, readHeadlessPlanStepResult, isHeadlessHostIncarnationId,
+  readHeadlessModelRecord, readHeadlessModelTaskCancellationResult, readHeadlessPlanReviewAgentResult, readHeadlessPlanStepResult, isHeadlessHostIncarnationId,
   type HeadlessModelTaskValue, type HeadlessSavedModelReference, type HeadlessModelSourcePreview,
   type HeadlessModelDownloadReviewValue} from "../../../../modules/contracts/headless";
 import {createWorkspaceId} from "../../../../modules/contracts/workspace";
@@ -28,32 +28,49 @@ export interface DownloadJourneyUi {
   withdrawReadAccess(): Promise<void>;
 }
 export type DownloadJourneyStage = "source" | "download-proposal" | "download-approval" | "download-start" |
-  "progress" | "review" | "save-proposal" | "save-approval" | "save" | "inventory" | "withdrawal" | "complete";
+  "progress" | "review" | "save-proposal" | "save-approval" | "save" | "inventory" | "withdrawal" |
+  "cancel-request" | "cancel-observation" | "cancel-view" | "cancel-withdrawal" | "complete";
 
 /** Observation only. Unknown/failed/cancelled or a lost read stops the journey;
  * no retry, cancellation, worker release or cleanup authority is inferred. */
 export async function observeDownloadTerminal(read: () => Promise<HeadlessModelTaskValue>,
   maximumDurationSeconds: number, clock = () => performance.now(), sleep = (ms: number) => pause(ms)) {
+  return observeDownloadState(read, maximumDurationSeconds, "succeeded", clock, sleep);
+}
+
+/** A cancellation acknowledgement alone cannot satisfy this observation. */
+export async function observeDownloadCancellation(read: () => Promise<HeadlessModelTaskValue>,
+  maximumDurationSeconds: number, clock = () => performance.now(), sleep = (ms: number) => pause(ms)) {
+  return observeDownloadState(read, maximumDurationSeconds, "cancelled", clock, sleep);
+}
+
+async function observeDownloadState(read: () => Promise<HeadlessModelTaskValue>, maximumDurationSeconds: number,
+  terminal: "succeeded" | "cancelled", clock: () => number, sleep: (ms: number) => Promise<unknown>) {
   assert.ok(Number.isSafeInteger(maximumDurationSeconds) && maximumDurationSeconds >= 1 && maximumDurationSeconds <= 3600);
   const deadline = clock() + maximumDurationSeconds * 1000;
   const maximumReads = maximumDurationSeconds * 4 + 1;
   for (let count = 0; count < maximumReads; count++) {
+    assert.ok(clock() < deadline, "The download observation deadline expired.");
     const task = await read();
     assert.ok(clock() < deadline, "The download observation deadline expired.");
-    if (task.state === "succeeded") return task;
-    assert.ok(task.state === "queued" || task.state === "running", "The original download did not succeed.");
+    if (task.state === terminal) return task;
+    assert.ok(task.state === "queued" || task.state === "running", "The original download did not reach its required state.");
     assert.ok(clock() < deadline, "The download observation deadline expired.");
     await sleep(250);
   }
   throw Error("The download observation count expired.");
 }
 
-export async function runHeadlessModelDownloadJourney(options: {
+export interface DownloadJourneyOptions {
   call: AssetToolCall; ui: DownloadJourneyUi; inputs: DownloadJourneyInputs;
   stage?: (stage: DownloadJourneyStage) => void;
   /** Private, trusted unit peer only; never read from JSON or the environment. */
   observeTerminal?: typeof observeDownloadTerminal;
-}) {
+  /** Same test-only seam; supplies no worker/native or cleanup authority. */
+  observeCancellation?: typeof observeDownloadCancellation;
+}
+
+async function startDownloadJourney(options: DownloadJourneyOptions) {
   const inputs = captureOriginalModelData(options.inputs), ui = options.ui, stage = options.stage ?? (() => {});
   const evidence: Record<string, boolean> = {};
   const call: AssetToolCall = async (name, input) => captureOriginalModelData(await options.call(name, input));
@@ -104,6 +121,12 @@ export async function runHeadlessModelDownloadJourney(options: {
       "The original task and plan lineage must match.");
     return task;
   };
+  return {inputs, ui, stage, evidence, call, scope, source, sourceManifest, propose, approve, download, approvedDownload, taskId, taskTarget, readTask};
+}
+
+export async function runHeadlessModelDownloadJourney(options: DownloadJourneyOptions) {
+  const {inputs, ui, stage, evidence, call, scope, source, sourceManifest, propose, approve, download, approvedDownload,
+    taskId, taskTarget, readTask} = await startDownloadJourney(options);
   const original = await readTask({kind: "plan-step", fingerprint: download.fingerprint, step: 1});
   await ui.showDownload(original); await ui.close(); evidence.original_task_visible = true;
   stage("progress"); let observations = 0;
@@ -149,4 +172,43 @@ export async function runHeadlessModelDownloadJourney(options: {
   }
   evidence.withdrawn_effects_and_revoked_reads_refused = true;
   stage("complete"); return {taskId, reference, evidence};
+}
+
+/** A separate finite test definition for an original accepted download. Its
+ * cancelled metadata is not physical worker/IO shutdown or profile cleanup. */
+export async function runHeadlessModelDownloadCancellationJourney(options: DownloadJourneyOptions & {
+  cancellationSelection: "task" | "plan-step";
+}) {
+  const selected = options.cancellationSelection;
+  assert.ok(selected === "task" || selected === "plan-step");
+  const {inputs, ui, stage, evidence, call, scope, download, approvedDownload, taskId, taskTarget, readTask} = await startDownloadJourney(options);
+  const original = await readTask(taskTarget.selection);
+  assert.ok(original.state === "queued" || original.state === "running", "The cancellation fixture needs an active original task.");
+  await ui.showDownload(original); await ui.close(); evidence.original_task_visible = true;
+  stage("cancel-request");
+  const target = {...scope, selection: selected === "task" ? taskTarget.selection :
+    {kind: "plan-step" as const, fingerprint: download.fingerprint, step: 1}};
+  // Dispatch once. A refused, malformed or lost acknowledgement fails without
+  // retrying a cancellation, replacing the task or inventing cleanup proof.
+  const ack = readHeadlessModelTaskCancellationResult(await call("aisb_cancel_model_download", target), target);
+  assert.ok(ack.ok && ack.value.cancellationAccepted && ack.value.taskId === taskId &&
+    ack.value.plan.fingerprint === download.fingerprint && ack.value.plan.step === 1 &&
+    ["queued", "running", "cancelled"].includes(ack.value.state),
+    "The exact original cancellation was not acknowledged.");
+  evidence.exact_cancellation_acknowledged = true;
+  stage("cancel-observation");
+  let observations = 0;
+  const cancelled = await (options.observeCancellation ?? observeDownloadCancellation)(async () => {
+    observations++; return readTask(taskTarget.selection);
+  }, inputs.maximumDurationSeconds);
+  assert.ok(observations > 0 && cancelled.state === "cancelled"); evidence.original_cancelled_task_observed = true;
+  stage("cancel-view"); await ui.showDownload(cancelled); await ui.close(); evidence.original_cancelled_task_visible = true;
+  stage("cancel-withdrawal");
+  await ui.withdraw(download.fingerprint); assertAssetDenied(await call("aisb_run_approved_build_step", approvedDownload), refused); await ui.close();
+  assert.equal((await readTask(taskTarget.selection)).state, "cancelled");
+  evidence.cancelled_task_read_survives_plan_withdrawal = true;
+  await ui.withdrawReadAccess();
+  assertAssetDenied(await call("aisb_model_workflow", taskTarget), ["headless.forbidden", "headless.stale", "headless.unavailable"]);
+  evidence.withdrawn_effects_and_revoked_reads_refused = true;
+  stage("complete"); return {taskId, evidence, nativeCleanup: "not-qualified" as const};
 }

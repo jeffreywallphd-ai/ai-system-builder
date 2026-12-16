@@ -1329,6 +1329,14 @@ No actual Model/provider/browser/native run or accuracy scoring is selected by
 maintenance. Explicit actual-host requests are preserved for their own authority
 and prerequisites; they never become a source-definition pass.
 
+The same whole-program cohort covers the shared cancellation definition through
+both original host broker modes and both exact task selectors. It preserves the
+existing successful download/review/separate-Save cases. Cancellation is one
+request, followed by finite original task observation; acknowledgement alone,
+uncertain replies and expired observations cannot satisfy it. These component
+checks grant no actual worker/native/IO cleanup, paired-host or parent pass and
+do not add another runner profile, retry allowance or resource setting.
+
 The `headless-image-artifact-review-*` checks cover saved-image review definitions.
 They run complete public artifact-read, image-preview, shared image-journey and
 host-definition programs, strict Desktop/server consumers and mounted original
