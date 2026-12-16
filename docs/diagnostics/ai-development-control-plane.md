@@ -6263,3 +6263,20 @@ codec sees nested values. Nested proxies/accessors cannot execute reflection
 hooks during admission or nonce refusal. Scratch-test cleanup is registered
 immediately after allocation, before setup waits, and rechecks its original
 directory identity before removal.
+
+Desktop image qualification records separate Electron-launch, original binding,
+process-observation, first-window and workspace-readiness stages. Binding refuses
+with source-owned finite codes for unavailable identity reads, root mismatch
+(including not-ready/case diagnostics) and launcher lineage mismatch. Codes are
+read from private error ownership, never raw error properties or profile paths.
+
+The exclusive image allocator exposes `closeBoundApp` only through its existing
+original binding. An unbound app is not asked to quit through a remote handle.
+Each original identity operation has a 60-second wait; captured original graceful
+close has a 45-second wait. Pending operations remain retained and uncertain.
+Late fulfillment cannot reopen a one-use allocator or upgrade frozen failure
+facts. Native outcomes, helper closure and all profile-retirement checks still
+apply. A deadline or close return grants no physical shutdown, deletion, retry
+or roadmap pass. There is no new forced-stop, discovery or retained-profile
+adoption path. Source checks run inert peers; actual launch needs separate
+explicitly governed feature scope. The five-second checkpoint read is unchanged.

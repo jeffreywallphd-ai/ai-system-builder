@@ -18,6 +18,7 @@ import {openLocalSqliteDatabase,resolveLocalSqliteDatabasePolicy} from "../../..
 import {readLocalIdentityProfile} from "../../../../modules/adapters/security/local-identity";
 import {observeOwnedNativeProcessExit} from "./owned-native-process-exit.mjs";
 import {pickFormDesktopSystemEnvironment} from "./e2e/form-composer-desktop-profile";
+import {observeOriginalHeadlessPromise} from "../../../../modules/hosts/shared/composition/originalHeadlessPromise";
 
 export const DESKTOP_IMAGE_JOURNEY_TITLE="packaged Desktop generates one real image through MCP and separately imports it";
 export const DESKTOP_IMAGE_JOURNEY_ARGUMENTS=Object.freeze(["node_modules/@playwright/test/cli.js","test",
@@ -27,6 +28,44 @@ const reportScope="Original Desktop/MCP image feature only; no quality scoring o
 type ImageCleanupFailureFacts=Readonly<{original_app_closed:boolean;original_image_native_exit_confirmed:boolean;
   native_observers_closed:boolean;fresh_profile_removed:boolean}>;
 const cleanupFailures=new WeakMap<object,ImageCleanupFailureFacts>();
+type ImageOperationCode="qualification.image-bind-read"|"qualification.image-app-close"|
+  "qualification.image-close-identity"|"qualification.image-close-native";
+type ImageLifecycleCode=ImageOperationCode|`${ImageOperationCode}-unsettled`|"qualification.image-bind-launcher"|
+  "qualification.image-bind-root"|"qualification.image-bind-root-not-ready"|"qualification.image-bind-root-case"|
+  "qualification.image-bind-lineage"|"qualification.image-app-unbound";
+const lifecycleFailures=new WeakMap<object,ImageLifecycleCode>();
+// Retain uncertain original operations. Their eventual fulfillment removes IO
+// references, but cannot reopen the allocator or upgrade frozen failure facts.
+const retainedAppOperations=new Set<unknown>();
+const imageLifecycleError=(code:ImageLifecycleCode)=>{const error=unavailable();lifecycleFailures.set(error,code);return error;};
+export function imageLifecycleFailureCode(error:unknown):ImageLifecycleCode|undefined {
+  return error!==null&&(typeof error==="object"||typeof error==="function")?lifecycleFailures.get(error):undefined;
+}
+async function originalAppOperation<T>(start:()=>unknown,capture:(value:unknown)=>T,code:ImageOperationCode,milliseconds:number):Promise<T>{
+  let pending:unknown;try{pending=start();}catch{throw imageLifecycleError(code);}
+  retainedAppOperations.add(pending);
+  const observed=observeOriginalHeadlessPromise(pending,value=>{
+    try{return {value:capture(value)};}catch{throw imageLifecycleError(code);}
+  },()=>{throw imageLifecycleError(code);});
+  if(observed){
+    retainedAppOperations.add(observed);
+    const settled=()=>{retainedAppOperations.delete(pending);retainedAppOperations.delete(observed);};
+    void observed.then(settled,settled);
+  }
+  if(!observed||Object.getOwnPropertyDescriptor(pending,"then"))throw imageLifecycleError(code);
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const deadline=new Promise<never>((_resolve,reject)=>{timer=setTimeout(()=>reject(imageLifecycleError(`${code}-unsettled`)),milliseconds);});
+  try{return (await Promise.race([observed,deadline]) as {value:T}).value;}
+  finally{if(timer!==undefined)clearTimeout(timer);}
+}
+function mainIdentity(raw:unknown){
+  if(types.isProxy(raw))throw unavailable();
+  const row=readStrictPassiveRecord(raw,["mainPid","parentPid","dataRoot","ready"]);
+  assert.ok(Object.keys(row).length>=3&&Object.keys(row).length<=4&&
+    [row.mainPid,row.parentPid].every(value=>Number.isInteger(value)&&Number(value)>0&&Number(value)<=0xffffffff)&&
+    typeof row.dataRoot==="string"&&(row.ready===undefined||typeof row.ready==="boolean"));
+  return row as {mainPid:number;parentPid:number;dataRoot:string;ready?:boolean};
+}
 /** Only this owner's errors carry facts. Lookalikes cannot supply native proof. */
 export function imageCleanupFailureFacts(error:unknown):ImageCleanupFailureFacts|undefined {
   return error!==null&&(typeof error==="object"||typeof error==="function")?cleanupFailures.get(error):undefined;
@@ -144,11 +183,23 @@ export function allocateDesktopImageProfile(root:string,runId:string,observeExit
   const dataRoot=imageDesktopDataRoot(root,runId),parent=path.dirname(dataRoot),parts=path.relative(root,parent).split(path.sep);
   for(let i=0;i<=parts.length;i++){const selected=path.join(root,...parts.slice(0,i)),st=lstatSync(selected);assert.ok(st.isDirectory()&&!st.isSymbolicLink());assert(equalPath(realpathSync(selected),selected));}
   mkdirSync(dataRoot);const originalDirectory=lstatSync(dataRoot,{bigint:true});let bound=false;
+  let closeBound:(()=>ReturnType<typeof closeDesktopImageProfile>)|undefined;
   return Object.freeze({dataRoot,async bindOriginalApp(app:ElectronApplication){
-    assert.equal(bound,false);bound=true;const launcher=app.process(),launcherPid=launcher.pid,close=app.close.bind(app),evaluate=app.evaluate.bind(app);assert.ok(launcherPid);
-    const main=await evaluate(({app})=>({mainPid:process.pid,parentPid:process.ppid,dataRoot:app.getPath("userData")}));
-    assert.equal(main.dataRoot,dataRoot);assert.ok(main.mainPid===launcherPid||main.parentPid===launcherPid);let attempted=false;
-    return async()=>{assert.equal(attempted,false);attempted=true;return closeDesktopImageProfile({root,dataRoot,runId,originalDirectory,launcher,launcherPid,close,evaluate,main,observeExit});};
+    assert.equal(bound,false);bound=true;
+    let launcher:ReturnType<ElectronApplication["process"]>,launcherPid:number,close:ElectronApplication["close"],evaluate:ElectronApplication["evaluate"];
+    try{launcher=app.process();assert.ok(Number.isInteger(launcher.pid)&&Number(launcher.pid)>0);launcherPid=launcher.pid!;close=app.close.bind(app);evaluate=app.evaluate.bind(app);}
+    catch{throw imageLifecycleError("qualification.image-bind-launcher");}
+    const observed=await originalAppOperation(()=>evaluate(({app})=>({mainPid:process.pid,parentPid:process.ppid,dataRoot:app.getPath("userData"),ready:app.isReady()})),
+      mainIdentity,"qualification.image-bind-read",60_000);
+    if(observed.dataRoot!==dataRoot)throw imageLifecycleError(observed.ready===false?"qualification.image-bind-root-not-ready":
+      equalPath(path.normalize(observed.dataRoot),path.normalize(dataRoot))?"qualification.image-bind-root-case":"qualification.image-bind-root");
+    if(observed.mainPid!==launcherPid&&observed.parentPid!==launcherPid)throw imageLifecycleError("qualification.image-bind-lineage");
+    const main={mainPid:observed.mainPid,parentPid:observed.parentPid,dataRoot:observed.dataRoot};let attempted=false;
+    return closeBound=async()=>{assert.equal(attempted,false);attempted=true;return closeDesktopImageProfile({root,dataRoot,runId,originalDirectory,launcher,launcherPid,close,evaluate,main,observeExit});};
+  },async closeBoundApp(){
+    if(!closeBound){const error=imageLifecycleError("qualification.image-app-unbound");cleanupFailures.set(error,Object.freeze({original_app_closed:false,
+      original_image_native_exit_confirmed:false,native_observers_closed:false,fresh_profile_removed:false}));throw error;}
+    return closeBound();
   }});
 }
 async function closeDesktopImageProfile(options:{root:string;dataRoot:string;runId:string;originalDirectory:{dev:bigint;ino:bigint};
@@ -164,22 +215,27 @@ async function closeDesktopImageProfile(options:{root:string;dataRoot:string;run
   try{
     // Missing image proof still refuses deletion, but must not prevent the
     // original app from being observed and drained through its own handle.
-    assert.deepEqual(await evaluate(({app})=>({mainPid:process.pid,parentPid:process.ppid,dataRoot:app.getPath("userData")})),main);
+    const rechecked=await originalAppOperation(()=>evaluate(({app})=>({mainPid:process.pid,parentPid:process.ppid,dataRoot:app.getPath("userData")})),
+      value=>{const row=mainIdentity(value);return {mainPid:row.mainPid,parentPid:row.parentPid,dataRoot:row.dataRoot};},"qualification.image-close-identity",60_000);
+    assert.deepEqual(rechecked,main);
     const appObservation=await observe(main.mainPid,{rootPid:launcherPid});observers.push(appObservation);
     assert.equal(appObservation.admission.pid,main.mainPid);assert.equal(appObservation.admission.rootPid,launcherPid);
     assert.equal(appObservation.admission.parentPid,main.parentPid);
     admitted.add(appObservation);
-    const identity=await evaluate(({app})=>{
+    const identity=await originalAppOperation(()=>evaluate(({app})=>{
     const state=(globalThis as typeof globalThis&{__aisbImageProcessObservation?:{processes:{pid?:number;exitCode:number|null}[];overflow:boolean}}).__aisbImageProcessObservation;
     if(!state||state.overflow||state.processes.length!==1||!state.processes[0].pid||state.processes[0].exitCode!==null)throw Error("Original image process is unavailable.");
     return {mainPid:process.pid,parentPid:process.ppid,dataRoot:app.getPath("userData"),imagePid:state.processes[0].pid};
-  });
+  }),value=>{if(types.isProxy(value))throw unavailable();const row=readStrictPassiveRecord(value,["mainPid","parentPid","dataRoot","imagePid"]);
+      assert.equal(Object.keys(row).length,4);assert.ok(Number.isInteger(row.imagePid)&&Number(row.imagePid)>0&&Number(row.imagePid)<=0xffffffff);
+      const captured=mainIdentity({mainPid:row.mainPid,parentPid:row.parentPid,dataRoot:row.dataRoot});return {...captured,imagePid:row.imagePid as number};
+    },"qualification.image-close-native",60_000);
     assert.deepEqual({mainPid:identity.mainPid,parentPid:identity.parentPid,dataRoot:identity.dataRoot},main);
     const imageObservation=await observe(identity.imagePid,{rootPid:launcherPid});observers.push(imageObservation);
     assert.equal(imageObservation.admission.pid,identity.imagePid);assert.equal(imageObservation.admission.rootPid,launcherPid);
     admitted.add(imageObservation);
   }catch(error){errors.push(error);}
-  try{await close();appCloseSucceeded=true;}catch(error){errors.push(error);}
+  try{await originalAppOperation(()=>close(),value=>{if(value!==undefined)throw unavailable();},"qualification.image-app-close",45_000);appCloseSucceeded=true;}catch(error){errors.push(error);}
   for(const observer of observers){try{const result=await observer.outcome;assert.ok(admitted.has(observer));assert.equal(result.rootPid,launcherPid);assert.equal(result.pid,observer.admission.pid);
     // Original Stop can terminate the sidecar on Windows. Its finite native
     // exit code proves termination, not success or graceful model shutdown.
@@ -207,7 +263,9 @@ async function closeDesktopImageProfile(options:{root:string;dataRoot:string;run
   facts.fresh_profile_removed=true;
   return {originalAppClosed:true,originalImageNativeExitConfirmed:true,nativeObserversClosed:true,freshProfileRemoved:true,bytes};
   }catch{
-    const error=unavailable();cleanupFailures.set(error,Object.freeze({...facts}));throw error;
+    const error=unavailable(),codes=errors.map(imageLifecycleFailureCode).filter((code):code is ImageLifecycleCode=>code!==undefined);
+    const code=codes.find(value=>value.endsWith("-unsettled"))??codes[0];if(code)lifecycleFailures.set(error,code);
+    cleanupFailures.set(error,Object.freeze({...facts}));throw error;
   }
 }
 

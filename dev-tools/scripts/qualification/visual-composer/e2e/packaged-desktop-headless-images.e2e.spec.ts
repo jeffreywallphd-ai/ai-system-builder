@@ -6,7 +6,7 @@ import {_electron as electron,type ElectronApplication} from "playwright";
 import {APPROVED_IMAGE_INPUT} from "../headless-image-inputs";
 import {runHeadlessImageWorkflow,type ImageWorkflowUi} from "../headless-image-workflow-journey";
 import {DESKTOP_IMAGE_JOURNEY_TITLE,desktopImageEnvironment,readImageHostDeclaration,installImageProcessObservation,
-  requireUnusedImagePort,prepareImageHostEvidence,imageCleanupFailureFacts} from "../headless-image-host-profile";
+  requireUnusedImagePort,prepareImageHostEvidence,imageCleanupFailureFacts,imageLifecycleFailureCode} from "../headless-image-host-profile";
 import {captureImageHostFixture} from "../image-generation-host-oracles";
 import {desktopAssetToolCaller,requireDesktopAssetFocusConsent} from "../desktop-asset-workflow-profile";
 import {assetWorkflowFailureFacts} from "../headless-asset-workflow-journey";
@@ -31,11 +31,11 @@ test(DESKTOP_IMAGE_JOURNEY_TITLE,async()=>{
   let stage="profile",failureStage:string|undefined,passed=false,failureCode:string|undefined,toolCode:string|number|null|undefined,cleanupFailed=false;
   let imageFacts:{taskId:string;reviewDigest:string;sha256:string;byteLength:number;width:number;height:number;assetId:string;artifactId:string}|undefined;
   const evidence:Record<string,boolean>={};let app:ElectronApplication|undefined,client:Awaited<ReturnType<typeof connectMcp>>|undefined;
-  let closeProfile:(()=>Promise<{originalAppClosed:boolean;originalImageNativeExitConfirmed:boolean;nativeObserversClosed:boolean;freshProfileRemoved:boolean;bytes:number}>)|undefined;
+  let imageProfile:ReturnType<typeof prepareHeadlessDesktopProfile>["imageProfile"];
   const pendingMarkers=new Set<Promise<void>>();let markerFailed=false;
   const report=(value:string)=>{stage=value;const pending=journal.checkpoint(value).catch(()=>{markerFailed=true;});pendingMarkers.add(pending);void pending.finally(()=>pendingMarkers.delete(pending));};
   try{
-    const declaration=await readImageHostDeclaration(root),profile=prepareHeadlessDesktopProfile("image");assert(profile.imageProfile);
+    const declaration=await readImageHostDeclaration(root),profile=prepareHeadlessDesktopProfile("image");assert(profile.imageProfile);imageProfile=profile.imageProfile;
     const env=desktopImageEnvironment(profile.env,root,profile.dataRoot,runId,source,declaration);
     report("seed");const seedExecutable=process.env.VISUAL_COMPOSER_ELECTRON_NODE_EXECUTABLE!;assert.ok(seedExecutable&&path.isAbsolute(seedExecutable));
     const seed=spawnSync(seedExecutable,["--preserve-symlinks","--preserve-symlinks-main","--import","tsx",
@@ -43,11 +43,14 @@ test(DESKTOP_IMAGE_JOURNEY_TITLE,async()=>{
       {cwd:root,env:{...env,ELECTRON_RUN_AS_NODE:"1"},windowsHide:true,encoding:"utf8",timeout:120_000,maxBuffer:8192});
     assert.ok(!seed.error&&seed.status===0,"The original image input seed did not complete.");
     const fixture=captureImageHostFixture(seed.stdout.trim(),runId,source,"packaged-desktop","create-register");assert(fixture);
-    await requireUnusedImagePort();report("launch");
+    await requireUnusedImagePort();report("launch-electron");
     app=await electron.launch({executablePath:profile.executablePath,env,args:[`--user-data-dir=${profile.dataRoot}`,"--disable-gpu"],timeout:60_000});
-    closeProfile=await profile.imageProfile.bindOriginalApp(app);
+    report("launch-bind");await imageProfile.bindOriginalApp(app);
+    report("launch-observation");
     await installImageProcessObservation(app,env.COMFYUI_PYTHON_COMMAND,env.COMFYUI_INSTALL_ROOT);
+    report("launch-window");
     const page=await app.firstWindow({timeout:60_000});page.setDefaultTimeout(10_000);
+    report("launch-workspace");
     await expect(page.getByLabel("Select current workspace",{exact:true})).toHaveValue(fixture.workspaceId,{timeout:60_000});
     report("pair");await settings(app,page);const section=page.getByRole("button",{name:"Local chat clients",exact:true});
     if(await section.getAttribute("aria-expanded")!=="true")await section.click();
@@ -98,12 +101,12 @@ test(DESKTOP_IMAGE_JOURNEY_TITLE,async()=>{
       byteLength:APPROVED_IMAGE_INPUT.byteLength,sha256:APPROVED_IMAGE_INPUT.sha256},stage:report});Object.assign(evidence,result.evidence);
     imageFacts={taskId:result.taskId,reviewDigest:result.reference.reviewDigest,sha256:result.images[0].sha256,byteLength:result.images[0].byteLength,width:result.images[0].width,
       height:result.images[0].height,assetId:result.reference.images[0].assetId,artifactId:result.reference.images[0].artifactId};passed=true;
-  }catch(error){failureStage=stage;const facts=assetWorkflowFailureFacts(error);failureCode=facts?.code??"qualification.execution-error";toolCode=facts?.toolCode;}
+  }catch(error){failureStage=stage;const facts=assetWorkflowFailureFacts(error);failureCode=imageLifecycleFailureCode(error)??facts?.code??"qualification.execution-error";toolCode=facts?.toolCode;}
   finally{
     report("cleanup");try{await client?.close();evidence.sdk_closed=true;}catch{cleanupFailed=true;}
-    if(closeProfile){try{const closed=await closeProfile();evidence.original_app_closed=closed.originalAppClosed;evidence.original_image_native_exit_confirmed=closed.originalImageNativeExitConfirmed;
-      evidence.native_observers_closed=closed.nativeObserversClosed;evidence.fresh_profile_removed=closed.freshProfileRemoved;}catch(error){Object.assign(evidence,imageCleanupFailureFacts(error));cleanupFailed=true;}}
-    else if(app){try{await app.close();}catch{/* Original outcome stays unconfirmed. */}cleanupFailed=true;}
+    if(imageProfile){try{const closed=await imageProfile.closeBoundApp();evidence.original_app_closed=closed.originalAppClosed;evidence.original_image_native_exit_confirmed=closed.originalImageNativeExitConfirmed;
+      evidence.native_observers_closed=closed.nativeObserversClosed;evidence.fresh_profile_removed=closed.freshProfileRemoved;}catch(error){Object.assign(evidence,imageCleanupFailureFacts(error));
+        failureCode??=imageLifecycleFailureCode(error);cleanupFailed=true;}}
     else cleanupFailed=true;
     await Promise.all([...pendingMarkers]);passed=passed&&!cleanupFailed&&!markerFailed&&Object.values(evidence).every(value=>value===true);
     const result={schema_version:"desktop-headless-image-workflow-v1",source_revision:source,status:passed?"passed":"failed",stage:passed?"complete":failureStage??stage,

@@ -2,7 +2,7 @@ import test,{type TestContext} from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import {mkdtemp,mkdir,writeFile,readFile,lstat,realpath,rm,rename,link,truncate} from "node:fs/promises";
-import {allocateDesktopImageProfile,desktopImageEnvironment,imageDesktopDataRoot,readImageHostDeclaration,prepareImageHostEvidence,DESKTOP_IMAGE_JOURNEY_ARGUMENTS,imageCleanupFailureFacts} from "../visual-composer/headless-image-host-profile";
+import {allocateDesktopImageProfile,desktopImageEnvironment,imageDesktopDataRoot,readImageHostDeclaration,prepareImageHostEvidence,DESKTOP_IMAGE_JOURNEY_ARGUMENTS,imageCleanupFailureFacts,imageLifecycleFailureCode} from "../visual-composer/headless-image-host-profile";
 import {headlessDesktopMcpFlags} from "../visual-composer/e2e/headless-desktop-fixture";
 import type {ElectronApplication} from "playwright";
 import type {observeOwnedNativeProcessExit} from "../visual-composer/owned-native-process-exit.mjs";
@@ -27,6 +27,89 @@ function nativePeer(dataRoot:string,fault?:string){
   })as typeof observeOwnedNativeProcessExit;
   return {app,observe,calls,closed,appClosed:()=>appClosed};
 }
+
+for(const mode of ["root","not-ready","lineage","identity-read"]as const)test(`initial ${mode} refusal is redacted and cannot close an unbound app`,async t=>{
+  const f=await fixture(t),peer=nativePeer(f.dataRoot),profile=allocateDesktopImageProfile(f.root,runId,peer.observe);
+  Object.assign(peer.app,{async evaluate(){
+    if(mode==="identity-read")throw Error("Synthetic private identity detail.");
+    return {mainPid:mode==="lineage"?9009:1001,parentPid:mode==="lineage"?9008:1000,
+      dataRoot:mode==="root"||mode==="not-ready"?path.join(f.root,"foreign"):f.dataRoot,ready:mode!=="not-ready"};
+  }});
+  const expected=mode==="root"?"qualification.image-bind-root":mode==="not-ready"?"qualification.image-bind-root-not-ready":
+    mode==="lineage"?"qualification.image-bind-lineage":"qualification.image-bind-read";
+  await assert.rejects(profile.bindOriginalApp(peer.app),error=>{assert.equal(imageLifecycleFailureCode(error),expected);return true;});
+  await assert.rejects(profile.closeBoundApp(),error=>{assert.equal(imageLifecycleFailureCode(error),"qualification.image-app-unbound");return true;});
+  assert.equal(peer.appClosed(),0);assert.deepEqual(peer.calls,[]);assert((await lstat(f.dataRoot)).isDirectory());
+  await assert.rejects(profile.bindOriginalApp(peer.app));
+});
+
+test("a nonvoid original close cannot qualify native app closure or remove its profile",async t=>{
+  const f=await fixture(t),peer=nativePeer(f.dataRoot),originalClose=peer.app.close.bind(peer.app);
+  Object.assign(peer.app,{async close(){await originalClose();return "not-void";}});
+  const profile=allocateDesktopImageProfile(f.root,runId,peer.observe),close=await profile.bindOriginalApp(peer.app);
+  let failed:unknown;await assert.rejects(close(),error=>{failed=error;return true;});
+  assert.equal(imageLifecycleFailureCode(failed),"qualification.image-app-close");
+  assert.equal(imageCleanupFailureFacts(failed)?.original_app_closed,false);assert.equal(imageCleanupFailureFacts(failed)?.fresh_profile_removed,false);
+  assert((await lstat(f.dataRoot)).isDirectory());assert.equal(peer.appClosed(),1);
+});
+
+test("a held original close has a finite deadline; late fulfillment cannot retire the profile",async t=>{
+  const f=await fixture(t),peer=nativePeer(f.dataRoot);let release!:()=>void,entered!:()=>void,calls=0;
+  const held=new Promise<void>(resolve=>{release=resolve;}),reached=new Promise<void>(resolve=>{entered=resolve;});
+  Object.assign(peer.app,{close(){calls++;entered();return held;}});
+  const profile=allocateDesktopImageProfile(f.root,runId,peer.observe);await profile.bindOriginalApp(peer.app);
+  t.mock.timers.enable({apis:["setTimeout"]});let failed:unknown;
+  try{
+    const rejected=assert.rejects(profile.closeBoundApp(),error=>{failed=error;assert.equal(imageLifecycleFailureCode(error),"qualification.image-app-close-unsettled");return true;});
+    await reached;t.mock.timers.tick(45_001);await rejected;
+    assert.equal(imageCleanupFailureFacts(failed)?.original_app_closed,false);assert.equal(imageCleanupFailureFacts(failed)?.fresh_profile_removed,false);
+    release();await Promise.resolve();await Promise.resolve();
+    await assert.rejects(profile.closeBoundApp());assert.equal(calls,1);assert((await lstat(f.dataRoot)).isDirectory());
+    assert.equal(imageCleanupFailureFacts(failed)?.original_app_closed,false);
+  }finally{release();t.mock.timers.reset();}
+});
+
+test("a held identity read stays unbound after its deadline and late fulfillment",async t=>{
+  const f=await fixture(t),peer=nativePeer(f.dataRoot);let release!:(value:unknown)=>void,entered!:()=>void;
+  const held=new Promise(resolve=>{release=resolve;}),reached=new Promise<void>(resolve=>{entered=resolve;});
+  Object.assign(peer.app,{evaluate(){entered();return held;}});
+  const profile=allocateDesktopImageProfile(f.root,runId,peer.observe);t.mock.timers.enable({apis:["setTimeout"]});
+  try{
+    const rejected=assert.rejects(profile.bindOriginalApp(peer.app),error=>{assert.equal(imageLifecycleFailureCode(error),"qualification.image-bind-read-unsettled");return true;});
+    await reached;t.mock.timers.tick(60_001);await rejected;
+    release({mainPid:1001,parentPid:1000,dataRoot:f.dataRoot,ready:true});await Promise.resolve();await Promise.resolve();
+    await assert.rejects(profile.closeBoundApp());await assert.rejects(profile.bindOriginalApp(peer.app));
+    assert.equal(peer.appClosed(),0);assert.deepEqual(peer.calls,[]);assert((await lstat(f.dataRoot)).isDirectory());
+  }finally{release(undefined);t.mock.timers.reset();}
+});
+
+test("active close returns and late active identity values cannot run their then hooks",async t=>{
+  for(const mode of ["close","identity"]as const)await t.test(mode,async child=>{
+    const f=await fixture(child),peer=nativePeer(f.dataRoot);let hooks=0;
+    if(mode==="identity"){
+      const row={mainPid:1001,parentPid:1000,dataRoot:f.dataRoot},pending=Promise.resolve(row);
+      Object.defineProperty(row,"then",{get(){hooks++;throw Error("Do not read active values.");}});
+      Object.assign(peer.app,{evaluate(){return pending;}});
+      const profile=allocateDesktopImageProfile(f.root,runId,peer.observe);await assert.rejects(profile.bindOriginalApp(peer.app));await assert.rejects(profile.closeBoundApp());
+      assert.equal(peer.appClosed(),0);
+    }else{
+      const pending=Promise.resolve(),originalClose=peer.app.close.bind(peer.app);
+      Object.defineProperty(pending,"then",{get(){hooks++;throw Error("Do not read active Promise methods.");}});
+      Object.assign(peer.app,{close(){void originalClose();return pending;}});
+      const profile=allocateDesktopImageProfile(f.root,runId,peer.observe);await profile.bindOriginalApp(peer.app);await assert.rejects(profile.closeBoundApp());assert.equal(peer.appClosed(),1);
+    }
+    assert.equal(hooks,0);assert((await lstat(f.dataRoot)).isDirectory());
+  });
+});
+
+test("lifecycle codes come only from owned errors and captured close ignores later method substitution",async t=>{
+  let hooks=0;
+  assert.equal(imageLifecycleFailureCode({code:"qualification.image-bind-root"}),undefined);
+  assert.equal(imageLifecycleFailureCode(new Proxy({}, {get(){hooks++;throw Error("Do not inspect a foreign error.");}})),undefined);
+  const f=await fixture(t),peer=nativePeer(f.dataRoot),profile=allocateDesktopImageProfile(f.root,runId,peer.observe);await profile.bindOriginalApp(peer.app);
+  Object.assign(peer.app,{async close(){hooks++;throw Error("Do not call a replacement method.");}});
+  assert.equal((await profile.closeBoundApp()).freshProfileRemoved,true);assert.equal(peer.appClosed(),1);assert.equal(hooks,0);
+});
 
 test("missing image observation retains the profile and preserves original app-native exit facts",async t=>{
   const f=await fixture(t),peer=nativePeer(f.dataRoot,"missing-native"),profile=allocateDesktopImageProfile(f.root,runId,peer.observe);
