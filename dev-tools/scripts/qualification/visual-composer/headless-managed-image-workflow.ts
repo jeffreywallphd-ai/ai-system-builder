@@ -15,7 +15,8 @@ import {requireUnusedImagePort} from "./headless-image-host-profile";
 import {runHeadlessImageWorkflow,type ImageWorkflowUi} from "./headless-image-workflow-journey";
 import {assetValue,assertAssetDenied,callAssetFeatureTool,AssetWorkflowDiagnosticError} from "./headless-asset-workflow-journey";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
-import {readRenderedImageBytes} from "./e2e/image-generation-host-journey";
+import {readRenderedImageDimensions} from "./e2e/image-generation-host-journey";
+import {readArtifactHostState} from "./e2e/artifact-host-browser-reads";
 import {managedImageFailureFacts} from "./managed-image-host-lifecycle";
 import {readAssetSystemSourceIdentity,assertAssetSystemSourceIdentity} from "../asset-system-source-identity.mjs";
 
@@ -106,11 +107,18 @@ export async function qualifyManagedImageWorkflow(){
         await details.getByRole("button",{name:"Close model details",exact:true}).click();
       },
       async showImported(reference,images){
+        assert.equal(reference.workspaceId,input.workspaceId);assert.equal(reference.images.length,1);assert.equal(images.length,1);
         const inspect=async()=>{await page.getByRole("button",{name:"Artifacts",exact:true}).click();await page.getByRole("tab",{name:"Artifact Browser",exact:true}).click();
-          const card=page.getByRole("region",{name:"Generated artifacts",exact:true}).locator("article");await expect(card).toHaveCount(1,{timeout:120_000});await card.getByRole("button",{name:"View Details",exact:true}).click();
-          const modal=page.getByRole("dialog",{name:"Detail & preview",exact:true});await expect(modal).toBeVisible();const preview=page.getByRole("region",{name:"Artifact preview",exact:true}).getByRole("img");
-          await expect.poll(async()=>{try{return await preview.evaluate(readRenderedImageBytes);}catch{return null;}},{timeout:120_000}).toEqual({width:images[0].width,height:images[0].height,bytes:images[0].byteLength,sha256:images[0].sha256});
-          assert.equal(reference.images.length,1);await modal.getByRole("button",{name:"Close detail and preview",exact:true}).click();};
+          const items=await readArtifactHostState(page,{host:"thin-chrome",workspaceId:input.workspaceId,key:"",mode:"list"});
+          assert.ok(Array.isArray(items));assert.equal(items.length,1);const item=items[0];assert.equal(item.originalName,"Saved qualification image-1.png");
+          const detail=page.locator("section").filter({has:page.getByRole("heading",{name:"Artifact Browser",exact:true})}).last();
+          await detail.getByRole("button",{name:item.originalName,exact:true}).click();
+          await expect(detail.locator("dt").filter({hasText:/^Selected key/}).locator("xpath=following-sibling::dd[1]")).toHaveText(item.storageKey);
+          const stored=await readArtifactHostState(page,{host:"thin-chrome",workspaceId:input.workspaceId,key:item.storageKey,mode:"image-inspect"});
+          assert.deepEqual(stored,{requestedWorkspaceId:input.workspaceId,storageKey:item.storageKey,originalName:item.originalName,sourceKind:"generated",sizeBytes:images[0].byteLength,
+            sha256:images[0].sha256,contentAvailable:true,hasImportedBacking:false,hasPublishedBacking:false,width:images[0].width,height:images[0].height});
+          const preview=detail.getByRole("region",{name:"Artifact preview",exact:true}).getByRole("img");await expect(preview).toBeVisible();
+          await expect.poll(async()=>{try{return await preview.evaluate(readRenderedImageDimensions);}catch{return null;}},{timeout:120_000}).toEqual({width:images[0].width,height:images[0].height});};
         await inspect();await page.reload();await expect(page.getByLabel("Select current workspace",{exact:true})).toHaveValue(input.workspaceId,{timeout:60_000});await inspect();evidence.saved_image_survives_reload=true;
       },
     };

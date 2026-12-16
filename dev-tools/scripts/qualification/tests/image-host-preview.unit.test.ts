@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {readRenderedImageBytes,publishImageHostOutcome} from "../visual-composer/e2e/image-generation-host-journey";
+import {readRenderedImageBytes,readRenderedImageDimensions,publishImageHostOutcome} from "../visual-composer/e2e/image-generation-host-journey";
 import {imageHostReport,IMAGE_HOST_PHASES} from "../visual-composer/image-generation-host-oracles";
 const signature=new Uint8Array([137,80,78,71,13,10,26,10]);
 class SyntheticImage {complete=true;naturalWidth=256;naturalHeight=256;currentSrc="blob:synthetic-image-only";async decode(){}}
@@ -14,6 +14,19 @@ async function fixture(work:(image:SyntheticImage,calls:string[])=>Promise<void>
 test("synthetic preview oracle reports only bounded dimensions, size and digest",async()=>{
   await fixture(async(image,calls)=>{const result=await readRenderedImageBytes(image as unknown as HTMLImageElement);
     assert.deepEqual(result,{width:256,height:256,bytes:8,sha256:createHash("sha256").update(signature).digest("hex")});assert.deepEqual(calls,[image.currentSrc]);});
+});
+
+test("compressed image visibility is separate from exact stored PNG bytes and performs no fetch",async()=>{
+  await fixture(async(image,calls)=>{
+    assert.deepEqual(await readRenderedImageDimensions(image as unknown as HTMLImageElement),{width:256,height:256});
+    assert.deepEqual(calls,[]);
+  },async()=>{assert.fail("A rendered thumbnail cannot substitute for stored media readback.");});
+});
+
+test("thumbnail visibility refuses external, incomplete, wrong-sized or undecodable images without fetching",async()=>{
+  for(const patch of [{currentSrc:"https://example.invalid/private"},{currentSrc:"file:///private"},{complete:false},{naturalWidth:512},{naturalHeight:0},{decode:async()=>{throw false;}}])await fixture(async(image,calls)=>{
+    Object.assign(image,patch);await assert.rejects(readRenderedImageDimensions(image as unknown as HTMLImageElement));assert.deepEqual(calls,[]);
+  });
 });
 test("external URLs, incomplete, wrong-sized and undecodable images cannot trigger a fetch",async()=>{
   for(const patch of [{currentSrc:"https://example.invalid/private"},{currentSrc:"file:///private"},{complete:false},{naturalWidth:512},{naturalHeight:0},{decode:async()=>{throw false;}}])await fixture(async(image,calls)=>{

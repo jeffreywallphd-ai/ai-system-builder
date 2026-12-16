@@ -1,13 +1,15 @@
 import type {Page} from "@playwright/test";
 import type {FunctionalHost} from "../functional-host-oracles";
 
-export type ArtifactReadMode="inspect"|"list"|"gone"|"isolated"|"readonly-control"|"deny-publication"|"backing"|"bytes";
+export type ArtifactReadMode="inspect"|"image-inspect"|"list"|"gone"|"isolated"|"readonly-control"|"deny-publication"|"backing"|"bytes";
 type Input={host:FunctionalHost;workspaceId:string;key:string;mode:ArtifactReadMode;bearer?:string;artifactId?:string};
 export async function readArtifactHostState(page:Page,input:Input){return page.evaluate(readArtifactHostStateInBrowser,input);}
 
 /** Self-contained real public reads. A single explicit denied POST is the only write-shaped call. */
 export async function readArtifactHostStateInBrowser({host,workspaceId,key,mode,bearer,artifactId}:Input){
-  if(host!=="packaged-desktop"&&host!=="thin-chrome"||!/^workspace\.[A-Za-z0-9._:-]{1,160}$/.test(workspaceId)||typeof key!=="string"||key.length>1024||!["inspect","list","gone","isolated","readonly-control","deny-publication","backing","bytes"].includes(mode))throw new Error("Invalid artifact read context.");
+  if(host!=="packaged-desktop"&&host!=="thin-chrome"||!/^workspace\.[A-Za-z0-9._:-]{1,160}$/.test(workspaceId)||typeof key!=="string"||key.length>1024||!["inspect","image-inspect","list","gone","isolated","readonly-control","deny-publication","backing","bytes"].includes(mode))throw new Error("Invalid artifact read context.");
+  // Match the existing image oracle's ceiling, without widening other modes.
+  const imageMode=mode==="image-inspect",mediaMaximum=imageMode?1024*1024:4096;
   const token=host==="thin-chrome"?(bearer??localStorage.getItem("ai-system-builder.paired-device-token")):undefined;
   if(host==="thin-chrome"&&(!token||!/^[A-Za-z0-9_-]{43}$/.test(token)))throw new Error("The isolated artifact credential is unavailable.");
   if((mode==="readonly-control"||mode==="deny-publication")&&(host!=="thin-chrome"||!bearer))throw new Error("The read-only artifact identity is required.");
@@ -26,17 +28,20 @@ export async function readArtifactHostStateInBrowser({host,workspaceId,key,mode,
       if(operation==="list")envelope=await api.browseArtifacts({workspaceId},{workspaceId});
       else if(operation==="detail")envelope=await api.readArtifactDetail({storageKey:key},{workspaceId});
       else if(operation==="content")envelope=await api.readArtifactContentDescriptor({storageKey:key},{workspaceId});
-      else envelope=await api.readArtifactViewerMedia({storageKey:key},{workspaceId,maximumBytes:4096});
+      else envelope=await api.readArtifactViewerMedia({storageKey:key},{workspaceId,maximumBytes:mediaMaximum});
     }else{
       const route=operation==="list"?"/api/artifact/browse":operation==="detail"?"/api/artifact/read":operation==="content"?"/api/artifact/content/read":operation==="deny"?"/api/artifact/publish":"/api/artifact/media/view";
       if(operation==="deny"&&(typeof artifactId!=="string"||artifactId.length<1||artifactId.length>1024))throw new Error("The owned artifact identifier is required.");
-      const query=new URLSearchParams({storageKey:key,workspaceId,maximumBytes:"4096"});
+      const query=new URLSearchParams({storageKey:key,workspaceId,maximumBytes:String(mediaMaximum)});
       const body=operation==="list"?{workspaceId}:operation==="deny"?{workspaceId,artifactId,target:{provider:"huggingface",repository:"OpenFinAL/ai-system-builder-test",path:"qualification/denied-local-artifact.json"}}:{workspaceId,locator:{storageKey:key}};
       const response=await fetch(operation==="media"?route+"?"+query:route,{method:operation==="media"?"GET":"POST",headers:{"content-type":"application/json",authorization:`Bearer ${token}`},...(operation!=="media"?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(15_000)});
       statuses[operation]=response.status;
       if(operation==="media"&&!response.ok){await response.body?.cancel();values.media={missing:response.status===404,isolated:response.status===403||response.status===404};continue;}
+      if(operation==="media"&&imageMode&&response.headers.get("content-type")?.split(";")[0]!=="image/png"){
+        await response.body?.cancel();throw new Error("The saved image response was not PNG.");
+      }
       const reader=response.body?.getReader();if(!reader)throw new Error("The artifact response body is unavailable.");
-      const maximum=operation==="media"?4096:65536,chunks:Uint8Array[]=[];let bytes=0;
+      const maximum=operation==="media"?mediaMaximum:65536,chunks:Uint8Array[]=[];let bytes=0;
       try{
         for(;;){const next=await reader.read();if(next.done)break;if(!(next.value instanceof Uint8Array)||next.value.byteLength===0||next.value.byteLength>maximum-bytes||chunks.length>=4096)throw new Error("Artifact response limit.");bytes+=next.value.byteLength;chunks.push(next.value);}
       }catch{await reader.cancel().catch(()=>{});throw new Error("The artifact response exceeded its byte bound or was unavailable.");}finally{reader.releaseLock();}
@@ -74,17 +79,25 @@ export async function readArtifactHostStateInBrowser({host,workspaceId,key,mode,
       if(raw instanceof ArrayBuffer)bytes=new Uint8Array(raw);
       else if(ArrayBuffer.isView(raw))bytes=new Uint8Array(raw.buffer,raw.byteOffset,raw.byteLength);
       else if(raw&&typeof raw==="object"){
-        const array=Array.isArray(raw);if(array&&raw.length>4096)throw new Error("The artifact media exceeded its bound.");
-        const keys=Reflect.ownKeys(raw);if(keys.length>4096+(array?1:0)||!array&&![Object.prototype,null].includes(Object.getPrototypeOf(raw)))throw new Error("The artifact media bytes are invalid.");
+        const array=Array.isArray(raw);if(array&&raw.length>mediaMaximum)throw new Error("The artifact media exceeded its bound.");
+        const keys=Reflect.ownKeys(raw);if(keys.length>mediaMaximum+(array?1:0)||!array&&![Object.prototype,null].includes(Object.getPrototypeOf(raw)))throw new Error("The artifact media bytes are invalid.");
         const fields=Object.getOwnPropertyDescriptors(raw),length=array?raw.length:keys.length;
-        if(length>4096||keys.length!==length+(array?1:0))throw new Error("The artifact media bytes are invalid.");
+        if(length>mediaMaximum||keys.length!==length+(array?1:0))throw new Error("The artifact media bytes are invalid.");
         const captured:number[]=[];
         for(let i=0;i<length;i++){const field=fields[String(i)];if(!field||!("value" in field)||!Number.isInteger(field.value)||field.value<0||field.value>255)throw new Error("The artifact media bytes are invalid.");captured.push(field.value);}
         bytes=new Uint8Array(captured);
       }else throw new Error("The artifact media bytes are invalid.");
-      if(bytes.byteLength>4096)throw new Error("The artifact media exceeded its bound.");
+      if(bytes.byteLength>mediaMaximum)throw new Error("The artifact media exceeded its bound.");
+      let dimensions:{}|{width:number;height:number}={};
+      if(imageMode){
+        if(bytes.length<33||[137,80,78,71,13,10,26,10].some((byte,index)=>bytes[index]!==byte)||
+            new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(8)!==13||String.fromCharCode(...bytes.subarray(12,16))!=="IHDR")throw new Error("The saved PNG header was invalid.");
+        const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),width=view.getUint32(16),height=view.getUint32(20);
+        if(width<1||width>4096||height<1||height>4096)throw new Error("The saved PNG dimensions exceeded their bound.");
+        dimensions={width,height};
+      }
       const digest=await crypto.subtle.digest("SHA-256",bytes.slice().buffer);
-      values.media={sizeBytes:bytes.byteLength,sha256:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")};
+      values.media={sizeBytes:bytes.byteLength,sha256:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join(""),...dimensions};
     }else values[operation]=result.value;
   }
   if(mode==="bytes")return {requestedWorkspaceId:workspaceId,storageKey:key,...values.media as {sizeBytes:number;sha256:string}};
@@ -96,7 +109,7 @@ export async function readArtifactHostStateInBrowser({host,workspaceId,key,mode,
   const detail=(values.detail as {artifact?:Record<string,unknown>})?.artifact,locator=detail?.locator as {storageKey?:unknown}|undefined;
   if(!detail||locator?.storageKey!==key)throw new Error("The artifact detail does not match its requested key.");
   if(mode==="readonly-control")return {authenticatedReadSucceeded:true,storageKey:key};
-  const content=(values.content as {content?:{availability?:unknown;locator?:{storageKey?:unknown}}})?.content,media=values.media as {sizeBytes:number;sha256:string},metadata=detail.metadata as {importedSourceBacking?:unknown;publishedBacking?:unknown}|undefined;
+  const content=(values.content as {content?:{availability?:unknown;locator?:{storageKey?:unknown}}})?.content,media=values.media as {sizeBytes:number;sha256:string;width?:number;height?:number},metadata=detail.metadata as {importedSourceBacking?:unknown;publishedBacking?:unknown}|undefined;
   if(metadata!==undefined&&(!metadata||typeof metadata!=="object"||Array.isArray(metadata)))throw new Error("The artifact backing metadata is invalid.");
   if(mode==="backing"){
     if(content?.locator?.storageKey!==key||!["available","unavailable"].includes(content.availability as string)||typeof detail.originalName!=="string"||detail.originalName.length>128||typeof detail.sourceKind!=="string"||detail.sourceKind.length>32)throw new Error("The artifact reference projection is invalid.");
@@ -118,5 +131,6 @@ export async function readArtifactHostStateInBrowser({host,workspaceId,key,mode,
     return {requestedWorkspaceId:workspaceId,storageKey:key,originalName:detail.originalName,sourceKind:detail.sourceKind,contentAvailable:content.availability==="available",...backings};
   }
   if(content?.locator?.storageKey!==key||typeof detail.originalName!=="string"||detail.originalName.length>128||typeof detail.sourceKind!=="string"||detail.sourceKind.length>32||detail.sizeBytes!==media.sizeBytes)throw new Error("The artifact content and detail do not agree.");
-  return {requestedWorkspaceId:workspaceId,storageKey:key,originalName:detail.originalName,sourceKind:detail.sourceKind,sizeBytes:media.sizeBytes,sha256:media.sha256,contentAvailable:content.availability==="available",hasImportedBacking:Boolean(metadata?.importedSourceBacking),hasPublishedBacking:Boolean(metadata?.publishedBacking)};
+  if(imageMode&&(detail.mediaType!=="image/png"||detail.artifactFamily!=="image"||detail.sourceKind!=="generated"||content.availability!=="available"))throw new Error("The saved generated image metadata was invalid.");
+  return {requestedWorkspaceId:workspaceId,storageKey:key,originalName:detail.originalName,sourceKind:detail.sourceKind,sizeBytes:media.sizeBytes,sha256:media.sha256,contentAvailable:content.availability==="available",hasImportedBacking:Boolean(metadata?.importedSourceBacking),hasPublishedBacking:Boolean(metadata?.publishedBacking),...(imageMode?{width:media.width,height:media.height}:{})};
 }

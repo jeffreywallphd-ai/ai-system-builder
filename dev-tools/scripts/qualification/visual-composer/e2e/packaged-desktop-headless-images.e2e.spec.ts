@@ -11,7 +11,8 @@ import {captureImageHostFixture} from "../image-generation-host-oracles";
 import {desktopAssetToolCaller,requireDesktopAssetFocusConsent} from "../desktop-asset-workflow-profile";
 import {assetWorkflowFailureFacts} from "../headless-asset-workflow-journey";
 import {connectMcp,exchangePairing,installPairingDialogDriver,prepareHeadlessDesktopProfile,takePairingCode} from "./headless-desktop-fixture";
-import {readRenderedImageBytes} from "./image-generation-host-journey";
+import {readRenderedImageDimensions} from "./image-generation-host-journey";
+import {readArtifactHostState} from "./artifact-host-browser-reads";
 
 test.use({trace:"off",screenshot:"off",video:"off"});
 async function focus(app:ElectronApplication,page:Page){const window=await app.browserWindow(page);
@@ -74,14 +75,22 @@ test(DESKTOP_IMAGE_JOURNEY_TITLE,async()=>{
         const card=page.getByRole("region",{name:"Managed models",exact:true}).locator("article").filter({hasText:id});
         await expect(card).toHaveCount(1);await expect(card).toContainText("Image qualification checkpoint");await expect(card).toContainText("Serialization: safetensors");},
       async showImported(reference,images){
+        assert.equal(reference.workspaceId,fixture.workspaceId);assert.equal(reference.images.length,1);assert.equal(images.length,1);
         const inspect=async()=>{await page.getByRole("button",{name:"Artifacts",exact:true}).click();await page.getByRole("tab",{name:"Artifact Browser",exact:true}).click();
+          const items=await readArtifactHostState(page,{host:"packaged-desktop",workspaceId:fixture.workspaceId,key:"",mode:"list"});
+          assert.ok(Array.isArray(items));assert.equal(items.length,1);const item=items[0];assert.equal(item.originalName,"Saved qualification image-1.png");
           const card=page.getByRole("region",{name:"Generated artifacts",exact:true}).locator("article");await expect(card).toHaveCount(1,{timeout:120_000});
+          await expect(card).toContainText(item.originalName);
           await card.getByRole("button",{name:"View Details",exact:true}).click();
           const modal=page.getByRole("dialog",{name:"Detail & preview",exact:true});await expect(modal).toBeVisible();
-          const image=page.getByRole("region",{name:"Artifact preview",exact:true}).getByRole("img");
-          await expect.poll(async()=>{try{return await image.evaluate(readRenderedImageBytes);}catch{return null;}},{timeout:120_000})
-            .toEqual({width:images[0].width,height:images[0].height,bytes:images[0].byteLength,sha256:images[0].sha256});
-          assert.equal(reference.images.length,1);await modal.getByRole("button",{name:"Close detail and preview",exact:true}).click();};
+          await expect(modal.locator("dt").filter({hasText:/^Selected key/}).locator("xpath=following-sibling::dd[1]")).toHaveText(item.storageKey);
+          const stored=await readArtifactHostState(page,{host:"packaged-desktop",workspaceId:fixture.workspaceId,key:item.storageKey,mode:"image-inspect"});
+          assert.deepEqual(stored,{requestedWorkspaceId:fixture.workspaceId,storageKey:item.storageKey,originalName:item.originalName,sourceKind:"generated",sizeBytes:images[0].byteLength,
+            sha256:images[0].sha256,contentAvailable:true,hasImportedBacking:false,hasPublishedBacking:false,width:images[0].width,height:images[0].height});
+          const image=modal.getByRole("region",{name:"Artifact preview",exact:true}).getByRole("img");await expect(image).toBeVisible();
+          await expect.poll(async()=>{try{return await image.evaluate(readRenderedImageDimensions);}catch{return null;}},{timeout:120_000})
+            .toEqual({width:images[0].width,height:images[0].height});
+          await modal.getByRole("button",{name:"Close detail and preview",exact:true}).click();};
         await inspect();await page.reload();await expect(page.getByLabel("Select current workspace",{exact:true})).toHaveValue(fixture.workspaceId,{timeout:60_000});await inspect();
         evidence.saved_image_survives_reload=true;
       }};

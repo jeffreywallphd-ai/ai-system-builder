@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {ARTIFACT_SAMPLE_NAME,ARTIFACT_SAMPLE_TEXT,ARTIFACT_SAMPLE_BYTES,ARTIFACT_SAMPLE_SHA256,artifactWorkspace,artifactKey,captureLocalArtifactState,artifactHostPhases,artifactHostReport} from "../visual-composer/functional-artifact-oracles";
 import {readArtifactHostStateInBrowser} from "../visual-composer/e2e/artifact-host-browser-reads";
 const workspace="workspace.artifact-fixture",key="uploads/fixture/qualification-inventory.json",run="artifact-phase-fixture-20261029",source="source."+"a".repeat(64);
@@ -22,12 +23,12 @@ test("ordered host-specific phases preserve explicit scope and refuse partial or
   assert.throws(()=>artifactHostPhases("packaged-desktop","publication-denial"));
   let reads=0;assert.throws(()=>artifactHostReport(run,source,"thin-chrome","publication-denial",new Proxy([],{get(){reads++;throw false;}}),false));assert.equal(reads,0);
 });
-async function desktop(bytes:unknown,action:()=>Promise<void>){
+async function desktop(bytes:unknown,action:()=>Promise<void>,maximumBytes=4096,artifact=detail()){
   const old=Object.getOwnPropertyDescriptor(globalThis,"window"),calls:string[]=[];
   Object.defineProperty(globalThis,"window",{configurable:true,value:{desktopApi:{
-    readArtifactDetail:async(locator:unknown,context:unknown)=>{calls.push("detail");assert.deepEqual(locator,{storageKey:key});assert.deepEqual(context,{workspaceId:workspace});return detail();},
+    readArtifactDetail:async(locator:unknown,context:unknown)=>{calls.push("detail");assert.deepEqual(locator,{storageKey:key});assert.deepEqual(context,{workspaceId:workspace});return artifact;},
     readArtifactContentDescriptor:async()=>{calls.push("content");return descriptor();},
-    readArtifactViewerMedia:async(_l:unknown,c:unknown)=>{calls.push("media");assert.deepEqual(c,{workspaceId:workspace,maximumBytes:4096});return {ok:true,value:{bytes}};},
+    readArtifactViewerMedia:async(_l:unknown,c:unknown)=>{calls.push("media");assert.deepEqual(c,{workspaceId:workspace,maximumBytes});return {ok:true,value:{bytes}};},
   }}});
   try{await action();}finally{if(old)Object.defineProperty(globalThis,"window",old);else delete (globalThis as unknown as Record<string,unknown>).window;}
   return calls;
@@ -75,4 +76,42 @@ test("actual Thin callback cancels an oversized Unicode response before projecti
   let cancelled=false,pulls=0;const chunk=new TextEncoder().encode("\u20ac".repeat(30000));
   const stream=new ReadableStream<Uint8Array>({pull(c){pulls++;c.enqueue(chunk);},cancel(){cancelled=true;}},{highWaterMark:0});
   await http([new Response(stream,{headers:{"content-type":"application/json"}})],async()=>{await assert.rejects(readArtifactHostStateInBrowser({host:"thin-chrome",workspaceId:workspace,key:"",mode:"list"}),/byte bound/);assert.equal(cancelled,true);assert.equal(pulls,1);});
+});
+
+// Synthetic carrier/header fixture only. Actual PNG decoding and native/host
+// generation remain separate evidence; this program tests public-read bounds.
+function imageBytes(){const bytes=Buffer.alloc(8193,37);Buffer.from("89504e470d0a1a0a","hex").copy(bytes);bytes.writeUInt32BE(13,8);bytes.write("IHDR",12);bytes.writeUInt32BE(256,16);bytes.writeUInt32BE(256,20);return bytes;}
+function imageDetail(size:number){return {ok:true,value:{artifact:{...detail().value.artifact,originalName:"Saved qualification image-1.png",sourceKind:"generated",artifactFamily:"image",mediaType:"image/png",sizeBytes:size}}};}
+const imageResult=(bytes:Uint8Array)=>({requestedWorkspaceId:workspace,storageKey:key,originalName:"Saved qualification image-1.png",sourceKind:"generated",sizeBytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex"),contentAvailable:true,hasImportedBacking:false,hasPublishedBacking:false,width:256,height:256});
+
+test("saved image mode reads original Desktop PNG bytes with a fixed image-only bound",async()=>{
+ const bytes=imageBytes();
+ for(const raw of [bytes,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),Array.from(bytes)]){
+  const calls=await desktop(raw,async()=>{assert.deepEqual(await readArtifactHostStateInBrowser({host:"packaged-desktop",workspaceId:workspace,key,mode:"image-inspect"}),imageResult(bytes));},1024**2,imageDetail(bytes.length));
+  assert.deepEqual(calls,["detail","content","media"]);
+ }
+ await desktop(bytes,async()=>{await assert.rejects(readArtifactHostStateInBrowser({host:"packaged-desktop",workspaceId:workspace,key,mode:"inspect"}),/bound/);});
+});
+
+test("saved image mode uses the authenticated original Thin media endpoint and exact workspace",async()=>{
+ const bytes=imageBytes();
+ const requests=await http([json(imageDetail(bytes.length)),json(descriptor()),new Response(bytes,{headers:{"content-type":"image/png"}})],async()=>{
+  assert.deepEqual(await readArtifactHostStateInBrowser({host:"thin-chrome",workspaceId:workspace,key,mode:"image-inspect"}),imageResult(bytes));
+ });
+ const media=new URL(requests[2]!.url,"https://fixture.invalid");assert.equal(media.pathname,"/api/artifact/media/view");assert.equal(media.searchParams.get("storageKey"),key);assert.equal(media.searchParams.get("workspaceId"),workspace);assert.equal(media.searchParams.get("maximumBytes"),String(1024**2));assert.equal(requests[2]!.init!.method,"GET");
+});
+
+test("saved image mode refuses wrong image metadata, malformed PNG headers and oversized bytes",async()=>{
+ const bytes=imageBytes();
+ for(const patch of [{sourceKind:"upload"},{artifactFamily:"tabular"},{mediaType:"image/webp"}]){
+  const artifact=imageDetail(bytes.length);Object.assign(artifact.value.artifact,patch);
+  await desktop(bytes,async()=>{await assert.rejects(readArtifactHostStateInBrowser({host:"packaged-desktop",workspaceId:workspace,key,mode:"image-inspect"}));},1024**2,artifact);
+ }
+ const invalidHeader=Buffer.from(bytes);invalidHeader.write("IDAT",12);
+ for(const bad of [Buffer.alloc(23),invalidHeader,new Uint8Array(1024**2+1)])await desktop(bad,async()=>{
+  await assert.rejects(readArtifactHostStateInBrowser({host:"packaged-desktop",workspaceId:workspace,key,mode:"image-inspect"}));
+ },1024**2,imageDetail(bad.length));
+ await http([json(imageDetail(bytes.length)),json(descriptor()),new Response(bytes,{headers:{"content-type":"image/webp"}})],async()=>{
+  await assert.rejects(readArtifactHostStateInBrowser({host:"thin-chrome",workspaceId:workspace,key,mode:"image-inspect"}));
+ });
 });

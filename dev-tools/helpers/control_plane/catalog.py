@@ -63515,6 +63515,60 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE = (
+    "dev-tools/scripts/qualification/visual-composer/e2e/artifact-host-browser-reads.ts",
+    "dev-tools/scripts/qualification/tests/functional-artifact-oracles.unit.test.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/image-generation-host-journey.ts",
+    "dev-tools/scripts/qualification/tests/image-host-preview.unit.test.ts",
+    "dev-tools/scripts/qualification/visual-composer/headless-managed-image-workflow.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-images.e2e.spec.ts",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_image_artifact_review.py",
+    "dev-tools/README.md", "dev-tools/helpers/README.md",
+)
+HEADLESS_IMAGE_ARTIFACT_REVIEW_TESTS = (
+    HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE[1], HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE[3],
+    "dev-tools/scripts/qualification/tests/headless-image-workflow-journey.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/headless-image-host-profile.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/managed-image-host-lifecycle.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/functional-provider-oracles.unit.test.ts",
+    "modules/ui/shared/artifact-preview/tests/ArtifactPreviewPanel.unit.test.tsx",
+)
+HEADLESS_IMAGE_ARTIFACT_REVIEW_UI = (
+    "dev-tools/scripts/qualification/tests/artifact-browser-http.ui.test.tsx",
+    "apps/thin-client/src/features/artifact-browser/tests/use-artifact-browser-feature.unit.test.tsx",
+    "apps/thin-client/src/features/artifact-browser/tests/api-artifact-browser-client.unit.test.ts",
+)
+HEADLESS_IMAGE_ARTIFACT_REVIEW_CHECKS = {"headless-image-artifact-review-unit", "headless-image-artifact-review-types",
+    "headless-image-artifact-review-ui", "headless-image-tool-actions-unit", "headless-image-tool-actions-types",
+    "documentation", "agent-support", "architecture", "control-plane"}
+HEADLESS_IMAGE_ARTIFACT_REVIEW_REQUIRED = tuple(dict.fromkeys(HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE +
+    HEADLESS_IMAGE_ARTIFACT_REVIEW_TESTS + HEADLESS_IMAGE_ARTIFACT_REVIEW_UI + IMAGE_TOOL_ACTIONS_SUPPORT +
+    IMAGE_TOOL_ACTIONS_TRANSPORT + IMAGE_TOOL_ACTIONS_TESTS + ("dev-tools/helpers/run_vitest_checks.mjs",
+        "dev-tools/helpers/tests/test_control_plane_focused.py", "dev-tools/helpers/tests/test_control_plane_desktop_headless_images.py",
+        "dev-tools/helpers/tests/test_control_plane_managed_headless_images.py")))
+PUBLISHED_FORM_CHECKS.update({
+    "headless-image-artifact-review-unit": {
+        "automatic_sources": HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE[:4] + HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE[7:8],
+        "automatic_required_files": HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE,
+        "automatic_coverage_sources": HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE, "sources": HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--") + HEADLESS_IMAGE_ARTIFACT_REVIEW_TESTS,
+        "timeout": 240,
+    },
+    "headless-image-artifact-review-types": {
+        "companion_to": "headless-image-artifact-review-unit", "sources": HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx") +
+            tuple(dict.fromkeys(HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE[:6] + HEADLESS_IMAGE_ARTIFACT_REVIEW_TESTS)),
+        "timeout": 180,
+    },
+    "headless-image-artifact-review-ui": {
+        "companion_to": "headless-image-artifact-review-unit", "sources": HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + HEADLESS_IMAGE_ARTIFACT_REVIEW_UI,
+        "timeout": 240,
+    },
+})
+
 SOURCE_IDENTITY_SCOPE = (
     "dev-tools/scripts/qualification/asset-system-source-identity.mjs",
     "dev-tools/scripts/qualification/tests/asset-system-source-identity.unit.test.mjs",
@@ -68554,6 +68608,24 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = "documentation" if name.endswith(".md") else "source-identity-controller" if name.endswith(".py") else "source-identity-unit"
             covered[name] = sorted(set(covered[name]) & SOURCE_IDENTITY_CHECKS | {related})
+    # Image review definitions reuse public reads and real host-specific UI.
+    # Fixed source support is not actual generation, cleanup or parent proof.
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE)
+            and (set(paths).intersection(HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE[:4] + HEADLESS_IMAGE_ARTIFACT_REVIEW_SCOPE[7:8])
+                 or "headless-image-artifact-review-unit" in explicit_required)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= HEADLESS_IMAGE_ARTIFACT_REVIEW_CHECKS
+            and _DeferredSupport(root, HEADLESS_IMAGE_ARTIFACT_REVIEW_REQUIRED)):
+        selected = [check for check in checks if check["id"] in HEADLESS_IMAGE_ARTIFACT_REVIEW_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-image-artifact-review-unit", "headless-image-artifact-review-types", "headless-image-artifact-review-ui"}
+            covered[name] = sorted(set(covered[name]) & HEADLESS_IMAGE_ARTIFACT_REVIEW_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_headless_image_artifact_review.", "test_control_plane_desktop_headless_images.",
+                "test_control_plane_managed_headless_images.", "test_control_plane_focused.") for part in ("-k", name)]
+        controller["timeout"] = min(controller["timeout"], 1200)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

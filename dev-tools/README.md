@@ -4911,3 +4911,18 @@ deadline. Every negative component case must reach its intended stage; controls
 cover uncertainty, both approval modes and reads just before, at and after the
 deadline. These checks change no product timeout or retry permission and qualify
 no actual image, engine, app, native shutdown or cleanup outcome.
+
+The `headless-image-artifact-review-*` checks cover saved-image review definitions.
+They run complete public artifact-read, image-preview, shared image-journey and
+host-definition programs, strict Desktop/server consumers and mounted original
+server artifact UI tests. The source cohort requires every support file and
+keeps duplicate, foreign, missing or explicitly broader intent conservative.
+It never starts an app, model, engine, actual host or aggregate suite.
+
+The image-only public-read mode verifies original stored PNG bytes within the
+existing 1 MiB image-oracle ceiling. Other artifact modes retain 4 KiB.
+The visible thumbnail may be compressed: verify its decoding and dimensions
+separately from the saved PNG hash and length. Both real headless journeys
+select the exact current-workspace artifact, check its selected key and repeat
+the original readback after reload. Source checks grant no actual-host, native
+shutdown, profile-cleanup, task or roadmap qualification.

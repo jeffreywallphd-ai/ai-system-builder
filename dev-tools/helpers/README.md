@@ -1316,3 +1316,18 @@ batches. Missing the final support file still refuses the narrow cohort.
 No actual Model/provider/browser/native run or accuracy scoring is selected by
 maintenance. Explicit actual-host requests are preserved for their own authority
 and prerequisites; they never become a source-definition pass.
+
+The `headless-image-artifact-review-*` checks cover saved-image review definitions.
+They run complete public artifact-read, image-preview, shared image-journey and
+host-definition programs, strict Desktop/server consumers and mounted original
+server artifact UI tests. The source cohort requires every support file and
+keeps duplicate, foreign, missing or explicitly broader intent conservative.
+It never starts an app, model, engine, actual host or aggregate suite.
+
+The image-only public-read mode verifies original stored PNG bytes within the
+existing 1 MiB image-oracle ceiling. Other artifact modes retain 4 KiB.
+The visible thumbnail may be compressed: verify its decoding and dimensions
+separately from the saved PNG hash and length. Both real headless journeys
+select the exact current-workspace artifact, check its selected key and repeat
+the original readback after reload. Source checks grant no actual-host, native
+shutdown, profile-cleanup, task or roadmap qualification.

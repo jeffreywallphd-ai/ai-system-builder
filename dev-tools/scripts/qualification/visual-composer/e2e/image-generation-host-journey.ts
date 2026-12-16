@@ -2,6 +2,16 @@ import { expect, type Page, type TestInfo, type Response } from "@playwright/tes
 import { captureImageHostFixture, captureImageFinalization, imageArtifactId, imageStorageKey, imageHostReport, imagePublicId, imageTaskStorageKey,
   IMAGE_HOST_PHASES, IMAGE_HOST_PHASE_TIMEOUT_MS, IMAGE_HOST_WORKSPACE_NAME, type ImageJourney } from "../image-generation-host-oracles";
 
+/** Preview clients may recompress thumbnails. This proves visible decoding,
+ * never original PNG bytes; use authenticated artifact reads for those bytes. */
+export async function readRenderedImageDimensions(element: HTMLImageElement) {
+  const invalid = () => new Error("The image preview could not be confirmed.");
+  if (!(element instanceof HTMLImageElement) || !element.complete || element.naturalWidth !== 256 || element.naturalHeight !== 256 || !element.currentSrc.startsWith("blob:")) throw invalid();
+  await element.decode();
+  if (!element.complete || element.naturalWidth !== 256 || element.naturalHeight !== 256 || !element.currentSrc.startsWith("blob:")) throw invalid();
+  return {width:256,height:256};
+}
+
 /** Runs inside the actual renderer. Return only dimensions, size and digest. */
 export async function readRenderedImageBytes(element: HTMLImageElement) {
   const invalid = () => new Error("The rendered image bytes could not be confirmed.");
