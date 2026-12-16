@@ -1,0 +1,113 @@
+{
+  "schema_version": "roadmap-supporting-work-links-v1",
+  "links": [
+    {
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "criterion_id": "coverage-complete-and-honest",
+      "work_id": "comprehensive-model-download-reviewed-journey-20261216-r1023",
+      "work_criteria": [
+        "download-journey-original-flow",
+        "security-download-journey-refusals",
+        "download-journey-focused-evidence"
+      ],
+      "receipt_digest": "9bf0646a24a4e587f00df57826d5f3ed5ac6f43236f176a7bc9f49f03896b3da",
+      "review_digest": "e2236db1223ffa838eabc3fcf36ca1f88f769208e061e4dd4ced135b52a56bbd",
+      "scope": "Reviewed shared Model download test definition uses the original Desktop/Managed broker schemas, exact source/task/completion lineage and separately approved Save. Controlled refusal, mode and deadline regressions passed with original Model compatibility and related routing checks. This is component evidence only.",
+      "limitations": [
+        "Task6 still needs the paired app/SDK/worker/profile definitions and actual host execution. No real provider acquisition, native outcome or parent qualification is proved here.",
+        "The failed broad controller run remains open:925of2493cases executed, with49failed,2timed-out and253not-run modules. Cleanup was confirmed. Focused component checks do not waive that final qualification gap."
+      ]
+    },
+    {
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "criterion_id": "safe-repeatable-ui-runs",
+      "work_id": "comprehensive-model-download-reviewed-journey-20261216-r1023",
+      "work_criteria": [
+        "download-journey-original-flow",
+        "security-download-journey-refusals",
+        "download-journey-focused-evidence"
+      ],
+      "receipt_digest": "9bf0646a24a4e587f00df57826d5f3ed5ac6f43236f176a7bc9f49f03896b3da",
+      "review_digest": "e2236db1223ffa838eabc3fcf36ca1f88f769208e061e4dd4ced135b52a56bbd",
+      "scope": "Reviewed shared Model download test definition uses the original Desktop/Managed broker schemas, exact source/task/completion lineage and separately approved Save. Controlled refusal, mode and deadline regressions passed with original Model compatibility and related routing checks. This is component evidence only.",
+      "limitations": [
+        "Task6 still needs the paired app/SDK/worker/profile definitions and actual host execution. No real provider acquisition, native outcome or parent qualification is proved here.",
+        "The failed broad controller run remains open:925of2493cases executed, with49failed,2timed-out and253not-run modules. Cleanup was confirmed. Focused component checks do not waive that final qualification gap."
+      ]
+    },
+    {
+      "roadmap_id": "comprehensive-ui-automation",
+      "increment_id": "operational-ui-and-coverage-qualification",
+      "criterion_id": "security-impact-reviewed",
+      "work_id": "comprehensive-model-download-reviewed-journey-20261216-r1023",
+      "work_criteria": [
+        "download-journey-original-flow",
+        "security-download-journey-refusals",
+        "download-journey-focused-evidence"
+      ],
+      "receipt_digest": "9bf0646a24a4e587f00df57826d5f3ed5ac6f43236f176a7bc9f49f03896b3da",
+      "review_digest": "e2236db1223ffa838eabc3fcf36ca1f88f769208e061e4dd4ced135b52a56bbd",
+      "scope": "Reviewed shared Model download test definition uses the original Desktop/Managed broker schemas, exact source/task/completion lineage and separately approved Save. Controlled refusal, mode and deadline regressions passed with original Model compatibility and related routing checks. This is component evidence only.",
+      "limitations": [
+        "Task6 still needs the paired app/SDK/worker/profile definitions and actual host execution. No real provider acquisition, native outcome or parent qualification is proved here.",
+        "The failed broad controller run remains open:925of2493cases executed, with49failed,2timed-out and253not-run modules. Cleanup was confirmed. Focused component checks do not waive that final qualification gap."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-image-journey-oracle-fix-20261216-r1022",
+      "work_criteria": [
+        "image-definite-refusal",
+        "security-image-mode-and-observation",
+        "image-oracle-regression-evidence"
+      ],
+      "receipt_digest": "5386bf8ac2b65abd4b459451fba0ee13af0bc47bd0ff8937015ca2c4b9d456ef",
+      "review_digest": "e21a1a5009c58d388b325be286c5a95e173331545e17659b7f017f894f1d37ba",
+      "scope": "Reviewed shared image test definition now stops on uncertain generation/import/withdrawal outcomes, verifies the stored approval mode and rejects success at or after its unchanged observation deadline. Controlled cases verify their intended stage and before/at/after boundary. Original host/contract/MCP definition checks passed; no actual image outcome is supplied.",
+      "limitations": [
+        "Component evidence only. Actual Desktop and Managed image generation, saved-image review, original native exit and cleanup, Tasks26/27 and parent qualification remain pending.",
+        "The proposed authenticated checkpoint-inspection allowance of90seconds is unapproved. The current5second read limit and all header/body, permission, resource, storage and retry controls remain unchanged. No accuracy or aesthetic scoring was run."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-image-journey-oracle-fix-20261216-r1022",
+      "work_criteria": [
+        "image-definite-refusal",
+        "security-image-mode-and-observation",
+        "image-oracle-regression-evidence"
+      ],
+      "receipt_digest": "5386bf8ac2b65abd4b459451fba0ee13af0bc47bd0ff8937015ca2c4b9d456ef",
+      "review_digest": "e21a1a5009c58d388b325be286c5a95e173331545e17659b7f017f894f1d37ba",
+      "scope": "Reviewed shared image test definition now stops on uncertain generation/import/withdrawal outcomes, verifies the stored approval mode and rejects success at or after its unchanged observation deadline. Controlled cases verify their intended stage and before/at/after boundary. Original host/contract/MCP definition checks passed; no actual image outcome is supplied.",
+      "limitations": [
+        "Component evidence only. Actual Desktop and Managed image generation, saved-image review, original native exit and cleanup, Tasks26/27 and parent qualification remain pending.",
+        "The proposed authenticated checkpoint-inspection allowance of90seconds is unapproved. The current5second read limit and all header/body, permission, resource, storage and retry controls remain unchanged. No accuracy or aesthetic scoring was run."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-image-journey-oracle-fix-20261216-r1022",
+      "work_criteria": [
+        "image-definite-refusal",
+        "security-image-mode-and-observation",
+        "image-oracle-regression-evidence"
+      ],
+      "receipt_digest": "5386bf8ac2b65abd4b459451fba0ee13af0bc47bd0ff8937015ca2c4b9d456ef",
+      "review_digest": "e21a1a5009c58d388b325be286c5a95e173331545e17659b7f017f894f1d37ba",
+      "scope": "Reviewed shared image test definition now stops on uncertain generation/import/withdrawal outcomes, verifies the stored approval mode and rejects success at or after its unchanged observation deadline. Controlled cases verify their intended stage and before/at/after boundary. Original host/contract/MCP definition checks passed; no actual image outcome is supplied.",
+      "limitations": [
+        "Component evidence only. Actual Desktop and Managed image generation, saved-image review, original native exit and cleanup, Tasks26/27 and parent qualification remain pending.",
+        "The proposed authenticated checkpoint-inspection allowance of90seconds is unapproved. The current5second read limit and all header/body, permission, resource, storage and retry controls remain unchanged. No accuracy or aesthetic scoring was run."
+      ]
+    }
+  ]
+}

@@ -8823,6 +8823,73 @@
           "No model accuracy or whole-roadmap test was repeated."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "db6a577f5819152a639711c44567a0bcae725f15aa47014f054842397d1cab79",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent added and tested the shared model download flow.",
+          "It checks progress, result review, separate Save approval and safe handling of uncertain replies."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b5a9f02c658dcf2031d24d2ffbb2990397ba5288b1f8fb7334744503f7d0a20a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs to prepare and run the paired app tests.",
+          "These component checks do not prove a real model download or complete the model download test task."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "ee39257b35b60f19a6d2ab44f6bfd07a3bdce8f51f58f0a695af9a5ad09ceb41",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The wider control-plane test run is not complete.",
+          "The agent must address its failed and unrun tests before final qualification."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "86053e57f6c472a3ac46c21dc228a1999d3ff930d2c38fb80c459d9d0678614b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent fixed and tested the shared image test flow.",
+          "The tests now detect uncertain replies, the wrong approval mode and late results."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d8d1d8fcab87f9afbb9146ab2ee5d34149e63b1bb07aaed78593f5d534f31bec",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs to run the real image tests in both apps.",
+          "These component tests do not complete the two remaining image tasks or prove shutdown and cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "875021f6a4207a93d1a67d435e8a35bc6b40932383c6155ff102a760132ca599",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "You need to decide whether the app may take up to 90 seconds to check the saved image model file.",
+          "The agent has kept the current limit of 5 seconds.",
+          "Other safety limits stay in place."
+        ]
+      }
     }
   ]
 }
