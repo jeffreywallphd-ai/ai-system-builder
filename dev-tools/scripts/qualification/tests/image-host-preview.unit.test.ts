@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
+import {runInNewContext} from "node:vm";
 import {readRenderedImageBytes,readRenderedImageDimensions,publishImageHostOutcome} from "../visual-composer/e2e/image-generation-host-journey";
 import {imageHostReport,IMAGE_HOST_PHASES} from "../visual-composer/image-generation-host-oracles";
 const signature=new Uint8Array([137,80,78,71,13,10,26,10]);
@@ -21,6 +22,20 @@ test("compressed image visibility is separate from exact stored PNG bytes and pe
     assert.deepEqual(await readRenderedImageDimensions(image as unknown as HTMLImageElement),{width:256,height:256});
     assert.deepEqual(calls,[]);
   },async()=>{assert.fail("A rendered thumbnail cannot substitute for stored media readback.");});
+});
+
+test("the standalone runner can serialize the preview assertion to a separate realm",async()=>{
+  // The trusted compiled callback is serialized just as in locator.evaluate.
+  // The new realm intentionally has no module helpers or fetch.
+  const callback=Function.prototype.toString.call(readRenderedImageDimensions);
+  const inspect=(element:SyntheticImage)=>runInNewContext(`(${callback})(element)`,{HTMLImageElement:SyntheticImage,element},
+    {timeout:1000,contextCodeGeneration:{strings:false,wasm:false}}) as Promise<{width:number;height:number}>;
+  const result=await inspect(new SyntheticImage());
+  assert.equal(result.width,256);assert.equal(result.height,256);
+  assert.deepEqual(Object.keys(result).sort(),["height","width"]);
+  const changed=new SyntheticImage();
+  changed.decode=async()=>{changed.currentSrc="https://example.invalid/changed";};
+  await assert.rejects(inspect(changed),/image preview could not be confirmed/);
 });
 
 test("thumbnail visibility refuses external, incomplete, wrong-sized or undecodable images without fetching",async()=>{

@@ -1431,3 +1431,8 @@ before a request. Synthetic token fixtures prove transport, not authentication.
 Managed image failures use fixed navigation/list/selection/bytes/preview/reload
 stage labels, with no credential, private content or raw error logging. These
 source checks do not qualify a real image, native cleanup or a roadmap criterion.
+
+The visible-image check runs in the browser as a self-contained callback. Its
+serialized regression has no module helpers; it still requires a complete
+decoded 256 by 256 blob image before and after decoding. Original authenticated
+PNG bytes are verified separately. A preview fixture is not an app-host pass.
