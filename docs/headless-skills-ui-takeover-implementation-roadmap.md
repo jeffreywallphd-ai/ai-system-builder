@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-16T17:03:03Z`
+- Updated: `2026-12-16T20:57:21Z`
 
 ## Objective
 
@@ -145,7 +145,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `completed` |
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `completed` |
 | 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `completed` |
-| 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `implementing` |
+| 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `verifying` |
 | 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `pending` |
 
 ## Increment 1: Use chat tools to author systems and keep saved data synchronized
@@ -904,7 +904,7 @@ Disable only the A2UI adapter and render the same validated internal requests th
 ## Increment 12: Generate images and import reviewed outputs
 
 - Id: `image-generation-and-output-import`
-- Status: `implementing`
+- Status: `verifying`
 - Dependencies: `models-training-and-generation`, `compose-build-test-publish`
 
 Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available.
@@ -945,10 +945,10 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Connect the original Managed image sources (`image-managed-root-sources`): complete
   - Use images in the Managed assistant and browser approvals (`image-managed-assistant-approval-connection`): complete
   - Connect image actions in the server app (`image-managed-tool-wiring`): complete
-- **Qualify real image workflows**: 2 of 3 tasks complete
+- **Qualify real image workflows**: 3 of 3 tasks complete
   - Verify the real image test inputs (`image-qualified-runtime-inputs`): complete
   - Test real images in the Desktop app (`desktop-image-workflow`): complete
-  - Test real images in the server app (`managed-image-workflow`): planned
+  - Test real images in the server app (`managed-image-workflow`): complete
 
 ### Deliverables
 
