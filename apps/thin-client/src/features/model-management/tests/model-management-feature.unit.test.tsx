@@ -23,6 +23,20 @@ describe('ModelManagementFeature',()=>{
  }
  async function renderFeature(client:ModelManagementApiClient) {container=document.createElement('div');document.body.appendChild(container);root=createRoot(container);await act(async()=>root!.render(<NotificationTestHarness><ModelManagementFeature client={client} workspaceId="workspace-a"/></NotificationTestHarness>));}
 
+ it('reviews exact local image identity and file format without reading or downloading files',async()=>{
+   const model:ModelInventoryRecord={modelRecordId:'synthetic-image-record',displayName:'Image qualification checkpoint',provider:'unknown',source:'local',artifactForm:'checkpoint',lifecycleStatus:'downloaded',createdAt:'2026-01-01',serializationFormat:'safetensors',taskTags:['text-to-image'],localPath:'synthetic-private-image-location'};
+   const client=fixtureClient({listModels:vi.fn(async()=>({models:[model]}))});
+   await renderFeature(client);
+   const inventory=[...container!.querySelectorAll('section')].find(value=>value.querySelector('h3')?.textContent==='Server model inventory')!;
+   await act(async()=>button('Details',inventory).click());
+   const dialog=document.querySelector<HTMLElement>('[role="dialog"]')!;
+   const detail=(label:string)=>[...dialog.querySelectorAll('dt')].find(value=>value.textContent===label)?.nextElementSibling?.textContent;
+   expect(detail('Record ID')).toBe(model.modelRecordId); expect(detail('File format')).toBe('safetensors');
+   expect(dialog.textContent).not.toContain(model.localPath);
+   expect(client.listModels).toHaveBeenCalledWith({workspaceId:'workspace-a'});
+   expect(client.listModelFiles).not.toHaveBeenCalled(); expect(client.downloadModel).not.toHaveBeenCalled();
+ });
+
  it('keeps real API failure content out of rendered diagnostics and notifications',async()=>{
    const warn=vi.spyOn(console,'warn').mockImplementation(()=>{});
    vi.stubGlobal('fetch',vi.fn(async(url:RequestInfo|URL)=>({status:String(url).endsWith('/model/list')?200:400,headers:{get:()=> 'application/json'},json:async()=>String(url).endsWith('/model/list')?{ok:true,value:{models:[]}}:{ok:false,error:{message:'private-api-provider-payload',code:'private-api-provider-code',details:{secret:'private-api-provider-detail'}}}})));

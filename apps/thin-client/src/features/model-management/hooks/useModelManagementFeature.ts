@@ -40,7 +40,7 @@ export function useModelManagementFeature(providedClient?: ModelManagementApiCli
   }, [session]);
   useEffect(() => subscribeThinClientDiagnostics(setDiagnostics), []);
   const loading = browsing || inventoryLoading || modelFilesLoading || referenceSaving || Boolean(downloadingModelId) || Boolean(deletingModelRecordId);
-  const log = (operation: string, phase: string, message: string) => logThinClientDiagnostic(phase === "failure" ? "warn" : "info", { feature: "model-management", operation, phase, message, metadata: { provider } });
+  const log = (operation: string, phase: string, message: string) => logThinClientDiagnostic(phase === "failure" ? "warn" : "info", { feature: "model-management", operation, phase, message, metadata: { provider: operation === "list" ? undefined : provider } });
   const fail = (operation: string, message: string) => { setError(message); log(operation, "failure", message); };
 
   const refreshInventory = async () => {
@@ -51,7 +51,7 @@ export function useModelManagementFeature(providedClient?: ModelManagementApiCli
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const result = await Promise.race([
-        workspaceId ? client.listModels({ provider, workspaceId: createWorkspaceId(workspaceId) }) : Promise.resolve({ models: [] }),
+        workspaceId ? client.listModels({ workspaceId: createWorkspaceId(workspaceId) }) : Promise.resolve({ models: [] }),
         new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Inventory deadline exceeded")), 12000); session.timers.add(timer); }),
       ]);
       if (!session.active || request !== inventoryRequestRef.current) { log("list", "state.ignored", "Inventory result ignored"); return; }

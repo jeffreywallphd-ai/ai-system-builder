@@ -267,6 +267,11 @@ publish a completion. Reference saves, downloads and record deletion share one
 synchronous pending-action owner. Downloads remain host-owned after acceptance;
 leaving Models does not cancel them. Notifications retain task progress.
 
+The server inventory lists models from all allowed providers in the current
+workspace, including local image and generated models. The browsing provider
+controls external search and downloads. The existing Details dialog shows the
+record ID and file format without exposing local paths or reading model files.
+
 Model file reads require an explicit current dialog action and matching record
 identity. Closing or selecting another model invalidates pending file reads.
 Deletion retains confirmation and always requests record-only deletion. Unexpected

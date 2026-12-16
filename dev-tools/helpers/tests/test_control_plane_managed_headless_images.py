@@ -67,6 +67,42 @@ def host_selected(paths=None, required=HOST_GATES):
 
 
 class ManagedImageHostDefinitionTests(unittest.TestCase):
+    def test_model_frontend_changes_keep_complete_ui_and_real_project_type_checks(self):
+        frontend = (
+            "apps/thin-client/src/features/model-management/components/ModelManagementFeature.tsx",
+            "apps/thin-client/src/features/model-management/hooks/useModelManagementFeature.ts",
+            "apps/thin-client/src/features/model-management/tests/model-management-feature.unit.test.tsx",
+            "apps/thin-client/src/features/model-management/tests/model-reference-http.ui.test.tsx",
+            "apps/thin-client/README.md",
+        )
+        scope = tuple(dict.fromkeys(catalog.MANAGED_IMAGE_HOST_DEFINITION_SCOPE + frontend))
+        rows = host_selected(scope)
+        self.assertIn("managed-image-model-ui", set(rows))
+        self.assertIn("managed-image-model-ui-types", set(rows))
+        for name in (
+            "model-management-feature.unit.test.tsx", "model-reference-http.ui.test.tsx",
+            "model-download-http.ui.test.tsx", "use-model-management-feature.unit.test.tsx",
+        ):
+            self.assertIn("apps/thin-client/src/features/model-management/tests/" + name, rows["managed-image-model-ui"]["argv"])
+        self.assertIn("dev-tools/helpers/run_vitest_checks.mjs", rows["managed-image-model-ui"]["argv"])
+        self.assertIn("apps/thin-client/tsconfig.json", rows["managed-image-model-ui-types"]["argv"])
+        self.assertIn("--noEmit", rows["managed-image-model-ui-types"]["argv"])
+        self.assertNotIn(frontend[1], rows["managed-image-host-definition-types"]["argv"],
+            "Browser source uses its real ESM project instead of the Node definition's CommonJS profile.")
+        self.assertNotIn("managed-image-host-actual", rows)
+
+    def test_host_automatic_presence_fits_the_original_reader_without_waiving_full_support(self):
+        entry = catalog.PUBLISHED_FORM_CHECKS["managed-image-host-definition-unit"]
+        self.assertLessEqual(len(entry["automatic_required_files"]), 16)
+        self.assertTrue(catalog._automatic_files_available(ROOT, entry))
+        original = catalog._automatic_files_available
+        last = "apps/thin-client/README.md"
+        def available(root, check):
+            return last not in check.get("automatic_required_files", ()) and original(root, check)
+        with patch.object(catalog, "_automatic_files_available", side_effect=available):
+            rows = host_selected()
+        self.assertIn("dev-tools/helpers/run_control_plane_tests.py", rows["control-plane"]["argv"])
+
     def test_whole_related_programs_strict_consumers_and_builds_are_retained_without_actual(self):
         rows = host_selected()
         self.assertEqual(set(rows), catalog.MANAGED_IMAGE_HOST_DEFINITION_CHECKS)

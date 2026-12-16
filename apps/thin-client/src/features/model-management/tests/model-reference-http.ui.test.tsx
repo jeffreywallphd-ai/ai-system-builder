@@ -110,6 +110,25 @@ describe("model reference UI with real loopback HTTP and durable registry", () =
     await act(async () => button("Browse models").click());
   }
 
+  it("reviews a persisted local image through the original HTTP client without revealing its path or reading files", async () => {
+    localStorage.setItem(TOKEN_KEY, TOKEN); const host = await openListener();
+    const id = "synthetic-local-image-record", displayName = "Image qualification checkpoint";
+    await host.registry.registerDownloadedModel({workspaceId:workspace,modelRecordId:id,displayName,provider:"unknown",source:"local",
+      localPath:path.join(directory!,"synthetic-private-image-location"),sizeBytes:1234,artifactForm:"checkpoint",inferenceMode:"text-to-image",taskTags:["text-to-image"],serializationFormat:"safetensors"});
+    const list = vi.spyOn(host.client, "listModels");
+    await mount(host.client); await settled(() => inventory().textContent!.includes(displayName));
+    expect(list).toHaveBeenCalledWith({workspaceId:workspace});
+    await act(async () => button("Details", inventory()).click());
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    const detail = (label:string) => [...dialog.querySelectorAll("dt")].find(value => value.textContent === label)?.nextElementSibling?.textContent;
+    expect(detail("Record ID")).toBe(id); expect(detail("File format")).toBe("safetensors");
+    expect(dialog.textContent).not.toContain(directory!); expect(dialog.textContent).not.toContain("synthetic-private-image-location");
+    expect(providerCalls).toBe(0); expect(requests.some(request => request.path.includes("download") || request.path.includes("files"))).toBe(false);
+    await act(async () => document.querySelector<HTMLButtonElement>('button[aria-label="Close model details"]')!.click());
+    await mount(host.client, otherWorkspace); await settled(() => !inventory().textContent!.includes(displayName));
+    expect((await host.registry.listModels({workspaceId:otherWorkspace})).models).toHaveLength(0);
+  }, 15_000);
+
   it("saves a reference, reopens persisted storage, separates workspaces and deletes only the confirmed record", async () => {
     localStorage.setItem(TOKEN_KEY, TOKEN); vi.spyOn(window, "confirm").mockReturnValue(false);
     let host = await openListener(); await mount(host.client);

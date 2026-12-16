@@ -63407,25 +63407,38 @@ MANAGED_IMAGE_HOST_DEFINITION_SCOPE = MANAGED_IMAGE_INPUT_PROFILE_SCOPE + (
     "docs/adr/ADR-0047-headless-system-builder-delegation.md",
 )
 MANAGED_IMAGE_HOST_DEFINITION_TRIGGER = MANAGED_IMAGE_HOST_DEFINITION_SCOPE[11:14]
+MANAGED_IMAGE_MODEL_UI_TESTS = (
+    "apps/thin-client/src/features/model-management/tests/model-management-feature.unit.test.tsx",
+    "apps/thin-client/src/features/model-management/tests/model-reference-http.ui.test.tsx",
+    "apps/thin-client/src/features/model-management/tests/model-download-http.ui.test.tsx",
+    "apps/thin-client/src/features/model-management/tests/use-model-management-feature.unit.test.tsx",
+)
+MANAGED_IMAGE_HOST_DEFINITION_SCOPE += (
+    "apps/thin-client/src/features/model-management/components/ModelManagementFeature.tsx",
+    "apps/thin-client/src/features/model-management/hooks/useModelManagementFeature.ts",
+    *MANAGED_IMAGE_MODEL_UI_TESTS[:2], "apps/thin-client/README.md",
+)
 MANAGED_IMAGE_HOST_DEFINITION_TESTS = (
     "dev-tools/scripts/qualification/tests/managed-image-host-lifecycle.unit.test.ts",
     "dev-tools/scripts/qualification/tests/headless-image-workflow-journey.unit.test.ts",
     "dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs",
     "dev-tools/scripts/qualification/tests/managed-reference-database.unit.test.mjs",
 )
-MANAGED_IMAGE_HOST_DEFINITION_TYPES = tuple(name for name in MANAGED_IMAGE_HOST_DEFINITION_SCOPE if name.endswith(".ts"))
+MANAGED_IMAGE_HOST_DEFINITION_TYPES = tuple(name for name in MANAGED_IMAGE_HOST_DEFINITION_SCOPE
+    if name.endswith(".ts") and not name.startswith("apps/thin-client/"))
 MANAGED_IMAGE_HOST_DEFINITION_CHECKS = MANAGED_IMAGE_INPUT_PROFILE_CHECKS | {
     "managed-image-host-definition-unit", "managed-image-host-definition-types",
+    "managed-image-model-ui", "managed-image-model-ui-types",
     "headless-image-tool-actions-unit", "headless-image-tool-actions-types",
     "headless-managed-image-connector-unit", "headless-managed-image-connector-types",
     "headless-managed-image-connector-mcp", "headless-managed-image-connector-esm-types",
     "headless-managed-image-connector-vitest", "managed-assistant-journey-server-build", "frontier-drawer-thin-build",
 }
 MANAGED_IMAGE_HOST_DEFINITION_REQUIRED = tuple(dict.fromkeys(MANAGED_IMAGE_HOST_DEFINITION_SCOPE +
-    MANAGED_IMAGE_HOST_DEFINITION_TESTS + MANAGED_IMAGE_INPUT_PROFILE_REQUIRED + MANAGED_IMAGE_CONNECTOR_REQUIRED + IMAGE_TOOL_ACTIONS_SUPPORT))
+    MANAGED_IMAGE_MODEL_UI_TESTS + MANAGED_IMAGE_HOST_DEFINITION_TESTS + MANAGED_IMAGE_INPUT_PROFILE_REQUIRED + MANAGED_IMAGE_CONNECTOR_REQUIRED + IMAGE_TOOL_ACTIONS_SUPPORT))
 PUBLISHED_FORM_CHECKS.update({
     "managed-image-host-definition-unit": {
-        "automatic_sources": MANAGED_IMAGE_HOST_DEFINITION_TRIGGER, "automatic_required_files": MANAGED_IMAGE_HOST_DEFINITION_SCOPE,
+        "automatic_sources": MANAGED_IMAGE_HOST_DEFINITION_TRIGGER, "automatic_required_files": MANAGED_IMAGE_HOST_DEFINITION_SCOPE[:16],
         "automatic_coverage_sources": MANAGED_IMAGE_HOST_DEFINITION_SCOPE, "sources": MANAGED_IMAGE_HOST_DEFINITION_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--") + MANAGED_IMAGE_HOST_DEFINITION_TESTS,
         "timeout": 180,
@@ -63434,6 +63447,16 @@ PUBLISHED_FORM_CHECKS.update({
         "companion_to": "managed-image-host-definition-unit", "sources": MANAGED_IMAGE_HOST_DEFINITION_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2022",
             "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx") + MANAGED_IMAGE_HOST_DEFINITION_TYPES,
+        "timeout": 180,
+    },
+    "managed-image-model-ui": {
+        "companion_to": "managed-image-host-definition-unit", "sources": MANAGED_IMAGE_HOST_DEFINITION_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--") + MANAGED_IMAGE_MODEL_UI_TESTS,
+        "timeout": 180,
+    },
+    "managed-image-model-ui-types": {
+        "companion_to": "managed-image-host-definition-unit", "sources": MANAGED_IMAGE_HOST_DEFINITION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "-p", "apps/thin-client/tsconfig.json"),
         "timeout": 180,
     },
     "managed-image-host-actual": {

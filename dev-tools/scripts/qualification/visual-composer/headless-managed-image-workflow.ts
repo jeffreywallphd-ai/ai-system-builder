@@ -95,8 +95,16 @@ export async function qualifyManagedImageWorkflow(){
         await dialog.getByRole("button",{name:mode==="whole-plan"?"Approve all changes":"Approve change 1",exact:true}).click();},
       async withdraw(fingerprint){await open(fingerprint);await dialog.getByRole("button",{name:"Withdraw approval",exact:true}).click();},close,
       async withdrawReadAccess(){await close();await agent.setSyntheticMembershipSuspended!(true);evidence.current_membership_withdrawn=true;},
-      async showModel(id){await page.getByRole("button",{name:"Models",exact:true}).click();await page.getByRole("tab",{name:"Manage Models",exact:true}).click();
-        const card=page.getByRole("region",{name:"Managed models",exact:true}).locator("article").filter({hasText:id});await expect(card).toHaveCount(1);await expect(card).toContainText("Image qualification checkpoint");await expect(card).toContainText("Serialization: safetensors");},
+      async showModel(id){
+        await page.getByRole("button",{name:"Models",exact:true}).click();
+        const inventory=page.locator("section").filter({has:page.getByRole("heading",{name:"Server model inventory",exact:true})}).last();
+        const card=inventory.locator("li").filter({has:page.getByText("Image qualification checkpoint",{exact:true})});
+        await expect(card).toHaveCount(1);await card.getByRole("button",{name:"Details",exact:true}).click();
+        const details=page.getByRole("dialog",{name:"Model details",exact:true});await expect(details).toBeVisible();
+        const fact=(label:string)=>details.locator("dl > div").filter({has:page.getByText(label,{exact:true})}).locator("dd");
+        await expect(fact("Record ID")).toHaveText(id);await expect(fact("File format")).toHaveText("safetensors");
+        await details.getByRole("button",{name:"Close model details",exact:true}).click();
+      },
       async showImported(reference,images){
         const inspect=async()=>{await page.getByRole("button",{name:"Artifacts",exact:true}).click();await page.getByRole("tab",{name:"Artifact Browser",exact:true}).click();
           const card=page.getByRole("region",{name:"Generated artifacts",exact:true}).locator("article");await expect(card).toHaveCount(1,{timeout:120_000});await card.getByRole("button",{name:"View Details",exact:true}).click();

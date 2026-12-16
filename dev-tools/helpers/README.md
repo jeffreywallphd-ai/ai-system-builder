@@ -1,5 +1,12 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The Managed image definition cohort includes the complete browser Model
+UI/HTTP/hook programs and the original thin-client TypeScript project, alongside
+its existing owner, input, MCP, strict definition and production-build checks.
+Its automatic presence prefix stays within sixteen files; the closed cohort
+still requires every frontend and backend support file before narrowing.
+These checks do not supply an actual image, native cleanup or parent pass.
+
 The closed source-identity maintenance cohort runs the whole
 `asset-system-source-identity.unit.test.mjs` program through `source-identity-unit`,
 plus its routing and focused-helper modules through `source-identity-controller`. It does not run

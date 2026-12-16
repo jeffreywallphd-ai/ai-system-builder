@@ -2,6 +2,13 @@
 
 ## Existing headless image inputs
 
+The server image journey uses the existing Server model inventory list and
+Model details dialog. It checks the exact record ID and file format, then keeps
+the original broker metadata/size check. The mounted and real loopback-HTTP Model
+regressions cover local-provider records, workspace isolation and private-path
+redaction without opening files, downloading or loading a model. Desktop-only
+Manage Models tabs and card selectors are not used for the server app.
+
 ### Real Desktop image workflow
 
 Qualification source snapshots keep the original fixed Git inventory command

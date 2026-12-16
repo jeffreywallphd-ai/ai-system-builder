@@ -50,7 +50,14 @@ export function ModelManagementFeature({ client, workspaceId }: { client?: Model
 
     <ModalDialog open={Boolean(vm.selectedInventoryModel)} title="Model details" closeLabel="Close model details" onClose={vm.closeInventoryDetails} dialogClassName="models-feature__details-dialog">
       {vm.selectedInventoryModel ? <>
-        <dl className="models-feature__details-list"><div><dt>Name</dt><dd>{vm.selectedInventoryModel.displayName}</dd></div><div><dt>Model ID</dt><dd>{vm.selectedInventoryModel.modelId || "n/a"}</dd></div><div><dt>Status</dt><dd>{vm.selectedInventoryModel.lifecycleStatus}</dd></div><div><dt>Local files</dt><dd>{vm.selectedInventoryModel.localFilesAvailable ? "Available" : "Not available"}</dd></div></dl>
+        <dl className="models-feature__details-list">
+          <div><dt>Name</dt><dd>{vm.selectedInventoryModel.displayName}</dd></div>
+          <div><dt>Record ID</dt><dd>{vm.selectedInventoryModel.modelRecordId}</dd></div>
+          <div><dt>Model ID</dt><dd>{vm.selectedInventoryModel.modelId || "n/a"}</dd></div>
+          <div><dt>File format</dt><dd>{vm.selectedInventoryModel.serializationFormat || "Not specified"}</dd></div>
+          <div><dt>Status</dt><dd>{vm.selectedInventoryModel.lifecycleStatus}</dd></div>
+          <div><dt>Local files</dt><dd>{vm.selectedInventoryModel.localFilesAvailable ? "Available" : "Not available"}</dd></div>
+        </dl>
         <button className="ui-button" type="button" onClick={() => void vm.showModelFiles()} disabled={!vm.selectedInventoryModel.localFilesAvailable || vm.modelFilesLoading}>{vm.modelFilesLoading ? "Loading model files..." : "Show model files"}</button>
         {!vm.selectedInventoryModel.localFilesAvailable ? <p className="ui-text-muted">This model does not have local server files.</p> : null}
         {vm.modelFiles ? <section className="ui-stack ui-stack--xs" aria-label="Model files"><h3>Model files</h3>{vm.modelFiles.files.length > 0 ? <ul className="ui-stack ui-stack--xs">{vm.modelFiles.files.map((file) => <li key={file.relativePath} className="models-feature__file-row"><span>{file.relativePath}</span><span>{formatFileSize(file.sizeBytes)}</span></li>)}</ul> : <p>No model files were found.</p>}{vm.modelFiles.truncated ? <p role="status">Only the first 500 files are shown.</p> : null}</section> : null}
