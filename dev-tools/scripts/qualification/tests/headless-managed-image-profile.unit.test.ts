@@ -4,6 +4,10 @@ import path from "node:path";
 import {managedImageWorkflowEnabled,managedImageProfile,managedImageRuntimeEnvironment,captureManagedImageFixture,prepareManagedImageInputs,captureManagedImageServerProfile} from "../visual-composer/headless-managed-image-profile";
 import type {StructuredDocumentStore} from "../../../../modules/adapters/persistence/shared";
 import {APPROVED_IMAGE_INPUT} from "../visual-composer/headless-image-inputs";
+import {resolveManagedHeadlessClientPolicy} from "../../../../modules/hosts/server/security/resolveManagedHeadlessClientPolicy";
+import {createOidcBearerTokenVerifierAdapter} from "../../../../modules/adapters/security/oidc/createOidcBearerTokenVerifierAdapter";
+import {createOidcBearerConfig} from "../../../../modules/contracts/security";
+import {createOrganizationId} from "../../../../modules/contracts/organization";
 
 const root=process.cwd(),runId="a".repeat(32),source="source."+"b".repeat(64);
 const declaration={schemaVersion:"headless-image-input-declaration-v1"as const,runId:"image-inputs-unit-20261215",acquisitionRun:"c".repeat(32),
@@ -71,6 +75,36 @@ test("runtime overrides preserve the original unpinned-request metadata and disa
   assert.equal("HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS"in env,false);assert(Object.isFrozen(env));
 });
 
+test("generated image environment grants source read through the original verified plan-client policy",async()=>{
+  const issuer="https://image-policy.example.invalid",agent="image-agent",browser="image-browser",plan="image-plan";
+  const key="AI_SYSTEM_BUILDER_MANAGED_HEADLESS_MODEL_SOURCE_READ";
+  const base={AI_SYSTEM_BUILDER_MANAGED_HEADLESS_AGENT_CLIENT_ID:agent,AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_CLIENT_ID:browser,
+    AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID:plan};
+  const verify=async(clientId:string)=>{
+    const config=createOidcBearerConfig({issuer,jwksUri:issuer+"/keys",audience:"image-policy",algorithms:["RS256"]});
+    const verifier=createOidcBearerTokenVerifierAdapter({config,jwtVerifier:{async verify(){return {iss:issuer,sub:"image-policy-fixture",exp:60,
+      accessTokenClientId:clientId,signedClientIds:[clientId]};}}});
+    return verifier.verifyToken({token:"synthetic-image-policy-token",now:new Date(1000)});
+  };
+  const auth=await verify(plan),organization={organizationId:createOrganizationId("image-policy"),principalId:auth.principal.principalId};
+  const request={purpose:"plan-review"as const,auth,organization,organizationHeader:organization.organizationId};
+  const selected=managedImageRuntimeEnvironment(root,runId,source,declaration);
+  const env:NodeJS.ProcessEnv={...base,...selected},policy=resolveManagedHeadlessClientPolicy({env,oidcIssuer:issuer,now:()=>1000})!;
+  const registration=policy.identify(request);assert.ok(registration?.purpose==="plan-review");
+  assert.equal(registration.modelSourceRead,true,"The generated fixture must declare its required existing permission.");
+  assert.equal(policy.modelSourceReadAvailable,true);assert.equal(env[key],"1");
+  for(const flag of [undefined,"0"]){
+    const ordinary=resolveManagedHeadlessClientPolicy({env:{...base,[key]:flag},oidcIssuer:issuer,now:()=>1000})!;
+    assert.equal(ordinary.modelSourceReadAvailable,false);const denied=ordinary.identify(request);assert.ok(denied?.purpose==="plan-review");assert.equal(denied.modelSourceRead,undefined);
+  }
+  for(const purpose of ["agent","browser"]as const){
+    const other=await verify(purpose==="agent"?agent:browser),identity=policy.identify({purpose,auth:other,organization:{...organization,principalId:other.principal.principalId},organizationHeader:organization.organizationId});
+    assert.ok(identity);assert.equal("modelSourceRead"in identity,false);
+  }
+  assert.throws(()=>resolveManagedHeadlessClientPolicy({env:{...base,[key]:"foreign"},oidcIssuer:issuer}));
+  assert.throws(()=>resolveManagedHeadlessClientPolicy({env:{...base,AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID:undefined,[key]:"1"},oidcIssuer:issuer}));
+});
+
 test("fixture transport keeps exact host, source, checkpoint and original Model identity",()=>{
   const fixture=managedImageProfile(root,runId,source,declaration).fixture;
   for(const change of [{host:"packaged-desktop"},{sourceRevision:"source."+"f".repeat(64)},{runId:"f".repeat(32)},
@@ -94,6 +128,8 @@ test("private server profile requires exact fixed roots and offline installed ru
   const environment={NODE_ENV:"test",SERVER_STORAGE_ROOT:profile.storageRoot,SERVER_RUNTIME_ROOT:profile.runtimeRoot,
     ...managedImageRuntimeEnvironment(root,runId,source,declaration)};
   assert.deepEqual(captureManagedImageServerProfile(root,environment,declaration),profile);
+  for(const flag of [undefined,"0"])assert.throws(()=>captureManagedImageServerProfile(root,
+    {...environment,AI_SYSTEM_BUILDER_MANAGED_HEADLESS_MODEL_SOURCE_READ:flag},declaration));
   assert.equal(environment.PYTHONDONTWRITEBYTECODE,"1");
   for(const key of Object.keys(environment))assert.throws(()=>captureManagedImageServerProfile(root,{...environment,[key]:"foreign"},declaration));
   assert.throws(()=>captureManagedImageServerProfile(root,{...environment,COMFYUI_INSTALL_REF:"arbitrary-ref"},declaration));

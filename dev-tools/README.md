@@ -4960,3 +4960,11 @@ sixty-second identity operation. It then checks the same original launcher, main
 process, profile root and lineage. Fixed entry/rejected/unsupported/value codes
 separate failures without inspecting raw errors. Held or late readiness grants
 no binding, native exit, retry, cleanup or profile-removal authority.
+
+
+The explicitly selected Managed image-test profile declares the existing
+AI_SYSTEM_BUILDER_MANAGED_HEADLESS_MODEL_SOURCE_READ switch as 1. This prevents
+workstation settings from deciding its required checkpoint-read permission.
+The original verified plan client, source/scope checks, file guards and separate
+effect approvals still apply. Standard server configurations keep their existing
+absent/0 denial. The fixture setting proves no real image or native outcome.

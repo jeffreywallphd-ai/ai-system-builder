@@ -66,6 +66,9 @@ export function managedImageProfile(root:string,runId:string,sourceRevision:stri
 export function managedImageRuntimeEnvironment(root:string,runId:string,sourceRevision:string,declaration:HeadlessImageInputDeclaration){
   const selected=managedImageProfile(root,runId,sourceRevision,declaration),cache=path.join(selected.runtimeRoot,"controlled-model-cache");
   return Object.freeze({MANAGED_REFERENCE_IMAGE_WORKFLOW:"1",MANAGED_REFERENCE_IMAGE_RUN_ID:runId,
+    // This explicitly selected fixture must not inherit its required checkpoint
+    // read permission from the workstation. Production policy remains opt-in.
+    AI_SYSTEM_BUILDER_MANAGED_HEADLESS_MODEL_SOURCE_READ:"1",
     MANAGED_REFERENCE_IMAGE_SOURCE:sourceRevision,COMFYUI_AUTO_INSTALL:"0",COMFYUI_INSTALL_ROOT:selected.comfyRoot,
     // The original installation records no requested ref. Its separately
     // verified commit is not a replacement for that original installer fact.
