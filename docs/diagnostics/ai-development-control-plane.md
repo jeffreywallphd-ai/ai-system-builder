@@ -6289,3 +6289,10 @@ approval state before and after, and verifies the same accepted task and saved
 image. Positive effects and reads remain on MCP. An operation-unconfirmed reply,
 a second later refusal or no additional process cannot supply a denial or native
 cleanup pass. Split preview, submission and refusal checkpoints for diagnostics.
+
+
+Desktop image binding waits for the original app.whenReady() inside the existing
+sixty-second identity operation. It then checks the same original launcher, main
+process, profile root and lineage. Fixed entry/rejected/unsupported/value codes
+separate failures without inspecting raw errors. Held or late readiness grants
+no binding, native exit, retry, cleanup or profile-removal authority.

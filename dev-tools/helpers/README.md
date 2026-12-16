@@ -1356,3 +1356,10 @@ closed original source scopes and the owning pinned image-forwarder test. It
 keeps all existing check definitions and exact actual-run opt-ins. Duplicate or
 foreign paths, missing support, explicit full controller/affected checks and
 actual requests retain conservative routing. This is source verification only.
+
+
+Desktop image binding waits for the original app.whenReady() inside the existing
+sixty-second identity operation. It then checks the same original launcher, main
+process, profile root and lineage. Fixed entry/rejected/unsupported/value codes
+separate failures without inspecting raw errors. Held or late readiness grants
+no binding, native exit, retry, cleanup or profile-removal authority.

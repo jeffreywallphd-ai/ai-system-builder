@@ -4953,3 +4953,10 @@ image afterward. A later refusal or unchanged process count cannot prove that an
 earlier uncertain write had no effect. The production MCP forwarder still
 reports uncertain plan writes as operation-unconfirmed. Source checks never
 start a real app, model or engine implicitly.
+
+
+Desktop image binding waits for the original app.whenReady() inside the existing
+sixty-second identity operation. It then checks the same original launcher, main
+process, profile root and lineage. Fixed entry/rejected/unsupported/value codes
+separate failures without inspecting raw errors. Held or late readiness grants
+no binding, native exit, retry, cleanup or profile-removal authority.

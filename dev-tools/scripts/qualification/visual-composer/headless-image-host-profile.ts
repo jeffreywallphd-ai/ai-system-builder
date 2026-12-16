@@ -30,7 +30,7 @@ type ImageCleanupFailureFacts=Readonly<{original_app_closed:boolean;original_ima
 const cleanupFailures=new WeakMap<object,ImageCleanupFailureFacts>();
 type ImageOperationCode="qualification.image-bind-read"|"qualification.image-app-close"|
   "qualification.image-close-identity"|"qualification.image-close-native";
-type ImageLifecycleCode=ImageOperationCode|`${ImageOperationCode}-unsettled`|"qualification.image-bind-launcher"|
+type ImageLifecycleCode=ImageOperationCode|`${ImageOperationCode}-${"unsettled"|"entry"|"rejected"|"unsupported"|"value"}`|"qualification.image-bind-launcher"|
   "qualification.image-bind-root"|"qualification.image-bind-root-not-ready"|"qualification.image-bind-root-case"|
   "qualification.image-bind-lineage"|"qualification.image-app-unbound";
 const lifecycleFailures=new WeakMap<object,ImageLifecycleCode>();
@@ -42,17 +42,17 @@ export function imageLifecycleFailureCode(error:unknown):ImageLifecycleCode|unde
   return error!==null&&(typeof error==="object"||typeof error==="function")?lifecycleFailures.get(error):undefined;
 }
 async function originalAppOperation<T>(start:()=>unknown,capture:(value:unknown)=>T,code:ImageOperationCode,milliseconds:number):Promise<T>{
-  let pending:unknown;try{pending=start();}catch{throw imageLifecycleError(code);}
+  let pending:unknown;try{pending=start();}catch{throw imageLifecycleError(`${code}-entry`);}
   retainedAppOperations.add(pending);
   const observed=observeOriginalHeadlessPromise(pending,value=>{
-    try{return {value:capture(value)};}catch{throw imageLifecycleError(code);}
-  },()=>{throw imageLifecycleError(code);});
+    try{return {value:capture(value)};}catch{throw imageLifecycleError(`${code}-value`);}
+  },()=>{throw imageLifecycleError(`${code}-rejected`);});
   if(observed){
     retainedAppOperations.add(observed);
     const settled=()=>{retainedAppOperations.delete(pending);retainedAppOperations.delete(observed);};
     void observed.then(settled,settled);
   }
-  if(!observed||Object.getOwnPropertyDescriptor(pending,"then"))throw imageLifecycleError(code);
+  if(!observed||Object.getOwnPropertyDescriptor(pending,"then"))throw imageLifecycleError(`${code}-unsupported`);
   let timer:ReturnType<typeof setTimeout>|undefined;
   const deadline=new Promise<never>((_resolve,reject)=>{timer=setTimeout(()=>reject(imageLifecycleError(`${code}-unsettled`)),milliseconds);});
   try{return (await Promise.race([observed,deadline]) as {value:T}).value;}
@@ -189,7 +189,8 @@ export function allocateDesktopImageProfile(root:string,runId:string,observeExit
     let launcher:ReturnType<ElectronApplication["process"]>,launcherPid:number,close:ElectronApplication["close"],evaluate:ElectronApplication["evaluate"];
     try{launcher=app.process();assert.ok(Number.isInteger(launcher.pid)&&Number(launcher.pid)>0);launcherPid=launcher.pid!;close=app.close.bind(app);evaluate=app.evaluate.bind(app);}
     catch{throw imageLifecycleError("qualification.image-bind-launcher");}
-    const observed=await originalAppOperation(()=>evaluate(({app})=>({mainPid:process.pid,parentPid:process.ppid,dataRoot:app.getPath("userData"),ready:app.isReady()})),
+    const observed=await originalAppOperation(()=>evaluate(async ({app})=>{await app.whenReady();
+      return {mainPid:process.pid,parentPid:process.ppid,dataRoot:app.getPath("userData"),ready:app.isReady()};}),
       mainIdentity,"qualification.image-bind-read",60_000);
     if(observed.dataRoot!==dataRoot)throw imageLifecycleError(observed.ready===false?"qualification.image-bind-root-not-ready":
       equalPath(path.normalize(observed.dataRoot),path.normalize(dataRoot))?"qualification.image-bind-root-case":"qualification.image-bind-root");
