@@ -9,6 +9,101 @@ import { dirname, join } from "node:path";
 import { after, describe, expect, it } from "../../../../testing/node-test";
 import { checkpointFileDigest, createLocalModelCheckpointResolverAdapter, observeOriginalCheckpointIO } from "../createLocalModelCheckpointResolverAdapter";
 
+type PayloadRead = {buffer: Buffer; length: number; original: (length?: number) => Promise<{bytesRead: number; buffer: Buffer}>};
+async function withPayloadReads(file: string, intercept: (read: PayloadRead) => Promise<{bytesRead: number; buffer: Buffer}>, run: () => Promise<void>) {
+  const originalOpen = fileOperations.open, handles: Awaited<ReturnType<typeof originalOpen>>[] = [], restores: (() => void)[] = [];
+  const hook = mock.method(fileOperations, "open", async (...args: Parameters<typeof originalOpen>) => {
+    const handle = await originalOpen(...args);
+    if (args[0] === file && args[1] === "r") {
+      handles.push(handle); const read = handle.read.bind(handle);
+      const readHook = mock.method(handle, "read", (...parameters: Parameters<typeof handle.read>) => {
+        const [buffer, offset, length, position] = parameters as unknown as [Buffer, number, number, number | null];
+        if (Buffer.isBuffer(buffer) && position === null) return intercept({buffer, length, original: (count = length) => read(buffer, offset, count, position)});
+        return Reflect.apply(read, undefined, parameters);
+      }); restores.push(() => readHook.mock.restore());
+    }
+    return handle;
+  }); syncBuiltinESMExports();
+  try {await run();}
+  finally {hook.mock.restore(); syncBuiltinESMExports(); for (const restore of restores) restore(); for (const handle of handles) assert.equal(handle.fd, -1);}
+}
+
+test("payload streaming hashes boundary sizes with few bounded reads and a separate EOF probe", async () => {
+  const root = await tempDir("checkpoint-stream-boundary-"), file = join(root, "weights.ckpt"), chunk = 256 * 1024;
+  for (const size of [0, 1, chunk - 1, chunk, chunk + 1, chunk * 2 + 7]) {
+    const bytes = Buffer.alloc(size, 29); await writeFile(file, bytes);
+    for (const maximum of [size, Number.MAX_SAFE_INTEGER]) {
+      let consumed = 0, calls = 0, eofReads = 0;
+      await withPayloadReads(file, async read => {
+        calls++; assert.ok(read.length > 0 && read.length <= chunk);
+        assert.ok(read.length <= maximum - consumed || maximum === consumed && read.length === 1);
+        const result = await read.original(); consumed += result.bytesRead;
+        if (!result.bytesRead) {eofReads++; assert.equal(read.length, 1);}
+        return result;
+      }, async () => {
+        assert.deepEqual(await checkpointFileDigest(file, maximum, () => {}, false, true), {
+          sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: size});
+      });
+      assert.ok(calls <= Math.ceil(size / chunk) + 1); assert.equal(consumed, size); assert.equal(eofReads, 1);
+    }
+  }
+});
+
+test("short original payload reads preserve exact hashes without treating a short read as EOF", async () => {
+  const root = await tempDir("checkpoint-stream-short-"), file = join(root, "weights.ckpt"), bytes = Buffer.alloc(193, 31);
+  await writeFile(file, bytes); let calls = 0;
+  await withPayloadReads(file, async read => {calls++; return read.original(Math.min(read.length, 17));}, async () => {
+    assert.deepEqual(await checkpointFileDigest(file, bytes.length, () => {}, false, true), {
+      sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length});
+  }); assert.ok(calls > 2);
+});
+
+test("an extra byte is observed only by the EOF probe and refuses a growing checkpoint", async () => {
+  const root = await tempDir("checkpoint-stream-growth-"), file = join(root, "weights.ckpt"), bytes = Buffer.alloc(256 * 1024 + 7, 37);
+  await writeFile(file, bytes); let consumed = 0, calls = 0, probeBytes = 0;
+  await withPayloadReads(file, async read => {
+    if (++calls === 1) await writeFile(file, Buffer.concat([bytes, Buffer.from([41])]));
+    const remaining = bytes.length - consumed;
+    assert.ok(read.length <= remaining || remaining === 0 && read.length === 1);
+    const result = await read.original(); if (remaining === 0) probeBytes += result.bytesRead; consumed += result.bytesRead; return result;
+  }, async () => {await assert.rejects(checkpointFileDigest(file, bytes.length, () => {}, false, true), /exceed their bound/);});
+  assert.equal(probeBytes, 1); assert.equal(calls, 3); assert.deepEqual(await readFile(file), Buffer.concat([bytes, Buffer.from([41])]));
+});
+
+test("premature EOF or an original read failure cannot publish a digest and still closes the descriptor", async () => {
+  const root = await tempDir("checkpoint-stream-failure-"), file = join(root, "weights.ckpt"), bytes = Buffer.alloc(127, 43);
+  await writeFile(file, bytes);
+  for (const mode of ["eof", "failure"] as const) {
+    let calls = 0;
+    await withPayloadReads(file, async read => {
+      if (++calls === 1) return read.original(17);
+      if (mode === "failure") throw Error("original read failed");
+      return {bytesRead: 0, buffer: read.buffer};
+    }, async () => {await assert.rejects(checkpointFileDigest(file, bytes.length, () => {}, false, true), mode === "eof" ? /bytes changed/ : /original read failed/);});
+    assert.equal(calls, 2); assert.deepEqual(await readFile(file), bytes);
+  }
+});
+
+test("withdrawal during a held payload read is checked before hashing its returned bytes", async () => {
+  const root = await tempDir("checkpoint-stream-withdrawal-"), file = join(root, "weights.ckpt"), bytes = Buffer.alloc(257, 47);
+  await writeFile(file, bytes); let current = true, payloadReads = 0, hashesAfterWithdrawal = 0, restoreSlice: (() => void) | undefined;
+  let release!: () => void, reached!: () => void;
+  const held = new Promise<void>(resolve => {release = resolve;}), started = new Promise<void>(resolve => {reached = resolve;});
+  try {
+    await withPayloadReads(file, async read => {
+      payloadReads++; const result = await read.original();
+      const subarray = read.buffer.subarray.bind(read.buffer);
+      const hook = mock.method(read.buffer, "subarray", (...args: Parameters<typeof subarray>) => {
+        if (!current) hashesAfterWithdrawal++; return subarray(...args);
+      }); restoreSlice = () => hook.mock.restore(); reached(); await held; return result;
+    }, async () => {
+      const pending = checkpointFileDigest(file, bytes.length, () => {if (!current) throw Error("withdrawn");}, false, true);
+      const rejection = assert.rejects(pending, /withdrawn/); await started; current = false; release(); await rejection;
+    });
+  } finally {release(); restoreSlice?.();}
+  assert.equal(payloadReads, 1); assert.equal(hashesAfterWithdrawal, 0); assert.deepEqual(await readFile(file), bytes);
+});
+
 const ownedDirectories: {path: string; boundary: string; ino: bigint; dev: bigint}[] = [];
 async function tempDir(prefix: string) {
   const boundary = await realpath(tmpdir());

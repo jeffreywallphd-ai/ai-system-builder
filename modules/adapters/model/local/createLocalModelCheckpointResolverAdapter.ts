@@ -92,12 +92,16 @@ export async function checkpointFileDigest(file: string, maximumBytes: number, a
       if (Object.prototype.hasOwnProperty.call(header, "__metadata__") && (!metadata || typeof metadata !== "object" || Array.isArray(metadata) ||
           Object.keys(metadata).length > 1024 || !Object.entries(metadata).every(([key, value]) => key.length <= 4096 && typeof value === "string" && Buffer.byteLength(value) <= 1024 ** 2))) throw invalid();
     }
-    const hash = createHash("sha256"), buffer = Buffer.alloc(64 * 1024); let size = 0;
+    const expectedBytes = Number(before.size), hash = createHash("sha256");
+    const buffer = Buffer.alloc(Math.max(1, Math.min(256 * 1024, expectedBytes))); let size = 0;
     for (;;) {
-      assertCurrent(); const read = await io(handle.read(buffer, 0, buffer.length, null));
-      size += read.bytesRead;
-      if (size > maximumBytes) throw Error("Checkpoint bytes exceed their bound.");
+      // Serialize bounded reads; one extra byte proves EOF without hashing
+      // appended data. Use the observed file length, never maximumBytes + 1.
+      const remaining = expectedBytes - size, length = Math.min(buffer.length, remaining) || 1;
+      assertCurrent(); const read = await io(handle.read(buffer, 0, length, null)); assertCurrent();
+      if (read.bytesRead > remaining) throw Error("Checkpoint bytes exceed their bound.");
       if (!read.bytesRead) break;
+      size += read.bytesRead;
       hash.update(buffer.subarray(0, read.bytesRead));
     }
     const after = await io(handle.stat({bigint: true})); assertCurrent();

@@ -67,6 +67,37 @@ test("inspection returns only immutable exact local metadata without copying, lo
   assert.equal(JSON.stringify(result).includes(f.source), false);
 });
 
+test("inspection retains five original policy waits and two separately opened structural and full byte reads", async t => {
+  const f = await inspectionFixture(t), originalOpen = fileOperations.open;
+  let authorized = 0, opened = 0; const headerLengths: number[] = [], payloadBytes: number[] = [], handles: Awaited<ReturnType<typeof originalOpen>>[] = [];
+  const authorizeRead = f.authority.authorizeRead;
+  Object.assign(f.authority, {async authorizeRead() {authorized++; await authorizeRead.call(f.authority);}});
+  const restores: (() => void)[] = [];
+  const hook = mock.method(fileOperations, "open", async (...args: Parameters<typeof originalOpen>) => {
+    const handle = await originalOpen(...args);
+    if (args[0] === f.sourceFile && args[1] === "r") {
+      const index = opened++; handles.push(handle); payloadBytes[index] = 0; headerLengths[index] = 0;
+      const read = handle.read.bind(handle);
+      const readHook = mock.method(handle, "read", async (...parameters: Parameters<typeof handle.read>) => {
+        const result = await Reflect.apply(read, undefined, parameters);
+        const position = (parameters as unknown as [Buffer, number, number, number | null])[3];
+        if (position === 0) headerLengths[index]++;
+        if (position === null) payloadBytes[index] += result.bytesRead;
+        return result;
+      }); restores.push(() => readHook.mock.restore());
+    }
+    return handle;
+  }); syncBuiltinESMExports();
+  try {
+    const result = await f.inspector.inspectCheckpoint(f.inspectionTarget, f.authority);
+    assert.equal(result.sha256, createHash("sha256").update(f.bytes).digest("hex"));
+    assert.equal(authorized, 5); assert.equal(opened, 2); assert.deepEqual(headerLengths, [1, 1]);
+    assert.deepEqual(payloadBytes, [f.bytes.length, f.bytes.length]); assert.equal(f.state.reads, 2);
+    assert.equal(f.inspector.isInspectionSettled(), true); assert.deepEqual(await readdir(f.target), []);
+  } finally {hook.mock.restore(); syncBuiltinESMExports(); for (const restore of restores) restore();}
+  for (const handle of handles) assert.equal(handle.fd, -1);
+});
+
 test("inspection denies passive-target mismatches, active values and extra fields before registry IO", async t => {
   const f = await inspectionFixture(t); let traps = 0;
   const accessor = {...f.inspectionTarget}; Object.defineProperty(accessor, "fileName", {enumerable: true, get() {traps++; throw Error("private");}});
