@@ -378,6 +378,222 @@
         "The saved-image test correction supplies no real generated-image, import, native shutdown, cleanup or Task26/27 pass. The agent must execute the original Desktop and server workflows separately.",
         "Image-only readback stays within the existing1MiB image-oracle ceiling; other modes keep4KiB. Product read APIs, permissions and timeouts are unchanged. All earlier failures and retained data remain preserved."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-desktop-image-launch-diagnostics-20261216-r1092",
+      "work_criteria": [
+        "desktop-image-finite-launch-diagnostics",
+        "security-original-image-close-boundary",
+        "desktop-image-launch-focused-regressions"
+      ],
+      "receipt_digest": "793800014e27ead4b890e01c49a89e2c9651649e6131869c74e4dbd63762a140",
+      "review_digest": "25684ca2131e9ef3ec6d71594b838e8da8ca52216510ebcc9dba46537b617858",
+      "scope": "Reviewed Desktop lifecycle source support separates startup stages and bounds captured original close waits. It refuses remote close before original main binding and preserves exact native/profile retirement gates. Source verification and separate review do not qualify a real image workflow.",
+      "limitations": [
+        "Lifecycle support only: real Desktop generation, separately approved import, reload, native shutdown and new-profile retirement remain separate qualification work.",
+        "Earlier launch failures and uncertain cleanup stay preserved. This component grants no forced stop, unknown ownership adoption, new attempt or longer checkpoint read."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-desktop-image-launch-diagnostics-20261216-r1092",
+      "work_criteria": [
+        "desktop-image-finite-launch-diagnostics",
+        "security-original-image-close-boundary",
+        "desktop-image-launch-focused-regressions"
+      ],
+      "receipt_digest": "793800014e27ead4b890e01c49a89e2c9651649e6131869c74e4dbd63762a140",
+      "review_digest": "25684ca2131e9ef3ec6d71594b838e8da8ca52216510ebcc9dba46537b617858",
+      "scope": "Reviewed Desktop lifecycle source support separates startup stages and bounds captured original close waits. It refuses remote close before original main binding and preserves exact native/profile retirement gates. Source verification and separate review do not qualify a real image workflow.",
+      "limitations": [
+        "Lifecycle support only: real Desktop generation, separately approved import, reload, native shutdown and new-profile retirement remain separate qualification work.",
+        "Earlier launch failures and uncertain cleanup stay preserved. This component grants no forced stop, unknown ownership adoption, new attempt or longer checkpoint read."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-desktop-image-launch-diagnostics-20261216-r1092",
+      "work_criteria": [
+        "desktop-image-finite-launch-diagnostics",
+        "security-original-image-close-boundary",
+        "desktop-image-launch-focused-regressions"
+      ],
+      "receipt_digest": "793800014e27ead4b890e01c49a89e2c9651649e6131869c74e4dbd63762a140",
+      "review_digest": "25684ca2131e9ef3ec6d71594b838e8da8ca52216510ebcc9dba46537b617858",
+      "scope": "Reviewed Desktop lifecycle source support separates startup stages and bounds captured original close waits. It refuses remote close before original main binding and preserves exact native/profile retirement gates. Source verification and separate review do not qualify a real image workflow.",
+      "limitations": [
+        "Lifecycle support only: real Desktop generation, separately approved import, reload, native shutdown and new-profile retirement remain separate qualification work.",
+        "Earlier launch failures and uncertain cleanup stay preserved. This component grants no forced stop, unknown ownership adoption, new attempt or longer checkpoint read."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-image-refusal-oracles-20261216-r1102",
+      "work_criteria": [
+        "image-original-host-refusal-oracles",
+        "security-uncertain-write-contract-preserved",
+        "image-refusal-focused-host-and-routing-regressions"
+      ],
+      "receipt_digest": "ec219c5c64a0dc837283539ab834081056336eca928d6bdbab7fc84a7cd17579",
+      "review_digest": "b65f7d18c87e7443c35539a1aa3ea26f6902f48363c2b0607396c1ba9721915f",
+      "scope": "Reviewed image-test definitions require exact original authenticated host refusals and unchanged saved approval state. Positive effects and reads stay on MCP; its uncertain-write behavior is unchanged. Stored image/task checks, fixed bounded TLS reads and the complete related source cohorts passed.",
+      "limitations": [
+        "Refusal-oracle source support only: actual Desktop/server image effects, original native termination, profile cleanup and parent qualification are still separate.",
+        "An uncertain SDK result, a later refusal or an unchanged process count cannot prove that an earlier mutation had no effect. All prior failed receipts and original limits remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-image-refusal-oracles-20261216-r1102",
+      "work_criteria": [
+        "image-original-host-refusal-oracles",
+        "security-uncertain-write-contract-preserved",
+        "image-refusal-focused-host-and-routing-regressions"
+      ],
+      "receipt_digest": "ec219c5c64a0dc837283539ab834081056336eca928d6bdbab7fc84a7cd17579",
+      "review_digest": "b65f7d18c87e7443c35539a1aa3ea26f6902f48363c2b0607396c1ba9721915f",
+      "scope": "Reviewed image-test definitions require exact original authenticated host refusals and unchanged saved approval state. Positive effects and reads stay on MCP; its uncertain-write behavior is unchanged. Stored image/task checks, fixed bounded TLS reads and the complete related source cohorts passed.",
+      "limitations": [
+        "Refusal-oracle source support only: actual Desktop/server image effects, original native termination, profile cleanup and parent qualification are still separate.",
+        "An uncertain SDK result, a later refusal or an unchanged process count cannot prove that an earlier mutation had no effect. All prior failed receipts and original limits remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-image-refusal-oracles-20261216-r1102",
+      "work_criteria": [
+        "image-original-host-refusal-oracles",
+        "security-uncertain-write-contract-preserved",
+        "image-refusal-focused-host-and-routing-regressions"
+      ],
+      "receipt_digest": "ec219c5c64a0dc837283539ab834081056336eca928d6bdbab7fc84a7cd17579",
+      "review_digest": "b65f7d18c87e7443c35539a1aa3ea26f6902f48363c2b0607396c1ba9721915f",
+      "scope": "Reviewed image-test definitions require exact original authenticated host refusals and unchanged saved approval state. Positive effects and reads stay on MCP; its uncertain-write behavior is unchanged. Stored image/task checks, fixed bounded TLS reads and the complete related source cohorts passed.",
+      "limitations": [
+        "Refusal-oracle source support only: actual Desktop/server image effects, original native termination, profile cleanup and parent qualification are still separate.",
+        "An uncertain SDK result, a later refusal or an unchanged process count cannot prove that an earlier mutation had no effect. All prior failed receipts and original limits remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-desktop-image-startup-readiness-20261216-r1111",
+      "work_criteria": [
+        "desktop-image-original-ready-binding",
+        "security-finite-image-bind-refusals",
+        "desktop-image-readiness-focused-regressions"
+      ],
+      "receipt_digest": "e065545e252fed6b9af7e63c6bc06959b0defa1a3d22238b03dc0572d056572d",
+      "review_digest": "d3aa3eb9b59963c52d67b260e3319fc0663ceaae94bbd111246839bcb6fbd52d",
+      "scope": "Reviewed Desktop identity binding awaits original app.whenReady within the existing sixty-second operation, then preserves exact original launcher/main/root/lineage checks. Fixed entry/rejected/unsupported/value diagnostics reveal no raw errors. All38 lifecycle cases and10 source checks passed.",
+      "limitations": [
+        "Readiness source support only: the historical launch cause is unproved, and current real Desktop image/native/profile outcomes and Task26 remain pending.",
+        "Original readiness, a deadline, late fulfillment or close return cannot establish physical shutdown or authorize profile deletion. Existing sixty-second identity and45second close bounds remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-desktop-image-startup-readiness-20261216-r1111",
+      "work_criteria": [
+        "desktop-image-original-ready-binding",
+        "security-finite-image-bind-refusals",
+        "desktop-image-readiness-focused-regressions"
+      ],
+      "receipt_digest": "e065545e252fed6b9af7e63c6bc06959b0defa1a3d22238b03dc0572d056572d",
+      "review_digest": "d3aa3eb9b59963c52d67b260e3319fc0663ceaae94bbd111246839bcb6fbd52d",
+      "scope": "Reviewed Desktop identity binding awaits original app.whenReady within the existing sixty-second operation, then preserves exact original launcher/main/root/lineage checks. Fixed entry/rejected/unsupported/value diagnostics reveal no raw errors. All38 lifecycle cases and10 source checks passed.",
+      "limitations": [
+        "Readiness source support only: the historical launch cause is unproved, and current real Desktop image/native/profile outcomes and Task26 remain pending.",
+        "Original readiness, a deadline, late fulfillment or close return cannot establish physical shutdown or authorize profile deletion. Existing sixty-second identity and45second close bounds remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-desktop-image-startup-readiness-20261216-r1111",
+      "work_criteria": [
+        "desktop-image-original-ready-binding",
+        "security-finite-image-bind-refusals",
+        "desktop-image-readiness-focused-regressions"
+      ],
+      "receipt_digest": "e065545e252fed6b9af7e63c6bc06959b0defa1a3d22238b03dc0572d056572d",
+      "review_digest": "d3aa3eb9b59963c52d67b260e3319fc0663ceaae94bbd111246839bcb6fbd52d",
+      "scope": "Reviewed Desktop identity binding awaits original app.whenReady within the existing sixty-second operation, then preserves exact original launcher/main/root/lineage checks. Fixed entry/rejected/unsupported/value diagnostics reveal no raw errors. All38 lifecycle cases and10 source checks passed.",
+      "limitations": [
+        "Readiness source support only: the historical launch cause is unproved, and current real Desktop image/native/profile outcomes and Task26 remain pending.",
+        "Original readiness, a deadline, late fulfillment or close return cannot establish physical shutdown or authorize profile deletion. Existing sixty-second identity and45second close bounds remain."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-managed-image-source-read-policy-20261216-r1116",
+      "work_criteria": [
+        "managed-image-explicit-source-read-fixture",
+        "security-generated-environment-to-original-client-policy",
+        "managed-image-source-read-profile-regressions"
+      ],
+      "receipt_digest": "2a05c14dca0e184fd3d7c9d6b8f55bfabc113f25311f3d16b8c5f97ca34b33e6",
+      "review_digest": "51a6946d89ad68b09429ba124494c716acbdeb9e1343526e911872be87dfe3a8",
+      "scope": "Reviewed fixed Managed image-test configuration explicitly declares the existing Model-source-read switch. The generated environment passes the original policy and verified synthetic OIDC registration; absent/0 standard settings still withhold the grant. All8 related source checks passed.",
+      "limitations": [
+        "Fixture-policy support grants no actual pass. Separately, failed actual receipta49c2aab reached checkpoint inspection and UI approval, then returned an uncertain generation start. Server generation/import/native/profile and Task27 qualification remain pending.",
+        "The switch is confined to the explicitly selected isolated image fixture. Production defaults, verified client/role/scope guards, separate effect approvals, five-second reads and all earlier failures remain unchanged."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-managed-image-source-read-policy-20261216-r1116",
+      "work_criteria": [
+        "managed-image-explicit-source-read-fixture",
+        "security-generated-environment-to-original-client-policy",
+        "managed-image-source-read-profile-regressions"
+      ],
+      "receipt_digest": "2a05c14dca0e184fd3d7c9d6b8f55bfabc113f25311f3d16b8c5f97ca34b33e6",
+      "review_digest": "51a6946d89ad68b09429ba124494c716acbdeb9e1343526e911872be87dfe3a8",
+      "scope": "Reviewed fixed Managed image-test configuration explicitly declares the existing Model-source-read switch. The generated environment passes the original policy and verified synthetic OIDC registration; absent/0 standard settings still withhold the grant. All8 related source checks passed.",
+      "limitations": [
+        "Fixture-policy support grants no actual pass. Separately, failed actual receipta49c2aab reached checkpoint inspection and UI approval, then returned an uncertain generation start. Server generation/import/native/profile and Task27 qualification remain pending.",
+        "The switch is confined to the explicitly selected isolated image fixture. Production defaults, verified client/role/scope guards, separate effect approvals, five-second reads and all earlier failures remain unchanged."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-managed-image-source-read-policy-20261216-r1116",
+      "work_criteria": [
+        "managed-image-explicit-source-read-fixture",
+        "security-generated-environment-to-original-client-policy",
+        "managed-image-source-read-profile-regressions"
+      ],
+      "receipt_digest": "2a05c14dca0e184fd3d7c9d6b8f55bfabc113f25311f3d16b8c5f97ca34b33e6",
+      "review_digest": "51a6946d89ad68b09429ba124494c716acbdeb9e1343526e911872be87dfe3a8",
+      "scope": "Reviewed fixed Managed image-test configuration explicitly declares the existing Model-source-read switch. The generated environment passes the original policy and verified synthetic OIDC registration; absent/0 standard settings still withhold the grant. All8 related source checks passed.",
+      "limitations": [
+        "Fixture-policy support grants no actual pass. Separately, failed actual receipta49c2aab reached checkpoint inspection and UI approval, then returned an uncertain generation start. Server generation/import/native/profile and Task27 qualification remain pending.",
+        "The switch is confined to the explicitly selected isolated image fixture. Production defaults, verified client/role/scope guards, separate effect approvals, five-second reads and all earlier failures remain unchanged."
+      ]
     }
   ]
 }

@@ -9058,6 +9058,136 @@
           "Earlier failures and retained files remain in place."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "2a1cab11189d1f3c6eaa8195f7d8f123f322288c45dfbb46a59311a60f4f14dd",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop test now records each startup stage and bounds its shutdown wait.",
+          "The agent tested and reviewed these test controls."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4d284f6ead81e7553a5c544d1f1ece043475bea28f3d6254d0e078bc9fa31087",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still complete the real Desktop image workflow and verify shutdown."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "590bb762730a1fffab5d473921cad5a6dc402fb64dfe250a1e7320bd419342e3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Earlier failed runs remain in the history.",
+          "This work grants no permission to stop unknown processes or remove old folders."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "ea8300382bc6536b13539bc3422217df7bb0706698164252dcf5f5f000842ca4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The image tests now check permission refusals through the app connection.",
+          "Successful actions still use the chat-tool connection."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "5835ec3b01f89e627fccf20827beac4a48ccbd83374353ce5ea2aeb60e0a60b9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still finish the real image tests in both apps and verify cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "fe1b0769b8b074c300007b56d9bdf58e14b007ef8bfd463d849a84045517edec",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "An uncertain reply does not prove that no change occurred.",
+          "The tests check saved approval state and saved results separately."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "afe3f5a02f331bfa015ee59eaf4ca1d04cb24abe02865d9bb03210e4fd9206fc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop test waits until the app is ready before it reads the test-folder location.",
+          "It now reports which part of that read failed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "387a8451d5d70be78ad6368b1f00606e8fa709ad2dafda51883c583829a3768b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still verify the corrected test in the real Desktop app.",
+          "The earlier startup failure has no confirmed cause."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "52c5981f410a0823e6d330c95f6ad1209495d3c2949f1fa89eac0ca649e9820f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "App readiness does not prove that its worker stopped.",
+          "The existing ownership checks and time limits remain."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "388fdc1dfd83fb822d5dfa9fe948d53b21376c486b9eb395d3cd86a47b8c8331",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server image test now declares the permission needed to inspect its saved test model.",
+          "The agent tested the generated settings through the real access-policy code."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "977683df24a9265447e0ff65a22f4e3707a5dc8dd85ba576bef6eb759dc9939b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server test now reaches model inspection and approval, but generation still needs investigation.",
+          "The earlier server refusal has no confirmed runtime cause."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4c1a0f6a643354a13fffa7343fee0f8b7a9617b102838493e1e2de89b0a6efad",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Normal server settings keep their existing restrictions.",
+          "The test setting does not approve image generation or saving."
+        ]
+      }
     }
   ]
 }
