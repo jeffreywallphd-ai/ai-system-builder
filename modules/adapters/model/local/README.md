@@ -51,13 +51,15 @@ again to compare hashes before returning. Rapid same-length Windows writes can
 share timestamps, so metadata equality alone is insufficient. The two reads keep
 the same constant-memory bound and do not claim an immutable file snapshot.
 
-The read reuses `checkpointFileDigest`: payload hashing streams in at most 256 KiB
+The read reuses `checkpointFileDigest`: payload hashing streams in at most 1 MiB
 chunks, with one original read outstanding. Each read is capped by the remaining
 observed file length; a separate one-byte EOF probe refuses appended data before
 hashing it. Current authority is checked before and immediately after each payload
 read. Short reads continue until EOF; truncation, mutation and uncertain descriptor
 closure refuse the result. This reduces read-operation overhead without changing
-the five-second host read deadline or adding a cache. Optional structural header
+the five-second host read deadline or adding a cache. The buffer adds at most
+768 KiB over the former 256 KiB implementation; live permission and identity
+checks still run around every original read. Optional structural header
 inspection is capped at 16 MiB and 100,000 tensors.
 The immutable result contains only exact selectors, byte length, hash and explicit
 limits of verification. This is a cooperative, same-account-trusted observation,

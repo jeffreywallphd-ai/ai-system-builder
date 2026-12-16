@@ -29,7 +29,7 @@ async function withPayloadReads(file: string, intercept: (read: PayloadRead) => 
 }
 
 test("payload streaming hashes boundary sizes with few bounded reads and a separate EOF probe", async () => {
-  const root = await tempDir("checkpoint-stream-boundary-"), file = join(root, "weights.ckpt"), chunk = 256 * 1024;
+  const root = await tempDir("checkpoint-stream-boundary-"), file = join(root, "weights.ckpt"), chunk = 1024 * 1024;
   for (const size of [0, 1, chunk - 1, chunk, chunk + 1, chunk * 2 + 7]) {
     const bytes = Buffer.alloc(size, 29); await writeFile(file, bytes);
     for (const maximum of [size, Number.MAX_SAFE_INTEGER]) {
@@ -59,7 +59,7 @@ test("short original payload reads preserve exact hashes without treating a shor
 });
 
 test("an extra byte is observed only by the EOF probe and refuses a growing checkpoint", async () => {
-  const root = await tempDir("checkpoint-stream-growth-"), file = join(root, "weights.ckpt"), bytes = Buffer.alloc(256 * 1024 + 7, 37);
+  const root = await tempDir("checkpoint-stream-growth-"), file = join(root, "weights.ckpt"), bytes = Buffer.alloc(1024 * 1024 + 7, 37);
   await writeFile(file, bytes); let consumed = 0, calls = 0, probeBytes = 0;
   await withPayloadReads(file, async read => {
     if (++calls === 1) await writeFile(file, Buffer.concat([bytes, Buffer.from([41])]));

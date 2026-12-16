@@ -93,7 +93,7 @@ export async function checkpointFileDigest(file: string, maximumBytes: number, a
           Object.keys(metadata).length > 1024 || !Object.entries(metadata).every(([key, value]) => key.length <= 4096 && typeof value === "string" && Buffer.byteLength(value) <= 1024 ** 2))) throw invalid();
     }
     const expectedBytes = Number(before.size), hash = createHash("sha256");
-    const buffer = Buffer.alloc(Math.max(1, Math.min(256 * 1024, expectedBytes))); let size = 0;
+    const buffer = Buffer.alloc(Math.max(1, Math.min(1024 * 1024, expectedBytes))); let size = 0;
     for (;;) {
       // Serialize bounded reads; one extra byte proves EOF without hashing
       // appended data. Use the observed file length, never maximumBytes + 1.

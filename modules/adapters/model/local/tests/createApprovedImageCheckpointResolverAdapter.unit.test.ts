@@ -42,14 +42,14 @@ async function fixture(t: TestContext) {
     targetFile: path.join(target, "aisb-" + sha256 + ".safetensors")};
 }
 
-async function inspectionFixture(t: TestContext) {
-  const f = await fixture(t), header = Buffer.from(JSON.stringify({weight: {dtype: "F32", shape: [1], data_offsets: [0, 4]}}));
+async function inspectionFixture(t: TestContext, payloadBytes = 4) {
+  const f = await fixture(t), header = Buffer.from(JSON.stringify({weight: {dtype: "F32", shape: [payloadBytes / 4], data_offsets: [0, payloadBytes]}}));
   const prefix = Buffer.alloc(8); prefix.writeBigUInt64LE(BigInt(header.length));
-  const bytes = Buffer.concat([prefix, header, Buffer.alloc(4, 7)]); await writeFile(f.sourceFile, bytes);
+  const bytes = Buffer.concat([prefix, header, Buffer.alloc(payloadBytes, 7)]); await writeFile(f.sourceFile, bytes);
   const target = {workspaceId: f.reference.workspaceId, modelRecordId: f.reference.modelRecordId,
     updatedAt: f.reference.updatedAt, fileName: f.reference.fileName};
   const authority: ImageCheckpointInspectionAuthority = {target, authorizeRead: f.fence.authorize, assertCurrent: f.fence.assertCurrent};
-  const dependencies = {models: f.models, maximumCheckpointBytes: 1024 ** 2};
+  const dependencies = {models: f.models, maximumCheckpointBytes: Math.max(1024 ** 2, bytes.length)};
   const inspector = createImageCheckpointInspectionAdapter(dependencies);
   return {...f, bytes, inspectionTarget: target, authority, inspectionDependencies: dependencies, inspector};
 }
@@ -68,21 +68,24 @@ test("inspection returns only immutable exact local metadata without copying, lo
 });
 
 test("inspection retains five original policy waits and two separately opened structural and full byte reads", async t => {
-  const f = await inspectionFixture(t), originalOpen = fileOperations.open;
-  let authorized = 0, opened = 0; const headerLengths: number[] = [], payloadBytes: number[] = [], handles: Awaited<ReturnType<typeof originalOpen>>[] = [];
+  const f = await inspectionFixture(t, 2 * 1024 ** 2 + 4), originalOpen = fileOperations.open;
+  let authorized = 0, opened = 0; const headerLengths: number[] = [], payloadBytes: number[] = [], payloadCalls: number[] = [], handles: Awaited<ReturnType<typeof originalOpen>>[] = [];
   const authorizeRead = f.authority.authorizeRead;
   Object.assign(f.authority, {async authorizeRead() {authorized++; await authorizeRead.call(f.authority);}});
   const restores: (() => void)[] = [];
   const hook = mock.method(fileOperations, "open", async (...args: Parameters<typeof originalOpen>) => {
     const handle = await originalOpen(...args);
     if (args[0] === f.sourceFile && args[1] === "r") {
-      const index = opened++; handles.push(handle); payloadBytes[index] = 0; headerLengths[index] = 0;
+      const index = opened++; handles.push(handle); payloadBytes[index] = 0; headerLengths[index] = 0; payloadCalls[index] = 0;
       const read = handle.read.bind(handle);
       const readHook = mock.method(handle, "read", async (...parameters: Parameters<typeof handle.read>) => {
         const result = await Reflect.apply(read, undefined, parameters);
         const position = (parameters as unknown as [Buffer, number, number, number | null])[3];
         if (position === 0) headerLengths[index]++;
-        if (position === null) payloadBytes[index] += result.bytesRead;
+        if (position === null) {
+          assert.ok((parameters as unknown as [Buffer, number, number])[2] <= 1024 ** 2);
+          payloadCalls[index]++; payloadBytes[index] += result.bytesRead;
+        }
         return result;
       }); restores.push(() => readHook.mock.restore());
     }
@@ -93,6 +96,7 @@ test("inspection retains five original policy waits and two separately opened st
     assert.equal(result.sha256, createHash("sha256").update(f.bytes).digest("hex"));
     assert.equal(authorized, 5); assert.equal(opened, 2); assert.deepEqual(headerLengths, [1, 1]);
     assert.deepEqual(payloadBytes, [f.bytes.length, f.bytes.length]); assert.equal(f.state.reads, 2);
+    assert.ok(payloadCalls.every(count => count <= Math.ceil(f.bytes.length / 1024 ** 2) + 1));
     assert.equal(f.inspector.isInspectionSettled(), true); assert.deepEqual(await readdir(f.target), []);
   } finally {hook.mock.restore(); syncBuiltinESMExports(); for (const restore of restores) restore();}
   for (const handle of handles) assert.equal(handle.fd, -1);
