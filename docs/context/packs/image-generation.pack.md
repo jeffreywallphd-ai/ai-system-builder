@@ -187,3 +187,10 @@ physical host qualification remain separate work; component tests grant no pass.
   source/bounded-file checks precede fresh-profile retirement. Unknown or failed
   profiles remain retained. Definition tests do not qualify actual execution;
   only the explicit `--run-managed` command runs a real host/model.
+
+
+- Host qualification keeps successful image effects and reads on MCP, while
+  exact host refusals use the existing authenticated fixed route with approval
+  state checked before and after. MCP uncertain writes remain uncertain. See
+  `dev-tools/README.md`; original task, saved image and native cleanup evidence
+  are separate requirements.

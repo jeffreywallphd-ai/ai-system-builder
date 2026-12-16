@@ -143,5 +143,28 @@ class ManagedImageHostDefinitionTests(unittest.TestCase):
         self.assertEqual(rows["managed-image-host-actual"]["timeout"], 900)
 
 
+class CombinedImageHostDefinitionTests(unittest.TestCase):
+    def test_explicit_related_host_union_retains_whole_programs_without_actual(self):
+        paths=list(catalog.MANAGED_IMAGE_HOST_DEFINITION_SCOPE)+[
+            "modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts"]
+        required=sorted((catalog.MANAGED_IMAGE_HOST_DEFINITION_CHECKS|catalog.DESKTOP_HEADLESS_IMAGE_CHECKS)-{"control-plane"})
+        rows=host_selected(paths,required)
+        self.assertEqual(set(rows),catalog.MANAGED_IMAGE_HOST_DEFINITION_CHECKS|catalog.DESKTOP_HEADLESS_IMAGE_CHECKS)
+        self.assertNotIn("dev-tools/helpers/run_control_plane_tests.py",rows["control-plane"]["argv"])
+        for name in catalog.DESKTOP_HEADLESS_IMAGE_MCP_TESTS:self.assertIn(name,rows["desktop-headless-image-mcp"]["argv"])
+        self.assertFalse(any("--run-managed"in row["argv"]or"--run-desktop"in row["argv"]for row in rows.values()))
+
+    def test_combined_intent_keeps_broader_actual_and_unknown_requests(self):
+        paths=list(catalog.MANAGED_IMAGE_HOST_DEFINITION_SCOPE)+[
+            "modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts"]
+        required=sorted((catalog.MANAGED_IMAGE_HOST_DEFINITION_CHECKS|catalog.DESKTOP_HEADLESS_IMAGE_CHECKS)-{"control-plane"})
+        for changed,extra in [(paths+[paths[0]],[]),(paths+["apps/server/src/server.ts"],[]),(paths,["control-plane"]),(paths,["focused-tests"])]:
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py",host_selected(changed,required+extra)["control-plane"]["argv"])
+        with patch.object(catalog,"_DeferredSupport",return_value=False):
+            self.assertIn("dev-tools/helpers/run_control_plane_tests.py",host_selected(paths,required)["control-plane"]["argv"])
+        for actual in ["desktop-headless-image-actual","managed-image-host-actual"]:
+            self.assertIn(actual,host_selected(paths,required+[actual]))
+
+
 if __name__ == "__main__":
     unittest.main()

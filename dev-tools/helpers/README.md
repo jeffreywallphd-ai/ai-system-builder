@@ -1348,3 +1348,11 @@ apply. A deadline or close return grants no physical shutdown, deletion, retry
 or roadmap pass. There is no new forced-stop, discovery or retained-profile
 adoption path. Source checks run inert peers; actual launch needs separate
 explicitly governed feature scope. The five-second checkpoint read is unchanged.
+
+
+Shared Desktop/server image-test maintenance can explicitly request both existing
+image definition cohorts. The planner then runs their complete union within the
+closed original source scopes and the owning pinned image-forwarder test. It
+keeps all existing check definitions and exact actual-run opt-ins. Duplicate or
+foreign paths, missing support, explicit full controller/affected checks and
+actual requests retain conservative routing. This is source verification only.

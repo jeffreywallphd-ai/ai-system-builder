@@ -12,7 +12,8 @@ import {startManagedReferenceHost} from "./managed-reference-host";
 import {captureManagedImageFixture} from "./headless-managed-image-profile";
 import {APPROVED_IMAGE_INPUT} from "./headless-image-inputs";
 import {requireUnusedImagePort} from "./headless-image-host-profile";
-import {runHeadlessImageWorkflow,type ImageWorkflowUi} from "./headless-image-workflow-journey";
+import {runHeadlessImageWorkflow,assertImageHostRefusal,type ImageWorkflowUi} from "./headless-image-workflow-journey";
+import {MANAGED_HEADLESS_PLAN_STEP_PATH} from "../../../../modules/contracts/headless";
 import {assetValue,assertAssetDenied,callAssetFeatureTool,AssetWorkflowDiagnosticError} from "./headless-asset-workflow-journey";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import {readRenderedImageDimensions} from "./e2e/image-generation-host-journey";
@@ -92,6 +93,8 @@ export async function qualifyManagedImageWorkflow(){
       await dialog.getByRole("button",{name:new RegExp("^Review request "+fingerprint.slice(0,8)+" from Client ")}).click();
       await dialog.getByRole("list",{name:"Requested changes",exact:true}).waitFor();await dialog.getByRole("list",{name:"Permissions and limits",exact:true}).waitFor();};
     const ui:ImageWorkflowUi={
+      async refuseStep(request){const reply=await fixture!.request(MANAGED_HEADLESS_PLAN_STEP_PATH,{token:agent.planReview!,organizationId,method:"POST",body:request});
+        assertImageHostRefusal({status:reply.status,body:reply.body});},
       async approve(fingerprint,mode){await open(fingerprint);await dialog.getByRole("radio",{name:mode==="whole-plan"?"Approve all listed changes":"Approve each change separately",exact:true}).check();
         await dialog.getByRole("button",{name:mode==="whole-plan"?"Approve all changes":"Approve change 1",exact:true}).click();},
       async withdraw(fingerprint){await open(fingerprint);await dialog.getByRole("button",{name:"Withdraw approval",exact:true}).click();},close,

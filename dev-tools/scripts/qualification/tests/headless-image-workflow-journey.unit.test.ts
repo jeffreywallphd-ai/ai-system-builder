@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {runHeadlessImageWorkflow,observeImageTerminal,IMAGE_WORKFLOW_PROMPT,IMAGE_WORKFLOW_SETTINGS,
+import {runHeadlessImageWorkflow,observeImageTerminal,assertImageHostRefusal,refuseDesktopImagePlanStep,IMAGE_WORKFLOW_PROMPT,IMAGE_WORKFLOW_SETTINGS,
   type ImageWorkflowUi} from "../visual-composer/headless-image-workflow-journey";
-import type {AssetToolCall} from "../visual-composer/headless-asset-workflow-journey";
+import {assertAssetDenied,type AssetToolCall} from "../visual-composer/headless-asset-workflow-journey";
 
 /** Controlled protocol peer only. It supplies no model/engine/UI/native proof. */
 function peer(fault?:string){
@@ -12,10 +12,11 @@ function peer(fault?:string){
   const image={index:0,mediaType:"image/png",width:256,height:256,byteLength:512,sha256:"b".repeat(64)},reviewDigest="sha256:"+"c".repeat(64);
   const reference={workspaceId,taskId,reviewDigest,images:[{index:0,mediaType:"image/png",source:"generated",assetId:"image.fixture",artifactId:"artifacts/"+"d".repeat(64)}]};
   const plans=new Map<string,{operation:string;approved:boolean;withdrawn:boolean;used:number;mode?:string}>(),calls:string[]=[],modes:string[]=[],stages:string[]=[];
-  let generations=0,imports=0,polls=0,modelVisible=0,imageVisible=0,clientRevoked=false;
+  let generations=0,imports=0,polls=0,modelVisible=0,imageVisible=0,clientRevoked=false,direct=false,hostRefusals=0,sdkNegativeCalls=0;
+  const expiresAt=Date.now()+60_000;
   const denial=()=>({ok:false,code:"headless.forbidden"});
   const planState=(fingerprint:string)=>{const plan=plans.get(fingerprint)!;return {ok:true,value:{fingerprint,revision:plan.withdrawn?3:plan.approved?2:1,stepCount:1,
-    expiresAt:Date.now()+60_000,status:plan.withdrawn?"revoked":plan.approved?"approved":"pending",approvedSteps:plan.approved?1:0,...(plan.mode?{mode:plan.mode}:{})}};};
+    expiresAt,status:plan.withdrawn?"revoked":plan.approved?"approved":"pending",approvedSteps:plan.approved?1:0,...(plan.mode?{mode:plan.mode}:{})}};};
   const call:AssetToolCall=async(name,input={})=>{
     calls.push(name);
     if(name==="aisb_host_describe")return {ok:true,value:{hostIncarnationId}};
@@ -47,6 +48,7 @@ function peer(fault?:string){
     const fingerprint=input.fingerprint as string;assert(plans.has(fingerprint));const plan=plans.get(fingerprint)!;
     if(name==="aisb_request_build_plan_approval"||name==="aisb_build_plan_approval_status")return planState(fingerprint);
     assert.equal(name,"aisb_run_approved_build_step");assert.equal(input.step,1);
+    if((!plan.approved||plan.withdrawn)&&!direct){sdkNegativeCalls++;if(fault==="sdk-uncertain")return {ok:false,code:"headless.operation-unconfirmed"};}
     if(!plan.approved){if(fault===(plan.operation==="models.generate-image"?"uncertain-generation":"uncertain-import"))return {ok:false,code:"headless.operation-unconfirmed"};if(fault===(plan.operation==="models.generate-image"?"early-generation":"early-import"))return {ok:true,value:{}};return denial();}
     if(plan.withdrawn)return fault==="uncertain-withdrawal"?{ok:false,code:"headless.operation-unconfirmed"}:denial();assert.equal(input.approvalRevision,2);
     let kind:string;
@@ -56,29 +58,81 @@ function peer(fault?:string){
     return {ok:true,value:{operation:plan.operation,kind,fingerprint,approvalRevision:2,step:1,expiresAt:Date.now()+60_000,
       reference:plan.operation==="models.generate-image"?{workspaceId,taskId}:fault==="wrong-import-task"?{...reference,taskId:randomUUID()}:reference}};
   };
-  const ui:ImageWorkflowUi={async approve(fingerprint,mode){const plan=plans.get(fingerprint)!;plan.approved=true;plan.mode=fault===(plan.operation==="models.generate-image"?"generation-mode":"import-mode")?
+  const ui={async approve(fingerprint:string,mode:"whole-plan"|"each-change"){const plan=plans.get(fingerprint)!;plan.approved=true;plan.mode=fault===(plan.operation==="models.generate-image"?"generation-mode":"import-mode")?
       (mode==="whole-plan"?"each-change":"whole-plan"):mode;modes.push(mode);},
-    async withdraw(fingerprint){plans.get(fingerprint)!.withdrawn=true;},async close(){},async withdrawReadAccess(){clientRevoked=true;},
-    async showModel(id){assert.equal(id,inputs.modelRecordId);modelVisible++;},
-    async showImported(actual,images){assert.deepEqual(actual,reference);assert.deepEqual(images,[image]);if(fault==="ui-bytes")throw Error("Synthetic image did not decode.");imageVisible++;}};
+    async withdraw(fingerprint:string){plans.get(fingerprint)!.withdrawn=true;},async close(){},async withdrawReadAccess(){clientRevoked=true;},
+    async showModel(id:string){assert.equal(id,inputs.modelRecordId);modelVisible++;},
+    async showImported(...[actual,images]:Parameters<ImageWorkflowUi["showImported"]>){assert.deepEqual(actual,reference);assert.deepEqual(images,[image]);if(fault==="ui-bytes")throw Error("Synthetic image did not decode.");imageVisible++;},
+    async refuseStep(request:Parameters<ImageWorkflowUi["refuseStep"]>[0]){
+      hostRefusals++;direct=true;
+      try{assertAssetDenied(await call("aisb_run_approved_build_step",{...request.input,...(request.transient?{imagePrompt:request.transient}:{})}),["headless.forbidden"]);}
+      finally{direct=false;}
+      if(fault==="refusal-state-drift")plans.get(request.input.fingerprint as string)!.approved=true;
+    }};
   let tick=0;return {inputs,ui,call,modes,calls,stages,counts:()=>({generations,imports,polls,modelVisible,imageVisible}),
+    refusalCounts:()=>({hostRefusals,sdkNegativeCalls}),
     options:{inputs,ui,call,stage:(value:string)=>{stages.push(value);},observeTerminal:(read:()=>Promise<string>)=>observeImageTerminal(read,()=>tick,async ms=>{tick+=ms;})}};
 }
 
+test("exact host refusals are independent of MCP uncertain-write replies",async()=>{
+  const f=peer("sdk-uncertain");await runHeadlessImageWorkflow(f.options);
+  assert.deepEqual(f.refusalCounts(),{hostRefusals:4,sdkNegativeCalls:0});
+  assert.equal(f.counts().generations,1);assert.equal(f.counts().imports,1);
+});
+
+test("host refusal requires the exact status and passive two-field denial",()=>{
+  assertImageHostRefusal({status:403,body:{ok:false,code:"headless.forbidden"}});
+  for(const raw of [{status:200,body:{ok:false,code:"headless.forbidden"}},
+    {status:403,body:{ok:false,code:"headless.operation-unconfirmed"}},
+    {status:403,body:{ok:true,code:"headless.forbidden"}},
+    {status:403,body:{ok:false,code:"headless.forbidden",path:"synthetic"}},
+    {status:403,body:{ok:false,code:"headless.forbidden"},confirmed:true},null])assert.throws(()=>assertImageHostRefusal(raw));
+  let hooks=0;
+  const active={status:403,get body(){hooks++;throw Error("Do not inspect an active reply.");}};
+  assert.throws(()=>assertImageHostRefusal(active));
+  assert.throws(()=>assertImageHostRefusal(new Proxy({}, {ownKeys(){hooks++;throw Error("Do not inspect a proxy.");}})));
+  assert.throws(()=>assertImageHostRefusal({status:403,body:new Proxy({}, {ownKeys(){hooks++;throw Error("Do not inspect a proxy body.");}})}));
+  const value=new Proxy({}, {get(){hooks++;throw Error("Do not inspect a nonprimitive reply slot.");},ownKeys(){hooks++;throw Error("Do not enumerate a reply slot.");}});
+  for(const reply of [{status:value,body:{ok:false,code:"headless.forbidden"}},{status:403,body:{ok:value,code:"headless.forbidden"}},{status:403,body:{ok:false,code:value}}])
+    assert.throws(()=>assertImageHostRefusal(reply));
+  assert.equal(hooks,0);
+});
+
+test("the direct helper refuses active or non-image input before network entry",async()=>{
+  let hooks=0;const raw={version:"aisb-headless-v1",operation:"plan.run-step",get input(){hooks++;throw Error("Do not inspect active input.");}};
+  await assert.rejects(refuseDesktopImagePlanStep("https://127.0.0.1:1","0".repeat(64),"x".repeat(43),raw as never));
+  assert.equal(hooks,0);
+  const target={hostIncarnationId:randomUUID(),workspaceId:"workspace.image",fingerprint:"a".repeat(64),approvalRevision:1,step:1};
+  for(const patch of [{transient:{contextQuery:"not an image"}},{operation:"models.cancel-image"},{input:{...target,privatePath:"synthetic"}}]){
+    await assert.rejects(refuseDesktopImagePlanStep("https://127.0.0.1:1","0".repeat(64),"x".repeat(43),{version:"aisb-headless-v1",operation:"plan.run-step",input:target,...patch}as never));
+  }
+});
+
+test("nested metadata and private prompt objects execute no hooks before rejection",async()=>{
+  const input={hostIncarnationId:randomUUID(),workspaceId:"workspace.image",fingerprint:"a".repeat(64),approvalRevision:1,step:1};
+  for(const [area,key]of [["envelope","version"],["envelope","operation"],...["hostIncarnationId","workspaceId","fingerprint","approvalRevision","step"].map(key=>["input",key]),["transient","prompt"],["transient","negativePrompt"]]){
+    let hooks=0;const active=new Proxy({}, {ownKeys(){hooks++;throw Error("Do not enumerate active metadata.");},getPrototypeOf(){hooks++;throw Error("Do not inspect active metadata.");}});
+    const raw={version:"aisb-headless-v1",operation:"plan.run-step",input:{...input},transient:{prompt:"Synthetic prompt."}}as Record<string,unknown>;
+    if(area==="envelope")raw[key]=active;else(raw[area]as Record<string,unknown>)[key]=active;
+    await assert.rejects(refuseDesktopImagePlanStep("https://127.0.0.1:1","0".repeat(64),"x".repeat(43),raw as never));
+    assert.equal(hooks,0,area+"."+key+" must be primitive-validated before portable decoding.");
+  }
+});
+
 test("the definition runs one task, separate approval modes, correlated output/import/replay and withdrawal with no scoring",async()=>{
   const f=peer(),result=await runHeadlessImageWorkflow(f.options);
-  assert.deepEqual(f.counts(),{generations:1,imports:1,polls:3,modelVisible:1,imageVisible:1});assert.deepEqual(f.modes,["whole-plan","each-change"]);
+  assert.deepEqual(f.counts(),{generations:1,imports:1,polls:3,modelVisible:1,imageVisible:2});assert.deepEqual(f.modes,["whole-plan","each-change"]);
   assert.equal(f.stages.at(-1),"complete");assert.ok(Object.values(result.evidence).every(value=>value===true));
   assert.equal(JSON.stringify(result).includes(IMAGE_WORKFLOW_PROMPT),false);assert.equal(JSON.stringify(result).includes("fixture.safetensors"),false);
   assert.equal(f.calls.some(name=>/download|install|repair|accuracy|evaluate/.test(name)),false);
 });
-for(const fault of ["model-id","checkpoint-hash","early-generation","task-mismatch","terminal-failed","wrong-output-size","early-import","wrong-import-task","duplicate-import","withdraw-read","premature-reveal-loss","ui-bytes","uncertain-generation","uncertain-import","uncertain-withdrawal","generation-mode","import-mode"])
+for(const fault of ["model-id","checkpoint-hash","early-generation","task-mismatch","terminal-failed","wrong-output-size","early-import","wrong-import-task","duplicate-import","withdraw-read","premature-reveal-loss","ui-bytes","uncertain-generation","uncertain-import","uncertain-withdrawal","generation-mode","import-mode","refusal-state-drift"])
   test(`the definition refuses ${fault} without recording completion`,async()=>{
     const f=peer(fault);await assert.rejects(runHeadlessImageWorkflow(f.options));assert(!f.stages.includes("complete"));
-    const expectedStage:Record<string,string>={"model-id":"model","checkpoint-hash":"checkpoint","early-generation":"generation-proposal",
-      "task-mismatch":"generation-start","terminal-failed":"progress","wrong-output-size":"outputs","early-import":"import-proposal",
+    const expectedStage:Record<string,string>={"model-id":"model","checkpoint-hash":"checkpoint","early-generation":"generation-refusal",
+      "task-mismatch":"generation-start","terminal-failed":"progress","wrong-output-size":"outputs","early-import":"import-refusal",
       "wrong-import-task":"import","duplicate-import":"import","withdraw-read":"withdrawal","premature-reveal-loss":"withdrawal","ui-bytes":"saved-image",
-      "uncertain-generation":"generation-proposal","uncertain-import":"import-proposal","uncertain-withdrawal":"withdrawal",
+      "uncertain-generation":"generation-refusal","uncertain-import":"import-refusal","uncertain-withdrawal":"withdrawal-import-refusal","refusal-state-drift":"generation-refusal",
       "generation-mode":"generation-approval","import-mode":"import-approval"};
     assert.equal(f.stages.at(-1),expectedStage[fault],"Each negative case must reach its intended oracle.");
     if(fault==="uncertain-generation"){assert.equal(f.modes.length,0);assert.equal(f.counts().generations,0);}

@@ -68549,6 +68549,27 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_managed_headless_images.", "test_control_plane_desktop_headless_images.",
                 "test_control_plane_headless_image_inputs.", "test_control_plane_focused.") for part in ("-k", name)]
+    # Explicit maintenance of the shared Desktop/Managed image journey uses
+    # the union of existing source cohorts. This neither selects actual runs
+    # nor narrows an explicit full controller/affected-test request.
+    combined_image_checks = DESKTOP_HEADLESS_IMAGE_CHECKS | MANAGED_IMAGE_HOST_DEFINITION_CHECKS
+    combined_image_scope = set(DESKTOP_HEADLESS_IMAGE_SCOPE) | set(MANAGED_IMAGE_HOST_DEFINITION_SCOPE) | {
+        "modules/adapters/transport/headless-mcp/tests/headless-image-connector.integration.test.mts"}
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= combined_image_scope
+            and {"desktop-headless-image-unit", "managed-image-host-definition-unit"} <= explicit_required
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= combined_image_checks
+            and _DeferredSupport(root, tuple(dict.fromkeys(DESKTOP_HEADLESS_IMAGE_REQUIRED + MANAGED_IMAGE_HOST_DEFINITION_REQUIRED)))):
+        selected = [check for check in checks if check["id"] in combined_image_checks]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "desktop-headless-image-unit", "desktop-headless-image-types", "desktop-headless-image-mcp", "desktop-headless-image-collect",
+                "managed-image-host-definition-unit", "managed-image-host-definition-types"}
+            covered[name] = sorted(set(covered[name]) & combined_image_checks | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_managed_headless_images.", "test_control_plane_desktop_headless_images.",
+                "test_control_plane_headless_image_inputs.", "test_control_plane_focused.") for part in ("-k", name)]
     # Only the complete canonical command receives the full QA allowance.
     # Existing filtered programs cannot inherit it from their directory owner.
     for check in selected:

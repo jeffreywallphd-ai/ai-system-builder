@@ -4943,3 +4943,13 @@ apply. A deadline or close return grants no physical shutdown, deletion, retry
 or roadmap pass. There is no new forced-stop, discovery or retained-profile
 adoption path. Source checks run inert peers; actual launch needs separate
 explicitly governed feature scope. The five-second checkpoint read is unchanged.
+
+
+Image host feature tests keep positive generation, separate import and reads on
+the original MCP client. Negative unapproved or withdrawn steps make one request
+to the original authenticated host route. Require exact HTTP 403/forbidden and
+unchanged saved approval state; verify the same accepted task and unique saved
+image afterward. A later refusal or unchanged process count cannot prove that an
+earlier uncertain write had no effect. The production MCP forwarder still
+reports uncertain plan writes as operation-unconfirmed. Source checks never
+start a real app, model or engine implicitly.

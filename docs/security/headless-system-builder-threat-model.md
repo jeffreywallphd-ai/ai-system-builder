@@ -11025,3 +11025,13 @@ outside the profile. Publication failure keeps the profile; the final summary
 follows retirement. Controlled tests also register scratch cleanup before any
 setup await and recheck the captured original scratch-directory dev/ino. A
 replaced or unknown scratch root is retained, never recursively removed.
+
+
+Image qualification must not turn an uncertain MCP write into a proven refusal.
+The connector can withhold a reply after an effect, so a plan-step 403 can remain
+operation-unconfirmed. Negative host tests use one original authenticated fixed
+request, exact 403/forbidden, unchanged pending or revoked approval state, and
+independent original task/saved-image checks. A later refusal cannot qualify an
+earlier uncertain mutation. An unchanged child-process count alone cannot prove
+no new generation in a running engine. These tests grant no retry, native exit,
+profile removal, broader permission or parent qualification.

@@ -6280,3 +6280,12 @@ apply. A deadline or close return grants no physical shutdown, deletion, retry
 or roadmap pass. There is no new forced-stop, discovery or retained-profile
 adoption path. Source checks run inert peers; actual launch needs separate
 explicitly governed feature scope. The five-second checkpoint read is unchanged.
+
+
+For image feature qualification, distinguish the app's exact authenticated host
+refusal from the MCP client's uncertain-write result. The agent tests one
+unapproved or withdrawn request on the fixed original host route, checks saved
+approval state before and after, and verifies the same accepted task and saved
+image. Positive effects and reads remain on MCP. An operation-unconfirmed reply,
+a second later refusal or no additional process cannot supply a denial or native
+cleanup pass. Split preview, submission and refusal checkpoints for diagnostics.

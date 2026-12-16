@@ -5089,3 +5089,12 @@ modes, replay/withdrawal and the saved original app preview after reload. It doe
 not score images. Definition, types and collection are partial support; the real
 host command is explicit. Its pass remains separate from Managed and final
 qualification, supplier/immutable-file claims and stronger storage service work.
+
+
+Qualification note: successful image effects and reads use the original MCP
+client. Unapproved and withdrawn negative cases can use the existing fixed
+authenticated host step route, with exact refusal and saved-state checks. This
+does not change the production connector's uncertain-write contract: a 403 after
+a possible effect must remain unconfirmed. No new endpoint, denial header,
+permission, read deadline or executor is introduced. Native/cleanup and final
+host qualification remain independent obligations.

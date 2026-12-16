@@ -4,7 +4,7 @@ import {spawnSync} from "node:child_process";
 import {expect,test,type Page} from "@playwright/test";
 import {_electron as electron,type ElectronApplication} from "playwright";
 import {APPROVED_IMAGE_INPUT} from "../headless-image-inputs";
-import {runHeadlessImageWorkflow,type ImageWorkflowUi} from "../headless-image-workflow-journey";
+import {runHeadlessImageWorkflow,refuseDesktopImagePlanStep,type ImageWorkflowUi} from "../headless-image-workflow-journey";
 import {DESKTOP_IMAGE_JOURNEY_TITLE,desktopImageEnvironment,readImageHostDeclaration,installImageProcessObservation,
   requireUnusedImagePort,prepareImageHostEvidence,imageCleanupFailureFacts,imageLifecycleFailureCode} from "../headless-image-host-profile";
 import {captureImageHostFixture} from "../image-generation-host-oracles";
@@ -66,6 +66,11 @@ test(DESKTOP_IMAGE_JOURNEY_TITLE,async()=>{
       await dialog.getByRole("button",{name:new RegExp("^Review request "+fingerprint.slice(0,8)+" from Client ")}).click();
       await dialog.getByRole("list",{name:"Requested changes",exact:true}).waitFor();await dialog.getByRole("list",{name:"Permissions and limits",exact:true}).waitFor();};
     const ui:ImageWorkflowUi={
+      async refuseStep(request){
+        const count=()=>app!.evaluate(()=>{const state=(globalThis as typeof globalThis&{__aisbImageProcessObservation?:{processes:unknown[];overflow:boolean}}).__aisbImageProcessObservation;
+          if(!state||state.overflow||state.processes.length>1)throw Error("The original image process count is unavailable.");return state.processes.length;});
+        const before=await count();await refuseDesktopImagePlanStep(address,pin,credential,request);assert.equal(await count(),before);
+      },
       async approve(fingerprint,mode){await open(fingerprint);await dialog.getByRole("radio",{name:mode==="whole-plan"?"Approve all listed changes":"Approve each change separately",exact:true}).check();
         await dialog.getByRole("button",{name:mode==="whole-plan"?"Approve all changes":"Approve change 1",exact:true}).click();},
       async withdraw(fingerprint){await open(fingerprint);await dialog.getByRole("button",{name:"Withdraw approval",exact:true}).click();},
