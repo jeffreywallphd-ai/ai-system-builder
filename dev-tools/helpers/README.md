@@ -1,5 +1,15 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The closed source-identity maintenance cohort runs the whole
+`asset-system-source-identity.unit.test.mjs` program through `source-identity-unit`,
+plus its routing and focused-helper modules through `source-identity-controller`. It does not run
+all model and native test programs that share the qualification directory.
+Source, test and unique routing-test changes require the complete regular support
+set. Mixed, duplicate, unknown or missing support keeps conservative fallback.
+An explicit generic focused or whole-controller request remains broad; actual-host work
+is never replaced by these component checks. The earlier unrelated broad failure
+remains separate final-qualification evidence.
+
 The `desktop-headless-image-*` definition slice keeps whole input/installer,
 journey/profile, official SDK/stdio and legacy default-catalog programs, strict
 new/affected types and collection of the related packaged cases. Its exact

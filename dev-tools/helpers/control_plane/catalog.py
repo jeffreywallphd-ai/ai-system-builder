@@ -54606,6 +54606,12 @@ def definitions(root: Path) -> list[dict]:
         {"id": "asset-defensive-acceptance", "patterns": [],
          "argv": [node, "--import", "tsx", "--test", "--test-concurrency=1", "--", *ASSET_DEFENSIVE_TESTS],
          "timeout": 180},
+        {"id": "source-identity-unit", "patterns": [],
+         "argv": [node, "--test", "--", SOURCE_IDENTITY_SCOPE[1]], "timeout": 120},
+        {"id": "source-identity-controller", "patterns": [],
+         "argv": [py, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
+                  "-p", "test_control_plane*.py", "-k", "test_control_plane_source_identity.",
+                  "-k", "test_control_plane_focused."], "timeout": 180},
         {"id": "standard-source-fixture-runner", "patterns": [],
          "argv": [node, "--import", "tsx", "--test", "--", STANDARD_RUNNER_CORE_TEST], "timeout": 120},
         {"id": "asset-browser-qualification-contract", "patterns": [],
@@ -63486,6 +63492,20 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+SOURCE_IDENTITY_SCOPE = (
+    "dev-tools/scripts/qualification/asset-system-source-identity.mjs",
+    "dev-tools/scripts/qualification/tests/asset-system-source-identity.unit.test.mjs",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_source_identity.py",
+    "dev-tools/README.md", "dev-tools/helpers/README.md",
+)
+SOURCE_IDENTITY_CHECKS = {"documentation", "architecture", "agent-support", "source-identity-unit", "source-identity-controller"}
+SOURCE_IDENTITY_REQUIRED = SOURCE_IDENTITY_SCOPE + (
+    "dev-tools/scripts/qualification/asset-system-source-identity.d.mts",
+    "dev-tools/helpers/run_focused_checks.py", "dev-tools/helpers/tests/test_control_plane_focused.py",
+)
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68497,6 +68517,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller["timeout"] = min(controller["timeout"], 1200)
         for name in paths:
             covered[name] = sorted(set(covered[name]) & SUPPORT_REGISTRY_CHECKS | {"control-plane"})
+    # This shared inventory has one complete source-owned test program. Its
+    # directory also contains unrelated model/native qualification programs.
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(SOURCE_IDENTITY_SCOPE)
+            and set(paths).intersection(SOURCE_IDENTITY_SCOPE[:2] + SOURCE_IDENTITY_SCOPE[3:4])
+            and explicit_required <= SOURCE_IDENTITY_CHECKS | {"control-plane"}
+            and _DeferredSupport(root, SOURCE_IDENTITY_REQUIRED)):
+        selected = [check for check in checks if check["id"] in SOURCE_IDENTITY_CHECKS]
+        if "control-plane" in explicit_required:
+            controller = next(check for check in checks if check["id"] == "control-plane")
+            controller["argv"], controller["timeout"] = generic_argv, generic_timeout
+            selected.append(controller)
+        for name in paths:
+            related = "documentation" if name.endswith(".md") else "source-identity-controller" if name.endswith(".py") else "source-identity-unit"
+            covered[name] = sorted(set(covered[name]) & SOURCE_IDENTITY_CHECKS | {related})
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

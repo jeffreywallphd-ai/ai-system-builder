@@ -4,6 +4,11 @@
 
 ### Real Desktop image workflow
 
+Qualification source snapshots keep the original fixed Git inventory command
+hidden on Windows. Its source roots, arguments, working directory, byte limit
+and native failure behavior remain unchanged. This prevents a background source
+check from requesting a console window while an app test runs.
+
 The fixed `headless-image-host-profile.ts --run-desktop` developer check builds
 the current package and runs one image journey through production stdio MCP and
 the paired app. It requires the authorized existing checkpoint/managed engine

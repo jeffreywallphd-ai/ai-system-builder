@@ -8,7 +8,7 @@ export async function readAssetSystemSourceIdentity(root) {
   // Visual styles, templates, images/fonts and native/worker sources affect the
   // tested product too. Bind every nonignored input in these source roots,
   // rather than allowing an extension list to silently omit runtime behavior.
-  const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "modules", "apps", "dev-tools", "package.json", "package-lock.json"], {cwd: root, encoding: "utf8", maxBuffer: 8 * 1024 * 1024}).split("\0").filter(Boolean);
+  const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "modules", "apps", "dev-tools", "package.json", "package-lock.json"], {cwd: root, encoding: "utf8", maxBuffer: 8 * 1024 * 1024, windowsHide: true}).split("\0").filter(Boolean);
   const selected = [...new Set(files)].sort();
   if (selected.length > 20_000) throw new Error("Qualification source exceeds the file bound.");
   const hash = createHash("sha256");
