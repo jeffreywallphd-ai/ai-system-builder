@@ -2,8 +2,8 @@
 
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
-- Status: `executing`
-- Updated: `2026-12-16T20:57:21Z`
+- Status: `ready`
+- Updated: `2026-12-16T23:15:03Z`
 
 ## Objective
 
@@ -145,7 +145,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 9: Compose, build, test and publish systems | Build the planned Canvas or Form system from exact data, Context, model and asset references through the supported authoring, test and publication lifecycle. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation | `completed` |
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `completed` |
 | 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `completed` |
-| 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `verifying` |
+| 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `completed` |
 | 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `pending` |
 
 ## Increment 1: Use chat tools to author systems and keep saved data synchronized
@@ -904,7 +904,7 @@ Disable only the A2UI adapter and render the same validated internal requests th
 ## Increment 12: Generate images and import reviewed outputs
 
 - Id: `image-generation-and-output-import`
-- Status: `verifying`
+- Status: `completed`
 - Dependencies: `models-training-and-generation`, `compose-build-test-publish`
 
 Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available.
@@ -960,9 +960,9 @@ Task counts show implementation tracking. Technical qualification remains separa
 
 | Criterion | Qualification | Latest evidence |
 | --- | --- | --- |
-| `image-generation-and-import`: Select an exact saved supported image model, safe checkpoint identity/size/SHA256 and finite task settings. Start through the existing owner under current approval; record and observe exact task/result lineage without exposing prompts, local paths or raw worker output. Review the exact output and import it only with separate current approval. Preserve normal headed image workflows. | local | not recorded |
-| `image-runtime-hosts`: On both packaged Desktop and authenticated Managed browser, use an actual stdio MCP client and paired app views to run a predeclared small image task with an explicitly authorized compatible installed image model. Verify real image bytes and lineage, exact separately approved output import, progress, resource refusal, revoke-gated status/reveals, failure recovery and owned cleanup. Preserve all original safety limits. No stand-in or synthetic output qualifies actual image execution. Model accuracy and aesthetic-quality scoring are outside workflow qualification. | controlled-environment | not recorded |
-| `security-image-model-supply-and-limits`: Retain existing host providers, safe formats, integrity/allowlist checks, executable-model refusal, current actor/client/workspace/model authority and bounded resources. Deny hidden downloads/suppliers, paid/external effects, generic discovery fallback, stale permissions, unapproved output import and unsafe retries. Retain unknown prior owners/files and keep private prompts/tokens/raw worker output out of tool replies. | local | not recorded |
+| `image-generation-and-import`: Select an exact saved supported image model, safe checkpoint identity/size/SHA256 and finite task settings. Start through the existing owner under current approval; record and observe exact task/result lineage without exposing prompts, local paths or raw worker output. Review the exact output and import it only with separate current approval. Preserve normal headed image workflows. | local | passed (test) |
+| `image-runtime-hosts`: On both packaged Desktop and authenticated Managed browser, use an actual stdio MCP client and paired app views to run a predeclared small image task with an explicitly authorized compatible installed image model. Verify real image bytes and lineage, exact separately approved output import, progress, resource refusal, revoke-gated status/reveals, failure recovery and owned cleanup. Preserve all original safety limits. No stand-in or synthetic output qualifies actual image execution. Model accuracy and aesthetic-quality scoring are outside workflow qualification. | controlled-environment | passed (test) |
+| `security-image-model-supply-and-limits`: Retain existing host providers, safe formats, integrity/allowlist checks, executable-model refusal, current actor/client/workspace/model authority and bounded resources. Deny hidden downloads/suppliers, paid/external effects, generic discovery fallback, stale permissions, unapproved output import and unsafe retries. Retain unknown prior owners/files and keep private prompts/tokens/raw worker output out of tool replies. | local | passed (review) |
 
 ### Verification
 
