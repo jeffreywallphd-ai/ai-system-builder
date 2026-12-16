@@ -1265,4 +1265,16 @@ unknown, duplicate, broader or missing-support scopes retain conservative checks
 The same cohort includes the whole passive process-identity refusal program and
 strict types. Identity records propose a later native observation; they never
 prove native exit, cleanup or that no process started. No actual process runs in
-these component tests. Host installation and real native outcomes stay pending.
+these component tests. They cannot qualify the complete host or real native outcomes.
+
+The complete Managed image definition has a closed20-path scope and19 focused
+checks: whole lifecycle/journey/database, input/profile and original image/MCP
+programs; strict changed consumers with existing JavaScript inference; original
+Managed app regression; server/thin-client builds; and related controller/docs
+gates. Unique definition triggers select this cohort. Input-only work stays on
+its narrower cohort. Missing support, duplicate/foreign paths or broader intent
+retain conservative routing. Maintenance never selects `managed-image-host-actual`;
+an explicit request for it is preserved and has the existing900second run cap.
+The actual command requires `--run-managed`; imported definitions cannot start
+Docker, a browser, the app or a model. Controlled lifecycle peers do not establish
+native, real-model, PostgreSQL/browser or parent qualification.

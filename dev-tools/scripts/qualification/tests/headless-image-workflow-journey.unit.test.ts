@@ -57,7 +57,7 @@ function peer(fault?:string){
       reference:plan.operation==="models.generate-image"?{workspaceId,taskId}:fault==="wrong-import-task"?{...reference,taskId:randomUUID()}:reference}};
   };
   const ui:ImageWorkflowUi={async approve(fingerprint,mode){const plan=plans.get(fingerprint)!;plan.approved=true;plan.mode=mode;modes.push(mode);},
-    async withdraw(fingerprint){plans.get(fingerprint)!.withdrawn=true;},async close(){},async revokeClient(){clientRevoked=true;},
+    async withdraw(fingerprint){plans.get(fingerprint)!.withdrawn=true;},async close(){},async withdrawReadAccess(){clientRevoked=true;},
     async showModel(id){assert.equal(id,inputs.modelRecordId);modelVisible++;},
     async showImported(actual,images){assert.deepEqual(actual,reference);assert.deepEqual(images,[image]);if(fault==="ui-bytes")throw Error("Synthetic image did not decode.");imageVisible++;}};
   let tick=0;return {inputs,ui,call,modes,calls,stages,counts:()=>({generations,imports,polls,modelVisible,imageVisible}),

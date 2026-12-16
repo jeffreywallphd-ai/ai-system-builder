@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import {managedImageWorkflowEnabled,managedImageProfile,managedImageRuntimeEnvironment,captureManagedImageFixture,prepareManagedImageInputs} from "../visual-composer/headless-managed-image-profile";
+import {managedImageWorkflowEnabled,managedImageProfile,managedImageRuntimeEnvironment,captureManagedImageFixture,prepareManagedImageInputs,captureManagedImageServerProfile} from "../visual-composer/headless-managed-image-profile";
 import type {StructuredDocumentStore} from "../../../../modules/adapters/persistence/shared";
 import {APPROVED_IMAGE_INPUT} from "../visual-composer/headless-image-inputs";
 
@@ -86,5 +86,24 @@ test("fixture capture rejects getters, proxies, hidden keys, methods and custom 
   const hidden=Object.defineProperty({...fixture},"extra",{value:"private"});
   for(const raw of [getter,hidden,{...fixture,toJSON:active},Object.assign(Object.create({toJSON:active}),fixture),
     new Proxy(fixture,{get:active,getPrototypeOf:active,ownKeys:active})])assert.throws(()=>captureManagedImageFixture(raw,runId,source));
+  assert.equal(traps,0);
+});
+
+test("private server profile requires exact fixed roots and offline installed runtime overrides",()=>{
+  const profile=managedImageProfile(root,runId,source,declaration);
+  const environment={NODE_ENV:"test",SERVER_STORAGE_ROOT:profile.storageRoot,SERVER_RUNTIME_ROOT:profile.runtimeRoot,
+    ...managedImageRuntimeEnvironment(root,runId,source,declaration)};
+  assert.deepEqual(captureManagedImageServerProfile(root,environment,declaration),profile);
+  assert.equal(environment.PYTHONDONTWRITEBYTECODE,"1");
+  for(const key of Object.keys(environment))assert.throws(()=>captureManagedImageServerProfile(root,{...environment,[key]:"foreign"},declaration));
+  assert.throws(()=>captureManagedImageServerProfile(root,{...environment,COMFYUI_INSTALL_REF:"arbitrary-ref"},declaration));
+});
+test("ordinary server selection stays inert and active private fields cannot enable it",()=>{
+  let traps=0;const active=()=>{traps++;throw Error("Synthetic active profile.");};
+  const raw=new Proxy(declaration,{get:active,ownKeys:active});
+  assert.equal(captureManagedImageServerProfile(root,{},raw),undefined);
+  assert.equal(captureManagedImageServerProfile(root,{MANAGED_REFERENCE_IMAGE_WORKFLOW:"0"},raw),undefined);
+  assert.throws(()=>captureManagedImageServerProfile(root,Object.defineProperty({},"MANAGED_REFERENCE_IMAGE_WORKFLOW",{get:active}),declaration));
+  assert.throws(()=>captureManagedImageServerProfile(root,new Proxy({},{get:active,ownKeys:active}),declaration));
   assert.equal(traps,0);
 });

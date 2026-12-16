@@ -172,10 +172,18 @@ physical host qualification remain separate work; component tests grant no pass.
 - The private Managed input/profile helper binds the pinned cached checkpoint,
   exact original scoped input records and no-install runtime overrides. Its
   selector refuses mixed producer modes and active or foreign fixture data.
-- This helper is source support only. Actual Managed host integration, real
+- This helper is source support only. Actual Managed host qualification, real
   browser/MCP generation/import and native shutdown are still pending.
 - A passive private process observer retains only the original matching image
   child and a bounded current run/source/server/parent identity. Missing, active,
   changed, exited or multiple observations refuse qualification. It does not
   launch, inspect or stop a process. Its snapshot alone proves no native exit,
-  no-entry, cleanup or image result; full host wiring remains pending.
+  no-entry, cleanup or image result; full host qualification remains pending.
+- The explicit Managed host definition uses original PostgreSQL/OIDC/TLS input
+  registration, browser/MCP tools and one original server/image lifetime.
+  Current membership withdrawal tests read denial; registered-client withdrawal
+  remains the separate original Asset journey. Desktop still removes its paired
+  client. Native exits, acknowledged shutdown, pipe/helper closure and current
+  source/bounded-file checks precede fresh-profile retirement. Unknown or failed
+  profiles remain retained. Definition tests do not qualify actual execution;
+  only the explicit `--run-managed` command runs a real host/model.

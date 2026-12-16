@@ -10980,10 +10980,48 @@ one current run/source/server/parent/image identity. Getters, proxies, hidden or
 unknown fields, missing/multiple/overflowing launches, changed or exited original
 children and stale host identities refuse admission. A snapshot is only an input
 to later native handle admission: it proves no exit, no-entry, cleanup, output,
-task or parent pass. Host installation, native shutdown and real model/browser/
-PostgreSQL outcomes remain pending; every existing policy and failure is retained.
+task or parent pass. Component tests cannot qualify complete host/native shutdown
+or real model/browser/PostgreSQL outcomes. Every existing policy and failure remains.
 Capture the passive matching facts before the original spawn and recheck them
 after it returns. A wrapper cannot rewrite a foreign entry into an accepted image
 identity or hide a matching entry by changing its script or working directory.
 Pre-call observation errors still permit the exact original call and preserve
 its own thrown error or returned child; they poison qualification only.
+
+The explicit Managed image fixture clears inherited image flags and refuses
+mixed producer modes before allocation. Original scoped PostgreSQL input records
+are prepared before app startup; no task, approval, output or execution result is
+seeded. The server requires a test IPC parent, exact current run/source and fixed
+storage/runtime/offline installed-engine overrides. Only that private mode wraps
+the original spawn and restores its own wrapper after original shutdown.
+Nonce-bound closed IPC messages carry bounded process identities, not commands,
+paths or native results. Native observers verify the original server/root and
+image/server/root chains. Original shutdown acknowledgement, zero server exit,
+original child pipe closure, validated image exit and successful native observer
+outcomes/closure are all required. Missing-worker or failed observer proof cannot
+be replaced by a stopped status or empty list; app facts may remain independently
+confirmed while image cleanup stays unqualified.
+
+Only an exclusive fixed-profile allocation mints retirement. Its captured
+directory identity, current source and regular/no-link file walk are rechecked
+before bounded removal (4096entries, depth24,32MiB per file,128MiB total), matching
+the existing Desktop cleanup envelope. No caller DTO or status boolean can mint
+the original native proof. Source mismatch, replaced roots, linked/oversized data
+and unknown/failed proof retain files. Only the successful real journey retires
+its fresh profile, after browser/SDK/original server and isolated database
+shutdown; failed evidence and borrowed model/engine/cache data are preserved.
+Model read revocation uses current original membership withdrawal on this one
+server. No Managed client-registration-removal pass is inferred; that remains
+the separate original Managed Asset journey. Desktop paired-client removal is
+unchanged. Actual execution remains explicit after reviewed source and authority;
+controlled peers and imports cannot qualify native/model/host/parent outcomes.
+No read/header/body, runtime/resource/storage/retry or supplier policy changes.
+Capture private snapshot envelopes without traversing nested values. Only the
+existing Node-safe observation codec may inspect the opaque observation; nested
+proxies, getters and unknown children cannot execute hooks before nonce/type
+refusal. The owner requires its trusted source publisher before retirement.
+That publisher writes an exclusive flushed host/image record (at most128KiB)
+outside the profile. Publication failure keeps the profile; the final summary
+follows retirement. Controlled tests also register scratch cleanup before any
+setup await and recheck the captured original scratch-directory dev/ino. A
+replaced or unknown scratch root is retained, never recursively removed.

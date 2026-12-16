@@ -1,5 +1,7 @@
 import express from "express";
 import path from "node:path";
+import childProcesses from "node:child_process";
+import {syncBuiltinESMExports} from "node:module";
 import { lstat, realpath } from "node:fs/promises";
 import { createServer, createServerListener } from "../../../../apps/server/src/createServer";
 import { openPostgresDatabase, resolvePostgresPoolConfig } from "../../../../modules/adapters/persistence/postgres";
@@ -15,10 +17,32 @@ import {ReadSystemWindowEvidenceContentsUseCase} from "../../../../modules/appli
 import {AuthorizeWorkspaceOperationService} from "../../../../modules/application/services/security/authorize-workspace-operation.service";
 import {receiveManagedAssistantFixtureSelection, composeManagedAssistantQualificationFetch} from "./managed-assistant-workflow-profile";
 import {installAssistantWorkflowLoopback, type AssistantWorkflowLoopbackGlobal} from "./assistant-workflow-protocol";
+import {captureManagedImageServerProfile} from "./headless-managed-image-profile";
+import {readImageHostDeclaration} from "./headless-image-host-profile";
+import {createManagedImageProcessObserver} from "./managed-image-native-observation";
+import {readManagedImageSnapshotRequest} from "./managed-image-host-lifecycle";
 
 // Separate measured composition: real PostgreSQL, RLS, OIDC and verified TLS.
 // No in-memory persistence or identity-verifier substitutions are admitted.
 async function main() {
+  let imageObservation:ReturnType<typeof createManagedImageProcessObserver>|undefined;
+  let imageProfile:ReturnType<typeof captureManagedImageServerProfile>;
+  let restoreImageObservation:(()=>void)|undefined;
+  const imageFlag=process.env.MANAGED_REFERENCE_IMAGE_WORKFLOW;
+  if(imageFlag!==undefined&&imageFlag!=="0"&&imageFlag!=="1")throw new Error("The private image fixture is unavailable.");
+  if(imageFlag==="1"){
+    if(process.env.NODE_ENV!=="test"||!process.connected||typeof process.send!=="function"||
+      ["MANAGED_REFERENCE_ASSISTANT_WORKFLOW","MANAGED_REFERENCE_SYSTEM_WORKFLOW","MANAGED_REFERENCE_PROVIDED_DATASETS"].some(key=>process.env[key]==="1"))throw new Error("The private image fixture is unavailable.");
+    const root=path.resolve(process.cwd());
+    imageProfile=captureManagedImageServerProfile(root,process.env,await readImageHostDeclaration(root));
+    if(!imageProfile||process.env.DEPLOYMENT_SHAPE!=="campus-server"||process.env.AI_SYSTEM_BUILDER_SECURITY_MODE!=="oidc-bearer"||
+      process.env.AI_SYSTEM_BUILDER_DEDICATED_ORGANIZATION_ID!==`qualification.${imageProfile.fixture.runId}`)throw new Error("The private image fixture is unavailable.");
+    imageObservation=createManagedImageProcessObserver({python:process.env.COMFYUI_PYTHON_COMMAND!,installRoot:imageProfile.comfyRoot,
+      runId:imageProfile.fixture.runId,sourceRevision:imageProfile.fixture.sourceRevision});
+    const original=childProcesses.spawn,wrapped=imageObservation.wrapSpawn(original);
+    childProcesses.spawn=wrapped;syncBuiltinESMExports();
+    restoreImageObservation=()=>{if(childProcesses.spawn!==wrapped)throw new Error("Original image observation changed.");childProcesses.spawn=original;syncBuiltinESMExports();};
+  }
   const assistantFixture = process.env.MANAGED_REFERENCE_ASSISTANT_WORKFLOW === "1";
   if (assistantFixture) {
     if (process.env.NODE_ENV !== "test" || !process.connected || typeof process.send !== "function")
@@ -93,10 +117,18 @@ async function main() {
   async function close() {
     if (closing) return; closing = true;
     await owned.close();
+    restoreImageObservation?.();
     if (assistantFixture) (globalThis as AssistantWorkflowLoopbackGlobal).__aisbAssistantLoopbackQualification?.close();
     process.send?.({type: "closed"}, () => process.disconnect?.());
   }
-  process.on("message", message => {if ((message as {type?: string})?.type === "shutdown") void close();});
+  process.on("message", message => {
+    if ((message as {type?: string})?.type === "shutdown") {void close();return;}
+    if(!imageObservation||!imageProfile||closing)return;
+    let nonce:string;
+    try{nonce=readManagedImageSnapshotRequest(message,imageProfile.fixture.runId,imageProfile.fixture.sourceRevision);}catch{return;}
+    try{process.send?.({type:"managed-image-native-snapshot-result",nonce,ok:true,observation:imageObservation.snapshot()},()=>{});}
+    catch{process.send?.({type:"managed-image-native-snapshot-result",nonce,ok:false},()=>{});}
+  });
   process.once("SIGINT", () => void close()); process.once("SIGTERM", () => void close());
 }
 void main().catch(() => {process.send?.({type: "failed"}); process.exitCode = 1; process.disconnect?.();});

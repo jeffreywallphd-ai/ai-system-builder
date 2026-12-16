@@ -66,7 +66,7 @@ test(DESKTOP_IMAGE_JOURNEY_TITLE,async()=>{
         await dialog.getByRole("button",{name:mode==="whole-plan"?"Approve all changes":"Approve change 1",exact:true}).click();},
       async withdraw(fingerprint){await open(fingerprint);await dialog.getByRole("button",{name:"Withdraw approval",exact:true}).click();},
       async close(){if(await dialog.isVisible())await dialog.getByRole("button",{name:"Close plan review",exact:true}).click();await dialog.waitFor({state:"hidden"});},
-      async revokeClient(){await settings(app!,page);const section=page.getByRole("button",{name:"Local chat clients",exact:true});
+      async withdrawReadAccess(){await settings(app!,page);const section=page.getByRole("button",{name:"Local chat clients",exact:true});
         if(await section.getAttribute("aria-expanded")!=="true")await section.click();
         const row=page.getByRole("region",{name:"Local chat clients",exact:true}).getByRole("listitem").filter({hasText:"Read and request plan approval"});
         await expect(row).toHaveCount(1);await row.getByRole("button",{name:/^Remove access for client /}).click();await expect(row).toHaveCount(0);},

@@ -63388,6 +63388,54 @@ PUBLISHED_FORM_CHECKS.update({
     },
 })
 
+# Real Managed image definition. Actual engine/browser execution is explicit.
+MANAGED_IMAGE_HOST_DEFINITION_SCOPE = MANAGED_IMAGE_INPUT_PROFILE_SCOPE + (
+    "dev-tools/scripts/qualification/visual-composer/headless-managed-image-workflow.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-image-host-lifecycle.ts",
+    "dev-tools/scripts/qualification/tests/managed-image-host-lifecycle.unit.test.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts",
+    "dev-tools/scripts/qualification/visual-composer/headless-image-workflow-journey.ts",
+    "dev-tools/scripts/qualification/tests/headless-image-workflow-journey.unit.test.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-images.e2e.spec.ts",
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+)
+MANAGED_IMAGE_HOST_DEFINITION_TRIGGER = MANAGED_IMAGE_HOST_DEFINITION_SCOPE[11:14]
+MANAGED_IMAGE_HOST_DEFINITION_TESTS = (
+    "dev-tools/scripts/qualification/tests/managed-image-host-lifecycle.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/headless-image-workflow-journey.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs",
+    "dev-tools/scripts/qualification/tests/managed-reference-database.unit.test.mjs",
+)
+MANAGED_IMAGE_HOST_DEFINITION_TYPES = tuple(name for name in MANAGED_IMAGE_HOST_DEFINITION_SCOPE if name.endswith(".ts"))
+MANAGED_IMAGE_HOST_DEFINITION_CHECKS = MANAGED_IMAGE_INPUT_PROFILE_CHECKS | {
+    "managed-image-host-definition-unit", "managed-image-host-definition-types",
+    "headless-image-tool-actions-unit", "headless-image-tool-actions-types",
+    "headless-managed-image-connector-unit", "headless-managed-image-connector-types",
+    "headless-managed-image-connector-mcp", "headless-managed-image-connector-esm-types",
+    "headless-managed-image-connector-vitest", "managed-assistant-journey-server-build", "frontier-drawer-thin-build",
+}
+MANAGED_IMAGE_HOST_DEFINITION_REQUIRED = tuple(dict.fromkeys(MANAGED_IMAGE_HOST_DEFINITION_SCOPE +
+    MANAGED_IMAGE_HOST_DEFINITION_TESTS + MANAGED_IMAGE_INPUT_PROFILE_REQUIRED + MANAGED_IMAGE_CONNECTOR_REQUIRED + IMAGE_TOOL_ACTIONS_SUPPORT))
+PUBLISHED_FORM_CHECKS.update({
+    "managed-image-host-definition-unit": {
+        "automatic_sources": MANAGED_IMAGE_HOST_DEFINITION_TRIGGER, "automatic_required_files": MANAGED_IMAGE_HOST_DEFINITION_SCOPE,
+        "automatic_coverage_sources": MANAGED_IMAGE_HOST_DEFINITION_SCOPE, "sources": MANAGED_IMAGE_HOST_DEFINITION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=1", "--test-timeout=30000", "--") + MANAGED_IMAGE_HOST_DEFINITION_TESTS,
+        "timeout": 180,
+    },
+    "managed-image-host-definition-types": {
+        "companion_to": "managed-image-host-definition-unit", "sources": MANAGED_IMAGE_HOST_DEFINITION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--target", "ES2022",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx") + MANAGED_IMAGE_HOST_DEFINITION_TYPES,
+        "timeout": 180,
+    },
+    "managed-image-host-actual": {
+        "companion_to": "managed-image-host-definition-unit", "sources": MANAGED_IMAGE_HOST_DEFINITION_SCOPE,
+        "command": ("--import", "tsx", MANAGED_IMAGE_HOST_DEFINITION_SCOPE[11], "--run-managed"), "timeout": 900,
+    },
+})
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68337,6 +68385,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"managed-image-profile-unit", "managed-image-profile-types"}
             covered[name] = sorted(set(covered[name]) & MANAGED_IMAGE_INPUT_PROFILE_CHECKS | related)
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
+            part for name in ("test_control_plane_managed_headless_images.", "test_control_plane_desktop_headless_images.",
+                "test_control_plane_headless_image_inputs.", "test_control_plane_focused.") for part in ("-k", name)]
+    if (paths and len(paths) == len(set(paths)) and set(paths) <= set(MANAGED_IMAGE_HOST_DEFINITION_SCOPE)
+            and (any(name in MANAGED_IMAGE_HOST_DEFINITION_TRIGGER for name in paths) or "managed-image-host-definition-unit" in explicit_required)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= MANAGED_IMAGE_HOST_DEFINITION_CHECKS
+            and _DeferredSupport(root, MANAGED_IMAGE_HOST_DEFINITION_REQUIRED)):
+        selected = [check for check in checks if check["id"] in MANAGED_IMAGE_HOST_DEFINITION_CHECKS]
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"managed-image-host-definition-unit", "managed-image-host-definition-types"}
+            covered[name] = sorted(set(covered[name]) & MANAGED_IMAGE_HOST_DEFINITION_CHECKS | related)
         controller = next(check for check in selected if check["id"] == "control-plane")
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in ("test_control_plane_managed_headless_images.", "test_control_plane_desktop_headless_images.",

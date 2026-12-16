@@ -28,6 +28,8 @@ import {installManagedPretrainedSystemInput, type ManagedPretrainedShutdownProof
 import {PRETRAINED_SYSTEM_MODEL_ID, PRETRAINED_SYSTEM_MODEL_RECORD} from "./headless-pretrained-system-fixture";
 import {readManagedAssistantFixtureSelection} from "./managed-assistant-workflow-profile";
 import type {AssistantWorkflowLoopbackSelection} from "./assistant-workflow-protocol";
+import {managedImageWorkflowEnabled,prepareManagedImageInputs,managedImageRuntimeEnvironment,type ManagedImageProfile} from "./headless-managed-image-profile";
+import {allocateManagedImageRun,managedImageFailureFacts} from "./managed-image-host-lifecycle";
 
 const IMAGE = "postgres@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15";
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -144,9 +146,12 @@ export async function startManagedReferenceHost(databaseReference: string,
     readonly headlessPretrainedSystem?: boolean;
     readonly headlessProvidedDatasets?: boolean;
     readonly headlessContext?: boolean;
+    readonly headlessImageWorkflow?: boolean;
     readonly headlessAssistantWorkflow?: AssistantWorkflowLoopbackSelection;
     readonly headlessBrowserPresentation?: boolean; readonly headlessMembershipLoss?: boolean; readonly headlessRollback?: boolean } = {}) {
+  const imageWorkflow=managedImageWorkflowEnabled(options);
   const pretrainedSystem = managedPretrainedSystemEnabled(options);
+  assert.ok(!imageWorkflow||options.headlessMembershipLoss===true,"The image fixture requires current membership withdrawal.");
   const assistantFixture = options.headlessAssistantWorkflow === undefined ? undefined
     : readManagedAssistantFixtureSelection(options.headlessAssistantWorkflow);
   assert.ok(!assistantFixture || options.headlessAgent && options.headlessBrowser && options.headlessPlanReview &&
@@ -164,7 +169,8 @@ export async function startManagedReferenceHost(databaseReference: string,
   const root = path.resolve(process.cwd());
   const id = randomUUID().replaceAll("-", "");
   const runRoot = path.join(root, "artifacts/qualification/visual-composer/d", `managed-${id}`);
-  await mkdir(runRoot, {recursive: false});
+  const imageRun=imageWorkflow?await allocateManagedImageRun(root,id):undefined;
+  if(imageRun)assert.equal(imageRun.runRoot,runRoot);else await mkdir(runRoot, {recursive: false});
   const sourceRevision = await readAssetSystemSourceIdentity(root);
   const privatePath = await ownedInput(root, databaseReference, /^\.local-codex\/managed-reference\/[a-f0-9]{16}\/private-state\.json$/);
   const fixture = JSON.parse(await readFile(privatePath, "utf8"));
@@ -190,6 +196,8 @@ export async function startManagedReferenceHost(databaseReference: string,
   let restartFailed = false;
   let assetsRestarts = 0;
   let headlessRestarts = 0;
+  let imageProfile:ManagedImageProfile|undefined;
+  let closeImageHost:(()=>Promise<unknown>)|undefined;
   let contextModel: Awaited<ReturnType<typeof installManagedContextFixtureModel>> | undefined;
   let contextSeedReserved = false;
   let pretrainedModel: Awaited<ReturnType<typeof installManagedPretrainedSystemInput>> | undefined;
@@ -208,7 +216,8 @@ export async function startManagedReferenceHost(databaseReference: string,
     try {
       const server = children[0];
       if (admitted) {
-        await closeOwnedManagedServer(server);
+        if(imageWorkflow){assert.ok(closeImageHost);await closeImageHost();checks.image_original_server_native_exit=true;checks.image_original_worker_native_exit=true;checks.image_native_observers_closed=true;}
+        else await closeOwnedManagedServer(server);
         checks.graceful_shutdown = true;
         checks.graceful_exit = true;
       }
@@ -217,6 +226,7 @@ export async function startManagedReferenceHost(databaseReference: string,
         checks.delivery_worker_graceful_exit = true;
       }
     } catch(error) {errors.push(error); checks.graceful_shutdown_failed = true;
+      const facts=managedImageFailureFacts(error);if(facts)checks.image_failed_shutdown_facts=facts;
     } finally {
       const ownedProcesses = [...children].reverse();
       if (deliveryServer) ownedProcesses.unshift(deliveryServer);
@@ -336,6 +346,7 @@ export async function startManagedReferenceHost(databaseReference: string,
     const base: NodeJS.ProcessEnv = {...process.env, NODE_EXTRA_CA_CERTS: ca};
     for (const key of ["HF_TOKEN", "HUGGING_FACE_TOKEN", "HUGGINGFACE_HUB_TOKEN", "NODE_TLS_REJECT_UNAUTHORIZED",
       "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_PRESENTATION", "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID",
+      "MANAGED_REFERENCE_IMAGE_WORKFLOW","MANAGED_REFERENCE_IMAGE_RUN_ID","MANAGED_REFERENCE_IMAGE_SOURCE",
       "MANAGED_REFERENCE_SYSTEM_WORKFLOW", "MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL"]) delete base[key];
     const environment = {...base, NODE_ENV: "test", DEPLOYMENT_SHAPE: "campus-server", DATABASE_URL: runtimeUrl, POSTGRES_SSL_MODE: "disable", PORT: String(serverPort), SERVER_STORAGE_ROOT: path.join(runRoot, "storage"), SERVER_RUNTIME_ROOT: runtimeRoot,
       AI_SYSTEM_BUILDER_SECURITY_MODE: "oidc-bearer", AI_SYSTEM_BUILDER_HTTPS_ENABLED: "true", AI_SYSTEM_BUILDER_TLS_CERT_MODE: "manual", AI_SYSTEM_BUILDER_TLS_CERT_PATH: material.certificatePath!, AI_SYSTEM_BUILDER_TLS_KEY_PATH: material.keyPath!, AI_SYSTEM_BUILDER_OIDC_ISSUER: issuerOrigin, AI_SYSTEM_BUILDER_OIDC_AUDIENCE: "aisb-controlled-qualification", AI_SYSTEM_BUILDER_OIDC_JWKS_URI: `${issuerOrigin}/jwks`, AI_SYSTEM_BUILDER_OIDC_ALGORITHMS: "RS256", AI_SYSTEM_BUILDER_TENANT_PLACEMENT_MODE: "dedicated", AI_SYSTEM_BUILDER_DEDICATED_ORGANIZATION_ID: organizationId,
@@ -387,6 +398,15 @@ export async function startManagedReferenceHost(databaseReference: string,
       MANAGED_REFERENCE_SERVE_BUILT_BROWSER: "1",
     });
     if (options.headlessBrowserPresentation) Object.assign(environment, {AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_PRESENTATION: "1"});
+    if(imageWorkflow){
+      await mkdir(environment.SERVER_STORAGE_ROOT,{recursive:true});
+      const seed=await openPostgresDatabase({config:resolvePostgresPoolConfig({DATABASE_URL:runtimeUrl,POSTGRES_SSL_MODE:"disable"}),migrate:false});
+      try{imageProfile=await prepareManagedImageInputs(root,id,sourceRevision,seed.documents.forOrganization(organizationId));}
+      finally{await seed.close();}
+      assert.equal(imageProfile.runRoot,runRoot);
+      Object.assign(environment,managedImageRuntimeEnvironment(root,id,sourceRevision,imageProfile.declaration));
+      checks.image_current_inputs_registered=true;
+    }
     // The system authoring cases alone do not create the artifact directory.
     // Both rollback successors must pass the ordinary server readiness check.
     if (options.headlessRollback) await mkdir(environment.SERVER_STORAGE_ROOT, {recursive:false});
@@ -459,6 +479,7 @@ export async function startManagedReferenceHost(databaseReference: string,
       return child;
     }
     await launchServer();
+    if(imageRun)closeImageHost=imageRun.bindOriginalHost(children[0]!,sourceRevision,()=>closeOwnedManagedServer(children[0]!));
     if (pretrainedModel) retirePretrainedModel = pretrainedModel.bindOriginalHost(children[0]!.pid!);
     const serverOrigin = `https://127.0.0.1:${serverPort}`;
     const caPem = await readFile(ca);
@@ -478,6 +499,7 @@ export async function startManagedReferenceHost(databaseReference: string,
       });
     }
     function restartOwnedServer(env: typeof environment, recordSuccess: () => void) {
+      assert.equal(imageWorkflow,false,"The image fixture owns one original server lifetime.");
       assert.equal(pretrainedSystem, false, "The input-only Model fixture is bound to one original host.");
       assert.ok(workerScenario === "immediate" && admitted && !stopped && !restartOperation && !restartFailed,
         "A managed restart requires a ready, owned persistence fixture.");
@@ -520,7 +542,7 @@ export async function startManagedReferenceHost(databaseReference: string,
       return restartOwnedServer(environment, () => {checks.assets_graceful_restarts = ++assetsRestarts;});
     }
     let assetClientRevocationUsed = false;
-    const revokeSyntheticAssetPlanClient = options.headlessAssetWorkflow ? () => {
+    const revokeSyntheticAssetPlanClient = options.headlessAssetWorkflow&&!imageWorkflow ? () => {
       assert.ok(!assetClientRevocationUsed, "The isolated Asset client withdrawal is one-use.");
       assetClientRevocationUsed = true;
       const successorEnvironment = {...environment, AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID: undefined};
@@ -649,6 +671,7 @@ export async function startManagedReferenceHost(databaseReference: string,
     } : undefined;
     const common = {runRoot, sourceRevision, token, serverOrigin, request, organizationId, fixtureWorkspaceId, workerCacheRoot: environment.HF_HUB_CACHE!,
       ownedHostPid: children[0]!.pid!, restartAssetsServer, stop, report,
+      ...(imageProfile&&imageRun?{imageFixture:imageProfile.fixture,retireImageProfile:(publishEvidence:()=>Promise<void>)=>imageRun.retire(publishEvidence)}:{}),
       ...(options.headlessContext ? {seedContextModel} : {}),
       ...(pretrainedSystem ? {seedPretrainedSystemModel} : {})};
     const delivery = {startDeliveryWorker, caPem, workspaceId: String(positive.body.value.workspace.workspaceId)};

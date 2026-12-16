@@ -17,7 +17,7 @@ export interface ImageWorkflowUi {
   approve(fingerprint:string,mode:"whole-plan"|"each-change"):Promise<void>;
   withdraw(fingerprint:string):Promise<void>;
   close():Promise<void>;
-  revokeClient():Promise<void>;
+  withdrawReadAccess():Promise<void>;
   showModel(modelRecordId:string):Promise<void>;
   showImported(reference:HeadlessImportedImageReference,images:readonly HeadlessImageImportSelection[]):Promise<void>;
 }
@@ -116,7 +116,7 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   // current Model read permission or retire an already accepted task.
   const retained=await imageRead({version:HEADLESS_CONTRACT_VERSION,operation:"models.image-task",input:{...scope,taskId}},{kind:"image-task",taskId});
   assert.ok(retained.operation==="models.image-task"&&retained.value.status==="succeeded");evidence.accepted_task_read_survives_plan_withdrawal=true;
-  await ui.revokeClient();
+  await ui.withdrawReadAccess();
   for(const kind of ["image-task","image-outputs"]as const)assertAssetDenied(await call("aisb_model_workflow",{...scope,selection:{kind,taskId}}),["headless.forbidden","headless.stale","headless.unavailable"]);
   evidence.withdrawn_mutations_and_revoked_reads_refused=true;
   assert.ok(Object.values(evidence).every(value=>value===true));stage("complete");return {taskId,reference,images,evidence};

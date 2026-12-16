@@ -32,6 +32,27 @@ default schemas and list exact Desktop image overrides. Managed activation and
 installed-model/native/host/final qualification remain separate work. Controlled
 Root/Core/SQLite/TLS/SDK fixtures cannot supply those later proofs.
 
+## Private Managed image qualification
+
+The real image test reuses the original PostgreSQL/OIDC/TLS reference host,
+current Model/workspace input registration, installed offline engine, application
+owners, MCP tools and browser approval/artifact views. An explicit private image
+mode owns one original server lifetime and refuses fixture restarts. Desktop
+paired-client removal and Managed current-membership withdrawal exercise current
+read revocation through a shared test callback. Managed registration removal
+remains the separate existing Asset journey; no image-specific repeat is claimed.
+This test-composition choice changes no product permission or revocation policy.
+
+Entry-bound passive process observation and nonce-bound private IPC supply only
+current identities. Original native process observers, acknowledged shutdown and
+pipe/helper closure precede exclusive fresh-profile retirement. Current source,
+original directory identity, regular/no-link files and the existing Desktop
+cleanup bounds must hold. Unknown proof and failed profiles stay retained;
+borrowed/published model and engine cache data and prior evidence are preserved.
+The real command is explicit and separate from controlled definition checks.
+Preserve existing read/header/body deadlines and all resource/retry policies.
+Definition and synthetic peers grant no native, actual image/host or parent pass.
+
 ## Normal Desktop assistant assembly selection
 
 The trusted application bootstrap selects one original shared assembly through

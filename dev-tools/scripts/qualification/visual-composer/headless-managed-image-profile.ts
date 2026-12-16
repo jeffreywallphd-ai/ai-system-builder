@@ -71,9 +71,24 @@ export function managedImageRuntimeEnvironment(root:string,runId:string,sourceRe
     // verified commit is not a replacement for that original installer fact.
     COMFYUI_INSTALL_REF:undefined,COMFYUI_BASE_URL:"http://127.0.0.1:8188",COMFYUI_PYTHON_ENVIRONMENT_MODE:"managed-venv",
     COMFYUI_RUNTIME_DEVICE_MODE:"auto",COMFYUI_PYTHON_COMMAND:path.join(selected.comfyRoot,".venv",process.platform==="win32"?"Scripts/python.exe":"bin/python"),
-    HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1",HF_DATASETS_OFFLINE:"1",PIP_NO_INDEX:"1",PYTHONNOUSERSITE:"1",
+    HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1",HF_DATASETS_OFFLINE:"1",PIP_NO_INDEX:"1",PYTHONNOUSERSITE:"1",PYTHONDONTWRITEBYTECODE:"1",
     HF_HOME:path.join(cache,"hf-home"),TORCH_HOME:path.join(cache,"torch"),TORCHINDUCTOR_CACHE_DIR:path.join(cache,"torch-inductor"),
     TRITON_CACHE_DIR:path.join(cache,"triton"),XDG_CACHE_HOME:path.join(cache,"xdg")});
+}
+
+/** Data-only private server selection. Ordinary hosts never inspect image
+ * declarations. This cannot establish current file or process authority. */
+export function captureManagedImageServerProfile(root:string,environment:NodeJS.ProcessEnv,declaration:HeadlessImageInputDeclaration){
+  if(!environment||typeof environment!=="object"||types.isProxy(environment))throw unavailable();
+  const value=(key:string)=>{const field=Object.getOwnPropertyDescriptor(environment,key);if(!field)return undefined;
+    if(!("value"in field)||!field.enumerable||field.value!==undefined&&typeof field.value!=="string")throw unavailable();return field.value as string|undefined;};
+  const selected=value("MANAGED_REFERENCE_IMAGE_WORKFLOW");if(selected===undefined||selected==="0")return undefined;
+  if(selected!=="1"||value("NODE_ENV")!=="test")throw unavailable();
+  const runId=value("MANAGED_REFERENCE_IMAGE_RUN_ID"),source=value("MANAGED_REFERENCE_IMAGE_SOURCE");
+  if(!runId||!source)throw unavailable();const profile=managedImageProfile(root,runId,source,declaration);
+  if(value("SERVER_STORAGE_ROOT")!==profile.storageRoot||value("SERVER_RUNTIME_ROOT")!==profile.runtimeRoot)throw unavailable();
+  for(const [key,expected]of Object.entries(managedImageRuntimeEnvironment(root,runId,source,declaration)))if(value(key)!==expected)throw unavailable();
+  return profile;
 }
 
 /** Original current input checks precede every trusted prelaunch registration.

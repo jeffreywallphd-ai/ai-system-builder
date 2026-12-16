@@ -4839,12 +4839,36 @@ The Managed image input profile is an explicit private qualification option.
 It binds the existing pinned checkpoint and original Managed run layout, verifies
 current original inputs, and can seed only original scoped Model/workspace input
 records. Foreign storage is refused before weight IO. It does not create tasks,
-results or approvals. Actual host integration, browser/MCP generation and native
+results or approvals. Actual host qualification, browser/MCP generation and native
 cleanup remain separate pending work; pure profile tests cannot qualify them.
 
 The private Managed image process observer preserves the original spawn receiver,
 arguments, returned child and thrown error. It captures one exact current
 run/source/server/parent/image identity. Active inputs, changed or exited children,
 multiple launches and overflow refuse a snapshot without changing a successful
-spawn. This data-only component performs no process IO. Host installation, native
-exit handles and physical cleanup remain separate pending work.
+spawn. This data-only component performs no process IO. The complete fixture below
+composes it; genuine native exit and physical cleanup need actual-host qualification.
+
+The explicit server image journey is
+`node --import tsx dev-tools/scripts/qualification/visual-composer/headless-managed-image-workflow.ts --run-managed`.
+Run it only as source-bound qualification after a reviewed definition and required
+authority. It reuses the original verified-TLS/OIDC/PostgreSQL fixture, installed
+offline engine/checkpoint, MCP tools and browser approval/artifact views. It
+generates one256px image, reviews its real bytes and saves it under separate
+approval. It measures workflow behavior, with no accuracy or aesthetic scoring.
+The background browser withdraws current membership to test Model read denial.
+Managed registered-client removal remains the separate original Asset journey;
+this image test does not claim to repeat it. Desktop still removes its paired
+client through the original UI. Both use the shared read-withdrawal callback.
+
+Only the explicit image fixture installs passive original spawn observation.
+Private nonce-bound IPC supplies a current process identity before shutdown.
+The original native observer must confirm server/image exit and helper closure;
+the original server must acknowledge shutdown and close its pipes. Only then can
+the exclusive fresh-profile owner retire bounded files after a current source
+check. Failures retain their profile and report bounded independent facts/stages.
+Borrowed model/engine/cache data and earlier evidence are preserved. A successful
+test writes a bounded immutable safe host/image report to a separate evidence
+folder and flushes it before retiring the profile. Publication failure retains
+the profile. The final summary follows retirement. All current read,
+resource, storage and retry controls stay in place; no90second read is enabled.

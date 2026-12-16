@@ -6232,4 +6232,34 @@ component and its strict current private identity codec. Preserve the original
 spawn receiver, arguments, return and error. Observation failure poisons the test
 snapshot without replacing original execution. No identity message, empty
 observation or stopped status can supply native shutdown or deletion authority.
-Actual host installation, native admission and physical cleanup remain pending.
+Actual host/native execution and physical cleanup remain pending.
+
+The full Managed image definition uses the separate19-check closed cohort.
+It adds whole original Managed lifecycle/database and shared image journey
+programs, current image/MCP/app regressions, strict changed source consumers and
+both builds. The imported actual-run function refuses an invocation without
+`--run-managed` before allocation or execution. Only explicit
+`managed-image-host-actual` requests run the real feature; normal source work
+never starts an engine/model/browser/container. Explicit broader requests remain
+visible and cannot be silently narrowed away.
+
+The original Managed fixture registers current original Model/workspace inputs
+in PostgreSQL before starting the app. One server owns one image runtime; image
+mode refuses fixture restarts. Browser membership withdrawal tests current Model
+read denial, while registered-client withdrawal stays in the separate existing
+Managed Asset journey. Keep that provenance distinct. Private nonce-bound IPC
+proposes an original process identity to existing native observers. An identity
+or stopped status cannot grant cleanup: acknowledged original closure, native
+server/image exits and observer/pipe closure are required. Fresh-profile retirement
+also rechecks source and bounded regular files. Failure stages and separately
+confirmed facts remain in the safe external summary; unknown/failed history and
+borrowed model/engine/cache data remain intact. Definition evidence supplies no
+actual host or parent pass and changes no current deadline/resource/retry policy.
+Before retirement, the trusted source publisher writes and flushes an exclusive
+128KiB-bounded host/image evidence record outside the profile. Failed publication
+retains the profile; only afterward can a final post-retirement summary be added.
+Snapshot envelopes are captured shallowly before the owning Node-safe observation
+codec sees nested values. Nested proxies/accessors cannot execute reflection
+hooks during admission or nonce refusal. Scratch-test cleanup is registered
+immediately after allocation, before setup waits, and rechecks its original
+directory identity before removal.
