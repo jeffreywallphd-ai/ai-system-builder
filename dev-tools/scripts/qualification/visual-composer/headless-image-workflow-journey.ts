@@ -31,6 +31,7 @@ export async function observeImageTerminal(read:()=>Promise<string>,clock=()=>pe
   const end=clock()+120_000;
   for(let observations=0;observations<481;observations++){
     const status=await read();
+    assert.ok(clock()<end,"The image feature observation deadline expired.");
     if(status==="succeeded")return;
     assert.ok(["queued","running"].includes(status),"The original image task did not succeed.");
     assert.ok(clock()<end,"The image feature observation deadline expired.");await sleep(250);
@@ -74,11 +75,11 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
       const result=readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status",{...scope,fingerprint}),fingerprint,1);
       assert.ok(result.ok);return result.value.status==="approved"?result:undefined;
     });
-    assert.ok(state.ok&&state.value.approvedSteps===1);return {...scope,fingerprint,approvalRevision:state.value.revision,step:1};
+    assert.ok(state.ok&&state.value.approvedSteps===1&&state.value.mode===mode);return {...scope,fingerprint,approvalRevision:state.value.revision,step:1};
   };
   stage("generation-proposal");const generationPlan=await propose(generation);
   assertAssetDenied(await call("aisb_run_approved_build_step",{...scope,fingerprint:generationPlan.fingerprint,approvalRevision:generationPlan.revision,step:1,
-    imagePrompt:{prompt:IMAGE_WORKFLOW_PROMPT}}),["headless.forbidden","headless.operation-unconfirmed"]);evidence.unapproved_generation_refused=true;
+    imagePrompt:{prompt:IMAGE_WORKFLOW_PROMPT}}),["headless.forbidden"]);evidence.unapproved_generation_refused=true;
   stage("generation-approval");const generationTarget=await approve(generationPlan.fingerprint,"whole-plan");
   stage("generation-start");const started=readHeadlessPlanStepResult(await call("aisb_run_approved_build_step",{...generationTarget,imagePrompt:{prompt:IMAGE_WORKFLOW_PROMPT}}),generationTarget,capabilities);
   if(!started.ok)throw new AssetWorkflowDiagnosticError(started.code);
@@ -98,7 +99,7 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   stage("import-proposal");const importPlan=await propose({operation:"models.import-images",idempotencyKey:randomUUID(),name:"Saved qualification image",
     taskId,reviewDigest:reviewed.value.reviewDigest,images});
   assertAssetDenied(await call("aisb_run_approved_build_step",{...scope,fingerprint:importPlan.fingerprint,approvalRevision:importPlan.revision,step:1}),
-    ["headless.forbidden","headless.operation-unconfirmed"]);evidence.unapproved_import_refused=true;
+    ["headless.forbidden"]);evidence.unapproved_import_refused=true;
   stage("import-approval");const importTarget=await approve(importPlan.fingerprint,"each-change");
   stage("import");const imported=readHeadlessPlanStepResult(await call("aisb_run_approved_build_step",importTarget),importTarget,capabilities);
   if(!imported.ok)throw new AssetWorkflowDiagnosticError(imported.code);
@@ -108,9 +109,9 @@ export async function runHeadlessImageWorkflow(options:{call:AssetToolCall;ui:Im
   assert.ok(replay.ok&&replay.value.kind==="replayed");assert.deepEqual(replay.value.reference,reference);evidence.exact_import_replayed_without_duplicate=true;
   await ui.close();stage("saved-image");await ui.showImported(reference,images);evidence.real_saved_image_visible=true;
   stage("withdrawal");await ui.withdraw(importPlan.fingerprint);
-  assertAssetDenied(await call("aisb_run_approved_build_step",importTarget),["headless.forbidden","headless.operation-unconfirmed"]);
+  assertAssetDenied(await call("aisb_run_approved_build_step",importTarget),["headless.forbidden"]);
   await ui.close();await ui.withdraw(generationPlan.fingerprint);
-  assertAssetDenied(await call("aisb_run_approved_build_step",{...generationTarget,imagePrompt:{prompt:IMAGE_WORKFLOW_PROMPT}}),["headless.forbidden","headless.operation-unconfirmed"]);
+  assertAssetDenied(await call("aisb_run_approved_build_step",{...generationTarget,imagePrompt:{prompt:IMAGE_WORKFLOW_PROMPT}}),["headless.forbidden"]);
   await ui.close();
   // Plan withdrawal stops new mutations. It does not withdraw the client's
   // current Model read permission or retire an already accepted task.

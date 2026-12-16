@@ -47,8 +47,8 @@ function peer(fault?:string){
     const fingerprint=input.fingerprint as string;assert(plans.has(fingerprint));const plan=plans.get(fingerprint)!;
     if(name==="aisb_request_build_plan_approval"||name==="aisb_build_plan_approval_status")return planState(fingerprint);
     assert.equal(name,"aisb_run_approved_build_step");assert.equal(input.step,1);
-    if(!plan.approved){if(fault===(plan.operation==="models.generate-image"?"early-generation":"early-import"))return {ok:true,value:{}};return denial();}
-    if(plan.withdrawn)return denial();assert.equal(input.approvalRevision,2);
+    if(!plan.approved){if(fault===(plan.operation==="models.generate-image"?"uncertain-generation":"uncertain-import"))return {ok:false,code:"headless.operation-unconfirmed"};if(fault===(plan.operation==="models.generate-image"?"early-generation":"early-import"))return {ok:true,value:{}};return denial();}
+    if(plan.withdrawn)return fault==="uncertain-withdrawal"?{ok:false,code:"headless.operation-unconfirmed"}:denial();assert.equal(input.approvalRevision,2);
     let kind:string;
     if(plan.operation==="models.generate-image"){
       assert.deepEqual(input.imagePrompt,{prompt:IMAGE_WORKFLOW_PROMPT});generations++;kind="started";
@@ -56,7 +56,8 @@ function peer(fault?:string){
     return {ok:true,value:{operation:plan.operation,kind,fingerprint,approvalRevision:2,step:1,expiresAt:Date.now()+60_000,
       reference:plan.operation==="models.generate-image"?{workspaceId,taskId}:fault==="wrong-import-task"?{...reference,taskId:randomUUID()}:reference}};
   };
-  const ui:ImageWorkflowUi={async approve(fingerprint,mode){const plan=plans.get(fingerprint)!;plan.approved=true;plan.mode=mode;modes.push(mode);},
+  const ui:ImageWorkflowUi={async approve(fingerprint,mode){const plan=plans.get(fingerprint)!;plan.approved=true;plan.mode=fault===(plan.operation==="models.generate-image"?"generation-mode":"import-mode")?
+      (mode==="whole-plan"?"each-change":"whole-plan"):mode;modes.push(mode);},
     async withdraw(fingerprint){plans.get(fingerprint)!.withdrawn=true;},async close(){},async withdrawReadAccess(){clientRevoked=true;},
     async showModel(id){assert.equal(id,inputs.modelRecordId);modelVisible++;},
     async showImported(actual,images){assert.deepEqual(actual,reference);assert.deepEqual(images,[image]);if(fault==="ui-bytes")throw Error("Synthetic image did not decode.");imageVisible++;}};
@@ -71,9 +72,20 @@ test("the definition runs one task, separate approval modes, correlated output/i
   assert.equal(JSON.stringify(result).includes(IMAGE_WORKFLOW_PROMPT),false);assert.equal(JSON.stringify(result).includes("fixture.safetensors"),false);
   assert.equal(f.calls.some(name=>/download|install|repair|accuracy|evaluate/.test(name)),false);
 });
-for(const fault of ["model-id","checkpoint-hash","early-generation","task-mismatch","terminal-failed","wrong-output-size","early-import","wrong-import-task","duplicate-import","withdraw-read","premature-reveal-loss","ui-bytes"])
+for(const fault of ["model-id","checkpoint-hash","early-generation","task-mismatch","terminal-failed","wrong-output-size","early-import","wrong-import-task","duplicate-import","withdraw-read","premature-reveal-loss","ui-bytes","uncertain-generation","uncertain-import","uncertain-withdrawal","generation-mode","import-mode"])
   test(`the definition refuses ${fault} without recording completion`,async()=>{
     const f=peer(fault);await assert.rejects(runHeadlessImageWorkflow(f.options));assert(!f.stages.includes("complete"));
+    const expectedStage:Record<string,string>={"model-id":"model","checkpoint-hash":"checkpoint","early-generation":"generation-proposal",
+      "task-mismatch":"generation-start","terminal-failed":"progress","wrong-output-size":"outputs","early-import":"import-proposal",
+      "wrong-import-task":"import","duplicate-import":"import","withdraw-read":"withdrawal","premature-reveal-loss":"withdrawal","ui-bytes":"saved-image",
+      "uncertain-generation":"generation-proposal","uncertain-import":"import-proposal","uncertain-withdrawal":"withdrawal",
+      "generation-mode":"generation-approval","import-mode":"import-approval"};
+    assert.equal(f.stages.at(-1),expectedStage[fault],"Each negative case must reach its intended oracle.");
+    if(fault==="uncertain-generation"){assert.equal(f.modes.length,0);assert.equal(f.counts().generations,0);}
+    if(fault==="uncertain-import"){assert.equal(f.modes.length,1);assert.equal(f.counts().imports,0);}
+    if(fault==="uncertain-withdrawal")assert.equal(f.calls.filter(name=>name==="aisb_run_approved_build_step").length,6);
+    if(fault==="generation-mode")assert.equal(f.counts().generations,0);
+    if(fault==="import-mode")assert.equal(f.counts().imports,0);
     assert.ok(f.counts().generations<=1,"A failure cannot trigger another generation.");
     if(["model-id","checkpoint-hash","early-generation"].includes(fault))assert.equal(f.counts().generations,0);
   });
@@ -81,4 +93,13 @@ test("observation is finite and never retries a failed, cancelled or unknown tas
   for(const status of ["failed","cancelled","unknown","private worker text"]){let reads=0;await assert.rejects(observeImageTerminal(async()=>{reads++;return status;}));assert.equal(reads,1);}
   let tick=0,reads=0;await assert.rejects(observeImageTerminal(async()=>{reads++;return "running";},()=>tick,async ms=>{tick+=ms;}));
   assert.equal(tick,120_000);assert.equal(reads,481);
+});
+
+test("image success must arrive before the unchanged120second observation deadline",async()=>{
+  for(const elapsed of [119_999,120_000,120_001]){
+    let tick=0,reads=0,sleeps=0;
+    const pending=observeImageTerminal(async()=>{reads++;tick=elapsed;return "succeeded";},()=>tick,async()=>{sleeps++;});
+    if(elapsed<120_000)await pending;else await assert.rejects(pending);
+    assert.equal(reads,1);assert.equal(sleeps,0);
+  }
 });

@@ -4890,3 +4890,12 @@ worker/native execution and profile cleanup remain the owning host tests' work.
 Run only the focused definition and original Model compatibility checks while
 preparing those hosts; no model acquisition, accuracy scoring or aggregate suite
 is part of source maintenance.
+
+Shared image journeys likewise require a definite permission refusal before a
+denied action can continue. An uncertain generation, import or withdrawal reply
+stops the test. The stored approval mode must match the requested mode, and a
+successful task read must return before the existing 120-second observation
+deadline. Every negative component case must reach its intended stage; controls
+cover uncertainty, both approval modes and reads just before, at and after the
+deadline. These checks change no product timeout or retry permission and qualify
+no actual image, engine, app, native shutdown or cleanup outcome.
