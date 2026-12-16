@@ -174,3 +174,8 @@ physical host qualification remain separate work; component tests grant no pass.
   selector refuses mixed producer modes and active or foreign fixture data.
 - This helper is source support only. Actual Managed host integration, real
   browser/MCP generation/import and native shutdown are still pending.
+- A passive private process observer retains only the original matching image
+  child and a bounded current run/source/server/parent identity. Missing, active,
+  changed, exited or multiple observations refuse qualification. It does not
+  launch, inspect or stop a process. Its snapshot alone proves no native exit,
+  no-entry, cleanup or image result; full host wiring remains pending.

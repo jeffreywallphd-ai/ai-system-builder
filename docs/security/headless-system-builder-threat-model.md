@@ -10970,3 +10970,20 @@ Fixed environment overrides disable installation/acquisition and preserve the
 original unpinned requested-ref metadata, OIDC/TLS/database/text-sidecar ownership
 and existing deadlines/resources. A pure layout is not physical source proof;
 real authority, engine, PostgreSQL/browser and native cleanup remain pending.
+
+The private Managed image process observer preserves the exact original spawn
+receiver, arguments, thrown error and returned ChildProcess. It records only the
+fixed installed-venv Python/main.py/root selection. It never launches, inspects,
+stops or replaces a process. Observation failure cannot alter a successful spawn;
+it instead denies a later snapshot. Closed passive selection and IPC records bind
+one current run/source/server/parent/image identity. Getters, proxies, hidden or
+unknown fields, missing/multiple/overflowing launches, changed or exited original
+children and stale host identities refuse admission. A snapshot is only an input
+to later native handle admission: it proves no exit, no-entry, cleanup, output,
+task or parent pass. Host installation, native shutdown and real model/browser/
+PostgreSQL outcomes remain pending; every existing policy and failure is retained.
+Capture the passive matching facts before the original spawn and recheck them
+after it returns. A wrapper cannot rewrite a foreign entry into an accepted image
+identity or hide a matching entry by changing its script or working directory.
+Pre-call observation errors still permit the exact original call and preserve
+its own thrown error or returned child; they poison qualification only.

@@ -1,4 +1,4 @@
-"""Input-profile checks cannot imply actual Managed/model/native execution."""
+"""Input/process-identity checks cannot imply actual model/native execution."""
 from pathlib import Path
 import sys
 import unittest
@@ -25,6 +25,9 @@ class ManagedImageProfileTests(unittest.TestCase):
         for name in catalog.HEADLESS_IMAGE_INPUTS_TESTS:
             self.assertIn(name, rows["headless-image-inputs-unit"]["argv"])
         self.assertIn("--strict", rows["managed-image-profile-types"]["argv"])
+        self.assertIn("dev-tools/scripts/qualification/visual-composer/managed-image-native-observation.ts", rows["managed-image-profile-types"]["argv"])
+        self.assertIn("dev-tools/scripts/qualification/tests/managed-image-native-observation.unit.test.ts", rows["managed-image-profile-types"]["argv"])
+        self.assertIn("dev-tools/scripts/qualification/tests/managed-image-native-observation.unit.test.ts", rows["managed-image-profile-unit"]["argv"])
         self.assertIn("test_control_plane_desktop_headless_images.", rows["control-plane"]["argv"])
         self.assertIn("test_control_plane_headless_image_inputs.", rows["control-plane"]["argv"])
         self.assertNotIn("headless-image-inputs-actual", rows)

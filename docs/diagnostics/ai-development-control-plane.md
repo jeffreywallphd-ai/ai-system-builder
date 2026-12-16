@@ -6227,3 +6227,9 @@ pure prelaunch component does not select actual model/app/native execution.
 An explicitly requested existing actual-input read is never silently discarded;
 unknown or broader intent keeps conservative routing. Source-profile support
 cannot complete the real Managed image task or a parent criterion.
+The same focused cohort covers the passive original-process observation
+component and its strict current private identity codec. Preserve the original
+spawn receiver, arguments, return and error. Observation failure poisons the test
+snapshot without replacing original execution. No identity message, empty
+observation or stopped status can supply native shutdown or deletion authority.
+Actual host installation, native admission and physical cleanup remain pending.

@@ -1256,9 +1256,13 @@ The server entrypoint test uses the repository's Node test wrapper and runs in
 the whole Node program. The real Managed assistant regression uses Vitest and
 stays in its own whole Vitest program. A runner mismatch cannot qualify a file.
 
-The exact nine-path Managed image input/profile component selects eight checks.
+The exact Managed image input/profile and process-identity scope selects eight checks.
 They retain whole original input/installer programs, the existing Desktop profile
 program, new profile refusals, strict affected and original input types, related
 controller regressions and documentation/architecture/agent gates. No actual
 model, app or native run is implied. Shared catalog intent must be explicit;
 unknown, duplicate, broader or missing-support scopes retain conservative checks.
+The same cohort includes the whole passive process-identity refusal program and
+strict types. Identity records propose a later native observation; they never
+prove native exit, cleanup or that no process started. No actual process runs in
+these component tests. Host installation and real native outcomes stay pending.

@@ -63362,10 +63362,13 @@ MANAGED_IMAGE_INPUT_PROFILE_SCOPE = (
     "dev-tools/README.md", "dev-tools/helpers/README.md",
     "docs/diagnostics/ai-development-control-plane.md", "docs/context/packs/image-generation.pack.md",
     "docs/security/headless-system-builder-threat-model.md",
+    "dev-tools/scripts/qualification/visual-composer/managed-image-native-observation.ts",
+    "dev-tools/scripts/qualification/tests/managed-image-native-observation.unit.test.ts",
 )
-MANAGED_IMAGE_INPUT_PROFILE_TRIGGER = MANAGED_IMAGE_INPUT_PROFILE_SCOPE[:2] + (MANAGED_IMAGE_INPUT_PROFILE_SCOPE[3],)
+MANAGED_IMAGE_INPUT_PROFILE_TRIGGER = MANAGED_IMAGE_INPUT_PROFILE_SCOPE[:2] + (MANAGED_IMAGE_INPUT_PROFILE_SCOPE[3],) + MANAGED_IMAGE_INPUT_PROFILE_SCOPE[-2:]
 MANAGED_IMAGE_INPUT_PROFILE_TESTS = (MANAGED_IMAGE_INPUT_PROFILE_SCOPE[1],
-    "dev-tools/scripts/qualification/tests/headless-image-host-profile.unit.test.ts")
+    "dev-tools/scripts/qualification/tests/headless-image-host-profile.unit.test.ts",
+    MANAGED_IMAGE_INPUT_PROFILE_SCOPE[-1])
 MANAGED_IMAGE_INPUT_PROFILE_CHECKS = {"managed-image-profile-unit", "managed-image-profile-types",
     "headless-image-inputs-unit", "headless-image-inputs-types", "documentation", "architecture", "agent-support", "control-plane"}
 MANAGED_IMAGE_INPUT_PROFILE_REQUIRED = tuple(dict.fromkeys(MANAGED_IMAGE_INPUT_PROFILE_SCOPE +
@@ -63380,7 +63383,7 @@ PUBLISHED_FORM_CHECKS.update({
     "managed-image-profile-types": {
         "companion_to": "managed-image-profile-unit", "sources": MANAGED_IMAGE_INPUT_PROFILE_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
-            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx") + MANAGED_IMAGE_INPUT_PROFILE_SCOPE[:2],
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx") + MANAGED_IMAGE_INPUT_PROFILE_SCOPE[:2] + MANAGED_IMAGE_INPUT_PROFILE_SCOPE[-2:],
         "timeout": 180,
     },
 })

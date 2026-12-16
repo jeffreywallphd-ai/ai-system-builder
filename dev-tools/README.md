@@ -4841,3 +4841,10 @@ current original inputs, and can seed only original scoped Model/workspace input
 records. Foreign storage is refused before weight IO. It does not create tasks,
 results or approvals. Actual host integration, browser/MCP generation and native
 cleanup remain separate pending work; pure profile tests cannot qualify them.
+
+The private Managed image process observer preserves the original spawn receiver,
+arguments, returned child and thrown error. It captures one exact current
+run/source/server/parent/image identity. Active inputs, changed or exited children,
+multiple launches and overflow refuse a snapshot without changing a successful
+spawn. This data-only component performs no process IO. Host installation, native
+exit handles and physical cleanup remain separate pending work.
