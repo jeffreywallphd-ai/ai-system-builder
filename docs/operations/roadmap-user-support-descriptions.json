@@ -8885,9 +8885,76 @@
       "user_description": {
         "owner": "agent",
         "sentences": [
-          "You need to decide whether the app may take up to 90 seconds to check the saved image model file.",
-          "The agent has kept the current limit of 5 seconds.",
-          "Other safety limits stay in place."
+          "No action needed.",
+          "The existing five-second limit still applies.",
+          "This record does not approve a longer limit."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a422069687aec8e85f6adab01d84010e39899d716067f8891c1b97d7c8205fae",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent made the model-file check faster.",
+          "It keeps both full-file checks and all five permission checks.",
+          "Three local measurements fell from about 3.91 to 2.72 seconds."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e58bc5191de592eb9d0e7af15893ce60f13f5f3cf6d798446895ea7d11a3ffd0",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Real image generation, saved-image review and shutdown need separate app tests.",
+          "These measurements do not prove that an image can be generated or saved."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3dd0b4bb10a530306bb07da92a6a19a585a300afa3c4c9e9ca143d9102fa9344",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The existing five-second limit still applies.",
+          "This work does not approve a longer timeout."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a43b9c99969d056de04f2f67c701577ba03b5ea813f2e151cb0b8184d90f4b24",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent stopped the source-file check from requesting a command window.",
+          "The agent added complete, focused tests for this check."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d9c4af0bbb48dd45e4639eb14389ef05af7f289b1df4a7507339f6731afe9168",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app tests must verify image generation, saved files and shutdown separately.",
+          "These helper tests do not complete the image tasks."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8b5f8735cc658549fc5897099b98261840ff250f96d930c5e9a9dab1a9cdd406",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Earlier failed test records remain in the history.",
+          "The agent must still complete wider testing before the whole roadmap can close."
         ]
       }
     }

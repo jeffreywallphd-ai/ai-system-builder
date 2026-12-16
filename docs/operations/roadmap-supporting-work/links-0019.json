@@ -108,6 +108,114 @@
         "Component evidence only. Actual Desktop and Managed image generation, saved-image review, original native exit and cleanup, Tasks26/27 and parent qualification remain pending.",
         "The proposed authenticated checkpoint-inspection allowance of90seconds is unapproved. The current5second read limit and all header/body, permission, resource, storage and retry controls remain unchanged. No accuracy or aesthetic scoring was run."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-checkpoint-stream-optimization-20261216-r1033",
+      "work_criteria": [
+        "bounded-checkpoint-stream",
+        "security-checkpoint-stream-denials",
+        "checkpoint-focused-regression-and-timing"
+      ],
+      "receipt_digest": "ca89f1fcc8ed032d0a388a64cdadde84e87d303f727a9c1c678bf56517d678a8",
+      "review_digest": "a7f2da1eea3c1814012db6f06ea5968ce940440d31f3b8c4e0b90f2612b878eb",
+      "scope": "Reviewed bounded checkpoint streaming keeps two full hashes, both structural inspections and five original authorization waits. Three source-bound serial read-only samples reduced median inspection from3907.338ms to2715.299ms. Original byte/currentness/closure and ordinary resolver checks passed. These are component measurements, not actual Root or host qualification.",
+      "limitations": [
+        "This source/component evidence does not qualify actual Desktop/Managed generation, saved-image review, original native shutdown or cleanup. Tasks26/27 and parent qualification need separate actual evidence.",
+        "The original five-second read deadline remains unchanged. The90second proposal remains unapproved. No model execution, accuracy/aesthetic scoring, download/install, native retry or unknown retained-data cleanup occurred."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-checkpoint-stream-optimization-20261216-r1033",
+      "work_criteria": [
+        "bounded-checkpoint-stream",
+        "security-checkpoint-stream-denials",
+        "checkpoint-focused-regression-and-timing"
+      ],
+      "receipt_digest": "ca89f1fcc8ed032d0a388a64cdadde84e87d303f727a9c1c678bf56517d678a8",
+      "review_digest": "a7f2da1eea3c1814012db6f06ea5968ce940440d31f3b8c4e0b90f2612b878eb",
+      "scope": "Reviewed bounded checkpoint streaming keeps two full hashes, both structural inspections and five original authorization waits. Three source-bound serial read-only samples reduced median inspection from3907.338ms to2715.299ms. Original byte/currentness/closure and ordinary resolver checks passed. These are component measurements, not actual Root or host qualification.",
+      "limitations": [
+        "This source/component evidence does not qualify actual Desktop/Managed generation, saved-image review, original native shutdown or cleanup. Tasks26/27 and parent qualification need separate actual evidence.",
+        "The original five-second read deadline remains unchanged. The90second proposal remains unapproved. No model execution, accuracy/aesthetic scoring, download/install, native retry or unknown retained-data cleanup occurred."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-checkpoint-stream-optimization-20261216-r1033",
+      "work_criteria": [
+        "bounded-checkpoint-stream",
+        "security-checkpoint-stream-denials",
+        "checkpoint-focused-regression-and-timing"
+      ],
+      "receipt_digest": "ca89f1fcc8ed032d0a388a64cdadde84e87d303f727a9c1c678bf56517d678a8",
+      "review_digest": "a7f2da1eea3c1814012db6f06ea5968ce940440d31f3b8c4e0b90f2612b878eb",
+      "scope": "Reviewed bounded checkpoint streaming keeps two full hashes, both structural inspections and five original authorization waits. Three source-bound serial read-only samples reduced median inspection from3907.338ms to2715.299ms. Original byte/currentness/closure and ordinary resolver checks passed. These are component measurements, not actual Root or host qualification.",
+      "limitations": [
+        "This source/component evidence does not qualify actual Desktop/Managed generation, saved-image review, original native shutdown or cleanup. Tasks26/27 and parent qualification need separate actual evidence.",
+        "The original five-second read deadline remains unchanged. The90second proposal remains unapproved. No model execution, accuracy/aesthetic scoring, download/install, native retry or unknown retained-data cleanup occurred."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-generation-and-import",
+      "work_id": "headless-source-identity-dedicated-checks-20261216-r1049",
+      "work_criteria": [
+        "security-hidden-original-source-inventory",
+        "hidden-source-probe-focused-compatibility",
+        "bounded-source-check-selection"
+      ],
+      "receipt_digest": "cd0ce5c9143611c495400980053e7301afad06af1c26b725a586070326d2d2e1",
+      "review_digest": "eec2ff3e86374a7ceda08f3ae76592bf42c718bed27d3f2e434a02d093646dbc",
+      "scope": "Reviewed original Git source inventory and test fixtures hide Windows consoles without changing executable, arguments, source roots, UTF8, byte bound or native errors. Dedicated fixed source/controller checks execute the complete owning program, executor changed-path regression and related routing/focused-helper modules. All1151existing check definitions are unchanged; two scoped checks were added.",
+      "limitations": [
+        "This qualifies the source-inventory helper and its closed routing only. It supplies no actual app/image-engine/native/Task26/Task27 or parent qualification, no new attempt authority and no file/process ownership over retained failures.",
+        "Failed receipts91a87446 and37e31bca remain preserved and unaccepted. Dedicated source checks do not waive broader failed or unrun final qualification. The generic executor and runner are unchanged; explicit generic focused, whole-controller and actual-host intent keeps its original checks."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "image-runtime-hosts",
+      "work_id": "headless-source-identity-dedicated-checks-20261216-r1049",
+      "work_criteria": [
+        "security-hidden-original-source-inventory",
+        "hidden-source-probe-focused-compatibility",
+        "bounded-source-check-selection"
+      ],
+      "receipt_digest": "cd0ce5c9143611c495400980053e7301afad06af1c26b725a586070326d2d2e1",
+      "review_digest": "eec2ff3e86374a7ceda08f3ae76592bf42c718bed27d3f2e434a02d093646dbc",
+      "scope": "Reviewed original Git source inventory and test fixtures hide Windows consoles without changing executable, arguments, source roots, UTF8, byte bound or native errors. Dedicated fixed source/controller checks execute the complete owning program, executor changed-path regression and related routing/focused-helper modules. All1151existing check definitions are unchanged; two scoped checks were added.",
+      "limitations": [
+        "This qualifies the source-inventory helper and its closed routing only. It supplies no actual app/image-engine/native/Task26/Task27 or parent qualification, no new attempt authority and no file/process ownership over retained failures.",
+        "Failed receipts91a87446 and37e31bca remain preserved and unaccepted. Dedicated source checks do not waive broader failed or unrun final qualification. The generic executor and runner are unchanged; explicit generic focused, whole-controller and actual-host intent keeps its original checks."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "image-generation-and-output-import",
+      "criterion_id": "security-image-model-supply-and-limits",
+      "work_id": "headless-source-identity-dedicated-checks-20261216-r1049",
+      "work_criteria": [
+        "security-hidden-original-source-inventory",
+        "hidden-source-probe-focused-compatibility",
+        "bounded-source-check-selection"
+      ],
+      "receipt_digest": "cd0ce5c9143611c495400980053e7301afad06af1c26b725a586070326d2d2e1",
+      "review_digest": "eec2ff3e86374a7ceda08f3ae76592bf42c718bed27d3f2e434a02d093646dbc",
+      "scope": "Reviewed original Git source inventory and test fixtures hide Windows consoles without changing executable, arguments, source roots, UTF8, byte bound or native errors. Dedicated fixed source/controller checks execute the complete owning program, executor changed-path regression and related routing/focused-helper modules. All1151existing check definitions are unchanged; two scoped checks were added.",
+      "limitations": [
+        "This qualifies the source-inventory helper and its closed routing only. It supplies no actual app/image-engine/native/Task26/Task27 or parent qualification, no new attempt authority and no file/process ownership over retained failures.",
+        "Failed receipts91a87446 and37e31bca remain preserved and unaccepted. Dedicated source checks do not waive broader failed or unrun final qualification. The generic executor and runner are unchanged; explicit generic focused, whole-controller and actual-host intent keeps its original checks."
+      ]
     }
   ]
 }
