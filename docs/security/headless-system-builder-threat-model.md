@@ -22,6 +22,12 @@ System Foundation reference from the original workspace owner. Keep the
 proposal separate from approved execution, membership, credentials, and
 selection changes.
 
+The private workspace store checks the approved step and prepares the exact
+action again using the transaction's workspace records. A failed Foundation
+write or withdrawn authority rolls back the whole action. A receipt proves an
+owned committed result. It keeps the existing shared count limit and expiry.
+Its binding prevents a different action from using the same idempotency key.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

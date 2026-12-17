@@ -63774,6 +63774,41 @@ PUBLISHED_FORM_CHECKS.update({
 })
 
 
+WORKSPACE_EFFECT_CODE = "modules/adapters/persistence/workspace/createStructuredHeadlessWorkspaceActionStore.ts"
+WORKSPACE_EFFECT_TESTS = (
+    "modules/adapters/persistence/workspace/tests/structured-headless-workspace-action-store.unit.test.ts",
+    "modules/adapters/persistence/workspace/tests/local-workspace-repository.unit.test.ts",
+    "modules/application/use-cases/workspace/tests/prepare-headless-workspace-action.unit.test.ts",
+    "modules/application/use-cases/workspace/tests/create-workspace.use-case.unit.test.ts",
+)
+WORKSPACE_EFFECT_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_workspace_effect"
+WORKSPACE_EFFECT_SCOPE = (
+    WORKSPACE_EFFECT_CODE, WORKSPACE_EFFECT_TESTS[0],
+    "modules/adapters/persistence/workspace/README.md",
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_workspace_effect.py",
+)
+WORKSPACE_EFFECT_CHECKS = {"headless-workspace-effect-test", "headless-workspace-effect-types",
+    "control-plane", "documentation", "architecture", "agent-support"}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-workspace-effect-test": {
+        "automatic_sources": (WORKSPACE_EFFECT_CODE,), "automatic_required_files": WORKSPACE_EFFECT_TESTS,
+        "automatic_coverage_sources": WORKSPACE_EFFECT_SCOPE, "sources": WORKSPACE_EFFECT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + WORKSPACE_EFFECT_TESTS,
+        "timeout": 120,
+    },
+    "headless-workspace-effect-types": {
+        "companion_to": "headless-workspace-effect-test", "sources": WORKSPACE_EFFECT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck",
+            "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext",
+            "--esModuleInterop", WORKSPACE_EFFECT_TESTS[0]),
+        "timeout": 120,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68893,6 +68928,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
                 "headless-workspace-intent-test", "headless-workspace-intent-types"}
             covered[name] = sorted(set(covered[name]) & WORKSPACE_INTENT_CHECKS | related)
+    if (len(paths) == len(WORKSPACE_EFFECT_SCOPE) and set(paths) == set(WORKSPACE_EFFECT_SCOPE)
+            and explicit_required <= WORKSPACE_EFFECT_CHECKS - {"control-plane"}
+            and {"headless-workspace-effect-test", "headless-workspace-effect-types"} <= {c["id"] for c in selected}
+            and _DeferredSupport(root, WORKSPACE_EFFECT_SCOPE + WORKSPACE_EFFECT_TESTS[1:])):
+        selected = [check for check in checks if check["id"] in WORKSPACE_EFFECT_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", WORKSPACE_EFFECT_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-workspace-effect-test", "headless-workspace-effect-types"}
+            covered[name] = sorted(set(covered[name]) & WORKSPACE_EFFECT_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

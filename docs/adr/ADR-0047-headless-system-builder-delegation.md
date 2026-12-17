@@ -942,6 +942,12 @@ A selection identifies an existing active workspace. Approval and execution
 remain under the separately connected host owners. A create never selects the
 new workspace as part of preparation.
 
+The private workspace effect owner uses the original Workspace creator and
+selection repository in one structured transaction. Its scope binds the
+organization, paired actor/client, host, approval step, and action. The original
+workspace effect and its bounded receipt commit together. An applicable receipt
+can replay only after current workspace policy and approval checks.
+
 Desktop and managed hosts have a separate plan-review registration. The
 client previews, submits and checks a bounded plan, then requests the next
 approved step by fingerprint and approval revision. It receives no direct
