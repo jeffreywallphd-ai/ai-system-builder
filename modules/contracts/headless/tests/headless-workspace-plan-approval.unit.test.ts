@@ -3,7 +3,8 @@ import {createHash, randomUUID} from "node:crypto";
 import {test} from "node:test";
 
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal,
-  readDesktopPlanApprovalView, readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepResult, readManagedBrowserPlanApprovalValue} from "..";
+  readDesktopPlanApprovalView, readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepRequest, readHeadlessPlanStepResult,
+  readManagedBrowserPlanApprovalValue} from "..";
 import {createWorkspaceId} from "../../workspace";
 
 const host = "14ac2fc6-adf1-4479-b2f1-e220f76455c1";
@@ -65,14 +66,26 @@ test("review wire and both approval views accept only the intended Workspace pre
 });
 
 test("saved Workspace result retains the exact source, approval and affected-workspace reference", () => {
-  const exact = {hostIncarnationId: host, workspaceId, fingerprint: "a".repeat(64), approvalRevision: 2, step: 1};
+  const scope = {hostIncarnationId: host, workspaceId, fingerprint: "a".repeat(64), approvalRevision: 2, step: 1};
+  const exact = {...scope, workspaceAction: true as const};
+  const request = {version: HEADLESS_CONTRACT_VERSION, operation: "plan.run-step", input: exact};
+  assert.deepEqual(readHeadlessPlanStepRequest(request, host), invalid);
+  assert.deepEqual(readHeadlessPlanStepRequest(request, host, caps), {ok: true, request});
+  assert.deepEqual(readHeadlessPlanStepRequest({...request, transient: {contextQuery: "Synthetic query"}}, host, caps), invalid);
+  assert.deepEqual(readHeadlessPlanStepRequest({...request, input: {...exact, step: 2}}, host, caps), invalid);
   const reference = {kind: "create", sourceWorkspaceId: workspaceId, workspaceId: createWorkspaceId("workspace.created")};
   const value = {operation: "workspaces.apply-action", kind: "committed", fingerprint: exact.fingerprint,
     step: exact.step, approvalRevision: exact.approvalRevision, expiresAt: 60000, reference};
   const result = {ok: true, value};
   const unavailable = {ok: false, code: "headless.unavailable"};
   assert.deepEqual(readHeadlessPlanStepResult(result, exact), unavailable);
+  assert.deepEqual(readHeadlessPlanStepResult(result, scope, caps), unavailable);
   assert.deepEqual(readHeadlessPlanStepResult(result, exact, caps), result);
+  const ordinary = {ok: true, value: {kind: "committed", fingerprint: scope.fingerprint, step: scope.step,
+    approvalRevision: scope.approvalRevision, expiresAt: 60000,
+    reference: {systemId: "system.fixture", recordRevision: 1, revisionId: "revision.fixture"}}};
+  assert.deepEqual(readHeadlessPlanStepResult(ordinary, scope), ordinary);
+  assert.deepEqual(readHeadlessPlanStepResult(ordinary, exact, caps), unavailable);
   assert.deepEqual(readHeadlessPlanStepResult(result, {...exact, approvalRevision: 3}, caps), unavailable);
   for (const invalidReference of [{...reference, sourceWorkspaceId: "other-workspace"}, {...reference, workspaceId},
     {...reference, kind: "archive"}, {...reference, displayName: "Synthetic"}, {...reference, workspaceId: "hf_" + "x".repeat(20)}]) {

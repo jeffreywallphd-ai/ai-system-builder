@@ -152,7 +152,7 @@ export type HeadlessReadRequest =
   | ReadRequest<"workflows.list", WorkspaceTarget & { readonly sourceKind: HeadlessWorkflowSourceKind }>
   | ReadRequest<"workflows.prepare", WorkspaceTarget & { readonly profileId: string; readonly source: HeadlessWorkflowSource }>
   | ReadRequest<"conversation-tasks.read", WorkspaceTarget & { readonly sessionId: string; readonly turnId: string }>
-  | ReadRequest<"plan.capabilities", WorkspaceTarget>
+  | ReadRequest<"plan.capabilities", WorkspaceTarget & {readonly includeWorkspaceActions?: true}>
   | ReadRequest<"systems.read", WorkspaceTarget & { readonly systemId: SystemBuilderSystemId }>;
 
 export type HeadlessReadRequestParseResult =
@@ -277,7 +277,8 @@ export function parseHeadlessReadRequest(
         : operation === "data.dataset-versions" ? ["hostIncarnationId", "workspaceId", "datasetId", "versionIds"]
         : operation === "data.compare-dataset-versions" ? ["hostIncarnationId", "workspaceId", "fromVersionId", "toVersionId"]
         : ["hostIncarnationId", "workspaceId"];
-  const input = exactDataRecord(record.input, fields);
+  const input = exactDataRecord(record.input, fields) ?? (operation === "plan.capabilities"
+    ? exactDataRecord(record.input, ["hostIncarnationId", "workspaceId", "includeWorkspaceActions"]) : undefined);
   if (!input || !isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalid();
   const { hostIncarnationId, workspaceId, systemId } = input;
   let request: HeadlessReadRequest;
@@ -325,9 +326,14 @@ export function parseHeadlessReadRequest(
     case "systems.list":
     case "templates.list":
     case "systems.snapshot":
-    case "plan.capabilities":
       if (!isWorkspaceId(workspaceId)) return invalid();
       request = { version, operation, input: { hostIncarnationId, workspaceId } };
+      break;
+    case "plan.capabilities":
+      if (!isWorkspaceId(workspaceId) || hasKnownPassiveCredential(workspaceId) ||
+          "includeWorkspaceActions" in input && input.includeWorkspaceActions !== true) return invalid();
+      request = {version, operation, input: {hostIncarnationId, workspaceId,
+        ...(input.includeWorkspaceActions === true ? {includeWorkspaceActions: true as const} : {})}};
       break;
     case "systems.read":
       if (!isWorkspaceId(workspaceId) || !isSystemBuilderSystemId(systemId)) return invalid();

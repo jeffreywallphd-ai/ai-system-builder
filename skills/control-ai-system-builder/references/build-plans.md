@@ -52,6 +52,32 @@ with `aisb_list_templates` and saved sources with `aisb_read_system`. Use the ex
 host ID, workspace ID, and versioned resource IDs from the returned data.
 Check which tools and approval surfaces this connection actually offers.
 
+## Create or select a Desktop workspace
+
+The in-app assistant can use the existing plan tools. For an external Desktop
+plan-review connector, enable `AISB_HEADLESS_ENABLE_WORKSPACE_ACTIONS=1`.
+Use the `desktop-workspace-actions` schema profile, or
+`desktop-image-and-workspace-actions` if the connector also enables image
+actions. These profiles do not grant Workspace access or approval.
+
+1. Call `aisb_plan_capabilities` with the current host ID, the paired workspace
+   ID and `includeWorkspaceActions: true`. Continue if it returns
+   `workspaceActions`. If it does not, direct the user to the app's Workspace
+   controls. Use the active workspace for the entire request.
+2. Preview one `workspaces.apply-action` step. For `kind: "create"`, give the
+   new `displayName` and `includeSystemFoundationAssets`. If the user includes
+   the Foundation, use the exact `workspaceActions.foundation` reference.
+   Otherwise use `foundation: null`. For `kind: "select"`, give the exact
+   existing `targetWorkspaceId` and `foundation: null`. Use a new idempotency
+   key for a new action.
+3. Submit the same step and preview fingerprint for approval. Show the user
+   the name or selection ID and the Foundation choice. After approval, run
+   step 1 with `workspaceAction: true`. Creating and selecting require separate
+   plans.
+4. Report the saved workspace ID when a confirmed reply arrives. If the reply
+   is unconfirmed, keep the same fingerprint, approval revision and step.
+   Use the original approval and registration to recover the saved result.
+
 ## Describe the plan before requesting approval
 
 Show the user the intended result, workspace, ordered changes, named source and

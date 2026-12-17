@@ -53,6 +53,9 @@ For a written request to build a system or carry out several approved changes,
 use [Build from a written request](references/build-plans.md). It covers the
 supported plan connections, exact resources, approval choices, ordered
 execution and recovery. Open it before preparing a plan.
+For a Desktop Workspace create or selection, use the guide's Workspace
+section. Check support in the exact paired workspace and request approval
+for one action. Creating a workspace keeps the current selection in place.
 For published System status or an action proposal, follow the System guide's
 `publishedStatus` and `operationRequest` selectors only when advertised. They
 perform no effect and grant no approval or window authority. Install this skill,

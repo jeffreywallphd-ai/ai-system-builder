@@ -16,6 +16,8 @@ const modes = [
   { name: "managed-model-task-control", authoring: false, conversation: false, planReview: true, modelTaskControl: true, managed: true },
   { name: "desktop-image-plan-review", authoring:false,conversation:false,planReview:true,images:true },
   { name: "managed-image-plan-review", authoring:false,conversation:false,planReview:true,images:true,managed:true },
+  { name: "desktop-workspace-plan-review", authoring: false, conversation: false, planReview: true, workspaceActions: true },
+  { name: "desktop-image-and-workspace-plan-review", authoring: false, conversation: false, planReview: true, images: true, workspaceActions: true },
 ] as const;
 const entrypoint = fileURLToPath(new URL("./serveHeadlessMcpReadAdapter.mts", import.meta.url));
 const repository = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -26,7 +28,8 @@ export async function collectHeadlessMcpToolReference() {
   const tools = new Map<string, ReferenceTool>();
   const listings:{mode:string;tools:string[]}[] = [];
   const overrides:{mode:string;profile:string;tools:ReferenceTool[]}[]=[];
-  const imageVariants=new Set(["aisb_model_workflow","aisb_preview_build_plan","aisb_request_build_plan_approval","aisb_run_approved_build_step"]);
+  const imageVariants = ["aisb_model_workflow", "aisb_preview_build_plan", "aisb_request_build_plan_approval", "aisb_run_approved_build_step"];
+  const workspaceVariants = ["aisb_plan_capabilities", "aisb_preview_build_plan", "aisb_request_build_plan_approval", "aisb_run_approved_build_step"];
   for (const mode of modes) {
     // The SDK inherits a fixed OS environment allowlist. Pass only discovery
     // switches here, so the child has no connector endpoint, pin or credential.
@@ -37,7 +40,11 @@ export async function collectHeadlessMcpToolReference() {
     if ("planReview" in mode && mode.planReview) env.AISB_HEADLESS_ENABLE_PLAN_REVIEW = "1";
     if ("modelTaskControl" in mode && mode.modelTaskControl) env.AISB_HEADLESS_ENABLE_MODEL_TASK_CONTROL = "1";
     if ("managed" in mode && mode.managed) env.AISB_HEADLESS_MODE = "managed";
-    if ("images" in mode&&mode.images)env.AISB_HEADLESS_ENABLE_IMAGE_ACTIONS="1";
+    const images = "images" in mode && mode.images;
+    const workspaces = "workspaceActions" in mode && mode.workspaceActions;
+    if (images) env.AISB_HEADLESS_ENABLE_IMAGE_ACTIONS = "1";
+    if (workspaces) env.AISB_HEADLESS_ENABLE_WORKSPACE_ACTIONS = "1";
+    const possibleOverrides = new Set([...(images ? imageVariants : []), ...(workspaces ? workspaceVariants : [])]);
     const transport = new StdioClientTransport({
       command: process.execPath, args: ["--import", "tsx", entrypoint], cwd: repository,
       env, stderr: "ignore", maxBufferSize: 256 * 1024,
@@ -61,18 +68,20 @@ export async function collectHeadlessMcpToolReference() {
         names.add(name);
         const previous = tools.get(name);
         if (previous && JSON.stringify(previous.inputSchema) !== JSON.stringify(inputSchema)) {
-          if(!("images" in mode&&mode.images)||!imageVariants.has(name))throw new Error("A shared MCP tool has unexpected schemas across modes.");
+          if (!possibleOverrides.has(name)) throw new Error("A shared MCP tool has unexpected schemas across modes.");
           variants.push({name,inputSchema});continue;
         }
         tools.set(name, { name, inputSchema });
       }
-      if("images" in mode&&mode.images){
-        if(variants.length!==imageVariants.size||variants.some(row=>!imageVariants.has(row.name)))throw Error("Incomplete image schema overrides.");
-        const baseMode="managed" in mode&&mode.managed?"managed-plan-review":"plan-review";
-        const base=listings.find(row=>row.mode===baseMode);
-        if(!base||JSON.stringify(base.tools)!==JSON.stringify([...names].sort()))throw Error("Image support cannot change the base plan-review tool list.");
-        overrides.push({mode:baseMode,profile:baseMode==="managed-plan-review"?"managed-image-actions":"desktop-image-actions",tools:variants.sort((a,b)=>a.name.localeCompare(b.name))});
-      }else listings.push({ mode: mode.name, tools: [...names].sort() });
+      if (possibleOverrides.size) {
+        if (variants.length !== possibleOverrides.size) throw Error("Incomplete plan-review schema overrides.");
+        const baseMode = "managed" in mode && mode.managed ? "managed-plan-review" : "plan-review";
+        const base = listings.find(row => row.mode === baseMode);
+        if (!base || JSON.stringify(base.tools) !== JSON.stringify([...names].sort())) throw Error("The profile changed the base plan-review tool list.");
+        const profile = workspaces ? images ? "desktop-image-and-workspace-actions" : "desktop-workspace-actions"
+          : baseMode === "managed-plan-review" ? "managed-image-actions" : "desktop-image-actions";
+        overrides.push({mode: baseMode, profile, tools: variants.sort((a, b) => a.name.localeCompare(b.name))});
+      } else listings.push({mode: mode.name, tools: [...names].sort()});
     } finally {
       await client.close();
     }

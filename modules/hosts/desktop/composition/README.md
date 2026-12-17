@@ -9,6 +9,9 @@ Workspace owner and saves its result and retry receipt in one transaction.
 Creating a workspace leaves the saved selection in place. Selecting a
 workspace saves the exact approved selection. Before sending either result,
 Desktop checks the current registration, Workspace access, and approval again.
+The in-app assistant and opted-in external Desktop clients use the same saved
+step and receipt. They can request Workspace capability metadata for the exact
+paired workspace. Older capability requests keep their existing reply.
 
 ## Original Desktop image connector
 

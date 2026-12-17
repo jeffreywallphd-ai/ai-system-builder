@@ -8,6 +8,7 @@ import passiveData from "../../../contracts/shared/index.js";
 import type {HeadlessModelTaskCancellationRequest, HeadlessModelTaskCancellationResult} from "../../../contracts/headless/index.js";
 import { z } from "zod/v4";
 import headless from "../../../contracts/headless/index.js";
+import workspaceReadContract from "../../../contracts/headless/headless-read-result.js";
 import type { HeadlessPlanReviewAgentRequest, HeadlessPlanReviewAgentResult, HeadlessPlanStepRequest,
   HeadlessPlanStepResult, HeadlessLocalFileImportRequest, HeadlessLocalFileImportResult,
   HeadlessProviderFileImportRequest, HeadlessProviderFileImportResult } from "../../../contracts/headless/index.js";
@@ -130,6 +131,9 @@ const resultValue = {
     workspaceId, approval: z.literal("required"),
     actions: z.array(z.enum(["systems.create", "systems.rename", "systems.clone"])).max(3)
       .refine(actions => new Set(actions).size === actions.length),
+    workspaceActions: z.strictObject({foundation: z.strictObject({
+      packId: z.string().min(1).max(96), packVersion: z.string().min(1).max(96),
+    })}).optional(),
   }),
   "templates.list": z.array(z.strictObject({ templateId, displayName: text })).max(128),
   "systems.snapshot": z.strictObject({
@@ -186,13 +190,13 @@ function captureWorkspaceStatusRequest(raw: unknown): ReturnType<typeof headless
 }
 /** Capture before any outer scope access. Private image text keeps its separate
  * 10000-character bound; public metadata keeps the existing smaller bound. */
-function capturePlanStepRequest(raw:unknown,allowImages:boolean):ReturnType<typeof headless.readHeadlessPlanStepRequest>{
+function capturePlanStepRequest(raw: unknown, allowImages: boolean, allowWorkspaceActions = false): ReturnType<typeof headless.readHeadlessPlanStepRequest> {
   const invalid={ok:false,code:"headless.invalid-request"}as const;
   try{
     if(types.isProxy(raw))return invalid;
     const supplied=passiveData.readStrictPassiveRecord(raw,["version","operation","input","transient"]);
     const {transient,...metadata}=supplied,fields=originalModelData.captureOriginalModelData(metadata);
-    const target=passiveData.readStrictPassiveRecord(fields.input,["hostIncarnationId","workspaceId","fingerprint","approvalRevision","step"]);
+    const target=passiveData.readStrictPassiveRecord(fields.input,["hostIncarnationId","workspaceId","fingerprint","approvalRevision","step","workspaceAction"]);
     if(!isHeadlessHostIncarnationId(target.hostIncarnationId))return invalid;
     let captured:unknown=fields;
     if("transient"in supplied){
@@ -201,7 +205,7 @@ function capturePlanStepRequest(raw:unknown,allowImages:boolean):ReturnType<type
       if(Object.values(text).some(value=>typeof value!=="string"||value.length>10000))return invalid;
       captured={...fields,transient:text};
     }
-    return headless.readHeadlessPlanStepRequest(captured,target.hostIncarnationId,{allowModelImageGeneration:allowImages});
+    return headless.readHeadlessPlanStepRequest(captured,target.hostIncarnationId,{allowModelImageGeneration:allowImages, allowWorkspaceActions});
   }catch{return invalid;}
 }
 export function createManagedHeadlessMcpReadForwarder(configuration: {
@@ -326,7 +330,8 @@ function resultHasOperation(result: ForwardResult, operation: HeadlessReadReques
 }
 
 export function createHeadlessMcpReadForwarder(endpoint: unknown, fingerprint: unknown, credential: unknown,
-  enableAuthoring = false, enableConversation = false, enablePresentation = false, enablePlanReview = false, enableModelTaskControl = false,enableImageActions=false) {
+  enableAuthoring = false, enableConversation = false, enablePresentation = false, enablePlanReview = false, enableModelTaskControl = false,
+  enableImageActions = false, enableWorkspaceActions = false) {
   if (!isDesktopHeadlessEndpoint(endpoint) || !isDesktopHeadlessFingerprint(fingerprint) || typeof credential !== "string" ||
       credential.length !== 43 || !/^[A-Za-z0-9_-]{43}$/.test(credential)) return undefined;
   // Build fixed paths locally. The pinned Agent attaches HTTP only to
@@ -346,6 +351,7 @@ export function createHeadlessMcpReadForwarder(endpoint: unknown, fingerprint: u
   const authorization = `Bearer ${credential}`;
   return createForwarder({address, authoringAddress, conversationAddress, presentationAddress, planReviewAddress, planStepAddress, modelTaskControlAddress,
     questionAddress,imageTaskControlAddress,allowImageActions:enablePlanReview&&enableImageActions,
+    allowWorkspaceActions: enablePlanReview && enableWorkspaceActions,
     localFilePreviewAddress, providerFilePreviewAddress,
     agent, authorization, allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, allowSystemBuilds: enablePlanReview, allowSystemTests: enablePlanReview, allowSystemReleases: enablePlanReview, allowSystemOperations: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enablePresentation,
@@ -361,6 +367,7 @@ function createForwarder(options: {
   modelTaskControlAddress?: URL;
   imageTaskControlAddress?:URL;
   allowImageActions?:boolean;
+  allowWorkspaceActions?: boolean;
   localFilePreviewAddress?: URL;
   providerFilePreviewAddress?: URL;
   allowLocalFileSave?: boolean;
@@ -612,7 +619,7 @@ function createForwarder(options: {
     }
     if (input.operation === "plan.run-step") {
       if (!options.planStepAddress) return { ok: false, code: "headless.forbidden" };
-      const accepted = capturePlanStepRequest(input,options.allowImageActions===true);
+      const accepted = capturePlanStepRequest(input, options.allowImageActions === true, options.allowWorkspaceActions === true);
       if (!accepted.ok) return accepted;
       if (active >= MAX_ACTIVE || signal?.aborted) return unavailable;
       active++;
@@ -627,7 +634,8 @@ function createForwarder(options: {
             allowContextResultSave: options.allowContextResultSave === true, allowContextQuery: options.allowContextQuery === true,
             allowModelDownload: options.allowModelDownload === true, allowModelReferenceSave: options.allowModelReferenceSave === true, allowModelTraining: options.allowModelTraining === true, allowModelTrainingSave: options.allowModelTrainingSave === true,
             allowModelImageGeneration:options.allowImageActions===true,allowModelImageImport:options.allowImageActions===true,
-            allowAssetPlanChanges: options.allowAssetPlanChanges === true, allowAssetDraftChanges: options.allowAssetDraftChanges === true, allowAssetDraftTransitions: options.allowAssetDraftTransitions === true, allowSystemDesignChanges: options.allowSystemDesignChanges === true, allowSystemBuilds: options.allowSystemBuilds === true, allowSystemTests: options.allowSystemTests === true, allowSystemReleases: options.allowSystemReleases === true, allowSystemOperations: options.allowSystemOperations === true });
+            allowAssetPlanChanges: options.allowAssetPlanChanges === true, allowAssetDraftChanges: options.allowAssetDraftChanges === true, allowAssetDraftTransitions: options.allowAssetDraftTransitions === true, allowSystemDesignChanges: options.allowSystemDesignChanges === true, allowSystemBuilds: options.allowSystemBuilds === true, allowSystemTests: options.allowSystemTests === true, allowSystemReleases: options.allowSystemReleases === true, allowSystemOperations: options.allowSystemOperations === true,
+            allowWorkspaceActions: options.allowWorkspaceActions === true });
         if (status === 200 && result.ok)
           return result.value.expiresAt > Date.now() ? result : unknownWrite;
         if (status === 503 && !result.ok && result.code === "headless.not-started") return result;
@@ -663,6 +671,7 @@ function createForwarder(options: {
           input.proposal.requests.some(step => step.operation === "context.save-result"))
         return {ok: false, code: "headless.forbidden"};
       if (input.operation === "plan.submit" && input.proposal.requests.some(step =>
+          step.operation === "workspaces.apply-action" && options.allowWorkspaceActions !== true ||
           step.operation === "systems.test-build" && options.allowSystemTests !== true ||
           step.operation === "systems.approve-release" && options.allowSystemReleases !== true ||
           step.operation === "systems.invoke-lifecycle" && options.allowSystemOperations !== true ||
@@ -711,6 +720,8 @@ function createForwarder(options: {
     const author = isAuthoring(input);
     const converse = input.operation === headless.HEADLESS_APPROVED_TURN_OPERATION;
     if ((author && !enableAuthoring) || (converse && !enableConversation)) return { ok: false, code: "headless.forbidden" };
+    if (input.operation === "plan.capabilities" && input.input.includeWorkspaceActions === true && options.allowWorkspaceActions !== true)
+      return {ok: false, code: "headless.forbidden"};
     if (active >= MAX_ACTIVE || signal?.aborted) return unavailable;
     active++;
     try {
@@ -912,6 +923,8 @@ function createForwarder(options: {
       if (input.operation === "plan.capabilities") {
         const result = resultValue["plan.capabilities"].safeParse(parsed.data.value);
         if (!result.success || result.data.workspaceId !== input.input.workspaceId) return unavailable;
+        if (result.data.workspaceActions && (options.allowWorkspaceActions !== true || input.input.includeWorkspaceActions !== true ||
+            !workspaceReadContract.readHeadlessWorkspacePlanCapability(parsed.data, input.input.workspaceId))) return unavailable;
       }
       if (input.operation === "data.ingestion-status") {
         if (!headless.readHeadlessIngestionStatusValue(parsed.data.value, input.input.taskId)) return unavailable;

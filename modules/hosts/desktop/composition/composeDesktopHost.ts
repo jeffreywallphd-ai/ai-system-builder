@@ -2579,6 +2579,7 @@ export function composeDesktopHost(
             (await getOriginalTrainingReview?.())?.readOwnedTrainingReview?.(query) ?? {ok: false, code: "headless.unavailable"};
           headlessReadHandler = composeDesktopHeadlessReads({
             getImageOperations:()=>headlessImageConnection?.getOperations(),
+            allowWorkspaceActions: platformDocuments?.organizationId === undefined && Boolean(platformDocuments?.runInOwnedTransaction),
             hostIncarnationId,
             identity,
             authorization: workspaceAuthorization,
@@ -2976,7 +2977,7 @@ export function composeDesktopHost(
                 return (await getReview()).execute(...args);
               },
               async runStep(...args: Parameters<NonNullable<ReturnType<typeof composeDesktopHeadlessPlanReview>["runStep"]>>) {
-                if (inAppEntry.getStore()!==true && headlessImageConnection) {
+                if (args[0].input.workspaceAction !== true && inAppEntry.getStore()!==true && headlessImageConnection) {
                   const result=await headlessImageConnection.runStep(...args);
                   // Only an explicitly classified ordinary stored step may
                   // delegate. Refused/opaque image paths never fall through.

@@ -967,6 +967,11 @@ source and the affected workspace. Desktop checks eligibility again before
 releasing that reply. The generic System and Model owners do not handle this
 action.
 
+Desktop exposes Workspace planning through the existing capability, preview,
+approval, and run tools. Versions without this capability keep the original
+request and reply shapes. The opted-in read uses current Workspace permissions
+and returns the Foundation reference that a create proposal must use.
+
 Desktop and managed hosts have a separate plan-review registration. The
 client previews, submits and checks a bounded plan, then requests the next
 approved step by fingerprint and approval revision. It receives no direct

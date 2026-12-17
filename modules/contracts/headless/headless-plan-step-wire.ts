@@ -34,6 +34,7 @@ export interface HeadlessPlanStepTarget {
   readonly fingerprint: string;
   readonly approvalRevision: number;
   readonly step: number;
+  readonly workspaceAction?: true;
 }
 export type HeadlessPlanStepRequest = {
   readonly version: typeof HEADLESS_CONTRACT_VERSION;
@@ -92,7 +93,7 @@ const invalid = { ok: false, code: "headless.invalid-request" } as const;
 const unavailable = { ok: false, code: "headless.unavailable" } as const;
 
 export function readHeadlessPlanStepRequest(value: unknown, expectedHost: HeadlessHostIncarnationId,
-  options?: {readonly allowModelImageGeneration?: boolean}):
+  options?: {readonly allowModelImageGeneration?: boolean; readonly allowWorkspaceActions?: boolean}):
   { readonly ok: true; readonly request: HeadlessPlanStepRequest } |
   { readonly ok: false; readonly code: "headless.invalid-request" | "headless.host-changed" } {
   try {
@@ -103,12 +104,15 @@ export function readHeadlessPlanStepRequest(value: unknown, expectedHost: Headle
     const outer = readStrictPassiveRecord(copyBoundedPassiveData(metadata), ["version", "operation", "input"]);
     const {version, operation, input} = outer;
     if (version !== HEADLESS_CONTRACT_VERSION || operation !== "plan.run-step") return invalid;
-    const { hostIncarnationId, workspaceId, fingerprint, approvalRevision, step } = readStrictPassiveRecord(
-      input, ["hostIncarnationId", "workspaceId", "fingerprint", "approvalRevision", "step"],
+    const target = readStrictPassiveRecord(
+      input, ["hostIncarnationId", "workspaceId", "fingerprint", "approvalRevision", "step", "workspaceAction"],
     );
+    const {hostIncarnationId, workspaceId, fingerprint, approvalRevision, step, workspaceAction} = target;
     if (!isHeadlessHostIncarnationId(hostIncarnationId) || !isWorkspaceId(workspaceId) || !isDesktopHeadlessFingerprint(fingerprint) ||
         !strictPositiveInteger(approvalRevision) || !strictPositiveInteger(step) || step > HEADLESS_MAX_BUILD_PLAN_STEPS) return invalid;
     if (hostIncarnationId !== expectedHost) return { ok: false, code: "headless.host-changed" };
+    if ("workspaceAction" in target && (workspaceAction !== true || !hasHeadlessWorkspaceActionPlanCapability(options) ||
+        step !== 1 || "transient" in supplied)) return invalid;
     let transient: HeadlessPlanStepRequest["transient"];
     if ("transient" in supplied) {
       const data = readStrictPassiveRecord(privateText, ["contextQuery", "prompt", "negativePrompt"]);
@@ -124,7 +128,8 @@ export function readHeadlessPlanStepRequest(value: unknown, expectedHost: Headle
         transient = {prompt: data.prompt, ...("negativePrompt" in data ? {negativePrompt: data.negativePrompt as string} : {})};
       }
     }
-    return { ok: true, request: { version, operation, input: { hostIncarnationId, workspaceId, fingerprint, approvalRevision, step },
+    return { ok: true, request: { version, operation, input: { hostIncarnationId, workspaceId, fingerprint, approvalRevision, step,
+      ...(workspaceAction === true ? {workspaceAction: true as const} : {}) },
       ...(transient ? {transient} : {}) } };
   } catch { return invalid; }
 }
@@ -159,6 +164,7 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
     const { fingerprint, step, approvalRevision, expiresAt, kind, reference, outcome, ...operationField } = body;
     if (fingerprint !== exact.fingerprint || step !== exact.step || approvalRevision !== exact.approvalRevision ||
         !strictPositiveInteger(expiresAt)) return unavailable;
+    if (exact.workspaceAction === true && operationField.operation !== "workspaces.apply-action") return unavailable;
     if (operationField.operation === "systems.invoke-lifecycle") {
       if (!systemOperationsEnabled(options) || (kind !== "completed" && kind !== "replayed") || (outcome !== "succeeded" && outcome !== "failed")) return unavailable;
       const saved = readHeadlessSystemOperationReferenceProjection(reference, {hostIncarnationId: exact.hostIncarnationId, workspaceId: exact.workspaceId});
@@ -170,7 +176,8 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
     if ("operation" in operationField) {
       const operation = operationField.operation;
       if (operation === "workspaces.apply-action") {
-        if (!hasHeadlessWorkspaceActionPlanCapability(options) || step !== 1 || (kind !== "committed" && kind !== "replayed")) return unavailable;
+        if (!hasHeadlessWorkspaceActionPlanCapability(options) || exact.workspaceAction !== true || step !== 1 ||
+            (kind !== "committed" && kind !== "replayed")) return unavailable;
         const saved = readStrictPassiveRecord(reference, ["kind", "sourceWorkspaceId", "workspaceId"]);
         if (saved.sourceWorkspaceId !== exact.workspaceId || !isWorkspaceId(saved.workspaceId) || hasKnownPassiveCredential(saved.workspaceId) ||
             (saved.kind !== "create" && saved.kind !== "select") || (saved.kind === "create" && saved.workspaceId === exact.workspaceId)) return unavailable;

@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {test} from "node:test";
+
+import {createHeadlessToolBroker} from "../createHeadlessToolBroker";
+import {HEADLESS_TOOL_DISCOVERY_BYTES, HEADLESS_TOOL_MAX_PER_MODE} from "../headlessToolCatalogLimits";
+import {createWorkspaceId} from "../../../../contracts/workspace";
+import {readHeadlessWorkspaceFoundationReference} from "../../../../contracts/headless/headless-workspace-action";
+
+const scope = {hostIncarnationId: randomUUID(), workspaceId: createWorkspaceId("workspace.source")};
+const fixtureFoundation = readHeadlessWorkspaceFoundationReference({packId: "system.foundation", packVersion: "3.0.0"});
+assert.ok(fixtureFoundation);
+const foundation = fixtureFoundation;
+const create = {operation: "workspaces.apply-action", idempotencyKey: randomUUID(), kind: "create", displayName: "Research",
+  includeSystemFoundationAssets: true, foundation};
+const tool = (args: Record<string, unknown>) => ({name: "aisb_preview_build_plan", argumentsJson: JSON.stringify({...scope, ...args})});
+const control = () => ({signal: new AbortController().signal, isCurrent: () => true});
+
+test("Workspace action profiles preserve the original tool budget and protect default and Managed catalogs", async () => {
+  const base = createHeadlessToolBroker({enablePlanReview: true, enableModelTaskControl: true}).listTools()!;
+  const supported = createHeadlessToolBroker({enablePlanReview: true, enableModelTaskControl: true, enableWorkspaceActions: true}).listTools()!;
+  const combined = createHeadlessToolBroker({enablePlanReview: true, enableModelTaskControl: true,
+    enableWorkspaceActions: true, enableImageActions: true}).listTools()!;
+  for (const catalog of [supported, combined]) {
+    assert.deepEqual(catalog.map(item => item.name), base.map(item => item.name));
+    assert.ok(catalog.length <= HEADLESS_TOOL_MAX_PER_MODE);
+    assert.ok(Buffer.byteLength(JSON.stringify(catalog)) <= HEADLESS_TOOL_DISCOVERY_BYTES);
+  }
+  const changed = supported.filter((item, index) => JSON.stringify(item) !== JSON.stringify(base[index]));
+  assert.deepEqual(changed.map(item => item.name).sort(), ["aisb_plan_capabilities", "aisb_preview_build_plan", "aisb_request_build_plan_approval", "aisb_run_approved_build_step"]);
+  for (const options of [{enablePlanReview: true}, {enableWorkspaceActions: true},
+    {managed: true, enablePlanReview: true, enableWorkspaceActions: true}]) {
+    const broker = createHeadlessToolBroker({...options, async forward() {assert.fail("An unavailable Workspace option entered the host.");}});
+    assert.equal((await broker.call(tool({steps: [create]}), control())).kind, "not-dispatched");
+    const marked = {name: "aisb_run_approved_build_step", argumentsJson: JSON.stringify({...scope, fingerprint: "a".repeat(64),
+      approvalRevision: 2, step: 1, workspaceAction: true})};
+    assert.equal((await broker.call(marked, control())).kind, "not-dispatched");
+  }
+});
+
+test("Workspace previews reject mixed actions and require the current scoped Foundation reference", async () => {
+  let calls = 0;
+  let observedWorkspace = scope.workspaceId;
+  const broker = createHeadlessToolBroker({enablePlanReview: true, enableWorkspaceActions: true, async forward(input) {
+    calls++;
+    assert.equal(input.operation, "plan.capabilities");
+    assert.deepEqual(input.input, {...scope, includeWorkspaceActions: true});
+    return {ok: true, operation: "plan.capabilities", value: {workspaceId: observedWorkspace, actions: [], approval: "required",
+      workspaceActions: {foundation}}};
+  }});
+  const system = {operation: "systems.create", idempotencyKey: randomUUID(), name: "Research system",
+    templateId: "reference.secured-data-review@1.0.0"};
+  for (const steps of [[create, system], [system, create], [create, create], [{...create, targetWorkspaceId: "workspace.other"}]]) {
+    const result = await broker.call(tool({steps}), control());
+    assert.ok(result.kind === "not-dispatched" || result.kind === "reply" && JSON.parse(result.resultJson).ok === false);
+  }
+  assert.equal(calls, 0);
+  const stale = await broker.call(tool({steps: [{...create, foundation: {...foundation, packVersion: "1.0.0"}}]}), control());
+  assert.ok(stale.kind === "reply");
+  assert.deepEqual(JSON.parse(stale.resultJson), {ok: false, code: "headless.stale"});
+  observedWorkspace = createWorkspaceId("workspace.different");
+  const foreign = await broker.call(tool({steps: [create]}), control());
+  assert.ok(foreign.kind === "reply");
+  assert.deepEqual(JSON.parse(foreign.resultJson), {ok: false, code: "headless.unavailable"});
+  observedWorkspace = scope.workspaceId;
+  const exact = await broker.call(tool({steps: [create]}), control());
+  assert.ok(exact.kind === "reply");
+  assert.equal(JSON.parse(exact.resultJson).value.version, "aisb-build-plan-preview-v26");
+});

@@ -63940,6 +63940,78 @@ PUBLISHED_FORM_CHECKS.update({
 })
 
 
+DESKTOP_WORKSPACE_TOOLS_GUARDS = {
+    "modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts": ("7916babbd410fceabd4dea956f761426cf510f7856d796e7245068567ba037f9", ()),
+    "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts": ("aefe10a9b6c99455c014ab807d89a5a571040195563f4c6d58f90ad10c839890", ()),
+    "modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts": ("d57470deb9a0ea24a10e52655b102e1c0a6352b54310b2b0f14d1c81c8437a69", ()),
+    "modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts": ("10892d5896f4f50bc6fab755366d983b57f1e6f5ac3d0ecdb919c1f9729037fe", ()),
+    "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts": ("07bfd9ee793e3856c5f62e99251296800927cb7b81fb8764899b4ddc996339d9", ()),
+    "modules/contracts/headless/headless-plan-step-wire.ts": ("2f32fd2b06fd003e5a35ac6e85c209b7388167527b075a98206722465e4b40f1", ()),
+    "modules/contracts/headless/headless-read-request.ts": ("d3ded4655583c5dcf0905e5f52944e44ba2e5451dde41ab1e57c98e537f362e7", ()),
+    "modules/contracts/headless/headless-read-result.ts": ("f0e240a185cd5f066cf38a8c3b59686837abb89d9d7dd761dd074680c6fe905f", ()),
+    "modules/contracts/headless/headless-workspace-action.ts": ("dcccfbdd3f1b43e48ca86030a53f11106fbd737def75e184af7d2490fe93715e", ()),
+    "modules/hosts/desktop/composition/composeDesktopApplicationHost.ts": ("f53b05a295c2819e20ed6d856bc66f0606bfbdf05b02da4361855fa71b7c11e2", ()),
+    "modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts": ("f621277fbb699d2400e26321de89bd54e901962ec219674f40fe5ff63cbd2624", ()),
+    "modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts": ("aab22167ebf8ca5869081923b1653679de3b9fc436e4402414c456f8be37b5b0", ()),
+    "modules/hosts/desktop/composition/composeDesktopHost.ts": ("d435fbe8fc1c9de19bb4c9c854899c2e4570163b88b6afe6f855710c9b6fd745", ()),
+    "modules/hosts/shared/composition/composeHeadlessHostAutomation.ts": ("80d9f9d1545117d0a237289dd233814efbfcaa825e4b5ba0db5a4899ba73da1a", ()),
+    "modules/hosts/shared/composition/composeInAppHeadlessForward.ts": ("97605cfbccd675a27dea3dd80ded0e287b22a4b5dcdf94c4638a0513d0f93741", ()),
+    "modules/hosts/shared/composition/headlessWorkspaceActions.ts": ("2a05d20cdebc9a9108e29adcaebe74a9399931e0ed1a772449b5c0e6755388be", ()),
+}
+DESKTOP_WORKSPACE_TOOLS_CHANGED_TESTS = (
+    "modules/adapters/transport/headless-mcp/tests/headless-workspace-actions.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-workspace-actions.unit.test.ts",
+    "modules/contracts/headless/tests/headless-workspace-plan-approval.unit.test.ts",
+    "dev-tools/scripts/agent-support/tests/headless-plan-skill.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/shared-headless-tool-catalog.unit.test.ts",
+)
+DESKTOP_WORKSPACE_TOOLS_TESTS = DESKTOP_WORKSPACE_TOOLS_CHANGED_TESTS + (
+    "modules/contracts/headless/tests/headless-workspace-action.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-image-tools.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-chat-task-controls.unit.test.ts",
+)
+DESKTOP_WORKSPACE_TOOLS_REFERENCE_TEST = "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts"
+DESKTOP_WORKSPACE_TOOLS_SCOPE = tuple(DESKTOP_WORKSPACE_TOOLS_GUARDS) + DESKTOP_WORKSPACE_TOOLS_CHANGED_TESTS + (
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md", "docs/security/headless-system-builder-threat-model.md",
+    "docs/diagnostics/ai-development-control-plane.md", "modules/adapters/transport/headless-mcp/README.md",
+    "modules/hosts/desktop/composition/README.md", "skills/control-ai-system-builder/SKILL.md",
+    "skills/control-ai-system-builder/references/build-plans.md", "skills/control-ai-system-builder/references/mcp-tools.json",
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_headless_desktop_workspace_tools.py",
+)
+DESKTOP_WORKSPACE_TOOLS_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_desktop_workspace_tools"
+DESKTOP_WORKSPACE_TOOLS_PROFILES = {"headless-desktop-workspace-tools-test", "headless-desktop-workspace-tools-types",
+    "headless-desktop-workspace-tools-mcp-types", "headless-desktop-workspace-tools-reference",
+    "headless-workspace-plan-review-server-types", "headless-workspace-plan-review-desktop-types"}
+DESKTOP_WORKSPACE_TOOLS_CHECKS = DESKTOP_WORKSPACE_TOOLS_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-desktop-workspace-tools-test": {
+        "sources": DESKTOP_WORKSPACE_TOOLS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + DESKTOP_WORKSPACE_TOOLS_TESTS,
+        "timeout": 180,
+    },
+    "headless-desktop-workspace-tools-types": {
+        "sources": DESKTOP_WORKSPACE_TOOLS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+                    "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop") + DESKTOP_WORKSPACE_TOOLS_CHANGED_TESTS[:3],
+        "timeout": 120,
+    },
+    "headless-desktop-workspace-tools-mcp-types": {
+        "sources": DESKTOP_WORKSPACE_TOOLS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+                    "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop") +
+                   tuple(name for name in DESKTOP_WORKSPACE_TOOLS_GUARDS if name.endswith(".mts")),
+        "timeout": 120,
+    },
+    "headless-desktop-workspace-tools-reference": {
+        "sources": DESKTOP_WORKSPACE_TOOLS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1",
+                    "--test-name-pattern=the portable reference matches the exact credential-free SDK discovery catalog",
+                    "--", DESKTOP_WORKSPACE_TOOLS_REFERENCE_TEST),
+        "timeout": 180,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -69106,6 +69178,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else DESKTOP_WORKSPACE_EXECUTION_PROFILES
             covered[name] = sorted(set(covered[name]) & DESKTOP_WORKSPACE_EXECUTION_CHECKS | related)
+    if (len(paths) == len(DESKTOP_WORKSPACE_TOOLS_SCOPE) and set(paths) == set(DESKTOP_WORKSPACE_TOOLS_SCOPE)
+            and explicit_required <= DESKTOP_WORKSPACE_TOOLS_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(DESKTOP_WORKSPACE_TOOLS_SCOPE + DESKTOP_WORKSPACE_TOOLS_TESTS + (DESKTOP_WORKSPACE_TOOLS_REFERENCE_TEST,))))
+            and _asset_bridge_only(root, paths, DESKTOP_WORKSPACE_TOOLS_GUARDS)):
+        selected = [check for check in checks if check["id"] in DESKTOP_WORKSPACE_TOOLS_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", DESKTOP_WORKSPACE_TOOLS_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else DESKTOP_WORKSPACE_TOOLS_PROFILES
+            covered[name] = sorted(set(covered[name]) & DESKTOP_WORKSPACE_TOOLS_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

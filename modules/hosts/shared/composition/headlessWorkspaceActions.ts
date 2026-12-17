@@ -59,7 +59,8 @@ export function composeHeadlessWorkspaceActions(options: {
       readonly workspaceActionMayHaveCommitted?: true;
       readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>} | undefined> {
       const {hostIncarnationId, workspaceId, fingerprint, approvalRevision, step} = request.input;
-      if (target.hostIncarnationId !== hostIncarnationId || target.scope.workspaceId !== workspaceId || target.fingerprint !== fingerprint)
+      if (request.input.workspaceAction !== true || target.hostIncarnationId !== hostIncarnationId ||
+          target.scope.workspaceId !== workspaceId || target.fingerprint !== fingerprint)
         return denied;
       const current = () => isHeadlessReadCurrent(isOpen) && isHeadlessReadCurrent(isCurrent);
       try {

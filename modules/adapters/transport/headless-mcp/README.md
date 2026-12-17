@@ -1,5 +1,14 @@
 # Headless tools over MCP
 
+## Desktop Workspace actions
+
+On a Desktop plan-review connection, set `AISB_HEADLESS_ENABLE_WORKSPACE_ACTIONS=1`
+to show Workspace inputs on the existing capability, preview and approval tools.
+Check `includeWorkspaceActions` on the paired workspace before preparing a plan.
+Only Desktop with the original Workspace owner returns the capability. An
+existing plan must have exactly one Workspace create or select step, and the
+original app must approve it before the connector can request execution.
+
 ## Desktop and Managed image modes
 
 With an already paired plan-review connection, explicitly set

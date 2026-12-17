@@ -538,10 +538,11 @@ export function composeDesktopHeadlessPlanReview(options: {
     try {
       const workspaceCurrent = () => admits(initial, registeredClientId, workspaceId, originalCurrent ?? (() => false)) &&
         isHeadlessReadCurrent(operationCurrent) && freshGrants.current();
-      if (workspaceActions && workspaceCurrent()) {
+      if (captured.input.workspaceAction === true) {
+        if (!workspaceActions || !workspaceCurrent()) return {result: forbidden};
         const changed = await workspaceActions.run(captured, {hostIncarnationId, fingerprint, scope}, workspaceCurrent,
           async () => freshGrants.retain(await currentGrant()) && workspaceCurrent());
-        if (changed) return changed;
+        return changed ?? {result: forbidden};
       }
       if (!await canUse()) return { result: forbidden };
       const assets = assetOwner({hostIncarnationId, fingerprint, scope}, isCurrent);

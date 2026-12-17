@@ -117,10 +117,16 @@ export function composeInAppHeadlessForward(options: Ports & {
     // can publish an accepted step or re-read a current task under its lock.
     async function publish(outcome: unknown): Promise<HeadlessCatalogForwardResult> {
       if (types.isProxy(outcome)) return unavailable;
-      const row = readStrictPassiveRecord(outcome, ["result", "publishIfCurrent", "publishCurrentTask"]);
-      if (!await fresh()) return denied;
+      const row = readStrictPassiveRecord(outcome, ["result", "publishIfCurrent", "publishCurrentTask", "workspaceActionMayHaveCommitted"]);
       if (types.isProxy(row.result)) return unavailable;
       const result = readStrictPassiveRecord(row.result, ["ok", "code", "value"]);
+      const workspaceEffectMayHaveCommitted = planReview?.allowWorkspaceActions === true && request.operation === "plan.run-step" &&
+        request.input.workspaceAction === true && (
+        result.ok === false && result.code === "headless.operation-unconfirmed" && row.workspaceActionMayHaveCommitted === true ||
+        result.ok === true && result.value !== null && typeof result.value === "object" && !types.isProxy(result.value) &&
+        Object.getOwnPropertyDescriptor(result.value, "operation")?.value === "workspaces.apply-action");
+      const withheld = workspaceEffectMayHaveCommitted ? {ok: false, code: "headless.operation-unconfirmed"} as const : denied;
+      if (!await fresh()) return withheld;
       if (result.ok !== true) return row.result as HeadlessCatalogForwardResult;
       const hook = row.publishCurrentTask ?? row.publishIfCurrent;
       if (typeof hook !== "function" || types.isProxy(hook)) return unavailable;
@@ -130,7 +136,7 @@ export function composeInAppHeadlessForward(options: Ports & {
         published = row.publishCurrentTask ? replacement : row.result as HeadlessCatalogForwardResult;
         return published !== undefined;
       }]);
-      return sent === true && calls === 1 && delivery() && await fresh() ? published ?? unavailable : denied;
+      return sent === true && calls === 1 && delivery() && await fresh() ? published ?? unavailable : withheld;
     }
     try {
       if (types.isProxy(request) || !delivery()) return denied;
@@ -161,9 +167,10 @@ export function composeInAppHeadlessForward(options: Ports & {
         return await fresh() ? result : denied;
       }
       if (request.operation === "plan.run-step") {
-        const parsed = readHeadlessPlanStepRequest(request, host, {allowModelImageGeneration: imageConfigured});
+        const parsed = readHeadlessPlanStepRequest(request, host, {allowModelImageGeneration: imageConfigured,
+          allowWorkspaceActions: planReview?.allowWorkspaceActions === true});
         if (!parsed.ok || parsed.request.input.workspaceId !== caller.workspaceId || !planReview || !step || planReview.hostIncarnationId !== host) return denied;
-        if (images.source) {
+        if (images.source && parsed.request.input.workspaceAction !== true) {
           const selected = await image(parsed.request);
           if (selected !== undefined) return selected;
           // The decline crossed an await. A queued withdrawal can run after

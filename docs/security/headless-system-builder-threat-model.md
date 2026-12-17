@@ -51,6 +51,15 @@ If authority ends after a write may have committed, withhold the workspace
 reference and report an unconfirmed outcome. A later current request can check
 only the original receipt under the same approval.
 
+The shared tool schemas do not expand the client's registration. Desktop only
+includes Workspace capability metadata for an explicit read in the current
+paired scope after checking Workspace permissions. A preview, version or tool
+definition grants no action. Current policy and approval are required to save
+the Workspace change or recover and release the original result.
+Require an explicit Workspace execution marker and the stored Workspace action.
+The ordinary step or image owner cannot run a Workspace effect. The marker
+identifies the requested action family and grants no authority.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

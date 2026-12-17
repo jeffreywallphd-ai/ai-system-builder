@@ -647,7 +647,8 @@ export async function startDesktopHeadlessLoopback(dependencies: {
       }
       if (!dependencies.planReview.runStep) {fail(response, 404, "headless.unavailable"); return;}
       const decoded = readHeadlessPlanStepRequest(body, dependencies.planReview.hostIncarnationId,
-        {allowModelImageGeneration:dependencies.planReview.allowModelImageGeneration===true});
+        {allowModelImageGeneration: dependencies.planReview.allowModelImageGeneration === true,
+          allowWorkspaceActions: dependencies.planReview.allowWorkspaceActions === true});
       if (!decoded.ok) { fail(response, errorStatus(decoded.code), decoded.code); return; }
       const grant = await currentGrant();
       const target = decoded.request.input;
@@ -682,7 +683,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
           allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true, allowSystemTests: dependencies.planReview.allowSystemTests === true, allowSystemReleases: dependencies.planReview.allowSystemReleases === true, allowSystemOperations: dependencies.planReview.allowSystemOperations === true,
           allowWorkspaceActions: dependencies.planReview.allowWorkspaceActions === true });
-      const workspaceEffectMayHaveCommitted = dependencies.planReview.allowWorkspaceActions === true && (result.ok
+      const workspaceEffectMayHaveCommitted = target.workspaceAction === true && dependencies.planReview.allowWorkspaceActions === true && (result.ok
         ? "operation" in result.value && result.value.operation === "workspaces.apply-action"
         : outcome.workspaceActionMayHaveCommitted === true && result.code === "headless.operation-unconfirmed");
       const failureCode = workspaceEffectMayHaveCommitted ? "headless.operation-unconfirmed" : "headless.forbidden";

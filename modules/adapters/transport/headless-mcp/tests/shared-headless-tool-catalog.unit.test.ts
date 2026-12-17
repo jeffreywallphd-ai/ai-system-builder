@@ -42,10 +42,14 @@ test("all ten original modes retain the published schemas and actual SDK metadat
       const actual = await client.listTools(undefined, {timeout: 10_000});
       const direct = createHeadlessToolBroker(options).listTools()!;
       assert.equal(actual.nextCursor, undefined);
-      assert.deepEqual(direct.map(t => t.name).sort(), reference.modes.find(m => m.mode === name)!.tools, name);
+      assert.deepEqual(actual.tools.map(t => t.name).sort(), reference.modes.find(m => m.mode === name)!.tools, name);
+      // The stdio question session registers its own tool outside the shared catalog.
+      const question = actual.tools.find(tool => tool.name === "aisb_request_user_input");
+      assert.equal(Boolean(question), options.enablePlanReview !== true, name);
+      const shared = actual.tools.filter(tool => tool !== question);
       assert.deepEqual(direct.map(t => ({name: t.name, description: t.description,
-        inputSchema: JSON.parse(t.inputSchemaJson), annotations: t.annotations})), actual.tools, name);
-      for (const tool of direct) assert.deepEqual(JSON.parse(tool.inputSchemaJson),
+        inputSchema: JSON.parse(t.inputSchemaJson), annotations: t.annotations})), shared, name);
+      for (const tool of actual.tools) assert.deepEqual(tool.inputSchema,
         reference.tools.find(t => t.name === tool.name)!.inputSchema, tool.name);
     } finally {await client.close();}
   }

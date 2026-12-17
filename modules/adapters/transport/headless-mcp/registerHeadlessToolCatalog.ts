@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import { z } from "zod/v4";
 import * as headless from "../../../contracts/headless/index.js";
+import {readHeadlessWorkspacePlanCapability} from "../../../contracts/headless/headless-read-result.js";
 import type { HeadlessApprovedTurnRequest, HeadlessHostIncarnationId, HeadlessReadRequest, HeadlessSemanticBatchRequest, HeadlessSystemManagementRequest, HeadlessSystemSummary, HeadlessWindowRequest } from "../../../contracts/headless/index.js";
 import type { HeadlessPlanStepRequest, HeadlessLocalFileImportRequest, HeadlessProviderFileImportRequest } from "../../../contracts/headless/index.js";
 import type {HeadlessModelTaskCancellationRequest} from "../../../contracts/headless/index.js";
@@ -23,6 +24,7 @@ export interface HeadlessToolCatalogOptions {
   readonly enableModelTaskControl?: boolean;
   /** Trusted complete image family only; incomplete/default hosts stay closed. */
   readonly enableImageActions?: boolean;
+  readonly enableWorkspaceActions?: boolean;
   readonly enableAuthoring?: boolean;
   readonly enableConversation?: boolean;
   readonly enableManagedConsent?: boolean;
@@ -48,6 +50,7 @@ const managed = options.managed === true;
 const enablePlanReview = options.enablePlanReview === true;
 const enableModelTaskControl = enablePlanReview && options.enableModelTaskControl === true;
 const enableImageActions = enablePlanReview && options.enableImageActions === true;
+const allowWorkspaceActions = !managed && enablePlanReview && options.enableWorkspaceActions === true;
 const enableAuthoring = !enablePlanReview && options.enableAuthoring === true;
 const enableConversation = !enablePlanReview && options.enableConversation === true;
 const enableManagedConsent = managed && !enablePlanReview && options.enableManagedConsent === true;
@@ -764,26 +767,33 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
     z.strictObject({operation: z.literal("assets.change-draft"), idempotencyKey, change: assetDraftChange, sourceFingerprint: z.string().regex(/^sha256:[a-f0-9]{64}$/)}),
     z.strictObject({operation: z.literal("assets.change-plan"), idempotencyKey, change: assetPlanChange,
       sourceFingerprint: z.string().regex(/^sha256:[a-f0-9]{64}$/)}),
+    ...(allowWorkspaceActions ? [z.strictObject({operation: z.literal("workspaces.apply-action"), idempotencyKey,
+      kind: z.enum(["create", "select"]), displayName: z.string().min(1).max(512).optional(),
+      includeSystemFoundationAssets: z.boolean().optional(), targetWorkspaceId: workspaceId.optional(),
+      foundation: z.strictObject({packId: z.string().min(1).max(96), packVersion: z.string().min(1).max(96)}).nullable()})] : []),
   ]);
   server.registerTool("aisb_plan_capabilities", {
-    description: "Check which saved-system operations can be proposed in one current workspace. Use the corresponding template or saved revision as input. Plan execution requires approval.",
-    inputSchema: z.strictObject(workspaceTarget),
+    description: "Check which saved-system operations can be proposed in one current workspace. Use the corresponding template or saved revision as input. Plan execution requires approval." +
+      (allowWorkspaceActions ? " Set includeWorkspaceActions to true to check Workspace actions and the current System Foundation reference." : ""),
+    inputSchema: z.strictObject({...workspaceTarget, ...(allowWorkspaceActions ? {includeWorkspaceActions: z.literal(true).optional()} : {})}),
     annotations: queryHints,
   }, (input, context) => {
     if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId) || !workspace.isWorkspaceId(input.workspaceId))
       return invalidAuthoring();
     return invoke({version, operation:"plan.capabilities",
-      input:{hostIncarnationId:input.hostIncarnationId, workspaceId:input.workspaceId}}, context.mcpReq.signal);
+      input:{hostIncarnationId:input.hostIncarnationId, workspaceId:input.workspaceId,
+        ...(allowWorkspaceActions && input.includeWorkspaceActions === true ? {includeWorkspaceActions: true as const} : {})}}, context.mcpReq.signal);
   });
   server.registerTool("aisb_preview_build_plan", {
-    description: allowLocalFileSave
+    description: (allowLocalFileSave
       ? "Check proposed system changes, selected file saves, provided-row dataset preparation, reviewed dataset saves, Context generation/rebuild, separately reviewed Context saves and exact prepared asset-plan changes. Sources must already be saved. Asset changes require their prepared source fingerprint and a configured original owner; saving affects planning metadata only. A rebuildOf reference binds the original saved Context sources/settings/model and needs new approval; it replaces no saved artifact. RAG requires an approved installed embedding model. The preview identifies exact permissions and limits. Execution requires separate approval."
-      : "Check proposed create, rename, and clone steps in order against current workspace data. Preview requires separate approval before execution.",
+      : "Check proposed create, rename, and clone steps in order against current workspace data. Preview requires separate approval before execution.") +
+      (allowWorkspaceActions ? " A Workspace create or select needs one step in its own plan and current Desktop support." : ""),
     inputSchema: z.strictObject({ ...workspaceTarget, steps: z.array(step).min(1).max(headless.HEADLESS_MAX_BUILD_PLAN_STEPS) }),
     annotations: queryHints,
   }, async (input, context) => {
     if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
-    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowModelImageGeneration, allowModelImageImport, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations });
+    const proposal = headless.parseHeadlessBuildPlanProposal(input, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowModelImageGeneration, allowModelImageImport, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations, allowWorkspaceActions });
     if (!proposal.ok) return invalidAuthoring();
     const { scope, requests, preview } = proposal;
 
@@ -793,6 +803,14 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
     let templates: ReadonlySet<string> | undefined;
     const records = new Map<SystemBuilderSystemId, HeadlessSystemSummary>();
     for (const request of requests) {
+      if (request.operation === "workspaces.apply-action") {
+        const current = await forward?.({version, operation: "plan.capabilities", input: {...scope, includeWorkspaceActions: true}}, signal);
+        const foundation = readHeadlessWorkspacePlanCapability(current, scope.workspaceId);
+        if (!foundation) return toolResult(unavailable);
+        if (request.input.kind === "create" && request.input.foundation && !isDeepStrictEqual(request.input.foundation, foundation))
+          return toolResult({ok: false, code: "headless.stale"});
+        continue;
+      }
       if (request.operation === "models.generate-image") {
         if (!enableImageActions) return invalidAuthoring();
         const selected: headless.HeadlessImageReadRequest = {version, operation: "models.preview-image-inputs", input: {
@@ -1091,7 +1109,7 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
     async function reviewPlan(operation: "plan.submit" | "plan.status", input: { hostIncarnationId: string }, signal?: AbortSignal) {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
       const raw = { version, operation, input };
-      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowModelImageGeneration, allowModelImageImport, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations });
+      const decoded = headless.readHeadlessPlanReviewAgentRequest(raw, input.hostIncarnationId, { allowLocalFileSave, allowProviderFileSave, allowLocalDatasetPreparation, allowDatasetResultSave, allowContextPackGeneration, allowContextRagGeneration, allowContextResultSave, allowContextQuery, allowModelDownload, allowModelReferenceSave, allowModelTraining, allowModelTrainingSave, allowModelImageGeneration, allowModelImageImport, allowAssetPlanChanges, allowAssetDraftChanges, allowAssetDraftTransitions, allowSystemDesignChanges, allowSystemBuilds, allowSystemTests, allowSystemReleases, allowSystemOperations, allowWorkspaceActions });
       return decoded.ok ? invoke({ ...decoded.request, version }, signal) : invalidAuthoring();
     }
     server.registerTool("aisb_request_build_plan_approval", {
@@ -1103,9 +1121,11 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
       inputSchema: z.strictObject(reviewTarget), annotations: queryHints,
     }, (input, context) => reviewPlan("plan.status", input, context.mcpReq.signal));
     server.registerTool("aisb_run_approved_build_step", {
-      description: "Run the next exact approved change. To request Stop for an original System test, supply cancelTestTaskId with that task's original plan/step/approval revision. To cancel an accepted System build, supply its cancelBuildId with the original step/revision. Choose at most one of cancelTestTaskId, cancelBuildId or contextQuery. Cancel requires current ownership and scopes but does not renew approval or assert worker cleanup. For a new Context query, supply its exact approved transient contextQuery. Recover uncertain execution only with the same step/revision while approval is current." + (enableImageActions ? " Image support: provide imagePrompt with exact approved prompt/negativePrompt text for generation, or cancelImageTaskId with its original step/revision for Stop. Never combine these with another control or query. Image import has its own separate exact approval and accepts no prompt." : ""),
+      description: "Run the next exact approved change. To request Stop for an original System test, supply cancelTestTaskId with that task's original plan/step/approval revision. To cancel an accepted System build, supply its cancelBuildId with the original step/revision. Choose at most one of cancelTestTaskId, cancelBuildId or contextQuery. Cancel requires current ownership and scopes but does not renew approval or assert worker cleanup. For a new Context query, supply its exact approved transient contextQuery. Recover uncertain execution only with the same step/revision while approval is current." + (enableImageActions ? " Image support: provide imagePrompt with exact approved prompt/negativePrompt text for generation, or cancelImageTaskId with its original step/revision for Stop. Never combine these with another control or query. Image import has its own separate exact approval and accepts no prompt." : "") +
+        (allowWorkspaceActions ? " For an approved Workspace action, set workspaceAction to true and use step 1 without another control." : ""),
       inputSchema: z.strictObject({ ...reviewTarget, approvalRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
         step: z.number().int().min(1).max(headless.HEADLESS_MAX_BUILD_PLAN_STEPS),
+        ...(allowWorkspaceActions ? {workspaceAction: z.literal(true).optional()} : {}),
         contextQuery: z.string().min(1).max(headless.HEADLESS_CONTEXT_QUERY_MAX_CHARACTERS).optional(),
         cancelBuildId: z.string().length(36).refine(headless.isHeadlessHostIncarnationId, "Invalid accepted build ID").optional(),
         cancelTestTaskId: z.string().uuid().optional(),
@@ -1115,7 +1135,7 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
     }, (input, context) => {
       if (!headless.isHeadlessHostIncarnationId(input.hostIncarnationId)) return invalidAuthoring();
       const {contextQuery, cancelBuildId, cancelTestTaskId, imagePrompt, cancelImageTaskId, ...target} = input;
-      if ([contextQuery, cancelBuildId, cancelTestTaskId, imagePrompt, cancelImageTaskId].filter(value => value !== undefined).length > 1) return invalidAuthoring();
+      if ([contextQuery, cancelBuildId, cancelTestTaskId, imagePrompt, cancelImageTaskId, target.workspaceAction].filter(value => value !== undefined).length > 1) return invalidAuthoring();
       if (cancelImageTaskId !== undefined) {
         const cancelled = headless.readHeadlessImageActionRequest({version, operation: "models.cancel-image", input: {...target, taskId: cancelImageTaskId}}, target.hostIncarnationId);
         return cancelled.ok ? invoke(cancelled.request, context.mcpReq.signal) : invalidAuthoring();
@@ -1133,7 +1153,7 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
       }
       const decoded = headless.readHeadlessPlanStepRequest({ version, operation: "plan.run-step", input: target,
         ...(imagePrompt !== undefined ? {transient: imagePrompt} : contextQuery === undefined ? {} : {transient: {contextQuery}}) }, target.hostIncarnationId,
-        {allowModelImageGeneration: enableImageActions});
+        {allowModelImageGeneration: enableImageActions, allowWorkspaceActions});
       return decoded.ok ? invoke(decoded.request, context.mcpReq.signal) : invalidAuthoring();
     });
   }

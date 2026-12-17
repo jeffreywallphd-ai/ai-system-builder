@@ -45,6 +45,8 @@ import {copyHeadlessModelPlanData} from "../../shared/composition/headlessModelD
 import {readHeadlessTrainingTaskReadResult, readHeadlessTrainingCompletionRequest, readHeadlessTrainingCompletionResult} from "../../../contracts/headless";
 import type { WorkspaceOperationAuthorizationPort } from "../../../application/ports/security";
 import type { WorkspaceRepository } from "../../../application/ports/workspace";
+import {SYSTEM_FOUNDATION_CURRENT_PACK_VERSION, SYSTEM_FOUNDATION_PACK_ID}
+  from "../../../application/services/asset-packs/system-packs/system-foundation-pack.constants";
 import { ReadHeadlessIngestionStatusUseCase } from "../../../application/use-cases/ingestion-acquisition/headless-ingestion-status.use-case";
 import type { ReadHeadlessDatasetMetadataUseCase } from "../../../application/use-cases/dataset-version/headless-dataset-metadata.use-case";
 import type {PrepareHeadlessDatasetInputsUseCase} from "../../../application/use-cases/ingestion-acquisition/headless-dataset-preparation.use-case";
@@ -108,6 +110,7 @@ export function composeDesktopHeadlessReads(dependencies: {
   readonly identity: Pick<LocalIdentityProfile, "organizationId" | "principalId">;
   readonly workspaceRepository: Pick<WorkspaceRepository, "readWorkspace">;
   readonly authorization: WorkspaceOperationAuthorizationPort;
+  readonly allowWorkspaceActions?: boolean;
   readonly getUseCases: () => Pick<SystemBuilderCompositionRoot["useCases"], "list" | "read" | "listTemplates">;
   /** Pure metadata from the already constructed original Root connection. */
   readonly getImageOperations?:()=>readonly HeadlessImageOperation[]|undefined;
@@ -793,6 +796,22 @@ export function composeDesktopHeadlessReads(dependencies: {
         // editors alone do not recheck workspace edit permission.
         if (!await authorizedWorkspace(workspaceId, "plan.capabilities", true) ||
             !isOpen() || finalGrant.isCurrent?.() === false) return forbidden;
+      }
+      if (parsed.request.operation === "plan.capabilities" && parsed.request.input.includeWorkspaceActions === true &&
+          response.ok && response.operation === "plan.capabilities" && dependencies.allowWorkspaceActions === true &&
+          grant.planReview === true && finalGrant.planReview === true) {
+        const selected = await authorizedWorkspace(workspaceId, "workspaces.status");
+        if (!selected) return forbidden;
+        try {
+          await authorization.authorizeWorkspaceOperation({workspace: selected, operation: "headless.workspaces.plan-capabilities",
+            requiredScopes: ["workspace:read", "workspace:write"]});
+        } catch {return forbidden;}
+        if (!isOpen() || dependencies.allowWorkspaceActions !== true || !isHeadlessReadCurrent(grant.isCurrent) ||
+            !isHeadlessReadCurrent(grant.isReadCurrent) || !isHeadlessReadCurrent(finalGrant.isCurrent) ||
+            !isHeadlessReadCurrent(finalGrant.isReadCurrent)) return forbidden;
+        return {...response, value: {...response.value, workspaceActions: {foundation: {
+          packId: SYSTEM_FOUNDATION_PACK_ID, packVersion: SYSTEM_FOUNDATION_CURRENT_PACK_VERSION,
+        }}}};
       }
       return response;
     } catch {

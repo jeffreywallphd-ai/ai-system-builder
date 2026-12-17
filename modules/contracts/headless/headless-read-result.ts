@@ -14,6 +14,7 @@ import type { WorkspaceId } from "../workspace";
 import type { ConversationTurnStatus } from "../conversations";
 import type { ExecutionRunStatus } from "../execution-runs";
 import type { HeadlessSystemManagementRequest } from "./headless-system-management";
+import {readHeadlessWorkspaceFoundationReference, type HeadlessWorkspaceFoundationReference} from "./headless-workspace-action";
 import type { HeadlessIngestionStatus } from "./headless-data-task-status";
 import type { HeadlessDatasetVersionBatch } from "./headless-dataset-metadata";
 import type { DatasetVersionComparison } from "../dataset";
@@ -156,12 +157,26 @@ export type HeadlessReadResult =
     readonly workspaceId: WorkspaceId;
     readonly actions: readonly HeadlessSystemManagementRequest["operation"][];
     readonly approval: "required";
+    readonly workspaceActions?: {readonly foundation: HeadlessWorkspaceFoundationReference};
   } }
   | {
       readonly ok: false;
       readonly code: Extract<HeadlessReadRequestParseResult, { ok: false }>["code"] |
         "headless.forbidden" | "headless.unavailable" | "headless.not-found" | "headless.result-too-large" | "headless.stale" | "headless.source-not-ready";
     };
+
+export function readHeadlessWorkspacePlanCapability(raw: unknown, workspaceId: WorkspaceId): HeadlessWorkspaceFoundationReference | undefined {
+  try {
+    const outer = readStrictPassiveRecord(copyBoundedPassiveData(raw), ["ok", "operation", "value"]);
+    if (outer.ok !== true || outer.operation !== "plan.capabilities") return;
+    const value = readStrictPassiveRecord(outer.value, ["workspaceId", "actions", "approval", "workspaceActions"]);
+    if (value.workspaceId !== workspaceId || value.approval !== "required" || !Array.isArray(value.actions) ||
+        value.actions.length > 3 || new Set(value.actions).size !== value.actions.length ||
+        value.actions.some(action => action !== "systems.create" && action !== "systems.rename" && action !== "systems.clone")) return;
+    const actions = readStrictPassiveRecord(value.workspaceActions, ["foundation"]);
+    return readHeadlessWorkspaceFoundationReference(actions.foundation);
+  } catch {return undefined;}
+}
 
 /** Exact safe original lifecycle/proposal projection. No command, physical
  * readiness or window capability can be conveyed by a read response. */

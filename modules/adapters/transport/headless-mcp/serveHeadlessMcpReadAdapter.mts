@@ -10,6 +10,7 @@ const requestedMode = process.env.AISB_HEADLESS_MODE;
 const managed = requestedMode === "managed";
 const enablePlanReview = process.env.AISB_HEADLESS_ENABLE_PLAN_REVIEW === "1";
 const enableImageActions=enablePlanReview&&process.env.AISB_HEADLESS_ENABLE_IMAGE_ACTIONS==="1";
+const enableWorkspaceActions = !managed && enablePlanReview && process.env.AISB_HEADLESS_ENABLE_WORKSPACE_ACTIONS === "1";
 const enableModelTaskControl = enablePlanReview && process.env.AISB_HEADLESS_ENABLE_MODEL_TASK_CONTROL === "1";
 const enableAuthoring = !enablePlanReview && process.env.AISB_HEADLESS_ENABLE_AUTHORING === "1";
 const enableConversation = !enablePlanReview && process.env.AISB_HEADLESS_ENABLE_CONVERSATION === "1";
@@ -23,7 +24,7 @@ const forward = managed ? createManagedHeadlessMcpReadForwarder({
   workspaceId: process.env.AISB_HEADLESS_MANAGED_WORKSPACE_ID,
 }, enableAuthoring, enableManagedConsent, enableManagedDelivery, enablePlanReview, enableModelTaskControl, enableConversation, enableImageActions) : requestedMode === undefined || requestedMode === "desktop" ? createHeadlessMcpReadForwarder(
   process.env.AISB_HEADLESS_ENDPOINT, process.env.AISB_HEADLESS_FINGERPRINT, process.env.AISB_HEADLESS_CREDENTIAL,
-  enableAuthoring, enableConversation, enablePresentation, enablePlanReview, enableModelTaskControl,enableImageActions,
+  enableAuthoring, enableConversation, enablePresentation, enablePlanReview, enableModelTaskControl, enableImageActions, enableWorkspaceActions,
 ) : undefined;
 delete process.env.AISB_HEADLESS_CREDENTIAL;
 delete process.env.AISB_HEADLESS_MANAGED_CREDENTIAL;
@@ -40,7 +41,7 @@ serveStdio(() => {
     server.registerTool(name, {...definition, inputSchema}, (input, context) => hasHeadlessQuestionContinuation(context)
       ? {content: [{type: "text", text: JSON.stringify({ok: false, code: "headless.invalid-request"})}], isError: true}
       : callback(definition.inputSchema.parse(input), {mcpReq: {signal: context.mcpReq.signal}}));
-  }}, {managed, enablePlanReview, enableModelTaskControl,enableImageActions, enableAuthoring, enableConversation,
+  }}, {managed, enablePlanReview, enableModelTaskControl, enableImageActions, enableWorkspaceActions, enableAuthoring, enableConversation,
     enableManagedConsent, enableManagedDelivery, enablePresentation, forward});
   // Agent modes stay below the original 34-tool discovery bound. The separate
   // 34-tool plan-review catalog receives no ordinary-question registration.

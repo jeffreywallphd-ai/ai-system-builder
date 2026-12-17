@@ -6380,3 +6380,9 @@ app bridge and the paired loopback route. It checks creation, selection, replay,
 refusal and revocation, then type-checks both hosts. These checks cover the
 Desktop Workspace feature. They leave the assistant tool and server journeys
 to their own verification.
+
+The Desktop Workspace tool profile uses the official MCP client to discover,
+preview, approve and run a synthetic Workspace action. It checks the original
+result on retry and compares the generated tool schemas for default, Workspace,
+and combined Image and Workspace connections. Managed execution has separate
+coverage.

@@ -23,6 +23,17 @@ export interface HeadlessWorkspaceFoundationReference {
   readonly packVersion: AssetPackVersion;
 }
 
+export function readHeadlessWorkspaceFoundationReference(raw: unknown): HeadlessWorkspaceFoundationReference | undefined {
+  try {
+    const {packId, packVersion} = readStrictPassiveRecord(raw, ["packId", "packVersion"]);
+    if (typeof packId !== "string" || packId.length > 96 || packId !== packId.trim() ||
+        !isAssetPackId(packId) || hasKnownPassiveCredential(packId) ||
+        typeof packVersion !== "string" || packVersion.length > 96 || packVersion !== packVersion.trim() ||
+        !isAssetPackVersion(packVersion) || hasKnownPassiveCredential(packVersion)) return;
+    return Object.freeze({packId, packVersion});
+  } catch {return undefined;}
+}
+
 /** Prepared parameters shown for approval. This record itself grants no effect. */
 export interface HeadlessWorkspaceActionDraft {
   readonly version: typeof HEADLESS_CONTRACT_VERSION;
@@ -87,12 +98,9 @@ export function readHeadlessWorkspaceActionDraft(raw: unknown, hostIncarnationId
     if (intent.kind === "create" && (!intent.displayName || intent.displayName !== intent.displayName.trim())) return invalid;
     let foundation: HeadlessWorkspaceFoundationReference | null = null;
     if (intent.kind === "create" && intent.includeSystemFoundationAssets) {
-      const {packId, packVersion} = readStrictPassiveRecord(rawFoundation, ["packId", "packVersion"]);
-      if (typeof packId !== "string" || packId.length > 96 || packId !== packId.trim() ||
-          !isAssetPackId(packId) || hasKnownPassiveCredential(packId) ||
-          typeof packVersion !== "string" || packVersion.length > 96 || packVersion !== packVersion.trim() ||
-          !isAssetPackVersion(packVersion) || hasKnownPassiveCredential(packVersion)) return invalid;
-      foundation = Object.freeze({packId, packVersion});
+      const observed = readHeadlessWorkspaceFoundationReference(rawFoundation);
+      if (!observed) return invalid;
+      foundation = observed;
     } else if (rawFoundation !== null) {
       return invalid;
     }
