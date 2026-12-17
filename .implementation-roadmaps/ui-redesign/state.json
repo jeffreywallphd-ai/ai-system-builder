@@ -190,6 +190,37 @@
         "reviewDigest": "292568328bf013f1ea5a21c1872d64a8cc1b7c38afc2865fb8da9310a852ea6a",
         "workId": "ui-redesign-lazy-recovery-02"
       }
+    },
+    {
+      "areas": [
+        "Desktop and Managed selector status",
+        "Workspace gates and creation form",
+        "Responsive styling and current controls"
+      ],
+      "chunkId": "workspace-gates",
+      "completedAt": "2026-12-17T19:34:32Z",
+      "criteriaIds": [
+        "navigation",
+        "security-workspace"
+      ],
+      "documentation": [
+        "Updated the shared styling guidance, context pack, styling decision and workspace access inventory."
+      ],
+      "feedbackAddressed": [],
+      "id": "workspace-shell-workspace-gates",
+      "incrementId": "workspace-shell",
+      "summary": "Workspace selection and creation share one responsive layout in both redesigned appearances. A pending header choice now shows which workspace remains active until Change succeeds.",
+      "tests": [
+        "After the initial review identified missing saved-view wrappers in the preview, both hosts were retested using SavedWindowSurface. Six checks passed for the shells, workspace inventory, documentation, architecture and agent support.",
+        "Strict TypeScript passed for both selectors and their interaction tests. Chrome fixtures passed 192 cases at eight widths with real route boundaries, gate colors and sibling isolation. The accessibility tree kept one shared warning with the header inert and a separate failed save when applicable.",
+        "Synthetic local evidence only. Installed and authenticated behavior and parent qualification remain separate."
+      ],
+      "title": "Select the correct workspace",
+      "workProof": {
+        "receiptDigest": "77e7f20bb5b02768543fd82b5feebf4642b180cd1716307c1ef70b9a27a5b07c",
+        "reviewDigest": "c61e95243b3f6229a520e3ab4510b268d473dda399b468d531b44c1f2b2bcb20",
+        "workId": "ui-redesign-workspace-gates"
+      }
     }
   ],
   "completion": null,
@@ -537,6 +568,13 @@
       "sequence": 23,
       "taskCompletionDigest": "26129a608c1ba35f06d155c825a62fa0003826a2c5fefd4791503574f1b1680a",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "07cc03a5d802622fdac5cbd59069be978ce4933022ad135bbceb2bbdb6adc0df",
+      "recordedAt": "2026-12-17T19:34:32Z",
+      "sequence": 24,
+      "taskCompletionDigest": "b2e51c9c5ae17a6ad269cd05d43ab24793e21328b2b52c2f44e9cbf509a0529b",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -796,7 +834,8 @@
       "completedAt": null,
       "completedChunks": [
         "split-shell",
-        "lazy-recovery"
+        "lazy-recovery",
+        "workspace-gates"
       ],
       "deliverables": [
         "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
@@ -1507,5 +1546,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T19:12:15Z"
+  "updatedAt": "2026-12-17T19:34:32Z"
 }
