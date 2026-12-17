@@ -221,6 +221,38 @@
         "reviewDigest": "c61e95243b3f6229a520e3ab4510b268d473dda399b468d531b44c1f2b2bcb20",
         "workId": "ui-redesign-workspace-gates"
       }
+    },
+    {
+      "areas": [
+        "Desktop and Managed Home layouts",
+        "Six local decorative illustrations",
+        "Current workspace and destination interactions"
+      ],
+      "chunkId": "home-destinations",
+      "completedAt": "2026-12-17T20:06:03Z",
+      "criteriaIds": [
+        "navigation",
+        "visual-contract",
+        "security-workspace"
+      ],
+      "documentation": [
+        "Documented local artwork provenance and the shared Home presentation in the styling guidance, decision and context pack."
+      ],
+      "feedbackAddressed": [],
+      "id": "workspace-shell-home-destinations",
+      "incrementId": "workspace-shell",
+      "summary": "Home now pairs the six shared destinations with original local artwork and keeps the extra Managed Security destination. Compact layouts retain the active workspace and its current summary.",
+      "tests": [
+        "Six focused checks passed for both shells, the access inventory, architecture, documentation and agent support. Interaction cases covered current destinations, delayed and unavailable summaries, draft retention and rejected reads.",
+        "Strict TypeScript passed for both test roots. Wrapped Chrome fixtures passed 168 layout cases and 24 keyboard and forced-color cases, including 156 destination actions and 2,136 text contrast samples. The previews emitted no HTTP requests.",
+        "Synthetic local evidence only. Installed, authenticated and parent qualification remain separate."
+      ],
+      "title": "Restyle Home and shared controls",
+      "workProof": {
+        "receiptDigest": "a0ed6d0b945ab0e4b8f8c7fbc4260a74cf5617116211df03625d4250cb8d64ca",
+        "reviewDigest": "67f86eb876abc0050134cb27fc3f30aac607f4064dfa731aa48d5eb4d552940c",
+        "workId": "ui-redesign-home-destinations"
+      }
     }
   ],
   "completion": null,
@@ -575,6 +607,13 @@
       "sequence": 24,
       "taskCompletionDigest": "b2e51c9c5ae17a6ad269cd05d43ab24793e21328b2b52c2f44e9cbf509a0529b",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "c684ec35abb92765e2323991f11e37760159de29f155b0129c677f789d3e2333",
+      "recordedAt": "2026-12-17T20:06:03Z",
+      "sequence": 25,
+      "taskCompletionDigest": "a0c232785be3a47fc9f00885f27e476b1f2f102b3a70165df82f85c5173beae1",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -835,7 +874,8 @@
       "completedChunks": [
         "split-shell",
         "lazy-recovery",
-        "workspace-gates"
+        "workspace-gates",
+        "home-destinations"
       ],
       "deliverables": [
         "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
@@ -1546,5 +1586,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T19:34:32Z"
+  "updatedAt": "2026-12-17T20:06:03Z"
 }
