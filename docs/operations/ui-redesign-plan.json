@@ -1,0 +1,1862 @@
+{
+  "schemaVersion": 1,
+  "slug": "ui-redesign",
+  "purpose": "Planning reference for Desktop and Managed builder presentation. The generated roadmap defines scope, stories, acceptance and rollback. Adopt tasks only after approval and ordered research. This file supplies no approval or test evidence.",
+  "roadmap": "docs/ui-redesign-implementation-roadmap.md",
+  "guardrails": [
+    "Current mounted features, tests and host wiring determine behavior. Preserve all supported actions, including those absent from the examples. Never create an operation from an illustration.",
+    "Change renderer styles, markup, local static imagery and display logic only, with their tests and documentation. Keep one owner for each feature. Preserve routing, data, request identity, permissions, runtime and pending work.",
+    "Switch versions in place. Keep Classic as the initial default and recovery view. Recommend Redesigned for absent preferences only after host parity, with Dark for unset appearance. Respect explicit choices and provide an accessible reset.",
+    "Check each action on its actual host and role. Match the entry, inputs, original owner, request count, result, refusal, retry, state and focus. Missing or stale mappings cannot count as evidence."
+  ],
+  "visualGuidance": {
+    "purpose": "Use the approved general design. Adapt illustrative examples to product requirements, available width, accessibility and real data.",
+    "structure": "Give the sidebar a separate brand and active workspace area. Keep the main workspace header independent. Preserve collapse and compact navigation. Maintain matching hierarchy in Light and Dark.",
+    "palettes": {
+      "light": {
+        "background": "#ffffff",
+        "sidebar": "#f2f6fd",
+        "text": "#0c1427",
+        "accent": "#084be6",
+        "panel": "#ffffff"
+      },
+      "dark": {
+        "background": "#131317",
+        "sidebar": "#1c1c22",
+        "text": "#fafafe",
+        "accent": "#bf9aff",
+        "panel": "#1f1f26"
+      }
+    },
+    "typography": "Use the local Segoe UI and system font stack. Reference desktop body text is 15 to 18 pixels with a 1.45 line height. Reference title, section and subhead ranges are 34 to 46, 24 to 31 and 18 to 22 pixels. Reflow without clipping at compact sizes and zoom.",
+    "components": "Use shared style tokens for headings, tabs, tables, buttons, badges, fields, errors, dialogs and panels. The reference uses 8 to 12 pixel radii and 16 to 26 pixel gaps. Use one scalable line icon family with text alternatives where necessary.",
+    "artwork": "Use optimized local, original dimensional studio art only for real destinations. Keep illustrations decorative. The six ImageGen source fingerprints identify the visual references. Never treat them as generated user results or load art remotely.",
+    "artReferences": [
+      {
+        "label": "blueprint",
+        "referenceSha256": "cb038d973742611f77f1d2a3dfe4c8f0ece0b68d8cef6366aad89aef5fd366ae"
+      },
+      {
+        "label": "coil",
+        "referenceSha256": "56aff3fbec8ade2a47e59a92f2c28a16a64d34a318078664ad1e6f6d3cc8c785"
+      },
+      {
+        "label": "layers",
+        "referenceSha256": "8f09d8bc1562a11001028947ac7ff210ccceb3cf50ff5f95092db119c4b1546b"
+      },
+      {
+        "label": "studio",
+        "referenceSha256": "0279f9bfbca3bacd65b4c37e249094f95a74b62678142e29317dd029054fc6fe"
+      },
+      {
+        "label": "violet",
+        "referenceSha256": "c621cfd8e68ea815ffd05bb96a2418b552e4f13aebce04ffdc1ee899400f6573"
+      },
+      {
+        "label": "wave",
+        "referenceSha256": "14264a7a909c900bf6c47a63f9cfc2e4b3d8c33183416be81cfe6a9461631967"
+      }
+    ],
+    "layers": "The canvas shows the selected page with its contents, selected container with its contents, or the selected field alone. Retain hierarchy, breadcrumb, inspector, overview and keyboard return. Changing focus cannot modify the document.",
+    "compare": [
+      "Classic",
+      "Redesigned Light",
+      "Redesigned Dark"
+    ],
+    "widthsCssPixels": [
+      320,
+      390,
+      820,
+      1366,
+      1660
+    ],
+    "exercise": [
+      "keyboard and focus restoration",
+      "zoom and reflow",
+      "contrast and forced colors",
+      "reduced motion",
+      "assistive names and announcements",
+      "loading, empty, stale, failed, denied and recovery states"
+    ],
+    "sourceRefs": [
+      "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md",
+      "modules/ui/shared/components/ApplicationIcon.tsx",
+      "modules/ui/shared/assets/branding/logo.svg",
+      "modules/ui/shared/styles/components/shell.css"
+    ]
+  },
+  "taskOutlines": [
+    {
+      "incrementId": "version-switch",
+      "tasks": [
+        {
+          "taskId": "version-control",
+          "storyId": "local-choice",
+          "title": "Select and restore the UI version",
+          "criteriaIds": [
+            "choice",
+            "recovery",
+            "security-preferences"
+          ]
+        },
+        {
+          "taskId": "theme-choice",
+          "storyId": "local-choice",
+          "title": "Choose a separate appearance",
+          "criteriaIds": [
+            "choice",
+            "recovery",
+            "security-preferences"
+          ]
+        },
+        {
+          "taskId": "switch-in-place",
+          "storyId": "preserve-session",
+          "title": "Switch while editing or waiting",
+          "criteriaIds": [
+            "continuity",
+            "recovery",
+            "security-preferences"
+          ]
+        },
+        {
+          "taskId": "inventory",
+          "storyId": "preserve-session",
+          "title": "Freeze the functional comparison",
+          "criteriaIds": [
+            "surface-ledger",
+            "continuity",
+            "security-preferences"
+          ]
+        }
+      ]
+    },
+    {
+      "incrementId": "workspace-shell",
+      "tasks": [
+        {
+          "taskId": "split-shell",
+          "storyId": "workspace-navigation",
+          "title": "Separate the two headers",
+          "criteriaIds": [
+            "navigation",
+            "visual-contract",
+            "security-workspace"
+          ]
+        },
+        {
+          "taskId": "workspace-gates",
+          "storyId": "workspace-navigation",
+          "title": "Select the correct workspace",
+          "criteriaIds": [
+            "navigation",
+            "security-workspace"
+          ]
+        },
+        {
+          "taskId": "home-destinations",
+          "storyId": "workspace-navigation",
+          "title": "Restyle Home and shared controls",
+          "criteriaIds": [
+            "navigation",
+            "visual-contract",
+            "security-workspace"
+          ]
+        },
+        {
+          "taskId": "preferences-and-secrets",
+          "storyId": "operational-controls",
+          "title": "Update Settings without exposing secrets",
+          "criteriaIds": [
+            "operations",
+            "security-workspace"
+          ]
+        },
+        {
+          "taskId": "host-status",
+          "storyId": "operational-controls",
+          "title": "Retain host-specific status and recovery",
+          "criteriaIds": [
+            "operations",
+            "security-workspace"
+          ]
+        },
+        {
+          "taskId": "activity",
+          "storyId": "assistance",
+          "title": "Follow current jobs and notifications",
+          "criteriaIds": [
+            "feedback",
+            "security-workspace"
+          ]
+        },
+        {
+          "taskId": "assistant-drawer",
+          "storyId": "assistance",
+          "title": "Keep chat, plans and questions accessible",
+          "criteriaIds": [
+            "assistance-ownership",
+            "security-workspace"
+          ]
+        },
+        {
+          "taskId": "automation-consent",
+          "storyId": "assistance",
+          "title": "Show the full automation request",
+          "criteriaIds": [
+            "assistance-ownership",
+            "security-workspace"
+          ]
+        }
+      ]
+    },
+    {
+      "incrementId": "data-context",
+      "tasks": [
+        {
+          "taskId": "files",
+          "storyId": "source-artifacts",
+          "title": "Upload and resume files",
+          "criteriaIds": [
+            "ingestion",
+            "security-content"
+          ]
+        },
+        {
+          "taskId": "remote-inputs",
+          "storyId": "source-artifacts",
+          "title": "Select provider files and website sources",
+          "criteriaIds": [
+            "ingestion",
+            "security-content"
+          ]
+        },
+        {
+          "taskId": "artifact-browser",
+          "storyId": "source-artifacts",
+          "title": "Inspect, publish and remove artifacts",
+          "criteriaIds": [
+            "artifacts",
+            "security-content"
+          ]
+        },
+        {
+          "taskId": "dataset-intent",
+          "storyId": "dataset-versions",
+          "title": "Choose task and output shape",
+          "criteriaIds": [
+            "preparation",
+            "security-content"
+          ]
+        },
+        {
+          "taskId": "dataset-approval",
+          "storyId": "dataset-versions",
+          "title": "Curate and save datasets",
+          "criteriaIds": [
+            "preparation",
+            "security-content"
+          ]
+        },
+        {
+          "taskId": "context-packs",
+          "storyId": "context-resources",
+          "title": "Author manual and source packs",
+          "criteriaIds": [
+            "context",
+            "security-content"
+          ]
+        },
+        {
+          "taskId": "context-databases",
+          "storyId": "context-resources",
+          "title": "Inspect and query saved context",
+          "criteriaIds": [
+            "context",
+            "security-content"
+          ]
+        }
+      ]
+    },
+    {
+      "incrementId": "models-images",
+      "tasks": [
+        {
+          "taskId": "model-search",
+          "storyId": "model-catalog",
+          "title": "Find and save references",
+          "criteriaIds": [
+            "search",
+            "security-models"
+          ]
+        },
+        {
+          "taskId": "model-inventory",
+          "storyId": "model-catalog",
+          "title": "Observe downloads and manage inventory",
+          "criteriaIds": [
+            "inventory",
+            "security-models"
+          ]
+        },
+        {
+          "taskId": "training-setup",
+          "storyId": "desktop-training",
+          "title": "Choose compatible training inputs",
+          "criteriaIds": [
+            "training",
+            "security-models"
+          ]
+        },
+        {
+          "taskId": "training-review",
+          "storyId": "desktop-training",
+          "title": "Follow and review training",
+          "criteriaIds": [
+            "training",
+            "security-models"
+          ]
+        },
+        {
+          "taskId": "generation-input",
+          "storyId": "image-results",
+          "title": "Configure an image task",
+          "criteriaIds": [
+            "generation",
+            "security-models"
+          ]
+        },
+        {
+          "taskId": "generation-results",
+          "storyId": "image-results",
+          "title": "Recover and inspect results",
+          "criteriaIds": [
+            "generation",
+            "security-models"
+          ]
+        }
+      ]
+    },
+    {
+      "incrementId": "build-systems",
+      "tasks": [
+        {
+          "taskId": "asset-browse",
+          "storyId": "asset-authoring",
+          "title": "Browse definitions and resources",
+          "criteriaIds": [
+            "assets",
+            "security-authoring"
+          ]
+        },
+        {
+          "taskId": "package-trust",
+          "storyId": "asset-authoring",
+          "title": "Inspect before importing",
+          "criteriaIds": [
+            "assets",
+            "security-authoring"
+          ]
+        },
+        {
+          "taskId": "asset-studio",
+          "storyId": "asset-authoring",
+          "title": "Edit and review saved work",
+          "criteriaIds": [
+            "assets",
+            "security-authoring"
+          ]
+        },
+        {
+          "taskId": "customizations",
+          "storyId": "asset-authoring",
+          "title": "Customize an exact base",
+          "criteriaIds": [
+            "assets",
+            "security-authoring"
+          ]
+        },
+        {
+          "taskId": "system-management",
+          "storyId": "build-release",
+          "title": "Find and maintain systems",
+          "criteriaIds": [
+            "systems",
+            "security-authoring"
+          ]
+        },
+        {
+          "taskId": "layers",
+          "storyId": "composer",
+          "title": "Focus a page, container or field",
+          "criteriaIds": [
+            "focus",
+            "security-authoring"
+          ]
+        },
+        {
+          "taskId": "structure",
+          "storyId": "composer",
+          "title": "Change the real hierarchy",
+          "criteriaIds": [
+            "focus",
+            "authoring",
+            "security-authoring"
+          ]
+        },
+        {
+          "taskId": "inspector",
+          "storyId": "composer",
+          "title": "Edit properties and connections",
+          "criteriaIds": [
+            "authoring",
+            "security-authoring"
+          ]
+        },
+        {
+          "taskId": "form-composer",
+          "storyId": "composer",
+          "title": "Edit forms in context",
+          "criteriaIds": [
+            "authoring",
+            "security-authoring"
+          ]
+        },
+        {
+          "taskId": "build-checks",
+          "storyId": "build-release",
+          "title": "Build and test an exact revision",
+          "criteriaIds": [
+            "release",
+            "security-authoring"
+          ]
+        },
+        {
+          "taskId": "published-actions",
+          "storyId": "build-release",
+          "title": "Manage a published system",
+          "criteriaIds": [
+            "release",
+            "security-authoring"
+          ]
+        }
+      ]
+    },
+    {
+      "incrementId": "qualified-default",
+      "tasks": [
+        {
+          "taskId": "parity-matrix",
+          "storyId": "parity",
+          "title": "Compare complete mounted action coverage",
+          "criteriaIds": [
+            "parity",
+            "security-final"
+          ]
+        },
+        {
+          "taskId": "accessible-layout",
+          "storyId": "parity",
+          "title": "Check views under real layout constraints",
+          "criteriaIds": [
+            "visual",
+            "security-final"
+          ]
+        },
+        {
+          "taskId": "qualified-hosts",
+          "storyId": "parity",
+          "title": "Verify real host journeys",
+          "criteriaIds": [
+            "hosts",
+            "security-final"
+          ]
+        },
+        {
+          "taskId": "default",
+          "storyId": "activation",
+          "title": "Promote and reverse the default",
+          "criteriaIds": [
+            "default",
+            "hosts",
+            "security-final"
+          ]
+        }
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "Discovery snapshot. Refresh current feature and test references before applying any task. Desktop means the local renderer. Managed means the authenticated thin client with existing role and server limits.",
+    "literalGroups": [
+      {
+        "source": "apps/desktop/src/renderer/routes/desktopPages.ts",
+        "declaration": "DesktopPageKey",
+        "property": null,
+        "surface_key": "desktopRouteKeys",
+        "values": [
+          "home",
+          "artifacts",
+          "context",
+          "assets",
+          "models",
+          "image-generation",
+          "settings",
+          "systems"
+        ]
+      },
+      {
+        "source": "apps/thin-client/src/routes/thinClientPages.ts",
+        "declaration": "ThinClientPageKey",
+        "property": null,
+        "surface_key": "thinClientRouteKeys",
+        "values": [
+          "home",
+          "systems",
+          "artifacts",
+          "context",
+          "assets",
+          "image-generation",
+          "models",
+          "security",
+          "settings"
+        ]
+      },
+      {
+        "source": "apps/desktop/src/renderer/routes/desktopPages.ts",
+        "declaration": "desktopPageDefinitions",
+        "property": "key",
+        "surface_key": null,
+        "values": [
+          "artifacts",
+          "context",
+          "assets",
+          "models",
+          "image-generation",
+          "settings",
+          "systems"
+        ]
+      },
+      {
+        "source": "apps/thin-client/src/routes/thinClientPages.ts",
+        "declaration": "thinClientPageDefinitions",
+        "property": "key",
+        "surface_key": null,
+        "values": [
+          "home",
+          "systems",
+          "artifacts",
+          "context",
+          "assets",
+          "image-generation",
+          "models",
+          "security",
+          "settings"
+        ]
+      },
+      {
+        "source": "apps/desktop/src/renderer/pages/ArtifactsPage.tsx",
+        "declaration": "__labels__",
+        "property": "label",
+        "surface_key": "dataTabs",
+        "values": [
+          "Artifact Ingestion",
+          "Artifact Browser",
+          "Dataset Preparation",
+          "Dataset Review"
+        ]
+      },
+      {
+        "source": "apps/thin-client/src/pages/ArtifactsPage.tsx",
+        "declaration": "__labels__",
+        "property": "label",
+        "surface_key": "dataTabs",
+        "values": [
+          "Artifact Ingestion",
+          "Artifact Browser",
+          "Dataset Preparation",
+          "Dataset Review"
+        ]
+      },
+      {
+        "source": "modules/ui/shared/context-management/ContextStudio.tsx",
+        "declaration": "__labels__",
+        "property": "label",
+        "surface_key": "contextTabs",
+        "values": [
+          "RAG Databases",
+          "Context Packs",
+          "Context Browser"
+        ]
+      },
+      {
+        "source": "apps/desktop/src/renderer/pages/AssetLibraryPage.tsx",
+        "declaration": "__labels__",
+        "property": "label",
+        "surface_key": "assetTabs",
+        "values": [
+          "Browse",
+          "Import Assets",
+          "Studio",
+          "Saved",
+          "Customizations"
+        ]
+      },
+      {
+        "source": "apps/thin-client/src/pages/AssetLibraryPage.tsx",
+        "declaration": "__labels__",
+        "property": "label",
+        "surface_key": "assetTabs",
+        "values": [
+          "Browse",
+          "Import Assets",
+          "Studio",
+          "Saved",
+          "Customizations"
+        ]
+      },
+      {
+        "source": "apps/desktop/src/renderer/pages/SystemBuilderPage.tsx",
+        "declaration": "__labels__",
+        "property": "label",
+        "surface_key": "systemsTabs",
+        "values": [
+          "Manage",
+          "Compose",
+          "Publish"
+        ]
+      },
+      {
+        "source": "apps/thin-client/src/pages/SystemBuilderPage.tsx",
+        "declaration": "__labels__",
+        "property": "label",
+        "surface_key": "systemsTabs",
+        "values": [
+          "Manage",
+          "Compose",
+          "Publish"
+        ]
+      },
+      {
+        "source": "apps/desktop/src/renderer/features/models/components/ModelsFeature.tsx",
+        "declaration": "__labels__",
+        "property": "label",
+        "surface_key": "desktopModelTabs",
+        "values": [
+          "Find Models",
+          "Manage Models",
+          "Train Model"
+        ]
+      },
+      {
+        "source": "modules/contracts/runtime/dataset-preparation-capabilities.ts",
+        "declaration": "DATASET_PREPARATION_SOURCE_FORMATS",
+        "property": null,
+        "surface_key": null,
+        "values": [
+          "csv",
+          "json",
+          "jsonl",
+          "parquet",
+          "text",
+          "markdown",
+          "html",
+          "pdf",
+          "docx",
+          "image"
+        ]
+      },
+      {
+        "source": "modules/contracts/runtime/dataset-preparation-capabilities.ts",
+        "declaration": "LLM_TASK_TYPES",
+        "property": null,
+        "surface_key": null,
+        "values": [
+          "llm-instruction",
+          "llm-classification",
+          "llm-extraction",
+          "llm-embedding",
+          "llm-reranker"
+        ]
+      },
+      {
+        "source": "modules/contracts/runtime/dataset-preparation-capabilities.ts",
+        "declaration": "IMAGE_TASK_TYPES",
+        "property": null,
+        "surface_key": null,
+        "values": [
+          "diffusion-lora",
+          "vision-classification",
+          "vision-detection",
+          "vision-segmentation"
+        ]
+      },
+      {
+        "source": "modules/contracts/runtime/dataset-preparation-capabilities.ts",
+        "declaration": "DATASET_PREPARATION_SOURCE_CAPABILITIES",
+        "property": "format",
+        "surface_key": null,
+        "values": [
+          "csv",
+          "json",
+          "jsonl",
+          "parquet",
+          "text",
+          "markdown",
+          "html",
+          "pdf",
+          "docx",
+          "image"
+        ]
+      }
+    ],
+    "managedModelSections": [
+      "Browse models",
+      "Browse results",
+      "Server model inventory",
+      "Model details/files",
+      "Diagnostics"
+    ],
+    "hostDifferences": [
+      "Desktop has Train Model and native runtime/settings controls; thin Models currently exposes browse/inventory only.",
+      "Thin client exposes Security status and command/read projections of server-owned lifecycle; it does not gain Electron filesystem/window/runtime authority.",
+      "Published desktop runtime renderer currently exposes controlled conversation, not a generic secured-record/review application UI.",
+      "Server has no separate operator graphical application; UI tests cover server-backed functionality through its mounted thin client, while CLI/operator and API-only surfaces retain their own non-UI tests."
+    ],
+    "outOfScope": {
+      "unmountedExamples": [
+        "UserLibraryPage",
+        "EffectiveAssetProjectionsPage",
+        "generic SystemRunWorkflow standalone tab",
+        "LanPairingForm within current SecurityStatusPanel"
+      ],
+      "illustrativeOnly": [
+        "Static names, identifiers, results, timestamps, counts, search, activity feeds, device controls without current wiring and mockup navigation.",
+        "Continue editing and recents only if an actual existing entry supplies them. No new lookup or storage.",
+        "Standalone runtime, contributor site, operator commands and API-only functions remain out of scope."
+      ]
+    },
+    "sources": {
+      "behaviors": "docs/operations/comprehensive-ui-automation-coverage.json",
+      "earlierMap": "docs/operations/comprehensive-ui-automation-current-census.json",
+      "reader": "dev-tools/helpers/ui_coverage_census.mjs"
+    },
+    "lookup": "Match each scenarioId to the same id in the behavior ledger and earlier map for candidate assertions and host definitions. Reconcile every required_behavior row with the current mounted action. Treat prior test status as historical.",
+    "discoveryDrift": {
+      "earlierSourceFiles": 185,
+      "changedSourceDigests": [
+        "apps/desktop/src/renderer/features/settings/tests/settings-page.unit.test.tsx",
+        "apps/thin-client/src/features/model-management/tests/model-management-feature.unit.test.tsx",
+        "apps/thin-client/src/features/model-management/tests/model-reference-http.ui.test.tsx",
+        "dev-tools/scripts/qualification/tests/sanitized-qualification-reporter.unit.test.mjs",
+        "modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.interaction.ui.test.tsx",
+        "modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx",
+        "modules/ui/shared/settings/tests/SettingField.unit.test.tsx",
+        "dev-tools/scripts/qualification/tests/image-host-input-records.unit.test.ts",
+        "dev-tools/scripts/qualification/tests/image-host-preview.unit.test.ts",
+        "dev-tools/scripts/qualification/visual-composer/e2e/image-generation-host-journey.ts"
+      ],
+      "currentHostSpecs": 38,
+      "addedHostSpecs": [
+        "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts",
+        "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-assets.e2e.spec.ts",
+        "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-images.e2e.spec.ts",
+        "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts",
+        "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-questions.e2e.spec.ts"
+      ],
+      "followup": "Inspect changed sources and additional approval, question and assistant journeys before relying on any earlier mapping. Preserve independent roadmaps and their evidence."
+    },
+    "scenarios": [
+      {
+        "scenarioId": "workspace-first-run",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "workspace-gates"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/App.tsx",
+          "apps/thin-client/src/App.tsx",
+          "docs/architecture/workspace-model.md"
+        ]
+      },
+      {
+        "scenarioId": "navigation-all-mounted-pages",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "split-shell"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/routes/desktopPages.ts",
+          "apps/thin-client/src/routes/thinClientPages.ts",
+          "apps/desktop/src/renderer/routes/lazyDesktopPages.tsx",
+          "docs/architecture/system-run-workflows.md"
+        ]
+      },
+      {
+        "scenarioId": "dashboard-counts",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "home-destinations"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/page-dashboard/PageDashboard.tsx",
+          "modules/ui/shared/page-dashboard/dashboardMetrics.ts",
+          "docs/architecture/workspace-model.md"
+        ]
+      },
+      {
+        "scenarioId": "notifications-all-task-families",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "activity"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/notifications/NotificationCenter.tsx",
+          "modules/ui/shared/notifications/TaskObservationProvider.tsx",
+          "docs/architecture/runtime-model.md"
+        ]
+      },
+      {
+        "scenarioId": "settings-public-values",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "preferences-and-secrets"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/pages/SettingsPage.tsx",
+          "apps/thin-client/src/pages/SettingsPage.tsx",
+          "apps/desktop/src/renderer/features/settings/components/SettingsPanel.tsx"
+        ]
+      },
+      {
+        "scenarioId": "settings-secrets-and-model-defaults",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "preferences-and-secrets"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/features/settings/components/SecretSettingField.tsx",
+          "apps/desktop/src/renderer/features/settings/components/ModelDefaultSettingField.tsx",
+          "modules/ui/shared/data-management/GuidedIngestionTaskPanel.tsx"
+        ]
+      },
+      {
+        "scenarioId": "runtime-status-and-explicit-controls",
+        "hosts": [
+          "desktop"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "host-status"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/features/settings/components/SoftwareStatusSection.tsx",
+          "apps/desktop/src/renderer/features/python-runtime/components/PythonRuntimeFooter.tsx",
+          "docs/architecture/runtime-model.md"
+        ]
+      },
+      {
+        "scenarioId": "security-status-and-auth-boundaries",
+        "hosts": [
+          "thin-client"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "host-status",
+          "preferences-and-secrets"
+        ],
+        "sourceRefs": [
+          "apps/thin-client/src/features/security/components/SecurityStatusPanel.tsx",
+          "apps/thin-client/src/security/secureFetch.ts",
+          "docs/adr/ADR-0015-security-architecture-and-policy-boundaries.md",
+          "docs/architecture/organization-tenancy-and-identity.md"
+        ]
+      },
+      {
+        "scenarioId": "files-acquisition-resume",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "files"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/data-management/GuidedIngestionTaskPanel.tsx",
+          "docs/architecture/data-management.md",
+          "modules/application/use-cases/ingestion-acquisition"
+        ]
+      },
+      {
+        "scenarioId": "provider-source-acquisition",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "remote-inputs"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/data-management/GuidedIngestionTaskPanel.tsx",
+          "docs/architecture/data-management.md"
+        ]
+      },
+      {
+        "scenarioId": "website-acquisition-refresh",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "remote-inputs"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/data-management/GuidedIngestionTaskPanel.tsx",
+          "docs/architecture/data-management.md",
+          "docs/security/data-management-threat-model.md"
+        ]
+      },
+      {
+        "scenarioId": "artifact-browse-preview-and-filter",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "artifact-browser"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/features/artifact-browser/components/ArtifactBrowserFeature.tsx",
+          "apps/thin-client/src/features/artifact-browser/components/ArtifactBrowserFeature.tsx",
+          "modules/ui/shared/artifact-preview/ArtifactPreviewPanel.tsx",
+          "docs/architecture/data-management.md"
+        ]
+      },
+      {
+        "scenarioId": "artifact-backing-publish-delete",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "artifact-browser"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/hooks/useArtifactBrowserPublishLogic.ts",
+          "apps/desktop/src/renderer/features/artifact-browser/components/ArtifactBrowserFeature.tsx",
+          "docs/architecture/data-management.md"
+        ]
+      },
+      {
+        "scenarioId": "dataset-goal-and-input-intent",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "dataset-intent"
+        ],
+        "sourceRefs": [
+          "modules/contracts/runtime/dataset-preparation.ts",
+          "modules/contracts/runtime/dataset-preparation-capabilities.ts",
+          "modules/contracts/runtime/dataset-preparation-adaptive.ts",
+          "docs/architecture/data-management.md"
+        ]
+      },
+      {
+        "scenarioId": "dataset-advanced-output-and-memory",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "dataset-intent"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/data-management/DatasetPreparationOutputShapeEditor.tsx",
+          "modules/contracts/runtime/dataset-preparation-constrained-json.ts",
+          "modules/contracts/runtime/dataset-preparation-memory.ts",
+          "docs/operations/optional-low-memory-inference.md"
+        ]
+      },
+      {
+        "scenarioId": "dataset-review-curate-approve",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "dataset-approval"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/dataset-review/DatasetReviewModal.tsx",
+          "modules/ui/shared/dataset-review/DatasetReviewWorkspace.tsx",
+          "docs/architecture/data-management.md"
+        ]
+      },
+      {
+        "scenarioId": "dataset-immutable-versioning",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "dataset-approval"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/dataset-version/DatasetVersionPanel.tsx",
+          "modules/ui/shared/dataset-review/DatasetReviewWorkspace.tsx",
+          "docs/adr/ADR-0040-immutable-dataset-versions-lineage-and-publication.md"
+        ]
+      },
+      {
+        "scenarioId": "context-manual-pack",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "context-packs"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/context-management/ContextStudio.tsx",
+          "docs/architecture/context-management.md"
+        ]
+      },
+      {
+        "scenarioId": "context-source-packs",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "context-packs"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/context-management/ContextStudio.tsx",
+          "docs/architecture/context-management.md"
+        ]
+      },
+      {
+        "scenarioId": "context-rag-create-query-rebuild",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "context-databases"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/context-management/ContextStudio.tsx",
+          "docs/architecture/context-management.md"
+        ]
+      },
+      {
+        "scenarioId": "models-discover-and-reference",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "model-search"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/features/models/components/BrowseModelsTab.tsx",
+          "apps/thin-client/src/features/model-management/components/ModelManagementFeature.tsx"
+        ]
+      },
+      {
+        "scenarioId": "models-download-inventory-validation",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "model-inventory"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/features/models/components/ManageModelsTab.tsx",
+          "apps/thin-client/src/features/model-management/components/ModelManagementFeature.tsx",
+          "docs/architecture/runtime-model.md"
+        ]
+      },
+      {
+        "scenarioId": "desktop-model-training",
+        "hosts": [
+          "desktop"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "training-setup",
+          "training-review"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/features/models/components/TrainModelTab.tsx",
+          "docs/architecture/runtime-model.md",
+          "docs/standards/testing-standards.md"
+        ]
+      },
+      {
+        "scenarioId": "image-generation-create-and-register",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "generation-input"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/features/image-generation/components/ImageGenerationForm.tsx",
+          "apps/thin-client/src/features/image-generation/components/ImageGenerationFeature.tsx",
+          "docs/architecture/runtime-model.md"
+        ]
+      },
+      {
+        "scenarioId": "image-generation-recovery",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "generation-results"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/features/image-generation/hooks/useImageGenerationFeature.ts",
+          "apps/thin-client/src/features/image-generation/hooks/useImageGenerationFeature.ts",
+          "docs/architecture/runtime-model.md"
+        ]
+      },
+      {
+        "scenarioId": "assets-browse-and-inspect",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "asset-browse"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/features/asset-library/components/AssetLibraryFeature.tsx",
+          "apps/thin-client/src/features/asset-library/components/AssetLibraryFeature.tsx",
+          "modules/ui/shared/asset-library/assetLibraryBrowser.ts"
+        ]
+      },
+      {
+        "scenarioId": "asset-package-import-trust",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "package-trust"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/asset-package/AssetPackageManager.tsx",
+          "docs/asset-package-authoring-guide.md",
+          "docs/architecture/asset-implementations-and-packages.md"
+        ]
+      },
+      {
+        "scenarioId": "asset-studio-saved-lifecycle",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "asset-studio"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/asset-studio/UnifiedAssetStudio.tsx",
+          "modules/ui/shared/asset-studio/README.md",
+          "modules/adapters/transport/ipc-electron/asset-authoring/registerAssetAuthoringIpc.ts",
+          "apps/desktop/src/renderer/features/asset-authoring/api/desktopAssetAuthoringClient.ts"
+        ]
+      },
+      {
+        "scenarioId": "asset-derived-customization",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "customizations"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/asset-authoring/AssetDerivedCustomizationEditor.tsx",
+          "docs/architecture/asset-authoring-customization-and-overrides.md"
+        ]
+      },
+      {
+        "scenarioId": "systems-manage-lifecycle",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "system-management"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/system-builder/SystemManagementWorkspace.tsx",
+          "apps/desktop/src/renderer/pages/SystemBuilderPage.tsx",
+          "docs/architecture/system-builder.md"
+        ]
+      },
+      {
+        "scenarioId": "systems-scratch-multi-component",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "structure",
+          "layers"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/system-builder/SystemBuilderWorkspace.tsx",
+          "modules/ui/shared/system-builder/SystemComposerClickEditor.tsx",
+          "docs/diagnostics/system-builder-canvas-testing.md"
+        ]
+      },
+      {
+        "scenarioId": "systems-layout-properties-and-migration",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "inspector",
+          "form-composer"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/system-builder/SystemComposerInspector.tsx",
+          "modules/ui/shared/system-builder/SystemComposerStylingPanel.tsx",
+          "docs/architecture/system-builder.md"
+        ]
+      },
+      {
+        "scenarioId": "systems-build-approve-publish",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "build-checks"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/system-builder/SystemBuildTestModal.tsx",
+          "modules/ui/shared/system-builder/SystemBuildReleaseWorkflow.tsx",
+          "modules/ui/shared/system-builder/SystemPublishWorkspace.tsx",
+          "docs/architecture/system-build-and-release.md"
+        ]
+      },
+      {
+        "scenarioId": "systems-published-runtime-and-persistence",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 6,
+        "plannedTasks": [
+          "published-actions"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/system-builder/SystemPublishedLifecycleCard.tsx",
+          "apps/desktop/src/system-runtime/SystemRuntimeApp.tsx",
+          "apps/thin-client/src/features/system-builder/api/thinClientSystemPublishedLifecycleClient.ts",
+          "docs/architecture/system-build-and-release.md",
+          "docs/architecture/controlled-conversational-system-execution.md",
+          "docs/architecture/system-builder.md"
+        ],
+        "limit": "Builder entry and supported mounted flows only. External runtime and persistence remain unchanged."
+      },
+      {
+        "scenarioId": "shared-accessibility-and-responsive-contract",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "accessible-layout"
+        ],
+        "sourceRefs": [
+          "modules/ui/shared/components/ModalDialog.tsx",
+          "modules/ui/shared/components/TabbedPanel.tsx",
+          "dev-tools/scripts/qualification/visual-composer/e2e/technical-accessibility.ts",
+          "AGENTS.md"
+        ]
+      },
+      {
+        "scenarioId": "startup-responsiveness-and-recovery",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "qualified-hosts"
+        ],
+        "sourceRefs": [
+          "docs/diagnostics/system-builder-canvas-testing.md",
+          "dev-tools/scripts/qualification/visual-composer/e2e/reference-browse-performance.ts",
+          "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-cold-canvas.e2e.spec.ts"
+        ]
+      },
+      {
+        "scenarioId": "failure-observability-and-runner-integrity",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 4,
+        "plannedTasks": [
+          "parity-matrix",
+          "qualified-hosts"
+        ],
+        "sourceRefs": [
+          "dev-tools/scripts/qualification/visual-composer/sanitized-qualification-reporter.mjs",
+          "dev-tools/scripts/qualification/visual-composer/visual-composer-qualification-core.mjs",
+          "docs/diagnostics/ai-development-control-plane.md"
+        ],
+        "limit": "Protect diagnostics and evidence in existing test infrastructure. No runner changes."
+      },
+      {
+        "scenarioId": "shell-menus-and-help",
+        "hosts": [
+          "desktop",
+          "thin-client"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [
+          "split-shell"
+        ],
+        "sourceRefs": [
+          "apps/desktop/src/renderer/components/layout/AppShell.tsx",
+          "apps/thin-client/src/components/layout/AppShell.tsx",
+          "modules/ui/shared/glossary/GlossaryHint.tsx"
+        ]
+      },
+      {
+        "scenarioId": "contributor-review-site",
+        "hosts": [
+          "review-site-browser"
+        ],
+        "behaviorRows": 3,
+        "plannedTasks": [],
+        "sourceRefs": [
+          "docs/diagnostics/ai-development-control-plane.md",
+          "dev-tools/helpers/control_plane"
+        ],
+        "limit": "Outside builder UI. No implementation or inherited evidence."
+      }
+    ],
+    "additionalChecks": [
+      {
+        "name": "Version and theme controls",
+        "plannedTasks": [
+          "version-control",
+          "theme-choice",
+          "switch-in-place",
+          "inventory",
+          "default"
+        ],
+        "plannedCheck": "Preserve one mounted client and workspace. Confirm exact reads and no writes outside isolated preferences. Test switching and reset during edits, blocked storage and stale responses.",
+        "sourceAndTestRefs": [
+          "modules/ui/shared/hooks/useSidebarCollapseState.ts",
+          "apps/desktop/src/renderer/App.tsx",
+          "apps/desktop/src/renderer/components/layout/AppShell.tsx",
+          "apps/desktop/src/renderer/tests/app-shell-visible-page.ui.test.tsx",
+          "apps/desktop/src/renderer/tests/app-workspace-route-boundary.ui.test.tsx",
+          "apps/thin-client/src/App.tsx",
+          "apps/thin-client/src/components/layout/AppShell.tsx",
+          "apps/thin-client/src/tests/app-shell-visible-page.ui.test.tsx",
+          "apps/thin-client/src/tests/app-workspace-route-boundary.ui.test.tsx"
+        ]
+      },
+      {
+        "name": "Chat and connected questions",
+        "plannedTasks": [
+          "assistant-drawer"
+        ],
+        "plannedCheck": "Check both host adapters and nonmodal chat. Open and dismiss a question, refuse an expired or revoked answer, check inert preview and text, retain input and return focus.",
+        "sourceAndTestRefs": [
+          "modules/ui/shared/assistant/AssistantDrawer.tsx",
+          "modules/ui/shared/assistant/tests/AssistantDisclosureDialog.ui.test.tsx",
+          "modules/ui/shared/assistant/tests/AssistantDrawer.ui.test.tsx",
+          "modules/ui/shared/assistant/tests/AssistantTaskList.ui.test.tsx",
+          "modules/ui/shared/assistant/tests/assistant-a2ui-protocol.unit.test.ts",
+          "modules/ui/shared/assistant/tests/assistant-a2ui-renderer.ui.test.tsx",
+          "modules/ui/shared/assistant/tests/assistant-drawer-controller.unit.test.ts",
+          "modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
+          "modules/ui/shared/assistant/tests/connected-question-controller.unit.test.ts",
+          "modules/ui/shared/assistant/tests/connected-question-panel.ui.test.tsx",
+          "apps/desktop/src/renderer/features/assistant/tests/assistant-shell.ui.test.tsx",
+          "apps/desktop/src/renderer/features/assistant/tests/desktop-assistant-client.unit.test.ts",
+          "apps/desktop/src/renderer/features/assistant/tests/desktop-question-client.unit.test.ts",
+          "apps/thin-client/src/features/assistant/tests/assistant-shell.ui.test.tsx",
+          "apps/thin-client/src/features/assistant/tests/managed-assistant-client.unit.test.ts",
+          "apps/desktop/src/renderer/features/settings/tests/recent-headless-chat-tasks.ui.test.tsx",
+          "apps/thin-client/src/pages/tests/assistant-settings.ui.test.tsx"
+        ]
+      },
+      {
+        "name": "Plan approvals in chat and dialogs",
+        "plannedTasks": [
+          "automation-consent",
+          "assistant-drawer"
+        ],
+        "plannedCheck": "Keep every currently mounted change type, per-change and whole-plan consent, redaction, scope, revision, expiry and refusal. Opening, restyling and refocusing grant nothing.",
+        "sourceAndTestRefs": [
+          "modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx",
+          "modules/ui/shared/headless/tests/HeadlessAssetDraftApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessAssetDraftTransitionApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessAssetPlanApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessDesktopImageApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessFormDesignApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessImageImportPlanApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessImagePlanApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessModelDownloadApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessModelTrainingApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessPlanApprovalDialog.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessSystemBuildApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessSystemDesignApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessSystemOperationApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessSystemReleaseApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessSystemTestApproval.interaction.ui.test.tsx",
+          "modules/ui/shared/headless/tests/HeadlessWorkspacePlanApproval.interaction.ui.test.tsx",
+          "apps/desktop/src/renderer/features/settings/components/HeadlessPlanApprovals.tsx",
+          "apps/thin-client/src/features/workspace/api/tests/managed-browser-plan-approval.unit.test.ts"
+        ]
+      },
+      {
+        "name": "Window control and saved views",
+        "plannedTasks": [
+          "automation-consent"
+        ],
+        "plannedCheck": "Check Desktop and Managed handoff, current controls, permission wording, save prompt, decline, suspension, read-only display, revocation, draft and focus restoration.",
+        "sourceAndTestRefs": [
+          "modules/ui/shared/takeover/WindowTakeoverControls.tsx",
+          "modules/ui/shared/takeover/SavedWindowSurface.tsx",
+          "modules/ui/shared/takeover/PresentedWindowResource.tsx",
+          "modules/ui/shared/takeover/tests/asset-window-staging.unit.test.ts",
+          "modules/ui/shared/takeover/tests/asset-window-surface.unit.test.tsx",
+          "modules/ui/shared/takeover/tests/native-asset-window.unit.test.tsx",
+          "modules/ui/shared/takeover/tests/native-system-window.unit.test.tsx",
+          "modules/ui/shared/takeover/tests/presentation-queue.unit.test.ts",
+          "modules/ui/shared/takeover/tests/saved-window-surface.unit.test.tsx",
+          "modules/ui/shared/takeover/tests/window-draft-handoff-registry.unit.test.ts",
+          "modules/ui/shared/takeover/tests/window-takeover-controller.unit.test.ts",
+          "modules/ui/shared/takeover/tests/window-takeover-controls.interaction.test.tsx",
+          "apps/desktop/src/renderer/tests/desktop-window-takeover.ui.test.tsx",
+          "apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspaceTakeover.ts",
+          "apps/thin-client/src/features/workspace/hooks/useManagedBrowserTakeover.ts",
+          "apps/thin-client/src/features/workspace/hooks/tests/managed-browser-takeover.ui.test.tsx"
+        ]
+      },
+      {
+        "name": "Focus without document mutation",
+        "plannedTasks": [
+          "layers",
+          "inspector",
+          "structure",
+          "form-composer"
+        ],
+        "plannedCheck": "Assert the scoped canvas, tree, breadcrumb and inspector remain synchronized. Return to overview, edit, undo, preview, save and reopen with off-canvas draft content intact.",
+        "sourceAndTestRefs": [
+          "modules/ui/shared/system-builder/SystemComposerClickEditor.tsx",
+          "modules/ui/shared/system-builder/tests/SystemComposerDefinitionReader.unit.test.ts",
+          "modules/ui/shared/system-builder/tests/SystemComposerInspector.interaction.ui.test.tsx",
+          "modules/ui/shared/system-builder/tests/SystemComposerStructureEditor.interaction.ui.test.tsx",
+          "modules/ui/shared/system-builder/tests/SystemFormComposerStyling.interaction.ui.test.tsx",
+          "modules/ui/shared/system-builder/tests/systemComposerAssetClassification.unit.test.ts",
+          "modules/ui/shared/system-builder/tests/systemComposerDraft.unit.test.ts",
+          "modules/ui/shared/system-builder/tests/systemComposerInspectorModel.unit.test.ts",
+          "modules/ui/shared/system-builder/tests/systemFormComposerDraft.unit.test.ts"
+        ]
+      },
+      {
+        "name": "Release change and host parity",
+        "plannedTasks": [
+          "parity-matrix",
+          "accessible-layout",
+          "qualified-hosts",
+          "default"
+        ],
+        "plannedCheck": "Use synthetic permitted and refused journeys. Preserve actual host boundaries. Verify baseline parity before changing only the absent preference, then re-run on the exact final candidate.",
+        "hostSpecDirectory": "dev-tools/scripts/qualification/visual-composer/e2e"
+      }
+    ],
+    "illustrativeViews": [
+      {
+        "key": "home",
+        "name": "Workspace overview",
+        "plannedTasks": [
+          "home-destinations"
+        ]
+      },
+      {
+        "key": "home-managed",
+        "name": "Managed workspace overview",
+        "plannedTasks": [
+          "home-destinations"
+        ]
+      },
+      {
+        "key": "workspace-required",
+        "name": "Choose a workspace",
+        "plannedTasks": [
+          "workspace-gates"
+        ]
+      },
+      {
+        "key": "manage",
+        "name": "Manage",
+        "plannedTasks": [
+          "system-management"
+        ]
+      },
+      {
+        "key": "compose",
+        "name": "Compose / Design overview",
+        "plannedTasks": [
+          "layers",
+          "structure"
+        ]
+      },
+      {
+        "key": "layers",
+        "name": "Compose / Layers focus",
+        "plannedTasks": [
+          "layers"
+        ]
+      },
+      {
+        "key": "layer-parent",
+        "name": "Compose / Parent layer",
+        "plannedTasks": [
+          "layers"
+        ]
+      },
+      {
+        "key": "properties",
+        "name": "Compose / Properties / Design",
+        "plannedTasks": [
+          "inspector"
+        ]
+      },
+      {
+        "key": "properties-data",
+        "name": "Compose / Properties / Data",
+        "plannedTasks": [
+          "inspector"
+        ]
+      },
+      {
+        "key": "properties-events",
+        "name": "Compose / Properties / Events",
+        "plannedTasks": [
+          "inspector"
+        ]
+      },
+      {
+        "key": "styling",
+        "name": "Compose / Styling",
+        "plannedTasks": [
+          "inspector"
+        ]
+      },
+      {
+        "key": "connections",
+        "name": "Compose / Connections",
+        "plannedTasks": [
+          "inspector"
+        ]
+      },
+      {
+        "key": "form-details",
+        "name": "Form editor / Contact details",
+        "plannedTasks": [
+          "form-composer"
+        ]
+      },
+      {
+        "key": "form-review",
+        "name": "Form editor / Review",
+        "plannedTasks": [
+          "form-composer"
+        ]
+      },
+      {
+        "key": "preview",
+        "name": "System preview",
+        "plannedTasks": [
+          "form-composer",
+          "build-checks"
+        ]
+      },
+      {
+        "key": "build-test",
+        "name": "Build and test",
+        "plannedTasks": [
+          "build-checks"
+        ]
+      },
+      {
+        "key": "publish",
+        "name": "Publish",
+        "plannedTasks": [
+          "published-actions"
+        ]
+      },
+      {
+        "key": "published-form",
+        "name": "Published form",
+        "plannedTasks": [
+          "published-actions"
+        ]
+      },
+      {
+        "key": "model-find",
+        "name": "Find Models",
+        "plannedTasks": [
+          "model-search"
+        ]
+      },
+      {
+        "key": "model-manage",
+        "name": "Manage Models",
+        "plannedTasks": [
+          "model-inventory"
+        ]
+      },
+      {
+        "key": "model-train",
+        "name": "Train Model",
+        "plannedTasks": [
+          "training-setup",
+          "training-review"
+        ]
+      },
+      {
+        "key": "model-managed",
+        "name": "Server model workspace",
+        "plannedTasks": [
+          "model-search",
+          "model-inventory"
+        ]
+      },
+      {
+        "key": "model-details",
+        "name": "Model details",
+        "plannedTasks": [
+          "model-inventory"
+        ]
+      },
+      {
+        "key": "image-desktop",
+        "name": "Image Generation",
+        "plannedTasks": [
+          "generation-input"
+        ]
+      },
+      {
+        "key": "image-managed",
+        "name": "Image Generation",
+        "plannedTasks": [
+          "generation-input"
+        ]
+      },
+      {
+        "key": "image-preview",
+        "name": "Generated image preview",
+        "plannedTasks": [
+          "generation-results"
+        ]
+      },
+      {
+        "key": "data-ingest",
+        "name": "Artifact Ingestion",
+        "plannedTasks": [
+          "files",
+          "remote-inputs"
+        ]
+      },
+      {
+        "key": "data-browse",
+        "name": "Artifact Browser",
+        "plannedTasks": [
+          "artifact-browser"
+        ]
+      },
+      {
+        "key": "data-prepare",
+        "name": "Dataset Preparation",
+        "plannedTasks": [
+          "dataset-intent"
+        ]
+      },
+      {
+        "key": "data-review",
+        "name": "Dataset Review",
+        "plannedTasks": [
+          "dataset-approval"
+        ]
+      },
+      {
+        "key": "rag",
+        "name": "RAG Databases",
+        "plannedTasks": [
+          "context-databases"
+        ]
+      },
+      {
+        "key": "packs",
+        "name": "Context Packs",
+        "plannedTasks": [
+          "context-packs"
+        ]
+      },
+      {
+        "key": "context-browse",
+        "name": "Context Browser",
+        "plannedTasks": [
+          "context-packs",
+          "context-databases"
+        ]
+      },
+      {
+        "key": "assets",
+        "name": "Browse / Definitions",
+        "plannedTasks": [
+          "asset-browse"
+        ]
+      },
+      {
+        "key": "asset-resources",
+        "name": "Browse / Resource views",
+        "plannedTasks": [
+          "asset-browse"
+        ]
+      },
+      {
+        "key": "asset-import",
+        "name": "Import Assets",
+        "plannedTasks": [
+          "package-trust"
+        ]
+      },
+      {
+        "key": "asset-studio",
+        "name": "Studio",
+        "plannedTasks": [
+          "asset-studio"
+        ]
+      },
+      {
+        "key": "asset-saved",
+        "name": "Saved",
+        "plannedTasks": [
+          "asset-studio"
+        ]
+      },
+      {
+        "key": "asset-custom",
+        "name": "Customizations",
+        "plannedTasks": [
+          "customizations"
+        ]
+      },
+      {
+        "key": "settings",
+        "name": "Desktop Settings",
+        "plannedTasks": [
+          "preferences-and-secrets",
+          "host-status"
+        ]
+      },
+      {
+        "key": "settings-managed",
+        "name": "Managed Settings",
+        "plannedTasks": [
+          "preferences-and-secrets",
+          "host-status"
+        ]
+      },
+      {
+        "key": "security",
+        "name": "Security",
+        "plannedTasks": [
+          "host-status"
+        ]
+      },
+      {
+        "key": "notifications",
+        "name": "Notifications",
+        "plannedTasks": [
+          "activity"
+        ]
+      },
+      {
+        "key": "assistant",
+        "name": "AI assistant",
+        "plannedTasks": [
+          "assistant-drawer"
+        ]
+      },
+      {
+        "key": "takeover",
+        "name": "Automation takeover request",
+        "plannedTasks": [
+          "automation-consent"
+        ]
+      }
+    ]
+  }
+}

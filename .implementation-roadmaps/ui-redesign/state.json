@@ -1,0 +1,637 @@
+{
+  "blockers": [],
+  "chunks": [],
+  "completion": null,
+  "completionSuite": "standardande2e",
+  "createdAt": "2026-12-17T14:57:18Z",
+  "currentIncrementId": null,
+  "decisions": [],
+  "discovery": {
+    "constraints": [
+      "Use the existing shared UI structure and namespaced CSS. Retain the original providers, React component identities, client instances, commands, routing, lazy boundaries and portal owners. Change renderer markup, styles, static art and presentation logic only, plus their tests and documentation.",
+      "Design standard for Redesigned: separate sidebar brand and active workspace from the page header. Preserve wide collapse and narrow menus. Use bright surfaces with blue accents for Light, charcoal with violet accents for Dark, shared typography, spacing, tab treatments, tables, fields, icons and responsive states.",
+      "Use original approved dimensional glass, mesh and copper artwork where a real destination exists. Keep a local provenance and reference record without personal details. No old orbit placeholders, unlabeled glyphs, remote artwork, new packages or dynamic content in illustrations. Show actual generated results only.",
+      "Do not copy illustrative sample records, counts, identities, controls or unsupported shortcuts. Exclude invented global search, activity feeds, recency data, fake connection indicators, device controls without a current owner, unsupported tabs and new routes. Keep real functions omitted from reference images.",
+      "Inventory by host, route, tab, overlay, role and reachable action. Record current entry, target, effect, denial, retry and planned automated witness. Cross-check all 16 inventory groups and 39 historical families plus assistant, questions and automation. Reconcile drift on the implementation candidate. The earlier map was rejected at discovery with 10 changed source hashes and five additional Desktop specifications. No history is rewritten or inherited as a pass.",
+      "Each task owns its named behavior, focused success and denial tests, visual and accessibility regression checks, affected area documentation, independent review and an owned checkpoint. Outlines are estimates of scope. Reconcile and formally assign them within each fixed story after ordered start and research. Each increment needs its own current checks and separate review.",
+      "Keep full test execution deferred until the approved cross-roadmap testing boundary. After all implementation, run the non-AI standard and end-to-end suite once, plus applicable repository gates. Keep native, performance and existing model or provider qualification separate. Unavailable checks stay pending. Human evaluation stays offline.",
+      "Cohesion review keeps a reversible version switch first, a working common shell next, then separate data preparation, model operations and authoring workflows with independent state and rollback risks. Final default activation is reversible and depends on measured parity. No increment is solely a shared primitive or a tab."
+    ],
+    "decisionRequired": false,
+    "recordedAt": "2026-12-17T14:57:18Z",
+    "securityImpact": {
+      "abuseCases": [
+        "Malformed or blocked preferences hide recovery. A remount runs an action twice. A stale view shows a foreign draft. Reflow obscures a denial, confirmation or revocation. Untrusted content becomes active markup or leaks into test evidence."
+      ],
+      "assets": [
+        "Unsaved edits, local presentation preferences, workspace and organization isolation, masked credentials, consent decisions, build and job identity."
+      ],
+      "controls": [
+        "Read only two namespaced, finite UI preferences. Default safely in memory on failure. Keep one original owner per effect, current permission checks, explicit confirmation, focus boundaries and stale-response fences. Use inert text, local artwork, synthetic tests and sanitized reports."
+      ],
+      "disposition": "security-relevant",
+      "residualRisks": [
+        "Native focus, layout, storage restrictions, out-of-order replies and real role differences need current host evidence. Keep Classic immediately accessible and block default promotion on a failed or missing parity check."
+      ],
+      "summary": "Users and administrators already have distinct capabilities. An untrusted local appearance value, duplicated mounted owner or misleading dialog could expose private data, obscure consent, replay an action or lose work. No change to existing permission or execution policy is proposed.",
+      "trustBoundaries": [
+        "Untrusted browser or renderer storage to shared layout. Existing authenticated Desktop and Managed clients to role-scoped views, modal portals and automation controls."
+      ],
+      "verification": [
+        "Switch during dirty, pending, stale, failed and denied states. Assert exact original calls, no hidden privileged actions, no sensitive storage or request changes, keyboard access and rollback on each host. Review negative results and remaining exposure before each checkpoint."
+      ]
+    },
+    "sources": [
+      {
+        "note": "Eight page keys, including Home. Check actual buttons and workspace gates.",
+        "title": "Desktop routes",
+        "url": "apps/desktop/src/renderer/routes/desktopPages.ts"
+      },
+      {
+        "note": "Nine page keys, including Security. Preserve path aliases and browser history.",
+        "title": "Managed routes",
+        "url": "apps/thin-client/src/routes/thinClientPages.ts"
+      },
+      {
+        "note": "Keep current clients, providers, route state and assistant ownership.",
+        "title": "Desktop application",
+        "url": "apps/desktop/src/renderer/App.tsx"
+      },
+      {
+        "note": "Keep authorization, browser lifecycle, workspace guards and portal boundaries.",
+        "title": "Managed application",
+        "url": "apps/thin-client/src/App.tsx"
+      },
+      {
+        "note": "Use isolated local presentation keys. Storage can be absent or throw.",
+        "title": "Shell preference example",
+        "url": "modules/ui/shared/hooks/useSidebarCollapseState.ts"
+      },
+      {
+        "note": "Keep layered shared tokens, icon and workflow components. Record the opt-in palette exception while retaining Classic.",
+        "title": "Shared renderer styling",
+        "url": "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md"
+      },
+      {
+        "note": "Keep existing shared dashboard and consistent page ownership. Limit illustrations to content cards for supported actions.",
+        "title": "Styling guidance",
+        "url": "docs/context/packs/desktop-styling.pack.md"
+      },
+      {
+        "note": "Six destination cards plus workspace status and counts. No new activity feed.",
+        "title": "Desktop Home",
+        "url": "apps/desktop/src/renderer/pages/HomePage.tsx"
+      },
+      {
+        "note": "Includes its Security destination. No Desktop-only commands.",
+        "title": "Managed Home",
+        "url": "apps/thin-client/src/pages/HomePage.tsx"
+      },
+      {
+        "note": "Current selection, focus mode, visual tree and breadcrumbs supply layer context.",
+        "title": "Composer",
+        "url": "modules/ui/shared/system-builder/SystemComposerClickEditor.tsx"
+      },
+      {
+        "note": "Preserve the nonmodal portal, transient drafts, authenticated commands and focus return.",
+        "title": "Assistant",
+        "url": "modules/ui/shared/assistant/README.md"
+      },
+      {
+        "note": "Keep the full original request, permission disclosures, save path and revocation.",
+        "title": "Automation controls",
+        "url": "modules/ui/shared/takeover/WindowTakeoverControls.tsx"
+      },
+      {
+        "note": "39 scenario families and 131 behavior rows. Separate the contributor site and original runtime scope from builder presentation.",
+        "title": "Functional UI coverage",
+        "url": "docs/operations/comprehensive-ui-automation-coverage.json"
+      },
+      {
+        "note": "Use as a lead. Reconcile changed test digests and added host specs against current code before relying on any row.",
+        "title": "Earlier source map",
+        "url": "docs/operations/comprehensive-ui-automation-current-census.json"
+      },
+      {
+        "note": "The UI retains host decisions, redaction and existing trust boundaries.",
+        "title": "Security policy",
+        "url": "docs/adr/ADR-0015-security-architecture-and-policy-boundaries.md"
+      },
+      {
+        "note": "No wider permission, approval or data disclosure through view changes.",
+        "title": "Automation threat model",
+        "url": "docs/security/headless-system-builder-threat-model.md"
+      },
+      {
+        "note": "Keep inputs bounded and passive, with explicit approved outputs.",
+        "title": "Data threat model",
+        "url": "docs/security/data-management-threat-model.md"
+      },
+      {
+        "note": "Protect query content, source identity and citations.",
+        "title": "Context threat model",
+        "url": "docs/security/context-management-threat-model.md"
+      },
+      {
+        "note": "Preserve trust checks, immutable revisions and release controls.",
+        "title": "Asset and build threat model",
+        "url": "docs/security/asset-package-authoring-and-execution-threat-model.md"
+      }
+    ],
+    "summary": "The approved design supplies visual guidance from 45 states in Light and Dark. Mounted code, tests and host wiring define what users can do. The sole new controls are for presentation. A shared renderer preference can change appearance around one mounted feature tree. Keep Classic as the fallback and first default. Propose Redesigned for unset preferences only after automated parity checks. No user approval of this plan is recorded."
+  },
+  "evidence": [],
+  "evidencePolicy": "control-plane-v1",
+  "feedback": [],
+  "finalApproval": null,
+  "history": [
+    {
+      "eventFingerprint": "296dae896810b7bb762e31529684504a5217e3b7331e01dbb86de01688ae1772",
+      "recordedAt": "2026-12-17T14:57:18Z",
+      "sequence": 1,
+      "type": "discovery-recorded"
+    },
+    {
+      "eventFingerprint": "f440528802c3b10cd0a6ae74da47ffe1233570c24799b7f115353f9e79f50fc5",
+      "recordedAt": "2026-12-17T14:57:18Z",
+      "sequence": 2,
+      "type": "roadmap-defined"
+    }
+  ],
+  "increments": [
+    {
+      "acceptanceCriteria": [
+        {
+          "description": "Make appearance a personal display choice. Show Classic and Redesigned by name. Start in Classic until the final switch is qualified. Persist the explicit version separately from the Redesigned Light or Dark setting in the current client profile. Default Redesigned to Dark when the color choice is absent. Keep Classic styling and authored system themes intact. Offer no System or Auto option.",
+          "id": "choice",
+          "qualification": "local"
+        },
+        {
+          "description": "Keep a safe way back to Classic. Show the switch without navigating away or requiring a workspace, administrator access or a successful settings read. Exercise wide, collapsed, narrow, loading, blocked, error and no-workspace shells. Ensure keyboard and focus return work. Classic must apply immediately. Reset only the presentation choices. A missing preference uses the rollout default. Invalid or inaccessible storage falls back to Classic, and an unsuccessful save keeps the session usable.",
+          "id": "recovery",
+          "qualification": "local"
+        },
+        {
+          "description": "Keep unsaved work and active tasks safe. Switch both ways without a reload, changing route, remounting the editor, moving workspace, losing unsaved input or changing existing job identity. Verify tab, selection, focus, scroll context, validation and notification state on both clients. Keep active modal and automation locks intact. If switching is unsafe, explain how to resume once the existing lock ends. Never save or discard automatically.",
+          "id": "continuity",
+          "qualification": "local"
+        },
+        {
+          "description": "Record the real feature inventory. Match every current route, tab, modal, menu, command, input, status, denial and recovery to its host, role, original owner and planned check. Reconcile the 45 example views, eight Desktop routes, nine Managed routes, 16 source inventories and 39 earlier scenario groups with current source. Include new mounted features absent from the examples. Document intentionally unmounted and external surfaces.",
+          "id": "surface-ledger",
+          "qualification": "local"
+        },
+        {
+          "description": "Constrain the version switch to presentation. Test malformed and unavailable storage, forged preferences, overlapping work and denied actions. Read and write only the two allowed preference values in their own keys. Compare original request counts, identities, permissions and outcomes. Switching must cause no feature requests, extra subscriptions, secondary data store or exposure of workspace, draft or credential content. Record remaining risks and safe rollback.",
+          "id": "security-preferences",
+          "qualification": "local"
+        }
+      ],
+      "allowPendingQualification": false,
+      "completedAt": null,
+      "completedChunks": [],
+      "deliverables": [
+        "Select and restore the UI version (Choose a UI version). Use one shared, keyboard-operable header control in both shells and a reachable equivalent on narrow or collapsed layouts. Show the active version. Keep the control reachable on Home, Settings and existing loading, no-workspace and error shells. Exercise reset and blocked storage.",
+        "Choose a separate appearance (Choose a UI version). Use scoped shared tokens around the same shell for Redesigned Light and Dark. Keep the choice separate from Classic, authored Form styling and workspace settings. Test reload, forced colors and an invalid value.",
+        "Switch while editing or waiting (Keep work in place). Keep the feature mounted and demonstrate unchanged ownership through normal page, dirty draft, delayed task, failed load and active dialog cases. Preserve the safe route back if an existing lock prevents switching.",
+        "Freeze the functional comparison (Keep work in place). Map the mounted controls and side effects on both clients. Reproduce feature entry, denial and recovery on the current baseline. Flag missing witnesses and stale references before using the map."
+      ],
+      "dependsOn": [],
+      "excluded": [
+        "Server settings, profile synchronization, storage migration, new feature flags outside the UI, duplicated routes or applications, forced reload and default activation."
+      ],
+      "id": "version-switch",
+      "number": 1,
+      "objective": "Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell.",
+      "plan": null,
+      "research": [],
+      "rollback": "Select Classic at once. If needed, disable the new presentation in the shared renderer and ignore its two local keys. Keep all original components, drafts, credentials, navigation settings and host state intact.",
+      "startedAt": null,
+      "status": "pending",
+      "title": "Switch versions without leaving the current page",
+      "verification": [
+        "Run focused shared preference tests and Desktop and Managed shell interactions. Inject blocked reads and writes, invalid values, late replies and a dirty editor. Check one visible and accessible control in each layout.",
+        "Inspect route definitions, menus, gates, lazy children and tests. Run the UI inventory checker, identify stale inputs and independently verify current source and action mappings. Do not mark stale inputs as passed.",
+        "Record the shared styling exception for Redesigned in ADR-0007 and update the owning UI guides, context and tests. Keep the Classic baseline and current architecture."
+      ],
+      "workPackages": [
+        {
+          "id": "local-choice",
+          "outcome": "The user can change the current view and return immediately, even without a workspace.",
+          "title": "Choose a UI version"
+        },
+        {
+          "id": "preserve-session",
+          "outcome": "One mounted feature keeps the active route, forms, dialogs, selections and pending work across a switch.",
+          "title": "Keep work in place"
+        }
+      ]
+    },
+    {
+      "acceptanceCriteria": [
+        {
+          "description": "Keep navigation and workspace access complete. Check every supported destination, menu group, shortcut, help hint and current-page indicator in both versions. Retain Home through the logo, sidebar collapse, compact menus, Desktop buttons and Managed history, aliases, reload and unknown paths. Distinguish the selected workspace from the active one. Check creation, change, clear, missing access, load failure, retry and stale replies. Inactive features must stay idle. Show only existing, workspace-scoped dashboard counts and destination cards. Keep unavailable, loading and partial states truthful.",
+          "id": "navigation",
+          "qualification": "local"
+        },
+        {
+          "description": "Use the approved visual direction across screens. Keep the sidebar brand and workspace above navigation and the main header independent. Use one shared set of styles, sized line icons, spacing, headings, tabs, buttons, notices and input states. Compare deterministic screenshots and layout measurements for Classic, Redesigned Light and Redesigned Dark. Cover wide, collapsed and compact layouts, focus, hover, disabled and error states. Use optimized local artwork for real destination cards. Keep decoration out of assistive text. Reject placeholders, fake controls, catalog links and remote assets.",
+          "id": "visual-contract",
+          "qualification": "local"
+        },
+        {
+          "description": "Preserve settings and operational recovery. Exercise public setting types, help, reset, save, readback, failed updates and provider or model defaults. Check scoped masked secret entry and clearing. Keep Desktop software, runtime, installer and folder controls local. Keep Managed Security status and permitted server administration on that host. Passive display must never start, install, repair or restart anything.",
+          "id": "operations",
+          "qualification": "local"
+        },
+        {
+          "description": "Make work and errors visible once. Retain the notification control before Settings, five-second toasts, bounded history, task progress, unread counts and workspace filters. Preserve inline validation, blockers, retry and cancellation. Test dismissal, keyboard return, disconnect and navigation during work. Prevent duplicate completion messages and false success.",
+          "id": "feedback",
+          "qualification": "local"
+        },
+        {
+          "description": "Preserve control over the assistant and automation. Exercise keyboard access, resize, drafts, settings return, approvals, questions, sharing, stop and retry on their existing hosts. Keep regular chat nonmodal. Preserve permission wording, save prompts, decline, revoke, suspended editors and read-only saved views. Verify focus and the same working draft return after control ends.",
+          "id": "assistance-ownership",
+          "qualification": "local"
+        },
+        {
+          "description": "Prevent access or disclosure through a visual change. Compare blocked, revoked, foreign workspace and ordinary member outcomes with the original clients. Keep private values masked and untrusted output inert. Require no stale disclosure, implicit approval, duplicate operation or new access through navigation, dialogs or toasts. Check rollback and document residual risk.",
+          "id": "security-workspace",
+          "qualification": "local"
+        }
+      ],
+      "allowPendingQualification": false,
+      "completedAt": null,
+      "completedChunks": [],
+      "deliverables": [
+        "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
+        "Select the correct workspace (Navigate and select workspaces). Preserve create, select, explicit Change, clear and active workspace semantics. Exercise duplicate, unavailable, empty and failed requests plus late results after switching.",
+        "Restyle Home and shared controls (Navigate and select workspaces). Use the six Desktop and seven Managed Home destinations and current summaries. Pair local approved art with real destinations. Exercise unavailable counts. Define shared cards, controls, accessible icons, tabs and forms with these consumers.",
+        "Update Settings without exposing secrets (Manage settings and read status). Retain applicable sections, help, validation, masked value entry, clear, folder choice, model defaults, readback and safe retries. Check unsupported settings and role denial.",
+        "Retain host-specific status and recovery (Manage settings and read status). Exercise Desktop Software status, runtime footer and explicit existing controls. Exercise Managed listener and certificate status, the existing explicit restart request, server acknowledgement and recovery. Check missing readiness and refusal.",
+        "Follow current jobs and notifications (Work with notifications and assistance). Preserve bell, unread filtering, transient feedback, announcements, dismiss, mark read, cancellation and retry behavior. Exercise a late task and a refused stop.",
+        "Keep chat, plans and questions accessible (Work with notifications and assistance). Keep the current nonmodal portal, resize, history, questions, input, sharing, approval, task controls, provider selection and settings return. Verify inert model text and a stale answer.",
+        "Show the full automation request (Work with notifications and assistance). Exercise exact permission disclosures, decline, save or cancel, approved read-only saved views, takeover, revoke and manual draft restoration. Preserve any host-specific differences."
+      ],
+      "dependsOn": [
+        "version-switch"
+      ],
+      "excluded": [
+        "New activity or recent-system queries, global search, invented shortcuts or status, substitute login or pairing, additional settings authority, new AI actions and changes to notification policy."
+      ],
+      "id": "workspace-shell",
+      "number": 2,
+      "objective": "Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules.",
+      "plan": null,
+      "research": [],
+      "rollback": "Switch to Classic and revert only the affected presentation rules or markup. Keep the version switch, single original workspace and assistant trees, suspension, notification sources and permissions.",
+      "startedAt": null,
+      "status": "pending",
+      "title": "Apply the design to the workspace and its controls",
+      "verification": [
+        "Exercise current shell, workspace gate, dashboard, notification, shared settings, assistant and takeover interaction tests with synthetic states and both host clients. Add keyboard, stale response, masked-state and screenshot comparisons.",
+        "Check the supported pages, lazy loads, portal stacking, focused task recovery, host-specific controls and request counts. Compare Home and the shared controls against the approved layout at 320, 390, 820, 1366 and 1660 pixels."
+      ],
+      "workPackages": [
+        {
+          "id": "workspace-navigation",
+          "outcome": "Users can reach every current destination and tell which workspace is active at every width.",
+          "title": "Navigate and select workspaces"
+        },
+        {
+          "id": "operational-controls",
+          "outcome": "Authorized users retain all existing settings, software, runtime and security controls.",
+          "title": "Manage settings and read status"
+        },
+        {
+          "id": "assistance",
+          "outcome": "Users can follow work, ask for help and control automation while keeping authority and drafts.",
+          "title": "Work with notifications and assistance"
+        }
+      ]
+    },
+    {
+      "acceptanceCriteria": [
+        {
+          "description": "Retain source selection and progress. Keep all four Data or Artifacts tabs and existing files, provider and website flows. Check actual file selection, exact revisions, progress, cancellation, interruption, resume, refresh and retry. Prevent duplicate registration. Preserve the original source choices on failure and report policy blocks without suggesting a bypass.",
+          "id": "ingestion",
+          "qualification": "local"
+        },
+        {
+          "description": "Preserve artifact actions and visibility. Check search, filter, paging, detail, provenance and bounded text, structured, PDF, image, Parquet and unsupported previews. Keep markup inert and internal metadata hidden. Exercise authorized export and publication with the exact destination and visibility choice. Retain repository creation approval, typed deletion, backing state, refusal and retry.",
+          "id": "artifacts",
+          "qualification": "local"
+        },
+        {
+          "description": "Protect the full preparation and review workflow. Cover all ten source formats, three input modes and nine task types against the current capability matrix. Exercise compatible controls, unavailable OCR, output shape, advanced model settings and memory choices. Retain checks, row review, correction, rejection, quarantine, explicit approval and supported split, version and lineage views. Stale changes, duplicate submission and cancellation cannot save an unintended version.",
+          "id": "preparation",
+          "qualification": "local"
+        },
+        {
+          "description": "Keep every Context tab and handoff accessible. Exercise RAG Databases, Context Packs and Context Browser. Retain both manual and source-based authoring, processing choices, review, citation navigation, save, discard, reopen and supported downloads. Verify database creation, source freshness, query, rebuild, confirmed deletion and return to the exact artifact. Preserve draft and failure behavior when sources, models or devices are unavailable.",
+          "id": "context",
+          "qualification": "local"
+        },
+        {
+          "description": "Keep source data within its approved scope. Test unsafe content, blocked destinations, missing credentials, cross-workspace switches and stale results in each affected workflow. Verify exact approved operations, bounded previews, disposal of temporary display resources and no extra external calls. Keep private rows and prompts out of evidence. Record remaining risks and check Classic fallback.",
+          "id": "security-content",
+          "qualification": "local"
+        }
+      ],
+      "allowPendingQualification": false,
+      "completedAt": null,
+      "completedChunks": [],
+      "deliverables": [
+        "Upload and resume files (Acquire and inspect artifacts). Exercise single and multi-file selection, bounded progress, interruption, resume, cancel and retry. Preserve the selected source on failure and completed activity on success.",
+        "Select provider files and website sources (Acquire and inspect artifacts). Retain public and private repository selection, revisions and credential prompts. Cover pages, sitemap, refresh, provenance, policy denial and unavailable network.",
+        "Inspect, publish and remove artifacts (Acquire and inspect artifacts). Check search, filters, paging, preview formats, detail, backing, export, explicit repository destinations, private choice and typed deletion. Reject stale detail, unauthorized writes and invalid previews.",
+        "Choose task and output shape (Prepare and review datasets). Compare all supported task and source combinations, merge and creation modes, task-specific fields, generation settings, adaptive constraints and opt-in memory choices. Expose invalid combinations before work starts.",
+        "Curate and save datasets (Prepare and review datasets). Exercise progress, Standard and Strict checks, quarantine, row editing, approval, split output and review of saved versions. Verify cancellation, failed save and stale approval leave prior versions unchanged.",
+        "Author manual and source packs (Build and inspect context). Retain cleaning, chunking, installed-model choices, topics, citations, review, save, discard, reopen and download. Reject active content and stale sources.",
+        "Inspect and query saved context (Build and inspect context). Exercise source handoff, embedding settings, chunk review, search, citations, freshness, rebuild and confirmed removal in the browser. Show missing dependencies and rejected access accurately."
+      ],
+      "dependsOn": [
+        "workspace-shell"
+      ],
+      "excluded": [
+        "Changes to collection, transformation, OCR, training, retrieval, storage, model quality, publication policy and currently unsupported formats, version actions or destinations."
+      ],
+      "id": "data-context",
+      "number": 3,
+      "objective": "Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host.",
+      "plan": null,
+      "research": [],
+      "rollback": "Return the affected views to Classic without changing accepted tasks, transfer identity, staged files, saved artifacts, immutable datasets, context indexes or approvals.",
+      "startedAt": null,
+      "status": "pending",
+      "title": "Prepare data and build context",
+      "verification": [
+        "Run focused host ingestion, artifact browser, preparation, review, Context and preview interactions. Drive success, refusal, retry and late results with controlled clients and compare exact original requests.",
+        "Cross-check the task and format registries and supported output oracles. Use synthetic fixtures, keyboard, responsive and visual comparisons on both clients. Real storage, model and provider execution stays with its existing owner."
+      ],
+      "workPackages": [
+        {
+          "id": "source-artifacts",
+          "outcome": "Users can import supported sources, follow work, inspect provenance and choose an authorized destination.",
+          "title": "Acquire and inspect artifacts"
+        },
+        {
+          "id": "dataset-versions",
+          "outcome": "Users can configure each compatible task, correct rows and save approved versions.",
+          "title": "Prepare and review datasets"
+        },
+        {
+          "id": "context-resources",
+          "outcome": "Users can create, inspect, query and maintain their existing packs and databases.",
+          "title": "Build and inspect context"
+        }
+      ]
+    },
+    {
+      "acceptanceCriteria": [
+        {
+          "description": "Retain the supported ways to find models. Keep Desktop Find Models, Manage Models and Train Model. Keep Managed browse, results, server inventory, details, files and diagnostics. Do not expose Desktop training on Managed. Compare current host filters, search, result metadata, supported paging and selected details. Distinguish an unavailable lookup from empty results. An explicit save or download must use exactly the chosen model.",
+          "id": "search",
+          "qualification": "local"
+        },
+        {
+          "description": "Keep lifecycle and ownership visible. Check queue, progress, return after navigation, supported retry, validation, warnings, detail and metadata controls on each host. Keep server files distinct from Desktop folders. Never describe record deletion as confirmed file removal. Preserve confirmation and unavailable actions.",
+          "id": "inventory",
+          "qualification": "local"
+        },
+        {
+          "description": "Preserve Desktop training and review. Exercise all nine task configurations, compatible model and dataset choices, schedule, advanced controls, resource approval and supported destinations. Compare observation after leaving and returning, progress, cancellation, failure, private review and explicit save or discard. A refused stop cannot appear complete. Do not publish results automatically.",
+          "id": "training",
+          "qualification": "local"
+        },
+        {
+          "description": "Keep the image workflow and real previews. Exercise all existing model, runtime, reference, dependency, prompt, sampler, seed, dimension, schedule and output choices where supported. Keep the exact task and draft through navigation, cancellation and retry. Reopen a decoded result through the current artifact route. An unavailable runtime, corrupted result or failed save must not show false success or duplicate registration.",
+          "id": "generation",
+          "qualification": "local"
+        },
+        {
+          "description": "Preserve the boundary between viewing and executing. Use inert provider metadata and check invalid references, blocked operations, late replies and foreign workspaces. No automatic launch, transfer, setup or approval may follow a display change. Retain host-owned resource and path decisions, sanitized diagnostics and explicit consent in both versions. Verify rollback and document residual exposure.",
+          "id": "security-models",
+          "qualification": "local"
+        }
+      ],
+      "allowPendingQualification": false,
+      "completedAt": null,
+      "completedChunks": [],
+      "deliverables": [
+        "Find and save references (Find and manage models). Restyle task and provider filters, supported paging, results and selection details. Verify empty, rejected, stale and retry states. Saving a reference must not download files.",
+        "Observe downloads and manage inventory (Find and manage models). Keep progress, metadata, validation, warnings, supported files and folder actions, record deletion and diagnostics distinct. Test cancellation, unavailable files and denied changes.",
+        "Choose compatible training inputs (Configure and follow training). Exercise every task family, input selection, approach, schedule, advanced settings, output and resource consent. Keep incompatible choices blocked.",
+        "Follow and review training (Configure and follow training). Exercise active work after navigation, observation on return, refused cancellation, private results, save, retry and discard. No automatic publish or registration.",
+        "Configure an image task (Generate and recover images). Check compatible checkpoints, references, latent inputs, prompts, dimensions, seed, sampling, schedule, output and dependency disclosures. Show unsupported inputs and unavailable runtime.",
+        "Recover and inspect results (Generate and recover images). Exercise queued and running states, navigation, cancel, finalization, preview, registration, retry and exact artifact handoff. Check corrupt output and late completion."
+      ],
+      "dependsOn": [
+        "data-context"
+      ],
+      "excluded": [
+        "New model operations or providers, Managed training UI, unmounted file controls, model or image quality changes, worker changes, automatic setup, fabricated popularity or license metadata and mockup images used as actual generation results."
+      ],
+      "id": "models-images",
+      "number": 4,
+      "objective": "Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports.",
+      "plan": null,
+      "research": [],
+      "rollback": "Select Classic and restore affected list and workflow views. Keep current downloads, execution owners, task IDs, input and result references, cancellation and review states unchanged.",
+      "startedAt": null,
+      "status": "pending",
+      "title": "Find models, train on Desktop and generate images",
+      "verification": [
+        "Run both host model feature suites plus Desktop training observation and image interaction tests. Compare finite fixtures for every supported configuration and unsuccessful result. Check narrow and wide search selection, command reachability, keyboard and image decoding.",
+        "Check provider and runtime call counts, stale workspace response handling and missing dependencies without contacting providers or loading models. Existing physical execution and quality qualifications remain separate."
+      ],
+      "workPackages": [
+        {
+          "id": "model-catalog",
+          "outcome": "Users see the correct selection, inventory, progress and supported actions for their host.",
+          "title": "Find and manage models"
+        },
+        {
+          "id": "desktop-training",
+          "outcome": "Desktop users can review compatible choices, run a task and decide what to keep.",
+          "title": "Configure and follow training"
+        },
+        {
+          "id": "image-results",
+          "outcome": "Users can configure existing image tasks, monitor them and reopen their own results.",
+          "title": "Generate and recover images"
+        }
+      ]
+    },
+    {
+      "acceptanceCriteria": [
+        {
+          "description": "Keep all five Assets tabs and their current actions. Check Browse, Import Assets, Studio, Saved and Customizations. Cover definitions, resources, packs, filters, sparse results, detail, help, starter download and package inspection. Verify validation, edits, draft save and reload, explicit review, publication, derived changes, history and discard. Preserve read-only bases, source versions, partial recovery and existing trust gates.",
+          "id": "assets",
+          "qualification": "local"
+        },
+        {
+          "description": "Keep the complete Systems lifecycle accessible. Retain Manage, Compose and Publish. Exercise creation, listing, search, status, paging, duplicate, preview, open, archive and restore. Compare revision and release identity after navigation, refresh and workspace changes. Do not replace a dirty draft with a later list response.",
+          "id": "systems",
+          "qualification": "local"
+        },
+        {
+          "description": "Show only what the user is editing. Render the selected page with its editable contents, a container with its own contents, or the selected field alone. Exclude ancestors and siblings outside that scope from the canvas and its keyboard order. Keep the hierarchy, selection and breadcrumb synchronized with Properties, Styling and current property groups. Support keyboard navigation, return to the parent and overview. A removed or stale selection must fall back safely. Selection changes alone must leave serialized drafts, history, validation, placement, links and saves untouched. Verify hidden siblings survive editing, undo, save and reopen.",
+          "id": "focus",
+          "qualification": "local"
+        },
+        {
+          "description": "Retain all supported editor operations. Exercise layouts, add and search dialogs, slot compatibility, move, order, reparent, removal, undo, redo, schema editing, data and event controls, styling and connections where mounted. Check Form pages, direct fields, messages, appearance, routing, actions, preview and supported migrations. Compare saved structure, configuration, resources and versions with Classic. A preview must never perform a live submission.",
+          "id": "authoring",
+          "qualification": "local"
+        },
+        {
+          "description": "Preserve original release and runtime entry. Exercise build and test on an exact saved revision, readiness, evidence, approval, publication and every lifecycle action currently offered. Check the actual published Form and supported conversation entry. Keep Desktop window and Managed server behavior separate. Prevent dirty, stale or duplicate launches and preserve original error recovery.",
+          "id": "release",
+          "qualification": "local"
+        },
+        {
+          "description": "Retain trust, privacy and release checks. Verify invalid packages, unsupported styling, untrusted data, foreign resources, stale revisions and denied execution cannot bypass current controls. Hidden layers cannot drop validation or permission checks. Preserve sandbox, secret masking, target approval and immutable records. Verify safe fallback and record unresolved risks.",
+          "id": "security-authoring",
+          "qualification": "local"
+        }
+      ],
+      "allowPendingQualification": false,
+      "completedAt": null,
+      "completedChunks": [],
+      "deliverables": [
+        "Browse definitions and resources (Browse and author assets). Exercise packs, exact search, help, filters, paging, safe descriptors and detail. Check sparse results, late detail and read-only bases.",
+        "Inspect before importing (Browse and author assets). Exercise the starter download, package selection, issues, provenance and capability review. Keep explicit installation distinct from trust and reject malformed or denied packages.",
+        "Edit and review saved work (Browse and author assets). Keep all Studio sections, resource selection, validation, save, reopen, immutable snapshot review and publication. Check invalid review and legacy draft recovery.",
+        "Customize an exact base (Browse and author assets). Keep sparse overrides, comparison, save, review, publish, history, reopen and discard choices. Reject changed bases and stale writes.",
+        "Find and maintain systems (Manage and publish systems). Check blank and template creation, search, filters, paging, preview, opening, duplicate, archive, restore and revision refresh. Keep concurrent drafts safe.",
+        "Focus a page, container or field (Edit one layer at a time). Reuse current selection, visual tree and breadcrumb. Focus existing nodes and move up or back to overview without changing the draft. Handle a deleted, hidden or stale selection safely.",
+        "Change the real hierarchy (Edit one layer at a time). Keep layout, candidate filtering, modal search, compatibility, insertion, reorder, move, reparent, removal and undo or redo. Verify an invalid move has no effect and a hidden sibling survives saving.",
+        "Edit properties and connections (Edit one layer at a time). Exercise every mounted property group, styling, supported resource assignments, validation, event or connection controls, preview and migration. Reject unsupported references and unsafe input.",
+        "Edit forms in context (Edit one layer at a time). Keep actual dynamic pages, direct fields, field and element configuration, buttons, messages, routing, action mapping and preview. Verify invalid paths, save, reopen and unsaved navigation behavior.",
+        "Build and test an exact revision (Manage and publish systems). Preserve save, revision choice, dependency readiness, validation diagnostics, preview, Build and test entry, report and explicit approval. Block dirty, archived and stale targets.",
+        "Manage a published system (Manage and publish systems). Exercise explicit publication, mounted lifecycle choices, published Forms and host-specific runtime entry. Verify denied and stale effects, target identity and no duplicate launch."
+      ],
+      "dependsOn": [
+        "models-images"
+      ],
+      "excluded": [
+        "A new editor engine, component types, schema, data migration, drag workflow, new validation, build commands, generic Run and Test, runtime renderer redesign and new execution authority."
+      ],
+      "id": "build-systems",
+      "number": 5,
+      "objective": "Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path.",
+      "plan": null,
+      "research": [],
+      "rollback": "Return to Classic on the same draft and active system. Remove the focused projection and presentation changes only. Preserve the original history, placements, versions, saved builds, approvals and release clients.",
+      "startedAt": null,
+      "status": "pending",
+      "title": "Design assets and systems with focused Layers",
+      "verification": [
+        "Run focused shared Asset Library, Studio, customization, System management, Composer structure, inspector, Form, build modal and publication tests with both host wrappers.",
+        "Replay nested edits, invalid placements, unsaved navigation, validation failure, stale dependencies, review conflicts and denied release. Compare exact serialized outputs and effect counts before and after a version switch.",
+        "Use automated tree, breadcrumb and keyboard checks, approved page, container and field screenshots, narrow reflow and preview isolation. Confirm existing runtime entry without modifying the standalone runtime."
+      ],
+      "workPackages": [
+        {
+          "id": "asset-authoring",
+          "outcome": "Users can inspect, import, edit, customize and review through the existing asset lifecycle.",
+          "title": "Browse and author assets"
+        },
+        {
+          "id": "composer",
+          "outcome": "Users can navigate the full system, focus a page, container or field and edit through the existing controls.",
+          "title": "Edit one layer at a time"
+        },
+        {
+          "id": "build-release",
+          "outcome": "Users retain all current lifecycle, build, approval, published form and runtime entry controls.",
+          "title": "Manage and publish systems"
+        }
+      ]
+    },
+    {
+      "acceptanceCriteria": [
+        {
+          "description": "Account for every current control on both hosts. Map all mounted routes, actions, conditional controls, dialogs, errors and recoveries to passing automated checks in Classic, Redesigned Light and Redesigned Dark. Compare names, access, required inputs, original requests, results and safe refusals. Resolve every difference in scope against actual host behavior. No unsupported operation may appear. No missing, skipped or stale case may count as a pass.",
+          "id": "parity",
+          "qualification": "local"
+        },
+        {
+          "description": "Verify visual consistency and accessibility. Compare deterministic full-page and component screenshots at 320, 390, 820, 1366 and 1660 pixels. Check keyboard order, names, roles, focus visibility and return, popup containment, announcements, contrast, zoom, reduced motion, forced colors and responsive reflow. Reject hidden actions, overlapping text, clipped controls, unapproved visual changes and unresolved automated accessibility findings. Keep human preference studies outside technical acceptance.",
+          "id": "visual",
+          "qualification": "local"
+        },
+        {
+          "description": "Prove the design works on real clients. Run representative automated journeys in packaged Desktop and an isolated Managed browser with allowed and denied roles. Verify actual reload, storage failure, navigation, native focus and zoom, pending activity, editor continuity and safe rollback in each presentation. Measure startup, list and picker use, canvas opening and edit response on controlled profiles. Record repetitions, median, tail timings and failures against existing budgets or a comparison rule declared before testing. Retain actual host evidence on the final candidate.",
+          "id": "hosts",
+          "qualification": "controlled-environment"
+        },
+        {
+          "description": "Apply the new default only after parity passes. Keep Classic as the default through the functional and host comparison. Then choose Redesigned for a missing version and Dark for an unset Redesigned appearance. Respect an explicit Classic, Redesigned, Light or Dark choice. Keep invalid or blocked storage safe. Demonstrate reset, immediate Classic recovery and reversal of the unset default without removing user preferences. Repeat checks after changing the default.",
+          "id": "default",
+          "qualification": "local"
+        },
+        {
+          "description": "Check the final permission and privacy boundaries. Compare authorized and refused behavior across versions, hosts and roles. Verify no route, command, credential, private payload, storage or runtime authority is added. Keep original approvals and stale-response protection. Review the final change set and sanitized evidence independently. Confirm Classic rollback is equally safe and identify any residual risk before completion.",
+          "id": "security-final",
+          "qualification": "local"
+        }
+      ],
+      "allowPendingQualification": false,
+      "completedAt": null,
+      "completedChunks": [],
+      "deliverables": [
+        "Compare complete mounted action coverage (Verify access on both hosts). Run current control and refusal mappings on both clients across all three presentations. Close missing or stale mappings and ensure role differences and every supported entry point are accounted for.",
+        "Check views under real layout constraints (Verify access on both hosts). Compare deterministic visual baselines with actual UI, keyboard paths, announcements, zoom, contrast, forced colors and reduced motion. Fix clipped, obscured or unreachable controls and repeat checks.",
+        "Verify real host journeys (Verify access on both hosts). Exercise the packaged Desktop app and deployed test Managed client in isolated profiles. Check normal and denied journeys, recovery, storage, task and editor continuity. Record bounded performance observations and failures.",
+        "Promote and reverse the default (Change the default safely). Only after baseline parity passes, change the unset-version fallback. Test clean, explicit, reset, corrupt and restricted profiles, returning to Classic and a fallback-only rollback. Repeat affected host checks on the exact final candidate."
+      ],
+      "dependsOn": [
+        "build-systems"
+      ],
+      "excluded": [
+        "Removing Classic, unrestricted rollout or production changes, new user studies, contributor site redesign, native runtime changes and requalification of unrelated provider, training or model outcomes."
+      ],
+      "id": "qualified-default",
+      "number": 6,
+      "objective": "After current host parity is demonstrated, start users who have no explicit preference in Redesigned. Respect saved choices, retain Classic and prove a safe return path.",
+      "plan": null,
+      "research": [],
+      "rollback": "Restore Classic as the unset default or select Classic now. Retain explicit user choices, original behavior and approved access checks. A rollback needs no migration, credential reset, runtime action or backend release.",
+      "startedAt": null,
+      "status": "pending",
+      "title": "Verify both clients and make the redesign the default",
+      "verification": [
+        "Use the current action matrix and existing isolated host runners. Exercise representative real integrations, include failed setup and cleanup in the result, and check normal and denied outcomes. Record performance with source, profile, workload, repeat count, median and p95. Keep sensitive content out of captures.",
+        "Keep Classic the fallback until parity evidence is valid. Re-run affected checks and the real host comparison after the default change. Do not promote on missing evidence. Revert the default if the candidate fails.",
+        "At the authorized final testing boundary, after all tasks are implemented, run npm run test:standardande2e once and applicable docs, architecture, agent-support and build gates. Require current increment and overall receipts, separate review and final user sign-off. No other roadmap gets a pass."
+      ],
+      "workPackages": [
+        {
+          "id": "parity",
+          "outcome": "Every original workflow has a checked route through each presentation with equivalent behavior and recovery.",
+          "title": "Verify access on both hosts"
+        },
+        {
+          "id": "activation",
+          "outcome": "Only profiles with no saved version start in Redesigned after qualification. Users can choose Classic immediately.",
+          "title": "Change the default safely"
+        }
+      ]
+    }
+  ],
+  "name": "Desktop and Managed UI redesign",
+  "objective": "Apply the approved presentation to both builder clients. Let users switch versions without losing work. Preserve every existing host-specific function and effect, and keep Classic available.",
+  "paths": {
+    "report": "docs/tmp/ui-redesign-implementation-report.md",
+    "roadmap": "docs/ui-redesign-implementation-roadmap.md",
+    "state": ".implementation-roadmaps/ui-redesign/state.json"
+  },
+  "resumeAudits": [],
+  "roadmapApproval": null,
+  "schemaVersion": 1,
+  "slug": "ui-redesign",
+  "status": "roadmap-review",
+  "updatedAt": "2026-12-17T14:57:18Z"
+}
