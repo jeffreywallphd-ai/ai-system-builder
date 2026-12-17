@@ -64441,6 +64441,77 @@ for _handoff_check in SETUP_HANDOFF_PROFILES - {"headless-setup-handoff-node", "
     _handoff_profile["sources"] = tuple(dict.fromkeys((*_handoff_profile["sources"], *SETUP_HANDOFF_SCOPE)))
 
 
+# BEGIN UI VERSION SHELL PROFILES
+UI_VERSION_SHELL_VITEST = "ui-version-shell-vitest"
+UI_VERSION_SHELL_NODE = "ui-version-shell-node"
+UI_VERSION_SHELL_HOSTS = (
+    "apps/desktop/src/renderer/components/layout/AppShell.tsx",
+    "apps/thin-client/src/components/layout/AppShell.tsx",
+)
+UI_VERSION_SHELL_VITEST_FILES = (
+    "dev-tools/scripts/qualification/tests/version-switch-hosts.ui.test.tsx",
+    "modules/ui/shared/components/tests/InterfaceVersionControl.ui.test.tsx",
+    "apps/thin-client/src/tests/app-shell-visible-page.ui.test.tsx",
+    "apps/thin-client/src/tests/app-workspace-route-boundary.ui.test.tsx",
+    "apps/desktop/src/renderer/features/assistant/tests/assistant-shell.ui.test.tsx",
+    "apps/thin-client/src/features/assistant/tests/assistant-shell.ui.test.tsx",
+)
+UI_VERSION_SHELL_NODE_FILES = (
+    "apps/desktop/src/renderer/tests/app-shell-visible-page.ui.test.tsx",
+    "apps/desktop/src/renderer/tests/app-workspace-route-boundary.ui.test.tsx",
+    "modules/ui/shared/components/tests/ModalDialog.unit.test.tsx",
+    "modules/ui/shared/notifications/tests/notificationMigrationGuard.unit.test.ts",
+)
+UI_VERSION_SHELL_SCOPE = (
+    *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES[:2],
+    "modules/ui/shared/components/InterfaceVersionControl.tsx",
+    "modules/ui/shared/components/README.md",
+    "modules/ui/shared/notifications/tests/notificationMigrationInventory.ts",
+    "modules/ui/shared/styles/components/shell.css",
+    "modules/ui/shared/styles/README.md",
+    "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md",
+    "docs/context/packs/desktop-styling.pack.md",
+)
+UI_VERSION_SHELL_CATALOG = "dev-tools/helpers/control_plane/catalog.py"
+UI_VERSION_SHELL_ROUTING_SCOPE = (
+    UI_VERSION_SHELL_CATALOG,
+    "dev-tools/helpers/tests/test_control_plane_ui_version_shell.py",
+    "docs/diagnostics/ai-development-control-plane.md",
+)
+UI_VERSION_SHELL_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_ui_version_shell"
+PUBLISHED_FORM_CHECKS.update({
+    UI_VERSION_SHELL_VITEST: {
+        "sources": UI_VERSION_SHELL_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", *UI_VERSION_SHELL_VITEST_FILES),
+    },
+    UI_VERSION_SHELL_NODE: {
+        "sources": UI_VERSION_SHELL_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *UI_VERSION_SHELL_NODE_FILES),
+    },
+})
+
+
+def _ui_version_shell_routing_only(root: Path) -> bool:
+    if not _DeferredSupport(root, UI_VERSION_SHELL_ROUTING_SCOPE):
+        return False
+    try:
+        with confined_path(root, UI_VERSION_SHELL_CATALOG).open("rb") as stream:
+            data = stream.read(8 * 1024 * 1024 + 1)
+        if len(data) > 8 * 1024 * 1024:
+            return False
+        lines = data.decode("utf8").replace("\r\n", "\n").splitlines(keepends=True)
+        for label in ("PROFILES", "ADMISSION", "ROUTING"):
+            begin, end = ("# " + marker + " UI VERSION SHELL " + label + "\n" for marker in ("BEGIN", "END"))
+            if lines.count(begin) != 1 or lines.count(end) != 1:
+                return False
+            first, last = lines.index(begin), lines.index(end)
+            if first >= last:
+                return False
+            del lines[first:last + 1]
+        return hashlib.sha256("".join(lines).encode()).hexdigest() == "5f2986e46facec279c18f1da87f53455e6033fdcfc95ff7c945f49d59763d1fa"
+    except (OSError, UnicodeError, ControlError):
+        return False
+# END UI VERSION SHELL PROFILES
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -64773,6 +64844,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         # retain conservative coverage; this is never final qualification.
         required.difference_update(set(PUBLISHED_FORM_CHECKS) - set(ASSET_WINDOW_DESKTOP_CHECKS) - explicit_required)
         required.update(ASSET_WINDOW_DESKTOP_CHECKS)
+# BEGIN UI VERSION SHELL ADMISSION
+    ui_version_shell_scope = (
+        UI_VERSION_SHELL_VITEST in explicit_required
+        and "focused-tests" not in explicit_required
+        and bool(paths) and set(paths) <= set(UI_VERSION_SHELL_SCOPE)
+        and _DeferredSupport(root, (*UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES, *UI_VERSION_SHELL_NODE_FILES))
+    )
+    if UI_VERSION_SHELL_VITEST in explicit_required:
+        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope else "focused-tests")
+# END UI VERSION SHELL ADMISSION
     profile_sources = {name: _profile_coverage_sources(name, explicit_required) for name in required if name in PUBLISHED_FORM_CHECKS}
     covered = {p: [c["id"] for c in checks
                    if (any(fnmatch.fnmatchcase(p, pat) for pat in c["patterns"]) and not (
@@ -69772,6 +69853,30 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else HEADLESS_SYSTEM_PORTFOLIO_PROFILES & present
             covered[name] = sorted(set(covered[name]) & present | related)
+# BEGIN UI VERSION SHELL ROUTING
+    if ui_version_shell_scope and {UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE} <= {c["id"] for c in selected}:
+        # The exact host and shared presentation checks now own every path.
+        # Leave all other selected checks and explicitly broad work intact.
+        selected = [check for check in selected if check["id"] != "focused-tests"]
+        for name in paths:
+            covered[name] = [check for check in covered[name] if check != "focused-tests"]
+    if (set(paths) == set(UI_VERSION_SHELL_ROUTING_SCOPE)
+            and explicit_required <= {"documentation", "agent-support", "architecture"}
+            and _ui_version_shell_routing_only(root)):
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        focused = "dev-tools.helpers.tests.test_control_plane_focused.FocusedPythonCollectionTests"
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+            UI_VERSION_SHELL_CONTROLLER,
+            focused + ".test_automatic_test_selection_keeps_ai_exclusion_and_empty_refusal",
+            focused + ".test_automatic_test_selection_refuses_escaping_paths_before_collection",
+            focused + ".test_test_only_selection_retains_the_three_hundred_file_bound",
+            focused + ".test_automatic_test_only_execution_runs_every_case_and_keeps_failure"]
+        controller["timeout"] = 120
+        routing_checks = {"control-plane", "documentation", "agent-support", "architecture"}
+        selected = [check for check in selected if check["id"] in routing_checks]
+        for name in paths:
+            covered[name] = [check for check in covered[name] if check in routing_checks]
+# END UI VERSION SHELL ROUTING
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

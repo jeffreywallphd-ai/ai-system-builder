@@ -6443,6 +6443,15 @@ denial checks before collection. The policy check scores synthetic metadata
 fixtures. It runs no hosts or models and cannot qualify the portfolio. Record
 the real Desktop, Managed, and protocol results through their owning tasks.
 
+The `ui-version-shell-vitest` check runs the shared version control, both app
+shells and their original browser interactions. An exact, opted-in shell
+change with all required source and test files present also runs
+`ui-version-shell-node`. The two profiles replace only redundant generic
+directory selection for that change. Explicit generic checks, other product
+paths and missing fixture inputs retain conservative coverage. Other selected
+feature, documentation and architecture checks remain in the plan. These
+local checks do not replace packaged Desktop or server qualification.
+
 The source-to-RAG portfolio uses the existing Context journeys and a fixed
 host runner. Supply the verified local `VISUAL_COMPOSER_CONTEXT_MODEL_ACQUISITION`
 reference and the existing Context `PYTHON` environment. Select `desktop` or
