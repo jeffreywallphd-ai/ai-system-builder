@@ -1,4 +1,5 @@
 import type {HeadlessAssetTrustValue} from "./headless-asset-trust";
+import type {HeadlessSettingsReadiness} from "./headless-settings-readiness";
 import type {HeadlessSystemLifecycleInputs} from "./headless-system-lifecycle-inputs";
 import type {HeadlessPreparedSystemDesignChange} from "./headless-system-design-preparation";
 import type {HeadlessPreparedSystemBuild} from "./headless-system-build-preparation";
@@ -132,6 +133,7 @@ export type HeadlessReadResult =
       readonly workspaceId: WorkspaceId; readonly displayName: string;
     }[] }
   | { readonly ok: true; readonly operation: "workspaces.status"; readonly value: HeadlessWorkspaceStatus }
+  | { readonly ok: true; readonly operation: "settings.readiness"; readonly value: HeadlessSettingsReadiness }
   | { readonly ok: true; readonly operation: "systems.list"; readonly value: readonly HeadlessSystemSummary[] }
   | { readonly ok: true; readonly operation: "systems.read"; readonly value: HeadlessSystemSummary }
   | { readonly ok: true; readonly operation: "systems.snapshot"; readonly value: HeadlessSavedSnapshot }

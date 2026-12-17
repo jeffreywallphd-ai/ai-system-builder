@@ -24,6 +24,13 @@ before releasing the result. An enabled Managed connection uses its original
 workspace scope throughout the request. A different workspace requires a new
 browser selection and a new scoped connection.
 
+`settings.readiness` takes one exact host incarnation and workspace. The result
+contains the effective Python device and precision, the image processor
+preference, and the existing Python lifecycle state if available. An absent
+runtime state is `not-checked`. Decode only those finite values and verify the
+original host and workspace. This read requires an explicit trusted grant.
+Existing paired clients keep their current operations.
+
 ## Images
 
 Image support requires explicit host composition. The generic read family does

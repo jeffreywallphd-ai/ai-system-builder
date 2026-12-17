@@ -39,6 +39,7 @@ test("accepts only the declared finite read inputs and returns a detached reques
     "host.describe": {},
     "workspaces.list": { hostIncarnationId: host },
     "workspaces.status": scope,
+    "settings.readiness": scope,
     "systems.list": scope,
     "systems.read": target,
     "systems.prepare-build": {...target, baseRecordRevision: 1, baseRevisionId: "revision.1", idempotencyKey: host},
@@ -100,8 +101,9 @@ test("accepts only the declared finite read inputs and returns a detached reques
       recipe: {kind: "provided-instruction-rows-v1", inputColumn: "question", outputColumn: "answer"},
       split: {trainRatio: 0.8, validationRatio: 0.1, testRatio: 0.1, seed: 42}, qualityPreset: "recommended"},
   };
-  assert.deepEqual([...HEADLESS_READ_OPERATIONS].sort(), Object.keys(inputs).sort());
-  for (const operation of HEADLESS_READ_OPERATIONS) {
+  const recognized = [...HEADLESS_READ_OPERATIONS, "settings.readiness"] as const;
+  assert.deepEqual([...recognized].sort(), Object.keys(inputs).sort());
+  for (const operation of recognized) {
     const original = { version, operation, input: { ...inputs[operation] } };
     const result = parseHeadlessReadRequest(original, host);
     assert.deepEqual(result, { ok: true, request: original });

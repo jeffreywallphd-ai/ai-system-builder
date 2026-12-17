@@ -21,6 +21,7 @@ import {observeOriginalHeadlessPromise} from "../../shared/composition/originalH
 import type {OrdinaryConversationAdmission} from "../../shared/composition/composeOrdinaryConversationInvocation";
 import {createWorkspaceId} from "../../../contracts/workspace";
 import {composeDesktopAssistantSecrets, desktopAssistantSettingDefinitions} from "./composeDesktopAssistantSettings";
+import {ReadHeadlessSettingsReadinessUseCase} from "../../../application/use-cases/workspace/read-headless-settings-readiness.use-case";
 import type {HeadlessSystemOperationNativePorts} from "../../shared/composition/headlessSystemOperationHost";
 import {composeHeadlessSystemReleasePreparation, composeHeadlessSystemReleaseTestRead, type OwnedSystemReleaseTestReader} from "../../shared/composition/headlessSystemReleasePreparation";
 import {readAssetDerivedCustomizationDraftViewQuery, type ReadAssetDerivedCustomizationDraftViewQuery} from "../../../contracts/asset-authoring";
@@ -2580,6 +2581,8 @@ export function composeDesktopHost(
           headlessReadHandler = composeDesktopHeadlessReads({
             getImageOperations:()=>headlessImageConnection?.getOperations(),
             allowWorkspaceActions: platformDocuments?.organizationId === undefined && Boolean(platformDocuments?.runInOwnedTransaction),
+            settingsReadiness: new ReadHeadlessSettingsReadinessUseCase({settings: applicationSettings,
+              readPythonStatus: () => pythonRuntimeFoundation?.supervisor.getStatus()}),
             hostIncarnationId,
             identity,
             authorization: workspaceAuthorization,

@@ -22,6 +22,7 @@ export {
 } from "./headless-read-request";
 export type { HeadlessReadResult, HeadlessSavedChanges, HeadlessSavedSnapshot, HeadlessSystemSummary } from "./headless-read-result";
 export {readHeadlessSystemOperationReadReply, readHeadlessWorkspaceStatusValue} from "./headless-read-result";
+export {readHeadlessSettingsReadinessValue, type HeadlessSettingsReadiness, type HeadlessSettingsReadinessTarget} from "./headless-settings-readiness";
 export {readHeadlessWorkspaceActionDraft, readHeadlessWorkspaceActionIntent, readHeadlessWorkspaceActionReference,
   type HeadlessWorkspaceActionDraft, type HeadlessWorkspaceActionIntent, type HeadlessWorkspaceActionReference,
   type HeadlessWorkspaceFoundationReference} from "./headless-workspace-action";

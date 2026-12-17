@@ -55,6 +55,7 @@ export function isHeadlessDataReadOperation(value: unknown): value is typeof HEA
   return HEADLESS_DATA_READ_OPERATIONS.some(operation => operation === value);
 }
 
+// Existing default grants use this table. Explicitly scoped reads are recognized separately.
 export const HEADLESS_READ_OPERATIONS = Object.freeze([
   "host.describe",
   "workspaces.list",
@@ -87,7 +88,7 @@ export const HEADLESS_READ_OPERATIONS = Object.freeze([
   "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query",
 ] as const);
 
-export type HeadlessReadOperation = (typeof HEADLESS_READ_OPERATIONS)[number];
+export type HeadlessReadOperation = (typeof HEADLESS_READ_OPERATIONS)[number] | "settings.readiness";
 
 type HostTarget = {
   readonly hostIncarnationId: HeadlessHostIncarnationId;
@@ -145,6 +146,7 @@ export type HeadlessReadRequest =
   | ReadRequest<"host.describe", Record<string, never>>
   | ReadRequest<"workspaces.list", HostTarget>
   | ReadRequest<"workspaces.status", WorkspaceTarget>
+  | ReadRequest<"settings.readiness", WorkspaceTarget>
   | ReadRequest<"systems.list", WorkspaceTarget>
   | ReadRequest<"templates.list", WorkspaceTarget>
   | ReadRequest<"systems.snapshot", WorkspaceTarget>
@@ -189,7 +191,7 @@ function exactDataRecord(value: unknown, names: readonly string[]): Record<strin
 
 function isHeadlessReadOperation(value: unknown): value is HeadlessReadOperation {
   return typeof value === "string" &&
-    HEADLESS_READ_OPERATIONS.some((operation) => operation === value);
+    (value === "settings.readiness" || HEADLESS_READ_OPERATIONS.some((operation) => operation === value));
 }
 
 export function parseHeadlessChangeCursor(value: unknown): HeadlessChangeCursor | undefined {
@@ -320,6 +322,7 @@ export function parseHeadlessReadRequest(
       request = { version, operation, input: { hostIncarnationId } };
       break;
     case "workspaces.status":
+    case "settings.readiness":
       if (!isWorkspaceId(workspaceId) || hasKnownPassiveCredential(workspaceId)) return invalid();
       request = { version, operation, input: { hostIncarnationId, workspaceId } };
       break;

@@ -88,6 +88,15 @@ request deadline. If the reply cannot be published after a possible save, return
 an unconfirmed result without a workspace reference. Exact retry remains gated
 by current policy and receipt proof.
 
+Settings readiness binds one original current host and workspace. Check
+Workspace, Settings and Runtime read authority before and after reading. Request
+only the registered Python device, precision and image processor preferences.
+Project their allowed enum values and the retained Python lifecycle state.
+Reject other source values, foreign workspace results, stale grants and
+permission loss. The owner reads the existing state without starting a runtime
+or opening provider credentials. The decoder drops raw errors and refuses
+additional result fields.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

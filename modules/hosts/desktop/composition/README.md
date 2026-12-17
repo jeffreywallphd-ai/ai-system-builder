@@ -13,6 +13,17 @@ The in-app assistant and opted-in external Desktop clients use the same saved
 step and receipt. They can request Workspace capability metadata for the exact
 paired workspace. Older capability requests keep their existing reply.
 
+## Settings readiness
+
+The Desktop read owner checks the original Workspace, Settings and Runtime
+permissions. It returns the effective Python device, precision and image
+processor preferences from the original Settings service. The optional Python
+lifecycle status comes from the current retained supervisor. The read stays
+within the verified workspace and returns `not-checked` if the supervisor has
+yet to provide a state. A withdrawn read grant suppresses the whole reply.
+An explicit trusted grant is required. Existing Desktop pairings do not add
+this read to their permissions.
+
 ## Original Desktop image connector
 
 The authenticated plan-review connector can use the same original image source

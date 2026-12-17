@@ -64139,6 +64139,48 @@ PUBLISHED_FORM_CHECKS.update({
 })
 
 
+HEADLESS_SETTINGS_READINESS_GUARDS = {
+    "modules/contracts/headless/headless-settings-readiness.ts": ("71bda3634e49aa39e7dc74c97d02e6ecfff6ebde1ca3099564424bf60aad997a", ()),
+    "modules/contracts/headless/headless-read-request.ts": ("7817f6821dd6e8ba3d6c4bc8170f9a7b0b02c46caf287827ff3158936a5ce8ae", ()),
+    "modules/contracts/headless/headless-read-result.ts": ("63047fa8f397aa9b288b2425b45520eb659012db93307dd164a30a2d2b864fec", ()),
+    "modules/contracts/headless/index.ts": ("46e6bfe318804c8825370905bdd6456b6f3e57deb35d741eed452747e7a0b3bc", ()),
+    "modules/application/use-cases/workspace/read-headless-settings-readiness.use-case.ts": ("52ed1838b5bca49db66c3564e25831983275bedcce597a8f5e7d83fd0406934e", ()),
+    "modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts": ("160423fbf821286e2d39f1c7048b8059ae5e6c07a2a043bc9647f59ca965b7ed", ()),
+    "modules/hosts/desktop/composition/composeDesktopHost.ts": ("24a099d2fa4f20d1a20426e630583d8455711668f9c398570195dbc4dcc48401", ()),
+}
+HEADLESS_SETTINGS_READINESS_CHANGED_TESTS = (
+    "modules/contracts/headless/tests/headless-settings-readiness.unit.test.ts",
+    "modules/contracts/headless/tests/headless-read-request.unit.test.ts",
+    "modules/application/use-cases/workspace/tests/read-headless-settings-readiness.use-case.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-settings-readiness.unit.test.ts",
+)
+HEADLESS_SETTINGS_READINESS_TESTS = HEADLESS_SETTINGS_READINESS_CHANGED_TESTS + (
+    "modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts",
+)
+HEADLESS_SETTINGS_READINESS_SCOPE = (*HEADLESS_SETTINGS_READINESS_GUARDS, *HEADLESS_SETTINGS_READINESS_CHANGED_TESTS,
+    "modules/contracts/headless/README.md", "modules/hosts/desktop/composition/README.md",
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md", "docs/security/headless-system-builder-threat-model.md",
+    "docs/diagnostics/ai-development-control-plane.md", "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_settings_readiness.py")
+HEADLESS_SETTINGS_READINESS_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_settings_readiness"
+HEADLESS_SETTINGS_READINESS_PROFILES = {"headless-settings-readiness-test", "headless-settings-readiness-types",
+    "headless-workspace-plan-review-server-types", "headless-workspace-plan-review-desktop-types"}
+HEADLESS_SETTINGS_READINESS_CHECKS = HEADLESS_SETTINGS_READINESS_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-settings-readiness-test": {
+        "sources": HEADLESS_SETTINGS_READINESS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *HEADLESS_SETTINGS_READINESS_TESTS),
+        "timeout": 180,
+    },
+    "headless-settings-readiness-types": {
+        "sources": HEADLESS_SETTINGS_READINESS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+                    "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop", *HEADLESS_SETTINGS_READINESS_CHANGED_TESTS),
+        "timeout": 120,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -69349,6 +69391,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else MANAGED_WORKSPACE_CONNECTION_PROFILES
             covered[name] = sorted(set(covered[name]) & MANAGED_WORKSPACE_CONNECTION_CHECKS | related)
+    if (len(paths) == len(HEADLESS_SETTINGS_READINESS_SCOPE) and set(paths) == set(HEADLESS_SETTINGS_READINESS_SCOPE)
+            and explicit_required <= HEADLESS_SETTINGS_READINESS_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(HEADLESS_SETTINGS_READINESS_SCOPE + HEADLESS_SETTINGS_READINESS_TESTS)))
+            and _asset_bridge_only(root, paths, HEADLESS_SETTINGS_READINESS_GUARDS)):
+        selected = [check for check in checks if check["id"] in HEADLESS_SETTINGS_READINESS_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_SETTINGS_READINESS_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else HEADLESS_SETTINGS_READINESS_PROFILES
+            covered[name] = sorted(set(covered[name]) & HEADLESS_SETTINGS_READINESS_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

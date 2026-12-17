@@ -6409,3 +6409,9 @@ regular Managed deadline. The profile checks older Desktop and Managed image
 behavior and compares the generated discovery reference against the official
 SDK. The synthetic peer and route fixtures do not qualify an installed browser,
 PostgreSQL or a live provider.
+
+The Settings readiness projection profile tests fixed preferences, defaults,
+invalid source rows, exact targets and the Desktop read grant. It verifies the
+existing lifecycle read without starting a runtime. The portable and Desktop
+type checks accompany the projection tests. Managed and assistant tool routing
+have separate verification.

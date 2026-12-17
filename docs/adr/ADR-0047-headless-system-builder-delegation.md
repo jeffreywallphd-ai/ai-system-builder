@@ -988,6 +988,12 @@ Execute a marked Workspace step within the ordinary request deadline and
 publish via the original stable-read owner. The connection keeps its configured
 workspace after creating another workspace.
 
+The Settings readiness read uses the original Settings owner for three finite
+preferences. It reports the default Python device and precision and the image
+processor choice. The original host can provide its retained Python lifecycle
+state. The read uses current Workspace, Settings and Runtime read permission.
+An unavailable lifecycle observation is reported as `not-checked`.
+
 Desktop exposes Workspace planning through the existing capability, preview,
 approval, and run tools. Versions without this capability keep the original
 request and reply shapes. The opted-in read uses current Workspace permissions
