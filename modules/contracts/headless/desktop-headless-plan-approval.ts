@@ -113,6 +113,15 @@ export function readDesktopPlanApprovalView(value: unknown, selection: DesktopPl
         !isHeadlessHostIncarnationId(hostIncarnationId) || !Array.isArray(steps) ||
         steps.length < 1 || steps.length > HEADLESS_MAX_BUILD_PLAN_STEPS) return;
     const decoded = parseHeadlessBuildPlanProposal({ hostIncarnationId, workspaceId, steps: steps.map(step => {
+      if (step && typeof step === "object" && !Array.isArray(step) &&
+          Object.getOwnPropertyDescriptor(step, "operation")?.value === "workspaces.apply-action") {
+        const action = readStrictPassiveRecord(step, ["operation", "input", "effect", "requiredScopes"]);
+        const input = readStrictPassiveRecord(action.input,
+          ["idempotencyKey", "kind", "displayName", "includeSystemFoundationAssets", "targetWorkspaceId", "foundation"]);
+        if (action.effect !== "saved-workspace-action" || JSON.stringify(action.requiredScopes) !== JSON.stringify(["workspace:read", "workspace:write"]))
+          throw new Error("Invalid Workspace action approval.");
+        return {operation: action.operation, ...input};
+      }
       if (step && typeof step === "object" && !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "models.import-images") {
         const imported = readStrictPassiveRecord(step, ["operation", "input", "effect", "externalProviderCalls", "modelCalls", "loadsModel",
           "writesImageAssets", "createsNewImages", "keepsGeneratedFiles", "importApprovalRequired", "originalBytes", "taskLineage", "nativeCustody"]);

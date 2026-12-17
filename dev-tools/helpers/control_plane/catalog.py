@@ -63835,6 +63835,64 @@ PUBLISHED_FORM_CHECKS.update({
 })
 
 
+WORKSPACE_PLAN_REVIEW_GUARDS = {
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts": ("33d009b76e7729feb91b58550fa91e10c016525bb7307d235ca35e1cd20bc32f", ()),
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanStepOperationStore.ts": ("d7533f2d715ada436eb32d97a9a8d65fe7e5230d6ddf1b695005f91ef7759114", ()),
+    "modules/contracts/headless/desktop-headless-plan-approval.ts": ("1dfc0da8e95b80c1c5d37ef04972b5099e329c1db308115fa264193e4d5d3183", ()),
+    "modules/contracts/headless/headless-plan-review-wire.ts": ("950b9cd950fcc5bf2267e309e0899a2f63b7108d8be33605d00d27936b6338de", ()),
+    "modules/contracts/headless/headless-system-management.ts": ("afa885f83f44dec532c621c3a4823216ddd7d165274805d1c2fbd0a97a7aea62", ()),
+    "modules/contracts/headless/managed-browser-plan-approval.ts": ("5352b07855048f9a6ed4b633b70810ab3bca20c6fdafa62845a584a5d69ef332", ()),
+    "modules/hosts/shared/composition/headlessPlanReview.ts": ("4e91c1cb037337dfd42072815d4027882d3360b453040fc578f6fdd3427f1cee", ()),
+    "modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx": ("9fcdfb4acd4f2909d86827bdf299731e0c56aa59d6545812f29b0db28ca0176a", ()),
+}
+WORKSPACE_PLAN_REVIEW_NEW_TESTS = (
+    "modules/contracts/headless/tests/headless-workspace-plan-approval.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-workspace-plan-review.unit.test.ts",
+    "modules/ui/shared/headless/tests/HeadlessWorkspacePlanApproval.interaction.ui.test.tsx",
+)
+WORKSPACE_PLAN_REVIEW_TESTS = WORKSPACE_PLAN_REVIEW_NEW_TESTS + (
+    "modules/contracts/headless/tests/headless-system-management.unit.test.ts",
+    "modules/contracts/headless/tests/headless-asset-plan-approval.unit.test.ts",
+    "modules/contracts/headless/tests/headless-model-image-import-approval.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-system-operation-plan.unit.test.ts",
+    "modules/adapters/persistence/system-builder/tests/structured-headless-image-plan-review.unit.test.ts",
+    "modules/ui/shared/headless/tests/HeadlessSystemOperationApproval.interaction.ui.test.tsx",
+)
+WORKSPACE_PLAN_REVIEW_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_workspace_plan_review"
+WORKSPACE_PLAN_REVIEW_SCOPE = tuple(WORKSPACE_PLAN_REVIEW_GUARDS) + WORKSPACE_PLAN_REVIEW_NEW_TESTS + (
+    "modules/contracts/README.md", "modules/ui/shared/README.md", "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_headless_workspace_plan_review.py",
+)
+WORKSPACE_PLAN_REVIEW_PROFILES = {"headless-workspace-plan-review-test", "headless-workspace-plan-review-types",
+    "headless-workspace-plan-review-server-types", "headless-workspace-plan-review-desktop-types"}
+WORKSPACE_PLAN_REVIEW_CHECKS = WORKSPACE_PLAN_REVIEW_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-workspace-plan-review-test": {
+        "sources": WORKSPACE_PLAN_REVIEW_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + WORKSPACE_PLAN_REVIEW_TESTS,
+        "timeout": 180,
+    },
+    "headless-workspace-plan-review-types": {
+        "sources": WORKSPACE_PLAN_REVIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--jsx", "react-jsx",
+            "--lib", "ES2022,DOM,DOM.Iterable") + WORKSPACE_PLAN_REVIEW_NEW_TESTS,
+        "timeout": 120,
+    },
+    "headless-workspace-plan-review-server-types": {
+        "sources": WORKSPACE_PLAN_REVIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json", "--noEmit"),
+        "timeout": 180,
+    },
+    "headless-workspace-plan-review-desktop-types": {
+        "sources": WORKSPACE_PLAN_REVIEW_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"),
+        "timeout": 180,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68979,6 +69037,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
                 "headless-workspace-approval-test", "headless-workspace-approval-types"}
             covered[name] = sorted(set(covered[name]) & WORKSPACE_APPROVAL_CHECKS | related)
+    if (len(paths) == len(WORKSPACE_PLAN_REVIEW_SCOPE) and set(paths) == set(WORKSPACE_PLAN_REVIEW_SCOPE)
+            and explicit_required <= WORKSPACE_PLAN_REVIEW_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(WORKSPACE_PLAN_REVIEW_SCOPE + WORKSPACE_PLAN_REVIEW_TESTS)))
+            and _asset_bridge_only(root, paths, WORKSPACE_PLAN_REVIEW_GUARDS)):
+        selected = [check for check in checks if check["id"] in WORKSPACE_PLAN_REVIEW_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", WORKSPACE_PLAN_REVIEW_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else WORKSPACE_PLAN_REVIEW_PROFILES
+            covered[name] = sorted(set(covered[name]) & WORKSPACE_PLAN_REVIEW_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

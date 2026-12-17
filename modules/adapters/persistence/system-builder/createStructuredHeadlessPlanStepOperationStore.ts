@@ -380,6 +380,7 @@ async function prepareStoredPlanStep(
     const partition = owner.forOrganization(target.scope.organizationId);
     const approved = await readStructuredApprovedPlan(partition, target, approvalRevision, step);
     if (!approved || !isCurrent() || !timestampBefore(approved.expiresAt)) return;
+    if (approved.requests.some(candidate => candidate.operation === "workspaces.apply-action")) return;
     // Approval data cannot enable an unconfigured original image executor.
     if (approved.requests.some(candidate => candidate.operation === "models.generate-image" || candidate.operation === "models.import-images")) return;
     if (!compileSystemDesign && approved.requests.some(candidate => candidate.operation === "systems.apply-edits")) return;
@@ -401,7 +402,7 @@ async function prepareStoredPlanStep(
     if (!readTestOutcome && originalRequests.some(candidate => candidate.operation === "systems.test-build")) return;
     if (!allowBuildPlanSteps && originalRequests.some(candidate => candidate.operation === "systems.request-build")) return;
     let request = originalRequests[step - 1];
-    if (request?.operation === "systems.request-build" || request?.operation === "systems.test-build" || request?.operation === "systems.approve-release" || request?.operation === "systems.invoke-lifecycle") return;
+    if (request?.operation === "systems.request-build" || request?.operation === "systems.test-build" || request?.operation === "systems.approve-release" || request?.operation === "systems.invoke-lifecycle" || request?.operation === "workspaces.apply-action") return;
     if (request?.operation === "systems.apply-edits") {
       const captured = readHeadlessSystemDesignPlanRequest(copyHeadlessAssetPlanningData(request), target.hostIncarnationId);
       if (!captured.ok) return;
@@ -1265,7 +1266,7 @@ export async function hasStructuredHeadlessPriorStepReceipts(partition: Structur
   const timestampBefore = (deadline: number) => {const time = now(); return Number.isSafeInteger(time) && time >= 0 && time < deadline;};
   for (let index = 0; index < beforeStep - 1; index++) {
       const previous = requests[index];
-      if (!previous) return false;
+      if (!previous || previous.operation === "workspaces.apply-action") return false;
       if (previous.operation === "models.import-images") {
         if (!readImageImportOutcome || isCurrent() !== true) return false;
         const pending: unknown = readImageImportOutcome(previous, index + 1);

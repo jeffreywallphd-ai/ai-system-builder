@@ -953,6 +953,13 @@ It includes the normalized create name and the original Foundation reference,
 or the target of an explicit selection. Use that draft to bind both the
 effect and its saved result before returning a workspace ID.
 
+A Workspace approval contains one action. The original approval owner checks
+the current authorization and reproduces the draft in the review transaction
+before saving a proposal or granting approval. The screen shows the exact
+action and its permissions. A changed action needs a new proposal. The
+existing decision record supports denial and revocation when the proposed
+action is no longer eligible.
+
 Desktop and managed hosts have a separate plan-review registration. The
 client previews, submits and checks a bounded plan, then requests the next
 approved step by fingerprint and approval revision. It receives no direct

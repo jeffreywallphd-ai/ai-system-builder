@@ -3,7 +3,8 @@ import {hasHeadlessImagePlanCapability} from "./headless-model-image-build-plan"
 import {hasHeadlessImageImportPlanCapability} from "./headless-model-image-import-plan";
 import { isWorkspaceId, type WorkspaceId } from "../workspace";
 import { HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHostIncarnationId } from "./headless-read-request";
-import { HEADLESS_MAX_BUILD_PLAN_STEPS, parseHeadlessBuildPlanProposal, type HeadlessBuildPlanCapabilities } from "./headless-system-management";
+import { hasHeadlessWorkspaceActionPlanCapability, HEADLESS_MAX_BUILD_PLAN_STEPS, parseHeadlessBuildPlanProposal,
+  type HeadlessBuildPlanCapabilities } from "./headless-system-management";
 
 export const HEADLESS_PLAN_REVIEW_PATH = "/aisb-headless/v1/plan-review";
 export const MANAGED_HEADLESS_PLAN_REVIEW_PATH = "/api/headless/agent/plan-review";
@@ -75,7 +76,8 @@ export function readHeadlessPlanReviewAgentRequest(value: unknown, expectedHost:
         allowSystemDesignChanges: options?.allowSystemDesignChanges === true,
         allowSystemBuilds: options?.allowSystemBuilds === true, allowSystemTests: options?.allowSystemTests === true,
         allowSystemOperations: options?.allowSystemOperations === true,
-        allowSystemReleases: options?.allowSystemReleases === true });
+        allowSystemReleases: options?.allowSystemReleases === true,
+        allowWorkspaceActions: hasHeadlessWorkspaceActionPlanCapability(options) });
     return proposal.ok ? { ok: true, request: { operation, target, proposal } } : invalid;
   } catch { return invalid; }
 }

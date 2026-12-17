@@ -1,6 +1,7 @@
 import { copyBoundedPassiveData, readStrictPassiveRecord } from "../shared";
 import {hasHeadlessImagePlanCapability} from "./headless-model-image-build-plan";
 import {hasHeadlessImageImportPlanCapability} from "./headless-model-image-import-plan";
+import {hasHeadlessWorkspaceActionPlanCapability} from "./headless-system-management";
 import {
   readDesktopPlanApprovalDecision, readDesktopPlanApprovalList, readDesktopPlanApprovalSelection, readDesktopPlanApprovalView,
   type DesktopPlanApprovalDecision, type DesktopPlanApprovalSelection,
@@ -101,6 +102,7 @@ export function readManagedBrowserPlanApprovalValue(request: ManagedBrowserPlanA
         allowSystemBuilds: options?.allowSystemBuilds === true,
         allowSystemTests: options?.allowSystemTests === true,
         allowSystemOperations: options?.allowSystemOperations === true,
+        allowWorkspaceActions: hasHeadlessWorkspaceActionPlanCapability(options),
         allowSystemReleases: options?.allowSystemReleases === true,
       });
       return view?.preview.hostIncarnationId === request.document.hostIncarnationId ? view : undefined;

@@ -1,5 +1,10 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The shared plan approval popup and chat show the exact Workspace action when
+the host supplies a Workspace plan. Creating a workspace shows its name and
+whether it includes the System Foundation assets. Selecting a workspace shows
+its ID. Both views list the permissions before the user can approve.
+
 `takeover/SavedWindowSurface.tsx` extends the original private Asset staging with
 readonly saved System composition, component, validation, build, fixed-profile
 test and publication views. The Asset-only surface keeps its original default

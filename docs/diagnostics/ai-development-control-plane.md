@@ -6368,3 +6368,9 @@ The matching workspace approval slice runs the neutral request and saved
 reference tests, preparation policy, and private transaction tests together
 with strict affected types. The exact export and known source limit that
 focused route. Desktop and Managed approval connections have separate checks.
+
+The workspace plan review profile tests the original approval ledger, the
+Desktop and Managed view contracts, and the popup and chat controls. It also
+type-checks the affected hosts. A change outside the checked source and test
+set keeps normal routing. This evidence covers the review flow. Host execution
+and installed-host qualification have separate checks.

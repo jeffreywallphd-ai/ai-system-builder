@@ -267,6 +267,7 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   const systemTests = view.preview.steps.some(step => step.operation === "systems.test-build");
   const systemReleases = view.preview.steps.some(step => step.operation === "systems.approve-release");
   const systemOperations = view.preview.steps.some(step => step.operation === "systems.invoke-lifecycle");
+  const workspaceActions = view.preview.steps.some(step => step.operation === "workspaces.apply-action");
   const systemModelRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("model:read"));
   const systemArtifactRead = view.preview.steps.some(step => step.operation === "systems.apply-edits" && step.requiredScopes.includes("artifact:read"));
   const processing = datasetProcessing || contextProcessing || ragProcessing || contextQuerying || modelDownloading || modelTraining || imageGeneration || systemBuilds || systemTests || systemOperations;
@@ -275,7 +276,8 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
   return <>
     <p>Requested by Client {view.selection.registeredClientId.slice(0, 8)}</p>
     <ul aria-label="Permissions and limits">
-      <li>{contextQuerying ? "Run only the work shown below in this workspace." : `${processing || assetDraftTransitions ? "Perform" : "Save"} only the changes shown below in this workspace.`}</li>
+      <li>{workspaceActions ? "Perform the workspace change shown below." : contextQuerying ? "Run only the work shown below in this workspace."
+        : `${processing || assetDraftTransitions ? "Perform" : "Save"} only the changes shown below in this workspace.`}</li>
       {imageGeneration ? <>
         <li>Read only the selected saved model and checkpoint. Run the listed image batch locally, one model task at a time.</li>
         <li>Keep generated images private until you review them. Adding an image to Assets needs separate approval.</li>
@@ -601,6 +603,19 @@ function PlanApprovalDetails({ view, busy, onBack, decide }: {
             <div>Required permissions: {step.requiredScopes.join(", ")}.</div>
           </details>
           <div>Readiness has not been checked. These checks cover reference-data behavior only, not every feature in the built system.</div>
+        </> : step.operation === "workspaces.apply-action" ? <>
+          {step.input.kind === "create" ? <>
+            <strong>Create workspace {step.input.displayName}</strong>
+            <div>System Foundation assets {step.input.foundation ? `included, version ${step.input.foundation.packVersion}` : "excluded"}.</div>
+            <div>Open the new workspace with a separate selection.</div>
+          </> : <>
+            <strong>Select a workspace</strong>
+            <div>Workspace ID <code>{step.input.targetWorkspaceId}</code></div>
+          </>}
+          <ul aria-label="Required workspace permissions">
+            <li>Read the workspace scope and verify access.</li>
+            <li>{step.input.kind === "create" ? "Create the named workspace." : "Save the selected workspace."}</li>
+          </ul>
         </> : step.operation === "systems.request-build" ? <>
           <strong>Build saved system</strong>
           <div>Saved system: {step.input.systemId}. Saved revision: {step.input.baseRevisionId}. Record version: {step.input.baseRecordRevision}.</div>

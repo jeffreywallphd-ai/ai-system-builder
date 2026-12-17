@@ -13,6 +13,10 @@ reference, when included. Use the same draft to verify the saved workspace
 reference. A create must identify its new workspace. A selection must identify
 the one approved existing workspace.
 
+The Workspace plan preview shows one prepared action with the required read and
+write permissions. A host must enable this action explicitly. The preparation,
+approval and saved result use the same Workspace action contract.
+
 ## Shared image-action contracts
 
 The image family adds exact saved-checkpoint inspection, original task status,

@@ -34,6 +34,14 @@ create result identifies the new workspace and that a selection result
 matches the approved existing workspace. Do not accept a path, private
 result field, or alternate target in that reference.
 
+Only the configured Workspace review owner can propose and approve this
+single-action plan. It must reproduce the action with current records inside
+the original approval transaction. Match the stored preview fingerprint to
+the exact action and recheck the permitted approval revision. Reject a
+changed action, retired target, or withdrawn grant. A user can still deny or
+revoke a saved request with the original review authority. Generic System
+execution cannot prepare or apply it.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

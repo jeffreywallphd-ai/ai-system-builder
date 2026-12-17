@@ -402,7 +402,7 @@ export async function validateHeadlessPlanSavedSources(
   const systems = createStructuredSystemBuilderRepository(documents);
   for (const request of requests) {
     const { operation, input } = request;
-    if (!isCurrent() || input.workspaceId !== workspaceId) return false;
+    if (!isCurrent() || input.workspaceId !== workspaceId || operation === "workspaces.apply-action") return false;
     if (operation === "models.import-images") {
       if (typeof validateImageImport !== "function") return false;
       const eligible = await validateImageImport(request);

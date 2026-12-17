@@ -39,6 +39,7 @@ import {readHeadlessSystemTestPlanRequest, projectHeadlessSystemTestPlanStep,
 
 import {readHeadlessSystemReleasePlanRequest, projectHeadlessSystemReleasePlanStep, type HeadlessSystemReleasePlanRequest} from "./headless-system-release-plan";
 import {readHeadlessSystemOperationPlanRequest, projectHeadlessSystemOperationPlanStep, type HeadlessSystemOperationDraft} from "./headless-system-operation";
+import {readHeadlessWorkspaceActionDraft, type HeadlessWorkspaceActionDraft} from "./headless-workspace-action";
 
 interface ManagementTarget {
   readonly hostIncarnationId: HeadlessHostIncarnationId;
@@ -76,7 +77,7 @@ type PreSystemReleaseBuildPlanRequest = PreSystemTestBuildPlanRequest | Headless
 type PreSystemOperationBuildPlanRequest = PreSystemReleaseBuildPlanRequest | HeadlessSystemReleasePlanRequest;
 type ExistingBuildPlanRequest = PreSystemOperationBuildPlanRequest | HeadlessSystemOperationDraft;
 type ImageBuildPlanRequest = ExistingBuildPlanRequest | HeadlessModelImageApprovalRequest;
-export type HeadlessBuildPlanRequest = ImageBuildPlanRequest | HeadlessModelImageImportPlanRequest;
+export type HeadlessBuildPlanRequest = ImageBuildPlanRequest | HeadlessModelImageImportPlanRequest | HeadlessWorkspaceActionDraft;
 type PreContextResultBuildPlanRequest = Exclude<PreQueryBuildPlanRequest, HeadlessContextResultSavePlanRequest>;
 type LegacyBuildPlanRequest = Exclude<PreContextResultBuildPlanRequest, HeadlessContextGenerationPlanRequest>;
 export interface HeadlessBuildPlanCapabilities {
@@ -114,6 +115,8 @@ export interface HeadlessBuildPlanCapabilities {
   readonly allowModelImageGeneration?: boolean;
   /** Separate exact output-import approval; generation cannot enable it. */
   readonly allowModelImageImport?: boolean;
+  /** Separate opt-in by the original Workspace approval owner. */
+  readonly allowWorkspaceActions?: boolean;
 }
 
 /** Serialize the saved effect without the connection identity or its receipt key. */
@@ -380,6 +383,36 @@ type ImagePreview = PlanPreview<"aisb-build-plan-preview-v24", MixedPreview["ste
 type ImageProposal = PlanSuccess<ImageBuildPlanRequest, ImagePreview>;
 type ImageImportPreview = PlanPreview<"aisb-build-plan-preview-v25", MixedPreview["steps"][number] | ReturnType<typeof projectHeadlessModelImageImportPlanStep>>;
 type ImageImportProposal = PlanSuccess<ExistingBuildPlanRequest | HeadlessModelImageImportPlanRequest, ImageImportPreview>;
+type WorkspaceActionPreview = PlanPreview<"aisb-build-plan-preview-v26", ReturnType<typeof projectWorkspaceActionPlanStep>>;
+type WorkspaceActionProposal = PlanSuccess<HeadlessWorkspaceActionDraft, WorkspaceActionPreview>;
+
+export function hasHeadlessWorkspaceActionPlanCapability(options: unknown): boolean {
+  try {
+    if (!options || typeof options !== "object") return false;
+    const field = Object.getOwnPropertyDescriptor(options, "allowWorkspaceActions");
+    return field?.enumerable === true && "value" in field && field.value === true;
+  } catch {return false;}
+}
+
+function projectWorkspaceActionPlanStep(request: HeadlessWorkspaceActionDraft) {
+  const {hostIncarnationId: _host, workspaceId: _workspace, ...input} = request.input;
+  return {operation: request.operation, input, effect: "saved-workspace-action",
+    requiredScopes: ["workspace:read", "workspace:write"]} as const;
+}
+
+function parseWorkspaceActionProposal(outer: Record<string, unknown>, rawSteps: unknown[], host: HeadlessHostIncarnationId,
+  options: HeadlessBuildPlanCapabilities | undefined): WorkspaceActionProposal | PlanFailure {
+  if (!hasHeadlessWorkspaceActionPlanCapability(options) || rawSteps.length !== 1 || !isHeadlessHostIncarnationId(host) ||
+      !isHeadlessHostIncarnationId(outer.hostIncarnationId) || !isWorkspaceId(outer.workspaceId)) return invalid;
+  if (outer.hostIncarnationId !== host) return {ok: false, code: "headless.host-changed"};
+  const scope = {hostIncarnationId: host, workspaceId: outer.workspaceId};
+  const {operation, ...fields} = readStrictPassiveRecord(rawSteps[0], ["operation", "idempotencyKey", "kind", "displayName",
+    "includeSystemFoundationAssets", "targetWorkspaceId", "foundation"]);
+  const parsed = readHeadlessWorkspaceActionDraft({version: HEADLESS_CONTRACT_VERSION, operation, input: {...scope, ...fields}}, host);
+  if (!parsed.ok) return invalid;
+  return {ok: true, scope, requests: [parsed.request],
+    preview: {version: "aisb-build-plan-preview-v26", ...scope, approval: "required", steps: [projectWorkspaceActionPlanStep(parsed.request)]}};
+}
 
 /** Interpret passive proposals. A host must opt in to the exact local-file effect it can enforce. */
 function parseExistingBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId): SystemProposal | PlanFailure;
@@ -634,13 +667,16 @@ function parseExistingBuildPlanProposal(value: unknown, host: HeadlessHostIncarn
  * plans. Exact images use a separate trusted opt-in and preview version. */
 export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId): SystemProposal | PlanFailure;
 export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId,
-  options: HeadlessBuildPlanCapabilities): SystemProposal | MixedProposal | ImageProposal | ImageImportProposal | PlanFailure;
+  options: HeadlessBuildPlanCapabilities): SystemProposal | MixedProposal | ImageProposal | ImageImportProposal | WorkspaceActionProposal | PlanFailure;
 export function parseHeadlessBuildPlanProposal(value: unknown, host: HeadlessHostIncarnationId,
-  options?: HeadlessBuildPlanCapabilities): SystemProposal | MixedProposal | ImageProposal | ImageImportProposal | PlanFailure {
+  options?: HeadlessBuildPlanCapabilities): SystemProposal | MixedProposal | ImageProposal | ImageImportProposal | WorkspaceActionProposal | PlanFailure {
   try {
     const snapshot = copyBoundedPassiveData(value);
     const outer = readStrictPassiveRecord(snapshot, ["hostIncarnationId", "workspaceId", "steps"]);
     const rawSteps = outer.steps;
+    if (Array.isArray(rawSteps) && rawSteps.some(step => step && typeof step === "object" && !Array.isArray(step) &&
+        Object.getOwnPropertyDescriptor(step, "operation")?.value === "workspaces.apply-action"))
+      return parseWorkspaceActionProposal(outer, rawSteps, host, options);
     const hasImports = Array.isArray(rawSteps) && rawSteps.some(step => step && typeof step === "object" &&
       !Array.isArray(step) && Object.getOwnPropertyDescriptor(step, "operation")?.value === "models.import-images");
     if (hasImports) {
