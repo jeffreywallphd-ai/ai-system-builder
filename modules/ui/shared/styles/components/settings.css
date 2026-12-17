@@ -1,0 +1,252 @@
+/* Existing preference and operational owners keep their own load and save states. */
+.ui-shell[data-ui-theme] .settings-page {
+  container: preferences / inline-size;
+  gap: clamp(1rem, 1.5vw, 1.5rem);
+  overflow-wrap: anywhere;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .settings-page .page-dashboard-header {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .settings-page .page-dashboard-header__copy {
+  gap: var(--space-xs);
+  padding: 0;
+}
+
+.ui-shell[data-ui-theme] .settings-page :is(h1, h2, h3, h4) {
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.ui-shell[data-ui-theme] .settings-page h1 {
+  font-size: clamp(1.8rem, 3vw, 2.55rem);
+}
+
+.ui-shell[data-ui-theme] .settings-page h3 {
+  font-size: 1.25rem;
+}
+
+.ui-shell[data-ui-theme] .settings-page h4 {
+  font-size: 1rem;
+}
+
+.ui-shell[data-ui-theme] .settings-page .page-dashboard {
+  display: block;
+  margin: 0;
+}
+
+.ui-shell[data-ui-theme] .settings-page .page-dashboard__grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .settings-page .page-dashboard__metric {
+  inline-size: auto;
+  block-size: auto;
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .settings-page .page-dashboard__metric dd {
+  white-space: normal;
+  overflow: visible;
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.ui-shell[data-ui-theme] .settings-page :is(.ui-panel, .settings-field),
+.ui-shell[data-ui-theme] .settings-page #assistant-settings[aria-labelledby] {
+  min-inline-size: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .settings-page :is(.ui-panel:not(.ui-panel--collapsible), .settings-field),
+.ui-shell[data-ui-theme] .settings-page #assistant-settings[aria-labelledby] {
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+
+.ui-shell[data-ui-theme] .settings-page #assistant-settings > .settings-field {
+  border: 0;
+  border-top: 1px solid var(--color-border-soft);
+  border-radius: 0;
+  padding: var(--space-md) 0 0;
+}
+
+.ui-shell[data-ui-theme] .settings-page #assistant-settings:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.ui-shell[data-ui-theme] .settings-page :is(.settings-panel__field, .settings-field) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  align-items: start;
+}
+
+.ui-shell[data-ui-theme] .settings-page :is(.settings-field, .settings-panel__field) > * {
+  min-inline-size: 0;
+}
+
+.ui-shell[data-ui-theme] .settings-page :is(.settings-panel__field header, .settings-field header) {
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .settings-page :is(p, .ui-text-muted) {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-text-muted {
+  color: var(--color-text-muted);
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-glossary-term {
+  display: flex;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-glossary-hint {
+  display: contents;
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-glossary-hint__bubble {
+  position: static;
+  flex: 1 0 100%;
+  inline-size: auto;
+  min-inline-size: 0;
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .settings-page .settings-secret__controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .settings-page .settings-secret__state {
+  margin-block-end: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .settings-page .settings-secret__state--configured {
+  color: var(--color-success);
+}
+
+.ui-shell[data-ui-theme] .settings-page :is(.ui-input, .ui-button) {
+  min-block-size: 2.625rem;
+  min-inline-size: 0;
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-input {
+  color: var(--color-text-primary);
+  background: var(--color-input-bg);
+  border-color: var(--color-border);
+  text-overflow: ellipsis;
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-button {
+  align-self: start;
+  justify-self: start;
+  border-color: var(--color-bg-accent);
+  background: var(--color-bg-accent);
+  color: var(--color-text-inverse);
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-grid--two:has(> .ui-button) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .settings-page > .ui-button,
+.ui-shell[data-ui-theme] .settings-page :is(.settings-field, .ui-panel) > .ui-button {
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-button--destructive {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-button:hover:enabled {
+  border-color: var(--color-accent);
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.ui-shell[data-ui-theme] .settings-page :is(.ui-input, .ui-button):disabled {
+  color: var(--color-text-muted);
+  background: var(--color-bg-subtle);
+  border-color: var(--color-border-soft);
+  opacity: 1;
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-status:not([role="alert"]) {
+  color: var(--color-text-secondary);
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-panel__toggle {
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-soft);
+  padding: var(--space-md);
+  min-inline-size: 0;
+  font-weight: 600;
+  border-radius: inherit;
+}
+
+.ui-shell[data-ui-theme] .settings-page .ui-panel__toggle:hover {
+  background: var(--color-bg-hover);
+}
+
+.ui-shell[data-ui-theme] .settings-page :is(.ui-glossary-hint__button, button, input, select):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+@container preferences (min-width: 28rem) {
+  .ui-shell[data-ui-theme] .settings-page .page-dashboard__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ui-shell[data-ui-theme] .settings-page .settings-secret__controls {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .ui-shell[data-ui-theme] .settings-page .settings-secret__controls .ui-button {
+    align-self: end;
+  }
+}
+
+@container preferences (min-width: 54rem) {
+  .ui-shell[data-ui-theme] .settings-page .page-dashboard-header {
+    grid-template-columns: minmax(0, 1fr) minmax(25rem, 43%);
+    gap: var(--space-xl);
+  }
+
+  .ui-shell[data-ui-theme] .settings-page .settings-panel__field {
+    grid-template-columns: minmax(14rem, 34%) minmax(0, 1fr);
+    gap: var(--space-lg);
+  }
+}

@@ -657,7 +657,7 @@
   color: var(--color-text-secondary);
 }
 
-/* The palette belongs to navigation, its chooser, the workspace gate and Home.
+/* The palette belongs to navigation, its chooser, the workspace gate and the Home and Settings pages.
    Other pages, authored forms and dialogs keep their independent owners. */
 @media (forced-colors: none) {
   /* SavedWindowSurface wraps the manual page. Tint the empty canvas around
@@ -672,13 +672,13 @@
     --shell-page: #131317;
   }
 
-  .ui-shell[data-ui-theme]:has(.ui-shell__content :is(.workspace-gate, .home-page):not([inert] *)),
+  .ui-shell[data-ui-theme]:has(.ui-shell__content :is(.workspace-gate, .home-page, .settings-page):not([inert] *)),
   .ui-shell[data-ui-theme] .ui-shell__main:has(.workspace-gate:not([inert] *)) {
     background: var(--shell-fill);
   }
 
   .ui-shell[data-ui-theme="light"] :is(.ui-shell__header, .ui-shell__sidebar),
-  .ui-shell[data-ui-theme="light"] :is(.workspace-gate, .home-page),
+  .ui-shell[data-ui-theme="light"] :is(.workspace-gate, .home-page, .settings-page),
   .ui-version-dialog--light {
     color-scheme: light;
     --color-bg-primary: #fff;
@@ -706,7 +706,7 @@
   }
 
   .ui-shell[data-ui-theme="dark"] :is(.ui-shell__header, .ui-shell__sidebar),
-  .ui-shell[data-ui-theme="dark"] :is(.workspace-gate, .home-page),
+  .ui-shell[data-ui-theme="dark"] :is(.workspace-gate, .home-page, .settings-page),
   .ui-version-dialog--dark {
     color-scheme: dark;
     --color-bg-primary: #131317;
@@ -734,7 +734,7 @@
   }
 
   .ui-shell[data-ui-theme] :is(.ui-shell__header, .ui-shell__sidebar),
-  .ui-shell[data-ui-theme] :is(.workspace-gate, .home-page),
+  .ui-shell[data-ui-theme] :is(.workspace-gate, .home-page, .settings-page),
   .ui-version-dialog:is(.ui-version-dialog--light, .ui-version-dialog--dark) {
     --color-focus-ring: var(--color-accent);
     --color-border-inverse: var(--color-accent);
@@ -742,8 +742,8 @@
     background: var(--color-bg-subtle);
   }
 
-  .ui-shell[data-ui-theme] .ui-shell__main:has(.home-page:not([inert] *)),
-  .ui-shell[data-ui-theme] .home-page {
+  .ui-shell[data-ui-theme] .ui-shell__main:has(:is(.home-page, .settings-page):not([inert] *)),
+  .ui-shell[data-ui-theme] :is(.home-page, .settings-page) {
     background: var(--shell-page);
   }
 
@@ -1281,7 +1281,7 @@
   }
 }
 
-.ui-shell[data-ui-theme] :is(.workspace-gate, .home-page) .ui-status--error {
+.ui-shell[data-ui-theme] :is(.workspace-gate, .home-page, .settings-page) .ui-status--error {
   color: var(--color-danger);
 }
 

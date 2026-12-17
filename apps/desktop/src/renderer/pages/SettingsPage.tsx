@@ -16,7 +16,7 @@ export function SettingsPage({assistantSettingsFocus}: {readonly assistantSettin
   const [headlessExpanded, setHeadlessExpanded] = useState(false);
 
   return (
-    <section className="ui-stack ui-stack--sm">
+    <section className="settings-page ui-stack ui-stack--sm">
       <PageDashboardHeader
         title="Settings"
         description="Manage global desktop defaults and inspect operational software status."
