@@ -64459,6 +64459,9 @@ for _handoff_check in SETUP_HANDOFF_PROFILES - {"headless-setup-handoff-node", "
 # BEGIN UI VERSION SHELL PROFILES
 UI_VERSION_SHELL_VITEST = "ui-version-shell-vitest"
 UI_VERSION_SHELL_NODE = "ui-version-shell-node"
+UI_VERSION_SWITCH_INVENTORY = "ui-version-switch-inventory"
+UI_VERSION_SWITCH_INVENTORY_TEST = "dev-tools/scripts/qualification/tests/ui-redesign-access.unit.test.ts"
+UI_VERSION_SWITCH_INVENTORY_DATA = "docs/operations/ui-redesign-access.json"
 UI_SETTINGS_SECTION_LOADING = "ui-settings-section-loading"
 UI_SETTINGS_SECTION_BROWSER = "ui-settings-section-browser"
 UI_SETTINGS_SECTION_SCOPE = ("apps/desktop/src/renderer/tests/page-section-loading.unit.test.tsx",)
@@ -64519,6 +64522,10 @@ UI_VERSION_SHELL_ROUTING_SCOPE = (
 )
 UI_VERSION_SHELL_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_ui_version_shell"
 PUBLISHED_FORM_CHECKS.update({
+    UI_VERSION_SWITCH_INVENTORY: {
+        "sources": (UI_VERSION_SWITCH_INVENTORY_DATA, UI_VERSION_SWITCH_INVENTORY_TEST),
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", UI_VERSION_SWITCH_INVENTORY_TEST),
+    },
     UI_VERSION_SHELL_VITEST: {
         "sources": UI_VERSION_SHELL_SCOPE,
         "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", *UI_VERSION_SHELL_VITEST_FILES),
@@ -64555,7 +64562,7 @@ def _ui_version_shell_routing_only(root: Path) -> bool:
             if first >= last:
                 return False
             del lines[first:last + 1]
-        return hashlib.sha256("".join(lines).encode()).hexdigest() == "5f2986e46facec279c18f1da87f53455e6033fdcfc95ff7c945f49d59763d1fa"
+        return hashlib.sha256("".join(lines).encode()).hexdigest() == "84dbf1b73550dd5718b4b8898a7bed9546801a5d2449263938c80b72f5329c50"
     except (OSError, UnicodeError, ControlError):
         return False
 # END UI VERSION SHELL PROFILES
@@ -64904,8 +64911,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         and tuple(paths) == UI_SETTINGS_SECTION_SCOPE
         and _DeferredSupport(root, (*UI_SETTINGS_SECTION_NODE_FILES, *UI_SETTINGS_SECTION_VITEST_FILES))
     )
+    ui_version_switch_qualification = (
+        not paths
+        and {UI_VERSION_SHELL_VITEST, UI_VERSION_SWITCH_INVENTORY} <= explicit_required
+        and not {"focused-tests", "operational-ui"} & explicit_required
+    )
+    if ui_version_switch_qualification and not _DeferredSupport(root, (
+            *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES, *UI_VERSION_SHELL_NODE_FILES,
+            UI_VERSION_SWITCH_INVENTORY_DATA, UI_VERSION_SWITCH_INVENTORY_TEST)):
+        refuse("verification.missing-support", "Version switch qualification requires the current inventory and both shell test cohorts.")
     if UI_VERSION_SHELL_VITEST in explicit_required:
-        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope else "focused-tests")
+        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope or ui_version_switch_qualification else "focused-tests")
     if UI_SETTINGS_SECTION_LOADING in explicit_required:
         required.add(UI_SETTINGS_SECTION_BROWSER if ui_settings_section_scope else "focused-tests")
 # END UI VERSION SHELL ADMISSION

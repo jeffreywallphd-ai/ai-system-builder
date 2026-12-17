@@ -80,6 +80,26 @@ class UIVersionShellRoutingTests(unittest.TestCase):
             selected, _ = self.selection(catalog.UI_VERSION_SHELL_SCOPE)
         self.assertTrue("focused-tests" in selected, tuple(selected))
 
+    def test_no_change_qualification_selects_both_shells_and_current_inventory(self):
+        required = (*self.required, "agent-support", catalog.UI_VERSION_SWITCH_INVENTORY)
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
+            selected, coverage = self.selection((), required)
+        self.assertEqual(set(selected), set(required) | {catalog.UI_VERSION_SHELL_NODE})
+        self.assertEqual(coverage, {})
+        self.assertEqual(selected[catalog.UI_VERSION_SWITCH_INVENTORY]["argv"][-1],
+                         catalog.UI_VERSION_SWITCH_INVENTORY_TEST)
+
+    def test_no_change_qualification_requires_its_inventory_and_shell_fixtures(self):
+        required = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY)
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=False):
+            with self.assertRaises(catalog.ControlError) as refusal:
+                self.selection((), required)
+        self.assertEqual(refusal.exception.code, "verification.missing-support")
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
+            selected, _ = self.selection((), (*required, "operational-ui"))
+        self.assertIn("operational-ui", selected)
+        self.assertIn("focused-tests", selected)
+
     def test_controller_only_route_refuses_a_wider_catalog_delta(self):
         scope = catalog.UI_VERSION_SHELL_ROUTING_SCOPE
         with patch.object(catalog, "_ui_version_shell_routing_only", return_value=True):

@@ -6454,6 +6454,13 @@ operational rollups. Explicit rollup requests, changes to other product paths,
 and missing fixture files retain broad coverage. Other selected checks remain
 in the plan. Keep full host and system qualification in the owning roadmap.
 
+To qualify the version switch on a clean checkout, request
+`ui-version-shell-vitest` and `ui-version-switch-inventory` together with the
+applicable documentation, architecture and agent support checks. The plan also
+runs the original Node shell tests. It requires the current inventory and both
+shell test suites. Use this plan after all four version switch tasks have
+reviewed evidence. The overall roadmap still requires its full test suite.
+
 The source-to-RAG portfolio uses the existing Context journeys and a fixed
 host runner. Supply the verified local `VISUAL_COMPOSER_CONTEXT_MODEL_ACQUISITION`
 reference and the existing Context `PYTHON` environment. Select `desktop` or
