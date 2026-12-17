@@ -6429,7 +6429,9 @@ the Desktop and server-based Settings screens. It tests focus after a deferred
 Settings load, missing Settings access, takeover consent during page loading,
 and the unchanged credential controls.
 
-The capability map format uses fixed validation of the versioned JSON, referenced
-owners and tests, and public selector modes. It checks that unsupported and
-user-only entries do not expose an assistant action. The initial example rows
-remain separate from the full capability crosswalk and installed-host evidence.
+The capability map checks the versioned JSON, evidence references, tool modes,
+and permission categories. Its fixed discovery tests compare the public reference
+with the official stdio SDK and verify the Managed discovery modes and the
+built-in catalog. Unsupported and user-only entries carry no assistant tool.
+These checks use synthetic discovery and make no tool, provider, or host calls.
+The roadmap records installed-host verification separately.

@@ -47,6 +47,11 @@ client's secure configuration. Keep codes and credentials out of chat and logs.
 The version2 reference keeps default schemas in `tools` and lists exact mode
 overrides in `schema_overrides`. Apply only the overrides for your configured
 mode and explicitly enabled profile; they do not enable it on another host.
+Choose the current host and connection before preparing a request. Use a read
+for saved state, a preview to prepare a change, and the original approved tool
+for an effect. Use a separately accepted lease to show a saved resource. Ask
+the user to use the original Settings or Security control for keys, roles and
+trust decisions. Keep unavailable operations out of the plan.
 For requested Desktop or Managed image generation, read the image workflow in
 [Recorded model metadata](references/models.md). Require advertised
 `imageOperations` and the explicitly enabled image connector for that host. Keep

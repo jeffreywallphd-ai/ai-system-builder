@@ -64253,13 +64253,16 @@ SETUP_HANDOFF_PROFILES = {"headless-setup-handoff-node", "headless-setup-handoff
 SETUP_HANDOFF_CHECKS = SETUP_HANDOFF_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
 SETUP_HANDOFF_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.SetupHandoffRoutingTests"
 HEADLESS_CAPABILITY_MAP_GUARDS = {
-    "dev-tools/scripts/qualification/check-headless-capability-map.mjs": ("f1b5f01539c66939d98b6cd956443fe889ddcba8b250fe4b8cec4053161a7be2", ()),
+    "dev-tools/scripts/qualification/check-headless-capability-map.mjs": ("007326a4918df5d487feaa97a30ad6d6cf751168487b9b6bd5a1ac501926f268", ()),
+    "dev-tools/scripts/qualification/tests/headless-capability-discovery.unit.test.mts": ("7e7a1c9133bb92ce2d1da3ba851ebe7723544a37e1d2358b3955389fcf7a0471", ()),
 }
 HEADLESS_CAPABILITY_MAP_TEST = "dev-tools/scripts/qualification/tests/headless-capability-map.unit.test.mjs"
+HEADLESS_CAPABILITY_DISCOVERY_TEST = "dev-tools/scripts/qualification/tests/headless-capability-discovery.unit.test.mts"
 HEADLESS_CAPABILITY_MAP_SCOPE = (*HEADLESS_CAPABILITY_MAP_GUARDS, HEADLESS_CAPABILITY_MAP_TEST,
     "docs/operations/headless-capability-map.json", "docs/operations/headless-capability-map.md",
     "docs/diagnostics/ai-development-control-plane.md", "dev-tools/helpers/control_plane/catalog.py",
-    "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py")
+    "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py", "docs/diagnostics/headless-client-skill.md",
+    "skills/control-ai-system-builder/SKILL.md")
 HEADLESS_CAPABILITY_MAP_CHECKS = {"headless-capability-map-contract", "control-plane", "documentation", "agent-support"}
 HEADLESS_CAPABILITY_MAP_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.CapabilityMapRoutingTests"
 PUBLISHED_FORM_CHECKS.update({
@@ -64296,8 +64299,8 @@ PUBLISHED_FORM_CHECKS.update({
     },
     "headless-capability-map-contract": {
         "sources": HEADLESS_CAPABILITY_MAP_SCOPE,
-        "command": ("--test", "--test-concurrency=1", "--", HEADLESS_CAPABILITY_MAP_TEST),
-        "timeout": 60,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", HEADLESS_CAPABILITY_MAP_TEST, HEADLESS_CAPABILITY_DISCOVERY_TEST),
+        "timeout": 180,
     },
 })
 for _settings_check in HEADLESS_SETTINGS_READINESS_PROFILES | {"headless-public-approved-build-server-build"}:
@@ -69589,7 +69592,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_CAPABILITY_MAP_CONTROLLER]
         controller["timeout"] = min(controller["timeout"], 60)
         for name in paths:
-            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-capability-map-contract"}
+            if name == "skills/control-ai-system-builder/SKILL.md":
+                related = {"agent-support"}
+            elif name.endswith(".md"):
+                related = {"documentation"}
+            elif name.endswith(".py"):
+                related = {"control-plane"}
+            else:
+                related = {"headless-capability-map-contract"}
             covered[name] = sorted(set(covered[name]) & HEADLESS_CAPABILITY_MAP_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)

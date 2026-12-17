@@ -142,12 +142,13 @@ class SetupHandoffRoutingTests(unittest.TestCase):
 
 
 class CapabilityMapRoutingTests(unittest.TestCase):
-    def test_capability_map_format_runs_only_fixed_documentation_and_selector_checks(self):
+    def test_capability_map_runs_only_fixed_documentation_and_discovery_checks(self):
         scope = catalog.HEADLESS_CAPABILITY_MAP_SCOPE
         required = ["documentation", "agent-support"]
         checks = selected(paths=scope, required=required)
         self.assertEqual(set(checks), catalog.HEADLESS_CAPABILITY_MAP_CHECKS)
-        self.assertEqual(checks["headless-capability-map-contract"]["argv"][-1], catalog.HEADLESS_CAPABILITY_MAP_TEST)
+        self.assertEqual(checks["headless-capability-map-contract"]["argv"][-2:],
+                         [catalog.HEADLESS_CAPABILITY_MAP_TEST, catalog.HEADLESS_CAPABILITY_DISCOVERY_TEST])
         self.assertIn(catalog.HEADLESS_CAPABILITY_MAP_CONTROLLER, checks["control-plane"]["argv"])
         wider = selected(paths=(*scope, "apps/thin-client/src/App.tsx"), required=required)
         self.assertNotIn(catalog.HEADLESS_CAPABILITY_MAP_CONTROLLER, wider["control-plane"]["argv"])

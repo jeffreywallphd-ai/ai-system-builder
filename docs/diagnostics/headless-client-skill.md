@@ -300,6 +300,12 @@ location if the client supports project skills. Keep its
 [generated tool reference](../../skills/control-ai-system-builder/references/mcp-tools.json)
 with the skill.
 
+Use the [Headless capability map](../operations/headless-capability-map.md)
+to check whether an action is available on Desktop or in the server-based app.
+It gives each action's mode, access requirements and original app controls.
+When a person needs to enter a key, grant access, or use a specific app panel,
+follow the setup instructions for that action.
+
 Start the connector in desktop Settings. Follow the
 [local MCP adapter instructions](../../modules/adapters/transport/headless-mcp/README.md)
 to use the current address and certificate fingerprint. Configure the trusted
