@@ -68,6 +68,28 @@ test("managed classification is opt-in and fails closed on incomplete or ambiguo
   assert.throws(() => resolveManagedHeadlessClientPolicy({env: input.env}), /requires two distinct OIDC client registrations/);
 });
 
+test("Managed Workspace actions require an explicit switch and an independent plan client", async () => {
+  const key = "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_WORKSPACE_ACTIONS", plan = "controlled-plan";
+  const env = {...input.env, AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID: plan};
+  for (const flag of [undefined, "0", "1"]) {
+    const policy = resolveManagedHeadlessClientPolicy({...input, env: {...env, [key]: flag}, now: () => 1_000})!;
+    assert.equal(policy.workspaceActionsAvailable, flag === "1");
+    const auth = await verifiedClient(plan);
+    const request = {purpose: "plan-review" as const, auth, organization: {...organization, principalId: auth.principal.principalId},
+      organizationHeader: organization.organizationId};
+    assert.ok(policy.identify(request));
+    const unverified = {...auth, workspaceActionsAvailable: true};
+    assert.equal(policy.identify({...request, auth: unverified}), undefined);
+    for (const other of [agent, browser]) {
+      const otherAuth = await verifiedClient(other);
+      assert.equal(policy.identify({...request, auth: otherAuth}), undefined);
+    }
+  }
+  for (const flag of ["true", "yes", " 1", "", "2"])
+    assert.throws(() => resolveManagedHeadlessClientPolicy({...input, env: {...env, [key]: flag}}), /explicit bounded switch/);
+  assert.throws(() => resolveManagedHeadlessClientPolicy({...input, env: {...input.env, [key]: "1"}}), /separate plan-review registration/);
+});
+
 test("only the exact client can take each purpose, and receipt identity is stable across restarts", async () => {
   let time = 1_000;
   const options = {...input, now: () => time};

@@ -450,7 +450,7 @@ export interface ComposeServerHostOptions {
   ordinaryImageGenerationAdmission?: OrdinaryImageGenerationAdmission;
   ordinaryDatasetPreparationAdmission?: OrdinaryDatasetPreparationAdmission;
   managedHeadlessAgent?: { readonly placement: TenantPlacementConfig; readonly browserObservationAuthorizer?: AuthorizeOperationService;
-    readonly planReviewClientId?: string; readonly modelSourceRead?: true; readonly conversation?: true };
+    readonly planReviewClientId?: string; readonly modelSourceRead?: true; readonly conversation?: true; readonly workspaceActions?: true };
   env?: NodeJS.ProcessEnv;
   logging?: ComposeServerHostLoggingOptions;
   logSink?: StructuredLogSink;
@@ -1853,7 +1853,8 @@ export function composeServerHost(
         const managedAgentConfiguration = options.managedHeadlessAgent;
         const createPlanReview = (captureAppOriginals: boolean) => composeManagedHeadlessPlanReview({
             ...(captureAppOriginals || externalImageConnection ? appImageReviews : {}),
-            allowWorkspaceActions: captureAppOriginals && managedAgentConfiguration.browserObservationAuthorizer !== undefined,
+            allowWorkspaceActions: managedAgentConfiguration.browserObservationAuthorizer !== undefined &&
+              (captureAppOriginals || managedAgentConfiguration.workspaceActions === true),
             ...(captureAppOriginals && sharedHeadlessAutomation ? {
               originalModelInvocationCapture: sharedHeadlessAutomation.originals,
               isDatasetHostCurrent: trainingHostCurrent,
@@ -1903,7 +1904,7 @@ export function composeServerHost(
           review === appPlanReview && appImageReviews || review === originalPlanReview && externalImageConnection ? {allowModelImageGeneration:true as const,allowModelImageImport:true as const} : {},
           headlessTrainingResources ? {allowModelTraining: true as const, allowModelTrainingSave: true as const} : {});
         const createReads = (captureAppOriginals: boolean) => composeManagedAgentReads({...scoped, systems: systemBuilder.useCases, ingestionTasks,
-            allowWorkspaceActions: captureAppOriginals && appPlanReview?.allowWorkspaceActions === true,
+            allowWorkspaceActions: (captureAppOriginals ? appPlanReview : originalPlanReview)?.allowWorkspaceActions === true,
             ...(!captureAppOriginals && externalImageConnection ? {getImageOperations:externalImageConnection.getOperations} : {}),
             ...(captureAppOriginals && sharedHeadlessAutomation ? {originalModelInvocationCapture: sharedHeadlessAutomation.originals} : {}),
             canDiscoverApprovedTurns: (workspaceId, identity, current) => managedConversations &&
@@ -2154,7 +2155,8 @@ export function composeServerHost(
           const planReviewClientId = options.managedHeadlessAgent.planReviewClientId;
           const planApprovals = planReviewClientId || frontierAssistant ? composeManagedHeadlessPlanApprovals({hostIncarnationId,
             ...(frontierAssistant || externalImageConnection ? appImageReviews : {}),
-            allowWorkspaceActions: frontierAssistant !== undefined && appPlanReview?.allowWorkspaceActions === true,
+            allowWorkspaceActions: originalPlanReview?.allowWorkspaceActions === true ||
+              frontierAssistant !== undefined && appPlanReview?.allowWorkspaceActions === true,
             planClientId:planReviewClientId, platform:managedDocuments, rootDirectory:registerOptions.storageRootDirectory,
             ...(frontierAssistant ? {async captureAppClients(owner: StructuredDocumentStore,
               identity: {organizationId: OrganizationRequestContext["organizationId"]; principalId: string}, workspaceId: WorkspaceId) {

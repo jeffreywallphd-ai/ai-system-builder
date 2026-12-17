@@ -18,6 +18,11 @@ An enabled Workspace step returns whether it created or selected the workspace,
 the source workspace ID, and the resulting workspace ID. The decoder checks the
 original fingerprint, approval revision and step. The host checks the exact
 approved action and resulting reference before releasing it.
+Desktop and Managed use the same `workspaceAction: true` marker. The caller
+needs the exact approved step, and the owner must confirm current authority
+before releasing the result. An enabled Managed connection uses its original
+workspace scope throughout the request. A different workspace requires a new
+browser selection and a new scoped connection.
 
 ## Images
 

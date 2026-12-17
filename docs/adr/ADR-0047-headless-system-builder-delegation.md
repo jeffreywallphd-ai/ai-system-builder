@@ -981,8 +981,12 @@ browser approval route for this action. The original app caller and its current
 Workspace policy control capability discovery. The browser route decodes the
 Workspace view only with the original stable-read publisher. For a different
 workspace, the preview points the user to Workspaces. A new document and current
-approval establish the next request. The separate Managed connector can enable
-this action only when its plan profile and routes support it.
+approval establish the next request. The separate Managed connector uses the
+same action when both its tool profile and the server plan client opt in. It
+uses the original HTTPS routes and current verified organization policy.
+Execute a marked Workspace step within the ordinary request deadline and
+publish via the original stable-read owner. The connection keeps its configured
+workspace after creating another workspace.
 
 Desktop exposes Workspace planning through the existing capability, preview,
 approval, and run tools. Versions without this capability keep the original

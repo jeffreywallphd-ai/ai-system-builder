@@ -18,8 +18,11 @@ approval service. A current plan caller must ask for Workspace capabilities.
 The reply includes the System Foundation reference after the existing Workspace
 write check. An approved action stays with the browser document that requested
 it. If the user selects a different workspace, use a new assistant request and
-approval. Independent Managed connectors require their own tool and route
-configuration.
+approval. Independent Managed connectors require the explicit server option,
+the separate verified plan client, and a matching Workspace tool profile. They
+use the same browser approval and stable result publisher. The marked request
+uses the Workspace owner without passing through the image owner or extending
+the regular request deadline.
 
 ## Private image-plan review and approval
 

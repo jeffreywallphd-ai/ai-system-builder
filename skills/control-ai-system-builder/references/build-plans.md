@@ -52,7 +52,7 @@ with `aisb_list_templates` and saved sources with `aisb_read_system`. Use the ex
 host ID, workspace ID, and versioned resource IDs from the returned data.
 Check which tools and approval surfaces this connection actually offers.
 
-## Create or select a Desktop workspace
+## Create or select a workspace
 
 The in-app assistant can use the existing plan tools. For an external Desktop
 plan-review connector, enable `AISB_HEADLESS_ENABLE_WORKSPACE_ACTIONS=1`.
@@ -60,7 +60,15 @@ Use the `desktop-workspace-actions` schema profile, or
 `desktop-image-and-workspace-actions` if the connector also enables image
 actions. These profiles do not grant Workspace access or approval.
 
-1. Call `aisb_plan_capabilities` with the current host ID, the paired workspace
+An independent Managed connection can use the same tool option after the
+server enables approved Workspace actions for its plan-review client. Use
+the `managed-workspace-actions` or `managed-image-and-workspace-actions`
+schema profile. Managed can select only the workspace for the current
+connection. If the user wants another workspace, ask them to select it in
+Workspaces and start a new connection for that workspace. Use a new approval
+for any action in the new scope.
+
+1. Call `aisb_plan_capabilities` with the current host ID, the scoped workspace
    ID and `includeWorkspaceActions: true`. Continue if it returns
    `workspaceActions`. If it does not, direct the user to the app's Workspace
    controls. Use the active workspace for the entire request.

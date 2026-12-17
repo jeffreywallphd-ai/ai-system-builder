@@ -1,13 +1,21 @@
 # Headless tools over MCP
 
-## Desktop Workspace actions
+## Workspace actions
 
 On a Desktop plan-review connection, set `AISB_HEADLESS_ENABLE_WORKSPACE_ACTIONS=1`
 to show Workspace inputs on the existing capability, preview and approval tools.
 Check `includeWorkspaceActions` on the paired workspace before preparing a plan.
-Only Desktop with the original Workspace owner returns the capability. An
-existing plan must have exactly one Workspace create or select step, and the
-original app must approve it before the connector can request execution.
+For a Managed plan-review connection, use the same client setting. The server
+owner also enables `AI_SYSTEM_BUILDER_MANAGED_HEADLESS_WORKSPACE_ACTIONS=1` for the
+existing plan client and configures browser approval. Use the `managed-workspace-actions`
+schema profile, or `managed-image-and-workspace-actions` when images are enabled.
+The original Workspace owner returns the capability for an authorized request.
+An existing plan must have exactly one Workspace create or select step. The
+original app or browser approves it before the connector can request execution.
+To use another Managed workspace, select it in Workspaces and start a new
+connection scoped to the destination. Allow at least 14 seconds for a Managed
+Workspace execution call. The adapter permits 13 seconds, including the server's
+regular 12-second deadline.
 
 ## Desktop and Managed image modes
 

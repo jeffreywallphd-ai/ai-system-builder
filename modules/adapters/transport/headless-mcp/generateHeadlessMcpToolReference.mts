@@ -18,6 +18,8 @@ const modes = [
   { name: "managed-image-plan-review", authoring:false,conversation:false,planReview:true,images:true,managed:true },
   { name: "desktop-workspace-plan-review", authoring: false, conversation: false, planReview: true, workspaceActions: true },
   { name: "desktop-image-and-workspace-plan-review", authoring: false, conversation: false, planReview: true, images: true, workspaceActions: true },
+  { name: "managed-workspace-plan-review", authoring: false, conversation: false, planReview: true, managed: true, workspaceActions: true },
+  { name: "managed-image-and-workspace-plan-review", authoring: false, conversation: false, planReview: true, managed: true, images: true, workspaceActions: true },
 ] as const;
 const entrypoint = fileURLToPath(new URL("./serveHeadlessMcpReadAdapter.mts", import.meta.url));
 const repository = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -78,8 +80,8 @@ export async function collectHeadlessMcpToolReference() {
         const baseMode = "managed" in mode && mode.managed ? "managed-plan-review" : "plan-review";
         const base = listings.find(row => row.mode === baseMode);
         if (!base || JSON.stringify(base.tools) !== JSON.stringify([...names].sort())) throw Error("The profile changed the base plan-review tool list.");
-        const profile = workspaces ? images ? "desktop-image-and-workspace-actions" : "desktop-workspace-actions"
-          : baseMode === "managed-plan-review" ? "managed-image-actions" : "desktop-image-actions";
+        const host = baseMode === "managed-plan-review" ? "managed" : "desktop";
+        const profile = workspaces ? `${host}${images ? "-image-and" : ""}-workspace-actions` : `${host}-image-actions`;
         overrides.push({mode: baseMode, profile, tools: variants.sort((a, b) => a.name.localeCompare(b.name))});
       } else listings.push({mode: mode.name, tools: [...names].sort()});
     } finally {

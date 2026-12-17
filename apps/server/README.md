@@ -295,6 +295,12 @@ the separate plan-review registration may use the configured Hugging Face key
 to inspect model metadata. Other values prevent startup. Agent/browser clients,
 request fields and JWT claims cannot grant this permission. Download and run
 approvals remain separate.
+To allow approved Workspace actions from the independent plan client, set
+`AI_SYSTEM_BUILDER_MANAGED_HEADLESS_WORKSPACE_ACTIONS=1`. Leave it unset or set it
+to `0` to keep the existing plan profile. The server requires the separate
+plan client, the current organization role, and browser plan approval. Managed
+selection stays within the current connection workspace. Use the browser
+Workspace chooser before connecting to a different workspace.
 Configure the issuer to identify this client in each token it issues for
 the registration. The server accepts only a typed access token with an exact
 signed client ID for plan review. It also uses a signed client ID or

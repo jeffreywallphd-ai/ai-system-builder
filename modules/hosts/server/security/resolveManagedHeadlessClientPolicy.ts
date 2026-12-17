@@ -29,10 +29,15 @@ export function resolveManagedHeadlessClientPolicy(options: {
   const browser = options.env.AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_CLIENT_ID;
   const plan = options.env.AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID;
   const sourceFlag = options.env.AI_SYSTEM_BUILDER_MANAGED_HEADLESS_MODEL_SOURCE_READ;
+  const workspaceFlag = options.env.AI_SYSTEM_BUILDER_MANAGED_HEADLESS_WORKSPACE_ACTIONS;
   if (sourceFlag !== undefined && sourceFlag !== "0" && sourceFlag !== "1")
     throw new Error("Managed Model source access requires an explicit bounded switch.");
   if (sourceFlag === "1" && plan === undefined)
     throw new Error("Managed Model source access requires a separate plan-review registration.");
+  if (workspaceFlag !== undefined && workspaceFlag !== "0" && workspaceFlag !== "1")
+    throw new Error("Managed Workspace actions require an explicit bounded switch.");
+  if (workspaceFlag === "1" && plan === undefined)
+    throw new Error("Managed Workspace actions require a separate plan-review registration.");
   if (agent === undefined && browser === undefined && plan === undefined) return undefined;
   const { oidcIssuer, now = Date.now } = options;
   if (!oidcIssuer || !isOidcAccessTokenClientId(agent) || !isOidcAccessTokenClientId(browser) || agent === browser)
@@ -47,6 +52,7 @@ export function resolveManagedHeadlessClientPolicy(options: {
   return Object.freeze({
     planReviewAvailable: plan !== undefined,
     modelSourceReadAvailable: sourceFlag === "1",
+    workspaceActionsAvailable: workspaceFlag === "1",
     planReviewRegisteredClientId: registered["plan-review"]?.id,
     isPlanReviewCredential(auth?: AuthContext): boolean {
       return plan !== undefined && auth?.authenticated === true && auth.authMethod === "oidc-bearer" &&

@@ -214,7 +214,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   readonly organizationId?: string;
   readonly workspaceId?: string;
 }, enableAuthoring = false, enableConsent = false, enableDelivery = false, enablePlanReview = false, enableModelTaskControl = false,
-  enableConversation = false, enableImageActions = false) {
+  enableConversation = false, enableImageActions = false, enableWorkspaceActions = false) {
   const {httpsOrigin, credential, organizationId, workspaceId} = configuration;
   const allowedReads = [...MANAGED_HEADLESS_READS, ...(!enablePlanReview ? headless.HEADLESS_WORKFLOW_READ_OPERATIONS : []), ...(enablePlanReview ? [...headless.HEADLESS_SYSTEM_OPERATION_READ_OPERATIONS, "systems.prepare-build", "systems.prepare-release", "systems.compare-releases", "systems.prepare-design-change", "systems.lifecycle-inputs", ...headless.HEADLESS_MODEL_TASK_READ_OPERATIONS, "models.preview-source", "models.preview-training-inputs", ...headless.HEADLESS_MODEL_READ_OPERATIONS, ...headless.HEADLESS_ASSET_READ_OPERATIONS, headless.HEADLESS_ASSET_TRUST_OPERATION, headless.HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION, ...headless.HEADLESS_ASSET_PLAN_INPUT_OPERATIONS, ...headless.HEADLESS_ASSET_DRAFT_INPUT_OPERATIONS, ...headless.HEADLESS_DATA_READ_OPERATIONS, "context.models", "context.preview-generation", "context.task", "context.saved", "context.preview-rebuild", "context.preview-query"] as const : [])];
   if (typeof httpsOrigin !== "string" || httpsOrigin.length > 256 ||
@@ -263,6 +263,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
   };
   const forward = createForwarder({address, authoringAddress, conversationAddress, presentationAddress,
     questionAddress, questionWorkspaceId: workspaceId, imageTaskControlAddress, allowImageActions: enablePlanReview && enableImageActions,
+    allowWorkspaceActions: enablePlanReview && enableWorkspaceActions,
     planReviewAddress, planStepAddress, modelTaskControlAddress, localFilePreviewAddress, providerFilePreviewAddress, agent, authorization: `Bearer ${credential}`,
     allowLocalFileSave: enablePlanReview, allowProviderFileSave: enablePlanReview, allowLocalDatasetPreparation: enablePlanReview, allowDatasetResultSave: enablePlanReview, allowContextPackGeneration: enablePlanReview, allowContextRagGeneration: enablePlanReview, allowContextResultSave: enablePlanReview, allowContextQuery: enablePlanReview, allowModelDownload: enablePlanReview, allowModelReferenceSave: enablePlanReview, allowModelTraining: enablePlanReview, allowModelTrainingSave: enablePlanReview, allowAssetPlanChanges: enablePlanReview, allowAssetDraftChanges: enablePlanReview, allowAssetDraftTransitions: enablePlanReview, allowSystemDesignChanges: enablePlanReview, allowSystemBuilds: enablePlanReview, allowSystemTests: enablePlanReview, allowSystemReleases: enablePlanReview, allowSystemOperations: enablePlanReview, enableAuthoring: !enablePlanReview && enableAuthoring,
     enableConversation: !enablePlanReview && enableConversation, enablePresentation: !enablePlanReview && enableConsent,
@@ -293,7 +294,7 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
       } catch {return {ok:false,code:"headless.invalid-request"};}
     }
     if(tag.value==="plan.run-step"){
-      const parsed=capturePlanStepRequest(input,enablePlanReview&&enableImageActions);
+      const parsed=capturePlanStepRequest(input,enablePlanReview&&enableImageActions,enablePlanReview&&enableWorkspaceActions);
       if(!parsed.ok)return parsed;
       input=parsed.request;
     }
@@ -624,8 +625,10 @@ function createForwarder(options: {
       if (active >= MAX_ACTIVE || signal?.aborted) return unavailable;
       active++;
       try {
+        const deadline = accepted.request.input.workspaceAction === true && options.managedSemanticApply === true
+          ? MANAGED_SEMANTIC_APPLY_DEADLINE_MS : headless.HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS + DEADLINE_MS;
         const { status, raw } = await sendRead(options.planStepAddress, agent, authorization, accepted.request, signal, headers,
-          headless.HEADLESS_PLAN_STEP_RESPONSE_TIMEOUT_MS + DEADLINE_MS);
+          deadline);
         const result = headless.readHeadlessPlanStepResult(raw, accepted.request.input,
           { allowLocalFileSave: options.allowLocalFileSave === true, allowProviderFileSave: options.allowProviderFileSave === true,
             allowLocalDatasetPreparation: options.allowLocalDatasetPreparation === true,

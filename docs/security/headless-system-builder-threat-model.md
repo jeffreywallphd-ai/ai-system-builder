@@ -78,6 +78,16 @@ different workspace points the user to the existing Workspace chooser. Retire
 the earlier scope when the browser document changes and require a new approval
 before another workspace can receive an effect.
 
+An independent Managed connector requires explicit opt-in at both the server
+and the tool catalog. The server requires its separate verified plan client and
+current organization role. The connector keeps the configured HTTPS origin,
+organization and workspace. The existing review route approves only the exact
+workspace and fingerprint through the authenticated browser document. The
+marked execution path uses only the original Workspace owner and the ordinary
+request deadline. If the reply cannot be published after a possible save, return
+an unconfirmed result without a workspace reference. Exact retry remains gated
+by current policy and receipt proof.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

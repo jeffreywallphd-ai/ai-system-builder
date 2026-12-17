@@ -16,6 +16,7 @@ import {types} from "node:util";
 import {readHeadlessExternalUserInputRequest, readHeadlessExternalUserInputResult,
   type HeadlessExternalUserInputRequest, type HeadlessExternalUserInputResult} from "../../../../contracts/headless";
 import type {HeadlessQuestionPublication} from "../../../../application/ports/headless-user-input";
+import {readHeadlessWorkspacePlanCapability} from "../../../../contracts/headless/headless-read-result";
 import {captureExternalQuestionPublication} from "../../../../application/services/headless-user-input/headless-external-question-channel";
 import {readHeadlessTrainingTaskReadRequest, readHeadlessTrainingTaskReadResult, readHeadlessTrainingCompletionRequest, readHeadlessTrainingCompletionResult} from "../../../../contracts/headless";
 import {readHeadlessModelTaskRequest, readHeadlessModelTaskValue, readHeadlessModelTaskCancellationRequest,
@@ -170,6 +171,7 @@ export type ManagedAgentRouteHandlers<Agent> = {
   readonly allowModelTrainingSave?: boolean;
   readonly allowModelImageGeneration?: boolean;
   readonly allowModelImageImport?: boolean;
+  readonly allowWorkspaceActions?: boolean;
   readonly imageActions?: {
     readonly execute:(input:HeadlessImageReadRequest|HeadlessImageCancellationRequest,agent:Agent,current:()=>boolean)=>Promise<HeadlessImageActionResult>;
     readonly runStep:(input:HeadlessPlanStepRequest,agent:Agent,current:()=>boolean)=>Promise<{
@@ -194,6 +196,7 @@ export type ManagedAgentRouteHandlers<Agent> = {
   readonly planStep?: (input: HeadlessPlanStepRequest, agent: Agent, current: () => boolean) => Promise<{
     readonly result: HeadlessPlanStepResult;
     readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
+    readonly workspaceActionMayHaveCommitted?: true;
   }>;
   readonly localFilePreview?: (input: HeadlessLocalFileImportRequest, agent: Agent, current: () => boolean) => Promise<{
     readonly result: HeadlessLocalFileImportResult;
@@ -292,6 +295,7 @@ async function respond<Agent>(
   extendApprovedStep: () => boolean,
 ) {
   if (!current()) return failure(response, 403, "headless.forbidden");
+  const workspaceActions = () => handlers.allowWorkspaceActions === true && !!handlers.planReview && !!handlers.planStep;
   const value = parseBody(incoming.body, kind === "plan-review" ? HEADLESS_PLAN_REVIEW_MAX_REQUEST_BYTES : MAX_REQUEST_BYTES, kind === "plan-step");
   if (!value) return failure(response, 400, "headless.invalid-request");
   if (kind === "user-input") {
@@ -337,7 +341,8 @@ async function respond<Agent>(
         allowModelImageImport: !!handlers.imageActions && handlers.allowModelImageImport === true,
         allowModelReferenceSave: handlers.allowModelReferenceSave === true, allowAssetPlanChanges: handlers.allowAssetPlanChanges === true,
           allowAssetDraftChanges: handlers.allowAssetDraftChanges === true, allowAssetDraftTransitions: handlers.allowAssetDraftTransitions === true, allowSystemDesignChanges: handlers.allowSystemDesignChanges === true, allowSystemBuilds: handlers.allowSystemBuilds === true, allowSystemTests: handlers.allowSystemTests === true, allowSystemReleases: handlers.allowSystemReleases === true, allowSystemOperations: handlers.allowSystemOperations === true,
-        allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true });
+        allowModelTraining: handlers.allowModelTraining === true, allowModelTrainingSave: handlers.allowModelTrainingSave === true,
+        allowWorkspaceActions: workspaceActions() });
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
     if (!handlers.planReview) return failure(response, 404, "headless.unavailable");
     const input = parsed.request;
@@ -426,8 +431,12 @@ async function respond<Agent>(
     return;
   }
   if (kind === "plan-step") {
-    const parsed = readHeadlessPlanStepRequest(value, handlers.hostIncarnationId,{allowModelImageGeneration:!!handlers.imageActions&&handlers.allowModelImageGeneration===true});
+    const parsed = readHeadlessPlanStepRequest(value, handlers.hostIncarnationId, {
+      allowModelImageGeneration: !!handlers.imageActions && handlers.allowModelImageGeneration === true, allowWorkspaceActions: workspaceActions(),
+    });
     if (!parsed.ok) return failure(response, requestErrorStatus(parsed.code), parsed.code);
+    if (parsed.request.input.workspaceAction === true)
+      return respondWorkspaceStep(parsed.request, response, handlers, agent, () => current() && workspaceActions());
     if (!handlers.planStep&&!handlers.imageActions) return failure(response, 404, "headless.unavailable");
     // Body parsing and the original caller remain inside the short deadline.
     // Only this decoded execution can receive the finite startup response budget.
@@ -751,7 +760,11 @@ async function respond<Agent>(
           actions.length > 3 || new Set(actions).size !== actions.length ||
           actions.some(action => action !== "systems.create" && action !== "systems.rename" && action !== "systems.clone"))
         return failure(response, 503, "headless.unavailable");
-      return send(response, {ok:true, operation:result.operation, value:{workspaceId, actions, approval}});
+      const includeWorkspace = parsed.request.input.includeWorkspaceActions === true && workspaceActions();
+      const foundation = includeWorkspace ? readHeadlessWorkspacePlanCapability(result, workspaceId) : undefined;
+      if (includeWorkspace && !foundation) return failure(response, 503, "headless.unavailable");
+      return send(response, {ok: true, operation: result.operation, value: {workspaceId, actions, approval,
+        ...(foundation ? {workspaceActions: {foundation}} : {})}});
     }
     return failure(response, 503, "headless.unavailable");
   }
@@ -782,6 +795,34 @@ function parseBody(body: unknown, maxBytes: number, planStep = false) {
     if (JSON.stringify(value) !== text) return undefined;
     return readStrictPassiveRecord(value, planStep ? ["version", "operation", "input", "transient"] : ["version", "operation", "input"]);
   } catch { return undefined; }
+}
+
+async function respondWorkspaceStep<Agent>(request: HeadlessPlanStepRequest, response: Response,
+  handlers: ManagedAgentRouteHandlers<Agent>, agent: Agent, isCurrent: () => boolean) {
+  const selected = originalModelMethod(handlers, "planStep");
+  if (!selected) return failure(response, 403, "headless.forbidden");
+  const current = () => isCurrent() && originalModelMethod(handlers, "planStep") === selected;
+  const unconfirmed = () => failure(response, 503, "headless.operation-unconfirmed");
+  if (!current()) return failure(response, 403, "headless.forbidden");
+  try {
+    freezeHeadlessAssetPlanningData(request);
+    const outcome = await selected.call(handlers, request, agent, current);
+    if (types.isProxy(outcome)) return unconfirmed();
+    const fields = readStrictPassiveRecord(outcome, ["result", "publishIfCurrent", "workspaceActionMayHaveCommitted"]);
+    const result = readHeadlessPlanStepResult(copyHeadlessAssetPlanningData(fields.result), request.input,
+      {allowLocalFileSave: false, allowWorkspaceActions: true});
+    if (!current()) return result.ok || fields.workspaceActionMayHaveCommitted === true ? unconfirmed() : failure(response, 403, "headless.forbidden");
+    if (!result.ok) return result.code === "headless.unavailable" ? unconfirmed() : failure(response, requestErrorStatus(result.code), result.code);
+    const publish = originalModelMethod(outcome, "publishIfCurrent");
+    if (!publish) return unconfirmed();
+    const ready = () => current() && originalModelMethod(outcome, "publishIfCurrent") === publish && result.value.expiresAt > Date.now();
+    const sent = await publish.call(outcome, () => {
+      if (!ready() || response.headersSent || response.destroyed) return false;
+      send(response, result);
+      return response.statusCode === 200 && response.headersSent;
+    });
+    if (sent !== true || !response.headersSent) return unconfirmed();
+  } catch {return unconfirmed();}
 }
 
 function requestErrorStatus(code: string) {

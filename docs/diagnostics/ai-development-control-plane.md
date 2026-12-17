@@ -6401,3 +6401,11 @@ discovery, the instruction shown for another workspace, proof-bound approval,
 one save and an exact replay. Existing image, approval and app assistant checks
 cover the adjacent behavior. Installed browser and independent connector
 qualification remain separate.
+
+The independent Managed Workspace connection profile checks verified client
+classification, the scoped approval and execution routes, and the official
+SDK over synthetic HTTPS. It confirms that a held Workspace reply uses the
+regular Managed deadline. The profile checks older Desktop and Managed image
+behavior and compares the generated discovery reference against the official
+SDK. The synthetic peer and route fixtures do not qualify an installed browser,
+PostgreSQL or a live provider.

@@ -64090,6 +64090,55 @@ PUBLISHED_FORM_CHECKS.update({
 })
 
 
+MANAGED_WORKSPACE_CONNECTION_GUARDS = {
+    "apps/server/src/createServer.ts": ("b75917797a35925d33f12cc9450b7e9b0748731dba98695b69c170fc3e872e77", ()),
+    "modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts": ("5ba675d588e0331addc24b55f12bccf999d3588fb55a41a0b29a52d00da5a9f6", ()),
+    "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts": ("1f500c27db8b7ff413d1df7b64258d473ad112d87b2d78d7d8709abfe025060f", ()),
+    "modules/adapters/transport/headless-mcp/generateHeadlessMcpToolReference.mts": ("408dd72c01e4949d2a2a6894605a4af71dc040041f0cc3d27bd023e10d8ba6be", ()),
+    "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts": ("2a0ddd41da81f4624294e85f2d82acd5e2f4c79061ada971da578251345faaef", ()),
+    "modules/hosts/server/composition/composeServerHost.ts": ("65d7d971cdc32a9c4bfc7d25bdb0b32a8771591c80bb78c9c3942bff5588dfce", ()),
+    "modules/hosts/server/security/resolveManagedHeadlessClientPolicy.ts": ("7b7921f5dd49d53a55050cd2a997d6011b6093b51fa48d83a9a004600fd9e889", ()),
+}
+MANAGED_WORKSPACE_CONNECTION_CHANGED_TESTS = (
+    "modules/adapters/transport/api-express/headless/tests/managed-headless-workspace-routes.integration.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/managed-headless-workspace-connector.integration.test.mts",
+    "modules/hosts/server/security/tests/managed-headless-client-policy.unit.test.ts",
+)
+MANAGED_WORKSPACE_CONNECTION_TESTS = MANAGED_WORKSPACE_CONNECTION_CHANGED_TESTS + (
+    MANAGED_WORKSPACE_OWNER_TEST,
+    "modules/adapters/transport/api-express/headless/tests/managed-headless-image-routes.integration.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-workspace-actions.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/managed-headless-image-connector.integration.test.mts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-workspace-actions.unit.test.ts",
+)
+MANAGED_WORKSPACE_CONNECTION_SCOPE = (*MANAGED_WORKSPACE_CONNECTION_GUARDS, *MANAGED_WORKSPACE_CONNECTION_CHANGED_TESTS,
+    "apps/server/README.md", "modules/hosts/server/composition/README.md", "modules/adapters/transport/headless-mcp/README.md",
+    "modules/contracts/headless/README.md", "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "skills/control-ai-system-builder/SKILL.md", "skills/control-ai-system-builder/references/build-plans.md",
+    "skills/control-ai-system-builder/references/mcp-tools.json", "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_managed_workspace_connection.py")
+MANAGED_WORKSPACE_CONNECTION_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_managed_workspace_connection"
+MANAGED_WORKSPACE_CONNECTION_PROFILES = {"headless-managed-workspace-connection-test", "headless-managed-workspace-connection-types",
+    "headless-public-approved-build-server-build", "headless-workspace-plan-review-desktop-types", "headless-desktop-workspace-tools-reference"}
+MANAGED_WORKSPACE_CONNECTION_CHECKS = MANAGED_WORKSPACE_CONNECTION_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-managed-workspace-connection-test": {
+        "sources": MANAGED_WORKSPACE_CONNECTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *MANAGED_WORKSPACE_CONNECTION_TESTS),
+        "timeout": 180,
+    },
+    "headless-managed-workspace-connection-types": {
+        "sources": MANAGED_WORKSPACE_CONNECTION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+                    "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop",
+                    *MANAGED_WORKSPACE_CONNECTION_CHANGED_TESTS,
+                    *(name for name in MANAGED_WORKSPACE_CONNECTION_GUARDS if name.endswith(".mts"))),
+        "timeout": 120,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -69289,6 +69338,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else MANAGED_WORKSPACE_APP_PROFILES
             covered[name] = sorted(set(covered[name]) & MANAGED_WORKSPACE_APP_CHECKS | related)
+    if (len(paths) == len(MANAGED_WORKSPACE_CONNECTION_SCOPE) and set(paths) == set(MANAGED_WORKSPACE_CONNECTION_SCOPE)
+            and explicit_required <= MANAGED_WORKSPACE_CONNECTION_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_WORKSPACE_CONNECTION_SCOPE + MANAGED_WORKSPACE_CONNECTION_TESTS + (DESKTOP_WORKSPACE_TOOLS_REFERENCE_TEST,))))
+            and _asset_bridge_only(root, paths, MANAGED_WORKSPACE_CONNECTION_GUARDS)):
+        selected = [check for check in checks if check["id"] in MANAGED_WORKSPACE_CONNECTION_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", MANAGED_WORKSPACE_CONNECTION_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else MANAGED_WORKSPACE_CONNECTION_PROFILES
+            covered[name] = sorted(set(covered[name]) & MANAGED_WORKSPACE_CONNECTION_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value
