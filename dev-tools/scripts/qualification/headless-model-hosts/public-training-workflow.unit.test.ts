@@ -144,6 +144,12 @@ function fixture(mode: "success" | "failed-training" | "deny-save" | "empty-cand
       if (name === "aisb_model_metadata") return {model: {modelRecordId: selection!.modelRecordId, updatedAt: fixtureModelUpdatedAt}};
       if (name === "aisb_preview_build_plan") {previews++; return {fingerprint: fingerprints[previews - 1]};}
       if (name === "aisb_request_build_plan_approval") return {status: "pending"};
+      if (name === "aisb_build_plan_approval_status") {
+        assert.deepEqual(Object.keys(input).sort(), ["fingerprint", "hostIncarnationId", "workspaceId"]);
+        assert.ok(approved.includes(input.fingerprint as string));
+        return {fingerprint: input.fingerprint, revision: 2, stepCount: 1, expiresAt: 10_000,
+          status: "approved", approvedSteps: 1, mode: "whole-plan"};
+      }
       if (name === "aisb_run_approved_build_step") {
         assert.ok(approved.includes(input.fingerprint as string), "No effect before its original separate approval.");
         const kind = input.fingerprint === fingerprints[0] ? "training" : "save";
@@ -227,9 +233,45 @@ test("the portfolio measures the original Tiny workflow and proves denial before
   assert.equal(result.saved.modelRecordId, fixtureSavedModel);
   assert.equal(result.provedPreapprovalDenials, 2);
   assert.equal(result.candidateReadWithdrawn, true);
-  assert.equal(result.observation.statusPolls, 3);
+  assert.equal(result.observation.statusPolls, 5);
   assert.ok(trainingPortfolioMetricsWithinPolicy("desktop", result.observation, 256));
   assert.equal(trainingPortfolioMetricsWithinPolicy("desktop", result.observation, null), false);
+});
+
+test("the portfolio waits for committed approval, counts the reads and refuses another approval revision", async () => {
+  for (const wrongRevision of [false, true]) {
+    const {options, approved, effects} = fixture();
+    const original = options.call;
+    const reads = new Map<unknown, number>();
+    const trial = exerciseTrainingPortfolioWorkflow({...options, async call(name, input) {
+      const value = await original(name, input);
+      if (name === "aisb_request_build_plan_approval") return {...value, revision: 1};
+      if (name !== "aisb_build_plan_approval_status") return value;
+      assert.ok(approved.includes(input.fingerprint as string));
+      const observed = (reads.get(input.fingerprint) ?? 0) + 1;
+      reads.set(input.fingerprint, observed);
+      assert.equal(effects.length, reads.size - 1);
+      if (observed === 1) return {fingerprint: input.fingerprint, revision: 1, stepCount: 1,
+        expiresAt: 10_000, status: "pending", approvedSteps: 0};
+      if (wrongRevision) return {...value, revision: 3};
+      return input.fingerprint === "b".repeat(64) ? {...value, mode: "each-change"} : value;
+    }}, {
+      approvalMode: kind => kind === "training" ? "whole-plan" : "each-change",
+      async callBeforeApproval() {return {ok: false, code: "headless.forbidden"};},
+      async callAfterWithdrawal() {return {ok: false, code: "headless.forbidden"};},
+      async withdraw() {assert.deepEqual([...reads.values()], [2, 2]);},
+    });
+    if (wrongRevision) {
+      await assert.rejects(trial, /expected approval did not commit/);
+      assert.deepEqual(effects, []);
+      assert.deepEqual([...reads.values()], [2]);
+    } else {
+      const result = await trial;
+      assert.deepEqual(effects, ["training", "save"]);
+      assert.equal(result.observation.actionCalls, 14);
+      assert.equal(result.observation.statusPolls, 7);
+    }
+  }
 });
 
 const portfolioMismatchErrors = {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, isHeadlessModelTimestamp, readHeadlessPlanStepRequest, readHeadlessPlanStepResult,
+import {setTimeout as pause} from "node:timers/promises";
+import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, isHeadlessModelTimestamp, readHeadlessPlanReviewAgentResult, readHeadlessPlanStepRequest, readHeadlessPlanStepResult,
   readHeadlessTrainingCompletionValue, readHeadlessTrainingTaskValue, type HeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
 import {createPortfolioObservationClock} from "../visual-composer/headless-portfolio-observations";
@@ -13,7 +14,7 @@ export function observeTrainingPortfolio(now?: () => number) {
   const clock = createPortfolioObservationClock(now);
   const wrap = <T>(call: TrainingToolCall<T>): TrainingToolCall<T> => (name, input) => {
     const selection = input.selection as {kind?: unknown} | undefined;
-    if (name === "aisb_model_workflow" && selection?.kind === "training-task") clock.poll();
+    if (name === "aisb_build_plan_approval_status" || name === "aisb_model_workflow" && selection?.kind === "training-task") clock.poll();
     else clock.action();
     return call(name, input);
   };
@@ -57,6 +58,7 @@ export interface TrainingPortfolioProbes {
   /** Observe the exact original decision and effect ledger without dispatching a tool.
    * An ambiguous public reply needs matching owner evidence on both sides of the attempt. */
   readonly inspectPendingApproval?: (scope: PendingTrainingApprovalScope, kind: "training" | "save") => Promise<unknown>;
+  readonly approvalMode?: (kind: "training" | "save") => "whole-plan" | "each-change";
   readonly callAfterWithdrawal: TrainingToolCall<unknown>;
   readonly withdraw: () => Promise<void>;
 }
@@ -82,6 +84,7 @@ export async function exerciseTrainingPortfolioWorkflow(options: PublicTrainingW
   let reviewedDigest: string | undefined;
   let candidate: Record<string, unknown> | undefined;
   let provedPreapprovalDenials = 0;
+  let approvalStatusPolls = 0;
   const call = observation.wrap(async (name, input) => {
     if (name === "aisb_request_build_plan_approval") {
       const {fingerprint, workspaceId, hostIncarnationId} = input;
@@ -166,7 +169,23 @@ export async function exerciseTrainingPortfolioWorkflow(options: PublicTrainingW
       provedPreapprovalDenials++;
       pending.delete(fingerprint);
       await options.approve(fingerprint, kind);
-      approved.set(fingerprint, {scope, kind});
+      const {hostIncarnationId, workspaceId} = scope;
+      const mode = probes.approvalMode?.(kind) ?? "whole-plan";
+      for (let attempt = 0; attempt < 30; attempt++) {
+        approvalStatusPolls++;
+        const reply = await call("aisb_build_plan_approval_status", {hostIncarnationId, workspaceId, fingerprint});
+        const result = readHeadlessPlanReviewAgentResult({ok: true, value: reply}, fingerprint, 1);
+        assert.ok(result.ok, "The original approval status is unavailable.");
+        const current = result.value;
+        if (current.status === "pending" && current.revision === scope.approvalRevision && attempt < 29) {
+          await pause(200);
+          continue;
+        }
+        assert.ok(current.status === "approved" && current.revision === scope.approvalRevision + 1 &&
+          current.mode === mode && current.approvedSteps === scope.step, "The expected approval did not commit.");
+        approved.set(fingerprint, {scope, kind});
+        break;
+      }
     },
   });
   assert.ok(candidate && provedPreapprovalDenials === 2 && pending.size === 0 && approved.size === 0);
@@ -174,6 +193,6 @@ export async function exerciseTrainingPortfolioWorkflow(options: PublicTrainingW
   await probes.withdraw();
   assertTrainingPortfolioScopeDenial(await callAfterWithdrawal("aisb_model_workflow", candidate));
   const measured = observation.finish();
-  assert.equal(measured.statusPolls, options.facts.observations);
+  assert.equal(measured.statusPolls, options.facts.observations + approvalStatusPolls);
   return {saved, observation: measured, provedPreapprovalDenials, candidateReadWithdrawn: true};
 }
