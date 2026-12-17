@@ -1,0 +1,3135 @@
+{
+  "schemaVersion": 1,
+  "roadmap": "ui-redesign",
+  "scope": "Definitions and parity obligations only. Reconcile host and permission gates before using controls. A JSX site can occur zero, one or many times. These references supply no execution, acceptance or release result.",
+  "plan": "docs/operations/ui-redesign-plan.json",
+  "navigation": {
+    "Desktop": {
+      "owner": "apps/desktop/src/renderer/routes/desktopPages.ts",
+      "entry": "apps/desktop/src/renderer/routes/lazyDesktopPages.tsx",
+      "principal": "The current local user with the active Desktop workspace and existing native capabilities. Workspace access, approvals and runtime readiness still gate individual actions.",
+      "always": [
+        "home",
+        "settings"
+      ],
+      "workspace": [
+        "artifacts",
+        "context",
+        "assets",
+        "models",
+        "image-generation",
+        "systems"
+      ],
+      "extras": [
+        "The logo opens Home. The Data label targets the artifacts route.",
+        "Desktop Models includes Train Model. Keep local runtime controls and filesystem ownership in Desktop."
+      ],
+      "pages": {
+        "home": "HomePage",
+        "artifacts": "ArtifactsPage",
+        "assets": "AssetLibraryPage",
+        "models": "ModelsPage",
+        "image-generation": "ImageGenerationPage",
+        "settings": "SettingsPage",
+        "systems": "SystemBuilderPage",
+        "context": "ContextPage"
+      }
+    },
+    "Managed": {
+      "owner": "apps/thin-client/src/routes/thinClientPages.ts",
+      "entry": "apps/thin-client/src/App.tsx",
+      "principal": "The current Managed principal in its organization and selected workspace. Preserve current server policy, membership, denied, anonymous, expired and read-only behavior. Only authority already granted by the host is available.",
+      "always": [
+        "home",
+        "security",
+        "settings"
+      ],
+      "workspace": [
+        "systems",
+        "artifacts",
+        "context",
+        "assets",
+        "image-generation",
+        "models"
+      ],
+      "extras": [
+        "Preserve the /asset-authoring alias for /assets and the unknown-route Home fallback.",
+        "Keep Security status, the conditional certificate link and supported server actions. There is no local filesystem, training or runtime installation authority."
+      ],
+      "pages": {
+        "home": "HomePage",
+        "artifacts": "ArtifactsPage",
+        "assets": "AssetLibraryPage",
+        "models": "ModelsPage",
+        "image-generation": "ImageGenerationPage",
+        "settings": "SettingsPage",
+        "systems": "SystemBuilderPage",
+        "context": "ContextPage",
+        "security": "SecurityPage"
+      }
+    }
+  },
+  "mapping": "For each source owner, use only its listed host scopes, feature groups and existing route or takeover gate. Read each group's checks and recovery against the matching scenario IDs and additional checks in the plan. Preserve the original handler, inputs, issue count, result, cancellation, disabled and focus behavior. The earlier map indexes assertion sources and host fixtures by scenario ID and behavior index. Treat every legacy result as historical.",
+  "limits": [
+    "Skip unmounted components and contributor-review-site. Do not introduce operations from the 45 illustrative views.",
+    "A declaration or test file does not prove availability, semantic coverage or role behavior. Recheck server responses, dynamic controls, native behavior, screenshots and visual accessibility in the affected host. Keep packaged and controlled evidence pending.",
+    "Count JSX declarations by source separately from generated rows, menu items, template buttons, fields, keyboard commands and runtime interactions. Compare each real collection, option and callback when its owner changes.",
+    "Host labels on JSX owners mean a static value reference is reachable from that app or one of its verified page modules. Type imports and barrel exports alone never confer access. This check cannot prove that a branch is executed or an action authorized."
+  ],
+  "switchChecks": [
+    "modules/ui/shared/components/tests/InterfaceVersionControl.ui.test.tsx",
+    "dev-tools/scripts/qualification/tests/version-switch-hosts.ui.test.tsx"
+  ],
+  "updatedReferences": [
+    {
+      "source": "apps/desktop/src/renderer/tests/page-section-loading.unit.test.tsx",
+      "scope": "Desktop Settings. The initial categories are Hugging Face, AI assistant and Models. Runtime loads after expansion. Inspect the exact definition calls and untouched installation-status read."
+    },
+    {
+      "source": "modules/hosts/shared/resolveComfyUiAutoInstall.unit.test.ts",
+      "scope": "Image generation recovery. Compare the current Desktop and Managed startup policy, preflight checks, restart and sanitized refusal. An unavailable or mismatched installation cannot be treated as healthy. Keep installation, repair and retry with their original authority."
+    }
+  ],
+  "authority": {
+    "policy": "Use each feature's existing host decision. Workspace roles are passive metadata. They confer no permission. For Managed, compare the current server decision for each applicable organization role, scoped resource, operation and authenticated, unauthenticated, expired or denied context. Do not infer allowed actions from a visible control.",
+    "organization": {
+      "source": "modules/contracts/organization/organization-role.ts",
+      "declaration": "ORGANIZATION_ROLES",
+      "choices": [
+        "owner",
+        "admin",
+        "operator",
+        "member"
+      ]
+    },
+    "workspaceMetadata": {
+      "source": "modules/contracts/workspace/workspace-role.ts",
+      "declaration": "WORKSPACE_ROLES",
+      "choices": [
+        "owner",
+        "admin",
+        "member"
+      ]
+    },
+    "decision": "modules/contracts/security/authorization-decision.ts"
+  },
+  "controlKey": "Locate each declaration by file, enclosing named component where available, JSX element, optional type or role, state attributes and handlers. Direct handler references and simple calls include the callback name. Expressions, arguments and field values are omitted. For a repeated signature, inspect all matching occurrences in source order. Follow each original callback, including disabled, blocked, empty, loading, denied and retry paths on each applicable host. Visibility never grants permission.",
+  "commands": [
+    {
+      "group": "shell",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "source": "modules/ui/shared/hooks/useNavigationMenu.ts",
+      "actions": "On the compact menu use Enter, Space or Up and Down. Move among enabled entries and dismiss with Escape or an outside action. Check focus returns and disabled items cannot run."
+    },
+    {
+      "group": "shell",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "source": "modules/ui/shared/components/TabbedPanel.tsx",
+      "actions": "Use Left, Right, Home and End for existing tab options. Retain the active tab and original focus behavior after a display change."
+    },
+    {
+      "group": "shell",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "source": "modules/ui/shared/hooks/useSidebarCollapseState.ts",
+      "actions": "Collapse or expand the sidebar. Preserve the independent bounded collapse preference during display changes and denied storage."
+    },
+    {
+      "group": "shell",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "source": "modules/ui/shared/components/ModalDialog.tsx",
+      "actions": "Respect the active modal layer, current focus trap, dismissal options and return target. Keep disabled actions disabled."
+    },
+    {
+      "group": "shell",
+      "hosts": [
+        "Desktop"
+      ],
+      "source": "apps/desktop/src/renderer/hooks/useDesktopPage.ts",
+      "actions": "Retain the local active page and current navigation owner."
+    },
+    {
+      "group": "shell",
+      "hosts": [
+        "Managed"
+      ],
+      "source": "apps/thin-client/src/App.tsx",
+      "actions": "Preserve page navigation, history and existing URL resolution. Do not introduce a new path for a visual state."
+    },
+    {
+      "group": "activity",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "source": "modules/ui/shared/notifications/NotificationCenter.tsx",
+      "actions": "Preserve keyboard and pointer dismissal, focus and existing notification actions."
+    },
+    {
+      "group": "assistant",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "source": "modules/ui/shared/assistant/AssistantDrawer.tsx",
+      "actions": "Keep current drawer keyboard behavior, focused composer, prior question and current conversation scope."
+    },
+    {
+      "group": "workspace",
+      "hosts": [
+        "Desktop"
+      ],
+      "source": "apps/desktop/src/renderer/features/workspace/hooks/useActiveWorkspace.tsx",
+      "actions": "Require a ready workspace before granting access to its pages. Keep selection, creation, loading, denial and recovery in the host provider."
+    },
+    {
+      "group": "workspace",
+      "hosts": [
+        "Desktop"
+      ],
+      "source": "apps/desktop/src/renderer/routes/workspaceRouteBoundary.ts",
+      "actions": "Use the mounted host's page resolution for unavailable, denied or loading workspaces."
+    },
+    {
+      "group": "workspace",
+      "hosts": [
+        "Managed"
+      ],
+      "source": "apps/thin-client/src/features/workspace/hooks/useActiveWorkspace.tsx",
+      "actions": "Require a ready workspace before granting access to its pages. Keep selection, creation, loading, denial and recovery in the host provider."
+    },
+    {
+      "group": "workspace",
+      "hosts": [
+        "Managed"
+      ],
+      "source": "apps/thin-client/src/routes/workspaceRouteBoundary.ts",
+      "actions": "Use the mounted host's page resolution for unavailable, denied or loading workspaces."
+    },
+    {
+      "group": "automation",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "source": "modules/ui/shared/takeover/windowTakeoverController.ts",
+      "actions": "Keep the existing consent, timeout, handback and revoke paths. Display changes never claim a window or bypass an active interaction lock."
+    }
+  ],
+  "unmountedNotes": [
+    "ArtifactUploadForm and ArtifactScrapeForm are separate legacy components. Both builders mount ArtifactIngestionFeature and GuidedIngestionTaskPanel. Preserve the supported upload and remote workflows there.",
+    "Both asset routes mount AssetStudioWorkspace from UnifiedAssetStudio. Sharing a client type with AssetStudioManager does not mount the older manager.",
+    "The Managed CollapsiblePanel component has no current renderer call site. The Desktop control remains in use.",
+    "The catalog-only library and projection views, LAN pairing form and generic standalone workflow remain outside current builder routes. Keep their actual shared functionality where a mounted owner provides it."
+  ],
+  "families": {
+    "shell": {
+      "scenarios": [
+        "navigation-all-mounted-pages",
+        "shared-accessibility-and-responsive-contract",
+        "startup-responsiveness-and-recovery",
+        "failure-observability-and-runner-integrity",
+        "shell-menus-and-help"
+      ],
+      "additional": [
+        "Version and theme controls",
+        "Release change and host parity"
+      ],
+      "checks": "Navigate via logo, sidebar sections or compact menu. Retain the active page, keyboard focus, workspace selector and access to Settings, notifications, assistant and local display choices.",
+      "recovery": "Blocked and busy states keep the existing recovery path. Retain disabled navigation and return focus to the original trigger."
+    },
+    "workspace": {
+      "scenarios": [
+        "workspace-first-run",
+        "navigation-all-mounted-pages"
+      ],
+      "additional": [
+        "Version and theme controls"
+      ],
+      "checks": "Load, select, create or change workspace through the existing client. Preserve draft name, foundation option, pending input and authorization.",
+      "recovery": "Missing, unavailable, failed and denied selection keep protected content gated. Repeat only after explicit retry."
+    },
+    "home": {
+      "scenarios": [
+        "dashboard-counts",
+        "navigation-all-mounted-pages"
+      ],
+      "additional": [],
+      "checks": "Open Home, render the active workspace summary, use available cards and destinations. Read metrics only in the current scope.",
+      "recovery": "Empty or failed summaries cannot simulate data. Preserve real workspace creation and change actions."
+    },
+    "activity": {
+      "scenarios": [
+        "notifications-all-task-families"
+      ],
+      "additional": [],
+      "checks": "Open and dismiss notifications. Observe task updates and use existing actions with the original workspace ownership.",
+      "recovery": "Failures remain bounded. Keep pending progress, retries and validation in their current feature. Do not repeat terminal outcomes."
+    },
+    "assistant": {
+      "scenarios": [],
+      "additional": [
+        "Chat and connected questions",
+        "Plan approvals in chat and dialogs"
+      ],
+      "checks": "Open chat and connected questions. Select the existing model, inspect disclosures, send, answer or decline within the current conversation and scope.",
+      "recovery": "Invalid, denied, expired or superseded actions stay unavailable. Keep the existing pending text and safe refusal behavior."
+    },
+    "automation": {
+      "scenarios": [],
+      "additional": [
+        "Plan approvals in chat and dialogs",
+        "Window control and saved views"
+      ],
+      "checks": "Inspect and decide eligible approvals, accept or decline a takeover, observe the presented or saved window, and use the existing revoke action.",
+      "recovery": "Keep user and workspace gates. Do not enable manual edits during automation. Handle revocation, refusal, stale decisions and focus restoration."
+    },
+    "settings": {
+      "scenarios": [
+        "settings-public-values",
+        "settings-secrets-and-model-defaults"
+      ],
+      "additional": [],
+      "checks": "Open Settings and interact with existing public, assistant and model defaults. Save or clear only a supported setting with the original client and validation.",
+      "recovery": "Maintain masked secrets and server ownership. Preserve reload, field errors and write denials. Never reveal a stored secret or replace a hidden field."
+    },
+    "local-runtime": {
+      "scenarios": [
+        "runtime-status-and-explicit-controls"
+      ],
+      "additional": [],
+      "checks": "Inspect Desktop runtime status. Use the original Runtime section and installed software controls only on explicit actions.",
+      "recovery": "Keep checks lazy. Preserve unavailable, recovery and existing retry or restart behavior in the native owner."
+    },
+    "managed-status": {
+      "scenarios": [
+        "security-status-and-auth-boundaries",
+        "settings-public-values"
+      ],
+      "additional": [],
+      "checks": "Read Managed security and transport status, refresh, and use the certificate link only when supplied. Preserve the Settings restart request and acknowledgement.",
+      "recovery": "Use the existing server role and status gates. Denial, expired access or failure never enable local runtime, trusted credentials or a new pairing action."
+    },
+    "ingestion": {
+      "scenarios": [
+        "files-acquisition-resume",
+        "provider-source-acquisition",
+        "website-acquisition-refresh"
+      ],
+      "additional": [],
+      "checks": "Choose supported local files or remote input, configure acquisition, start and inspect an owned task, resume or refresh where available.",
+      "recovery": "Preserve upload limits, supported source checks and safe refusal. Keep explicit retries, cancellation and credential scope."
+    },
+    "artifact": {
+      "scenarios": [
+        "artifact-browse-preview-and-filter",
+        "artifact-backing-publish-delete"
+      ],
+      "additional": [],
+      "checks": "Browse, filter, inspect, preview and operate on existing artifacts with the original publication, backing and delete controls.",
+      "recovery": "Retain preview safety, missing records, permission and confirmation checks. Do not change selected identifiers, access or destructive effects."
+    },
+    "preparation": {
+      "scenarios": [
+        "dataset-goal-and-input-intent",
+        "dataset-advanced-output-and-memory",
+        "dataset-review-curate-approve",
+        "dataset-immutable-versioning"
+      ],
+      "additional": [],
+      "checks": "Choose goal and input, edit supported output, OCR and resource options, prepare, review, curate, approve and inspect immutable versions.",
+      "recovery": "Retain host capabilities, validation, safe cancellation, progress and denial. Never bypass quality and approval gates or overwrite an approved version."
+    },
+    "context": {
+      "scenarios": [
+        "context-manual-pack",
+        "context-source-packs",
+        "context-rag-create-query-rebuild"
+      ],
+      "additional": [],
+      "checks": "Inspect and edit manual or sourced packs and supported databases. Create, query or rebuild via the existing owner and selected sources.",
+      "recovery": "Keep empty, stale, failed and denied states separate. Preserve retrieval scope, in-flight task identity, retry and cancellation."
+    },
+    "models": {
+      "scenarios": [
+        "models-discover-and-reference",
+        "models-download-inventory-validation"
+      ],
+      "additional": [],
+      "checks": "Search or inspect available model results, files and existing inventory. Retain host-specific reference, download and validation actions.",
+      "recovery": "Keep inaccessible result and unavailable inventory recovery. Retain existing installation, permission and cancellation boundaries."
+    },
+    "training": {
+      "scenarios": [
+        "desktop-model-training"
+      ],
+      "additional": [],
+      "checks": "Configure Desktop training with eligible models and data. Preserve the existing review, launch and observation controls.",
+      "recovery": "Honor readiness, validation, confirmation, memory, cancellation and terminal status. Never add training to Managed."
+    },
+    "images": {
+      "scenarios": [
+        "image-generation-create-and-register",
+        "image-generation-recovery"
+      ],
+      "additional": [],
+      "checks": "Edit supported image inputs and settings, submit once, observe progress, inspect outputs and use the existing artifact registration action.",
+      "recovery": "Preserve unsupported mode, unavailable engine and safe retry or cancellation. Retain unsaved parameters and result ownership."
+    },
+    "assets": {
+      "scenarios": [
+        "assets-browse-and-inspect",
+        "asset-package-import-trust",
+        "asset-studio-saved-lifecycle",
+        "asset-derived-customization"
+      ],
+      "additional": [],
+      "checks": "Browse definitions and versions, inspect dependencies or previews, use supported package import and trust, edit saved assets and customizations.",
+      "recovery": "Keep trust warnings, confirmation, permissions, cancellation, invalid packages and existing version conflicts."
+    },
+    "systems": {
+      "scenarios": [
+        "systems-manage-lifecycle",
+        "systems-scratch-multi-component",
+        "systems-layout-properties-and-migration",
+        "systems-build-approve-publish",
+        "systems-published-runtime-and-persistence"
+      ],
+      "additional": [
+        "Focus without document mutation"
+      ],
+      "checks": "Manage systems and published lifecycles. Edit supported pages, controls, properties, routing and rules, test builds and use the existing approval or publication flows.",
+      "recovery": "Retain dirty drafts, undo, selection and errors. Keep migration, approval and runtime boundaries. Canvas focus is presentation only."
+    },
+    "unmounted": {
+      "scenarios": [],
+      "additional": [],
+      "checks": "Exclude catalog and standalone components without a mounted builder entry. Do not infer a new capability from a source file or example.",
+      "recovery": "If an entry becomes mounted, identify its host, actual authority, current behavior and assertion before counting it."
+    }
+  },
+  "owners": [
+    {
+      "source": "apps/desktop/src/renderer/App.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "shell",
+        "workspace",
+        "activity",
+        "assistant",
+        "automation"
+      ],
+      "summary": {
+        "WorkspaceAwareDesktopApp.ArtifactsPage(onConvertToRag,onInitialSelectionHandled=setArtifactDetailIntent,onUploaded)": 1,
+        "WorkspaceAwareDesktopApp.ContextPage(onInitialArtifactHandled=setContextLaunchArtifactId,onViewSource)": 1,
+        "WorkspaceAwareDesktopApp.HomePage(onNavigate=navigateByUser)": 1,
+        "WorkspaceAwareDesktopApp.ModelDownloadNotificationBridge": 1,
+        "WorkspaceAwareDesktopApp.DatasetPreparationNotificationBridge": 1,
+        "WorkspaceAwareDesktopApp.ModelTrainingNotificationBridge": 1,
+        "WorkspaceAwareDesktopApp.ContextTaskNotificationBridge": 1,
+        "WorkspaceAwareDesktopApp.AppShell(onNavigate=navigateByUser)": 1,
+        "WorkspaceAwareDesktopApp.AssistantDrawer(onOpenSettings)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/components/layout/AppShell.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "shell",
+        "workspace",
+        "activity",
+        "assistant",
+        "automation"
+      ],
+      "summary": {
+        "AppShell.button[type=button](aria-current,disabled,onClick=navigate)": 2,
+        "AppShell.button[type=button](disabled,onClick=navigate)": 1,
+        "AppShell.WorkspaceSwitcher": 1,
+        "AppShell.details": 1,
+        "AppShell.summary(aria-expanded,aria-haspopup)": 1,
+        "AppShell.div[role=menu]": 1,
+        "AppShell.button[type=button][role=menuitem](aria-current,disabled,onClick)": 1,
+        "AppShell.InterfaceVersionControl": 1,
+        "AppShell.SidebarNavigationGroup(onToggle=toggleNavigationGroup)": 2,
+        "AppShell.button[type=button](aria-expanded,onClick=toggleSidebar)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/components/layout/DesktopPageLoadingFallback.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "DesktopPageLoadingFallback.section[feedback][role=status](aria-live)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/components/ui/CollapsiblePanel.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "CollapsiblePanel.button[type=button](aria-expanded,onClick=onToggle)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/components/ui/LoadingSpinner.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "LoadingSpinner.span[role=status]": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/components/ui/SectionErrorState.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "SectionErrorState.div[role=alert]": 1,
+        "SectionErrorState.button[type=button](onClick=onRetry)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/components/ui/SectionLoadingState.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "SectionLoadingState.div[feedback][role=status](aria-live)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/artifact-browser/components/ArtifactBrowserFeature.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "artifact"
+      ],
+      "summary": {
+        "PublishedBackingPanel.button[type=button](disabled,onClick=props.onRecheck)": 1,
+        "ArtifactBrowserFeature.select(onChange=setSelectedArtifactFamily)": 1,
+        "ArtifactBrowserFeature.select(onChange=setSelectedStorageFilter)": 1,
+        "ArtifactBrowserFeature.button[type=button](onClick=refreshArtifacts)": 1,
+        "ArtifactBrowserFeature.ModalDialog(onClose=cancelPendingDelete)": 1,
+        "ArtifactBrowserFeature.input(disabled,onChange=setDeleteConfirmationInput)": 1,
+        "ArtifactBrowserFeature.button[type=button](aria-busy,disabled,onClick=confirmPendingDelete)": 1,
+        "ArtifactBrowserFeature.button[type=button](onClick=cancelPendingDelete)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=openArtifactDetails)": 3,
+        "ArtifactBrowserFeature.button[type=button](onClick=registerUnregisteredArtifact)": 1,
+        "ArtifactBrowserFeature.button[type=button](onClick=requestDeleteUnregisteredArtifact)": 1,
+        "ArtifactBrowserFeature.ModalDialog(onClose=closeDetailPopup)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick)": 1,
+        "ArtifactBrowserFeature.p[role=status]": 4,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=onDownloadSelectedArtifact)": 1,
+        "ArtifactBrowserFeature.button[type=button](onClick=requestDeleteRegisteredArtifact)": 1,
+        "ArtifactBrowserFeature.ArtifactPreviewPanel": 1,
+        "ArtifactBrowserFeature.DatasetVersionPanel(onReuse=onReuseDatasetVersion)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=recheckSourceBacking)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=localizeArtifactFromRepo)": 1,
+        "ArtifactBrowserFeature.CollapsiblePanel(onToggle=setShowHuggingFaceDefaults)": 1,
+        "ArtifactBrowserFeature.SettingsPanel": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=togglePublishForm)": 1,
+        "ArtifactBrowserFeature.input(onChange=setRepository,required)": 1,
+        "ArtifactBrowserFeature.input(onChange=setRevision)": 1,
+        "ArtifactBrowserFeature.input(onChange=setPathInRepo)": 1,
+        "ArtifactBrowserFeature.input(onChange=setMediaType)": 1,
+        "ArtifactBrowserFeature.input[type=checkbox](onChange=setCreateRepositoryIfMissing)": 1,
+        "ArtifactBrowserFeature.select(onChange=setRepositoryVisibility)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=publishArtifactToHuggingFace)": 1,
+        "ArtifactBrowserFeature.PublishedBackingPanel(onRecheck=recheckPublishedBacking)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/artifact-upload/components/ArtifactIngestionFeature.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "ingestion"
+      ],
+      "summary": {
+        "ArtifactIngestionFeature.GuidedIngestionTaskPanel(onComplete=onUploadComplete)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/artifact-upload/components/ArtifactScrapeForm.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "ArtifactScrapeForm.input(onChange=setWebsiteSingleUrl)": 1,
+        "ArtifactScrapeForm.select(onChange=setWebsiteSingleMode)": 1,
+        "ArtifactScrapeForm.button[type=button](disabled,onClick=ingestWebsiteSingle)": 1,
+        "ArtifactScrapeForm.p[role=status]": 2,
+        "ArtifactScrapeForm.textarea(onChange=setWebsiteBatchInput)": 1,
+        "ArtifactScrapeForm.select(onChange=setWebsiteBatchMode)": 1,
+        "ArtifactScrapeForm.button[type=button](disabled,onClick=ingestWebsiteBatch)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/artifact-upload/components/ArtifactUploadForm.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "ArtifactUploadForm.form(onSubmit=onSubmit)": 1,
+        "ArtifactUploadForm.input[type=file](disabled,onChange=onFileChange)": 1,
+        "ArtifactUploadForm.button[type=submit](disabled)": 1,
+        "ArtifactUploadForm.button[type=button](disabled,onClick=onCancelUpload)": 1,
+        "ArtifactUploadForm.p[role=status]": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/asset-authoring/components/AssetAuthoringFeature.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetAuthoringFeature.AssetDerivedCustomizationEditor": 1,
+        "AssetAuthoringFeature.button(onClick)": 2,
+        "AssetAuthoringFeature.form(onSubmit)": 1,
+        "AssetAuthoringFeature.input(onChange=setName)": 1,
+        "AssetAuthoringFeature.select(onChange=setClassification)": 1,
+        "AssetAuthoringFeature.input(onChange=setSummary)": 1,
+        "AssetAuthoringFeature.textarea(onChange=setDescription)": 1,
+        "AssetAuthoringFeature.input(onChange=setTags)": 1,
+        "AssetAuthoringFeature.button[type=submit]": 1,
+        "AssetAuthoringFeature.p[role=alert]": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/asset-library/components/AssetDefinitionList.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetDefinitionList.button[type=button](aria-expanded,aria-haspopup,onClick=onSelectDefinition)": 1,
+        "AssetDefinitionList.button[type=button](onClick=onCustomizeDefinition)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/asset-library/components/AssetLibraryFeature.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetLibraryFeature.AssetLibraryFilters(onAssetFamilyChange=state.setAssetFamily,onAssetTypeChange=state.setAssetType,onBuiltInChange=state.setBuiltIn,onCategoryIdChange=state.setCategoryId,onLifecycleStatusChange=state.setLifecycleStatus,onPackIdChange=state.setPackId,onRefresh,onSearchTextChange=state.setSearchText,onSourceLayerChange=state.setSourceLayer)": 1,
+        "AssetLibraryFeature.div[feedback][role=status]": 2,
+        "AssetLibraryFeature.div[feedback][role=alert]": 1,
+        "AssetLibraryFeature.div[role=tablist]": 1,
+        "AssetLibraryFeature.button[type=button][role=tab](aria-selected,onClick)": 2,
+        "AssetLibraryFeature.AssetDefinitionList(onCustomizeDefinition=onCustomizeDefinition,onSelectDefinition)": 1,
+        "AssetLibraryFeature.ResourceBackedViewList(onSelectView)": 1,
+        "AssetLibraryFeature.ModalDialog(onClose)": 1,
+        "AssetLibraryFeature.AssetDefinitionDetailPanel(onLoadValidationDetails)": 1,
+        "AssetLibraryFeature.ResourceBackedViewDetailPanel(onChooseAction)": 1,
+        "AssetLibraryFeature.AssetMutationConfirmationDialog(onCancel=setPendingAction,onConfirm)": 1,
+        "ResourceBackedViewList.button[type=button](aria-expanded,aria-haspopup,onClick=onSelectView)": 1,
+        "ResourceBackedViewDetailPanel.section[role=status]": 1,
+        "ResourceBackedViewDetailPanel.section[role=alert]": 1,
+        "ResourceBackedViewDetailPanel.button[type=button](disabled,onClick=onChooseAction)": 1,
+        "ResourceBackedViewDetailPanel.details": 1,
+        "ResourceBackedViewDetailPanel.summary": 1,
+        "ResourceBackedViewDetailPanel.div[feedback][role=status]": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/asset-library/components/AssetLibraryFilters.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetLibraryFilters.form(onSubmit=event.preventDefault)": 1,
+        "AssetLibraryFilters.input[type=search](onInput=onSearchTextChange)": 1,
+        "AssetLibraryFilters.select(onChange=onAssetTypeChange)": 1,
+        "AssetLibraryFilters.select(onChange=onAssetFamilyChange)": 1,
+        "AssetLibraryFilters.select(onChange=onLifecycleStatusChange)": 1,
+        "AssetLibraryFilters.select(onChange=onBuiltInChange)": 1,
+        "AssetLibraryFilters.select(onChange=onPackIdChange)": 1,
+        "AssetLibraryFilters.select(onChange=onSourceLayerChange)": 1,
+        "AssetLibraryFilters.select(onChange=onCategoryIdChange)": 1,
+        "AssetLibraryFilters.button[type=button](disabled,onClick=onRefresh)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/dataset-preparation/components/DatasetPreparationFeature.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "preparation"
+      ],
+      "summary": {
+        "WorkspaceDatasetPreparationFeature.CollapsiblePanel(onToggle=toggleCard)": 2,
+        "WorkspaceDatasetPreparationFeature.form(onChangeCapture=cancelReplayOnEdit,onClickCapture=cancelReplayOnEdit,onInputCapture=cancelReplayOnEdit,onSubmit=onSubmit)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=onSaveTrainingSettings)": 1,
+        "WorkspaceDatasetPreparationFeature.select(disabled,onChange=setSelectedSavedTrainingSettingsId)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=onLoadTrainingSettings)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setTaskType)": 1,
+        "WorkspaceDatasetPreparationFeature.input(aria-describedby,onChange=setLabelSet)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](onChange=setMultiLabel)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](onChange=setExtractionStrictSchema)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setDiffusionConceptKind)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setDiffusionTriggerToken)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setDiffusionRegularizationClass)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setDetectionBoxFormat)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setSegmentationMaskFormat)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setSelectedArtifactStorageFilter)": 1,
+        "WorkspaceDatasetPreparationFeature.p[role=status]": 3,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=retrySourceArtifacts)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](onChange=onToggleArtifact)": 1,
+        "WorkspaceDatasetPreparationFeature.div[role=status]": 4,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setQualityPreset)": 1,
+        "WorkspaceDatasetPreparationFeature.details": 2,
+        "WorkspaceDatasetPreparationFeature.summary": 2,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](onChange=setRequireLicenseMetadata)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](onChange=setRequireConsentMetadata)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](onChange=setIncludeSourceAttribution)": 1,
+        "WorkspaceDatasetPreparationFeature.select(aria-describedby,disabled,onChange)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick)": 3,
+        "WorkspaceDatasetPreparationFeature.DatasetPreparationOcrSettings(onEnabledChange=setOcrEnabled,onLanguageChange=setOcrLanguage)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setUnsupportedDocumentPolicy)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setNormalizationMode)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setChunkSize)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setChunkOverlap)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setMaxChunkCount)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](onChange=setPreserveDocumentBoundaries)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setMaxTokensPerChunk)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setTopicBoundarySensitivity)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setMaxSourceSpans)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setSimilarityThreshold)": 1,
+        "WorkspaceDatasetPreparationFeature.textarea(onChange=setTextGenerationPrompt)": 1,
+        "WorkspaceDatasetPreparationFeature.DatasetPreparationOutputShapeEditor(disabled,onChange=setVisualOutputShape)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](disabled,onChange=setConstrainedDecodingPreference)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=applyModelPreset)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setModelId)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setModelInferenceMode)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setModelDevice)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setModelTorchDtype)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setModelMemoryMode)": 1,
+        "WorkspaceDatasetPreparationFeature.small[role=status]": 1,
+        "WorkspaceDatasetPreparationFeature.select(disabled,onChange=setModelMemoryOverflowPolicy)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setFailurePolicy)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setMaxExamplesPerChunk)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setBatchSize)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setGenerationTemperature)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setGenerationTopP)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setGenerationMaxNewTokens)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setTrainRatio)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setValidationRatio)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setTestRatio)": 1,
+        "WorkspaceDatasetPreparationFeature.input(onChange=setSeed)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](onChange=setShuffle)": 1,
+        "WorkspaceDatasetPreparationFeature.select(onChange=setOutputFormat)": 1,
+        "WorkspaceDatasetPreparationFeature.strong[role=status]": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](onClick)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setOutputBaseName)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=onApproveReview)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=onDiscardReview)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=submit](disabled)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=onStopTraining)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=onUnloadModel)": 1,
+        "WorkspaceDatasetPreparationFeature.DatasetReviewModal(onApprove=reviewSection,onClose=setQualityReviewModalOpen,onCurrentIndexChange=setQualityReviewIndex,onNext,onPrevious,onReject=reviewSection)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/effective-asset-projections/components/EffectiveAssetProjectionsFeature.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "EffectiveAssetProjectionsFeature.button(onClick=setSelectedId)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/image-generation/components/ImageGenerationFeature.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "images"
+      ],
+      "summary": {
+        "WorkspaceImageGenerationFeature.SettingsPanel": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](onClick=feature.refreshInstallStatus)": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](onClick=feature.repairInstall)": 1,
+        "WorkspaceImageGenerationFeature.ImageGenerationForm(onSubmit=feature.start)": 1,
+        "WorkspaceImageGenerationFeature.ImageGenerationStatus": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](onClick=feature.retryFinalization)": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](onClick=feature.cancel)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/image-generation/components/ImageGenerationForm.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "images"
+      ],
+      "summary": {
+        "ImageGenerationForm.select(disabled,onChange=setText)": 1,
+        "ImageGenerationForm.select(onChange=setText)": 2,
+        "ImageGenerationForm.p[feedback]": 1,
+        "ImageGenerationForm.p[feedback][role=alert]": 2,
+        "ImageGenerationForm.textarea(onChange=setText)": 2,
+        "ImageGenerationForm.input[type=checkbox](onChange=setForm)": 1,
+        "ImageGenerationForm.input[type=number]": 9,
+        "ImageGenerationForm.input": 3,
+        "ImageGenerationForm.button[type=button](disabled,onClick=onSubmit)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/image-generation/components/ImageGenerationResults.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "images"
+      ],
+      "summary": {
+        "ImageGenerationResults.button[type=button](onClick=setMaximizedAsset)": 3,
+        "ImageGenerationResults.details": 2,
+        "ImageGenerationResults.summary": 2,
+        "ImageGenerationResults.p[role=status]": 1,
+        "ImageGenerationResults.p[feedback]": 1,
+        "ImageGenerationResults.div[role=dialog]": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/image-generation/components/ImageGenerationStatus.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "images"
+      ],
+      "summary": {
+        "ImageGenerationStatus.p[feedback]": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/models/components/BrowseModelsTab.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "models"
+      ],
+      "summary": {
+        "BrowseModelsTab.form(onSubmit=submitSearch)": 1,
+        "BrowseModelsTab.input(onChange=s.setBrowseQuery)": 1,
+        "BrowseModelsTab.select(onChange=s.setBrowseTaskTag)": 1,
+        "BrowseModelsTab.input(onChange=s.setBrowseOtherTaskTag,required)": 1,
+        "BrowseModelsTab.select(onChange=s.setBrowseLimit)": 1,
+        "BrowseModelsTab.button[type=submit](disabled)": 1,
+        "BrowseModelsTab.button[type=button](disabled,onClick=s.saveModelReference)": 1,
+        "BrowseModelsTab.button[type=button](disabled,onClick=s.downloadModel)": 1,
+        "BrowseModelsTab.button[type=button](disabled,onClick=s.searchPreviousPage)": 1,
+        "BrowseModelsTab.span[feedback](aria-live)": 1,
+        "BrowseModelsTab.button[type=button](disabled,onClick=s.searchNextPage)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/models/components/ManageModelsTab.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "models"
+      ],
+      "summary": {
+        "ManageModelsTab.select(onChange=s.setManageSource)": 1,
+        "ManageModelsTab.select(onChange=s.setManageLifecycleStatus)": 1,
+        "ManageModelsTab.select(onChange=s.setManageArtifactForm)": 1,
+        "ManageModelsTab.input(onChange=s.setManageSearch)": 1,
+        "ManageModelsTab.button[type=button](disabled,onClick=s.refreshModels)": 1,
+        "ManageModelsTab.p[role=status]": 3,
+        "ManageModelsTab.button[type=button](onClick=s.setSelectedManagedModel)": 1,
+        "ManageModelsTab.button[type=button](onClick)": 1,
+        "ManageModelsTab.ModalDialog(onClose=s.setSelectedManagedModel)": 1,
+        "ManageModelsTab.button[type=button](disabled,onClick=s.revealManagedModelInFolder)": 1,
+        "ManageModelsTab.input(onChange=s.setPublishRepository)": 1,
+        "ManageModelsTab.button[type=button](onClick=s.validateManagedModel)": 1,
+        "ManageModelsTab.button[type=button](disabled,onClick=s.publishManagedModel)": 1,
+        "ManageModelsTab.ModalDialog(onClose=s.setPendingDeleteModelRecordId)": 1,
+        "ManageModelsTab.input[type=checkbox](onChange=s.setDeleteModelLocalFiles)": 1,
+        "ManageModelsTab.input(onChange=s.setDeleteConfirmationInput)": 1,
+        "ManageModelsTab.button[type=button](disabled,onClick=s.confirmDeleteModelRecord)": 1,
+        "ManageModelsTab.button[type=button](onClick=s.setPendingDeleteModelRecordId)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/models/components/ModelsFeature.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "models",
+        "training"
+      ],
+      "summary": {
+        "ModelsFeature.TabbedPanel(onTabChange=handleTabChange)": 1,
+        "ModelsFeature.BrowseModelsTab": 1,
+        "ModelsFeature.ManageModelsTab": 1,
+        "ModelsFeature.DeferredTrainModelTab": 1,
+        "DeferredTrainModelTab.TrainModelTab": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/models/components/TrainModelTab.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "training"
+      ],
+      "summary": {
+        "TrainModelTab.select(onChange=s.setBaseModelRecordId)": 1,
+        "TrainModelTab.input[type=checkbox](onChange=s.setSelectedDatasetArtifactIds)": 1,
+        "TrainModelTab.select(onChange=s.setTrainingTask)": 1,
+        "TrainModelTab.select(onChange=s.setMethod)": 1,
+        "TrainModelTab.input(onChange=s.setNumEpochs)": 1,
+        "TrainModelTab.input(onChange=s.setMaxSteps)": 1,
+        "TrainModelTab.input(onChange=s.setBatchSize)": 1,
+        "TrainModelTab.input(onChange=s.setLearningRate)": 1,
+        "TrainModelTab.input(onChange=s.setMaxSequenceLength)": 1,
+        "TrainModelTab.input(onChange=s.setSeed)": 1,
+        "TrainModelTab.CollapsiblePanel(onToggle=s.setShowAdvanced)": 1,
+        "TrainModelTab.input(onChange=s.setLoraRank)": 1,
+        "TrainModelTab.input(onChange=s.setLoraAlpha)": 1,
+        "TrainModelTab.input(onChange=s.setLoraDropout)": 1,
+        "TrainModelTab.input(onChange=s.setLoraTargetModules)": 1,
+        "TrainModelTab.input(onChange=s.setGradientAccumulationSteps)": 1,
+        "TrainModelTab.input(onChange=s.setCheckpointIntervalSteps)": 1,
+        "TrainModelTab.input(onChange=s.setEvalIntervalSteps)": 1,
+        "TrainModelTab.input(onChange=s.setOutputModelName)": 1,
+        "TrainModelTab.input(onChange=s.setGeneratedDisplayName)": 1,
+        "TrainModelTab.input(onChange=s.setMaxShardSize)": 1,
+        "TrainModelTab.CollapsiblePanel(onToggle=setShowHuggingFaceDefaults)": 1,
+        "TrainModelTab.SettingsPanel": 1,
+        "TrainModelTab.input[type=checkbox](onChange=s.setLocalDestinationEnabled)": 1,
+        "TrainModelTab.input[type=checkbox](onChange=s.setHuggingFaceDestinationEnabled)": 1,
+        "TrainModelTab.input[type=checkbox](onChange=s.setValidateAfterTraining)": 1,
+        "TrainModelTab.input(onChange=s.setHuggingFaceRepository)": 1,
+        "TrainModelTab.input(onChange=s.setHuggingFaceRevision)": 1,
+        "TrainModelTab.input(onChange=s.setHuggingFacePathPrefix)": 1,
+        "TrainModelTab.button[type=button](disabled,onClick=s.submitTraining)": 1,
+        "TrainModelTab.button[type=button](disabled,onClick=s.stopTraining)": 1,
+        "TrainModelTab.button[type=button](disabled,onClick=s.unloadModel)": 1,
+        "TrainModelTab.button[type=button](disabled,onClick=s.saveTrainedModel)": 1,
+        "TrainModelTab.button[type=button](disabled,onClick=s.discardTrainedModel)": 1,
+        "TrainModelTab.p[role=status]": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/python-runtime/components/PythonRuntimeFooter.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "local-runtime"
+      ],
+      "summary": {
+        "PythonRuntimeFooterBody.button[type=button](disabled,onClick=onStart)": 1,
+        "PythonRuntimeFooterBody.button[type=button](disabled,onClick=onStop)": 1,
+        "PythonRuntimeFooterBody.button[type=button](disabled,onClick=onRestart)": 1,
+        "PythonRuntimeFooterBody.button[type=button](disabled,onClick=onRefresh)": 1,
+        "PythonRuntimeFooterBody.button[type=button](disabled,onClick=onCopyDiagnostics)": 1,
+        "PythonRuntimeFooterBody.p[role=status]": 2,
+        "PythonRuntimeFooterBody.p[role=alert]": 1,
+        "PythonRuntimeFooterBody.details(onToggle=setLogsExpanded)": 1,
+        "PythonRuntimeFooterBody.summary": 1,
+        "PythonRuntimeFooterBody.button[type=button](disabled,onClick=onClearLogs)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/settings/components/HeadlessClientSettings.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "automation",
+        "assistant"
+      ],
+      "summary": {
+        "HeadlessClientSettings.button[type=button](disabled,onClick=pair)": 5,
+        "HeadlessClientSettings.button[type=button](disabled,onClick=setRefresh)": 1,
+        "HeadlessClientSettings.button[type=button](disabled,onClick=start)": 1,
+        "HeadlessClientSettings.button[type=button](disabled,onClick=revoke)": 1,
+        "HeadlessClientSettings.p[role=status]": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/settings/components/HeadlessPlanApprovals.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "automation",
+        "assistant"
+      ],
+      "summary": {
+        "HeadlessPlanApprovals.HeadlessPlanApprovalDialog": 2
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/settings/components/RecentHeadlessChatTasks.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "automation",
+        "assistant"
+      ],
+      "summary": {
+        "RecentHeadlessChatTasks.button[type=button](onClick=refresh.current)": 1,
+        "RecentHeadlessChatTasks.p[role=status]": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/settings/components/SettingsPanel.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "settings"
+      ],
+      "summary": {
+        "SettingsPanel.button[type=button](disabled,onClick=settings.refresh)": 1,
+        "SettingsPanel.SettingField(disabled,onClear=settings.clearSetting,onSave=settings.updateSetting,onSelectFolder=settings.selectFolder)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/settings/components/SettingsStatusMessage.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "settings"
+      ],
+      "summary": {
+        "SettingsStatusMessage.p[feedback][role=status]": 2
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/settings/components/SoftwareStatusSection.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "local-runtime"
+      ],
+      "summary": {
+        "SoftwareStatusSection.CollapsiblePanel(onToggle)": 2,
+        "SoftwareStatusSection.SectionErrorState(onRetry)": 2,
+        "SoftwareStatusSection.button[type=button](onClick)": 2,
+        "SoftwareStatusSection.button[type=button](disabled,onClick)": 1,
+        "SoftwareStatusSection.p[role=status]": 1,
+        "SoftwareStatusSection.CollapsiblePanel(onToggle=setPythonExpanded)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/user-library/components/UserLibraryFeature.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "UserLibraryFeature.p[role=status]": 1,
+        "UserLibraryFeature.button(onClick)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/workspace/components/WorkspaceCreateForm.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "workspace"
+      ],
+      "summary": {
+        "WorkspaceCreateForm.form(aria-busy,onSubmit)": 1,
+        "WorkspaceCreateForm.input(aria-describedby,aria-invalid,disabled,onChange)": 1,
+        "WorkspaceCreateForm.input[type=checkbox](disabled,onChange=setIncludeFoundation)": 1,
+        "WorkspaceCreateForm.p[feedback][role=alert]": 1,
+        "WorkspaceCreateForm.button[type=submit](disabled)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/workspace/components/WorkspaceRequiredSurface.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "workspace"
+      ],
+      "summary": {
+        "WorkspaceRequiredSurface.p[feedback][role=alert]": 2,
+        "WorkspaceRequiredSurface.button[type=button](onClick=workspace.selectWorkspace)": 1,
+        "WorkspaceRequiredSurface.WorkspaceCreateForm": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/features/workspace/components/WorkspaceSwitcher.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "workspace"
+      ],
+      "summary": {
+        "WorkspaceSwitcher.select(onChange=setPendingWorkspaceId)": 1,
+        "WorkspaceSwitcher.button[type=button](disabled,onClick)": 2,
+        "WorkspaceSwitcher.WorkspaceCreateForm(onCreated=setCreating)": 1,
+        "WorkspaceSwitcher.button[type=button](onClick=setCreating)": 1,
+        "WorkspaceSwitcher.p[feedback][role=alert]": 4,
+        "WorkspaceSwitcher.select(disabled,onChange=setPendingWorkspaceId)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/pages/ArtifactsPage.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "ingestion",
+        "artifact",
+        "preparation"
+      ],
+      "summary": {
+        "ArtifactsPage.TabbedPanel(onTabChange=setActiveTabId)": 1,
+        "ArtifactsPage.ArtifactIngestionFeature(onUploadComplete=onUploaded)": 1,
+        "ArtifactsPage.ArtifactBrowserFeature(onConvertToRag=onConvertToRag,onInitialSelectionHandled,onReuseDatasetVersion=replayHandoff.enqueue)": 1,
+        "ArtifactsPage.DatasetPreparationFeature(onPrepared=onDatasetPrepared)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/pages/AssetLibraryPage.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetLibraryPage.TabbedPanel(onTabChange=setActiveTabId)": 1,
+        "AssetLibraryPage.AssetLibraryFeature(onCustomizeDefinition)": 1,
+        "AssetLibraryPage.DesktopSavedAssets(onOpenDraft)": 1,
+        "DesktopSavedAssets.SavedAssetDrafts(onOpenDraft=onOpenDraft)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/pages/ContextPage.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "context"
+      ],
+      "summary": {
+        "ContextPage.ContextStudio(onInitialArtifactHandled=props.onInitialArtifactHandled,onViewSource=props.onViewSource)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/pages/HomePage.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "home",
+        "workspace"
+      ],
+      "summary": {
+        "HomePage.WorkspaceSwitcher": 1,
+        "HomePage.button[type=button](onClick=onNavigate)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/pages/SettingsPage.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "settings",
+        "automation",
+        "local-runtime"
+      ],
+      "summary": {
+        "SettingsPage.SettingsPanel": 6,
+        "SettingsPage.CollapsiblePanel(onToggle=setHeadlessExpanded)": 1,
+        "SettingsPage.CollapsiblePanel(onToggle=setRuntimeExpanded)": 1,
+        "SettingsPage.CollapsiblePanel(onToggle=setDatasetExpanded)": 1,
+        "SettingsPage.CollapsiblePanel(onToggle=setPublishingExpanded)": 1,
+        "SettingsPage.CollapsiblePanel(onToggle=setSoftwareStatusExpanded)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/pages/SystemBuilderPage.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemBuilderPage.TabbedPanel(onTabChange)": 1,
+        "SystemBuilderPage.SystemManagementWorkspace(onActiveSystemsChanged=setActiveSystemsRevision,onOpenInCompose)": 1,
+        "SystemBuilderPage.SystemBuilderWorkspace(onBuildAndTest)": 1,
+        "SystemBuilderPage.SystemBuildTestModal(onClose=setBuildTarget)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/App.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "shell",
+        "workspace",
+        "activity",
+        "assistant",
+        "automation"
+      ],
+      "summary": {
+        "WorkspaceAwareThinClientApp.ArtifactsPage(onConvertToRag,onInitialSelectionHandled=setArtifactDetailIntent)": 1,
+        "WorkspaceAwareThinClientApp.ContextPage(onInitialArtifactHandled=setContextLaunchArtifactId,onViewSource)": 1,
+        "WorkspaceAwareThinClientApp.ImageGenerationPage(onNavigateToArtifacts=setRoute,onNavigateToModels=setRoute)": 1,
+        "WorkspaceAwareThinClientApp.HomePage(onNavigate=setRoute)": 1,
+        "WorkspaceAwareThinClientApp.ModelDownloadNotificationBridge": 1,
+        "WorkspaceAwareThinClientApp.ContextTaskNotificationBridge": 1,
+        "WorkspaceAwareThinClientApp.AppShell(onNavigate=setRoute)": 1,
+        "WorkspaceAwareThinClientApp.AssistantDrawer(onOpenSettings)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/components/layout/AppShell.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "shell",
+        "workspace",
+        "activity",
+        "assistant",
+        "automation"
+      ],
+      "summary": {
+        "AppShell.button[type=button](aria-current,disabled,onClick=navigate)": 2,
+        "AppShell.button[type=button](disabled,onClick=navigate)": 1,
+        "AppShell.WorkspaceSwitcher": 1,
+        "AppShell.details": 1,
+        "AppShell.summary(aria-expanded,aria-haspopup)": 1,
+        "AppShell.div[role=menu]": 1,
+        "AppShell.button[type=button][role=menuitem](aria-current,disabled,onClick)": 1,
+        "AppShell.InterfaceVersionControl": 1,
+        "AppShell.SidebarNavigationGroup(onToggle=toggleNavigationGroup)": 2,
+        "AppShell.button[type=button](aria-expanded,onClick=toggleSidebar)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/components/ui/CollapsiblePanel.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "CollapsiblePanel.button[type=button](aria-expanded,onClick=onToggle)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/components/ui/LoadingSpinner.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "LoadingSpinner.span[role=status]": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/artifact-browser/components/ArtifactBrowserFeature.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "artifact"
+      ],
+      "summary": {
+        "PublishedBackingPanel.button[type=button](disabled,onClick=props.onRecheck)": 1,
+        "ArtifactBrowserFeature.button[type=button](onClick=refreshArtifacts)": 1,
+        "ArtifactBrowserFeature.ModalDialog(onClose=cancelPendingDelete)": 1,
+        "ArtifactBrowserFeature.input(disabled,onChange=setDeleteConfirmationInput)": 1,
+        "ArtifactBrowserFeature.button[type=button](aria-busy,disabled,onClick=confirmPendingDelete)": 1,
+        "ArtifactBrowserFeature.button[type=button](onClick=cancelPendingDelete)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=toggleRegisterForm)": 1,
+        "ArtifactBrowserFeature.input(onChange=setRegisterNamespace,required)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=registerHuggingFaceNamespace)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=browseHuggingFaceDatasetParquetFiles)": 1,
+        "ArtifactBrowserFeature.button[type=button](onClick=closeHuggingFaceDatasetParquetFiles)": 1,
+        "ArtifactBrowserFeature.p[role=status]": 4,
+        "ArtifactBrowserFeature.p[role=alert]": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick)": 1,
+        "ArtifactBrowserFeature.input(onChange=setRegisterRepository,required)": 1,
+        "ArtifactBrowserFeature.input(onChange=setRegisterPathInRepo,required)": 1,
+        "ArtifactBrowserFeature.input(onChange=setRegisterRevision)": 1,
+        "ArtifactBrowserFeature.input(onChange=setRegisterMediaType)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=registerArtifactFromHuggingFace)": 1,
+        "ArtifactBrowserFeature.input[type=checkbox](disabled,onChange=toggleAllArtifactKeys)": 1,
+        "ArtifactBrowserFeature.input(disabled,onChange=setBulkDeleteConfirmationInput)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=deleteSelectedArtifacts)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=clearSelectedArtifactKeys)": 1,
+        "ArtifactBrowserFeature.input[type=checkbox](onChange=toggleSelectedArtifactKey)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=selectArtifactWithPreview)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=onConvertToRag)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=requestDeleteRegisteredArtifact)": 1,
+        "ArtifactBrowserFeature.ArtifactPreviewPanel": 1,
+        "ArtifactBrowserFeature.DatasetVersionPanel(onReuse=onReuseDatasetVersion)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=selectPreviousImage)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=selectNextImage)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=recheckSourceBacking)": 1,
+        "ArtifactBrowserFeature.button[type=button](disabled,onClick=localizeArtifactFromRepo)": 1,
+        "ArtifactBrowserFeature.PublishedBackingPanel(onRecheck=recheckPublishedBacking)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/artifact-upload/components/ArtifactIngestionFeature.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "ingestion"
+      ],
+      "summary": {
+        "ArtifactIngestionFeature.GuidedIngestionTaskPanel(onComplete=onUploadComplete)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/artifact-upload/components/ArtifactScrapeForm.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "ArtifactScrapeForm.input(onChange=setWebsiteSingleUrl)": 1,
+        "ArtifactScrapeForm.select(onChange=setWebsiteSingleMode)": 1,
+        "ArtifactScrapeForm.button[type=button](disabled,onClick=ingestWebsiteSingle)": 1,
+        "ArtifactScrapeForm.p[role=status]": 2,
+        "ArtifactScrapeForm.textarea(onChange=setWebsiteBatchInput)": 1,
+        "ArtifactScrapeForm.select(onChange=setWebsiteBatchMode)": 1,
+        "ArtifactScrapeForm.button[type=button](disabled,onClick=ingestWebsiteBatch)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/artifact-upload/components/ArtifactUploadForm.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "ArtifactUploadForm.form(onSubmit=onSubmit)": 1,
+        "ArtifactUploadForm.input[type=file](disabled,onChange=onFileChange)": 1,
+        "ArtifactUploadForm.button[type=submit](disabled)": 1,
+        "ArtifactUploadForm.button[type=button](disabled,onClick=onCancelUpload)": 1,
+        "ArtifactUploadForm.p[role=status]": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/asset-authoring/components/AssetAuthoringFeature.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetAuthoringFeature.AssetDerivedCustomizationEditor": 1,
+        "AssetAuthoringFeature.form(onSubmit=createDraft)": 1,
+        "AssetAuthoringFeature.input(onChange=setDisplayName)": 1,
+        "AssetAuthoringFeature.select(onChange=setClassification)": 1,
+        "AssetAuthoringFeature.input(onChange=setSummary)": 1,
+        "AssetAuthoringFeature.textarea(onChange=setDescription)": 1,
+        "AssetAuthoringFeature.input(onChange=setTags)": 1,
+        "AssetAuthoringFeature.button[type=submit]": 1,
+        "AssetAuthoringFeature.button(onClick)": 2,
+        "AssetAuthoringFeature.p[role=alert]": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/asset-library/components/AssetDefinitionList.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetDefinitionList.button[type=button](aria-expanded,aria-haspopup,onClick=onSelectDefinition)": 1,
+        "AssetDefinitionList.button[type=button](onClick=onCustomizeDefinition)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/asset-library/components/AssetLibraryFeature.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetLibraryFeature.AssetLibraryFilters(onAssetFamilyChange=state.setAssetFamily,onAssetTypeChange=state.setAssetType,onBuiltInChange=state.setBuiltIn,onCategoryIdChange=state.setCategoryId,onLifecycleStatusChange=state.setLifecycleStatus,onPackIdChange=state.setPackId,onRefresh,onSearchTextChange=state.setSearchText,onSourceLayerChange=state.setSourceLayer)": 1,
+        "AssetLibraryFeature.div[feedback][role=status]": 2,
+        "AssetLibraryFeature.div[feedback][role=alert]": 1,
+        "AssetLibraryFeature.div[role=tablist]": 1,
+        "AssetLibraryFeature.button[type=button][role=tab](aria-selected,onClick)": 2,
+        "AssetLibraryFeature.AssetDefinitionList(onCustomizeDefinition=onCustomizeDefinition,onSelectDefinition)": 1,
+        "AssetLibraryFeature.ResourceBackedViewList(onSelectView)": 1,
+        "AssetLibraryFeature.ModalDialog(onClose)": 1,
+        "AssetLibraryFeature.AssetDefinitionDetailPanel(onLoadValidationDetails)": 1,
+        "AssetLibraryFeature.ResourceBackedViewDetailPanel(onChooseAction)": 1,
+        "AssetLibraryFeature.AssetMutationConfirmationDialog(onCancel=setPendingAction,onConfirm)": 1,
+        "ResourceBackedViewList.button[type=button](aria-expanded,aria-haspopup,onClick=onSelectView)": 1,
+        "ResourceBackedViewDetailPanel.section[role=status]": 1,
+        "ResourceBackedViewDetailPanel.section[role=alert]": 1,
+        "ResourceBackedViewDetailPanel.button[type=button](disabled,onClick=onChooseAction)": 1,
+        "ResourceBackedViewDetailPanel.details": 1,
+        "ResourceBackedViewDetailPanel.summary": 1,
+        "ResourceBackedViewDetailPanel.div[feedback][role=status]": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/asset-library/components/AssetLibraryFilters.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetLibraryFilters.form(onSubmit=event.preventDefault)": 1,
+        "AssetLibraryFilters.input[type=search](onInput=onSearchTextChange)": 1,
+        "AssetLibraryFilters.select(onChange=onAssetTypeChange)": 1,
+        "AssetLibraryFilters.select(onChange=onAssetFamilyChange)": 1,
+        "AssetLibraryFilters.select(onChange=onLifecycleStatusChange)": 1,
+        "AssetLibraryFilters.select(onChange=onBuiltInChange)": 1,
+        "AssetLibraryFilters.select(onChange=onPackIdChange)": 1,
+        "AssetLibraryFilters.select(onChange=onSourceLayerChange)": 1,
+        "AssetLibraryFilters.select(onChange=onCategoryIdChange)": 1,
+        "AssetLibraryFilters.button[type=button](disabled,onClick=onRefresh)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/dataset-preparation/components/DatasetPreparationFeature.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "preparation"
+      ],
+      "summary": {
+        "WorkspaceDatasetPreparationFeature.section(onChangeCapture=cancelReplay,onClickCapture=cancelReplay,onInputCapture=cancelReplay)": 1,
+        "WorkspaceDatasetPreparationFeature.select(disabled,onChange)": 1,
+        "WorkspaceDatasetPreparationFeature.p[role=status]": 2,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=setSourceRefresh)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](disabled,onChange=toggleArtifact)": 1,
+        "WorkspaceDatasetPreparationFeature.select(disabled,onChange=setQualityPreset)": 1,
+        "WorkspaceDatasetPreparationFeature.details": 3,
+        "WorkspaceDatasetPreparationFeature.summary": 3,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](disabled,onChange=setRequireLicenseMetadata)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](disabled,onChange=setRequireConsentMetadata)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](disabled,onChange=setIncludeSourceAttribution)": 1,
+        "WorkspaceDatasetPreparationFeature.section[role=status]": 1,
+        "WorkspaceDatasetPreparationFeature.select(aria-describedby,disabled,onChange)": 1,
+        "WorkspaceDatasetPreparationFeature.DatasetPreparationOcrSettings(onEnabledChange=setOcrEnabled,onLanguageChange=setOcrLanguage)": 1,
+        "WorkspaceDatasetPreparationFeature.input(aria-describedby,disabled,onChange=setLabelSet)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](disabled,onChange=setMultiLabel)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](disabled,onChange=setExtractionStrictSchema)": 1,
+        "WorkspaceDatasetPreparationFeature.select(disabled,onChange=setDiffusionConceptKind)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setDiffusionTriggerToken)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setDiffusionRegularizationClass)": 1,
+        "WorkspaceDatasetPreparationFeature.select(disabled,onChange=setDetectionBoxFormat)": 1,
+        "WorkspaceDatasetPreparationFeature.select(disabled,onChange=setSegmentationMaskFormat)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setLocalInference)": 1,
+        "WorkspaceDatasetPreparationFeature.select(disabled,onChange=setLocalInference)": 3,
+        "WorkspaceDatasetPreparationFeature.small[role=status]": 1,
+        "WorkspaceDatasetPreparationFeature.small[role=alert]": 1,
+        "WorkspaceDatasetPreparationFeature.textarea(disabled,onChange=setTextGenerationPrompt)": 1,
+        "WorkspaceDatasetPreparationFeature.DatasetPreparationOutputShapeEditor(disabled,onChange=setVisualOutputShape)": 1,
+        "WorkspaceDatasetPreparationFeature.input[type=checkbox](disabled,onChange=setConstrainedDecodingPreference)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setChunkSize)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setChunkOverlap)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setMaxTokensPerChunk)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setMaxSourceSpans)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setSimilarityThreshold)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setTopicBoundarySensitivity)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setTrainRatio)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setValidationRatio)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setTestRatio)": 1,
+        "WorkspaceDatasetPreparationFeature.select(disabled,onChange=setOutputFormat)": 1,
+        "WorkspaceDatasetPreparationFeature.strong[role=status]": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick)": 2,
+        "WorkspaceDatasetPreparationFeature.button[type=button](onClick)": 1,
+        "WorkspaceDatasetPreparationFeature.input(disabled,onChange=setOutputBaseName)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=approveReview)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=discardReview)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=start)": 1,
+        "WorkspaceDatasetPreparationFeature.button[type=button](disabled,onClick=cancel)": 1,
+        "WorkspaceDatasetPreparationFeature.DatasetReviewModal(onApprove=reviewSection,onClose=setQualityReviewModalOpen,onCurrentIndexChange=setQualityReviewIndex,onNext,onPrevious,onReject=reviewSection)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/effective-asset-projections/components/EffectiveAssetProjectionsFeature.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "EffectiveAssetProjectionsFeature.button(onClick=setSelectedId)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/image-generation/components/ImageGenerationFeature.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "images"
+      ],
+      "summary": {
+        "GeneratedImagePreview.p[role=alert]": 1,
+        "GeneratedImagePreview.p[role=status]": 1,
+        "WorkspaceImageGenerationFeature.select(onChange=feature.setSelectedModelRecordId)": 1,
+        "WorkspaceImageGenerationFeature.select(onChange=feature.setRuntimeMode)": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](disabled,onClick=feature.refreshModelInventory)": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](onClick=onNavigateToModels)": 1,
+        "WorkspaceImageGenerationFeature.p[role=status]": 1,
+        "WorkspaceImageGenerationFeature.p[role=alert]": 3,
+        "WorkspaceImageGenerationFeature.select(onChange=setFormValue)": 2,
+        "WorkspaceImageGenerationFeature.button[type=button](disabled,onClick=feature.refreshImageArtifacts)": 1,
+        "WorkspaceImageGenerationFeature.input[type=checkbox](onChange=feature.setForm)": 1,
+        "WorkspaceImageGenerationFeature.input[type=number](onInput=setFormValue)": 1,
+        "WorkspaceImageGenerationFeature.textarea(onInput=setFormValue)": 2,
+        "WorkspaceImageGenerationFeature.input(onInput=setFormValue)": 1,
+        "WorkspaceImageGenerationFeature.input[type=range](onInput=setFormValue)": 1,
+        "WorkspaceImageGenerationFeature.details": 1,
+        "WorkspaceImageGenerationFeature.summary": 1,
+        "WorkspaceImageGenerationFeature.input[type=text](onInput=setFormValue)": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](disabled,onClick=feature.start)": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](disabled,onClick=feature.cancel)": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](onClick=onNavigateToArtifacts)": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](disabled,onClick=feature.unloadModel)": 1,
+        "WorkspaceImageGenerationFeature.button[type=button](onClick=feature.retryFinalization)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/model-management/components/ModelManagementFeature.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "models"
+      ],
+      "summary": {
+        "ModelManagementFeature.button(disabled,onClick=vm.refreshInventory)": 1,
+        "ModelManagementFeature.input(onChange=vm.setQuery)": 1,
+        "ModelManagementFeature.select(onChange=vm.setProvider)": 1,
+        "ModelManagementFeature.button(disabled,onClick=vm.browse)": 1,
+        "ModelManagementFeature.button(disabled,onClick=vm.clear)": 1,
+        "ModelManagementFeature.p[role=status]": 2,
+        "ModelManagementFeature.button(disabled,onClick=vm.viewDetails)": 1,
+        "ModelManagementFeature.button(disabled,onClick=vm.saveReference)": 1,
+        "ModelManagementFeature.button(disabled,onClick=vm.download)": 1,
+        "ModelManagementFeature.button(disabled,onClick=vm.showInventoryDetails)": 1,
+        "ModelManagementFeature.button(disabled,onClick=vm.deleteRecord)": 1,
+        "ModelManagementFeature.ModalDialog(onClose=vm.closeInventoryDetails)": 1,
+        "ModelManagementFeature.button[type=button](disabled,onClick=vm.showModelFiles)": 1,
+        "ModelManagementFeature.details": 2,
+        "ModelManagementFeature.summary": 2
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/security/components/LanPairingForm.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "LanPairingForm.form(onSubmit)": 1,
+        "LanPairingForm.input(onChange=setPairingCode)": 1,
+        "LanPairingForm.input(onChange=setDeviceName)": 1,
+        "LanPairingForm.button[type=submit](disabled)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/security/components/SecurityStatusPanel.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "managed-status"
+      ],
+      "summary": {
+        "SecurityStatusPanel.p[role=status]": 1,
+        "SecurityStatusPanel.p[role=alert]": 1,
+        "SecurityStatusPanel.button[type=button](disabled,onClick=security.refreshStatus)": 1,
+        "SecurityStatusPanel.a(href)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/user-library/components/UserLibraryFeature.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "UserLibraryFeature.p[role=status]": 1,
+        "UserLibraryFeature.button(onClick)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/workspace/components/WorkspaceCreateForm.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "workspace"
+      ],
+      "summary": {
+        "WorkspaceCreateForm.form(aria-busy,onSubmit)": 1,
+        "WorkspaceCreateForm.input(aria-describedby,aria-invalid,disabled,onChange)": 1,
+        "WorkspaceCreateForm.input[type=checkbox](disabled,onChange=setIncludeFoundation)": 1,
+        "WorkspaceCreateForm.p[feedback][role=alert]": 1,
+        "WorkspaceCreateForm.button[type=submit](disabled)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/workspace/components/WorkspaceRequiredSurface.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "workspace"
+      ],
+      "summary": {
+        "WorkspaceRequiredSurface.p[feedback][role=alert]": 2,
+        "WorkspaceRequiredSurface.button[type=button](onClick=workspace.selectWorkspace)": 1,
+        "WorkspaceRequiredSurface.WorkspaceCreateForm": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/features/workspace/components/WorkspaceSwitcher.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "workspace"
+      ],
+      "summary": {
+        "WorkspaceSwitcher.select(onChange=setPendingWorkspaceId)": 1,
+        "WorkspaceSwitcher.button[type=button](disabled,onClick)": 2,
+        "WorkspaceSwitcher.WorkspaceCreateForm(onCreated=setCreating)": 1,
+        "WorkspaceSwitcher.button[type=button](onClick=setCreating)": 1,
+        "WorkspaceSwitcher.p[feedback][role=alert]": 4,
+        "WorkspaceSwitcher.select(disabled,onChange=setPendingWorkspaceId)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/pages/ArtifactsPage.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "ingestion",
+        "artifact",
+        "preparation"
+      ],
+      "summary": {
+        "ArtifactsPage.TabbedPanel(onTabChange=setActiveTabId)": 1,
+        "ArtifactsPage.ArtifactBrowserFeature(onConvertToRag=onConvertToRag,onInitialSelectionHandled,onReuseDatasetVersion=replayHandoff.enqueue)": 1,
+        "ArtifactsPage.DatasetPreparationFeature(onPrepared=onDatasetPrepared)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/pages/AssetLibraryPage.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetLibraryPage.TabbedPanel(onTabChange=setActiveTabId)": 1,
+        "AssetLibraryPage.AssetLibraryFeature(onCustomizeDefinition)": 1,
+        "AssetLibraryPage.ThinClientSavedAssets(onOpenDraft)": 1,
+        "ThinClientSavedAssets.SavedAssetDrafts(onOpenDraft=onOpenDraft)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/pages/ContextPage.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "context"
+      ],
+      "summary": {
+        "ContextPage.ContextStudio(onInitialArtifactHandled=props.onInitialArtifactHandled,onViewSource=props.onViewSource)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/pages/HomePage.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "home",
+        "workspace"
+      ],
+      "summary": {
+        "HomePage.WorkspaceSwitcher": 1,
+        "HomePage.button[type=button](onClick=onNavigate)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/pages/ImageGenerationPage.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "images"
+      ],
+      "summary": {
+        "ImageGenerationPage.ImageGenerationFeature(onGenerated=onGenerated,onNavigateToArtifacts=onNavigateToArtifacts,onNavigateToModels=onNavigateToModels)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/pages/SecurityPage.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "managed-status"
+      ],
+      "summary": {
+        "SecurityPage.SecurityStatusPanel": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/pages/SettingsPage.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "settings",
+        "automation",
+        "managed-status"
+      ],
+      "summary": {
+        "SettingsPage.SettingField(disabled,onClear=settings.clearSetting,onSave=settings.updateSetting)": 1,
+        "SettingsPage.button[type=button](disabled,onClick=settings.refresh)": 1,
+        "SettingsPage.p[role=status]": 2,
+        "SettingsPage.HeadlessPlanApprovalDialog": 2,
+        "SettingsPage.button[type=button](disabled,onClick=settings.restartServer)": 1
+      }
+    },
+    {
+      "source": "apps/thin-client/src/pages/SystemBuilderPage.tsx",
+      "hosts": [
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemBuilderPage.TabbedPanel(onTabChange)": 1,
+        "SystemBuilderPage.SystemManagementWorkspace(onActiveSystemsChanged=setActiveSystemsRevision,onOpenInCompose)": 1,
+        "SystemBuilderPage.SystemBuilderWorkspace(onBuildAndTest)": 1,
+        "SystemBuilderPage.SystemBuildTestModal(onClose=setBuildTarget)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/artifact-preview/ArtifactPreviewPanel.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "artifact"
+      ],
+      "summary": {
+        "ArtifactPreviewPanel.p[role=status]": 1,
+        "ArtifactPreviewPanel.p[role=alert]": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/artifact-preview/SafeMarkdownPreview.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "artifact"
+      ],
+      "summary": {
+        "a(href)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/asset-authoring/AssetDerivedCustomizationEditor.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetDerivedCustomizationEditor.ScopedAssetDerivedCustomizationEditor": 1,
+        "ScopedAssetDerivedCustomizationEditor.p[feedback][role=status]": 2,
+        "ScopedAssetDerivedCustomizationEditor.form(onSubmit)": 2,
+        "ScopedAssetDerivedCustomizationEditor.input[type=search](onChange=setSearch)": 1,
+        "ScopedAssetDerivedCustomizationEditor.button[type=submit](disabled)": 2,
+        "ScopedAssetDerivedCustomizationEditor.p[role=status]": 1,
+        "ScopedAssetDerivedCustomizationEditor.div[role=group]": 1,
+        "ScopedAssetDerivedCustomizationEditor.button[type=button](aria-pressed,disabled,onClick=requestTargetSelection)": 1,
+        "ScopedAssetDerivedCustomizationEditor.p[feedback]": 2,
+        "ScopedAssetDerivedCustomizationEditor.Field(disabled,onChange=updateValue)": 5,
+        "ScopedAssetDerivedCustomizationEditor.textarea(disabled,onChange=updateValue)": 2,
+        "ScopedAssetDerivedCustomizationEditor.JsonEditor(disabled,onChange=updateValue)": 8,
+        "ScopedAssetDerivedCustomizationEditor.details": 1,
+        "ScopedAssetDerivedCustomizationEditor.summary": 1,
+        "ScopedAssetDerivedCustomizationEditor.ResourceEditors(disabled,onChange=updateResource)": 1,
+        "ScopedAssetDerivedCustomizationEditor.Field(disabled,onChange=setNewPath)": 1,
+        "ScopedAssetDerivedCustomizationEditor.select(disabled,onChange=setNewRole)": 1,
+        "ScopedAssetDerivedCustomizationEditor.Field(disabled,onChange=setNewMediaType)": 1,
+        "ScopedAssetDerivedCustomizationEditor.textarea(disabled,onChange=setNewContent)": 1,
+        "ScopedAssetDerivedCustomizationEditor.button[type=button](disabled,onClick=addResource)": 1,
+        "ScopedAssetDerivedCustomizationEditor.button[type=button](disabled,onClick=save)": 1,
+        "ScopedAssetDerivedCustomizationEditor.button[type=button](disabled,onClick=transition)": 2,
+        "ScopedAssetDerivedCustomizationEditor.button[type=button](disabled,onClick=setPendingAbandon)": 3,
+        "ScopedAssetDerivedCustomizationEditor.input[type=search](onChange=setHistorySearch)": 1,
+        "ScopedAssetDerivedCustomizationEditor.select(onChange=setHistoryStatus)": 1,
+        "ScopedAssetDerivedCustomizationEditor.ModalDialog(onClose=setPendingTarget)": 1,
+        "ScopedAssetDerivedCustomizationEditor.button[type=button](disabled,onClick=setPendingTarget)": 1,
+        "ScopedAssetDerivedCustomizationEditor.button[type=button](disabled,onClick)": 2,
+        "ScopedAssetDerivedCustomizationEditor.ModalDialog(onClose=setPendingAbandon)": 1,
+        "Field.input(disabled,onChange=onChange)": 1,
+        "JsonEditor.textarea(disabled,onChange=onChange)": 1,
+        "ResourceEditors.details": 1,
+        "ResourceEditors.summary": 1,
+        "ResourceEditors.textarea(disabled,onChange=onChange)": 1,
+        "ResourceEditors.input[type=checkbox](disabled,onChange=onChange)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/asset-library/AssetMutationConfirmationDialog.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetMutationConfirmationDialog.ModalDialog(onClose=onCancel)": 1,
+        "AssetMutationConfirmationDialog.div[feedback][role=status]": 1,
+        "AssetMutationConfirmationDialog.details": 1,
+        "AssetMutationConfirmationDialog.summary": 1,
+        "AssetMutationConfirmationDialog.button[type=button](disabled,onClick=onCancel)": 1,
+        "AssetMutationConfirmationDialog.button[type=button](disabled,onClick=onConfirm)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/asset-library/assetLibraryDetailPanels.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "AssetLibraryAdvancedPanel.button[type=button](aria-expanded,onClick=onToggle)": 1,
+        "AssetLibraryDefinitionDetailView.section[feedback][role=status]": 1,
+        "AssetLibraryDefinitionDetailView.section[feedback][role=alert]": 1,
+        "AssetLibraryDefinitionDetailView.AssetLibraryAdvancedPanel(onToggle=toggleSection)": 1,
+        "AssetLibraryDefinitionDetailView.button[type=button](disabled,onClick=onLoadValidationDetails)": 1,
+        "AssetLibraryDefinitionDetailView.p[feedback][role=status]": 1,
+        "AssetLibraryDefinitionDetailView.p[feedback][role=alert]": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/asset-package/AssetPackageManager.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "ScopedAssetPackageManager.button[type=button](onClick=downloadAssetPackageStarter)": 1,
+        "ScopedAssetPackageManager.input[type=file](disabled,onChange)": 1,
+        "ScopedAssetPackageManager.p[feedback]": 1,
+        "ScopedAssetPackageManager.input[type=checkbox](onChange=setApprovedCapabilities)": 1,
+        "ScopedAssetPackageManager.button[type=button](disabled,onClick=admit)": 1,
+        "ScopedAssetPackageManager.button[type=button](disabled,onClick=loadPackages)": 1,
+        "ScopedAssetPackageManager.p[role=status]": 1,
+        "ScopedAssetPackageManager.button[type=button](disabled,onClick=mutate)": 3
+      }
+    },
+    {
+      "source": "modules/ui/shared/asset-studio/AssetStudioManager.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "AssetStudioManager.input(onChange=setDefinitionId)": 1,
+        "AssetStudioManager.input(onChange=setDefinitionVersion)": 1,
+        "AssetStudioManager.input(onChange=setDisplayName)": 1,
+        "AssetStudioManager.button[type=button](disabled,onClick=start)": 1,
+        "AssetStudioManager.select(onChange=setMode)": 1,
+        "AssetStudioManager.textarea(onChange=setIntent)": 1,
+        "AssetStudioManager.input(onChange=setFilePath)": 1,
+        "AssetStudioManager.textarea(onChange=setSource)": 1,
+        "AssetStudioManager.p[feedback]": 2,
+        "AssetStudioManager.button[type=button](disabled,onClick=generateProposal)": 1,
+        "AssetStudioManager.details": 1,
+        "AssetStudioManager.summary": 1,
+        "AssetStudioManager.button[type=button](disabled,onClick=review)": 2
+      }
+    },
+    {
+      "source": "modules/ui/shared/asset-studio/UnifiedAssetStudio.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "ScopedAssetStudioWorkspace.button[type=button](disabled,onClick=setReadAttempt)": 1,
+        "ScopedAssetStudioWorkspace.input(disabled,onChange=change)": 2,
+        "ScopedAssetStudioWorkspace.input(onChange=change)": 1,
+        "ScopedAssetStudioWorkspace.select(onChange=change)": 2,
+        "ScopedAssetStudioWorkspace.textarea(onChange=change)": 1,
+        "ScopedAssetStudioWorkspace.JsonEditor(onChange=changeJson)": 5,
+        "ScopedAssetStudioWorkspace.ResourceStep[role=frontend-structure](onAdd=addResource,onChange=changeResource,onRemove=removeResource)": 1,
+        "ScopedAssetStudioWorkspace.ResourceStep[role=frontend-style](onAdd=addResource,onChange=changeResource,onRemove=removeResource)": 1,
+        "ScopedAssetStudioWorkspace.ResourceStep[role=backend-logic](onAdd=addResource,onChange=changeResource,onRemove=removeResource)": 1,
+        "ScopedAssetStudioWorkspace.ResourceEditor(onChange=changeResource,onRemove=removeResource)": 1,
+        "ScopedAssetStudioWorkspace.button[type=button](onClick=addResource)": 1,
+        "ScopedAssetStudioWorkspace.button[type=button](disabled,onClick=save)": 1,
+        "ScopedAssetStudioWorkspace.button[type=button](disabled,onClick=transition)": 3,
+        "JsonEditor.textarea(onChange=onChange)": 1,
+        "ResourceStep.ResourceEditor(onChange=onChange,onRemove=onRemove)": 1,
+        "ResourceStep.button[type=button](onClick=onAdd)": 1,
+        "ResourceEditor.input(onChange=onChange)": 2,
+        "ResourceEditor.select(onChange=onChange)": 1,
+        "ResourceEditor.textarea(onChange=onChange)": 1,
+        "ResourceEditor.button[type=button](onClick=onRemove)": 1,
+        "ScopedSavedAssetDrafts.form(onSubmit)": 1,
+        "ScopedSavedAssetDrafts.input[type=search](disabled,onChange=setText)": 1,
+        "ScopedSavedAssetDrafts.button[type=submit](disabled)": 1,
+        "ScopedSavedAssetDrafts.SavedDraftCard(disabled,onOpen)": 1,
+        "ScopedSavedAssetDrafts.SavedDraftCard(disabled,onOpen=openLegacyDraft)": 1,
+        "ScopedSavedAssetDrafts.p[feedback][role=status]": 1,
+        "SavedDraftCard.button[type=button](disabled,onClick=onOpen)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/assistant/AssistantDisclosureDialog.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assistant",
+        "automation"
+      ],
+      "summary": {
+        "AssistantDisclosureDialog.ModalDialog(onClose=onClose)": 1,
+        "AssistantDisclosureDialog.p[role=status]": 3,
+        "AssistantDisclosureDialog.button[type=button](disabled,onClick=decide)": 3,
+        "AssistantDisclosureDialog.button[type=button](onClick=onClose)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/assistant/AssistantDrawer.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assistant",
+        "automation"
+      ],
+      "summary": {
+        "AssistantDrawer.HeadlessPlanApprovalDialog": 4,
+        "AssistantDrawer.button[type=button](aria-expanded,onClick=show)": 1,
+        "AssistantDrawer.div[role=separator](onKeyDown,onLostPointerCapture,onPointerDown,onPointerMove,onPointerUp)": 1,
+        "AssistantDrawer.button[type=button](onClick=close)": 1,
+        "AssistantDrawer.p[feedback][role=status](aria-live)": 1,
+        "AssistantDrawer.button[type=button](onClick=settings)": 1,
+        "AssistantDrawer.button[type=button](onClick=controller.open)": 1,
+        "AssistantDrawer.div[feedback][role=log](aria-live,onScroll)": 1,
+        "AssistantDrawer.ConnectedQuestionPanel": 1,
+        "AssistantDrawer.AssistantQuestionSurface(disabled,onCancel,onChange,onSubmit)": 1,
+        "AssistantDrawer.button[type=button](disabled,onClick=setSharing)": 1,
+        "AssistantDrawer.AssistantTaskList(onControl,onPrepareRetry)": 1,
+        "AssistantDrawer.button[type=button](onClick)": 1,
+        "AssistantDrawer.button[type=button](disabled,onClick)": 2,
+        "AssistantDrawer.form(onSubmit)": 1,
+        "AssistantDrawer.textarea(aria-describedby,disabled,onChange)": 1,
+        "AssistantDrawer.button[type=submit](disabled)": 1,
+        "AssistantDrawer.AssistantDisclosureDialog(onClose=setSharing,onDecision)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/assistant/AssistantQuestionCard.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assistant",
+        "automation"
+      ],
+      "summary": {
+        "AssistantQuestionCard.form(aria-describedby,onSubmit)": 1,
+        "AssistantQuestionCard.input[type=checkbox](aria-invalid,onChange)": 1,
+        "AssistantQuestionCard.input[type=radio](aria-invalid,onChange=set)": 1,
+        "AssistantQuestionCard.select(aria-describedby,aria-invalid,disabled,onChange=set)": 1,
+        "AssistantQuestionCard.textarea(aria-describedby,aria-invalid,disabled,onChange=set,required)": 1,
+        "AssistantQuestionCard.input(aria-describedby,aria-invalid,disabled,onChange=set,required)": 1,
+        "AssistantQuestionCard.button[type=submit](disabled)": 1,
+        "AssistantQuestionCard.button[type=button](disabled,onClick=onCancel)": 2
+      }
+    },
+    {
+      "source": "modules/ui/shared/assistant/AssistantQuestionSurface.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assistant",
+        "automation"
+      ],
+      "summary": {
+        "AssistantQuestionCard(onCancel,onChange,onSubmit)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/assistant/AssistantTaskList.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assistant",
+        "automation"
+      ],
+      "summary": {
+        "AssistantTaskList.button[type=button](disabled,onClick=onControl)": 2,
+        "AssistantTaskList.button[type=button](disabled,onClick=onPrepareRetry)": 1,
+        "AssistantTaskList.details": 1,
+        "AssistantTaskList.summary": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/assistant/ConnectedQuestionPanel.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assistant",
+        "automation"
+      ],
+      "summary": {
+        "ConnectedQuestionPanel.button[type=button](disabled,onClick=controller.refresh)": 1,
+        "ConnectedQuestionPanel.AssistantQuestionSurface(disabled,onCancel,onChange=controller.setValue,onSubmit)": 1,
+        "ConnectedQuestionPanel.button[type=button](disabled,onClick)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/components/InterfaceVersionControl.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "InterfaceVersionControl.button[type=button](aria-haspopup,disabled,onClick=setOpen)": 1,
+        "InterfaceVersionControl.ModalDialog(onClose=setOpen)": 1,
+        "InterfaceVersionControl.div[role=group]": 2,
+        "InterfaceVersionControl.button[type=button](aria-pressed,onClick=choose)": 1,
+        "InterfaceVersionControl.p[role=status]": 2,
+        "InterfaceVersionControl.button[type=button](onClick=appearance.choose)": 1,
+        "InterfaceVersionControl.button[type=button](aria-pressed,onClick=appearance.choose)": 1,
+        "InterfaceVersionControl.button[type=button](onClick=choose)": 1,
+        "InterfaceVersionControl.button[type=button](onClick=setOpen)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/components/LoadingSpinner.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "LoadingSpinner.span[role=status]": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/components/ModalDialog.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "ModalDialog.div[role=presentation](hidden,inert,onFocusCapture,onMouseDown=handleBackdropMouseDown)": 1,
+        "ModalDialog.section[role=dialog](aria-describedby)": 1,
+        "ModalDialog.RevokeWindowTakeoverButton": 1,
+        "ModalDialog.button[type=button](disabled,onClick=onClose)": 1,
+        "ModalDialog.div(inert,onClickCapture=fenceBodyAction,onSubmitCapture=fenceBodyAction)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/components/SidebarNavigationGroup.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "SidebarNavigationGroup.button[type=button](aria-expanded,onClick=onToggle)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/components/TabbedPanel.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "TabbedPanel.div[role=tablist]": 1,
+        "TabbedPanel.button[type=button][role=tab](aria-selected,onClick=activateTab,onKeyDown=handleTabKeyDown)": 1,
+        "TabbedPanel.div[role=tabpanel](hidden)": 1,
+        "TabbedPanel.div[role=tabpanel]": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/context-management/ContextStudio.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "context"
+      ],
+      "summary": {
+        "ScopedContextStudio.TabbedPanel(onTabChange=setActiveTab)": 1,
+        "ScopedContextStudio.DatasetReviewModal(onApprove,onClose=setReviewModalOpen,onCurrentIndexChange=setReviewIndex,onReject)": 1,
+        "ScopedContextStudio.ModalDialog(onClose)": 2,
+        "ScopedContextStudio.input(onChange=setDeleteConfirmation)": 1,
+        "ScopedContextStudio.button[type=button](disabled,onClick=deleteSelected)": 1,
+        "ScopedContextStudio.button[type=button](onClick)": 1,
+        "ScopedContextStudio.p[role=status]": 4,
+        "ScopedContextStudio.select(disabled,onChange=setSourceStorageFilter)": 1,
+        "ScopedContextStudio.input[type=checkbox](disabled,onChange)": 5,
+        "ScopedContextStudio.p[feedback](aria-live)": 2,
+        "ScopedContextStudio.select(disabled,onChange)": 1,
+        "ScopedContextStudio.details": 2,
+        "ScopedContextStudio.summary": 2,
+        "ScopedContextStudio.button[type=button](disabled,onClick=inspectSources)": 1,
+        "ScopedContextStudio.input(onChange=setName)": 1,
+        "ScopedContextStudio.select(onChange=setRagChunkingStrategy)": 1,
+        "ScopedContextStudio.input(onChange=setEmbeddingModel)": 1,
+        "ScopedContextStudio.select(disabled,onChange=setEmbeddingDevice)": 1,
+        "ScopedContextStudio.input[type=number](onChange=setChunkCharacters)": 1,
+        "ScopedContextStudio.input[type=number](onChange=setOverlapCharacters)": 1,
+        "ScopedContextStudio.input[type=number](onChange=setMaximumTokensPerChunk)": 1,
+        "ScopedContextStudio.input[type=number](onChange=setTopicBoundarySensitivity)": 1,
+        "ScopedContextStudio.p[role=alert]": 6,
+        "ScopedContextStudio.button[type=button](disabled,onClick=startGeneration)": 3,
+        "ScopedContextStudio.button[type=button](disabled,onClick=stopGeneration)": 2,
+        "ScopedContextStudio.button[type=button](disabled,onClick)": 3,
+        "ScopedContextStudio.button[type=button](disabled,onClick=finishGeneration)": 4,
+        "ScopedContextStudio.button[type=button](aria-pressed,disabled,onClick)": 2,
+        "ScopedContextStudio.input(disabled,onChange=setName)": 2,
+        "ScopedContextStudio.textarea(disabled,onChange=setManualContent)": 1,
+        "ScopedContextStudio.select(disabled,onChange=setPackCleaningPreset)": 1,
+        "ScopedContextStudio.select(disabled,onChange=setPackMethod)": 1,
+        "ScopedContextStudio.select(disabled,onChange=setPackModel)": 1,
+        "ScopedContextStudio.input[type=number](disabled,onChange=setSummaryLines)": 1,
+        "ScopedContextStudio.select(onChange=setSourceStorageFilter)": 1,
+        "ScopedContextStudio.button[type=button](disabled,onClick=selectBrowserItem)": 1,
+        "ScopedContextStudio.button[type=button](disabled,onClick=refreshBrowser)": 1,
+        "ScopedContextStudio.button[type=button](onClick=onViewSource)": 2,
+        "ScopedContextStudio.select(disabled,onChange=setQueryEmbeddingDevice)": 1,
+        "ScopedContextStudio.input(onChange=setQuery)": 1,
+        "ScopedContextStudio.button[type=button](disabled,onClick=runQuery)": 1,
+        "ScopedContextStudio.button[type=button](disabled,onClick=rebuildSelected)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/data-management/DatasetPreparationOcrSettings.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "preparation"
+      ],
+      "summary": {
+        "DatasetPreparationOcrSettings.input[type=checkbox](aria-describedby,disabled,onChange=onEnabledChange)": 1,
+        "DatasetPreparationOcrSettings.p[role=status]": 1,
+        "DatasetPreparationOcrSettings.input(aria-describedby,onChange=onLanguageChange)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/data-management/DatasetPreparationOutputShapeEditor.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "preparation"
+      ],
+      "summary": {
+        "DatasetPreparationOutputShapeEditor.FieldControl": 4,
+        "DatasetPreparationOutputShapeEditor.input(disabled,onInput=updateField)": 1,
+        "DatasetPreparationOutputShapeEditor.select(disabled,onChange)": 2,
+        "DatasetPreparationOutputShapeEditor.input[type=checkbox](disabled,onChange=updateField)": 1,
+        "DatasetPreparationOutputShapeEditor.select(disabled,onChange=updateField)": 1,
+        "DatasetPreparationOutputShapeEditor.input[type=number](disabled,onInput=updateField)": 1,
+        "DatasetPreparationOutputShapeEditor.textarea(disabled,onInput=updateField)": 1,
+        "DatasetPreparationOutputShapeEditor.button[type=button](disabled,onClick=move)": 2,
+        "DatasetPreparationOutputShapeEditor.button[type=button](disabled,onClick=addChild)": 1,
+        "DatasetPreparationOutputShapeEditor.button[type=button](disabled,onClick=remove)": 1,
+        "DatasetPreparationOutputShapeEditor.button[type=button](disabled,onClick=onChange)": 1,
+        "DatasetPreparationOutputShapeEditor.div[feedback](aria-live)": 1,
+        "DatasetPreparationOutputShapeEditor.button[type=button](disabled,onClick=emitFields)": 1,
+        "DatasetPreparationOutputShapeEditor.details": 3,
+        "DatasetPreparationOutputShapeEditor.summary": 3
+      }
+    },
+    {
+      "source": "modules/ui/shared/data-management/GuidedIngestionTaskPanel.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "ingestion"
+      ],
+      "summary": {
+        "GuidedIngestionTaskPanel.ScopedIngestionTaskPanel": 1,
+        "ScopedIngestionTaskPanel.input[type=radio](onChange=setSourceKind)": 3,
+        "ScopedIngestionTaskPanel.input[type=file](disabled,onChange=setFiles)": 1,
+        "ScopedIngestionTaskPanel.input[type=radio](onChange=setWebsiteScope)": 2,
+        "ScopedIngestionTaskPanel.textarea(disabled,onInput=setWebsiteInput)": 1,
+        "ScopedIngestionTaskPanel.details": 2,
+        "ScopedIngestionTaskPanel.summary": 2,
+        "ScopedIngestionTaskPanel.input[type=number](disabled,onChange=setMaximumPages)": 1,
+        "ScopedIngestionTaskPanel.p[role=status]": 3,
+        "ScopedIngestionTaskPanel.button[type=button](disabled,onClick=clearProviderToken)": 1,
+        "ScopedIngestionTaskPanel.input[type=password](disabled,onInput=setProviderToken)": 1,
+        "ScopedIngestionTaskPanel.button[type=button](disabled,onClick=saveProviderToken)": 1,
+        "ScopedIngestionTaskPanel.input(disabled,onInput=changeProviderNamespace)": 1,
+        "ScopedIngestionTaskPanel.p[role=alert]": 4,
+        "ScopedIngestionTaskPanel.button[type=button](disabled,onClick=findProviderDatasets)": 1,
+        "ScopedIngestionTaskPanel.button[type=button](aria-pressed,disabled,onClick=toggleAllProviderDatasets)": 1,
+        "ScopedIngestionTaskPanel.select(disabled,onChange=changeProviderLicenseFilter)": 1,
+        "ScopedIngestionTaskPanel.input[type=checkbox](aria-describedby,disabled,onChange=changeProviderDatasets)": 1,
+        "ScopedIngestionTaskPanel.button[type=button](disabled,onClick=loadSelectedProviderFiles)": 1,
+        "ScopedIngestionTaskPanel.button[type=button](aria-pressed,disabled,onClick=toggleAllProviderFiles)": 1,
+        "ScopedIngestionTaskPanel.input[type=checkbox](disabled,onChange=setSelectedProviderFileKeys)": 1,
+        "ScopedIngestionTaskPanel.p[feedback](aria-live)": 1,
+        "ScopedIngestionTaskPanel.div[feedback](aria-live)": 2,
+        "ScopedIngestionTaskPanel.select(disabled,onChange=setSelectedHeadlessClient)": 1,
+        "ScopedIngestionTaskPanel.button[type=button](disabled,onClick=start)": 2,
+        "ScopedIngestionTaskPanel.textarea(readOnly)": 1,
+        "ScopedIngestionTaskPanel.button[type=button](disabled,onClick=copyPreparedReference)": 1,
+        "ScopedIngestionTaskPanel.button[type=button](disabled,onClick=retryPreparedFile)": 1,
+        "ScopedIngestionTaskPanel.button[type=button](disabled,onClick=cancel)": 1,
+        "ScopedIngestionTaskPanel.button[type=button](disabled,onClick=reconcileTask)": 1,
+        "ScopedIngestionTaskPanel.button[type=button](disabled,onClick=resume)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/dataset-review/DatasetReviewModal.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "preparation"
+      ],
+      "summary": {
+        "DatasetReviewApproveButton.button[type=button](aria-describedby,disabled,onClick=onClick)": 1,
+        "DatasetReviewApproveButton.span[role=group](aria-describedby)": 1,
+        "DatasetReviewNavigator.p[role=alert]": 1,
+        "DatasetReviewNavigator.button[type=button](disabled,onClick=movePrevious)": 1,
+        "DatasetReviewNavigator.button[type=button](disabled,onClick=moveNext)": 1,
+        "DatasetReviewNavigator.article[feedback](aria-live)": 1,
+        "DatasetReviewNavigator.button[type=button](disabled,onClick=onApproveChanges)": 1,
+        "DatasetReviewNavigator.DatasetReviewApproveButton(disabled,onClick=onApprove)": 1,
+        "DatasetReviewNavigator.button[type=button](disabled,onClick=onReject)": 1,
+        "DatasetReviewNavigator.button[type=button](disabled,onClick=onEdit)": 1,
+        "DatasetReviewNavigator.button[type=button](disabled,onClick=onCancelEdit)": 1,
+        "DatasetReviewModal.ModalDialog(onClose=onClose)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/dataset-review/DatasetReviewWorkspace.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "preparation"
+      ],
+      "summary": {
+        "DatasetReviewWorkspace.DatasetRowEditor(disabled,onChange)": 1,
+        "DatasetReviewWorkspace.select(disabled,onChange)": 1,
+        "DatasetReviewWorkspace.button[type=button](disabled,onClick)": 5,
+        "DatasetReviewWorkspace.button[type=button](disabled,onClick=setModalOpen)": 1,
+        "DatasetReviewWorkspace.DatasetReviewApproveButton(disabled,onClick=approve)": 1,
+        "DatasetReviewWorkspace.button[type=button](disabled,onClick=reject)": 1,
+        "DatasetReviewWorkspace.DatasetReviewModal(onClose=setModalOpen)": 1,
+        "DatasetRowEditor.select(disabled,onChange=onChange)": 1,
+        "DatasetRowEditor.input[type=number](disabled,onChange=onChange)": 1,
+        "DatasetRowEditor.textarea(disabled,onChange=onChange)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/dataset-version/DatasetVersionPanel.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "preparation"
+      ],
+      "summary": {
+        "DatasetVersionSession.p[role=status]": 4,
+        "DatasetVersionSession.button[type=button](disabled,onClick=setRefresh)": 1,
+        "DatasetVersionSession.select(disabled,onChange)": 1,
+        "DatasetVersionSession.button[type=button](onClick=setCompareRefresh)": 1,
+        "DatasetVersionSession.button[type=button](disabled,onClick=reuse)": 1,
+        "DatasetVersionSession.details": 2,
+        "DatasetVersionSession.summary": 2,
+        "DatasetVersionSession.input(onChange)": 1,
+        "DatasetVersionSession.select(onChange)": 1,
+        "DatasetVersionSession.input[type=checkbox](onChange)": 1,
+        "DatasetVersionSession.input[type=checkbox](onChange=setPublicConfirmed)": 1,
+        "DatasetVersionSession.button[type=button](disabled,onClick=publish)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/foundation-assets/FoundationAssetPreview.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "div[role=status]": 1,
+        "FoundationAssetPreviewContent.div[role=status]": 1,
+        "FormPreview.form(onSubmit=onSubmit)": 1,
+        "FormPreview.input(readOnly,required)": 1,
+        "FormPreview.button[type=submit]": 1,
+        "ConversationPreview.textarea(readOnly)": 1,
+        "ConversationPreview.button[type=button](disabled)": 1,
+        "PolicyPreview.div[role=status]": 1,
+        "StatePreview.div[role=status]": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/foundation-assets/FoundationAssetSurface.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "assets"
+      ],
+      "summary": {
+        "FoundationAssetSurface.button[type=button](aria-current)": 1,
+        "FoundationAssetSurface.details": 2,
+        "FoundationAssetSurface.summary": 2,
+        "FoundationAssetSurface.div[role=tablist]": 1,
+        "FoundationAssetSurface.button[type=button][role=tab](aria-selected)": 1,
+        "FoundationAssetSurface.div[role=tabpanel]": 1,
+        "FoundationAssetSurface.form(onSubmit=onSubmit)": 1,
+        "FoundationAssetSurface.span[role=status]": 1,
+        "FoundationAssetSurface.p[role=status]": 2,
+        "FoundationAssetSurface.form(onSubmit=event.preventDefault)": 1,
+        "FoundationAssetSurface.button[type=submit]": 1,
+        "FoundationAssetSurface.textarea(readOnly)": 1,
+        "button[type=submit]": 1,
+        "button[type=button]": 1,
+        "p[role=alert]": 1,
+        "input[type=checkbox](required)": 1,
+        "input[type=radio](disabled,required)": 1,
+        "select(required)": 1,
+        "textarea(required)": 1,
+        "input(required)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/glossary/GlossaryHint.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "GlossaryHint.span(onBlur,onKeyDown)": 1,
+        "GlossaryHint.button[type=button](aria-describedby,aria-expanded,onClick)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "automation",
+        "assistant"
+      ],
+      "summary": {
+        "HeadlessPlanApprovalDialog.p[role=status]": 4,
+        "HeadlessPlanApprovalDialog.button[type=button](onClick=loadList)": 2,
+        "HeadlessPlanApprovalDialog.button[type=button](onClick)": 1,
+        "HeadlessPlanApprovalDialog.PlanApprovalDetails(onBack)": 1,
+        "HeadlessPlanApprovalDialog.button[type=button](aria-expanded,onClick)": 1,
+        "HeadlessPlanApprovalDialog.button[type=button](onClick=close)": 1,
+        "HeadlessPlanApprovalDialog.button[type=button](onClick=open)": 1,
+        "HeadlessPlanApprovalDialog.ModalDialog(onClose=close)": 1,
+        "PlanApprovalDetails.div[role=group]": 4,
+        "PlanApprovalDetails.details": 4,
+        "PlanApprovalDetails.summary": 4,
+        "PlanApprovalDetails.input[type=radio](onChange=setMode)": 2,
+        "PlanApprovalDetails.button[type=button](disabled,onClick=decide)": 4,
+        "PlanApprovalDetails.button[type=button](disabled,onClick=onBack)": 1,
+        "AssetDraftChangeSummary.details": 1,
+        "AssetDraftChangeSummary.summary": 1,
+        "TrainingSettings.details": 2,
+        "TrainingSettings.summary": 2
+      }
+    },
+    {
+      "source": "modules/ui/shared/notifications/NotificationCenter.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "activity"
+      ],
+      "summary": {
+        "NotificationBell.button[type=button](aria-expanded,aria-haspopup,onClick=notifications.setPanelOpen)": 1,
+        "NotificationViewport.div[role=dialog]": 1,
+        "NotificationViewport.button[type=button](onClick=notifications.setPanelOpen)": 1,
+        "NotificationViewport.button[type=button](disabled,onClick=notifications.markVisibleRead)": 1,
+        "NotificationViewport.button[type=button](disabled,onClick=notifications.clearVisible)": 1,
+        "NotificationViewport.NotificationListItem(onDismiss=dismissRecord)": 1,
+        "NotificationViewport.div[feedback](aria-live)": 1,
+        "NotificationViewport.button[type=button](onClick=dismissRecord)": 1,
+        "NotificationListItem.button[type=button](onClick=onDismiss)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/page-dashboard/PageDashboard.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "home",
+        "workspace"
+      ],
+      "summary": {
+        "PageDashboard.p[role=status]": 2
+      }
+    },
+    {
+      "source": "modules/ui/shared/settings/AssistantModelSettingField.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "settings"
+      ],
+      "summary": {
+        "AssistantModelSettingField.select(disabled,onChange=setDraft)": 1,
+        "AssistantModelSettingField.input(aria-describedby,disabled,onChange=setDraft)": 1,
+        "AssistantModelSettingField.button[type=button](disabled,onClick)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/settings/ModelDefaultSettingField.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "settings"
+      ],
+      "summary": {
+        "ModelDefaultSettingField.select(disabled,onChange=setDraft)": 4,
+        "ModelDefaultSettingField.input(disabled,onChange=setDraft)": 1,
+        "ModelDefaultSettingField.button[type=button](disabled,onClick=props.onSave)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/settings/SecretSettingField.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "settings"
+      ],
+      "summary": {
+        "SecretSettingField.input[type=password](disabled,onChange)": 1,
+        "SecretSettingField.button[type=button](disabled,onClick)": 2
+      }
+    },
+    {
+      "source": "modules/ui/shared/settings/SettingField.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "settings"
+      ],
+      "summary": {
+        "SettingField.button[type=button](disabled,onClick=props.onClear)": 1,
+        "SettingField.SecretSettingField(disabled,onClear=props.onClear,onSave=props.onSave)": 1,
+        "SettingField.AssistantModelSettingField(disabled,onSave=props.onSave)": 1,
+        "SettingField.ModelDefaultSettingField(disabled,onSave)": 1,
+        "SettingField.input[type=checkbox](disabled,onChange=props.onSave)": 1,
+        "SettingField.select(disabled,onChange=setDraft)": 1,
+        "SettingField.button[type=button](disabled,onClick=props.onSave)": 2,
+        "SettingField.input(disabled,onChange=setDraft)": 1,
+        "SettingField.button[type=button](disabled,onClick)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemBuildTestModal.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemBuildTestSession.ModalDialog(onClose=close)": 1,
+        "SystemBuildTestSession.p[feedback][role=alert]": 1,
+        "SystemBuildTestSession.p[role=status]": 1,
+        "SystemBuildTestSession.p[feedback][role=status]": 1,
+        "SystemBuildTestSession.button[type=button](disabled,onClick=checkSavedRevision)": 1,
+        "SystemBuildTestSession.button[type=button](disabled,onClick=cancelBuild)": 1,
+        "SystemBuildTestSession.button[type=button](disabled,onClick=startBuild)": 1,
+        "SystemBuildTestSession.button[type=button](disabled,onClick=close)": 1,
+        "BuildResultSummary.p[feedback][role=status]": 1,
+        "BuildResultSummary.details": 1,
+        "BuildResultSummary.summary": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemBuilderWorkspace.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemBuilderWorkspace.p[feedback][role=status]": 4,
+        "SystemBuilderWorkspace.div[role=group](aria-describedby,inert)": 1,
+        "SystemBuilderWorkspace.select(onChange)": 1,
+        "SystemBuilderWorkspace.button[type=button](disabled,onClick=editExistingSystem)": 1,
+        "SystemBuilderWorkspace.input(onChange=setNewSystemName)": 1,
+        "SystemBuilderWorkspace.button[type=button](disabled,onClick=createSystem)": 2,
+        "SystemBuilderWorkspace.select(onChange=setSelectedTemplateId)": 1,
+        "SystemBuilderWorkspace.input(onChange=setReferenceSystemName)": 1,
+        "SystemBuilderWorkspace.button[type=button](disabled,onClick=createReferenceSystem)": 1,
+        "SystemBuilderWorkspace.div[role=toolbar]": 1,
+        "SystemBuilderWorkspace.button[type=button](aria-disabled,aria-haspopup,disabled,onClick)": 1,
+        "SystemBuilderWorkspace.button[type=button](aria-haspopup,disabled,onClick)": 1,
+        "SystemBuilderWorkspace.button[type=button](aria-disabled,disabled,onClick)": 1,
+        "SystemBuilderWorkspace.div[role=alert]": 2,
+        "SystemBuilderWorkspace.button[type=button](onClick=setLoadAttempt)": 1,
+        "SystemBuilderWorkspace.div[role=tablist](onKeyDown)": 1,
+        "SystemBuilderWorkspace.button[type=button][role=tab](aria-selected,disabled,onClick)": 1,
+        "SystemBuilderWorkspace.button[type=button](onClick=requestComposerCatalog)": 1,
+        "SystemBuilderWorkspace.div[role=tabpanel](hidden)": 1,
+        "SystemBuilderWorkspace.SystemComposerStructureEditor(onAdd=addAsset,onEditForm=editForm,onPlace=placeAsset,onRedo=redoDraft,onRemove=removeAsset,onSelect,onSelectLayout=selectLayout,onSidebarTabChange,onUndo=undoDraft)": 1,
+        "SystemBuilderWorkspace.p[feedback][role=alert]": 2,
+        "SystemBuilderWorkspace.SystemComposerInspector(onAddConnection=connectDeclaredPorts,onConfigurationChange=updateSelectedConfiguration,onRemoveConnection=removeBinding)": 2,
+        "SystemBuilderWorkspace.SystemComposerStylingPanel(onChange=updateRootStyling)": 1,
+        "SystemBuilderWorkspace.SystemFormComposerView(onAddField=addFormElement,onAddStep=addFormElement,onBackToCanvas=backToCanvas,onMove=moveFormElement,onRedo=redoDraft,onRemoveElement=removeFormElement,onRemoveRoute=removeFormRoute,onSaveRoute=setFormRoute,onUndo=undoDraft,onUpdate=updateFormElement,onUpdateAction=updateFormAction,onUpdatePresentation=updateFormPresentation)": 1,
+        "SystemBuilderWorkspace.li[feedback]": 1,
+        "SystemBuilderWorkspace.span[role=status]": 1,
+        "SystemBuilderWorkspace.button[type=button](disabled,onClick=discardDraft)": 1,
+        "SystemBuilderWorkspace.button[type=button](aria-disabled,disabled,onClick=save)": 1,
+        "SystemBuilderWorkspace.ModalDialog(onClose=setPreviewOpen)": 1,
+        "SystemBuilderWorkspace.ModalDialog(onClose)": 1,
+        "SystemBuilderWorkspace.div[feedback][role=alert]": 1,
+        "SystemBuilderWorkspace.div[feedback]": 1,
+        "SystemBuilderWorkspace.button[type=button](disabled,onClick=setFoundationUpgradeOpen)": 1,
+        "SystemBuilderWorkspace.button[type=button](disabled,onClick=confirmFoundationUpgrade)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemComposerClickEditor.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemComposerStructureEditor.div[role=toolbar]": 1,
+        "SystemComposerStructureEditor.button[type=button](disabled,onClick=onUndo)": 1,
+        "SystemComposerStructureEditor.button[type=button](disabled,onClick=onRedo)": 1,
+        "SystemComposerStructureEditor.button[type=button](aria-pressed,disabled,onClick=setFocusMode)": 1,
+        "SystemComposerStructureEditor.div[role=group]": 2,
+        "SystemComposerStructureEditor.button[type=button](aria-expanded,onClick)": 1,
+        "SystemComposerStructureEditor.button[type=button](onClick=onSelect)": 1,
+        "SystemComposerStructureEditor.button[type=button](aria-expanded,onClick=toggleLayouts)": 1,
+        "SystemComposerStructureEditor.SystemLayoutGallery(disabled,onSelect=onSelectLayout)": 1,
+        "SystemComposerStructureEditor.CanvasNode(onAddElement=openAssetPicker,onEditForm=onEditForm,onRequestRemove=requestAssetRemoval,onSelect=onSelect)": 1,
+        "SystemComposerStructureEditor.div[role=tablist]": 1,
+        "SystemComposerStructureEditor.button[type=button][role=tab](aria-selected,onClick=setSidebarTab,onKeyDown=handleDetailsTabKeyDown)": 1,
+        "SystemComposerStructureEditor.button[type=button](aria-expanded,onClick=setDetailsCollapsed)": 1,
+        "SystemComposerStructureEditor.section[role=tabpanel](hidden)": 3,
+        "SystemComposerStructureEditor.ul[role=tree](aria-describedby)": 1,
+        "SystemComposerStructureEditor.TreeNode(onKeyDown=moveTreeFocus,onSelect=onSelect,onToggle=setCollapsedInstanceIds)": 1,
+        "SystemComposerStructureEditor.SystemResourceItem(onSelect=onSelect)": 1,
+        "SystemComposerStructureEditor.select(onChange=setMoveTargetKey)": 1,
+        "SystemComposerStructureEditor.button[type=button](disabled,onClick)": 1,
+        "SystemComposerStructureEditor.button[type=button](disabled,onClick=onPlace)": 2,
+        "SystemComposerStructureEditor.p[feedback]": 1,
+        "SystemComposerStructureEditor.button[type=button](aria-haspopup,disabled,onClick=requestAssetRemoval)": 1,
+        "SystemComposerStructureEditor.ModalDialog(onClose=setPendingRemoval)": 1,
+        "SystemComposerStructureEditor.button[type=button](onClick=setPendingRemoval)": 1,
+        "SystemComposerStructureEditor.button[type=button](onClick)": 3,
+        "SystemComposerStructureEditor.ModalDialog(onClose=closeAssetPicker)": 1,
+        "SystemComposerStructureEditor.select(onChange)": 1,
+        "SystemComposerStructureEditor.input[type=search](onChange=setAssetSearch)": 1,
+        "SystemComposerStructureEditor.select(onChange=setAssetCategoryId)": 1,
+        "SystemComposerStructureEditor.p[feedback][role=alert]": 1,
+        "SystemComposerStructureEditor.button[type=button](disabled,onClick=loadMoreAssets)": 1,
+        "SystemLayoutGallery.input[type=radio](onChange=onSelect)": 1,
+        "SystemLayoutGallery.div[role=status]": 1,
+        "SystemLayoutGallery.p[feedback][role=alert]": 1,
+        "SystemLayoutGallery.p[role=status]": 1,
+        "TreeNode.button[type=button](onClick,onMouseDown=event.preventDefault)": 1,
+        "TreeNode.button[type=button][role=treeitem](aria-describedby,aria-expanded,aria-selected,onClick=onSelect,onKeyDown=onKeyDown)": 1,
+        "TreeNode.ul[role=group]": 1,
+        "TreeNode.TreeNode(onKeyDown=onKeyDown,onSelect=onSelect,onToggle=onToggle)": 1,
+        "CanvasNode.button[type=button](aria-pressed,onClick=onSelect)": 1,
+        "CanvasNode.button[type=button](onClick=onEditForm)": 1,
+        "CanvasNode.button[type=button](aria-haspopup,onClick=onRequestRemove)": 1,
+        "CanvasNode.div[role=group]": 1,
+        "CanvasNode.CanvasSlot(onAddElement=onAddElement,onAddToRegion=onAddElement,onEditForm=onEditForm,onRequestRemove=onRequestRemove,onSelect=onSelect)": 1,
+        "CanvasSlot.button[type=button](aria-expanded,onClick=setCollapsed)": 1,
+        "CanvasSlot.button[type=button](aria-haspopup,disabled,onClick)": 1,
+        "CanvasSlot.CanvasNode(onAddElement=onAddElement,onEditForm=onEditForm,onRequestRemove=onRequestRemove,onSelect=onSelect)": 1,
+        "SystemResourceItem.button[type=button](onClick=onSelect)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemComposerInspector.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemComposerInspector.SystemComposerConnections(onAddConnection=onAddConnection,onRemoveConnection=onRemoveConnection)": 1,
+        "SystemComposerInspector.SystemComposerConfiguration(onChange=onConfigurationChange)": 1,
+        "SystemComposerConfiguration.button[type=button](onClick=onChange)": 1,
+        "SystemComposerConfiguration.p[feedback]": 2,
+        "SystemComposerConfiguration.div[role=tablist]": 1,
+        "SystemComposerConfiguration.button[type=button][role=tab](aria-selected,onClick=setActivePanel)": 1,
+        "SystemComposerConfiguration.div[role=tabpanel](hidden)": 1,
+        "SystemComposerConfiguration.SystemComposerConfigurationField(onChange=update)": 1,
+        "SystemComposerConfiguration.details": 1,
+        "SystemComposerConfiguration.summary": 1,
+        "SystemComposerConfiguration.JsonValueEditor(onChange)": 1,
+        "SystemComposerConfigurationField.input[type=color](onChange=onChange)": 1,
+        "SystemComposerConfigurationField.input[type=checkbox](onChange=onChange)": 1,
+        "SystemComposerConfigurationField.select(onChange=onChange)": 1,
+        "SystemComposerConfigurationField.select(onChange)": 1,
+        "SystemComposerConfigurationField.select(disabled,onChange)": 1,
+        "SystemComposerConfigurationField.p[role=alert]": 1,
+        "SystemComposerConfigurationField.select(disabled)": 1,
+        "SystemComposerConfigurationField.input[type=number](onChange=onChange)": 1,
+        "SystemComposerConfigurationField.JsonValueEditor(onChange=onChange)": 1,
+        "SystemComposerConfigurationField.textarea(onChange=onChange)": 1,
+        "SystemComposerConfigurationField.input(onChange=onChange)": 1,
+        "JsonValueEditor.textarea(aria-invalid,onChange=setText)": 1,
+        "JsonValueEditor.button[type=button](onClick)": 1,
+        "JsonValueEditor.span[role=alert]": 1,
+        "SystemComposerConnections.select(onChange=setSourceKey)": 1,
+        "SystemComposerConnections.select(disabled,onChange=setTargetKey)": 1,
+        "SystemComposerConnections.p[feedback]": 1,
+        "SystemComposerConnections.button[type=button](disabled,onClick)": 1,
+        "SystemComposerConnections.button[type=button](onClick=onRemoveConnection)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemComposerStylingPanel.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemComposerStylingPanel.button[type=button](onClick=resetTheme)": 1,
+        "SystemComposerStylingPanel.p[feedback]": 1,
+        "SystemComposerStylingPanel.SystemComposerConfigurationField(onChange=update)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemCompositionPreview.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemCompositionPreview.div[role=group]": 2,
+        "SystemCompositionPreview.button[type=button](aria-pressed,onClick=setViewport)": 1,
+        "SystemCompositionPreview.p[feedback][role=status]": 1,
+        "SystemCompositionPreviewSurface.div[role=group]": 1,
+        "PreviewNode.div[role=status]": 1,
+        "ComposedPreviewNode.section[role=status]": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemFormActionEditor.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemFormActionEditor.details": 1,
+        "SystemFormActionEditor.summary": 1,
+        "SystemFormActionEditor.select(onChange=setOperationId)": 1,
+        "SystemFormActionEditor.button[type=button](onClick=setMappings)": 1,
+        "SystemFormActionEditor.form(onSubmit=add)": 1,
+        "SystemFormActionEditor.select(onChange)": 1,
+        "SystemFormActionEditor.select(onChange=setRecordField)": 1,
+        "SystemFormActionEditor.button[type=submit](disabled)": 1,
+        "SystemFormActionEditor.button[type=button](disabled,onClick=onSave)": 1,
+        "SystemFormActionEditor.button[type=button](onClick=onRemove)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemFormComposerView.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemFormComposerView.button[type=button](disabled,onClick=addPage)": 1,
+        "SystemFormComposerView.select(onChange)": 1,
+        "SystemFormComposerView.FormAssetControls(onUpdate=onUpdatePresentation)": 3,
+        "SystemFormComposerView.p[role=status]": 2,
+        "SystemFormComposerView.button[type=button](onClick=propertySource.retry)": 1,
+        "SystemFormComposerView.button[type=button](aria-expanded,onClick)": 1,
+        "SystemFormComposerView.button[type=button](onClick=setRemovalId)": 3,
+        "SystemFormComposerView.FieldAppearance(onUpdate=onUpdate)": 1,
+        "SystemFormComposerView.button[type=button](disabled,onClick=onMove)": 4,
+        "SystemFormComposerView.input(onBlur)": 1,
+        "SystemFormComposerView.select(onChange=setFieldType)": 1,
+        "SystemFormComposerView.button[type=button](onClick=addField)": 1,
+        "SystemFormComposerView.button[type=button](onClick=onBackToCanvas)": 1,
+        "SystemFormComposerView.button[type=button](disabled,onClick=onUndo)": 1,
+        "SystemFormComposerView.button[type=button](disabled,onClick=onRedo)": 1,
+        "SystemFormComposerView.button[type=button](onClick=openPreview)": 1,
+        "SystemFormComposerView.p[role=alert]": 1,
+        "SystemFormComposerView.SystemFormPreview(onClose=setPreview)": 1,
+        "SystemFormComposerView.TabbedPanel(onTabChange=selectPage)": 1,
+        "SystemFormComposerView.FieldBehavior(onUpdate=onUpdate)": 1,
+        "SystemFormComposerView.SystemFormRoutingEditor(onRemove=onRemoveRoute,onSave=onSaveRoute)": 1,
+        "SystemFormComposerView.SystemFormActionEditor(onRemove=onUpdateAction,onSave=onUpdateAction)": 1,
+        "SystemFormComposerView.ModalDialog(onClose=setRemovalId)": 1,
+        "SystemFormComposerView.button[type=button](onClick=confirmRemoval)": 1,
+        "FormAssetControls.SystemComposerConfigurationField(onChange=onUpdate)": 1,
+        "FormAssetControls.button[type=button](onClick=resetDefaults)": 1,
+        "FieldAppearance.input(onBlur)": 2,
+        "FieldAppearance.textarea(onBlur)": 1,
+        "FieldAppearance.select(onChange=onUpdate)": 1,
+        "FieldAppearance.button[type=button](onClick=onUpdate)": 1,
+        "FieldAppearance.form(onSubmit=addOption)": 1,
+        "FieldAppearance.input(onChange=setNewOption,required)": 1,
+        "FieldAppearance.button[type=submit](disabled)": 1,
+        "FieldBehavior.input[type=checkbox](onChange)": 1,
+        "FieldBehavior.input[type=number](onBlur)": 1,
+        "FieldBehavior.input(onBlur)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemFormPreview.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemFormPreview.ModalDialog(onClose=onClose)": 1,
+        "SystemFormPreview.div[role=status]": 1,
+        "SystemFormPreview.button[type=button](onClick)": 1,
+        "SystemFormPreview.SystemFormJourney(onFinish=setIncluded)": 1,
+        "SystemFormJourney.form(onSubmit=advance)": 1,
+        "SystemFormJourney.AnswerControl(onChange=change)": 1,
+        "SystemFormJourney.button[type=button](onClick)": 1,
+        "SystemFormJourney.button[type=submit]": 1,
+        "AnswerControl.input[type=radio](onChange=onChange)": 1,
+        "AnswerControl.button[type=button](disabled,onClick)": 1,
+        "AnswerControl.span[role=alert]": 2,
+        "AnswerControl.textarea(onChange=onChange)": 1,
+        "AnswerControl.select(onChange=onChange)": 1,
+        "AnswerControl.input[type=checkbox](onChange=onChange)": 1,
+        "AnswerControl.input(onChange,onInput)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemFormRoutingEditor.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemFormRoutingEditor.select(onChange)": 1,
+        "SystemFormRoutingEditor.button[type=button](onClick=onRemove)": 1,
+        "SystemFormRoutingEditor.form(onSubmit=add)": 1,
+        "SystemFormRoutingEditor.select(onChange,required)": 1,
+        "SystemFormRoutingEditor.select(onChange=setOperator)": 1,
+        "SystemFormRoutingEditor.select(onChange=setRawValue,required)": 1,
+        "SystemFormRoutingEditor.input(onChange=setRawValue,required)": 1,
+        "SystemFormRoutingEditor.select(onChange=setDestination,required)": 1,
+        "SystemFormRoutingEditor.button[type=submit](disabled)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemManagementWorkspace.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemManagementSession.form(onSubmit=submitSearch)": 1,
+        "SystemManagementSession.input[type=search](onChange=setSearchText)": 1,
+        "SystemManagementSession.select(onChange=setView)": 1,
+        "SystemManagementSession.select(onChange=setSort)": 1,
+        "SystemManagementSession.button[type=submit]": 1,
+        "SystemManagementSession.button[type=button](onClick=setRefreshToken)": 1,
+        "SystemManagementSession.p[role=status]": 1,
+        "SystemManagementSession.button[type=button](disabled,onClick=openPreview)": 1,
+        "SystemManagementSession.button[type=button](disabled,onClick=onOpenInCompose)": 1,
+        "SystemManagementSession.button[type=button](disabled,onClick=openCloneDialog)": 1,
+        "SystemManagementSession.button[type=button](disabled,onClick=openDeleteDialog)": 1,
+        "SystemManagementSession.button[type=button](disabled,onClick=restoreSystem)": 1,
+        "SystemManagementSession.button[type=button](disabled,onClick=loadMore)": 1,
+        "SystemManagementSession.ModalDialog(onClose=setPreview)": 1,
+        "SystemManagementSession.ModalDialog(onClose=cancelDelete)": 1,
+        "SystemManagementSession.button[type=button](disabled,onClick=cancelDelete)": 1,
+        "SystemManagementSession.button[type=button](disabled,onClick=confirmDelete)": 1,
+        "SystemManagementSession.ModalDialog(onClose=cancelClone)": 1,
+        "SystemManagementSession.form(onSubmit=confirmClone)": 1,
+        "SystemManagementSession.input(disabled,onChange,required)": 1,
+        "SystemManagementSession.button[type=button](disabled,onClick=cancelClone)": 1,
+        "SystemManagementSession.button[type=submit](disabled)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemPublishWorkspace.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "SystemPublishSession.p[role=status]": 1,
+        "SystemPublishSession.button[type=button](disabled,onClick=refresh)": 1,
+        "SystemPublishSession.select(disabled,onChange=selectSystem)": 1,
+        "SystemPublishSession.select(disabled,onChange=selectBuild)": 1,
+        "SystemPublishSession.button[type=button](disabled,onClick=openConfirmation)": 1,
+        "SystemPublishSession.ModalDialog(onClose=closeConfirmation)": 1,
+        "SystemPublishSession.button[type=button](disabled,onClick=publish)": 1,
+        "SystemPublishSession.button[type=button](disabled,onClick=closeConfirmation)": 1,
+        "PublicationBuildSummary.details": 1,
+        "PublicationBuildSummary.summary": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemPublishedFormDialog.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "PublishedFormSession.ModalDialog(onClose=onClose)": 1,
+        "PublishedFormSession.p[role=status]": 9,
+        "PublishedFormSession.button[type=button](onClick=setAttempt)": 1,
+        "PublishedFormSession.select(onChange)": 1,
+        "PublishedFormSession.SystemFormJourney(onFinish=finish)": 1,
+        "PublishedFormSession.button[type=button](onClick=send)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemPublishedLifecycleCard.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "systems"
+      ],
+      "summary": {
+        "PublishedLifecycleSession.p[feedback][role=alert]": 1,
+        "PublishedLifecycleSession.button[type=button](disabled,onClick=refresh)": 1,
+        "PublishedLifecycleSession.p[feedback][role=status]": 1,
+        "PublishedLifecycleSession.button[type=button](disabled,onClick=invoke)": 1,
+        "PublishedLifecycleSession.details": 1,
+        "PublishedLifecycleSession.summary": 1,
+        "PublishedFormsEntry.button[type=button](onClick=setState)": 1,
+        "PublishedFormsEntry.SystemPublishedFormDialog(onClose=setState)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/system-builder/SystemRunWorkflow.tsx",
+      "hosts": [],
+      "groups": [
+        "unmounted"
+      ],
+      "summary": {
+        "SystemRunWorkflow.div[feedback][role=alert]": 1,
+        "SystemRunWorkflow.p[feedback][role=status]": 1,
+        "SystemRunWorkflow.select(disabled,onChange=selectProfile)": 1,
+        "SystemRunWorkflow.button[type=button](disabled,onClick=prepareSelectedProfile)": 1,
+        "SystemRunWorkflow.button[type=button](disabled,onClick)": 2,
+        "SystemRunWorkflow.select(disabled,onChange=selectAction)": 1,
+        "SystemRunWorkflow.ActionConfiguration(disabled,onValueChange)": 1,
+        "SystemRunWorkflow.button[type=button](disabled,onClick=beginAction)": 1,
+        "SystemRunWorkflow.input[type=checkbox](onChange=setConfirmationAccepted)": 1,
+        "SystemRunWorkflow.button[type=button](disabled,onClick=confirmAction)": 1,
+        "SystemRunWorkflow.div[feedback](aria-live)": 1,
+        "ActionConfiguration.WorkflowField(disabled,onChange=onValueChange)": 1,
+        "WorkflowField.input[type=checkbox](aria-invalid,disabled,onChange=onChange)": 1,
+        "WorkflowField.select(onChange=onChange)": 1,
+        "WorkflowField.textarea(onChange=onChange)": 1,
+        "WorkflowField.input(onChange=onChange)": 1,
+        "ResultBlock.article[feedback]": 1,
+        "ResultBlock.li[feedback]": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/takeover/NativeAssetWindow.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "automation",
+        "assistant"
+      ],
+      "summary": {
+        "PlanFacts.details": 2,
+        "PlanFacts.summary": 2,
+        "NativeAssetWindow.AssetLibraryDefinitionDetailView(onLoadValidationDetails)": 1,
+        "NativeAssetWindow.AssetDerivedCustomizationEditor": 1,
+        "StagedView.NativeViewBoundary(onUnavailable=unavailable)": 1,
+        "StagedView.NativeAssetWindow(onReady=ready,onUnavailable=unavailable)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/takeover/NativeSystemWindow.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "automation",
+        "assistant"
+      ],
+      "summary": {
+        "SavedData.details(onToggle=setOpen)": 1,
+        "SavedData.summary": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/takeover/SavedWindowPresentation.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "automation",
+        "assistant"
+      ],
+      "summary": {
+        "StagedView.NativeViewBoundary(onUnavailable=unavailable)": 1,
+        "StagedView.NativeSystemWindow(onReady=ready,onUnavailable=unavailable)": 1,
+        "StagedView.NativeAssetWindow(onReady=ready,onUnavailable=unavailable)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/takeover/SavedWindowSurfaceFrame.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "automation",
+        "assistant"
+      ],
+      "summary": {
+        "SavedWindowSurfaceFrame.div(inert,onFocusCapture)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/takeover/WindowTakeoverContext.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "automation",
+        "assistant"
+      ],
+      "summary": {
+        "RevokeWindowTakeoverButton.button[type=button](onClick)": 1
+      }
+    },
+    {
+      "source": "modules/ui/shared/takeover/WindowTakeoverControls.tsx",
+      "hosts": [
+        "Desktop",
+        "Managed"
+      ],
+      "groups": [
+        "automation",
+        "assistant"
+      ],
+      "summary": {
+        "WindowTakeoverControls.ModalDialog(onClose=controller.revoke)": 1,
+        "WindowTakeoverControls.button[type=button](onClick=controller.revoke)": 1,
+        "WindowTakeoverControls.button[type=button](onClick)": 1,
+        "WindowTakeoverControls.p[role=status]": 2,
+        "WindowTakeoverControls.RevokeWindowTakeoverButton": 1
+      }
+    }
+  ]
+}
