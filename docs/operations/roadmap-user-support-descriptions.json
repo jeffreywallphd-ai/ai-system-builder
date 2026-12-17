@@ -9489,6 +9489,28 @@
           "The simulated tests make no claim about the trained model or the full roadmap."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "5d45c89996a43aaaf9b7578651b3d9cfe511636507bd892c0e83707ec64c1417",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The summary checks results for all three journeys against the same version of the code.",
+          "The tests show that a missing result or a reused test record cannot count toward qualification."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b10c088343369079f6b4d0cdc4e02c0e7bd954e194388d47f482bcb0086feef5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs results from the original tests in the Desktop app and the server-based app.",
+          "The agent must check those test records before it can complete qualification."
+        ]
+      }
     }
   ]
 }

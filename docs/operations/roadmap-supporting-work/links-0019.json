@@ -984,6 +984,21 @@
       "limitations": [
         "No model ran. This checkpoint covers the measurement and refusal checks. The guarded Desktop and server training journeys, native cleanup, exact trained result and final roadmap qualification still need their own evidence."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-current-portfolio-summary",
+      "work_criteria": [
+        "single-source-portfolio-summary"
+      ],
+      "receipt_digest": "8e5d34e0206242b65ab3e7ecc25db103f201aa5c17839dcfd55456e7a95cdad6",
+      "review_digest": "4a3eaaad9979a65febed91a8217e0816ae3a3b6f9560fc3e3faf775326f77600",
+      "scope": "The summary uses the original three approved journey policies and one source fingerprint. Focused synthetic checks confirm a missing journey or required flag remains pending and a reused run or evidence digest is refused. The summary preserves the distinction between stale, failed and current qualifying observations.",
+      "limitations": [
+        "This is the reviewed evidence scorer. It does not establish a native test result, prove report provenance, or qualify the last increment or full roadmap. The exact original host checks and separate review remain required."
+      ]
     }
   ]
 }
