@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-17T10:12:43Z`
+- Updated: `2026-12-17T10:36:38Z`
 
 ## Objective
 
@@ -1008,8 +1008,8 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Account for every major feature**: 2 of 2 tasks complete
   - Define the format for the capability map (`capability-matrix-contract`): complete
   - Account for each advertised app capability (`complete-headless-capability-crosswalk`): complete
-- **Run complete representative journeys**: 0 of 5 tasks complete
-  - Define how the three written-goal tests will be scored (`portfolio-test-policy`): planned
+- **Run complete representative journeys**: 1 of 5 tasks complete
+  - Define how the three written-goal tests will be scored (`portfolio-test-policy`): complete
   - Qualify complete RAG journeys from written goals (`rag-portfolio-journey`): planned
   - Qualify complete training journeys from written goals (`training-portfolio-journey`): planned
   - Qualify asset reuse and publishing from written goals (`asset-publishing-portfolio-journey`): planned
