@@ -39,6 +39,7 @@ export function composeManagedApplicationHost(options: ApplicationOptions): Serv
     host: Object.freeze({documents, hostIncarnationId,
       isHostCurrent: () => root !== undefined, isAdmissionReady: () => root !== undefined}),
     catalog: Object.freeze({managed: true, enablePlanReview: true, enableModelTaskControl: true, enableImageActions: true,
+      enableAppSettingsReadiness: true,
       enableManagedWorkspaceActions: options.managedHeadlessAgent.browserObservationAuthorizer !== undefined &&
         originalModelMethod(documents, "publishWithStableReads") !== undefined,
       enableAuthoring: false, enableConversation: false, enableManagedConsent: false, enableManagedDelivery: false,

@@ -64178,6 +64178,34 @@ MANAGED_SETTINGS_READINESS_SCOPE = (*MANAGED_SETTINGS_READINESS_GUARDS, MANAGED_
 MANAGED_SETTINGS_READINESS_PROFILES = HEADLESS_SETTINGS_READINESS_PROFILES | {
     "headless-managed-settings-readiness-test", "headless-public-approved-build-server-build"}
 MANAGED_SETTINGS_READINESS_CHECKS = MANAGED_SETTINGS_READINESS_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+APP_SETTINGS_READINESS_GUARDS = {
+    "modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts": ("f21281ea0672d151679a099013f04b0d9af9a06d6a323a36f30016c2ca884bcd", ()),
+    "modules/adapters/transport/headless-mcp/headlessCatalogForwarding.ts": ("640f5ea775627c4a9155a1a93dca2837feca4fbbe116911c8ed98c7d68ec3cc4", ()),
+    "modules/hosts/shared/composition/composeHeadlessHostAutomation.ts": ("fa6f49986ccc8ae859f688bc9f9ca25480f8473dea1eace4f5849aa3a18c4eb5", ()),
+    "modules/hosts/shared/composition/composeInAppHeadlessForward.ts": ("1dcbe78ffa6d640f5ed216f39e41d04a94046ef45f710165b51a182e324c4d9e", ()),
+    "modules/hosts/desktop/composition/composeDesktopApplicationHost.ts": ("0af96cfe207f0307177d5b3e633a0a98e358ab26ce204c6bf68b26fcb7e3fc14", ()),
+    "modules/hosts/desktop/composition/composeDesktopHost.ts": ("f0a559757ff46e443381a7682301090e0cca29cfaab73177871bf05f3b5bf2a6", ()),
+    "modules/hosts/server/composition/composeManagedApplicationHost.ts": ("713e55a8e442516103c72eb0b42f7b02a508c24039c353d954006da592df610e", ()),
+    "modules/hosts/server/composition/composeServerHost.ts": ("3f777b946d75901939944eb4e199ad0ec5bdc011297d22a5a264150e4f398445", ()),
+}
+APP_SETTINGS_READINESS_CHANGED_TESTS = (
+    "modules/hosts/shared/composition/tests/in-app-headless-forward.unit.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-workspace-actions.unit.test.ts",
+)
+APP_SETTINGS_READINESS_TESTS = APP_SETTINGS_READINESS_CHANGED_TESTS + (
+    "modules/hosts/shared/composition/tests/in-app-headless-image-forward.unit.test.ts",
+    "modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts",
+    "modules/hosts/shared/composition/tests/in-app-frontier-assistant.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-frontier-forward.unit.test.ts",
+)
+APP_SETTINGS_READINESS_SCOPE = (*APP_SETTINGS_READINESS_GUARDS, *APP_SETTINGS_READINESS_CHANGED_TESTS,
+    "modules/adapters/transport/headless-mcp/README.md", "modules/hosts/desktop/composition/README.md",
+    "modules/hosts/server/composition/README.md", "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_headless_settings_readiness.py")
+APP_SETTINGS_READINESS_PROFILES = MANAGED_SETTINGS_READINESS_PROFILES | {
+    "headless-app-settings-readiness-test", "headless-desktop-workspace-tools-reference"}
+APP_SETTINGS_READINESS_CHECKS = APP_SETTINGS_READINESS_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
 PUBLISHED_FORM_CHECKS.update({
     "headless-settings-readiness-test": {
         "sources": HEADLESS_SETTINGS_READINESS_SCOPE,
@@ -64195,10 +64223,18 @@ PUBLISHED_FORM_CHECKS.update({
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", MANAGED_SETTINGS_READINESS_TEST),
         "timeout": 120,
     },
+    "headless-app-settings-readiness-test": {
+        "sources": APP_SETTINGS_READINESS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *APP_SETTINGS_READINESS_TESTS),
+        "timeout": 180,
+    },
 })
 for _settings_check in HEADLESS_SETTINGS_READINESS_PROFILES | {"headless-public-approved-build-server-build"}:
     _settings_profile = PUBLISHED_FORM_CHECKS[_settings_check]
     _settings_profile["sources"] = tuple(dict.fromkeys((*_settings_profile["sources"], *MANAGED_SETTINGS_READINESS_SCOPE)))
+for _settings_check in APP_SETTINGS_READINESS_PROFILES - {"headless-app-settings-readiness-test"}:
+    _settings_profile = PUBLISHED_FORM_CHECKS[_settings_check]
+    _settings_profile["sources"] = tuple(dict.fromkeys((*_settings_profile["sources"], *APP_SETTINGS_READINESS_SCOPE)))
 
 
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
@@ -69433,6 +69469,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else MANAGED_SETTINGS_READINESS_PROFILES
             covered[name] = sorted(set(covered[name]) & MANAGED_SETTINGS_READINESS_CHECKS | related)
+    if (len(paths) == len(APP_SETTINGS_READINESS_SCOPE) and set(paths) == set(APP_SETTINGS_READINESS_SCOPE)
+            and explicit_required <= APP_SETTINGS_READINESS_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(APP_SETTINGS_READINESS_SCOPE + APP_SETTINGS_READINESS_TESTS +
+                HEADLESS_SETTINGS_READINESS_TESTS + (MANAGED_SETTINGS_READINESS_TEST, DESKTOP_WORKSPACE_TOOLS_REFERENCE_TEST))))
+            and _asset_bridge_only(root, paths, APP_SETTINGS_READINESS_GUARDS)):
+        selected = [check for check in checks if check["id"] in APP_SETTINGS_READINESS_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_SETTINGS_READINESS_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else APP_SETTINGS_READINESS_PROFILES
+            covered[name] = sorted(set(covered[name]) & APP_SETTINGS_READINESS_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

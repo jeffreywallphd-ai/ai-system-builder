@@ -3076,7 +3076,8 @@ export function composeDesktopHost(
                   if (!original || !await caller.authorize("submit") || !caller.isCurrent()) return;
                   return Object.freeze({registeredClientId: caller.registeredClientId, principalId: identity.principalId,
                     organizationId: identity.organizationId, workspaceIds: Object.freeze([caller.workspaceId] as const),
-                    operations: HEADLESS_READ_OPERATIONS, planReview: true as const, modelSourceRead: true as const,
+                    operations: Object.freeze([...HEADLESS_READ_OPERATIONS, "settings.readiness"] as const),
+                    planReview: true as const, modelSourceRead: true as const,
                     isCurrent: caller.isCurrent});
                 }});
               const forward: typeof appForward = (...args) => inAppEntry.run(true, () => appForward(...args));

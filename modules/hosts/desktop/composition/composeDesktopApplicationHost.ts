@@ -32,6 +32,7 @@ export function composeDesktopApplicationHost(options: ApplicationOptions): Desk
       // observers. This names only this live in-process bootstrap instance.
       isHostCurrent: () => root !== undefined, isAdmissionReady: () => root !== undefined}),
     catalog: Object.freeze({managed: false, enablePlanReview: true, enableModelTaskControl: true, enableImageActions: true, enableWorkspaceActions: true,
+      enableAppSettingsReadiness: true,
       enableAuthoring: false, enableConversation: false, enableManagedConsent: false, enableManagedDelivery: false,
       enablePresentation: false, guides: undefined,
       async forward() {return {ok: false as const, code: "headless.forbidden" as const};}}),

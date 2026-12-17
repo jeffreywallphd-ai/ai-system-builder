@@ -1,5 +1,14 @@
 # Headless tools over MCP
 
+## In-app Settings readiness
+
+The built-in assistant can pass `settingsReadiness: true` to `aisb_host_describe`
+to read the runtime preferences for its selected workspace. The app binds the
+request to the current chat session, so the assistant does not supply a host
+or workspace ID. The reply contains only the device and precision preferences,
+image processor preference, and last observed Python status. The external
+connector tool profiles retain their existing inputs.
+
 ## Workspace actions
 
 On a Desktop plan-review connection, set `AISB_HEADLESS_ENABLE_WORKSPACE_ACTIONS=1`

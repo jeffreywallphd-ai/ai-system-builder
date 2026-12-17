@@ -996,6 +996,10 @@ An unavailable lifecycle observation is reported as `not-checked`.
 The private Managed assistant uses the original organization and workspace
 checks and the same fixed projection. The regular Managed read profile and
 existing Desktop paired grants do not include this operation.
+The existing host-description tool supports a read-only Settings option in
+the built-in Desktop and Managed assistants. Scope comes from the current
+app session. The tool returns three fixed preferences and the last observed
+Python status. External discovery uses its original schema.
 
 Desktop exposes Workspace planning through the existing capability, preview,
 approval, and run tools. Versions without this capability keep the original

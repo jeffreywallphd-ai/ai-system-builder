@@ -32,6 +32,8 @@ permission for the selected active workspace. The server reads its existing
 Settings and last observed Python lifecycle state. This read never starts the
 runtime. Normal Managed discovery and the external read transport keep their
 existing behavior.
+The built-in assistant can request readiness without guessing a workspace ID.
+The original chat scope supplies the current host and selected workspace.
 
 ## Private image-plan review and approval
 

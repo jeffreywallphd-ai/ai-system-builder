@@ -1,10 +1,10 @@
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import {HEADLESS_READ_OPERATIONS, parseHeadlessReadRequest, readHeadlessPlanReviewAgentRequest,
+import {HEADLESS_CONTRACT_VERSION, HEADLESS_READ_OPERATIONS, parseHeadlessReadRequest, readHeadlessPlanReviewAgentRequest,
   readHeadlessPlanStepRequest, readHeadlessModelTaskCancellationRequest, readHeadlessTrainingCancellationRequest,
   readHeadlessSystemBuildCancellationRequest, readHeadlessSystemTestTaskRequest, readHeadlessSystemTestCancellationRequest,
   readHeadlessLocalFileImportRequest, readHeadlessProviderFileImportRequest,
-  isHeadlessHostIncarnationId, readHeadlessImageActionRequest, readHeadlessImageReadRequest, readHeadlessImageActionResult, readHeadlessPlanStepResult,
+  isHeadlessHostIncarnationId, readHeadlessImageActionRequest, readHeadlessImageReadRequest, readHeadlessImageActionResult, readHeadlessPlanStepResult, readHeadlessSettingsReadinessValue,
   type HeadlessHostIncarnationId, type HeadlessPlanStepRequest, type HeadlessImageReadRequest, type HeadlessImageCancellationRequest} from "../../../contracts/headless";
 import type {InAppAssistantCaller} from "../../../application/ports/frontier-assistant";
 import type {startDesktopHeadlessLoopback, DesktopHeadlessAuthoringWireGrant} from "../../../adapters/transport/headless-loopback/startDesktopHeadlessLoopback";
@@ -90,17 +90,18 @@ export function composeInAppHeadlessForward(options: Ports & {
     };
     // Bind this request to the original trusted caller, rather than following a
     // mutable caller to a different subject while the original work is pending.
-    const imageHost = caller.hostIncarnationId;
-    const imageScope = Object.freeze({organizationId: caller.organizationId, principalId: caller.principalId,
+    const callerHost = caller.hostIncarnationId;
+    const callerScope = Object.freeze({organizationId: caller.organizationId, principalId: caller.principalId,
       workspaceId: caller.workspaceId, registeredClientId: caller.registeredClientId});
-    const imageCurrent = () => delivery() && imageConfigured && imageCapabilities() && images.host === imageHost &&
-      caller.hostIncarnationId === imageHost && caller.organizationId === imageScope.organizationId && caller.principalId === imageScope.principalId &&
-      caller.workspaceId === imageScope.workspaceId && caller.registeredClientId === imageScope.registeredClientId && fixed();
+    const sameCallerScope = () => caller.hostIncarnationId === callerHost && caller.organizationId === callerScope.organizationId &&
+      caller.principalId === callerScope.principalId && caller.workspaceId === callerScope.workspaceId &&
+      caller.registeredClientId === callerScope.registeredClientId;
+    const imageCurrent = () => delivery() && imageConfigured && imageCapabilities() && images.host === callerHost && sameCallerScope() && fixed();
     async function image(request: HeadlessPlanStepRequest | HeadlessImageReadRequest | HeadlessImageCancellationRequest): Promise<HeadlessCatalogForwardResult | undefined> {
       if (!images.source || !images.run || !imageCurrent() || !await fresh() || !imageCurrent()) return denied;
       // The original image family retains its IO/native participants before any
       // effect. This adapter never creates another executor or model lease.
-      const raw: unknown = Reflect.apply(images.run, images.source, [request, imageScope, imageCurrent]);
+      const raw: unknown = Reflect.apply(images.run, images.source, [request, callerScope, imageCurrent]);
       const pending = observeOriginalModelPromise(raw, value => ({ok: true as const, value}), () => ({ok: false as const}));
       if (!pending || Object.getOwnPropertyDescriptor(raw, "then")) return unavailable;
       const observed = await pending as {readonly ok: true; readonly value: unknown} | {readonly ok: false};
@@ -142,10 +143,32 @@ export function composeInAppHeadlessForward(options: Ports & {
       if (types.isProxy(request) || !delivery()) return denied;
       const grant = await fresh(); if (!grant) return denied;
       const host = caller.hostIncarnationId;
+      if (request.operation === "app.settings-readiness") {
+        if (request.version !== HEADLESS_CONTRACT_VERSION || types.isProxy(request.input)) return denied;
+        readStrictPassiveRecord(request.input, []);
+        const settingsCurrent = () => delivery() && sameCallerScope();
+        const settingsGrant = async () => {
+          if (!settingsCurrent()) return;
+          const latest = await fresh();
+          return sameCallerScope() && latest?.operations.includes("settings.readiness") ? latest : undefined;
+        };
+        if (!grant.operations.includes("settings.readiness") || !settingsCurrent()) return denied;
+        const target = Object.freeze({hostIncarnationId: callerHost, workspaceId: callerScope.workspaceId});
+        const parsed = parseHeadlessReadRequest({version: request.version, operation: "settings.readiness", input: target}, callerHost);
+        if (!parsed.ok || parsed.request.operation !== "settings.readiness") return denied;
+        const result = await read(parsed.request, settingsGrant);
+        if (!await settingsGrant() || !settingsCurrent()) return denied;
+        const reply = readStrictPassiveRecord(captureOriginalModelData(result), ["ok", "operation", "value", "code"]);
+        if (reply.ok === false) return reply.code === "headless.forbidden" ? denied : unavailable;
+        const value = reply.ok === true && reply.operation === "settings.readiness" && Object.keys(reply).length === 3
+          ? readHeadlessSettingsReadinessValue(reply.value, target) : undefined;
+        if (!settingsCurrent()) return denied;
+        return value ? {ok: true, operation: "settings.readiness", value} : unavailable;
+      }
       if (request.operation === "models.preview-image-inputs" || request.operation === "models.image-plan" || request.operation === "models.image-task" ||
           request.operation === "models.review-images" || request.operation === "models.cancel-image") {
         const parsed = request.operation === "models.image-plan" ? readHeadlessImageReadRequest(request, host) : readHeadlessImageActionRequest(request, host);
-        if (!parsed.ok || parsed.request.input.workspaceId !== imageScope.workspaceId) return denied;
+        if (!parsed.ok || parsed.request.input.workspaceId !== callerScope.workspaceId) return denied;
         return await image(parsed.request) ?? unavailable;
       }
       if ((HEADLESS_READ_OPERATIONS as readonly string[]).includes(request.operation)) {

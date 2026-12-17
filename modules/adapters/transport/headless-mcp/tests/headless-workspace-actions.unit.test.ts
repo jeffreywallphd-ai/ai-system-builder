@@ -6,6 +6,7 @@ import {createHeadlessToolBroker} from "../createHeadlessToolBroker";
 import {HEADLESS_TOOL_DISCOVERY_BYTES, HEADLESS_TOOL_MAX_PER_MODE} from "../headlessToolCatalogLimits";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {readHeadlessWorkspaceFoundationReference} from "../../../../contracts/headless/headless-workspace-action";
+import {HEADLESS_CONTRACT_VERSION} from "../../../../contracts/headless";
 
 const scope = {hostIncarnationId: randomUUID(), workspaceId: createWorkspaceId("workspace.source")};
 const fixtureFoundation = readHeadlessWorkspaceFoundationReference({packId: "system.foundation", packVersion: "3.0.0"});
@@ -15,6 +16,43 @@ const create = {operation: "workspaces.apply-action", idempotencyKey: randomUUID
   includeSystemFoundationAssets: true, foundation};
 const tool = (args: Record<string, unknown>) => ({name: "aisb_preview_build_plan", argumentsJson: JSON.stringify({...scope, ...args})});
 const control = () => ({signal: new AbortController().signal, isCurrent: () => true});
+
+test("Only active app profiles add Settings readiness to the existing read tool", async () => {
+  const describe = (args: object) => ({name: "aisb_host_describe", argumentsJson: JSON.stringify(args)});
+  for (const managed of [false, true]) {
+    const baseOptions = {managed, enablePlanReview: true, enableModelTaskControl: true, enableImageActions: true,
+      enableWorkspaceActions: !managed, enableManagedWorkspaceActions: managed};
+    const ordinary = createHeadlessToolBroker(baseOptions);
+    const noPlan = createHeadlessToolBroker({managed, enableAppSettingsReadiness: true});
+    for (const broker of [ordinary, noPlan]) {
+      assert.equal((await broker.call(describe({settingsReadiness: true}), control())).kind, "not-dispatched");
+    }
+    let calls = 0, addPrivateField = false;
+    const value = {pythonDevice: "cpu", pythonDtype: "auto", imageGpuType: "auto", pythonRuntimeStatus: "ready"};
+    const app = createHeadlessToolBroker({...baseOptions, enableAppSettingsReadiness: true, async forward(request) {
+      calls++;
+      assert.deepEqual(request, {version: HEADLESS_CONTRACT_VERSION, operation: "app.settings-readiness", input: {}});
+      return {ok: true, operation: "settings.readiness", value: {...scope, ...value, ...(addPrivateField ? {privateDetail: "fixture-details"} : {})}};
+    }});
+    const baseTools = ordinary.listTools()!, appTools = app.listTools()!;
+    assert.deepEqual(appTools.map(tool => tool.name), baseTools.map(tool => tool.name));
+    assert.deepEqual(appTools.filter((tool, i) => JSON.stringify(tool) !== JSON.stringify(baseTools[i])).map(tool => tool.name), ["aisb_host_describe"]);
+    assert.ok(Buffer.byteLength(JSON.stringify(appTools)) <= HEADLESS_TOOL_DISCOVERY_BYTES);
+    for (const args of [{settingsReadiness: false}, {settingsReadiness: {workspaceId: scope.workspaceId}}]) {
+      assert.equal((await app.call(describe(args), control())).kind, "not-dispatched");
+    }
+    const mixed = await app.call(describe({settingsReadiness: true, workspaceStatus: scope}), control());
+    assert.deepEqual(mixed, {kind: "not-dispatched", code: "headless.invalid-request"});
+    assert.equal(calls, 0);
+    const result = await app.call(describe({settingsReadiness: true}), control());
+    assert.ok(result.kind === "reply");
+    assert.deepEqual(JSON.parse(result.resultJson), {ok: true, operation: "settings.readiness", value});
+    addPrivateField = true;
+    const rejected = await app.call(describe({settingsReadiness: true}), control());
+    assert.ok(rejected.kind === "reply");
+    assert.deepEqual(JSON.parse(rejected.resultJson), {ok: false, code: "headless.unavailable"});
+  }
+});
 
 test("Workspace action profiles preserve the original tool budget and protect default and Managed catalogs", async () => {
   const base = createHeadlessToolBroker({enablePlanReview: true, enableModelTaskControl: true}).listTools()!;

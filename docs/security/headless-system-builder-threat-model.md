@@ -99,6 +99,10 @@ additional result fields.
 On Managed, only the private assistant's plan reader receives the Settings
 owner. It rechecks the tenant, principal, exact active workspace, and original
 read policy after Settings access and at delivery.
+The built-in tool accepts only a fixed Settings intent. Bind the host and
+workspace from the original live chat. Check the explicit read grant after
+waiting for the owner. Release only the four finite Settings facts and deny
+scope changes, missing grants and ended delivery.
 
 ## Authenticated Desktop image connection
 

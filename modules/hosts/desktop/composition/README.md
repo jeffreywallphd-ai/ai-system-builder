@@ -21,8 +21,9 @@ processor preferences from the original Settings service. The optional Python
 lifecycle status comes from the current retained supervisor. The read stays
 within the verified workspace and returns `not-checked` if the supervisor has
 yet to provide a state. A withdrawn read grant suppresses the whole reply.
-An explicit trusted grant is required. Existing Desktop pairings do not add
-this read to their permissions.
+The built-in assistant calls this read using the current chat workspace. Its
+explicit grant covers this read only while the chat request is current.
+Existing Desktop pairings keep their existing permissions.
 
 ## Original Desktop image connector
 

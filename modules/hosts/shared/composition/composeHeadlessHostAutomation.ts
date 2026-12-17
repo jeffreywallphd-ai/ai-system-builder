@@ -36,7 +36,7 @@ export interface HeadlessHostAutomationOptions {
 const hostKeys = ["documents", "hostIncarnationId", "isHostCurrent", "isAdmissionReady"] as const;
 const catalogFlags = ["managed", "enablePlanReview", "enableModelTaskControl", "enableAuthoring", "enableConversation",
   "enableManagedConsent", "enableManagedDelivery", "enablePresentation", "enableImageActions", "enableWorkspaceActions",
-  "enableManagedWorkspaceActions"] as const;
+  "enableManagedWorkspaceActions", "enableAppSettingsReadiness"] as const;
 const catalogKeys = [...catalogFlags, "forward", "guides"] as const;
 const assistantKeys = ["credentials", "containsProtectedContent", "policy", "requestReview", "now", "fetch"] as const;
 const ownerKeys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "automationId"] as const;
@@ -214,6 +214,8 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       const dispatch = dispatches.getStore();
       const app = appInvocations.getStore();
       const rootTool = rootToolEntries.getStore();
+      if (args[0].operation === "app.settings-readiness" && (!app || rootTool))
+        return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
       if (rootTool) {
         if (app) return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
         try {return rootTool.forward(...args);}

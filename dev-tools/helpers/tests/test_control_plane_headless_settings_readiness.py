@@ -45,3 +45,14 @@ class SettingsReadinessRoutingTests(unittest.TestCase):
         self.assertEqual(selected["headless-managed-settings-readiness-test"]["argv"][-1], catalog.MANAGED_SETTINGS_READINESS_TEST)
         self.assertIn("headless-public-approved-build-server-build", selected)
         self.assertIn(catalog.HEADLESS_SETTINGS_READINESS_CONTROLLER, selected["control-plane"]["argv"])
+
+    def test_the_app_tool_requires_scope_and_keeps_both_hosts_and_sdk_reference(self):
+        scope = catalog.APP_SETTINGS_READINESS_SCOPE
+        with patch.object(catalog, "_DeferredSupport", return_value=True), patch.object(catalog, "_asset_bridge_only", return_value=True):
+            selected = checks(scope)
+        self.assertEqual(set(selected), catalog.APP_SETTINGS_READINESS_CHECKS)
+        expected = catalog.APP_SETTINGS_READINESS_TESTS
+        self.assertEqual(tuple(selected["headless-app-settings-readiness-test"]["argv"][-len(expected):]), expected)
+        self.assertIn("headless-desktop-workspace-tools-reference", selected)
+        with patch.object(catalog, "_DeferredSupport", return_value=True), patch.object(catalog, "_asset_bridge_only", return_value=False):
+            self.assertNotIn(catalog.HEADLESS_SETTINGS_READINESS_CONTROLLER, checks(scope)["control-plane"]["argv"])

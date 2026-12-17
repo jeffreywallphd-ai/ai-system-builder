@@ -2109,7 +2109,7 @@ export function composeServerHost(
                   !await caller.authorize("submit") || !assistantCurrent() || !caller.isCurrent()) return;
               return Object.freeze({registeredClientId: caller.registeredClientId, principalId: caller.principalId,
                 organizationId: caller.organizationId, workspaceIds: Object.freeze([caller.workspaceId] as const),
-                operations: HEADLESS_READ_OPERATIONS, planReview: true as const,
+                operations: Object.freeze([...HEADLESS_READ_OPERATIONS, "settings.readiness"] as const), planReview: true as const,
                 ...(options.managedHeadlessAgent!.modelSourceRead === true ? {modelSourceRead: true as const} : {}),
                 isCurrent: caller.isCurrent});
             }});

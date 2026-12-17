@@ -1,6 +1,6 @@
 import type {HeadlessSystemLifecycleInputsRequest, HeadlessSystemTestTaskRequest, HeadlessSystemTestCancellationRequest, HeadlessTrainingCancellationRequest, HeadlessSystemBuildPreparationRequest, HeadlessSystemBuildCancellationRequest} from "../../../contracts/headless/index.js";
 import { createHash } from "node:crypto";
-import {isDeepStrictEqual} from "node:util";
+import {isDeepStrictEqual, types} from "node:util";
 import { z } from "zod/v4";
 import * as headless from "../../../contracts/headless/index.js";
 import {readHeadlessWorkspacePlanCapability} from "../../../contracts/headless/headless-read-result.js";
@@ -13,6 +13,7 @@ import * as workspace from "../../../contracts/workspace/index.js";
 import * as asset from "../../../contracts/asset/index.js";
 import * as assetImplementation from "../../../contracts/asset-implementation/index.js";
 import type { WorkspaceId } from "../../../contracts/workspace/index.js";
+import {readStrictPassiveRecord} from "../../../contracts/shared/index.js";
 import type {HeadlessCatalogForward, HeadlessPlanReviewForwardRequest} from "./headlessCatalogForwarding.js";
 
 
@@ -26,6 +27,7 @@ export interface HeadlessToolCatalogOptions {
   readonly enableImageActions?: boolean;
   readonly enableWorkspaceActions?: boolean;
   readonly enableManagedWorkspaceActions?: boolean;
+  readonly enableAppSettingsReadiness?: boolean;
   readonly enableAuthoring?: boolean;
   readonly enableConversation?: boolean;
   readonly enableManagedConsent?: boolean;
@@ -52,6 +54,7 @@ const enablePlanReview = options.enablePlanReview === true;
 const enableModelTaskControl = enablePlanReview && options.enableModelTaskControl === true;
 const enableImageActions = enablePlanReview && options.enableImageActions === true;
 const allowWorkspaceActions = enablePlanReview && (managed ? options.enableManagedWorkspaceActions === true : options.enableWorkspaceActions === true);
+const enableAppSettingsReadiness = enablePlanReview && options.enableAppSettingsReadiness === true;
 const enableAuthoring = !enablePlanReview && options.enableAuthoring === true;
 const enableConversation = !enablePlanReview && options.enableConversation === true;
 const enableManagedConsent = managed && !enablePlanReview && options.enableManagedConsent === true;
@@ -1165,10 +1168,31 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
 }
 
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+  const describeHost = "Describe the connected host, or use workspaceStatus to confirm read access to one selected active workspace.";
   server.registerTool("aisb_host_describe", {
-    description: "Describe the connected host, or use workspaceStatus to confirm read access to one selected active workspace.",
-    inputSchema: z.strictObject({workspaceStatus: z.strictObject({hostIncarnationId, workspaceId}).optional()}), annotations,
-  }, async ({workspaceStatus}, context) => {
+    description: enableAppSettingsReadiness ? `${describeHost} Use settingsReadiness=true to read runtime preferences for the current app workspace.` : describeHost,
+    inputSchema: z.strictObject({workspaceStatus: z.strictObject({hostIncarnationId, workspaceId}).optional(),
+      ...(enableAppSettingsReadiness ? {settingsReadiness: z.literal(true).optional()} : {})}), annotations,
+  }, async ({workspaceStatus, settingsReadiness}, context) => {
+    if (settingsReadiness === true) {
+      if (workspaceStatus) return invalidAuthoring();
+      const signal = context.mcpReq.signal;
+      const result = await forward?.(Object.freeze({version, operation: "app.settings-readiness", input: Object.freeze({})}), signal);
+      const unavailable = {ok: false, code: "headless.unavailable"} as const;
+      if (signal?.aborted || types.isProxy(result)) return toolResult(unavailable);
+      try {
+        const reply = readStrictPassiveRecord(result, ["ok", "code", "operation", "value"]);
+        if (reply.ok === false && reply.code === "headless.forbidden") return toolResult({ok: false, code: "headless.forbidden"});
+        if (reply.ok !== true || reply.operation !== "settings.readiness" || types.isProxy(reply.value)) return toolResult(unavailable);
+        const fields = readStrictPassiveRecord(reply.value, ["hostIncarnationId", "workspaceId", "pythonDevice",
+          "pythonDtype", "imageGpuType", "pythonRuntimeStatus"]);
+        if (!headless.isHeadlessHostIncarnationId(fields.hostIncarnationId) || !workspace.isWorkspaceId(fields.workspaceId)) return toolResult(unavailable);
+        const value = headless.readHeadlessSettingsReadinessValue(fields, {hostIncarnationId: fields.hostIncarnationId, workspaceId: fields.workspaceId});
+        if (!value) return toolResult(unavailable);
+        const {pythonDevice, pythonDtype, imageGpuType, pythonRuntimeStatus} = value;
+        return toolResult({ok: true, operation: "settings.readiness", value: {pythonDevice, pythonDtype, imageGpuType, pythonRuntimeStatus}});
+      } catch {return toolResult(unavailable);}
+    }
     if (!workspaceStatus) return invoke({version, operation: "host.describe", input: {}}, context.mcpReq.signal);
     const parsed = headless.parseHeadlessReadRequest({version, operation: "workspaces.status", input: workspaceStatus},
       workspaceStatus.hostIncarnationId as HeadlessHostIncarnationId);

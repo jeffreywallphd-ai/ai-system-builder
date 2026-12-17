@@ -6415,4 +6415,6 @@ invalid source rows, exact targets and the Desktop read grant. It verifies the
 existing lifecycle read without starting a runtime. The portable and Desktop
 type checks accompany the projection tests. The Managed owner profile adds
 tenant and client scope, read permission withdrawal, and unchanged default
-discovery checks. Assistant tool routing has separate verification.
+discovery checks. The built-in assistant tool profile exercises both app
+catalogs, exact session scope, late permission loss, finite replies and the
+unchanged public SDK reference. These feature checks use synthetic input.

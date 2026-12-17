@@ -14,10 +14,16 @@ import type {
 } from "../../../contracts/headless/index.js";
 
 export type HeadlessPlanReviewForwardRequest = HeadlessPlanReviewAgentRequest & {readonly version: typeof HEADLESS_CONTRACT_VERSION};
+type AppSettingsReadinessRequest = {
+  readonly version: typeof HEADLESS_CONTRACT_VERSION;
+  readonly operation: "app.settings-readiness";
+  readonly input: Readonly<Record<string, never>>;
+};
 export type HeadlessCatalogForwardRequest = HeadlessReadRequest | HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest |
   HeadlessApprovedTurnRequest | HeadlessWindowRequest | HeadlessModelTaskCancellationRequest | HeadlessTrainingCancellationRequest |
   HeadlessSystemBuildCancellationRequest | HeadlessSystemTestTaskRequest | HeadlessSystemTestCancellationRequest |
-  HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest | HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessImageReadRequest | HeadlessImageCancellationRequest;
+  HeadlessPlanReviewForwardRequest | HeadlessPlanStepRequest | HeadlessLocalFileImportRequest | HeadlessProviderFileImportRequest | HeadlessImageReadRequest | HeadlessImageCancellationRequest |
+  AppSettingsReadinessRequest;
 
 export type HeadlessCatalogReadResult = {ok: true; operation: HeadlessReadRequest["operation"]; value: unknown} | {
   ok: false; code: "headless.invalid-request" | "headless.unsupported-version" | "headless.unsupported-operation" |
