@@ -119,6 +119,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     readonly allowSystemBuilds?: boolean;
     readonly allowSystemTests?: boolean;
     readonly allowSystemReleases?: boolean; readonly allowSystemOperations?: boolean;
+    readonly allowWorkspaceActions?: boolean;
     readonly hostIncarnationId: HeadlessHostIncarnationId;
     readonly execute: (request: HeadlessPlanReviewAgentRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<HeadlessPlanReviewAgentResult>;
@@ -130,6 +131,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
     readonly runStep?: (request: HeadlessPlanStepRequest, grant: DesktopHeadlessAuthoringWireGrant,
       currentGrant: () => Promise<DesktopHeadlessAuthoringWireGrant | undefined>) => Promise<{
         readonly result: HeadlessPlanStepResult;
+        readonly workspaceActionMayHaveCommitted?: true;
         readonly publishIfCurrent?: (publish: () => boolean) => Promise<boolean>;
       }>;
     readonly readSystemTestTask?: (request: HeadlessSystemTestTaskRequest, grant: DesktopHeadlessAuthoringWireGrant,
@@ -489,7 +491,8 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowModelImageGeneration:dependencies.planReview.allowModelImageGeneration===true,
           allowModelImageImport:dependencies.planReview.allowModelImageImport===true,
           allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true, allowSystemTests: dependencies.planReview.allowSystemTests === true, allowSystemReleases: dependencies.planReview.allowSystemReleases === true, allowSystemOperations: dependencies.planReview.allowSystemOperations === true });
+          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true, allowSystemTests: dependencies.planReview.allowSystemTests === true, allowSystemReleases: dependencies.planReview.allowSystemReleases === true, allowSystemOperations: dependencies.planReview.allowSystemOperations === true,
+          allowWorkspaceActions: dependencies.planReview.allowWorkspaceActions === true });
       if (!plan.ok) { fail(response, errorStatus(plan.code), plan.code); return; }
       const grant = await currentGrant();
       if (grant?.planReview !== true || !grantIsCurrent(grant, true) || !admitting() || response.destroyed ||
@@ -677,11 +680,16 @@ export async function startDesktopHeadlessLoopback(dependencies: {
           allowModelImageGeneration:dependencies.planReview.allowModelImageGeneration===true,
           allowModelImageImport:dependencies.planReview.allowModelImageImport===true,
           allowAssetPlanChanges: dependencies.planReview.allowAssetPlanChanges === true,
-          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true, allowSystemTests: dependencies.planReview.allowSystemTests === true, allowSystemReleases: dependencies.planReview.allowSystemReleases === true, allowSystemOperations: dependencies.planReview.allowSystemOperations === true });
+          allowAssetDraftChanges: dependencies.planReview.allowAssetDraftChanges === true, allowAssetDraftTransitions: dependencies.planReview.allowAssetDraftTransitions === true, allowSystemDesignChanges: dependencies.planReview.allowSystemDesignChanges === true, allowSystemBuilds: dependencies.planReview.allowSystemBuilds === true, allowSystemTests: dependencies.planReview.allowSystemTests === true, allowSystemReleases: dependencies.planReview.allowSystemReleases === true, allowSystemOperations: dependencies.planReview.allowSystemOperations === true,
+          allowWorkspaceActions: dependencies.planReview.allowWorkspaceActions === true });
+      const workspaceEffectMayHaveCommitted = dependencies.planReview.allowWorkspaceActions === true && (result.ok
+        ? "operation" in result.value && result.value.operation === "workspaces.apply-action"
+        : outcome.workspaceActionMayHaveCommitted === true && result.code === "headless.operation-unconfirmed");
+      const failureCode = workspaceEffectMayHaveCommitted ? "headless.operation-unconfirmed" : "headless.forbidden";
       const finalGrant = await currentGrant();
       if (!admitting() || response.destroyed) return;
       if (finalGrant?.planReview !== true || !grantIsCurrent(finalGrant, true)) {
-        fail(response, 403, "headless.forbidden");
+        fail(response, errorStatus(failureCode), failureCode);
         return;
       }
       if (!result.ok) { send(response, errorStatus(result.code), result); return; }
@@ -692,7 +700,7 @@ export async function startDesktopHeadlessLoopback(dependencies: {
         return true;
       });
       if (!sent && admitting() && !response.destroyed && !response.headersSent) {
-        fail(response, 403, "headless.forbidden");
+        fail(response, errorStatus(failureCode), failureCode);
       }
       return;
     }

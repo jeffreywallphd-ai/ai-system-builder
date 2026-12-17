@@ -42,6 +42,15 @@ changed action, retired target, or withdrawn grant. A user can still deny or
 revoke a saved request with the original review authority. Generic System
 execution cannot prepare or apply it.
 
+On Desktop, the approval popup checks the published preview fingerprint. The
+step owner checks the original actor, registration and approval before saving
+the Workspace result and receipt. It rechecks authority at publication. An
+unavailable session, changed grant, stale approval, or withdrawn role cannot
+release a result. The Workspace metadata has a separate approval classification.
+If authority ends after a write may have committed, withhold the workspace
+reference and report an unconfirmed outcome. A later current request can check
+only the original receipt under the same approval.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

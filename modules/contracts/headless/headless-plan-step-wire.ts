@@ -1,12 +1,13 @@
 import {readHeadlessAssetDraftTransitionReference, type HeadlessAssetDraftTransitionReference} from "./headless-asset-draft-transition";
 import {readHeadlessSavedAssetDraftReference, type HeadlessSavedAssetDraftReference} from "./headless-asset-draft-change";
-import { copyBoundedPassiveData, readStrictPassiveRecord } from "../shared";
+import { copyBoundedPassiveData, hasKnownPassiveCredential, readStrictPassiveRecord } from "../shared";
 import { isWorkspaceId, type WorkspaceId } from "../workspace";
 import { isDesktopHeadlessFingerprint } from "./desktop-headless-pairing";
 import { readHeadlessAuthoringWireResult, type HeadlessAuthoringWireResult } from "./headless-authoring-result";
 import { readHeadlessLocalFileImportRequest, type HeadlessLocalFileImportRequest } from "./headless-data-local-file";
 import { HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHostIncarnationId } from "./headless-read-request";
-import { HEADLESS_MAX_BUILD_PLAN_STEPS, type HeadlessBuildPlanCapabilities } from "./headless-system-management";
+import { hasHeadlessWorkspaceActionPlanCapability, HEADLESS_MAX_BUILD_PLAN_STEPS,
+  type HeadlessBuildPlanCapabilities } from "./headless-system-management";
 import {readHeadlessSavedDatasetReference, type HeadlessSavedDatasetReference} from "./headless-dataset-result-plan";
 import {readHeadlessSavedContextReference, type HeadlessSavedContextReference} from "./headless-context-result-plan";
 import {isHeadlessContextQuestion} from "./headless-context-query-preview";
@@ -19,6 +20,7 @@ import {readHeadlessSystemLifecycleIdentity} from "./headless-system-lifecycle-i
 import {readHeadlessSystemReleaseReference,type HeadlessSystemReleaseReference} from "./headless-system-release-reference";
 import {readHeadlessSystemOperationReferenceProjection, type HeadlessSystemOperationReference} from "./headless-system-operation";
 import {readHeadlessImportedImageReference, type HeadlessImportedImageReference} from "./headless-image-actions";
+import type {HeadlessWorkspaceActionReference} from "./headless-workspace-action";
 
 export const HEADLESS_PLAN_STEP_PATH = "/aisb-headless/v1/plan-step";
 export const MANAGED_HEADLESS_PLAN_STEP_PATH = "/api/headless/agent/plan-step";
@@ -79,9 +81,11 @@ export type HeadlessStartedSystemBuildEffect = {readonly kind: "started" | "repl
     readonly revisionId: SystemBuilderRevisionId; readonly buildId: SystemBuildId}};
 export type HeadlessStartedSystemTestEffect = {readonly kind: "started" | "replayed"; readonly operation: "systems.test-build";
   readonly reference: {readonly workspaceId: WorkspaceId; readonly taskId: string}};
+type WorkspaceActionEffect = {readonly kind: "committed" | "replayed"; readonly operation: "workspaces.apply-action";
+  readonly reference: HeadlessWorkspaceActionReference & {readonly sourceWorkspaceId: WorkspaceId}};
 export type HeadlessPlanStepResult = Extract<HeadlessAuthoringWireResult, { ok: false }> |
   {readonly ok: false; readonly code: "headless.not-started"} |
-  { readonly ok: true; readonly value: (StartedImageEffect | ImportedImageEffect | SavedEffect | SavedLocalFileEffect | PublishedSystemReleaseEffect | HeadlessCompletedSystemOperationEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect | HeadlessStartedSystemTestEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
+  { readonly ok: true; readonly value: (WorkspaceActionEffect | StartedImageEffect | ImportedImageEffect | SavedEffect | SavedLocalFileEffect | PublishedSystemReleaseEffect | HeadlessCompletedSystemOperationEffect | StartedLocalDatasetEffect | SavedDatasetEffect | SavedContextEffect | StartedContextPackEffect | StartedModelDownloadEffect | StartedModelTrainingEffect | SavedModelReferenceEffect | SavedTrainingModelEffect | SavedAssetPlanEffect | SavedAssetDraftEffect | AssetDraftTransitionEffect | HeadlessStartedSystemBuildEffect | HeadlessStartedSystemTestEffect) & Pick<HeadlessPlanStepTarget, "fingerprint" | "step" | "approvalRevision"> &
     { readonly expiresAt: number } };
 
 const invalid = { ok: false, code: "headless.invalid-request" } as const;
@@ -126,8 +130,10 @@ export function readHeadlessPlanStepRequest(value: unknown, expectedHost: Headle
 }
 
 type LegacyPlanStepResult = Extract<HeadlessPlanStepResult, {ok: false}> |
-  {readonly ok: true; readonly value: Exclude<Extract<HeadlessPlanStepResult, {ok: true}>["value"], {readonly operation: "systems.invoke-lifecycle"}>};
-type NonOperationalCapabilities = Omit<HeadlessBuildPlanCapabilities, "allowSystemOperations"> & {readonly allowSystemOperations: false};
+  {readonly ok: true; readonly value: Exclude<Extract<HeadlessPlanStepResult, {ok: true}>["value"],
+    {readonly operation: "systems.invoke-lifecycle" | "workspaces.apply-action"}>};
+type NonOperationalCapabilities = Omit<HeadlessBuildPlanCapabilities, "allowSystemOperations" | "allowWorkspaceActions"> &
+  {readonly allowSystemOperations: false; readonly allowWorkspaceActions?: false};
 
 /** Only omitted options or an explicit false flag establish a legacy-only
  * result type. Structural erasure of an optional flag cannot prove it is off. */
@@ -163,6 +169,14 @@ export function readHeadlessPlanStepResult(value: unknown, exact: HeadlessPlanSt
     if ("outcome" in body || (kind !== "committed" && kind !== "replayed" && kind !== "started")) return unavailable;
     if ("operation" in operationField) {
       const operation = operationField.operation;
+      if (operation === "workspaces.apply-action") {
+        if (!hasHeadlessWorkspaceActionPlanCapability(options) || step !== 1 || (kind !== "committed" && kind !== "replayed")) return unavailable;
+        const saved = readStrictPassiveRecord(reference, ["kind", "sourceWorkspaceId", "workspaceId"]);
+        if (saved.sourceWorkspaceId !== exact.workspaceId || !isWorkspaceId(saved.workspaceId) || hasKnownPassiveCredential(saved.workspaceId) ||
+            (saved.kind !== "create" && saved.kind !== "select") || (saved.kind === "create" && saved.workspaceId === exact.workspaceId)) return unavailable;
+        return {ok: true, value: {kind, operation, fingerprint, step, approvalRevision, expiresAt,
+          reference: {kind: saved.kind, sourceWorkspaceId: exact.workspaceId, workspaceId: saved.workspaceId}}};
+      }
       if (operation === "models.import-images") {
         if (options?.allowModelImageImport !== true || kind !== "committed" && kind !== "replayed") return unavailable;
         const saved = readHeadlessImportedImageReference(reference, exact.workspaceId);

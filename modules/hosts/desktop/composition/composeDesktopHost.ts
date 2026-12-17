@@ -2891,6 +2891,7 @@ export function composeDesktopHost(
                   },
                 } : {}),
                 ...planReviewOwner, workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
+                allowWorkspaceActions: true,
                 allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true, assetDraftDefinitionScope: "organization",
                 allowSystemDesignChanges: true, systemDesignDefinitionScope: "organization",
                 allowSystemBuilds: Boolean(systemBuildOptions), allowSystemTests: Boolean(systemBuildOptions), systemBuildDefinitionScope: "organization", systemBuildProfile: headlessLifecycleProfile,
@@ -2962,6 +2963,7 @@ export function composeDesktopHost(
             }
             const headlessPlanReview = planReviewOwner ? {
               hostIncarnationId, allowModelDownload: true, allowModelReferenceSave: true,
+              allowWorkspaceActions: true,
               ...(headlessImageConnection?{allowModelImageGeneration:true as const,allowModelImageImport:true as const}:{}),
               allowModelTraining: true, allowModelTrainingSave: true,
               allowAssetPlanChanges: true, allowAssetDraftChanges: true, allowAssetDraftTransitions: true,
@@ -3131,6 +3133,7 @@ export function composeDesktopHost(
                   ...(headlessImageSources ? {imageGenerationReview: headlessImageSources.imageGenerationReview,
                     imageImportReview: headlessImageSources.imageImportReview} : {}),
                   capturePlanReviewClients,
+                  allowWorkspaceActions: original.allowWorkspaceActions === true,
                   allowAssetPlanChanges: original.allowAssetPlanChanges === true,
                   allowAssetDraftChanges: original.allowAssetDraftChanges === true, allowAssetDraftTransitions: original.allowAssetDraftTransitions === true,
                   allowSystemDesignChanges: original.allowSystemDesignChanges === true, systemDesignDefinitionScope: "organization",

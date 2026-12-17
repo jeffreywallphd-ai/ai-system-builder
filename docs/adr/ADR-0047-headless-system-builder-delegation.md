@@ -960,6 +960,13 @@ action and its permissions. A changed action needs a new proposal. The
 existing decision record supports denial and revocation when the proposed
 action is no longer eligible.
 
+Desktop composes the Workspace review under the original identity and plan
+registration. It rechecks the approved step and commits the Workspace change
+with the receipt through the original document owner. The reply identifies the
+source and the affected workspace. Desktop checks eligibility again before
+releasing that reply. The generic System and Model owners do not handle this
+action.
+
 Desktop and managed hosts have a separate plan-review registration. The
 client previews, submits and checks a bounded plan, then requests the next
 approved step by fingerprint and approval revision. It receives no direct

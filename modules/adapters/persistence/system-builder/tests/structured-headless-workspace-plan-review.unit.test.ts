@@ -10,7 +10,8 @@ import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, parseHeadlessBui
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId, type WorkspaceRecord} from "../../../../contracts/workspace";
 import {createInMemoryStructuredDocumentStore} from "../../shared";
-import {createStructuredHeadlessPlanReviewRepository, readStructuredApprovedPlan,
+import {createStructuredHeadlessPlanReviewRepository, hasStructuredHeadlessWorkspaceActionReview,
+  readStructuredApprovedPlan, readStructuredHeadlessPlanModelPermission,
   type WorkspaceActionReviewOptions} from "../createStructuredHeadlessPlanReviewRepository";
 import {prepareStructuredHeadlessPlanStep} from "../createStructuredHeadlessPlanStepOperationStore";
 
@@ -86,6 +87,10 @@ for (const kind of ["create", "select"] as const) {
     assert.ok(proposal.ok);
     assert.equal(proposal.snapshot.state.status, "pending");
     assert.deepEqual(proposal.snapshot.preview, f.parsed.preview);
+    assert.equal(await hasStructuredHeadlessWorkspaceActionReview(f.partition, f.target), true);
+    assert.equal(await hasStructuredHeadlessWorkspaceActionReview(f.partition,
+      {...f.target, scope: {...f.target.scope, principalId: "different-principal"}}), false);
+    assert.equal(await readStructuredHeadlessPlanModelPermission(f.partition, f.target), undefined);
     assert.deepEqual(await f.reviews.read(f.query), proposal);
     assert.equal(await readStructuredApprovedPlan(f.partition, f.target, 1, 1), undefined);
     const baseline = createStructuredHeadlessPlanReviewRepository(f.platform, f.policy);

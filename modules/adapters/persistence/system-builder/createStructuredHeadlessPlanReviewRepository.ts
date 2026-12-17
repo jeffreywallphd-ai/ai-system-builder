@@ -717,6 +717,13 @@ export async function readStructuredHeadlessSystemOperationReview(partition: Str
   return review?.requests.length === 1 && review.requests[0]?.operation === "systems.invoke-lifecycle" ? review.requests : undefined;
 }
 
+/** Private classification for the original Workspace review owners. */
+export async function hasStructuredHeadlessWorkspaceActionReview(partition: StructuredDocumentStore, target: HeadlessPlanReviewTarget) {
+  if (!validTarget(target) || partition.organizationId !== target.scope.organizationId) return false;
+  const review = await readReview(partition, target, planKey(target));
+  return review?.requests.length === 1 && review.requests[0]?.operation === "workspaces.apply-action";
+}
+
 /** Capture only a complete private stored-source configuration. This projection
  * never invokes its validator; the original review/decision transaction must
  * still validate sources and authorize the returned permission requirements. */
@@ -746,6 +753,7 @@ export async function readStructuredHeadlessPlanModelPermission(partition: Struc
   if (!validTarget(target) || partition.organizationId !== target.scope.organizationId) return;
   const imageSourceCurrent = captureStoredImagePermissionSource(images), importSourceCurrent = captureStoredImagePermissionSource(imports);
   const review = await readReview(partition, target, planKey(target));
+  if (review?.requests.some(request => request.operation === "workspaces.apply-action")) return;
   const generatesImages = review?.requests.some(request => request.operation === "models.generate-image") === true,
     importsImages = review?.requests.some(request => request.operation === "models.import-images") === true;
   if (generatesImages && imageSourceCurrent?.() !== true || importsImages && importSourceCurrent?.() !== true) return;

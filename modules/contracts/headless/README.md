@@ -14,6 +14,11 @@ These portable codecs describe bounded requests and responses. They grant no
 actor, workspace, provider, filesystem, model or execution authority. Hosts must
 check their original owners, current policy and publication boundaries.
 
+An enabled Workspace step returns whether it created or selected the workspace,
+the source workspace ID, and the resulting workspace ID. The decoder checks the
+original fingerprint, approval revision and step. The host checks the exact
+approved action and resulting reference before releasing it.
+
 ## Images
 
 Image support requires explicit host composition. The generic read family does

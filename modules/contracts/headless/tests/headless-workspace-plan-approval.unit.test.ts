@@ -3,7 +3,7 @@ import {createHash, randomUUID} from "node:crypto";
 import {test} from "node:test";
 
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal,
-  readDesktopPlanApprovalView, readHeadlessPlanReviewAgentRequest, readManagedBrowserPlanApprovalValue} from "..";
+  readDesktopPlanApprovalView, readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepResult, readManagedBrowserPlanApprovalValue} from "..";
 import {createWorkspaceId} from "../../workspace";
 
 const host = "14ac2fc6-adf1-4479-b2f1-e220f76455c1";
@@ -61,5 +61,21 @@ test("review wire and both approval views accept only the intended Workspace pre
     const damaged: unknown = {...packet, preview: {...parsed.preview, steps: [altered]}};
     assert.equal(readDesktopPlanApprovalView(damaged, selection, caps), undefined);
     assert.equal(readManagedBrowserPlanApprovalValue(browserRequest, damaged, caps), undefined);
+  }
+});
+
+test("saved Workspace result retains the exact source, approval and affected-workspace reference", () => {
+  const exact = {hostIncarnationId: host, workspaceId, fingerprint: "a".repeat(64), approvalRevision: 2, step: 1};
+  const reference = {kind: "create", sourceWorkspaceId: workspaceId, workspaceId: createWorkspaceId("workspace.created")};
+  const value = {operation: "workspaces.apply-action", kind: "committed", fingerprint: exact.fingerprint,
+    step: exact.step, approvalRevision: exact.approvalRevision, expiresAt: 60000, reference};
+  const result = {ok: true, value};
+  const unavailable = {ok: false, code: "headless.unavailable"};
+  assert.deepEqual(readHeadlessPlanStepResult(result, exact), unavailable);
+  assert.deepEqual(readHeadlessPlanStepResult(result, exact, caps), result);
+  assert.deepEqual(readHeadlessPlanStepResult(result, {...exact, approvalRevision: 3}, caps), unavailable);
+  for (const invalidReference of [{...reference, sourceWorkspaceId: "other-workspace"}, {...reference, workspaceId},
+    {...reference, kind: "archive"}, {...reference, displayName: "Synthetic"}, {...reference, workspaceId: "hf_" + "x".repeat(20)}]) {
+    assert.deepEqual(readHeadlessPlanStepResult({ok: true, value: {...value, reference: invalidReference}}, exact, caps), unavailable);
   }
 });

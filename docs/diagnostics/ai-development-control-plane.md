@@ -6374,3 +6374,9 @@ Desktop and Managed view contracts, and the popup and chat controls. It also
 type-checks the affected hosts. A change outside the checked source and test
 set keeps normal routing. This evidence covers the review flow. Host execution
 and installed-host qualification have separate checks.
+
+The Desktop Workspace action profile follows the original approval through the
+app bridge and the paired loopback route. It checks creation, selection, replay,
+refusal and revocation, then type-checks both hosts. These checks cover the
+Desktop Workspace feature. They leave the assistant tool and server journeys
+to their own verification.

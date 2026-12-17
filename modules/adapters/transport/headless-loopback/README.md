@@ -1,5 +1,10 @@
 # Desktop headless loopback transport
 
+When the Desktop host provides the Workspace action owner, a paired plan-review
+client can use the existing plan-review and plan-step paths for one Workspace
+action. The original grant and publishing checks apply throughout the request.
+The same address, connection and body limits apply.
+
 ## Configured Desktop image operations
 
 Root may provide one original `imageActions` handler and generation/import plan

@@ -63893,6 +63893,53 @@ PUBLISHED_FORM_CHECKS.update({
 })
 
 
+DESKTOP_WORKSPACE_EXECUTION_GUARDS = {
+    "apps/desktop/src/main/desktopHeadlessPlanApprovalIpc.ts": ("5f10759b1e4a823bfbae5945c3ceae8787e7bfafb748383a83cd4d895197b029", ()),
+    "apps/desktop/src/preload/exposedApi.ts": ("d809552782639cbcb291da18df040127dc087d7380fe4a30a1d05814ac5b01db", ()),
+    "modules/adapters/persistence/system-builder/createStructuredHeadlessPlanReviewRepository.ts": ("76670667edd719028506c41c8f532dcb9d8d3dd2a2ed6ae8d3de61c6014f7d66", ()),
+    "modules/adapters/transport/headless-loopback/startDesktopHeadlessLoopback.ts": ("c0ee8c29fa925798435aeb7ae5e46593b0729730153f9cc07429f844f72fb3c7", ()),
+    "modules/contracts/headless/headless-plan-step-wire.ts": ("c1f766c9a8ab7b0bf921a3ec2f581f5e21a5132b7a3d63d9eab739a5cc64fb7c", ()),
+    "modules/hosts/desktop/composition/composeDesktopHeadlessPlanApprovals.ts": ("4044baa66ed50b44ee779a8f6e6e917ce144fb66d4dc06057a7d520b56e45984", ()),
+    "modules/hosts/desktop/composition/composeDesktopHeadlessPlanReview.ts": ("ded4705026fbe729333774a5b71f31f069cd4d0024938636d2b15adfa1e0eaf1", ()),
+    "modules/hosts/desktop/composition/composeDesktopHost.ts": ("f416744eb3d6c81cdb9d87b1827d86a50e6b49fc199690fdf2bb3044af224af1", ()),
+    "modules/hosts/shared/composition/headlessWorkspaceActions.ts": ("bc74ba98759ffb81baba45ed5d27fc9b44788cd9b55ff40faaac9a971001dce1", ()),
+}
+DESKTOP_WORKSPACE_EXECUTION_CHANGED_TESTS = WORKSPACE_PLAN_REVIEW_NEW_TESTS[:2] + (
+    "apps/desktop/src/main/tests/desktop-headless-workspace-actions-approval.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-workspace-actions.unit.test.ts",
+)
+DESKTOP_WORKSPACE_EXECUTION_TESTS = WORKSPACE_PLAN_REVIEW_TESTS + DESKTOP_WORKSPACE_EXECUTION_CHANGED_TESTS[2:] + (
+    "modules/adapters/persistence/workspace/tests/structured-headless-workspace-action-store.unit.test.ts",
+    "apps/desktop/src/main/tests/desktop-headless-plan-approval-ipc.unit.test.ts",
+    "apps/desktop/src/main/tests/desktop-headless-image-approval.unit.test.ts",
+    "modules/adapters/transport/headless-loopback/tests/desktop-headless-system-operation.unit.test.ts",
+)
+DESKTOP_WORKSPACE_EXECUTION_SCOPE = tuple(DESKTOP_WORKSPACE_EXECUTION_GUARDS) + DESKTOP_WORKSPACE_EXECUTION_CHANGED_TESTS + (
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md", "docs/security/headless-system-builder-threat-model.md",
+    "docs/diagnostics/ai-development-control-plane.md", "modules/hosts/desktop/composition/README.md",
+    "modules/contracts/headless/README.md", "modules/adapters/transport/headless-loopback/README.md",
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_headless_desktop_workspace_execution.py",
+)
+DESKTOP_WORKSPACE_EXECUTION_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_desktop_workspace_execution"
+DESKTOP_WORKSPACE_EXECUTION_PROFILES = {"headless-desktop-workspace-execution-test", "headless-desktop-workspace-execution-types",
+    "headless-workspace-plan-review-server-types", "headless-workspace-plan-review-desktop-types"}
+DESKTOP_WORKSPACE_EXECUTION_CHECKS = DESKTOP_WORKSPACE_EXECUTION_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-desktop-workspace-execution-test": {
+        "sources": DESKTOP_WORKSPACE_EXECUTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + DESKTOP_WORKSPACE_EXECUTION_TESTS,
+        "timeout": 180,
+    },
+    "headless-desktop-workspace-execution-types": {
+        "sources": DESKTOP_WORKSPACE_EXECUTION_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop", "--jsx", "react-jsx",
+            "--lib", "ES2022,DOM,DOM.Iterable") + DESKTOP_WORKSPACE_EXECUTION_CHANGED_TESTS,
+        "timeout": 120,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -69048,6 +69095,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else WORKSPACE_PLAN_REVIEW_PROFILES
             covered[name] = sorted(set(covered[name]) & WORKSPACE_PLAN_REVIEW_CHECKS | related)
+    if (len(paths) == len(DESKTOP_WORKSPACE_EXECUTION_SCOPE) and set(paths) == set(DESKTOP_WORKSPACE_EXECUTION_SCOPE)
+            and explicit_required <= DESKTOP_WORKSPACE_EXECUTION_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(DESKTOP_WORKSPACE_EXECUTION_SCOPE + DESKTOP_WORKSPACE_EXECUTION_TESTS)))
+            and _asset_bridge_only(root, paths, DESKTOP_WORKSPACE_EXECUTION_GUARDS)):
+        selected = [check for check in checks if check["id"] in DESKTOP_WORKSPACE_EXECUTION_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", DESKTOP_WORKSPACE_EXECUTION_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else DESKTOP_WORKSPACE_EXECUTION_PROFILES
+            covered[name] = sorted(set(covered[name]) & DESKTOP_WORKSPACE_EXECUTION_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

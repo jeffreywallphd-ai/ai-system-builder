@@ -1,5 +1,15 @@
 # Desktop host composition
 
+## Approved Workspace actions
+
+Desktop uses the existing popup and chat approval service for one prepared
+Workspace action. The original workspace policy checks the actor and target
+when the app saves or approves the plan. The approved step calls the original
+Workspace owner and saves its result and retry receipt in one transaction.
+Creating a workspace leaves the saved selection in place. Selecting a
+workspace saves the exact approved selection. Before sending either result,
+Desktop checks the current registration, Workspace access, and approval again.
+
 ## Original Desktop image connector
 
 The authenticated plan-review connector can use the same original image source
