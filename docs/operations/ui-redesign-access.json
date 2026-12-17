@@ -88,6 +88,14 @@
     {
       "source": "modules/hosts/shared/resolveComfyUiAutoInstall.unit.test.ts",
       "scope": "Image generation recovery. Compare the current Desktop and Managed startup policy, preflight checks, restart and sanitized refusal. An unavailable or mismatched installation cannot be treated as healthy. Keep installation, repair and retry with their original authority."
+    },
+    {
+      "source": "apps/desktop/src/renderer/tests/app-lazy-pages.ui.test.tsx",
+      "scope": "Desktop page loading. Compare pending routes, fixed import failure text, a manual retry and a second rejection with explicit reload. Keep the current shell, pending workspace selection and unrelated modules unchanged."
+    },
+    {
+      "source": "apps/desktop/tests/forge-packaging-boundaries.unit.test.ts",
+      "scope": "Desktop startup packaging. The isolated fixtures now supply the existing assistant retirement callback and Node event globals. Compare startup success, closure, navigation, failure recovery and the original isolated dependency checks."
     }
   ],
   "authority": {
@@ -247,7 +255,7 @@
         "Release change and host parity"
       ],
       "checks": "Navigate via logo, sidebar sections or compact menu. Retain the active page, keyboard focus, workspace selector and access to Settings, notifications, assistant and local display choices.",
-      "recovery": "Blocked and busy states keep the existing recovery path. Retain disabled navigation and return focus to the original trigger."
+      "recovery": "Blocked and busy states keep the existing recovery path. Retain disabled navigation and return focus to the original trigger. On Desktop, an unsuccessful module import stays on its page. Retry only by request. Repeated failure also offers Reload app with a warning about unsaved changes."
     },
     "workspace": {
       "scenarios": [
@@ -1225,6 +1233,19 @@
         "SystemBuilderPage.SystemManagementWorkspace(onActiveSystemsChanged=setActiveSystemsRevision,onOpenInCompose)": 1,
         "SystemBuilderPage.SystemBuilderWorkspace(onBuildAndTest)": 1,
         "SystemBuilderPage.SystemBuildTestModal(onClose=setBuildTarget)": 1
+      }
+    },
+    {
+      "source": "apps/desktop/src/renderer/routes/lazyDesktopPages.tsx",
+      "hosts": [
+        "Desktop"
+      ],
+      "groups": [
+        "shell"
+      ],
+      "summary": {
+        "PageLoadRecovery.SectionErrorState(onRetry)": 1,
+        "PageLoadRecovery.button[type=button](aria-describedby,onClick)": 1
       }
     },
     {

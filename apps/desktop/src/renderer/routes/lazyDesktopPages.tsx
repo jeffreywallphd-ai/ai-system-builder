@@ -1,4 +1,6 @@
-import { type ComponentType } from "react";
+import { useId, useReducer, type ComponentType } from "react";
+import { useWindowTakeover } from "../../../../../modules/ui/shared/takeover/WindowTakeoverContext";
+import { SectionErrorState } from "../components/ui/SectionErrorState";
 import type { AssistantSettingsFocusRequest } from "../../../../../modules/ui/shared/settings/useAssistantSettingsFocus";
 
 import { recordRendererMemorySnapshot } from "../diagnostics/rendererMemoryDiagnostics";
@@ -77,12 +79,43 @@ function createLazyPageDiagnosticDetail(
   };
 }
 
+function PageLoadRecovery({ repeated, retry }: { repeated: boolean; retry: () => void }) {
+  const { controller, state } = useWindowTakeover();
+  const manual = state.status === "manual";
+  const stillManual = () => manual && (!controller || controller.getSnapshot().status === "manual");
+  const warning = useId();
+
+  return (
+    <section className="ui-stack ui-stack--sm" aria-label="Page recovery">
+      <SectionErrorState
+        title="Page could not load"
+        message={manual ? "Try loading this page again." : "Return to manual control to retry."}
+        onRetry={manual ? () => { if (stillManual()) retry(); } : undefined}
+      />
+      {manual && repeated && (
+        <div className="ui-cluster">
+          <p id={warning}>If retrying does not work, reload the app. Unsaved changes will be lost.</p>
+          <button
+            type="button"
+            className="ui-button ui-button--outline"
+            aria-describedby={warning}
+            onClick={() => { if (stillManual()) window.location.reload(); }}
+          >
+            Reload app
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function lazyDesktopPage<TKey extends DesktopPageKey>(
   pageKey: TKey,
   loadPage: DesktopLazyPageLoader<TKey>,
 ): DesktopLazyPageComponent<TKey> {
   let loadedPage: DesktopLazyPageModule<TKey> | undefined;
-  let loadError: unknown;
+  let failures = 0;
+  let failed = false;
   let loadPromise: Promise<void> | undefined;
 
   return function DesktopLazyPage(
@@ -90,8 +123,19 @@ function lazyDesktopPage<TKey extends DesktopPageKey>(
       readonly __lazyLoadContext?: DesktopLazyPageDiagnosticContext;
     },
   ) {
-    if (loadError) {
-      throw loadError;
+    const [, retryPage] = useReducer((attempt: number) => attempt + 1, 0);
+    if (failed) {
+      return (
+        <PageLoadRecovery
+          repeated={failures > 1}
+          retry={() => {
+            if (!failed) return;
+            failed = false;
+            loadPromise = undefined;
+            retryPage();
+          }}
+        />
+      );
     }
 
     if (loadedPage) {
@@ -108,30 +152,27 @@ function lazyDesktopPage<TKey extends DesktopPageKey>(
         detail: createLazyPageDiagnosticDetail(pageKey, context),
       });
 
-      loadPromise = loadPage()
-        .then((module) => {
-          loadedPage = module;
-          recordRendererMemorySnapshot({
-            milestone: "renderer.page.lazy-load.resolved",
-            component: "desktop-renderer",
-            detail: createLazyPageDiagnosticDetail(pageKey, context),
-          });
-        })
-        .catch((error) => {
-          loadError = error;
+      // Settle Suspense locally for a rejected page import. Keep errors from a
+      // loaded page under the existing uncaught-error handling.
+      loadPromise = (async () => {
+        try {
+          loadedPage = await loadPage();
+        } catch {
+          failed = true;
+          failures += 1;
           recordRendererMemorySnapshot({
             milestone: "renderer.page.lazy-load.failed",
             component: "desktop-renderer",
-            detail: {
-              ...createLazyPageDiagnosticDetail(pageKey, context),
-              error:
-                error instanceof Error
-                  ? error.message
-                  : "unknown lazy page load failure",
-            },
+            detail: { ...createLazyPageDiagnosticDetail(pageKey, context), error: "Page could not load" },
           });
-          throw error;
+          return;
+        }
+        recordRendererMemorySnapshot({
+          milestone: "renderer.page.lazy-load.resolved",
+          component: "desktop-renderer",
+          detail: createLazyPageDiagnosticDetail(pageKey, context),
         });
+      })();
     }
 
     throw loadPromise;

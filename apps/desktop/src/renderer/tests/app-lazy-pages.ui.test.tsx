@@ -9,7 +9,13 @@ require.extensions[".png"] = (module: NodeModule) => {
   module.exports = "page-art.png";
 };
 
-import { JSDOM } from "jsdom";
+const { JSDOM } = require("jsdom") as {
+  JSDOM: new (html: string, options: { url: string; pretendToBeVisual?: boolean }) => {
+    window: Pick<Window, "document" | "localStorage" | "sessionStorage" | "close"> &
+      Pick<typeof globalThis, "Event" | "HTMLInputElement" | "HTMLSelectElement" | "InputEvent" | "FormData">;
+  };
+};
+
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -91,6 +97,7 @@ function createControlledRegistry() {
   return {
     registry: createLazyDesktopPageRegistry({
       home: loaderFor("home"),
+      context: loaderFor("context"),
       artifacts: loaderFor("artifacts"),
       assets: loaderFor("assets"),
       models: loaderFor("models"),
@@ -99,6 +106,12 @@ function createControlledRegistry() {
       systems: loaderFor("systems"),
     }),
     calls,
+    reject(pageKey: DesktopPageKey) {
+      const control = pending.get(pageKey);
+      if (!control) throw new Error("No pending page");
+      pending.delete(pageKey);
+      control.reject(new Error("private module detail"));
+    },
     resolve(pageKey: DesktopPageKey, label = pageKey) {
       const control = pending.get(pageKey);
       if (!control) {
@@ -164,7 +177,7 @@ async function settle() {
 describe("desktop renderer lazy page loading", () => {
   let mountedRoot: Root | undefined;
   let mountedContainer: HTMLDivElement | undefined;
-  let consoleLogSpy: { mockRestore: () => void } | undefined;
+  let consoleLogSpy: ReturnType<typeof testDouble.spyOn> | undefined;
 
   afterEach(async () => {
     if (mountedRoot) {
@@ -274,9 +287,106 @@ describe("desktop renderer lazy page loading", () => {
     ).not.toBe("Data");
   });
 
+  it("retains the shell and a pending selection through a failed page and explicit retry", async () => {
+    const lines: string[] = [];
+    consoleLogSpy = testDouble.spyOn(console, "log");
+    consoleLogSpy.mockImplementation(((line: string) => {
+      lines.push(line);
+    }) as typeof console.log);
+    window.desktopApi = { memoryDiagnosticsEnabled: true } as any;
+    const controlled = createControlledRegistry();
+    const client = workspaceClient([
+      readyWorkspace(),
+      { ...readyWorkspace(), id: "workspace.other", displayName: "Other Workspace" },
+    ], "workspace.ready");
+    const mounted = await mountWithRegistry(controlled.registry, client);
+    mountedRoot = mounted.root;
+    mountedContainer = mounted.container;
+    const shell = mounted.container.querySelector("main")!;
+    const selector = shell.querySelector<HTMLSelectElement>("header select")!;
+    const choice = shell.querySelector<HTMLButtonElement>(".ui-shell__version")!;
+    await act(async () => {
+      selector.value = "workspace.other";
+      selector.dispatchEvent(new Event("change", { bubbles: true }));
+      controlled.reject("home");
+    });
+    await settle();
+    const failure = shell.querySelector('[aria-label="Page recovery"]')!;
+    expect(failure.textContent).toContain("Page could not load");
+    expect(failure.textContent).not.toContain("Reload app");
+    expect(shell.textContent).not.toContain("private module detail");
+    expect(lines.join(" ")).not.toContain("private module detail");
+    expect(lines.some(line => line.includes("renderer.page.lazy-load.failed"))).toBe(true);
+    expect(controlled.calls.get("home")).toBe(1);
+    expect(selector.value).toBe("workspace.other");
+    expect(choice.disabled).toBe(false);
+    const retry = failure.querySelector<HTMLButtonElement>("button")!;
+    await act(async () => { retry.click(); retry.click(); });
+    expect(controlled.calls.get("home")).toBe(2);
+    expect(shell.textContent).toContain("Loading page…");
+    await act(async () => controlled.resolve("home"));
+    await settle();
+    expect(mounted.container.querySelector("main")).toBe(shell);
+    expect(shell.querySelector("header select")).toBe(selector);
+    expect(selector.value).toBe("workspace.other");
+    expect(shell.querySelector(".ui-shell__version")).toBe(choice);
+    expect(shell.textContent).toContain("Lazy home page");
+    expect(shell.querySelector('[aria-label="Page recovery"]')).toBe(null);
+    expect(controlled.calls.size).toBe(1);
+    expect(client.saveActiveWorkspaceSelection).not.toHaveBeenCalled();
+    expect(client.createWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("offers deliberate reload after another refusal and leaves the other routes available", async () => {
+    window.desktopApi = { memoryDiagnosticsEnabled: false } as any;
+    const controlled = createControlledRegistry();
+    const mounted = await mountWithRegistry(controlled.registry, workspaceClient());
+    mountedRoot = mounted.root;
+    mountedContainer = mounted.container;
+    const header = mounted.container.querySelector("header.ui-shell__header")!;
+    const recovery = () => mounted.container.querySelector('[aria-label="Page recovery"]')!;
+    await act(async () => controlled.reject("home"));
+    await act(async () => recovery().querySelector<HTMLButtonElement>("button")!.click());
+    await act(async () => controlled.reject("home"));
+    await settle();
+    const reload = Array.from(recovery().querySelectorAll("button")).find(item => item.textContent === "Reload app")!;
+    expect(document.getElementById(reload.getAttribute("aria-describedby")!)?.textContent).toContain("Unsaved changes");
+    expect(controlled.calls.get("home")).toBe(2);
+    expect(mounted.container.textContent).not.toContain("private module detail");
+    await act(async () => header.querySelector<HTMLButtonElement>('[aria-label="Settings"]')!.click());
+    await act(async () => controlled.resolve("settings"));
+    expect(mounted.container.textContent).toContain("Lazy settings page");
+    expect(recovery()).toBe(null);
+    await act(async () => header.querySelector<HTMLButtonElement>('[aria-label="Go to Home"]')!.click());
+    await settle();
+    expect(header.isConnected).toBe(true);
+    expect(recovery().textContent).toContain("Retry");
+    expect(controlled.calls.get("home")).toBe(2);
+    expect(controlled.calls.get("settings")).toBe(1);
+    expect(controlled.calls.size).toBe(2);
+  });
+
+  it("does not replace the selected page after a previous module rejects", async () => {
+    window.desktopApi = { memoryDiagnosticsEnabled: false } as any;
+    const controlled = createControlledRegistry();
+    const mounted = await mountWithRegistry(controlled.registry, workspaceClient());
+    mountedRoot = mounted.root;
+    mountedContainer = mounted.container;
+    await act(async () => mounted.container.querySelector<HTMLButtonElement>('header [aria-label="Settings"]')!.click());
+    await act(async () => controlled.resolve("settings"));
+    const current = mounted.container.querySelector('[data-testid="settings-page"]')!;
+    await act(async () => controlled.reject("home"));
+    await settle();
+    expect(current.isConnected).toBe(true);
+    expect(mounted.container.textContent).not.toContain("Page could not load");
+    expect(controlled.calls.get("home")).toBe(1);
+    expect(controlled.calls.get("settings")).toBe(1);
+  });
+
   it("emits lazy page milestones only when renderer diagnostics are enabled", async () => {
     const lines: string[] = [];
-    consoleLogSpy = testDouble.spyOn(console, "log").mockImplementation(((
+    consoleLogSpy = testDouble.spyOn(console, "log");
+    consoleLogSpy.mockImplementation(((
       line: string,
     ) => {
       lines.push(line);

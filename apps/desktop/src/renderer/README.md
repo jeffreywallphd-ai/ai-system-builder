@@ -51,10 +51,18 @@ pause timers. A 20-second notice says loading is taking longer; it does not mark
 startup failed or cancel it. Successful shell commit dismisses the screen after
 the minimum. Focus moves to the app only when a loading control owned it.
 
-A known module or uncaught React error restores a fixed failure screen with an
+A startup module failure or uncaught React error restores a fixed failure screen with an
 explicit Reload action. Exceptions, paths and provider data are not displayed.
 Reload uses the same document URL. There is no automatic reload loop. Preload,
 context isolation, Node integration and trusted IPC rules are unchanged.
+
+A failed Desktop page import keeps the shell and its current workspace selection
+mounted. Retry loads only that page module after an explicit request. Repeated
+failure can mean that the browser has cached the failed import. Offer Reload app
+with a warning about unsaved changes. Neither action runs automatically or
+during automation control. Exceptions from successfully loaded pages still
+use the existing uncaught-error boundary. Keep rejection details out of
+both UI text and the optional page-load diagnostics.
 
 The main process checks required Python software before registering application
 IPC or opening persistence. On failure it opens this document without the
