@@ -18,6 +18,8 @@ import { startManagedReferenceHost } from "./managed-reference-host";
 import { switchFunctionalWorkspace } from "./e2e/functional-host-common";
 import {createManagedSystemContextDiagnostics} from "./managed-system-context-observation";
 
+const SETTINGS_CONTROL = 'button[aria-label="Settings"]';
+
 /** The original native saved view; staged but unrevealed content cannot qualify. */
 export const MANAGED_SAVED_SYSTEM_SURFACE = '[aria-label="Saved view shown by automation"]:not([hidden])';
 
@@ -45,11 +47,11 @@ async function until<T>(observe: () => Promise<T | undefined>, attempts = 30) {
 }
 
 async function measureBrowserRevoke(page: Page): Promise<number> {
-  return page.evaluate(() => {
+  return page.evaluate(settingsSelector => {
     const scope = document.querySelector('[aria-label="Automation takeover"]');
     const revoke = [...(scope?.querySelectorAll("button") ?? [])]
       .find(button => button.textContent?.trim() === "Revoke automation takeover");
-    const action = document.querySelector<HTMLButtonElement>('button[aria-label="Settings"]');
+    const action = document.querySelector<HTMLButtonElement>(settingsSelector);
     if (!revoke || !action?.disabled) throw new Error("The fixture did not enter attached mode.");
     return new Promise<number>((resolve, reject) => {
       let started: number | undefined;
@@ -67,7 +69,7 @@ async function measureBrowserRevoke(page: Page): Promise<number> {
       revoke.addEventListener("click", () => {started = performance.now();}, {capture:true, once:true});
       revoke.click();
     });
-  });
+  }, SETTINGS_CONTROL);
 }
 
 function measurements(values: number[]) {
@@ -488,7 +490,7 @@ export async function qualifyManagedBrowserConsent() {
         const originalRead = await pendingRead;
         assert.ok("value" in originalRead && !readHeadlessWindowResult(originalRead.value).ok);
         assert.deepEqual(await gate.evaluate(value => value.status()), {held:true, expired:false, consumed:true, publishes:0});
-        assert.equal(await page.locator("button.ui-shell__settings-button").isEnabled(), true);
+        assert.equal(await page.locator(SETTINGS_CONTROL).isEnabled(), true);
         evidence.held_context_reply_consumed_after_revoke_with_zero_publications = true;
       } finally {
         const observed = await gate.evaluate(value => value.requests());
@@ -784,14 +786,18 @@ export async function qualifyManagedBrowserConsent() {
     }
 
     if (measure && saved && presentationRequest) {
-      stage = "browser-timing";
+      stage = "browser-timing-identify-tab";
       const timedTab = await getTab();
+      stage = "browser-timing-manual-controls";
       const dispatchTimes: number[] = [];
       const replyTimes: number[] = [];
       const revealTimes: number[] = [];
       const revokeTimes: number[] = [];
-      const settings = page.locator("button.ui-shell__settings-button");
-      assert.equal(await settings.isEnabled(), true);
+      const settings = page.locator(SETTINGS_CONTROL);
+      evidence.timing_settings_control_count = await settings.count();
+      assert.equal(evidence.timing_settings_control_count, 1);
+      evidence.timing_manual_controls_enabled = await settings.isEnabled();
+      assert.equal(evidence.timing_manual_controls_enabled, true);
       let current = saved;
       for (let index = 0; index < 100; index++) {
         // The shared controller retains 32 local revokes for 60 seconds.
@@ -1353,8 +1359,8 @@ export async function qualifyManagedBrowserConsent() {
         assert.equal(second.workspaceId, activeWorkspaceId);
         const secondRevoke = secondPage.getByRole("button", {name:"Revoke automation takeover", exact:true});
         const secondPanel = secondPage.locator(MANAGED_SAVED_SYSTEM_SURFACE);
-        const settings = page.locator("button.ui-shell__settings-button");
-        const secondSettings = secondPage.locator("button.ui-shell__settings-button");
+        const settings = page.locator(SETTINGS_CONTROL);
+        const secondSettings = secondPage.locator(SETTINGS_CONTROL);
         async function attachOwnWindow(target:UiControlWindowTarget, owner:Page) {
           const result = readHeadlessWindowResult(await call("aisb_request_window", {
             target, requestKey:randomUUID(), taskId:randomUUID(),
@@ -1488,7 +1494,7 @@ export async function qualifyManagedBrowserConsent() {
       assert.ok(accepted.ok && accepted.value.kind === "command" && accepted.value.receipt.status === "accepted");
       await panel.waitFor({timeout:3_000});
       stage = "membership-loss-confirm-manual-gate";
-      const settings = page.locator("button.ui-shell__settings-button");
+      const settings = page.locator(SETTINGS_CONTROL);
       assert.equal(await settings.isEnabled(), false);
       stage = "membership-loss-detaches-presenting-browser";
       await agent.setSyntheticMembershipSuspended(true);
@@ -1559,7 +1565,7 @@ export async function qualifyManagedBrowserConsent() {
         const dirty = draftPage.getByText("Unsaved changes", {exact:true});
         await dirty.waitFor({timeout:5_000});
         await page.bringToFront();
-        const settings = page.locator("button.ui-shell__settings-button");
+        const settings = page.locator(SETTINGS_CONTROL);
         stage = "rollback-activate-exact-browser";
         const request = readHeadlessWindowResult(await call("aisb_request_window", {target:await getTab(),
           requestKey:randomUUID(), taskId:randomUUID()}));
