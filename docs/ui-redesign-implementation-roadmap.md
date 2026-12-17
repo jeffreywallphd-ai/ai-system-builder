@@ -2,8 +2,8 @@
 
 # Desktop and Managed UI redesign Implementation Roadmap
 
-- Status: `executing`
-- Updated: `2026-12-17T17:40:17Z`
+- Status: `ready`
+- Updated: `2026-12-17T17:56:57Z`
 
 ## Objective
 
@@ -70,7 +70,7 @@ No high-level decision has been recorded.
 
 | Increment | Outcome | Dependencies | Status |
 | --- | --- | --- | --- |
-| 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `verifying` |
+| 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `completed` |
 | 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `pending` |
 | 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `pending` |
 | 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `pending` |
@@ -80,7 +80,7 @@ No high-level decision has been recorded.
 ## Increment 1: Switch versions without leaving the current page
 
 - Id: `version-switch`
-- Status: `verifying`
+- Status: `completed`
 - Dependencies: None
 
 Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell.
@@ -112,11 +112,11 @@ Task counts show implementation tracking. Technical qualification remains separa
 
 | Criterion | Qualification | Latest evidence |
 | --- | --- | --- |
-| `choice`: Make appearance a personal display choice. Show Classic and Redesigned by name. Start in Classic until the final switch is qualified. Persist the explicit version separately from the Redesigned Light or Dark setting in the current client profile. Default Redesigned to Dark when the color choice is absent. Keep Classic styling and authored system themes intact. Offer no System or Auto option. | local | not recorded |
-| `recovery`: Keep a safe way back to Classic. Show the switch without navigating away or requiring a workspace, administrator access or a successful settings read. Exercise wide, collapsed, narrow, loading, blocked, error and no-workspace shells. Ensure keyboard and focus return work. Classic must apply immediately. Reset only the presentation choices. A missing preference uses the rollout default. Invalid or inaccessible storage falls back to Classic, and an unsuccessful save keeps the session usable. | local | not recorded |
-| `continuity`: Keep unsaved work and active tasks safe. Switch both ways without a reload, changing route, remounting the editor, moving workspace, losing unsaved input or changing existing job identity. Verify tab, selection, focus, scroll context, validation and notification state on both clients. Keep active modal and automation locks intact. If switching is unsafe, explain how to resume once the existing lock ends. Never save or discard automatically. | local | not recorded |
-| `surface-ledger`: Record the real feature inventory. Match every current route, tab, modal, menu, command, input, status, denial and recovery to its host, role, original owner and planned check. Reconcile the 45 example views, eight Desktop routes, nine Managed routes, 16 source inventories and 39 earlier scenario groups with current source. Include new mounted features absent from the examples. Document intentionally unmounted and external surfaces. | local | not recorded |
-| `security-preferences`: Constrain the version switch to presentation. Test malformed and unavailable storage, forged preferences, overlapping work and denied actions. Read and write only the two allowed preference values in their own keys. Compare original request counts, identities, permissions and outcomes. Switching must cause no feature requests, extra subscriptions, secondary data store or exposure of workspace, draft or credential content. Record remaining risks and safe rollback. | local | not recorded |
+| `choice`: Make appearance a personal display choice. Show Classic and Redesigned by name. Start in Classic until the final switch is qualified. Persist the explicit version separately from the Redesigned Light or Dark setting in the current client profile. Default Redesigned to Dark when the color choice is absent. Keep Classic styling and authored system themes intact. Offer no System or Auto option. | local | passed (test) |
+| `recovery`: Keep a safe way back to Classic. Show the switch without navigating away or requiring a workspace, administrator access or a successful settings read. Exercise wide, collapsed, narrow, loading, blocked, error and no-workspace shells. Ensure keyboard and focus return work. Classic must apply immediately. Reset only the presentation choices. A missing preference uses the rollout default. Invalid or inaccessible storage falls back to Classic, and an unsuccessful save keeps the session usable. | local | passed (test) |
+| `continuity`: Keep unsaved work and active tasks safe. Switch both ways without a reload, changing route, remounting the editor, moving workspace, losing unsaved input or changing existing job identity. Verify tab, selection, focus, scroll context, validation and notification state on both clients. Keep active modal and automation locks intact. If switching is unsafe, explain how to resume once the existing lock ends. Never save or discard automatically. | local | passed (test) |
+| `surface-ledger`: Record the real feature inventory. Match every current route, tab, modal, menu, command, input, status, denial and recovery to its host, role, original owner and planned check. Reconcile the 45 example views, eight Desktop routes, nine Managed routes, 16 source inventories and 39 earlier scenario groups with current source. Include new mounted features absent from the examples. Document intentionally unmounted and external surfaces. | local | passed (test) |
+| `security-preferences`: Constrain the version switch to presentation. Test malformed and unavailable storage, forged preferences, overlapping work and denied actions. Read and write only the two allowed preference values in their own keys. Compare original request counts, identities, permissions and outcomes. Switching must cause no feature requests, extra subscriptions, secondary data store or exposure of workspace, draft or credential content. Record remaining risks and safe rollback. | local | passed (review) |
 
 ### Verification
 

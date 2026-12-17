@@ -130,7 +130,7 @@
   "completion": null,
   "completionSuite": "standardande2e",
   "createdAt": "2026-12-17T14:57:18Z",
-  "currentIncrementId": "version-switch",
+  "currentIncrementId": null,
   "decisions": [],
   "discovery": {
     "constraints": [
@@ -266,7 +266,63 @@
     ],
     "summary": "The approved design supplies visual guidance from 45 states in Light and Dark. Mounted code, tests and host wiring define what users can do. The sole new controls are for presentation. A shared renderer preference can change appearance around one mounted feature tree. Keep Classic as the fallback and first default. Propose Redesigned for unset preferences only after automated parity checks. No user approval of this plan is recorded."
   },
-  "evidence": [],
+  "evidence": [
+    {
+      "artifact": "modules/ui/shared/components/tests/InterfaceVersionControl.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-version-qualification",
+      "criterionId": "choice",
+      "id": "evidence-1",
+      "incrementId": "version-switch",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-17T17:56:30Z",
+      "summary": "Classic starts both clients. Current renderer tests verified explicit Classic and Redesigned choices, independent Light or Dark appearance, the Dark default, persistence and separate resets. The palette remains confined to Redesigned navigation and the chooser. ADR-0007 records this scope. Local browser checks compared 20 keyboard layouts, 452 text samples and 40 selector boundaries."
+    },
+    {
+      "artifact": "dev-tools/scripts/qualification/tests/version-switch-hosts.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-version-qualification",
+      "criterionId": "recovery",
+      "id": "evidence-2",
+      "incrementId": "version-switch",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-17T17:56:31Z",
+      "summary": "Both shell fixtures exposed one keyboard chooser and restored focus. Local browser checks covered 216 layout cases and 160 version changes during loading, unavailable or empty workspace and failed load states at five widths. Missing or unreadable version storage fell back to Classic. Denied writes kept the visible choice usable in memory."
+    },
+    {
+      "artifact": "dev-tools/scripts/qualification/tests/version-switch-hosts.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-version-qualification",
+      "criterionId": "continuity",
+      "id": "evidence-3",
+      "incrementId": "version-switch",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-17T17:56:33Z",
+      "summary": "Both mounted workspace forms retained validation, unsaved changes and pending input. A refusal preserved fields and only a deliberate retry repeated the original request. The current tests covered one task reader, late replies, notification identity, dialog focus and automation suspension. Thirty local browser version switches preserved the selected tab, text range and scroll position."
+    },
+    {
+      "artifact": "docs/operations/ui-redesign-access.json",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-version-qualification",
+      "criterionId": "surface-ledger",
+      "id": "evidence-4",
+      "incrementId": "version-switch",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-17T17:56:34Z",
+      "summary": "The comparison test reconciled eight Desktop routes, nine Managed routes, 16 source inventories, 45 examples, 39 historical groups and 131 earlier assertion links. The map distinguishes 117 statically reachable JSX owners from 12 exclusions. It flags 12 changed assertion sources and five added host definitions. Declarations and historical links carry no live journey result."
+    },
+    {
+      "artifact": "modules/ui/shared/components/README.md",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-version-qualification",
+      "criterionId": "security-preferences",
+      "id": "evidence-5",
+      "incrementId": "version-switch",
+      "kind": "review",
+      "outcome": "passed",
+      "recordedAt": "2026-12-17T17:56:36Z",
+      "summary": "The independent review and current renderer tests covered invalid preferences, denied workspaces, overlapping automation, stale results and request counts. Twenty isolated browser profiles exercised unavailable, malformed or unwritable storage. Only two bounded display keys were used for switching, with unrelated preferences intact. Reset returns to Classic. If storage rejects removal, reset lasts for the session. Native behavior and actual host role differences still require later qualification. Exact first-increment Work ui-redesign-version-qualification used receipt 9be465d689ad37e8aefcb362c25259ba1a720455945609d56cbcf03b0eb454ed and review 56fa586456243b1731669296c898e472ffb7cf1270bc4b761f61c58bd2063af9."
+    }
+  ],
   "evidencePolicy": "control-plane-v1",
   "feedback": [],
   "finalApproval": null,
@@ -341,6 +397,42 @@
       "sequence": 11,
       "taskCompletionDigest": "ca3747d401dfe844a33d911dfdc193b6ac56cae5374d94a6351d350ce98cadb1",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "5004938b7e23f79859756ff06f18bc1041b313621d5541062b23cc3c70c132ff",
+      "recordedAt": "2026-12-17T17:56:30Z",
+      "sequence": 12,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "06bb6e593d507d2d347b53b9130a8a8da1dfaeeaeee8ca9c02a682ba03c88f30",
+      "recordedAt": "2026-12-17T17:56:31Z",
+      "sequence": 13,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "2d9b581b794d989c97ea2bd8a3bc2e90d1da9dba3b612dbce22a3414e6ffb7eb",
+      "recordedAt": "2026-12-17T17:56:33Z",
+      "sequence": 14,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "d1230627a2a049e72af01772125b44acea2692e663e50bbc73e4eb529ad370af",
+      "recordedAt": "2026-12-17T17:56:34Z",
+      "sequence": 15,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "440cf947e89c5f8eb61a58d1aa295722d943374914a75ce6b6b41fcbf0311fba",
+      "recordedAt": "2026-12-17T17:56:36Z",
+      "sequence": 16,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "1b289b9878dc8f4328ea9dd1099c0cb12833d8bc24db356bcc5d194af6cf3c95",
+      "recordedAt": "2026-12-17T17:56:57Z",
+      "sequence": 17,
+      "type": "increment-completed"
     }
   ],
   "increments": [
@@ -373,13 +465,14 @@
         }
       ],
       "allowPendingQualification": false,
-      "completedAt": null,
+      "completedAt": "2026-12-17T17:56:57Z",
       "completedChunks": [
         "version-control",
         "theme-choice",
         "switch-in-place",
         "inventory"
       ],
+      "completionSummary": "Both clients support a reversible version switch, separate Light and Dark choices and safe in-place recovery. Classic remains the starting view. The source inventory is a comparison baseline. All later UI work, packaged validation, final qualification and release stay separate.",
       "deliverables": [
         "Select and restore the UI version (Choose a UI version). Use one shared, keyboard-operable header control in both shells and a reachable equivalent on narrow or collapsed layouts. Show the active version. Keep the control reachable on Home, Settings and existing loading, no-workspace and error shells. Exercise reset and blocked storage.",
         "Choose a separate appearance (Choose a UI version). Use scoped shared tokens around the same shell for Redesigned Light and Dark. Keep the choice separate from Classic, authored Form styling and workspace settings. Test reload, forced colors and an invalid value.",
@@ -393,6 +486,7 @@
       "id": "version-switch",
       "number": 1,
       "objective": "Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell.",
+      "pendingCriteria": [],
       "plan": {
         "assumptions": [
           "Existing product code and host wiring remain authoritative. The new preferences are local display choices in the current client profile, independent of authored content, authority and server settings.",
@@ -541,7 +635,7 @@
       ],
       "rollback": "Select Classic at once. If needed, disable the new presentation in the shared renderer and ignore its two local keys. Keep all original components, drafts, credentials, navigation settings and host state intact.",
       "startedAt": "2026-12-17T15:06:15Z",
-      "status": "verifying",
+      "status": "completed",
       "title": "Switch versions without leaving the current page",
       "verification": [
         "Run focused shared preference tests and Desktop and Managed shell interactions. Inject blocked reads and writes, invalid values, late replies and a dirty editor. Check one visible and accessible control in each layout.",
@@ -970,7 +1064,7 @@
   },
   "schemaVersion": 1,
   "slug": "ui-redesign",
-  "status": "executing",
+  "status": "ready",
   "storyTaskTracking": {
     "revisions": [
       {
@@ -1010,5 +1104,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T17:40:17Z"
+  "updatedAt": "2026-12-17T17:56:57Z"
 }
