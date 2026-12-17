@@ -3,10 +3,24 @@ import {execFileSync} from "node:child_process";
 import {test} from "node:test";
 import {DESKTOP_SYSTEM_PORTFOLIO_ARGUMENTS, DESKTOP_SYSTEM_PORTFOLIO_TITLE,
   requireDesktopSystemFocusConsent} from "../visual-composer/desktop-system-workflow-profile";
-import {assertPortfolioReleaseDestinationDenied, createSystemPortfolioObservation, isClosedPortfolioReadUnavailable,
+import {assertPortfolioReleaseDestinationDenied, bindDesktopPortfolioMemory, createSystemPortfolioObservation, isClosedPortfolioReadUnavailable,
   systemPortfolioMetricsWithinPolicy} from "../visual-composer/headless-system-portfolio";
 import type {AssetScope} from "../visual-composer/headless-asset-workflow-journey";
 import {managedReferenceRequestTimeout} from "../visual-composer/managed-reference-host";
+
+test("Desktop memory sampling uses the bound Electron main and refuses a replacement app", async () => {
+  let identity = {pid: 12, parentPid: 11, dataRoot: "owned-profile"};
+  const samples: [unknown, number][] = [];
+  const app = {process: () => ({pid: 11}), async evaluate<T>(): Promise<T> {return {...identity} as unknown as T;}};
+  const sample = async (pid: unknown, startedAfter: number) => {samples.push([pid, startedAfter]); return 168;};
+  const measure = await bindDesktopPortfolioMemory(app, "owned-profile", 20, sample);
+  assert.equal(await measure(), 168);
+  assert.deepEqual(samples, [[12, 20]]);
+  identity = {...identity, pid: 21};
+  assert.equal(await measure(), null);
+  assert.deepEqual(samples, [[12, 20]]);
+  await assert.rejects(bindDesktopPortfolioMemory(app, "other-profile", 20, sample));
+});
 
 test("the selected Desktop case loads as one test and requires native focus consent to execute", () => {
   const listing = execFileSync(process.execPath, [...DESKTOP_SYSTEM_PORTFOLIO_ARGUMENTS, "--list", "--reporter=line"], {

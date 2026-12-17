@@ -7,7 +7,32 @@ import type {SystemBuilderRevision} from "../../../../modules/contracts/system-b
 import policy from "../../../../docs/operations/headless-portfolio-qualification-policy.json";
 import {assetValue, assertAssetDenied, exactAssetDefinitionReference,
   type AssetScope, type AssetToolCall} from "./headless-asset-workflow-journey";
-import {createPortfolioObservationClock} from "./headless-portfolio-observations";
+import {createPortfolioObservationClock, readOwnedPortfolioMemory} from "./headless-portfolio-observations";
+
+type DesktopPortfolioApp = {
+  process(): {readonly pid?: number};
+  evaluate<T>(read: (electron: {app: {getPath(name: "userData"): string}}) => T): Promise<T>;
+};
+
+/** Measure the original Electron main after the fixture has bound its app for retirement. */
+export async function bindDesktopPortfolioMemory(app: DesktopPortfolioApp, dataRoot: string, startedAfter: number,
+  sample = readOwnedPortfolioMemory) {
+  const launcherPid = app.process().pid;
+  const evaluate = app.evaluate.bind(app);
+  const read = () => evaluate(({app}) => ({pid: process.pid, parentPid: process.ppid, dataRoot: app.getPath("userData")}));
+  const {pid, parentPid, dataRoot: observedRoot} = await read();
+  const isPid = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 0xffffffff;
+  if (!isPid(launcherPid) || !isPid(pid) || !isPid(parentPid) || (pid !== launcherPid && parentPid !== launcherPid) ||
+      observedRoot !== dataRoot) throw new Error("The original Electron app could not be bound for memory measurement.");
+
+  return async () => {
+    try {
+      const current = await read();
+      if (current.pid !== pid || current.parentPid !== parentPid || current.dataRoot !== observedRoot) return null;
+      return await sample(pid, startedAfter);
+    } catch { return null; }
+  };
+}
 
 export const PORTFOLIO_FORM_NAME = "Synthetic inventory request";
 export const PORTFOLIO_FORM_FIELD = "Inventory item and quantity";

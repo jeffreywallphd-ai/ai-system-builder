@@ -13,8 +13,8 @@ import {observeSystemState, runFormSystemBuildingJourney, runSystemBuildingJourn
   SystemWorkflowObservationError, preparedSystemPlanStep, readSystemLifecycle, runApprovedSystemStep} from "../headless-system-workflow-journey";
 import {DESKTOP_SYSTEM_WORKFLOW_TITLE, PRETRAINED_DESKTOP_SYSTEM_WORKFLOW_TITLE, DESKTOP_SYSTEM_PORTFOLIO_TITLE,
   desktopSystemToolCaller, requireDesktopSystemFocusConsent} from "../desktop-system-workflow-profile";
-import {createSystemPortfolioObservation, PORTFOLIO_FORM_NAME, systemPortfolioMetricsWithinPolicy} from "../headless-system-portfolio";
-import {readOwnedPortfolioMemory} from "../headless-portfolio-observations";
+import {bindDesktopPortfolioMemory, createSystemPortfolioObservation, PORTFOLIO_FORM_NAME,
+  systemPortfolioMetricsWithinPolicy} from "../headless-system-portfolio";
 import {inspectPretrainedSystemInput, installPretrainedSystemCache, PRETRAINED_SYSTEM_MODEL_RECORD, pretrainedSystemRuntimeEnvironment, pretrainedSystemSeedEnvironment, readPretrainedRuntimeDiagnostics} from "../headless-pretrained-system-fixture";
 import {connectMcp, exchangePairing, installPairingDialogDriver, prepareHeadlessDesktopProfile, takePairingCode} from "./headless-desktop-fixture";
 import {createFormWorkspace} from "./form-composer-authoring-journey";
@@ -195,6 +195,7 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean, assetPortfolio =
   };
   let app: ElectronApplication | undefined;
   let inspectNative: (() => Promise<unknown>) | undefined, nativeDiagnostic: unknown;
+  let measurePortfolioMemory: (() => Promise<number | null>) | undefined;
   let closeProfile: (() => Promise<{originalAppClosed: boolean; originalNativeExitConfirmed: boolean;
     nativeObserverClosed: boolean; freshProfileRemoved: boolean}>) | undefined;
   try {
@@ -223,6 +224,7 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean, assetPortfolio =
         if (retireCache) {await retireCache(cleanup); evidence.owned_verified_pretrained_cache_removed = true;}
       },
     });
+    if (observation) measurePortfolioMemory = await bindDesktopPortfolioMemory(originalApp, profile.dataRoot, startedAfter);
     const page = await app.firstWindow({timeout: 60_000}); page.setDefaultTimeout(10_000);
     await expect(page.getByRole("heading", {name: "Create a Workspace", exact: true})).toBeVisible({timeout: 60_000});
     report("workspaces");
@@ -483,7 +485,8 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean, assetPortfolio =
     }
   } finally {
     const measured = observation?.finish();
-    const peakHostMiB = observation ? await readOwnedPortfolioMemory(app?.process().pid, startedAfter) : null;
+    const peakHostMiB = await measurePortfolioMemory?.() ?? null;
+    if (measured) evidence.portfolio_memory_measured_original_app = peakHostMiB !== null;
     if (passed && measured && !systemPortfolioMetricsWithinPolicy("desktop", measured, peakHostMiB)) {
       report("portfolio-measurements");
       failureCode = "qualification.portfolio-measurements"; passed = false;
