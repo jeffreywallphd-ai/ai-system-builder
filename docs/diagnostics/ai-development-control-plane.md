@@ -2529,6 +2529,11 @@ area guidance and configuration surfaces needed by the startup work. Some
 declared startup paths can be introduced by its next governed feature change;
 no missing test or arbitrary command is allowed.
 
+For a Desktop lazy page recovery change, use `desktop-startup-ui` for the
+original lazy page tests and request `ui-version-switch-inventory` for the
+updated access map. Include the applicable architecture and documentation
+checks. Other Desktop source changes keep their usual test selection.
+
 Use this profile for startup feedback and failure recovery. It does not launch
 the actual Electron application or qualify its first cold start, providers,
 models, native workers or final combined testing. Unknown impact retains the
@@ -6460,6 +6465,13 @@ applicable documentation, architecture and agent support checks. The plan also
 runs the original Node shell tests. It requires the current inventory and both
 shell test suites. Use this plan after all four version switch tasks have
 reviewed evidence. The overall roadmap still requires its full test suite.
+
+For the workspace selector change across Desktop and server, use
+`ui-version-shell-vitest` and `ui-version-switch-inventory` with documentation
+and architecture. The exact workspace and access inventory changes add the
+Desktop workspace gate test to the Node shell runner and the two server
+workspace tests to the Vitest shell runner. Requests that cover additional
+features keep their usual test selection.
 
 The source-to-RAG portfolio uses the existing Context journeys and a fixed
 host runner. Supply the verified local `VISUAL_COMPOSER_CONTEXT_MODEL_ACQUISITION`

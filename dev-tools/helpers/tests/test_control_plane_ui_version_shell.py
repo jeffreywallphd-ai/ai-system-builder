@@ -100,6 +100,59 @@ class UIVersionShellRoutingTests(unittest.TestCase):
         self.assertIn("operational-ui", selected)
         self.assertIn("focused-tests", selected)
 
+    def test_desktop_recovery_uses_original_startup_and_inventory_checks(self):
+        required = ("documentation", "architecture", catalog.UI_DESKTOP_RECOVERY_STARTUP, catalog.UI_VERSION_SWITCH_INVENTORY)
+        self.assertTrue(catalog._ui_desktop_recovery_support(self.root))
+        selected, coverage = self.selection(catalog.UI_DESKTOP_RECOVERY_SCOPE, required)
+        self.assertEqual(set(selected), set(required))
+        self.assertIn(catalog.UI_DESKTOP_RECOVERY_STARTUP, coverage[catalog.UI_DESKTOP_RECOVERY_SCOPE[0]])
+
+    def test_desktop_recovery_retains_fallback_for_changed_tests_or_other_changes(self):
+        scope = catalog.UI_DESKTOP_RECOVERY_SCOPE
+        required = ("documentation", "architecture", catalog.UI_DESKTOP_RECOVERY_STARTUP, catalog.UI_VERSION_SWITCH_INVENTORY)
+        for tests in [list(catalog.UI_DESKTOP_RECOVERY_TESTS[:1]), dict.fromkeys(catalog.UI_DESKTOP_RECOVERY_TESTS)]:
+            profile = {"profiles": {catalog.UI_DESKTOP_RECOVERY_STARTUP: {"test_paths": tests}}}
+            with patch.object(catalog, "read_json", return_value=profile):
+                self.assertFalse(catalog._ui_desktop_recovery_support(self.root))
+        with patch.object(catalog, "_ui_desktop_recovery_support", return_value=False):
+            selected, _ = self.selection(scope, required)
+        self.assertIn("focused-tests", selected)
+        for paths, explicit in [(scope, (*required, "focused-tests")), (scope, (*required, "operational-ui")),
+                                (scope, (*required, catalog.UI_VERSION_SHELL_VITEST)),
+                                (scope, (*required, catalog.UI_SETTINGS_SECTION_LOADING)),
+                                (scope, required[:-1]), ((*scope, "apps/desktop/src/main/index.ts"), required)]:
+            selected, _ = self.selection(paths, explicit)
+            self.assertIn("focused-tests", selected)
+
+    def test_workspace_gate_slice_routes_each_regression_to_its_original_test_runner(self):
+        required = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY)
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
+            selected, coverage = self.selection(catalog.UI_WORKSPACE_GATE_SCOPE, required)
+        self.assertNotIn("focused-tests", selected)
+        self.assertNotIn("operational-ui", selected)
+        self.assertIn(catalog.UI_VERSION_SWITCH_INVENTORY, selected)
+        self.assertIn(catalog.UI_VERSION_SWITCH_INVENTORY, coverage[catalog.UI_VERSION_SWITCH_INVENTORY_DATA])
+        self.assertEqual(selected[catalog.UI_VERSION_SHELL_NODE]["argv"][-1], catalog.UI_WORKSPACE_GATE_NODE)
+        self.assertEqual(selected[catalog.UI_VERSION_SHELL_VITEST]["argv"][-len(catalog.UI_WORKSPACE_GATE_VITEST):],
+                         list(catalog.UI_WORKSPACE_GATE_VITEST))
+        for path in catalog.UI_WORKSPACE_SWITCHERS:
+            self.assertTrue({catalog.UI_VERSION_SHELL_VITEST, catalog.UI_VERSION_SHELL_NODE} <= set(coverage[path]))
+
+    def test_workspace_gate_slice_retains_coverage_for_missing_support_and_other_requests(self):
+        scope = catalog.UI_WORKSPACE_GATE_SCOPE
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY)
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=False):
+            selected, _ = self.selection(scope, exact)
+        self.assertIn("focused-tests", selected)
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
+            for paths, required in [(scope, (*exact, "focused-tests")),
+                                    (scope, (*exact, catalog.UI_SETTINGS_SECTION_LOADING)),
+                                    (scope, self.required), (scope[:-1], exact),
+                                    ((*scope, "apps/desktop/src/main/index.ts"), exact)]:
+                selected, _ = self.selection(paths, required)
+                self.assertIn("focused-tests", selected)
+                self.assertNotIn(catalog.UI_WORKSPACE_GATE_NODE, selected.get(catalog.UI_VERSION_SHELL_NODE, {}).get("argv", []))
+
     def test_controller_only_route_refuses_a_wider_catalog_delta(self):
         scope = catalog.UI_VERSION_SHELL_ROUTING_SCOPE
         with patch.object(catalog, "_ui_version_shell_routing_only", return_value=True):

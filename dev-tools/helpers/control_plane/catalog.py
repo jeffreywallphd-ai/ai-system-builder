@@ -64462,6 +64462,15 @@ UI_VERSION_SHELL_NODE = "ui-version-shell-node"
 UI_VERSION_SWITCH_INVENTORY = "ui-version-switch-inventory"
 UI_VERSION_SWITCH_INVENTORY_TEST = "dev-tools/scripts/qualification/tests/ui-redesign-access.unit.test.ts"
 UI_VERSION_SWITCH_INVENTORY_DATA = "docs/operations/ui-redesign-access.json"
+UI_DESKTOP_RECOVERY_STARTUP = "desktop-startup-ui"
+UI_DESKTOP_RECOVERY_TESTS = (
+    "apps/desktop/src/renderer/tests/app-lazy-pages.ui.test.tsx",
+    "apps/desktop/tests/forge-packaging-boundaries.unit.test.ts",
+)
+UI_DESKTOP_RECOVERY_SCOPE = (
+    "apps/desktop/src/renderer/routes/lazyDesktopPages.tsx", UI_DESKTOP_RECOVERY_TESTS[0],
+    "apps/desktop/src/renderer/README.md", UI_VERSION_SWITCH_INVENTORY_DATA,
+)
 UI_SETTINGS_SECTION_LOADING = "ui-settings-section-loading"
 UI_SETTINGS_SECTION_BROWSER = "ui-settings-section-browser"
 UI_SETTINGS_SECTION_SCOPE = ("apps/desktop/src/renderer/tests/page-section-loading.unit.test.tsx",)
@@ -64514,6 +64523,21 @@ UI_VERSION_SHELL_SCOPE = (
     "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md",
     "docs/context/packs/desktop-styling.pack.md",
 )
+UI_WORKSPACE_SWITCHERS = (
+    "apps/desktop/src/renderer/features/workspace/components/WorkspaceSwitcher.tsx",
+    "apps/thin-client/src/features/workspace/components/WorkspaceSwitcher.tsx",
+)
+UI_WORKSPACE_GATE_NODE = "apps/desktop/src/renderer/features/workspace/tests/workspace-gate.unit.test.tsx"
+UI_WORKSPACE_GATE_VITEST = (
+    "apps/thin-client/src/features/workspace/tests/workspace-gate.unit.test.tsx",
+    "apps/thin-client/src/features/workspace/tests/workspace-readiness-recovery.unit.test.tsx",
+)
+UI_WORKSPACE_GATE_SCOPE = (
+    *UI_WORKSPACE_SWITCHERS, UI_VERSION_SHELL_VITEST_FILES[0],
+    "modules/ui/shared/styles/components/shell.css", "modules/ui/shared/styles/README.md",
+    "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md", "docs/context/packs/desktop-styling.pack.md",
+    UI_VERSION_SWITCH_INVENTORY_DATA,
+)
 UI_VERSION_SHELL_CATALOG = "dev-tools/helpers/control_plane/catalog.py"
 UI_VERSION_SHELL_ROUTING_SCOPE = (
     UI_VERSION_SHELL_CATALOG,
@@ -64543,6 +64567,16 @@ PUBLISHED_FORM_CHECKS.update({
         "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", *UI_SETTINGS_SECTION_VITEST_FILES),
     },
 })
+
+
+def _ui_desktop_recovery_support(root: Path) -> bool:
+    if not _DeferredSupport(root, (*UI_DESKTOP_RECOVERY_SCOPE, *UI_DESKTOP_RECOVERY_TESTS, UI_VERSION_SWITCH_INVENTORY_TEST)):
+        return False
+    try:
+        data = read_json(confined_path(root, "dev-tools/config/contributor-check-profiles.json"))
+        return data["profiles"][UI_DESKTOP_RECOVERY_STARTUP]["test_paths"] == list(UI_DESKTOP_RECOVERY_TESTS)
+    except (OSError, KeyError, TypeError, ValueError, ControlError):
+        return False
 
 
 def _ui_version_shell_routing_only(root: Path) -> bool:
@@ -64920,8 +64954,15 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES, *UI_VERSION_SHELL_NODE_FILES,
             UI_VERSION_SWITCH_INVENTORY_DATA, UI_VERSION_SWITCH_INVENTORY_TEST)):
         refuse("verification.missing-support", "Version switch qualification requires the current inventory and both shell test cohorts.")
+    ui_workspace_gate_scope = (
+        {UI_VERSION_SHELL_VITEST, UI_VERSION_SWITCH_INVENTORY} <= explicit_required
+        and set(paths) == set(UI_WORKSPACE_GATE_SCOPE)
+        and not {"focused-tests", "operational-ui", UI_SETTINGS_SECTION_LOADING} & explicit_required
+        and _DeferredSupport(root, (*UI_WORKSPACE_GATE_SCOPE, *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES,
+            *UI_VERSION_SHELL_NODE_FILES, UI_WORKSPACE_GATE_NODE, *UI_WORKSPACE_GATE_VITEST, UI_VERSION_SWITCH_INVENTORY_TEST))
+    )
     if UI_VERSION_SHELL_VITEST in explicit_required:
-        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope or ui_version_switch_qualification else "focused-tests")
+        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope or ui_version_switch_qualification or ui_workspace_gate_scope else "focused-tests")
     if UI_SETTINGS_SECTION_LOADING in explicit_required:
         required.add(UI_SETTINGS_SECTION_BROWSER if ui_settings_section_scope else "focused-tests")
 # END UI VERSION SHELL ADMISSION
@@ -69945,6 +69986,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE})
     if ui_settings_section_scope:
         ui_focused_checks.update({UI_SETTINGS_SECTION_LOADING, UI_SETTINGS_SECTION_BROWSER})
+    if ui_workspace_gate_scope and not {"focused-tests", "operational-ui"} & required:
+        ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY})
+        for identity, extra in ((UI_VERSION_SHELL_VITEST, UI_WORKSPACE_GATE_VITEST), (UI_VERSION_SHELL_NODE, (UI_WORKSPACE_GATE_NODE,))):
+            check = next(check for check in selected if check["id"] == identity)
+            check["argv"] = [*check["argv"], *extra]
+            for name in UI_WORKSPACE_SWITCHERS:
+                covered[name].append(identity)
+    desktop_recovery_checks = {UI_DESKTOP_RECOVERY_STARTUP, UI_VERSION_SWITCH_INVENTORY}
+    if (set(paths) == set(UI_DESKTOP_RECOVERY_SCOPE) and desktop_recovery_checks <= explicit_required
+            and not {"focused-tests", "operational-ui"} & required
+            and _ui_desktop_recovery_support(root)):
+        ui_focused_checks.update(desktop_recovery_checks)
+        covered[UI_DESKTOP_RECOVERY_SCOPE[0]].append(UI_DESKTOP_RECOVERY_STARTUP)
     if ui_focused_checks and ui_focused_checks <= {c["id"] for c in selected}:
         # Fixed, explicitly selected renderer tests cover every changed file.
         # The wider operational profile includes independent host and Python
