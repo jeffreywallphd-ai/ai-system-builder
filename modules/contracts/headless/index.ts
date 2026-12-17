@@ -22,6 +22,7 @@ export {
 } from "./headless-read-request";
 export type { HeadlessReadResult, HeadlessSavedChanges, HeadlessSavedSnapshot, HeadlessSystemSummary } from "./headless-read-result";
 export {readHeadlessSystemOperationReadReply, readHeadlessWorkspaceStatusValue} from "./headless-read-result";
+export {readHeadlessWorkspaceActionIntent, type HeadlessWorkspaceActionIntent} from "./headless-workspace-action";
 export {
   HEADLESS_MAX_SEMANTIC_EDITS,
   parseHeadlessSemanticBatchRequest,

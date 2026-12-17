@@ -11,6 +11,17 @@ details. Check the exact host and workspace again when decoding a success reply.
 Release only those two IDs and active status. Discovery keeps its existing
 scope and confirms no edit or execution permission.
 
+### Workspace action preparation
+
+Bind the request to the current host and selected workspace. Get the
+organization and actor from the authenticated owner. Apply workspace read and
+write policy to the proposed action. Screen active JavaScript wrappers at the
+application entry. Recheck exact authority after awaits.
+Deny inactive or foreign targets and missing authority. Use the current
+System Foundation reference from the original workspace owner. Keep the
+proposal separate from approved execution, membership, credentials, and
+selection changes.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

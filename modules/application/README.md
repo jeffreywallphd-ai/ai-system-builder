@@ -1,5 +1,10 @@
 > AI documentation reminder: when behavior in this area changes, update the related ADRs, architecture docs, context packs, and README files in the same change.
 
+The headless workspace preparation owner uses the current organization and
+principal, the existing workspace policy, the normal name rules, and the
+current System Foundation reference. It returns a prepared create or select
+action for approval. It has no workspace writer or selection writer.
+
 The shared plan-review use case rechecks the original caller after its supplied
 clock before offering a decision transition and after the final result clock.
 Existing channel, actor, authorization, revision and expiry rules remain in

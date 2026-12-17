@@ -1,5 +1,13 @@
 # Contracts
 
+## Headless workspace action preparation
+
+The workspace action intent describes one explicit create or selection for the
+current host and workspace. A create includes its proposed name and a choice
+about the System Foundation pack. A selection identifies one existing
+workspace. The contract accepts no caller role, approval, credentials, paths,
+or combined create-and-select action.
+
 ## Shared image-action contracts
 
 The image family adds exact saved-checkpoint inspection, original task status,

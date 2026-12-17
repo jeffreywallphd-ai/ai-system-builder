@@ -63732,6 +63732,48 @@ PUBLISHED_FORM_CHECKS.update({
 })
 
 
+WORKSPACE_INTENT_TESTS = (
+    "modules/contracts/headless/tests/headless-workspace-action.unit.test.ts",
+    "modules/application/use-cases/workspace/tests/prepare-headless-workspace-action.unit.test.ts",
+    "modules/application/use-cases/workspace/tests/create-workspace.use-case.unit.test.ts",
+)
+WORKSPACE_INTENT_GUARDS = {
+    "modules/contracts/headless/index.ts": ("a3d0d77e69ba0b7b2129f03652c67023fb18aa9c2a267443186f3a364294a98b", ()),
+}
+WORKSPACE_INTENT_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_workspace_intent"
+WORKSPACE_INTENT_SCOPE = (
+    *WORKSPACE_INTENT_GUARDS,
+    *WORKSPACE_INTENT_TESTS[:2],
+    "modules/contracts/headless/headless-workspace-action.ts",
+    "modules/application/use-cases/workspace/prepare-headless-workspace-action.use-case.ts",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_workspace_intent.py",
+    "modules/contracts/README.md", "modules/application/README.md",
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+)
+WORKSPACE_INTENT_CHECKS = {"headless-workspace-intent-test", "headless-workspace-intent-types",
+    "control-plane", "documentation", "architecture", "agent-support"}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-workspace-intent-test": {
+        "automatic_sources": WORKSPACE_INTENT_SCOPE[3:5],
+        "automatic_required_files": WORKSPACE_INTENT_TESTS,
+        "automatic_coverage_sources": WORKSPACE_INTENT_SCOPE,
+        "sources": WORKSPACE_INTENT_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + WORKSPACE_INTENT_TESTS,
+        "timeout": 120,
+    },
+    "headless-workspace-intent-types": {
+        "companion_to": "headless-workspace-intent-test",
+        "sources": WORKSPACE_INTENT_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck",
+            "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext",
+            "--esModuleInterop") + WORKSPACE_INTENT_TESTS[:2],
+        "timeout": 120,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68838,6 +68880,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 "headless-workspace-status-test", "headless-workspace-status-mcp-types",
                 "headless-workspace-status-server-types", "headless-workspace-status-desktop-types"}
             covered[name] = sorted(set(covered[name]) & WORKSPACE_STATUS_CHECKS | related)
+    if (len(paths) == len(WORKSPACE_INTENT_SCOPE) and set(paths) == set(WORKSPACE_INTENT_SCOPE)
+            and explicit_required <= WORKSPACE_INTENT_CHECKS - {"control-plane"}
+            and {"headless-workspace-intent-test", "headless-workspace-intent-types"} <= {c["id"] for c in selected}
+            and _DeferredSupport(root, WORKSPACE_INTENT_SCOPE + WORKSPACE_INTENT_TESTS[2:])
+            and _asset_bridge_only(root, list(WORKSPACE_INTENT_GUARDS), WORKSPACE_INTENT_GUARDS)):
+        selected = [check for check in checks if check["id"] in WORKSPACE_INTENT_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", WORKSPACE_INTENT_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-workspace-intent-test", "headless-workspace-intent-types"}
+            covered[name] = sorted(set(covered[name]) & WORKSPACE_INTENT_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

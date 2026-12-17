@@ -935,6 +935,13 @@ The dedicated `workspaces.status` operation uses the existing read route and
 workspace authorization. It returns only the host incarnation, workspace ID,
 and active status. Existing discovery responses and tool counts stay compatible.
 
+Workspace action preparation supports one explicit create or selection. It
+uses the existing workspace owners and keeps the current actor and organization
+in its internal scope. Creation includes an explicit System Foundation choice.
+A selection identifies an existing active workspace. Approval and execution
+remain under the separately connected host owners. A create never selects the
+new workspace as part of preparation.
+
 Desktop and managed hosts have a separate plan-review registration. The
 client previews, submits and checks a bounded plan, then requests the next
 approved step by fingerprint and approval revision. It receives no direct

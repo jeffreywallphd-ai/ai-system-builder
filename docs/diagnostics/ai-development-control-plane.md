@@ -6353,3 +6353,8 @@ Use this focused profile only for the exact workspace-status source and
 support changes. A different candidate, a missing file, or a broader check
 request keeps the normal routing. These checks provide feature evidence.
 Installed-host and whole-roadmap qualification remain separate.
+
+The exact workspace action preparation slice runs the neutral contract, scoped
+application owner, and original workspace creation tests. Strict type checks
+cover the new inputs and owner. Changes beyond the known slice, a changed
+contract export, or a broader requested check retain normal routing.
