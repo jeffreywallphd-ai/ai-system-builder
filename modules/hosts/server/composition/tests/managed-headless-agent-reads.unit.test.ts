@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import test from "node:test";
 
+import {createLocalApplicationSettingsAdapter} from "../../../../adapters/persistence/settings";
+import {createInMemoryStructuredDocumentStore} from "../../../../adapters/persistence/shared";
+import {ReadHeadlessSettingsReadinessUseCase} from "../../../../application/use-cases/workspace/read-headless-settings-readiness.use-case";
 import {HEADLESS_CONTRACT_VERSION, type HeadlessHostIncarnationId} from "../../../../contracts/headless";
 import {createOrganizationId} from "../../../../contracts/organization";
+import {SHARED_MODEL_STORAGE_DIRECTORY_SETTING_KEY} from "../../../../contracts/settings";
 import {systemBuilderSuccess, normalizeSystemBuilderSystemId, normalizeSystemBuilderTemplateId} from "../../../../contracts/system-builder";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {normalizeIngestionTaskId, normalizeIngestionTaskFileId, normalizeIngestionSourceSnapshotId, normalizeIngestionSha256Digest, type IngestionTaskRecord} from "../../../../contracts/ingestion";
@@ -53,6 +57,75 @@ test("Managed workspace status proves current active tenant access without readi
   authorized = true;
   revokeDuringPolicy = true;
   assert.deepEqual(await read(request, identity, current), denied);
+});
+
+test("Managed Settings readiness stays private and uses the current Workspace, Settings and Runtime grant", async () => {
+  const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
+  const workspaceId = createWorkspaceId("settings-readiness-workspace");
+  const organizationId = createOrganizationId("settings-readiness-tenant");
+  const identity = {organizationId, principalId: "settings-readiness-principal"};
+  const planner = {...identity, purpose: "plan-review" as const, registeredClientId: randomUUID()};
+  const target = {hostIncarnationId, workspaceId};
+  const version = HEADLESS_CONTRACT_VERSION;
+  const request = {version, operation: "settings.readiness", input: target} as const;
+  const denied = {ok: false, code: "headless.forbidden"};
+  const deniedHost = {ok: false, code: "headless.host-changed"};
+  let context = identity, roleAllows = true, live = true, settingsReads = 0, stateReads = 0;
+  let afterSettingsRead: (() => void) | undefined;
+  const settings = createLocalApplicationSettingsAdapter({filePath: "managed-settings-fixture", documents: createInMemoryStructuredDocumentStore()});
+  await settings.updateValue({key: "runtime.python.defaultDevice", value: "cpu"});
+  await settings.updateValue({key: "runtime.python.defaultTorchDtype", value: "float32"});
+  await settings.updateValue({key: SHARED_MODEL_STORAGE_DIRECTORY_SETTING_KEY, value: "C:/unrelated-fixture"});
+  const owner = new ReadHeadlessSettingsReadinessUseCase({settings: {async readValues(input) {
+    settingsReads++;
+    assert.deepEqual(input.keys, ["runtime.python.defaultDevice", "runtime.python.defaultTorchDtype", "runtime.imageGeneration.gpuType"]);
+    const rows = await settings.readValues(input);
+    afterSettingsRead?.();
+    return rows;
+  }}, readPythonStatus() {stateReads++; return undefined;}});
+  const options = {
+    hostIncarnationId, contexts: {getCurrentOrganizationContext: () => context},
+    workspaces: {async readWorkspace(id) {
+      if (id === workspaceId) return {workspaceId, organizationId, status: "active",
+        displayName: "Fixture", createdAt: dataAt, updatedAt: dataAt};
+    }},
+    authorization: {async authorizeWorkspaceOperation({operation, requiredScopes}) {
+      assert.equal(operation, "headless.settings.readiness");
+      assert.deepEqual(requiredScopes, ["workspace:read", "settings:read", "runtime:read"]);
+      if (!roleAllows) throw new Error("Synthetic Settings denial");
+    }},
+    systems: {read: {async execute() {assert.fail();}}, listTemplates: {async execute() {assert.fail();}}},
+  } satisfies Parameters<typeof composeManagedAgentReads>[0];
+  const read = composeManagedAgentReads({...options, settingsReadiness: owner});
+  const current = () => live;
+  const discovery = await read({version, operation: "host.describe", input: {}}, planner, current);
+  assert.ok(discovery.ok && discovery.operation === "host.describe");
+  assert.equal(discovery.value.operations.includes(request.operation), false);
+  assert.deepEqual(await composeManagedAgentReads(options)(request, planner, current), denied);
+  assert.deepEqual(await read(request, identity, current), denied);
+  assert.deepEqual(await read(request, {...planner, registeredClientId: "unverified-client"}, current), denied);
+  assert.deepEqual(await read({...request, input: {...target, hostIncarnationId: randomUUID() as HeadlessHostIncarnationId}}, planner, current), deniedHost);
+  assert.deepEqual(await read({...request, input: {...target, workspaceId: createWorkspaceId("another-workspace")}}, planner, current), denied);
+  context = {...identity, organizationId: createOrganizationId("another-tenant")};
+  assert.deepEqual(await read(request, planner, current), denied);
+  context = identity;
+  roleAllows = false;
+  assert.deepEqual(await read(request, planner, current), denied);
+  roleAllows = true;
+  assert.equal(settingsReads, 0);
+  assert.equal(stateReads, 0);
+  assert.deepEqual(await read(request, planner, current), {ok: true, operation: request.operation, value: {...target,
+    pythonDevice: "cpu", pythonDtype: "float32", imageGpuType: "auto", pythonRuntimeStatus: "not-checked"}});
+  assert.equal(stateReads, 1);
+  afterSettingsRead = () => {roleAllows = false;};
+  assert.deepEqual(await read(request, planner, current), denied);
+  roleAllows = true;
+  afterSettingsRead = () => {context = {...identity, principalId: "different-principal"};};
+  assert.deepEqual(await read(request, planner, current), denied);
+  context = identity;
+  afterSettingsRead = () => {live = false;};
+  assert.deepEqual(await read(request, planner, current), denied);
+  assert.equal(stateReads, 1);
 });
 
 test("Managed preparation preview releases only matching public metadata for current planning clients", async () => {

@@ -96,6 +96,9 @@ Reject other source values, foreign workspace results, stale grants and
 permission loss. The owner reads the existing state without starting a runtime
 or opening provider credentials. The decoder drops raw errors and refuses
 additional result fields.
+On Managed, only the private assistant's plan reader receives the Settings
+owner. It rechecks the tenant, principal, exact active workspace, and original
+read policy after Settings access and at delivery.
 
 ## Authenticated Desktop image connection
 

@@ -39,6 +39,7 @@ import type {InAppAssistantCaller} from "../../../application/ports/frontier-ass
 import type {OrganizationRequestContext} from "../../../contracts/organization";
 import type {WorkspaceId} from "../../../contracts/workspace";
 import {HEADLESS_READ_OPERATIONS} from "../../../contracts/headless";
+import {ReadHeadlessSettingsReadinessUseCase} from "../../../application/use-cases/workspace/read-headless-settings-readiness.use-case";
 import {ASSISTANT_DEFAULT_MODEL_SETTING, normalizeAssistantModelSelection} from "../../../contracts/settings";
 import {createLocalWorkspaceRepository} from "../../../adapters/persistence/workspace";
 import {createOrganizationAuthorizationPolicy} from "../../../application/services/security";
@@ -1905,6 +1906,9 @@ export function composeServerHost(
           headlessTrainingResources ? {allowModelTraining: true as const, allowModelTrainingSave: true as const} : {});
         const createReads = (captureAppOriginals: boolean) => composeManagedAgentReads({...scoped, systems: systemBuilder.useCases, ingestionTasks,
             allowWorkspaceActions: (captureAppOriginals ? appPlanReview : originalPlanReview)?.allowWorkspaceActions === true,
+            ...(captureAppOriginals && appPlanReview ? {settingsReadiness: new ReadHeadlessSettingsReadinessUseCase({
+              settings: applicationSettings, readPythonStatus: () => pythonRuntimeFoundation.supervisor.getStatus(),
+            })} : {}),
             ...(!captureAppOriginals && externalImageConnection ? {getImageOperations:externalImageConnection.getOperations} : {}),
             ...(captureAppOriginals && sharedHeadlessAutomation ? {originalModelInvocationCapture: sharedHeadlessAutomation.originals} : {}),
             canDiscoverApprovedTurns: (workspaceId, identity, current) => managedConversations &&

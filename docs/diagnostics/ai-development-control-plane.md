@@ -6413,5 +6413,6 @@ PostgreSQL or a live provider.
 The Settings readiness projection profile tests fixed preferences, defaults,
 invalid source rows, exact targets and the Desktop read grant. It verifies the
 existing lifecycle read without starting a runtime. The portable and Desktop
-type checks accompany the projection tests. Managed and assistant tool routing
-have separate verification.
+type checks accompany the projection tests. The Managed owner profile adds
+tenant and client scope, read permission withdrawal, and unchanged default
+discovery checks. Assistant tool routing has separate verification.

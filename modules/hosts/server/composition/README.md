@@ -24,6 +24,15 @@ use the same browser approval and stable result publisher. The marked request
 uses the Workspace owner without passing through the image owner or extending
 the regular request deadline.
 
+## Settings readiness
+
+The private Managed assistant read uses the same fixed Settings projection as
+Desktop. The current plan caller needs Workspace, Settings and Runtime read
+permission for the selected active workspace. The server reads its existing
+Settings and last observed Python lifecycle state. This read never starts the
+runtime. Normal Managed discovery and the external read transport keep their
+existing behavior.
+
 ## Private image-plan review and approval
 
 The original proposal and browser/chat approval owners can receive separate

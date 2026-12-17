@@ -1,4 +1,4 @@
-"""Require Settings policy, wire validation, and original Desktop regressions."""
+"""Require Settings policy, wire validation, and original host regressions."""
 
 from pathlib import Path
 import sys
@@ -34,3 +34,14 @@ class SettingsReadinessRoutingTests(unittest.TestCase):
         with patch.object(catalog, "_DeferredSupport", return_value=True), patch.object(catalog, "_asset_bridge_only", return_value=True):
             self.assertIn("focused-tests", checks(scope, (*REQUIRED, "control-plane")))
             self.assertIn("focused-tests", checks((*scope, "modules/hosts/server/composition/composeManagedAgentReads.ts")))
+
+    def test_the_managed_owner_adds_tenant_policy_regression_and_server_build(self):
+        scope = catalog.MANAGED_SETTINGS_READINESS_SCOPE
+        with patch.object(catalog, "_DeferredSupport", return_value=True), patch.object(catalog, "_asset_bridge_only", return_value=True):
+            selected = checks(scope)
+            broader = checks((*scope, "modules/hosts/desktop/composition/composeDesktopHost.ts"))
+        self.assertNotIn(catalog.HEADLESS_SETTINGS_READINESS_CONTROLLER, broader["control-plane"]["argv"])
+        self.assertEqual(set(selected), catalog.MANAGED_SETTINGS_READINESS_CHECKS)
+        self.assertEqual(selected["headless-managed-settings-readiness-test"]["argv"][-1], catalog.MANAGED_SETTINGS_READINESS_TEST)
+        self.assertIn("headless-public-approved-build-server-build", selected)
+        self.assertIn(catalog.HEADLESS_SETTINGS_READINESS_CONTROLLER, selected["control-plane"]["argv"])

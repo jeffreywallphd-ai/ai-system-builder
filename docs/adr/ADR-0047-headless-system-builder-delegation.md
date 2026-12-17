@@ -993,6 +993,9 @@ preferences. It reports the default Python device and precision and the image
 processor choice. The original host can provide its retained Python lifecycle
 state. The read uses current Workspace, Settings and Runtime read permission.
 An unavailable lifecycle observation is reported as `not-checked`.
+The private Managed assistant uses the original organization and workspace
+checks and the same fixed projection. The regular Managed read profile and
+existing Desktop paired grants do not include this operation.
 
 Desktop exposes Workspace planning through the existing capability, preview,
 approval, and run tools. Versions without this capability keep the original

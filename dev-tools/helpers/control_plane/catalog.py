@@ -64166,6 +64166,18 @@ HEADLESS_SETTINGS_READINESS_CONTROLLER = "dev-tools.helpers.tests.test_control_p
 HEADLESS_SETTINGS_READINESS_PROFILES = {"headless-settings-readiness-test", "headless-settings-readiness-types",
     "headless-workspace-plan-review-server-types", "headless-workspace-plan-review-desktop-types"}
 HEADLESS_SETTINGS_READINESS_CHECKS = HEADLESS_SETTINGS_READINESS_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+MANAGED_SETTINGS_READINESS_GUARDS = {
+    "modules/hosts/server/composition/composeManagedAgentReads.ts": ("08716159a9d55ff77b0c75b2aac61a3a72585da0521940fd4bf67de63c3c618e", ()),
+    "modules/hosts/server/composition/composeServerHost.ts": ("053fe8ebb03eb42683be57d409cc5e8b513426d95ba385196427dae6ea48675c", ()),
+}
+MANAGED_SETTINGS_READINESS_TEST = "modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts"
+MANAGED_SETTINGS_READINESS_SCOPE = (*MANAGED_SETTINGS_READINESS_GUARDS, MANAGED_SETTINGS_READINESS_TEST,
+    "modules/hosts/server/composition/README.md", "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_headless_settings_readiness.py")
+MANAGED_SETTINGS_READINESS_PROFILES = HEADLESS_SETTINGS_READINESS_PROFILES | {
+    "headless-managed-settings-readiness-test", "headless-public-approved-build-server-build"}
+MANAGED_SETTINGS_READINESS_CHECKS = MANAGED_SETTINGS_READINESS_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
 PUBLISHED_FORM_CHECKS.update({
     "headless-settings-readiness-test": {
         "sources": HEADLESS_SETTINGS_READINESS_SCOPE,
@@ -64178,7 +64190,15 @@ PUBLISHED_FORM_CHECKS.update({
                     "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop", *HEADLESS_SETTINGS_READINESS_CHANGED_TESTS),
         "timeout": 120,
     },
+    "headless-managed-settings-readiness-test": {
+        "sources": MANAGED_SETTINGS_READINESS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", MANAGED_SETTINGS_READINESS_TEST),
+        "timeout": 120,
+    },
 })
+for _settings_check in HEADLESS_SETTINGS_READINESS_PROFILES | {"headless-public-approved-build-server-build"}:
+    _settings_profile = PUBLISHED_FORM_CHECKS[_settings_check]
+    _settings_profile["sources"] = tuple(dict.fromkeys((*_settings_profile["sources"], *MANAGED_SETTINGS_READINESS_SCOPE)))
 
 
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
@@ -69402,6 +69422,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else HEADLESS_SETTINGS_READINESS_PROFILES
             covered[name] = sorted(set(covered[name]) & HEADLESS_SETTINGS_READINESS_CHECKS | related)
+    if (len(paths) == len(MANAGED_SETTINGS_READINESS_SCOPE) and set(paths) == set(MANAGED_SETTINGS_READINESS_SCOPE)
+            and explicit_required <= MANAGED_SETTINGS_READINESS_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_SETTINGS_READINESS_SCOPE + HEADLESS_SETTINGS_READINESS_TESTS)))
+            and _asset_bridge_only(root, paths, MANAGED_SETTINGS_READINESS_GUARDS)):
+        selected = [check for check in checks if check["id"] in MANAGED_SETTINGS_READINESS_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_SETTINGS_READINESS_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else MANAGED_SETTINGS_READINESS_PROFILES
+            covered[name] = sorted(set(covered[name]) & MANAGED_SETTINGS_READINESS_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value
