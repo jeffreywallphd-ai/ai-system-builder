@@ -64,3 +64,10 @@ provider request. It exports only closed startup/version/stage facts, excluding
 legacy logs, model inventory, paths and credentials. Fixed notification outcomes
 remain owned by the current view; obsolete clipboard completions publish no notice.
 The report describes an observed attempt, not model compatibility or current readiness.
+
+**Software status** keeps lifecycle, Python and ComfyUI reads deferred until
+the relevant section opens. A failed lifecycle or install-status read shows
+fixed guidance with **Retry**. Keep the original action owner, explicit
+control requests and existing diagnostic mode restriction. The UI must not
+show exception text or imply that a passive status read repaired or started
+a runtime.

@@ -113,7 +113,7 @@ export function SoftwareStatusSection() {
 
   return (
     <section
-      className="ui-stack ui-stack--sm"
+      className="software-status ui-stack ui-stack--sm"
       aria-label="Software status controls"
     >
       <p className="ui-text-muted">
@@ -169,10 +169,7 @@ export function SoftwareStatusSection() {
           ) : null}
           {lifecycleState.status === "error" ? (
             <SectionErrorState
-              message={
-                lifecycleState.error ??
-                "Failed to load feature lifecycle diagnostics."
-              }
+              message="Could not load feature diagnostics. Retry to check the current state."
               onRetry={() => {
                 void lifecycleState.retry();
               }}
@@ -205,30 +202,37 @@ export function SoftwareStatusSection() {
                 </button>
               </div>
               {disposeMessage ? <p role="status">{disposeMessage}</p> : null}
-              <table className="ui-table">
-                <thead>
-                  <tr>
-                    <th>Feature</th>
-                    <th>Policy</th>
-                    <th>Loaded</th>
-                    <th>Idle</th>
-                    <th>Idle timeout</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lifecycleState.data?.map((entry) => (
-                    <tr key={entry.featureKey}>
-                      <td>{entry.featureKey}</td>
-                      <td>{entry.policy}</td>
-                      <td>{entry.loaded ? "yes" : "no"}</td>
-                      <td>{entry.idle ? "yes" : "no"}</td>
-                      <td>
-                        {entry.idleTimeoutScheduled ? "scheduled" : "none"}
-                      </td>
+              <div
+                className="software-status__table"
+                role="region"
+                aria-label="Feature lifecycle diagnostics table"
+                tabIndex={0}
+              >
+                <table className="ui-table">
+                  <thead>
+                    <tr>
+                      <th>Feature</th>
+                      <th>Policy</th>
+                      <th>Loaded</th>
+                      <th>Idle</th>
+                      <th>Idle timeout</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {lifecycleState.data?.map((entry) => (
+                      <tr key={entry.featureKey}>
+                        <td>{entry.featureKey}</td>
+                        <td>{entry.policy}</td>
+                        <td>{entry.loaded ? "yes" : "no"}</td>
+                        <td>{entry.idle ? "yes" : "no"}</td>
+                        <td>
+                          {entry.idleTimeoutScheduled ? "scheduled" : "none"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           ) : null}
         </CollapsiblePanel>
@@ -269,9 +273,7 @@ export function SoftwareStatusSection() {
         ) : null}
         {comfyStatus.status === "error" ? (
           <SectionErrorState
-            message={
-              comfyStatus.error ?? "Failed to load ComfyUI install status."
-            }
+            message="Could not load ComfyUI install status. Retry to check again."
             onRetry={() => {
               void comfyStatus.retry();
             }}

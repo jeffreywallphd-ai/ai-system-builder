@@ -49,3 +49,125 @@
   max-height: 10rem;
   overflow-y: auto;
 }
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer {
+  container: runtime / inline-size;
+  min-inline-size: 0;
+  gap: var(--space-md);
+  overflow-wrap: anywhere;
+  padding: clamp(0.75rem, 1.5vw, 1.5rem);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .settings-page .software-status .ui-panel__body .ui-python-runtime-footer {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer__header {
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer__actions {
+  gap: var(--space-xs);
+  min-inline-size: 0;
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer .ui-python-runtime-footer__actions .ui-button {
+  min-inline-size: 0;
+  min-block-size: 2.625rem;
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer .ui-python-runtime-footer__actions .ui-button:disabled {
+  color: var(--color-text-muted);
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-subtle);
+  opacity: 1;
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer .ui-python-runtime-footer__actions .ui-button:enabled:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-accent);
+  background: var(--color-bg-hover);
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer :is(summary, button):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer :is(p, h3, h4) {
+  margin: 0;
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer :is(.ui-python-runtime-footer__logs, .ui-python-runtime-footer__resources) {
+  padding-block-start: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer__resource-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-xs);
+  margin-block-start: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer__resource-list li {
+  padding: var(--space-sm);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer__resource-list strong {
+  display: block;
+  margin-block-start: var(--space-xs);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer__logs summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer__logs[open] summary {
+  margin-block-end: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer__log-list {
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-family: var(--font-family-mono);
+}
+
+.ui-shell[data-ui-theme] .ui-python-runtime-footer [role="alert"] {
+  color: var(--color-danger);
+}
+
+@container runtime (max-width: 22rem) {
+  .ui-shell[data-ui-theme] .ui-python-runtime-footer__actions {
+    display: grid;
+    inline-size: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ui-shell[data-ui-theme] .ui-python-runtime-footer__actions .ui-button {
+    justify-self: stretch;
+    padding-inline: var(--space-xs);
+  }
+
+  .ui-shell[data-ui-theme] .ui-python-runtime-footer__actions .ui-button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

@@ -6,3 +6,149 @@
 .image-generation-workflow > .image-generation-intro {
   color: var(--color-text-secondary);
 }
+
+.ui-shell[data-ui-theme] .security-page {
+  container: connection / inline-size;
+  display: grid;
+  gap: clamp(1rem, 1.5vw, 1.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .security-page :is(h1, h2, h3, h4, p, pre) {
+  margin: 0;
+}
+
+.ui-shell[data-ui-theme] .security-page :is(h1, h2, h3, h4) {
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.ui-shell[data-ui-theme] .security-page h1 {
+  font-size: clamp(1.8rem, 3vw, 2.55rem);
+}
+
+.ui-shell[data-ui-theme] .security-status-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .security-status-panel h2 {
+  align-self: center;
+  font-size: 1.25rem;
+}
+
+.ui-shell[data-ui-theme] .security-status-panel :is(h3, h4) {
+  padding-block-start: var(--space-md);
+  border-top: 1px solid var(--color-border-soft);
+  font-size: 1.125rem;
+}
+
+.ui-shell[data-ui-theme] .security-status-panel p {
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.ui-shell[data-ui-theme] .security-status-panel [role="alert"] {
+  color: var(--color-danger);
+}
+
+.ui-shell[data-ui-theme] .security-status-panel a {
+  display: inline-block;
+  margin-block-start: var(--space-xs);
+  color: var(--color-accent);
+  text-underline-offset: var(--space-2xs);
+}
+
+.ui-shell[data-ui-theme] .security-status-panel :is(a, button):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.ui-shell[data-ui-theme] .security-status-panel__facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .security-status-panel__facts p {
+  min-inline-size: 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-bg-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .security-status-panel__facts strong {
+  display: block;
+  margin-block-start: var(--space-xs);
+  color: var(--color-text-primary);
+  font-size: 1rem;
+}
+
+.ui-shell[data-ui-theme] .security-status-panel pre {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .security-status-panel code {
+  white-space: pre-wrap;
+  font-family: var(--font-family-mono);
+}
+
+.ui-shell[data-ui-theme] .security-status-panel .ui-button {
+  justify-self: start;
+  min-block-size: 2.625rem;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+
+.ui-shell[data-ui-theme] .security-status-panel .ui-button:hover:enabled {
+  background: var(--color-bg-hover);
+  border-color: var(--color-accent);
+}
+
+.ui-shell[data-ui-theme] .security-status-panel .ui-button:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-bg-subtle);
+  border-color: var(--color-border-soft);
+  opacity: 1;
+}
+
+@container connection (min-width: 32rem) {
+  .ui-shell[data-ui-theme] .security-status-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ui-shell[data-ui-theme] .security-status-panel > :is(p, div) {
+    grid-column: 1 / -1;
+  }
+
+  .ui-shell[data-ui-theme] .security-status-panel > .ui-button {
+    grid-area: 1 / 2;
+  }
+
+  .ui-shell[data-ui-theme] .security-status-panel__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container connection (min-width: 54rem) {
+  .ui-shell[data-ui-theme] .security-status-panel__facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

@@ -5,15 +5,19 @@ export function SecurityStatusPanel() {
   const security = useThinClientSecurity();
   const status = security.status;
   const listenerLabel = status ? (status.httpsEnabled ? "HTTPS enabled" : "HTTP only") : "Not available";
-  return <section className="ui-panel ui-stack security-status-panel"><h2>Security</h2>
+  return <section className="ui-panel ui-stack security-status-panel"><h2>Server status</h2>
     {security.loading ? <p role="status">Checking security status…</p> : null}
     {security.error ? <p role="alert">{security.guidance ?? STATUS_FAILURE}</p> : null}
     <button className="ui-button" type="button" disabled={security.loading || security.pairingBusy} onClick={() => void security.refreshStatus()}>Refresh status</button>
-    <p>Server mode: {status?.mode ?? "Not available"}</p>
+    <p className="security-status-panel__mode">Server mode: <strong>{status?.mode ?? "Not available"}</strong></p>
     <div className="ui-stack">
       <h3>Transport security</h3>
-      <p>Current listener: {listenerLabel}</p><p>HTTPS required: {status ? (status.httpsRequired ? "Yes" : "No") : "Not available"}</p>
-      <p>TLS cert mode: {status?.tls?.mode ?? "n/a"}</p><p>Certificate source: {status?.tls?.source ?? "n/a"}</p>
+      <div className="security-status-panel__facts">
+        <p>Current listener: <strong>{listenerLabel}</strong></p>
+        <p>HTTPS required: <strong>{status ? (status.httpsRequired ? "Yes" : "No") : "Not available"}</strong></p>
+        <p>TLS cert mode: <strong>{status?.tls?.mode ?? "n/a"}</strong></p>
+        <p>Certificate source: <strong>{status?.tls?.source ?? "n/a"}</strong></p>
+      </div>
       {status?.tls?.hosts?.length ? <p>Hosts/SANs: {status.tls.hosts.join(", ")}</p> : null}
       {status?.requiresRestartToChangeTransportSecurity ? <p>Changing HTTP/HTTPS listener mode requires restarting dev:server.</p> : null}
       {status?.tls?.mode === "auto-self-signed" ? <p>Auto self-signed certificates enable HTTPS transport, but browsers/devices may still require trust exception/manual trust.</p> : null}

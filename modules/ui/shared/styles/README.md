@@ -14,7 +14,7 @@ The collapsed sidebar retains its own control and accessible application title.
 
 The `data-ui-theme` attribute is present on the shell only for Redesigned.
 Scope its Light and Dark tokens to navigation, the chooser portal,
-the workspace gate, Home and Settings. Label the active workspace while another choice is pending.
+the workspace gate, Home, Settings, Managed Security and the Desktop runtime footer. Label the active workspace while another choice is pending.
 The gate pairs its original selection and creation areas at wide widths and
 stacks them when space is limited. Keep the same provider, authorization
 checks, Foundation assets option and current error messages. Keep
@@ -37,6 +37,12 @@ the form. The original setting owners keep readback, retries and masking.
 Preserve the password fields and clear drafts only under the existing rules.
 Keep Desktop folder selection, local software controls and Managed server
 requests with their original clients.
+
+Managed Security and the Desktop runtime footer share the approved palette.
+Keep the host-specific layout in each renderer. Show only the listener and
+certificate information returned by the current security read. Retain the
+original trust guidance and the explicit refresh action. The Desktop
+runtime footer keeps its original status, logs and action controls.
 
 `application.css` is the canonical visual entrypoint for the desktop and thin-client React surfaces. It owns the cross-surface corporate palette, reset, typography, layout primitives, application shell, controls, badges, surfaces, tabs, home presentation, and reusable feature-surface rules.
 

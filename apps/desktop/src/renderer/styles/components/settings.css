@@ -19,3 +19,57 @@
   display: grid;
   gap: var(--space-sm);
 }
+
+.ui-shell[data-ui-theme] .settings-page .software-status {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .software-status .ui-panel {
+  min-inline-size: 0;
+}
+
+.ui-shell[data-ui-theme] .software-status .ui-panel__body {
+  min-inline-size: 0;
+  padding: clamp(0.625rem, 1.5vw, 1.5rem);
+}
+
+.ui-shell[data-ui-theme] .software-status [role="alert"] {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.software-status__table {
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+
+.software-status__table:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-shell[data-ui-theme] .settings-page .software-status .ui-button:enabled:not(:hover) {
+  border-color: var(--color-border);
+  background: var(--color-bg-panel);
+  color: var(--color-text-primary);
+}
+
+.ui-shell[data-ui-theme] .software-status .ui-table {
+  min-inline-size: 38rem;
+  table-layout: fixed;
+  inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .software-status .ui-table :is(th, td) {
+  padding: var(--space-sm);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .software-status .ui-table th {
+  background: var(--color-bg-subtle);
+}
