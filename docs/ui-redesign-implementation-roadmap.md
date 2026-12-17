@@ -2,8 +2,8 @@
 
 # Desktop and Managed UI redesign Implementation Roadmap
 
-- Status: `roadmap-review`
-- Updated: `2026-12-17T14:57:18Z`
+- Status: `ready`
+- Updated: `2026-12-17T15:03:09Z`
 
 ## Objective
 

@@ -156,6 +156,12 @@
       "recordedAt": "2026-12-17T14:57:18Z",
       "sequence": 2,
       "type": "roadmap-defined"
+    },
+    {
+      "eventFingerprint": "31bcb5c8e1a2f908c45857f710943aafc90f1edd830d70cd247d744559d82a3e",
+      "recordedAt": "2026-12-17T15:03:09Z",
+      "sequence": 3,
+      "type": "roadmap-approved"
     }
   ],
   "increments": [
@@ -629,9 +635,13 @@
     "state": ".implementation-roadmaps/ui-redesign/state.json"
   },
   "resumeAudits": [],
-  "roadmapApproval": null,
+  "roadmapApproval": {
+    "approvedAt": "2026-12-17T15:03:09Z",
+    "fingerprint": "e028f24312a97719ecfd9e572b7b879ed82dc7c57813522d617cfc191195be48",
+    "note": "The user approved the published UI redesign roadmap and asked Astra to implement it on rebuild. The first increment adds the reversible presentation switch. Astra coordinates any backend need with the main agent. The roadmap remains limited to UI presentation and interaction logic."
+  },
   "schemaVersion": 1,
   "slug": "ui-redesign",
-  "status": "roadmap-review",
-  "updatedAt": "2026-12-17T14:57:18Z"
+  "status": "ready",
+  "updatedAt": "2026-12-17T15:03:09Z"
 }
