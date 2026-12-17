@@ -4,7 +4,7 @@
   "completion": null,
   "completionSuite": "standardande2e",
   "createdAt": "2026-12-17T14:57:18Z",
-  "currentIncrementId": null,
+  "currentIncrementId": "version-switch",
   "decisions": [],
   "discovery": {
     "constraints": [
@@ -162,6 +162,31 @@
       "recordedAt": "2026-12-17T15:03:09Z",
       "sequence": 3,
       "type": "roadmap-approved"
+    },
+    {
+      "eventFingerprint": "b72afa85dcffaa2bc7dc23712fc71078aef3cb66c75befcbef7f7fc25de78e74",
+      "recordedAt": "2026-12-17T15:06:15Z",
+      "sequence": 4,
+      "type": "increment-started"
+    },
+    {
+      "eventFingerprint": "a55112904f38eeed4f840e0401b2b9e3d2be7a9abc763485cbafa563480815b6",
+      "recordedAt": "2026-12-17T15:07:17Z",
+      "sequence": 5,
+      "type": "increment-research-recorded"
+    },
+    {
+      "eventFingerprint": "87ebd060c0942ec51bac2c8a1d7eb837b105c64653cd8fd35319e2b37362c4fa",
+      "recordedAt": "2026-12-17T15:07:18Z",
+      "sequence": 6,
+      "type": "increment-plan-recorded"
+    },
+    {
+      "eventFingerprint": "88c4f70029abb021a76fd1816da3639091f5783b1afcc432d0ead6622771dfc8",
+      "recordedAt": "2026-12-17T15:07:56Z",
+      "sequence": 7,
+      "storyTaskRevisionDigest": "97701b08a929b8bfbed049eb93046e11100fd6bd85e9cd6a0ebe6bf293745a34",
+      "type": "story-tasks-assigned"
     }
   ],
   "increments": [
@@ -209,11 +234,155 @@
       "id": "version-switch",
       "number": 1,
       "objective": "Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell.",
-      "plan": null,
-      "research": [],
+      "plan": {
+        "assumptions": [
+          "Existing product code and host wiring remain authoritative. The new preferences are local display choices in the current client profile, independent of authored content, authority and server settings.",
+          "Use existing React, CSS and local assets. No additional service, request, business capability or permission is required. Native and controlled qualification stay pending until demonstrated."
+        ],
+        "chunks": [
+          {
+            "criteriaIds": [
+              "choice",
+              "recovery",
+              "security-preferences"
+            ],
+            "id": "version-control",
+            "outcome": "Use one shared, keyboard-operable header control in both shells and a reachable equivalent on narrow or collapsed layouts. Show the active version. Keep the control reachable on Home, Settings and existing loading, no-workspace and error shells. Exercise reset and blocked storage.",
+            "title": "Select and restore the UI version"
+          },
+          {
+            "criteriaIds": [
+              "choice",
+              "recovery",
+              "security-preferences"
+            ],
+            "id": "theme-choice",
+            "outcome": "Use scoped shared tokens around the same shell for Redesigned Light and Dark. Keep the choice separate from Classic, authored Form styling and workspace settings. Test reload, forced colors and an invalid value.",
+            "title": "Choose a separate appearance"
+          },
+          {
+            "criteriaIds": [
+              "continuity",
+              "recovery",
+              "security-preferences"
+            ],
+            "id": "switch-in-place",
+            "outcome": "Keep the feature mounted and demonstrate unchanged ownership through normal page, dirty draft, delayed task, failed load and active dialog cases. Preserve the safe route back if an existing lock prevents switching.",
+            "title": "Switch while editing or waiting"
+          },
+          {
+            "criteriaIds": [
+              "surface-ledger",
+              "continuity",
+              "security-preferences"
+            ],
+            "id": "inventory",
+            "outcome": "Map the mounted controls and side effects on both clients. Reproduce feature entry, denial and recovery on the current baseline. Flag missing witnesses and stale references before using the map.",
+            "title": "Freeze the functional comparison"
+          }
+        ],
+        "completionTests": [
+          "Repeat the current switch, appearance, shell, denied-storage, workspace, pending-work, modal, notification and automation tests together on the exact candidate. Check narrow and wide layouts and recovery in both hosts.",
+          "Check inventory links, actual host differences, inaccessible states and existing feature test ownership. Verify digest drift independently. Do not inherit historical results.",
+          "Run change-relevant documentation, architecture and client build checks plus separate review. Keep the combined non-AI suite at the final authorized testing boundary."
+        ],
+        "documentation": [
+          "Update the shared control and style guidance, affected renderer documentation, ADR-0007 and desktop styling context. Record current access mappings, focused failure tests, residual risk and safe rollback."
+        ],
+        "fingerprint": "25bd8e07d3f7e77bd0ebd7b34fd708493673c8679d32daae0a5bfb36cce327be",
+        "focusedTests": [
+          "Run the shared InterfaceVersionControl interactions and both app-shell-visible-page tests. Exercise exact allowed values, reload, missing, corrupt and denied storage, reset, keyboard navigation and focus return.",
+          "Check the actual styled headers at compact, wide and collapsed widths, in forced colors and with reduced motion. Verify independent Light and Dark, unchanged Classic and stable content.",
+          "Run the relevant workspace-route-boundary, assistant, manual-window, modal and active task cases on both clients. Assert retained owner identity, drafts, stale responses, denied actions and unchanged request counts.",
+          "Compare current route and inventory sources with the portable plan. Check scenario mappings and unmapped actions. Treat stale inputs as gaps."
+        ],
+        "recordedAt": "2026-12-17T15:07:18Z",
+        "rollback": "Select Classic at once. If needed, disable the new presentation in the shared renderer and ignore its two local keys. Keep all original components, drafts, credentials, navigation settings and host state intact.",
+        "steps": [
+          "Introduce the version choice and reset on both existing headers, preserving local Classic as the rollout default.",
+          "Add Light and Dark separately for the redesigned shell. Keep Classic defaults and authored Form appearance untouched.",
+          "Exercise switching in a dirty or pending feature and preserve route, focus, dialog and automation boundaries.",
+          "Reconcile every mounted entry and refusal against the current inventory and identify remaining checks."
+        ],
+        "summary": "Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell."
+      },
+      "research": [
+        {
+          "recordedAt": "2026-12-17T15:07:17Z",
+          "risks": [
+            "Security-relevant. Malformed or inaccessible local preferences could hide recovery. Accept only exact finite values, keep Classic fallback, never read or write credentials or workspace data, and use no external asset or request.",
+            "A remount, unguarded overlay or duplicate owner could lose drafts, bypass consent or repeat requests. Test retained identity, cancellation and failed or denied states. Keep portal, focus and manual-control restrictions.",
+            "Earlier UI census inputs changed. Use the earlier map for discovery only and verify the present host wiring, existing refusals and current test witnesses. No prior pass transfers.",
+            "Keep the Classic recovery path usable at narrow widths, forced colors and zoom. Real packaged and isolated Managed qualification remains separate."
+          ],
+          "sources": [
+            {
+              "note": "Navigation and header remain outside page content. Preserve takeover and notification ordering.",
+              "title": "Desktop shell",
+              "url": "apps/desktop/src/renderer/components/layout/AppShell.tsx"
+            },
+            {
+              "note": "Keep current browser navigation, Managed-only Security and manual presentation boundaries.",
+              "title": "Managed shell",
+              "url": "apps/thin-client/src/components/layout/AppShell.tsx"
+            },
+            {
+              "note": "Independent local display keys. Both reads and writes may fail.",
+              "title": "Shared preference",
+              "url": "modules/ui/shared/hooks/useSidebarCollapseState.ts"
+            },
+            {
+              "note": "Reuse the established keyboard, focus and line-icon components.",
+              "title": "Shared controls",
+              "url": "modules/ui/shared/components/README.md"
+            },
+            {
+              "note": "Preserve topmost-only Escape behavior, trapped focus, scroll locking and focus return.",
+              "title": "Dialog",
+              "url": "modules/ui/shared/components/ModalDialog.tsx"
+            },
+            {
+              "note": "Retain the current saved presentation lock, approvals and revocation.",
+              "title": "Automation state",
+              "url": "modules/ui/shared/takeover/WindowTakeoverContext.tsx"
+            },
+            {
+              "note": "Wide, collapsed and compact header arrangements need an accessible control without overlapping navigation or the workspace.",
+              "title": "Shared layout",
+              "url": "modules/ui/shared/styles/components/shell.css"
+            },
+            {
+              "note": "Use shared tokens and styles for the approved opt-in appearance. Retain the classic defaults.",
+              "title": "Renderer styling",
+              "url": "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md"
+            },
+            {
+              "note": "Pending routes may not appear active while a workspace is required.",
+              "title": "Desktop baseline",
+              "url": "apps/desktop/src/renderer/tests/app-shell-visible-page.ui.test.tsx"
+            },
+            {
+              "note": "Keep the accessible current state and full navigation including Security.",
+              "title": "Managed baseline",
+              "url": "apps/thin-client/src/tests/app-shell-visible-page.ui.test.tsx"
+            },
+            {
+              "note": "Map the current actions and witnesses. Preserve the 16 source inventories and distinguish illustrative views from actual access.",
+              "title": "Proposed inventory",
+              "url": "docs/operations/ui-redesign-plan.json"
+            },
+            {
+              "note": "Keep capability checks in their original owners. Exercise unsafe storage, failure and denial paths.",
+              "title": "Security authority",
+              "url": "docs/adr/ADR-0015-security-architecture-and-policy-boundaries.md"
+            }
+          ],
+          "summary": "Both app shells retain their header while workspace access, loading and the active page change. Their existing workspace and automation guards own navigation. A single shared version control in the header can change display attributes without replacing children or issuing feature requests. The existing shared preference and modal patterns provide bounded local storage, safe keyboard dismissal and focus return. Classic remains the initial display. Earlier inventory references need reconciliation on this candidate."
+        }
+      ],
       "rollback": "Select Classic at once. If needed, disable the new presentation in the shared renderer and ignore its two local keys. Keep all original components, drafts, credentials, navigation settings and host state intact.",
-      "startedAt": null,
-      "status": "pending",
+      "startedAt": "2026-12-17T15:06:15Z",
+      "status": "implementing",
       "title": "Switch versions without leaving the current page",
       "verification": [
         "Run focused shared preference tests and Desktop and Managed shell interactions. Inject blocked reads and writes, invalid values, late replies and a dirty editor. Check one visible and accessible control in each layout.",
@@ -642,6 +811,45 @@
   },
   "schemaVersion": 1,
   "slug": "ui-redesign",
-  "status": "ready",
-  "updatedAt": "2026-12-17T15:03:09Z"
+  "status": "executing",
+  "storyTaskTracking": {
+    "revisions": [
+      {
+        "approvedScopeDigest": "e028f24312a97719ecfd9e572b7b879ed82dc7c57813522d617cfc191195be48",
+        "assignments": [
+          {
+            "storyId": "local-choice",
+            "taskDefinitionDigest": "1bcef198e6e9294e13e3c60bec3b02178e98dffd4200cd7d79c75fa9412e0f28",
+            "taskId": "version-control"
+          },
+          {
+            "storyId": "local-choice",
+            "taskDefinitionDigest": "0e8edb66898c8205390ed5c32551278f6a6f20f5960b2ff8d6a9adf32cbd67c7",
+            "taskId": "theme-choice"
+          },
+          {
+            "storyId": "preserve-session",
+            "taskDefinitionDigest": "9d11124ca650251ed30f8d78ee021421387147bc07f9dd203050f4aa7fa08546",
+            "taskId": "switch-in-place"
+          },
+          {
+            "storyId": "preserve-session",
+            "taskDefinitionDigest": "6102fa31b09ed50cf13f527f4e3c7ee16a5496b821b11c939b941cd0bd3a2dd8",
+            "taskId": "inventory"
+          }
+        ],
+        "authorityRef": "ui-redesign-approved-rollout",
+        "eventFingerprint": "88c4f70029abb021a76fd1816da3639091f5783b1afcc432d0ead6622771dfc8",
+        "incrementId": "version-switch",
+        "planDigest": "ed6b559fa9ec29167522ae838198a87538c79693a309a41797f08e1fd3a54550",
+        "priorDigest": null,
+        "reason": "Assign each approved version and session outcome to one source-owned task. Preserve the current acceptance and separate host qualification.",
+        "recordedAt": "2026-12-17T15:07:56Z",
+        "revision": 1,
+        "storiesDigest": "5dd804f2b3cd7a272ae37e974b8a39c1f46c58f35a666a0c20f8e55345c03a74"
+      }
+    ],
+    "schemaVersion": 1
+  },
+  "updatedAt": "2026-12-17T15:07:56Z"
 }

@@ -4248,6 +4248,96 @@
           "Use repeatable tests for the supported chat connection. Leave live paid-service checks outside this test run."
         ]
       }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "version-switch",
+      "record_id": "local-choice",
+      "source_definition_digest": "f80a5666be87dcf6bba7438f99aed289ad4990ee7b91ea03ad0a224125353890",
+      "user_description": {
+        "title": "Choose the interface on this device",
+        "purpose": "Change the version and appearance at any time, including before choosing a workspace.",
+        "scope": [
+          "Keep Classic as the starting view during rollout.",
+          "Store display preferences separately from workspace settings and authored forms."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "version-switch",
+      "record_id": "preserve-session",
+      "source_definition_digest": "9ce5dd287db01024ee779e8fe86755c960670ebf7d34310a03051e811864008d",
+      "user_description": {
+        "title": "Keep the current page and work",
+        "purpose": "Return to the same page, draft and ongoing work after a switch.",
+        "scope": [
+          "Keep the existing safeguards for active dialogs and automation.",
+          "Check the actions currently available in each client, including loading, denied and recovery states."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "version-switch",
+      "record_id": "version-control",
+      "source_definition_digest": "1bcef198e6e9294e13e3c60bec3b02178e98dffd4200cd7d79c75fa9412e0f28",
+      "user_description": {
+        "title": "Switch between Classic and Redesigned",
+        "purpose": "Show the active version and a way to change it in both application headers.",
+        "scope": [
+          "Keep the control accessible by keyboard in wide, narrow and collapsed layouts.",
+          "Allow a reset even without a workspace or when local storage is unavailable."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "version-switch",
+      "record_id": "theme-choice",
+      "source_definition_digest": "0e8edb66898c8205390ed5c32551278f6a6f20f5960b2ff8d6a9adf32cbd67c7",
+      "user_description": {
+        "title": "Choose Light or Dark separately",
+        "purpose": "Choose the colors for Redesigned without changing the selected version.",
+        "scope": [
+          "Use Dark initially for Redesigned. Keep Classic and user-authored form styling intact.",
+          "Check reloading, invalid preferences and forced colors."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "version-switch",
+      "record_id": "switch-in-place",
+      "source_definition_digest": "9d11124ca650251ed30f8d78ee021421387147bc07f9dd203050f4aa7fa08546",
+      "user_description": {
+        "title": "Switch without losing edits",
+        "purpose": "Keep the current page, selection and pending work in place.",
+        "scope": [
+          "Exercise unsaved input, delayed results, failed loading and dialog focus.",
+          "If an existing lock prevents switching, keep the safe way to resume after it ends."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "version-switch",
+      "record_id": "inventory",
+      "source_definition_digest": "6102fa31b09ed50cf13f527f4e3c7ee16a5496b821b11c939b941cd0bd3a2dd8",
+      "user_description": {
+        "title": "Check access to current features",
+        "purpose": "Record what users can do in Desktop and Managed before the rest of the redesign.",
+        "scope": [
+          "Include controls and recovery paths that the visual examples omit.",
+          "Check current sources and test cases. Record gaps instead of treating earlier results as current evidence."
+        ]
+      }
     }
   ]
 }

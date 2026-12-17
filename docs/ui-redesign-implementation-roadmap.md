@@ -2,8 +2,8 @@
 
 # Desktop and Managed UI redesign Implementation Roadmap
 
-- Status: `ready`
-- Updated: `2026-12-17T15:03:09Z`
+- Status: `executing`
+- Updated: `2026-12-17T15:07:56Z`
 
 ## Objective
 
@@ -70,7 +70,7 @@ No high-level decision has been recorded.
 
 | Increment | Outcome | Dependencies | Status |
 | --- | --- | --- | --- |
-| 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `pending` |
+| 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `implementing` |
 | 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `pending` |
 | 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `pending` |
 | 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `pending` |
@@ -80,15 +80,26 @@ No high-level decision has been recorded.
 ## Increment 1: Switch versions without leaving the current page
 
 - Id: `version-switch`
-- Status: `pending`
+- Status: `implementing`
 - Dependencies: None
 
 Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell.
 
-### Work packages
+### Stories
 
 - **Choose a UI version** (`local-choice`): The user can change the current view and return immediately, even without a workspace.
 - **Keep work in place** (`preserve-session`): One mounted feature keeps the active route, forms, dialogs, selections and pending work across a switch.
+
+### Tasks by story
+
+Task counts show implementation tracking. Technical qualification remains separate.
+
+- **Choose a UI version**: 0 of 2 tasks complete
+  - Select and restore the UI version (`version-control`): planned
+  - Choose a separate appearance (`theme-choice`): planned
+- **Keep work in place**: 0 of 2 tasks complete
+  - Switch while editing or waiting (`switch-in-place`): planned
+  - Freeze the functional comparison (`inventory`): planned
 
 ### Deliverables
 
@@ -129,7 +140,7 @@ Select Classic at once. If needed, disable the new presentation in the shared re
 
 Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules.
 
-### Work packages
+### Stories
 
 - **Navigate and select workspaces** (`workspace-navigation`): Users can reach every current destination and tell which workspace is active at every width.
 - **Manage settings and read status** (`operational-controls`): Authorized users retain all existing settings, software, runtime and security controls.
@@ -178,7 +189,7 @@ Switch to Classic and revert only the affected presentation rules or markup. Kee
 
 Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host.
 
-### Work packages
+### Stories
 
 - **Acquire and inspect artifacts** (`source-artifacts`): Users can import supported sources, follow work, inspect provenance and choose an authorized destination.
 - **Prepare and review datasets** (`dataset-versions`): Users can configure each compatible task, correct rows and save approved versions.
@@ -225,7 +236,7 @@ Return the affected views to Classic without changing accepted tasks, transfer i
 
 Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports.
 
-### Work packages
+### Stories
 
 - **Find and manage models** (`model-catalog`): Users see the correct selection, inventory, progress and supported actions for their host.
 - **Configure and follow training** (`desktop-training`): Desktop users can review compatible choices, run a task and decide what to keep.
@@ -271,7 +282,7 @@ Select Classic and restore affected list and workflow views. Keep current downlo
 
 Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path.
 
-### Work packages
+### Stories
 
 - **Browse and author assets** (`asset-authoring`): Users can inspect, import, edit, customize and review through the existing asset lifecycle.
 - **Edit one layer at a time** (`composer`): Users can navigate the full system, focus a page, container or field and edit through the existing controls.
@@ -324,7 +335,7 @@ Return to Classic on the same draft and active system. Remove the focused projec
 
 After current host parity is demonstrated, start users who have no explicit preference in Redesigned. Respect saved choices, retain Classic and prove a safe return path.
 
-### Work packages
+### Stories
 
 - **Verify access on both hosts** (`parity`): Every original workflow has a checked route through each presentation with equivalent behavior and recovery.
 - **Change the default safely** (`activation`): Only profiles with no saved version start in Redesigned after qualification. Users can choose Classic immediately.
