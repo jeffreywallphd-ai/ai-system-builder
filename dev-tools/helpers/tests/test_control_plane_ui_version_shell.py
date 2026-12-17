@@ -192,6 +192,49 @@ class UIVersionShellRoutingTests(unittest.TestCase):
                     self.assertIn("operational-ui", selected)
                 self.assertNotIn(catalog.UI_HOME_VITEST[0], selected.get(catalog.UI_VERSION_SHELL_VITEST, {}).get("argv", []))
 
+    def test_preferences_scope_preserves_both_drawer_and_settings_coverage(self):
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY, "agent-support")
+        scope = catalog.UI_PREFERENCES_SCOPE
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
+            selected, coverage = self.selection(tuple(reversed(scope)), exact)
+        self.assertEqual(set(selected), {*exact, catalog.UI_VERSION_SHELL_NODE, "frontier-drawer-ui",
+                                         "frontier-drawer-types", "frontier-drawer-node", "frontier-drawer-thin-build"})
+        tests = [*catalog.UI_VERSION_SHELL_VITEST_FILES, *catalog.UI_PREFERENCES_VITEST]
+        self.assertEqual(selected[catalog.UI_VERSION_SHELL_VITEST]["argv"][-len(tests):], tests)
+        self.assertEqual(len(tests), len(set(tests)))
+        for path in scope:
+            self.assertIn(catalog.UI_VERSION_SHELL_VITEST, coverage[path])
+            self.assertNotIn("focused-tests", coverage[path])
+        self.assertIn("dev-tools/scripts/qualification/tests/redesigned-settings.ui.test.tsx", tests)
+        self.assertIn("apps/thin-client/src/pages/tests/assistant-settings.ui.test.tsx", tests)
+        self.assertIn("apps/desktop/src/renderer/features/settings/tests/settings-panel.unit.test.tsx", tests)
+
+    def test_preferences_gate_never_admits_unrelated_or_missing_support(self):
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY)
+        scope = catalog.UI_PREFERENCES_SCOPE
+        for paths, required, support in (
+            (scope, exact, False), (scope, self.required, True),
+            (scope, ("documentation", "architecture", catalog.UI_VERSION_SWITCH_INVENTORY), True),
+            (scope[:-1], exact, True), ((*scope, "apps/desktop/src/main/index.ts"), exact, True),
+            ((*scope, "modules/ui/shared/settings/SettingField.tsx"), exact, True),
+            (scope, (*exact, "focused-tests"), True), (scope, (*exact, "operational-ui"), True),
+            (scope, (*exact, catalog.UI_SETTINGS_SECTION_LOADING), True),
+        ):
+            with self.subTest(files=len(paths), checks=required, support=support), \
+                    patch.object(catalog._DeferredSupport, "__bool__", return_value=support):
+                selected, _ = self.selection(paths, required)
+                self.assertIn("focused-tests", selected)
+                if "operational-ui" in required:
+                    self.assertIn("operational-ui", selected)
+                self.assertNotIn(catalog.UI_PREFERENCES_VITEST[0], selected.get(catalog.UI_VERSION_SHELL_VITEST, {}).get("argv", []))
+
+    def test_settings_scope_does_not_extend_the_controller_allowance(self):
+        source = (self.root / catalog.UI_VERSION_SHELL_CATALOG).read_bytes()
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True), patch.object(catalog, "confined_path") as owner:
+            stream = owner.return_value.open.return_value.__enter__.return_value
+            stream.read.return_value = source + b"\n# unrelated catalog change\n"
+            self.assertFalse(catalog._ui_version_shell_routing_only(self.root))
+
     def test_controller_only_route_refuses_a_wider_catalog_delta(self):
         scope = catalog.UI_VERSION_SHELL_ROUTING_SCOPE
         with patch.object(catalog, "_ui_version_shell_routing_only", return_value=True):

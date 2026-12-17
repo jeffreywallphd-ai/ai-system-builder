@@ -6481,6 +6481,13 @@ adds the Home interaction, workspace summary, dashboard layout, metric and
 context hint tests. A missing file, any other source change or an explicit
 request for broader coverage keeps normal check selection.
 
+For the exact Settings presentation change, request the same shell Vitest
+and inventory checks with documentation, architecture and agent support.
+Both shell runners and the existing drawer checks stay active. The renderer
+checks include both Settings pages, masked fields, refusal, retry and readback.
+The fallback still applies to mixed changes, missing files and explicit broader
+requests.
+
 The source-to-RAG portfolio uses the existing Context journeys and a fixed
 host runner. Supply the verified local `VISUAL_COMPOSER_CONTEXT_MODEL_ACQUISITION`
 reference and the existing Context `PYTHON` environment. Select `desktop` or

@@ -64957,6 +64957,24 @@ UI_HOME_NODE = (
     "modules/ui/shared/page-dashboard/tests/dashboardMetrics.unit.test.ts",
     "modules/ui/shared/components/tests/WorkspaceContextHint.unit.test.tsx",
 )
+UI_PREFERENCES_SCOPE = (
+    "apps/desktop/src/renderer/pages/SettingsPage.tsx",
+    "modules/ui/shared/styles/application.css",
+    "modules/ui/shared/styles/components/settings.css",
+    "modules/ui/shared/styles/components/shell.css",
+    "modules/ui/shared/styles/README.md",
+    "dev-tools/scripts/qualification/tests/redesigned-settings.ui.test.tsx",
+    "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md",
+    "docs/context/packs/desktop-styling.pack.md",
+)
+UI_PREFERENCES_VITEST = (
+    "dev-tools/scripts/qualification/tests/redesigned-settings.ui.test.tsx",
+    "apps/desktop/src/renderer/features/settings/tests/settings-recovery.ui.test.tsx",
+    "apps/thin-client/src/pages/tests/assistant-settings.ui.test.tsx",
+    "apps/thin-client/src/features/settings/tests/api-application-settings-client.unit.test.ts",
+    "apps/desktop/src/renderer/features/settings/tests/settings-page.unit.test.tsx",
+    "apps/desktop/src/renderer/features/settings/tests/settings-panel.unit.test.tsx",
+)
 UI_VERSION_SHELL_CATALOG = "dev-tools/helpers/control_plane/catalog.py"
 UI_VERSION_SHELL_ROUTING_SCOPE = (
     UI_VERSION_SHELL_CATALOG,
@@ -65015,7 +65033,7 @@ def _ui_version_shell_routing_only(root: Path) -> bool:
             if first >= last:
                 return False
             del lines[first:last + 1]
-        return hashlib.sha256("".join(lines).encode()).hexdigest() == "84dbf1b73550dd5718b4b8898a7bed9546801a5d2449263938c80b72f5329c50"
+        return hashlib.sha256("".join(lines).encode()).hexdigest() == "09e793de4aec923048bf8b3d46ee41c4cf66bfeb15d2e16ea5e0851e1b4d747e"
     except (OSError, UnicodeError, ControlError):
         return False
 # END UI VERSION SHELL PROFILES
@@ -65383,6 +65401,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             UI_VERSION_SWITCH_INVENTORY_TEST, "apps/desktop/src/renderer/pages/HomePage.tsx",
             "apps/thin-client/src/pages/HomePage.tsx", "modules/ui/shared/page-dashboard/PageDashboard.tsx"))
     )
+    ui_preferences_scope = (
+        {UI_VERSION_SHELL_VITEST, UI_VERSION_SWITCH_INVENTORY} <= explicit_required
+        and explicit_required <= {UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY,
+                                  "documentation", "architecture", "agent-support"}
+        and len(paths) == len(UI_PREFERENCES_SCOPE) and set(paths) == set(UI_PREFERENCES_SCOPE)
+        and _DeferredSupport(root, (*UI_PREFERENCES_SCOPE, *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES,
+            *UI_VERSION_SHELL_NODE_FILES, *UI_PREFERENCES_VITEST, UI_VERSION_SWITCH_INVENTORY_DATA,
+            UI_VERSION_SWITCH_INVENTORY_TEST, "apps/thin-client/src/pages/SettingsPage.tsx",
+            "modules/ui/shared/settings/SettingField.tsx", "modules/ui/shared/settings/SecretSettingField.tsx"))
+    )
     ui_workspace_gate_scope = (
         {UI_VERSION_SHELL_VITEST, UI_VERSION_SWITCH_INVENTORY} <= explicit_required
         and set(paths) == set(UI_WORKSPACE_GATE_SCOPE)
@@ -65391,7 +65419,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             *UI_VERSION_SHELL_NODE_FILES, UI_WORKSPACE_GATE_NODE, *UI_WORKSPACE_GATE_VITEST, UI_VERSION_SWITCH_INVENTORY_TEST))
     )
     if UI_VERSION_SHELL_VITEST in explicit_required:
-        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope or ui_version_switch_qualification or ui_workspace_gate_scope or ui_home_scope else "focused-tests")
+        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope or ui_version_switch_qualification or ui_workspace_gate_scope or ui_home_scope or ui_preferences_scope else "focused-tests")
     if UI_SETTINGS_SECTION_LOADING in explicit_required:
         required.add(UI_SETTINGS_SECTION_BROWSER if ui_settings_section_scope else "focused-tests")
 # END UI VERSION SHELL ADMISSION
@@ -70455,6 +70483,13 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             for name in UI_HOME_SCOPE:
                 if identity not in covered[name]:
                     covered[name].append(identity)
+    if ui_preferences_scope and not {"focused-tests", "operational-ui"} & required:
+        ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY})
+        check = next(check for check in selected if check["id"] == UI_VERSION_SHELL_VITEST)
+        check["argv"] = [*check["argv"], *UI_PREFERENCES_VITEST]
+        for name in UI_PREFERENCES_SCOPE:
+            if UI_VERSION_SHELL_VITEST not in covered[name]:
+                covered[name].append(UI_VERSION_SHELL_VITEST)
     if ui_workspace_gate_scope and not {"focused-tests", "operational-ui"} & required:
         ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY})
         for identity, extra in ((UI_VERSION_SHELL_VITEST, UI_WORKSPACE_GATE_VITEST), (UI_VERSION_SHELL_NODE, (UI_WORKSPACE_GATE_NODE,))):
