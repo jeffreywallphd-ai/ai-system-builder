@@ -744,6 +744,36 @@
       "limitations": [
         "Managed uses the browser Workspace chooser for another workspace. Public route, browser and assistant tool wiring still require feature verification. Increment 13 qualification remains open."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-managed-workspace-app-r2",
+      "work_criteria": [
+        "managed-workspace-app-journey"
+      ],
+      "receipt_digest": "2151f2056f056982305326760bfde2cd109f8f2a93142d07bd046ef85589aca4",
+      "review_digest": "18b7153df0ee0b01f57f6446ef2c271a4e2906353784faa2b2b6c4eaf58af650",
+      "scope": "The Managed app uses its current assistant caller and browser approval route for Workspace actions. It checks the original publisher, directs users to the existing Workspace chooser for another workspace, and returns one approved result on retry.",
+      "limitations": [
+        "This synthetic browser-client and assistant tool journey does not close the independent Managed connector or installed-host and Increment 13 qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-managed-workspace-app-r2",
+      "work_criteria": [
+        "managed-workspace-app-journey"
+      ],
+      "receipt_digest": "2151f2056f056982305326760bfde2cd109f8f2a93142d07bd046ef85589aca4",
+      "review_digest": "18b7153df0ee0b01f57f6446ef2c271a4e2906353784faa2b2b6c4eaf58af650",
+      "scope": "The Managed app uses its current assistant caller and browser approval route for Workspace actions. It checks the original publisher, directs users to the existing Workspace chooser for another workspace, and returns one approved result on retry.",
+      "limitations": [
+        "This synthetic browser-client and assistant tool journey does not close the independent Managed connector or installed-host and Increment 13 qualification."
+      ]
     }
   ]
 }
