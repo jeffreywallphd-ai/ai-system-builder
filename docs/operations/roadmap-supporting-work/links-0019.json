@@ -684,6 +684,36 @@
       "limitations": [
         "Desktop and server entry and execution paths still need their own tests. This evidence supports the workspace task and leaves task and criterion completion pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-desktop-workspace-execution",
+      "work_criteria": [
+        "desktop-workspace-execution-bound"
+      ],
+      "receipt_digest": "fdba8c725663c3529df9f2bf0d3a2df265d3ae6e800e5f321268beaa41c73070",
+      "review_digest": "7a35c5daad88741290aca736af4c0cecd669187dbf7aa6bf734c890e0de793b0",
+      "scope": "Desktop uses existing Workspace policy and the original approval to create or select one exact workspace. The paired connection withholds results after authorization ends and a current retry recovers the saved receipt.",
+      "limitations": [
+        "The assistant tool catalog and server feature journey still need their own evidence. These Desktop feature checks do not close Increment 13 qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-desktop-workspace-execution",
+      "work_criteria": [
+        "desktop-workspace-execution-bound"
+      ],
+      "receipt_digest": "fdba8c725663c3529df9f2bf0d3a2df265d3ae6e800e5f321268beaa41c73070",
+      "review_digest": "7a35c5daad88741290aca736af4c0cecd669187dbf7aa6bf734c890e0de793b0",
+      "scope": "Desktop uses existing Workspace policy and the original approval to create or select one exact workspace. The paired connection withholds results after authorization ends and a current retry recovers the saved receipt.",
+      "limitations": [
+        "The assistant tool catalog and server feature journey still need their own evidence. These Desktop feature checks do not close Increment 13 qualification."
+      ]
     }
   ]
 }
