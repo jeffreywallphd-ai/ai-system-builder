@@ -11,6 +11,8 @@ export interface NotificationMessageInventoryEntry {
 }
 
 export const NOTIFICATION_MESSAGE_INVENTORY: readonly NotificationMessageInventoryEntry[] = [
+  {path: "modules/ui/shared/components/InterfaceVersionControl.tsx", classification: "contextual-only",
+    rationale: "The open version dialog explains local preference availability and reset. It reports no feature result or workspace action."},
   {path: "modules/ui/shared/assistant/AssistantTaskList.tsx", classification: "contextual-only",
     rationale: "Original task status, progress, uncertain cancellation, cleanup and bounded result facts are contextual observations. Actions use the existing assistant notification path; this list renders no raw errors."},
   {path: "modules/ui/shared/assistant/AssistantDrawer.tsx", classification: "contextual-only",

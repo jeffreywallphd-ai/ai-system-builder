@@ -2,6 +2,13 @@
 
 # Shared application styles
 
+Both headers use the same persistent version button and dialog. Reserve
+space for the actions before allocating the remaining width to the workspace
+selector. At compact widths, keep the active version visible and retain
+the navigation, assistant, notification and Settings buttons. The initial
+`data-ui-version="redesigned"` preview applies to the header and chooser.
+The Classic fallback retains the original dark tokens.
+
 `application.css` is the canonical visual entrypoint for the desktop and thin-client React surfaces. It owns the cross-surface corporate palette, reset, typography, layout primitives, application shell, controls, badges, surfaces, tabs, home presentation, and reusable feature-surface rules.
 
 Keep the import order token-first. Add a rule here only when both application surfaces use the pattern or when it is an intentionally shared `ui-*` primitive. Keep desktop-only runtime, dataset-preparation, and settings extensions in the desktop renderer style tree.

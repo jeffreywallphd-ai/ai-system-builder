@@ -56,7 +56,9 @@
   inline-size: 100%;
   block-size: 100%;
   display: grid;
-  grid-template-columns: var(--shell-sidebar-width) minmax(18rem, 42rem) 1fr;
+  grid-template-columns:
+    var(--shell-sidebar-width) minmax(18rem, 42rem)
+    minmax(max-content, 1fr);
   align-items: center;
   gap: var(--space-xl);
   padding: 0 var(--space-lg);
@@ -65,7 +67,7 @@
 .ui-shell--sidebar-collapsed .ui-shell__header-inner {
   grid-template-columns:
     var(--shell-sidebar-collapsed-width) minmax(18rem, 42rem)
-    1fr;
+    minmax(max-content, 1fr);
 }
 
 .ui-shell__header-left,
@@ -621,6 +623,125 @@
 
   .workspace-switcher--header {
     padding-block-end: var(--space-xs);
+  }
+}
+
+/* Keep the version choice with the other persistent header controls. */
+.ui-shell__version {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-block-size: var(--control-height-sm);
+  padding-inline: var(--space-sm);
+  color: var(--color-text-primary);
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ui-shell__version:hover:enabled {
+  border-color: var(--color-accent);
+}
+
+.ui-shell__version:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-shell__version:disabled {
+  cursor: not-allowed;
+  color: var(--color-text-secondary);
+}
+
+.ui-shell[data-ui-version="redesigned"] .ui-shell__header {
+  background: #1c1c22;
+  border-color: #3d3d48;
+}
+
+.ui-shell[data-ui-version="redesigned"] .ui-shell__version {
+  border-color: #8263bb;
+  background: #34274f;
+  color: #ebdeff;
+}
+
+.ui-version-dialog.ui-modal-dialog {
+  inline-size: min(25rem, 100%);
+}
+
+.ui-version-dialog__body p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.ui-version-dialog__choices,
+.ui-version-dialog__actions {
+  display: flex;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.ui-version-dialog__choices > button {
+  flex: 1 1 7rem;
+}
+
+.ui-version-dialog__choices > button[aria-pressed="true"] {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.ui-version-dialog__actions {
+  justify-content: space-between;
+  margin-block-start: var(--space-xs);
+}
+
+@media (max-width: 52rem) {
+  .ui-shell__header-left .ui-shell__title,
+  .ui-shell--sidebar-collapsed .ui-shell__header-left .ui-shell__title {
+    /* Preserve the application heading for assistive technology. */
+    display: block;
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .ui-shell__version .ui-app-icon {
+    display: none;
+  }
+}
+
+@media (max-width: 27rem) {
+  .ui-shell__header-inner {
+    gap: var(--space-xs);
+    padding-inline: var(--space-xs);
+  }
+
+  .ui-shell__header-actions {
+    gap: var(--space-3xs);
+  }
+
+  .ui-shell__header-actions :is(.ui-shell__menu-trigger, .ui-shell__notification-button, .ui-shell__settings-button) {
+    inline-size: var(--control-height-sm);
+  }
+
+  .ui-shell__version {
+    padding-inline: var(--space-xs);
+    font-size: var(--font-size-xs);
+  }
+}
+
+@media (forced-colors: active) {
+  .ui-version-dialog__choices > button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
   }
 }
 

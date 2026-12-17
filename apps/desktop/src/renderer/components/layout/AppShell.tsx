@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import {
+  InterfaceVersionControl,
+  useInterfaceVersion,
+} from "../../../../../../modules/ui/shared/components/InterfaceVersionControl";
 import { useWindowTakeover, WindowTakeoverControls } from "../../../../../../modules/ui/shared/takeover/WindowTakeoverControls";
 
 import {
@@ -36,6 +40,7 @@ export function AppShell({
   assistantControls,
 }: AppShellProps) {
   const { controller, state } = useWindowTakeover();
+  const display = useInterfaceVersion();
   const navigationDisabled = state.status === "active" || state.status === "activating";
   const navigate = (page: DesktopPageKey) => {
     const state = controller?.getSnapshot();
@@ -89,6 +94,7 @@ export function AppShell({
 
   return (
     <main
+      data-ui-version={display.version}
       className={`ui-shell${isSidebarCollapsed ? " ui-shell--sidebar-collapsed" : ""}`}
     >
       <header className="ui-shell__header">
@@ -157,6 +163,10 @@ export function AppShell({
                 </div>
               </details>
             </nav>
+            <InterfaceVersionControl
+              preference={display}
+              locked={state.status !== "manual"}
+            />
             {assistantControls}
             <NotificationBell />
             <button

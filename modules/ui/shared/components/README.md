@@ -2,6 +2,17 @@
 
 # Shared application components
 
+`InterfaceVersionControl` shows the current version in both app headers. The
+shared dialog changes the presentation immediately, restores keyboard focus
+on close and leaves navigation and drafts in their existing owners. While
+automation holds the window the control explains how to resume.
+
+`useInterfaceVersion` reads only the local display key
+`ai-system-builder.ui.version`. During rollout, missing, malformed or
+unavailable storage starts in Classic. Explicit choices use `classic` or
+`redesigned`. A failed write leaves a usable session, and Reset version
+removes only that key. Neither feature requests nor workspace data participate.
+
 Code-native presentation primitives used by both React surfaces belong here. `ApplicationIcon` provides the shared accessible line-icon vocabulary for shell navigation and common actions without external font or image dependencies. `PanelHeading` combines that vocabulary with a consistent feature-header treatment. App-local shells and features select icons for their own page definitions and actions; the shared components do not decide route availability, navigation behavior, or command semantics.
 
 `SidebarNavigationGroup` provides the accessible disclosure control for wide-screen navigation sections. `TypeBadge` derives a short, colored visual designator from an artifact media type or extension. It supplements the visible file name and media type; it never replaces either as the source of truth.
