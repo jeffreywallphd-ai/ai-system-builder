@@ -33,3 +33,13 @@ upfront reservation and tell users to restart after changing training limits.
 Field tests exercise all four real definitions, numeric saves, help and Clear.
 Host approval/enforcement of the active policy remains separate wiring work;
 settings controls themselves grant no training permission or worker capability.
+
+## Assistant Settings handoff
+
+The user can open **Settings** from the assistant drawer. The original app
+navigation check runs before the page opens. The Settings page focuses its
+existing **AI assistant** section when that section becomes available.
+The handoff checks the current app and takeover state again before moving
+focus. If consent or takeover has begun, it consumes the request and leaves
+the current focus in place.
+Ordinary Settings navigation keeps its usual focus.

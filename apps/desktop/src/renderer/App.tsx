@@ -94,6 +94,7 @@ export function WorkspaceAwareDesktopApp({
 }: WorkspaceAwareDesktopAppProps = {}) {
   const { activePage, setActivePage } = useDesktopPage();
   const assistantClient = useMemo(() => createDesktopAssistantClient(), []);
+  const [assistantSettingsRequest, setAssistantSettingsRequest] = useState<{workspaceId?: string; client: typeof assistantClient}>();
   const questionClient = useMemo(() => createDesktopQuestionClient(), []);
   const workspace = useActiveWorkspace();
   const notifications = useNotificationCenter();
@@ -107,7 +108,10 @@ export function WorkspaceAwareDesktopApp({
   const takeover = useDesktopWindowTakeover(notificationWorkspaceId, activePage === "systems");
   const navigateByUser = (page: DesktopPageKey) => {
     const status = takeover.controller.getSnapshot().status;
-    if (status !== "active" && status !== "activating") setActivePage(page);
+    if (status !== "active" && status !== "activating") {
+      setAssistantSettingsRequest(undefined);
+      setActivePage(page);
+    }
   };
 
   useEffect(() => {
@@ -241,7 +245,12 @@ export function WorkspaceAwareDesktopApp({
       }
       case "settings": {
         const SettingsPage = lazyPages.settings;
-        return <SettingsPage __lazyLoadContext={lazyLoadContext} />;
+        return <SettingsPage __lazyLoadContext={lazyLoadContext}
+          assistantSettingsFocus={assistantSettingsRequest ? {
+            isCurrent: () => takeover.controller.getSnapshot().status === "manual" &&
+              assistantSettingsRequest.workspaceId === notificationWorkspaceId && assistantSettingsRequest.client === assistantClient,
+            finish: () => setAssistantSettingsRequest(undefined),
+          } : undefined} />;
       }
       default:
         return <WorkspaceRequiredSurface />;
@@ -305,9 +314,10 @@ export function WorkspaceAwareDesktopApp({
               <HeadlessPlanApprovals workspaceId={notificationWorkspaceId} workspaceName={workspace.activeWorkspace?.displayName ?? "This workspace"}
                 reference={reference}/> : undefined}
             onOpenSettings={() => {
-              const status = takeover.controller.getSnapshot().status;
-              if (status === "active" || status === "activating") return false;
-              navigateByUser("settings"); return true;
+              if (takeover.controller.getSnapshot().status !== "manual") return false;
+              navigateByUser("settings");
+              setAssistantSettingsRequest({workspaceId: notificationWorkspaceId, client: assistantClient});
+              return true;
             }} />}
         >
           {takeover.presented ? (

@@ -64224,6 +64224,34 @@ CURRENT_TASK_PUBLICATION_PROFILES = {"frontier-tasks-node", "frontier-tasks-ui",
     "frontier-tasks-server-build", "headless-workspace-plan-review-desktop-types"}
 CURRENT_TASK_PUBLICATION_CHECKS = CURRENT_TASK_PUBLICATION_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
 CURRENT_TASK_PUBLICATION_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.CurrentTaskPublicationRoutingTests"
+SETUP_HANDOFF_GUARDS = {
+    "apps/desktop/src/renderer/App.tsx": ("02be7bc3f7d647abc74a19a76c3df792148e50bd3f4f4b28c8207039eea920e7", ()),
+    "apps/desktop/src/renderer/routes/lazyDesktopPages.tsx": ("6e41b2969b83a259801d9f37e1b0314c1bf591f70d3b2c0d0776ef0b71937a86", ()),
+    "apps/desktop/src/renderer/pages/SettingsPage.tsx": ("2ec924ec66b393258021a2006da7e84d7299cfa97a818c1ddc5143a13b69f914", ()),
+    "apps/thin-client/src/App.tsx": ("1ae84e357d1480e102783b1d0ec45f16151e1bfb2e167397ca488e5794b65fc4", ()),
+    "apps/thin-client/src/pages/SettingsPage.tsx": ("d14118caffef713a739ae36804753654f12e5e62efe89b6c747461672e2557fb", ()),
+    "modules/ui/shared/settings/useAssistantSettingsFocus.ts": ("3cbbbd0c4b46c8a21a747a80476018c4a70d9c409958d44c4606855ab875c6e8", ()),
+    "modules/hosts/shared/composition/composeInAppFrontierAssistant.ts": ("f12728012d438ff643844e705f50569e9e725791f2e2179929e54479dee892d3", ()),
+}
+SETUP_HANDOFF_CHANGED_TESTS = (
+    "apps/desktop/src/renderer/features/settings/tests/settings-page.unit.test.tsx",
+    "apps/thin-client/src/pages/tests/assistant-settings.ui.test.tsx",
+    "modules/ui/shared/assistant/tests/AssistantDrawer.ui.test.tsx",
+)
+SETUP_HANDOFF_UI_TESTS = SETUP_HANDOFF_CHANGED_TESTS + (
+    "apps/desktop/src/renderer/features/assistant/tests/assistant-shell.ui.test.tsx",
+    "apps/thin-client/src/features/assistant/tests/assistant-shell.ui.test.tsx",
+)
+SETUP_HANDOFF_NODE_TESTS = ("modules/hosts/shared/composition/tests/in-app-frontier-assistant.unit.test.ts",)
+SETUP_HANDOFF_SCOPE = (*SETUP_HANDOFF_GUARDS, *SETUP_HANDOFF_CHANGED_TESTS,
+    "modules/ui/shared/settings/README.md", "docs/diagnostics/headless-client-skill.md", "docs/context/prompt-routing.md",
+    "skills/control-ai-system-builder/references/models.md", "docs/security/headless-system-builder-threat-model.md",
+    "docs/diagnostics/ai-development-control-plane.md", "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py")
+SETUP_HANDOFF_PROFILES = {"headless-setup-handoff-node", "headless-setup-handoff-ui", "frontier-tasks-thin-build",
+    "frontier-tasks-server-build", "headless-workspace-plan-review-desktop-types"}
+SETUP_HANDOFF_CHECKS = SETUP_HANDOFF_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+SETUP_HANDOFF_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.SetupHandoffRoutingTests"
 PUBLISHED_FORM_CHECKS.update({
     "headless-settings-readiness-test": {
         "sources": HEADLESS_SETTINGS_READINESS_SCOPE,
@@ -64246,6 +64274,16 @@ PUBLISHED_FORM_CHECKS.update({
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *APP_SETTINGS_READINESS_TESTS),
         "timeout": 180,
     },
+    "headless-setup-handoff-node": {
+        "sources": SETUP_HANDOFF_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *SETUP_HANDOFF_NODE_TESTS),
+        "timeout": 120,
+    },
+    "headless-setup-handoff-ui": {
+        "sources": SETUP_HANDOFF_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", *SETUP_HANDOFF_UI_TESTS),
+        "timeout": 180,
+    },
 })
 for _settings_check in HEADLESS_SETTINGS_READINESS_PROFILES | {"headless-public-approved-build-server-build"}:
     _settings_profile = PUBLISHED_FORM_CHECKS[_settings_check]
@@ -64256,6 +64294,9 @@ for _settings_check in APP_SETTINGS_READINESS_PROFILES - {"headless-app-settings
 for _task_check in CURRENT_TASK_PUBLICATION_PROFILES:
     _task_profile = PUBLISHED_FORM_CHECKS[_task_check]
     _task_profile["sources"] = tuple(dict.fromkeys((*_task_profile["sources"], *CURRENT_TASK_PUBLICATION_SCOPE)))
+for _handoff_check in SETUP_HANDOFF_PROFILES - {"headless-setup-handoff-node", "headless-setup-handoff-ui"}:
+    _handoff_profile = PUBLISHED_FORM_CHECKS[_handoff_check]
+    _handoff_profile["sources"] = tuple(dict.fromkeys((*_handoff_profile["sources"], *SETUP_HANDOFF_SCOPE)))
 
 
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
@@ -69513,6 +69554,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else CURRENT_TASK_PUBLICATION_PROFILES
             covered[name] = sorted(set(covered[name]) & CURRENT_TASK_PUBLICATION_CHECKS | related)
+    if (len(paths) == len(SETUP_HANDOFF_SCOPE) and set(paths) == set(SETUP_HANDOFF_SCOPE)
+            and explicit_required <= SETUP_HANDOFF_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(SETUP_HANDOFF_SCOPE + SETUP_HANDOFF_NODE_TESTS + SETUP_HANDOFF_UI_TESTS)))
+            and _asset_bridge_only(root, paths, SETUP_HANDOFF_GUARDS)):
+        selected = [check for check in checks if check["id"] in SETUP_HANDOFF_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", SETUP_HANDOFF_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else SETUP_HANDOFF_PROFILES
+            covered[name] = sorted(set(covered[name]) & SETUP_HANDOFF_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

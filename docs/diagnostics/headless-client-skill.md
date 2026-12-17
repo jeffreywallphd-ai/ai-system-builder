@@ -1,5 +1,19 @@
 # Headless client skill
 
+## Help the user finish setup
+
+Ask the user to select the workspace in the app header. The built-in assistant
+setup button opens **Settings** at **AI assistant**. The authorized user can set
+the provider key and default model there. Keep the key in the Settings field.
+
+On Desktop, **Settings** contains **Software status** for inspecting runtime
+readiness, **Runtime settings** for preferences, **Hugging Face** for its token,
+and **Local chat clients** for pairing and revocation. In the server-based app,
+**Security** shows connection status. The server administrator can verify the
+user's organization membership and workspace role. Tell the user which person
+can perform the action and which original control to open. The portable Models
+guide ships the same host-specific setup instructions with the installed skill.
+
 ## Prepare a build approval request
 
 The private `systems.prepare-build` owner prepares an approval draft for one

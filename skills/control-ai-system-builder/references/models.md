@@ -1,5 +1,20 @@
 # Recorded model metadata
 
+## Help the user set up the app
+
+| What the user needs | Where to go |
+| --- | --- |
+| Select another workspace | Ask the user to choose it in the app header. Start a new scoped assistant connection for that workspace. |
+| Add or correct an assistant API key | Ask the user to open **Settings**, then **AI assistant**. The built-in drawer's setup button opens that section. Ask the user to select the default provider and model there. |
+| Set or replace a Hugging Face token | Direct the authorized user to the Hugging Face settings through the app's existing credential control. Ask the server administrator if the control is unavailable. |
+| Check a local runtime | In Desktop, ask the user to open **Settings**, then **Software status**. Use **Runtime settings** for device and precision preferences. On a server, ask the administrator to check the runtime. |
+| Pair or remove a local chat client | In Desktop, ask the user to open **Settings**, then **Local chat clients**. Use the existing pairing or revoke controls. |
+| Fix browser sign-in or access | Ask the user to open **Security** to check the connection. Ask the server administrator to verify membership and the user's role for the selected organization and workspace. |
+
+Keep keys, tokens and pairing codes out of chat. Use the app's existing fields
+or the administrator's approved setup process. State the specific missing
+capability only when the app has confirmed it.
+
 ## Generate a Desktop or Managed image and separately save its output
 
 Install this guide, `SKILL.md` and generated `mcp-tools.json` from the same

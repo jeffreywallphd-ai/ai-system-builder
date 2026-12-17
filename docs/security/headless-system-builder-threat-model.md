@@ -110,6 +110,15 @@ control availability. A failed read and a chat reply without a task read show
 only the existing card reference and explicit Stop uncertainty. The task owner
 retains its original settlement and retry safeguards.
 
+Setup guidance can name the original human controls. The built-in assistant
+Settings button needs a human click and the existing app navigation check. It
+focuses only the Settings section that the app already makes available. Sign-in,
+membership, runtime administration and credential changes keep their original
+authority and require the appropriate user or administrator.
+After a delayed Settings load, recheck the original client, workspace and
+takeover state before moving focus. Preserve consent and modal focus and
+consume a refused focus request.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

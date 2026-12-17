@@ -94,9 +94,10 @@ function WorkspaceAwareThinClientApp() {
   const assistantClient = useMemo(() => createManagedAssistantClient(workspace.activeWorkspace?.organizationId, {
     onAccessDenied: status => notifications.publish({source: "AI assistant", title: "Assistant access",
       tone: "error", dedupeKey: `assistant-access:${status}`, message: status === 401 ?
-        "Sign in or pair this browser in Settings to use the assistant." :
-        "Your current account cannot use the assistant here. Check your app permissions in Settings."}),
+        "Open Security to check this browser's connection. Sign in through your organization, or ask your server administrator how to connect." :
+        "Ask your server administrator to check your role and access to the selected workspace."}),
   }), [workspace.activeWorkspace?.organizationId, assistantConnection, notifications.publish]);
+  const [assistantSettingsRequest, setAssistantSettingsRequest] = useState<{workspaceId?: string; client: typeof assistantClient}>();
   const setNotificationWorkspace = notifications.setActiveWorkspaceId;
   const [contextLaunchArtifactId, setContextLaunchArtifactId] =
     useState<string>();
@@ -121,6 +122,7 @@ function WorkspaceAwareThinClientApp() {
   const setRoute = (nextPage: ThinClientPageKey) => {
     const status = takeover.controller.getSnapshot().status;
     if (status === "active" || status === "activating") return;
+    setAssistantSettingsRequest(undefined);
     navigateToPage(nextPage);
     setActivePage(nextPage);
   };
@@ -199,7 +201,12 @@ function WorkspaceAwareThinClientApp() {
       case "security":
         return <SecurityPage />;
       case "settings":
-        return <SettingsPage planApprovals={takeover.planApprovals && workspace.activeWorkspace ? {
+        return <SettingsPage assistantSettingsFocus={assistantSettingsRequest ? {
+          isCurrent: () => takeover.controller.getSnapshot().status === "manual" &&
+            assistantSettingsRequest.workspaceId === notificationWorkspaceId && assistantSettingsRequest.client === assistantClient,
+          finish: () => setAssistantSettingsRequest(undefined),
+        } : undefined}
+          planApprovals={takeover.planApprovals && workspace.activeWorkspace ? {
           ...takeover.planApprovals, workspaceName:workspace.activeWorkspace.displayName,
         } : undefined} />;
       case "home":
@@ -242,9 +249,10 @@ function WorkspaceAwareThinClientApp() {
           assistantControls={<AssistantDrawer client={assistantClient} questionClient={takeover.questions} workspaceId={notificationWorkspaceId}
             workspaceName={workspace.activeWorkspace?.displayName} planApprovals={takeover.planApprovals}
             onOpenSettings={() => {
-              const status = takeover.controller.getSnapshot().status;
-              if (status === "active" || status === "activating") return false;
-              setRoute("settings"); return true;
+              if (takeover.controller.getSnapshot().status !== "manual") return false;
+              setRoute("settings");
+              setAssistantSettingsRequest({workspaceId: notificationWorkspaceId, client: assistantClient});
+              return true;
             }} />}
         >
           {takeover.presented ? (

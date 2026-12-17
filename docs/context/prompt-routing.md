@@ -271,6 +271,8 @@ systems, check a conversation task, send an approved turn, or show a saved
 resource in a consented app window through MCP route to
 `skills/control-ai-system-builder/SKILL.md`. Repository development and roadmap
 implementation continue to use the contributor workflow.
+For setup requests, use the existing controls and the host-specific guidance in
+`skills/control-ai-system-builder/references/models.md`.
 
 For the accepted Asset Experience contextual Form clarification, use the roadmap
 skill's fixed alignment event. Preserve prior evidence and obtain fresh focused

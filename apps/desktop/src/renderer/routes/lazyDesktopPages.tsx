@@ -1,4 +1,5 @@
 import { type ComponentType } from "react";
+import type { AssistantSettingsFocusRequest } from "../../../../../modules/ui/shared/settings/useAssistantSettingsFocus";
 
 import { recordRendererMemorySnapshot } from "../diagnostics/rendererMemoryDiagnostics";
 import type { ActiveWorkspaceReadinessStatus } from "../features/workspace";
@@ -34,7 +35,7 @@ export type DesktopLazyPagePropsByKey = {
   readonly assets: WorkspaceScopedPageProps;
   readonly models: WorkspaceScopedPageProps;
   readonly "image-generation": WorkspaceScopedPageProps;
-  readonly settings: object;
+  readonly settings: {readonly assistantSettingsFocus?: AssistantSettingsFocusRequest};
   readonly systems: WorkspaceScopedPageProps;
 };
 

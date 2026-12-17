@@ -3,10 +3,12 @@ import { useState } from "react";
 import { CollapsiblePanel } from "../components/ui/CollapsiblePanel";
 import { SettingsPanel, SoftwareStatusSection } from "../features/settings";
 import { PageDashboardHeader } from "../../../../../modules/ui/shared";
+import { useAssistantSettingsFocus, type AssistantSettingsFocusRequest } from "../../../../../modules/ui/shared/settings/useAssistantSettingsFocus";
 import { DesktopPageDashboard } from "../features/page-dashboard/DesktopPageDashboard";
 import { HeadlessClientSettings } from "../features/settings/components/HeadlessClientSettings";
 
-export function SettingsPage() {
+export function SettingsPage({assistantSettingsFocus}: {readonly assistantSettingsFocus?: AssistantSettingsFocusRequest} = {}) {
+  const assistantSettings = useAssistantSettingsFocus<HTMLDivElement>(assistantSettingsFocus);
   const [runtimeExpanded, setRuntimeExpanded] = useState(false);
   const [datasetExpanded, setDatasetExpanded] = useState(false);
   const [publishingExpanded, setPublishingExpanded] = useState(false);
@@ -21,7 +23,9 @@ export function SettingsPage() {
         dashboard={<DesktopPageDashboard kind="settings" />}
       />
       <SettingsPanel title="Hugging Face" category="huggingface" />
-      <div id="assistant-settings"><SettingsPanel title="AI assistant" category="assistant" /></div>
+      <div id="assistant-settings" ref={assistantSettings} role="region" aria-label="AI assistant settings" tabIndex={-1}>
+        <SettingsPanel title="AI assistant" category="assistant" />
+      </div>
       <SettingsPanel title="Models" category="models" />
       <CollapsiblePanel title="Local chat clients" isExpanded={headlessExpanded}
         onToggle={() => setHeadlessExpanded((expanded) => !expanded)}>

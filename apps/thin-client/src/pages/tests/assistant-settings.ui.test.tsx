@@ -6,6 +6,7 @@ import {ASSISTANT_DEFAULT_MODEL_SETTING, ASSISTANT_SETTING_DEFINITIONS, ASSISTAN
 import type {ApplicationSettingPrimitiveValue, ApplicationSettingValue} from "../../../../../modules/contracts/settings";
 import type {ApplicationSettingsApiClient} from "../../features/settings/api/apiApplicationSettingsClient";
 import {NotificationTestHarness, readNotificationMessages} from "../../../../../modules/ui/shared/notifications/tests/NotificationTestHarness";
+import type {AssistantSettingsFocusRequest} from "../../../../../modules/ui/shared/settings/useAssistantSettingsFocus";
 
 let client: ApplicationSettingsApiClient, root: Root | undefined, container: HTMLDivElement | undefined;
 let previousAct: PropertyDescriptor | undefined;
@@ -35,11 +36,11 @@ afterEach(async () => {
     else Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
   }
 });
-async function mount() {
+async function mount(assistantSettingsFocus?: AssistantSettingsFocusRequest) {
   previousAct = Object.getOwnPropertyDescriptor(globalThis, "IS_REACT_ACT_ENVIRONMENT");
   Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {configurable: true, writable: true, value: true});
   container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
-  await act(async () => root!.render(<NotificationTestHarness><SettingsPage/></NotificationTestHarness>));
+  await act(async () => root!.render(<NotificationTestHarness><SettingsPage assistantSettingsFocus={assistantSettingsFocus}/></NotificationTestHarness>));
 }
 function labelInput<T extends HTMLInputElement | HTMLSelectElement>(text: string): T {
   const label = [...container!.querySelectorAll("label")].find(row => row.textContent?.trim() === text)!;
@@ -56,6 +57,7 @@ function button(container: Element, text: string) {const found = [...container.q
 it("groups organization assistant settings, saves one exact default pair and clears through the supported API client", async () => {
   await mount();
   const section = container!.querySelector("#assistant-settings")!;
+  expect(document.activeElement).not.toBe(section);
   expect(section.textContent).toContain("only to your organization");
   const provider = labelInput<HTMLSelectElement>("API provider"), model = labelInput<HTMLInputElement>("Model ID");
   expect(provider.value).toBe(""); expect(button(section, "Save assistant default").disabled).toBe(true);
@@ -68,6 +70,51 @@ it("groups organization assistant settings, saves one exact default pair and cle
   expect(provider.value).toBe(""); expect(model.value).toBe("");
   expect(labelInput<HTMLInputElement>("Namespace")).toBeDefined();
   expect(readNotificationMessages(container!)).toContain("Setting cleared.");
+});
+
+it("focuses the authorized assistant section after its settings arrive", async () => {
+  const definitions = await client.listDefinitions();
+  let publish!: (response: Awaited<ReturnType<ApplicationSettingsApiClient["listDefinitions"]>>) => void;
+  vi.mocked(client.listDefinitions).mockImplementationOnce(() => new Promise(resolve => {publish = resolve;}));
+  const focused = vi.fn();
+  await mount({isCurrent: () => true, finish: focused});
+  expect(container!.querySelector("#assistant-settings")).toBeNull();
+  expect(focused).not.toHaveBeenCalled();
+  await act(async () => {publish(definitions);});
+  expect(document.activeElement).toBe(container!.querySelector("#assistant-settings"));
+  expect(focused).toHaveBeenCalledOnce();
+  expect(client.updateSetting).not.toHaveBeenCalled();
+  expect(client.restartServer).not.toHaveBeenCalled();
+});
+
+it("does not focus another control if the assistant settings are unavailable", async () => {
+  vi.mocked(client.listDefinitions).mockResolvedValue({definitions: []});
+  vi.mocked(client.readSettings).mockResolvedValue({values: []});
+  const focused = vi.fn();
+  await mount({isCurrent: () => true, finish: focused});
+  expect(container!.querySelector("#assistant-settings")).toBeNull();
+  expect(focused).not.toHaveBeenCalled();
+  expect(client.updateSetting).not.toHaveBeenCalled();
+});
+
+it("consumes a delayed setup action without taking focus if permission changes", async () => {
+  const definitions = await client.listDefinitions();
+  let publish!: (response: typeof definitions) => void;
+  vi.mocked(client.listDefinitions).mockImplementationOnce(() => new Promise(resolve => {publish = resolve;}));
+  let allowed = true;
+  const finish = vi.fn();
+  await mount({isCurrent: () => allowed, finish});
+  // Use an outside focus target while the loading button is disabled.
+  const other = document.createElement("button");
+  document.body.appendChild(other);
+  try {
+    other.focus();
+    allowed = false;
+    await act(async () => {publish(definitions);});
+    expect(finish).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(other);
+    expect(container!.querySelector("#assistant-settings")).not.toBeNull();
+  } finally {other.remove();}
 });
 
 it("uses password controls, clears successful secret drafts and never prefills a saved key", async () => {

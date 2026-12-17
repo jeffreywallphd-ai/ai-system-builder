@@ -6423,3 +6423,8 @@ The current task publication profile uses the original assistant task and UI
 checks. It covers independent permission loss, a stale sibling card, cached
 activity in ordinary chat replies and continued use of original Stop and status
 controls. Both app builds stay in scope for this shared change.
+
+The setup handoff profile checks the original assistant navigation guards and
+the Desktop and server-based Settings screens. It tests focus after a deferred
+Settings load, missing Settings access, takeover consent during page loading,
+and the unchanged credential controls.

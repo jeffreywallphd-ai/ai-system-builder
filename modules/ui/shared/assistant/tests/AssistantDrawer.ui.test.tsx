@@ -459,6 +459,18 @@ test("missing default goes to Settings and returns to the same draft without inl
   expect(findButton("Send message").disabled).toBe(false);
 });
 
+test("the key setup handoff respects a refused app navigation", async () => {
+  const f = fixture();
+  f.settings.mockReturnValue(false);
+  f.reply(async request => createFrontierAssistantFailure("assistant.key-required", request));
+  await f.render();
+  await click("Open AI assistant");
+  await click("Set up API keys in Settings");
+  expect(f.settings).toHaveBeenCalledOnce();
+  expect(document.querySelector(".ui-assistant-drawer")).not.toBeNull();
+  expect(f.execute.mock.calls.every(([request]) => request.payload.kind === "open")).toBe(true);
+});
+
 test("closing during a held submission keeps its original ownership and does not replay it", async () => {
   const f = fixture(); await f.render(); await click("Open AI assistant"); await draft("Build my system.");
   const wait = held<unknown>(); let accepted: FrontierAssistantRequest | undefined;

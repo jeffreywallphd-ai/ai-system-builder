@@ -121,5 +121,25 @@ class CurrentTaskPublicationRoutingTests(unittest.TestCase):
             self.assertNotIn(catalog.CURRENT_TASK_PUBLICATION_CONTROLLER, selected(paths=scope)["control-plane"]["argv"])
 
 
+class SetupHandoffRoutingTests(unittest.TestCase):
+    def test_setup_handoff_uses_existing_ui_checks_builds_and_closed_scope(self):
+        scope = catalog.SETUP_HANDOFF_SCOPE
+        checks = selected(paths=scope)
+        self.assertEqual(set(checks), catalog.SETUP_HANDOFF_CHECKS)
+        self.assertIn(catalog.SETUP_HANDOFF_CONTROLLER, checks["control-plane"]["argv"])
+        self.assertTrue(set(catalog.SETUP_HANDOFF_UI_TESTS) <= set(checks["headless-setup-handoff-ui"]["argv"]))
+        wider = selected(paths=(*scope, "apps/thin-client/src/pages/SecurityPage.tsx"))
+        self.assertNotIn(catalog.SETUP_HANDOFF_CONTROLLER, wider["control-plane"]["argv"])
+
+    def test_portable_guide_keeps_host_controls_and_the_responsible_person(self):
+        guide_path = "skills/control-ai-system-builder/references/models.md"
+        guide = (ROOT / guide_path).read_text(encoding="utf-8").split("## Help the user set up the app\n", 1)[1].split("\n## ", 1)[0]
+        for phrase in ("app header", "**AI assistant**", "**Software status**", "**Runtime settings**", "**Local chat clients**",
+                       "**Security**", "server administrator", "Keep keys, tokens and pairing codes out of chat"):
+            self.assertIn(phrase, guide)
+        routing = (ROOT / "docs/context/prompt-routing.md").read_text(encoding="utf-8")
+        self.assertIn(guide_path, routing)
+
+
 if __name__ == "__main__":
     unittest.main()
