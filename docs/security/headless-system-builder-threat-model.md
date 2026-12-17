@@ -104,6 +104,12 @@ workspace from the original live chat. Check the explicit read grant after
 waiting for the owner. Release only the four finite Settings facts and deny
 scope changes, missing grants and ended delivery.
 
+Task status and controls use the original task's authority. A task check or
+Stop reply must not republish another task's cached progress, result facts or
+control availability. A failed read and a chat reply without a task read show
+only the existing card reference and explicit Stop uncertainty. The task owner
+retains its original settlement and retry safeguards.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

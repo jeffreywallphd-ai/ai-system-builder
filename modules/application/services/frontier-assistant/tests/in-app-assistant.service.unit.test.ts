@@ -115,6 +115,40 @@ test("unknown, stale and foreign task selections refuse before original control 
   assert.equal(calls, 0); f.service.close();
 });
 
+test("only the task observed in this reply can publish its progress and result facts", async () => {
+  const first = ownedTask();
+  const second = {...ownedTask(), state: "succeeded" as const, canStop: false, percent: 100,
+    review: {verification: "recorded-at-completion" as const, facts: [{label: "epochs" as const, value: 2}]}};
+  let reads = 0, controls = 0;
+  const f = fixture({mutate(source) {
+    source.readTasks = async () => {reads++; return {kind: "observed", tasks: [first, second]};};
+    source.controlTask = async selection => {
+      controls++;
+      assert.equal(selection.taskId, first.id);
+      return {kind: "observed", tasks: [first, second]};
+    };
+  }});
+  const sessionId = await f.open();
+  const before = value(await f.execute({kind: "read", sessionId}));
+  assert.equal(before.tasks?.[1].review?.facts[0].value, 2);
+  const selected = value(await f.execute({kind: "task", sessionId, control: {taskId: first.id, expectedTaskRevision: first.revision, action: "read"}}));
+  assert.equal(selected.tasks?.[0].percent, 10);
+  assert.deepEqual([selected.tasks?.[1].id, selected.tasks?.[1].sourceStatus, selected.tasks?.[1].percent, selected.tasks?.[1].review],
+    [second.id, "unavailable", null, null]);
+  const open = value(await f.execute({kind: "open"}));
+  assert.equal(open.sessionId, sessionId);
+  assert.ok(open.revision > selected.revision);
+  assert.deepEqual(open.tasks?.map(task => task.percent), [null, null]);
+  const chat = value(await f.execute({kind: "submit", sessionId, turnId: randomUUID(), text: "Continue this chat."}));
+  assert.deepEqual(chat.tasks?.map(task => task.sourceStatus), ["unavailable", "unavailable"]);
+  assert.deepEqual(chat.tasks?.map(task => task.review), [null, null]);
+  assert.deepEqual([reads, controls], [1, 1]);
+  const fresh = value(await f.execute({kind: "read", sessionId}));
+  assert.ok(fresh.revision > chat.revision);
+  assert.equal(fresh.tasks?.[1].review?.facts[0].value, 2);
+  f.service.close();
+});
+
 test("held task IO stays fenced and suppresses new data after owner withdrawal", async () => {
   const task = ownedTask(), gate = deferred(); let reads = 0;
   const f = fixture({mutate(source) {

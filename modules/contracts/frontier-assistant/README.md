@@ -35,6 +35,11 @@ review facts and physical settlement are distinct. Retry availability prepares
 a message for a new approved plan; it cannot replay a mutation. Readers reject
 contradictory Stop/retry flags, unbounded lists, foreign IDs and unknown fields.
 
+A task card can keep its stable reference while its activity is unavailable.
+Only a fresh authorized observation can include progress, result facts or task
+controls. A later Check status action uses the same task reference and checks
+the original owner again.
+
 Image generation uses the same bounded task observation contract. Its original
 job can report progress, accept a Stop request and present current file/byte
 summary facts after the model turn ends. A task card, successful status or Stop

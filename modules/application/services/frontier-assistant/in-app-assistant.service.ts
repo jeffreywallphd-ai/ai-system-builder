@@ -8,7 +8,7 @@ import {normalizeAssistantModelSelection} from "../../../contracts/settings";
 import {FRONTIER_ASSISTANT_VERSION as version, FRONTIER_ASSISTANT_WIRE_LIMITS as C, FRONTIER_ASSISTANT_MESSAGES,
   readFrontierAssistantRequest, readFrontierAssistantView, createFrontierAssistantSuccess, createFrontierAssistantFailure,
   type FrontierAssistantRequest, type FrontierAssistantResponse, type FrontierAssistantView, type FrontierAssistantCode,
-  readAssistantOwnedTasks, type AssistantOwnedTask, type AssistantTaskControl,
+  readAssistantOwnedTasks, withoutAssistantTaskObservation, type AssistantOwnedTask, type AssistantTaskControl,
   type FrontierAssistantPublicApproval, type FrontierAssistantPublicTurn} from "../../../contracts/frontier-assistant";
 import type {InAppAssistantCaller, InAppAssistantPreparedSource, InAppAssistantSourceFactory, InAppAssistantHostPort} from "../../ports/frontier-assistant";
 
@@ -155,7 +155,7 @@ interface Entry {
   source?: Source; phase: FrontierAssistantView["phase"]; revision: number; pending: boolean;
   stopped: boolean; stopCalled: boolean; unbound: boolean; latest?: Turn;
   approval?: FrontierAssistantPublicApproval; finishReview?: () => void; observing: boolean;
-  tasks?: readonly AssistantOwnedTask[]; taskPending: boolean;
+  tasks?: readonly AssistantOwnedTask[]; publishedTasks?: readonly AssistantOwnedTask[]; taskPending: boolean;
   question?: FrontierAssistantView["question"]; questionPending: boolean;
 }
 
@@ -170,12 +170,19 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
   const seenSources = new WeakSet<object>();
   let accepting = true, closing = false, observing = false;
   const business = (entry: Entry) => !closing && !entry.unbound && factoryFixed() && entry.owner.current();
+  const publishTaskView = (entry: Entry, observedTasks: boolean) => {
+    const tasks = observedTasks ? entry.tasks : entry.tasks?.map(withoutAssistantTaskObservation);
+    if (JSON.stringify(entry.publishedTasks) !== JSON.stringify(tasks)) {
+      entry.publishedTasks = tasks;
+      entry.revision++;
+    }
+  };
   const snapshot = (entry: Entry, receipt?: HeadlessUserInputReceipt): FrontierAssistantView => {
     if (!entry.source) throw fail();
     const value = readFrontierAssistantView({version, hostIncarnationId: host, workspaceId: entry.owner.fields.workspaceId,
       sessionId: entry.id, ...entry.source.selected, revision: entry.revision, phase: entry.phase,
       ...(entry.latest ? {turn: entry.latest.value} : {}), ...(entry.approval ? {approval: entry.approval} : {}),
-      ...(entry.tasks ? {tasks: entry.tasks} : {}), ...(entry.question ? {question: entry.question} : {}),
+      ...(entry.publishedTasks ? {tasks: entry.publishedTasks} : {}), ...(entry.question ? {question: entry.question} : {}),
       ...(receipt ? {questionReceipt: receipt} : {})});
     if (!value) throw fail(); return value;
   };
@@ -270,7 +277,8 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
       if (out.kind !== "observed" || Object.keys(out).length !== 2 || types.isProxy(out.tasks)) throw fail();
       const tasks = originalTasks(out.tasks);
       if (!tasks || selected && !tasks.some(task => task.id === selected.taskId && task.revision >= selected.expectedTaskRevision)) throw fail();
-      if (JSON.stringify(entry.tasks) !== JSON.stringify(tasks)) {entry.tasks = tasks; entry.revision++;}
+      entry.tasks = Object.freeze(tasks.map(task => task.sourceStatus === "current" && (!selected || task.id === selected.taskId)
+        ? task : withoutAssistantTaskObservation(task)));
       return "observed";
     } catch {entry.unbound = true; return "unconfirmed";}
     finally {entry.taskPending = false;}
@@ -399,6 +407,7 @@ export function createInAppAssistantService(options: {readonly hostIncarnationId
           }
         }
         if (!entry?.source || !current() || !entry.owner.current() || !entry.source.fixed()) return createFrontierAssistantFailure("assistant.unavailable", request);
+        publishTaskView(entry, input.kind === "read" || input.kind === "task");
         return createFrontierAssistantSuccess(request, snapshot(entry, questionReceipt));
       } catch {return createFrontierAssistantFailure("assistant.unavailable", request);}
       finally {if (owner && actions.get(owner.key) === owner) actions.delete(owner.key);}

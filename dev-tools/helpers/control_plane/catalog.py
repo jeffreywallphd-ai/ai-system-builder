@@ -64206,6 +64206,24 @@ APP_SETTINGS_READINESS_SCOPE = (*APP_SETTINGS_READINESS_GUARDS, *APP_SETTINGS_RE
 APP_SETTINGS_READINESS_PROFILES = MANAGED_SETTINGS_READINESS_PROFILES | {
     "headless-app-settings-readiness-test", "headless-desktop-workspace-tools-reference"}
 APP_SETTINGS_READINESS_CHECKS = APP_SETTINGS_READINESS_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+CURRENT_TASK_PUBLICATION_GUARDS = {
+    "modules/contracts/frontier-assistant/owned-assistant-tasks.ts": ("2afd9706a9504cc92f5afc5a60e05c31288ce9fe0189f27f60e4095b525d3d51", ()),
+    "modules/hosts/shared/composition/composeInAppAssistantTasks.ts": ("3419888e4d1629992dc87536d7bfb36e8e25626eb56f3c45f273d5b490690546", ()),
+    "modules/application/services/frontier-assistant/in-app-assistant.service.ts": ("2b520e234f5afa84b0364c2c87311e62a30f9d9c33634980af06357edccbee23", ()),
+    "modules/ui/shared/assistant/AssistantTaskList.tsx": ("a36876260f847abbfcf7c74d6240a7942cff02ebccb288dde92dd3d18f710df1", ()),
+}
+CURRENT_TASK_PUBLICATION_SCOPE = (*CURRENT_TASK_PUBLICATION_GUARDS,
+    "modules/contracts/frontier-assistant/tests/owned-assistant-tasks.unit.test.ts",
+    "modules/hosts/shared/composition/tests/in-app-assistant-tasks.unit.test.ts",
+    "modules/application/services/frontier-assistant/tests/in-app-assistant.service.unit.test.ts",
+    "modules/ui/shared/assistant/tests/AssistantTaskList.ui.test.tsx",
+    "modules/contracts/frontier-assistant/README.md", "modules/hosts/shared/composition/README.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py")
+CURRENT_TASK_PUBLICATION_PROFILES = {"frontier-tasks-node", "frontier-tasks-ui", "frontier-tasks-thin-build",
+    "frontier-tasks-server-build", "headless-workspace-plan-review-desktop-types"}
+CURRENT_TASK_PUBLICATION_CHECKS = CURRENT_TASK_PUBLICATION_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+CURRENT_TASK_PUBLICATION_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.CurrentTaskPublicationRoutingTests"
 PUBLISHED_FORM_CHECKS.update({
     "headless-settings-readiness-test": {
         "sources": HEADLESS_SETTINGS_READINESS_SCOPE,
@@ -64235,6 +64253,9 @@ for _settings_check in HEADLESS_SETTINGS_READINESS_PROFILES | {"headless-public-
 for _settings_check in APP_SETTINGS_READINESS_PROFILES - {"headless-app-settings-readiness-test"}:
     _settings_profile = PUBLISHED_FORM_CHECKS[_settings_check]
     _settings_profile["sources"] = tuple(dict.fromkeys((*_settings_profile["sources"], *APP_SETTINGS_READINESS_SCOPE)))
+for _task_check in CURRENT_TASK_PUBLICATION_PROFILES:
+    _task_profile = PUBLISHED_FORM_CHECKS[_task_check]
+    _task_profile["sources"] = tuple(dict.fromkeys((*_task_profile["sources"], *CURRENT_TASK_PUBLICATION_SCOPE)))
 
 
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
@@ -69481,6 +69502,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else APP_SETTINGS_READINESS_PROFILES
             covered[name] = sorted(set(covered[name]) & APP_SETTINGS_READINESS_CHECKS | related)
+    if (len(paths) == len(CURRENT_TASK_PUBLICATION_SCOPE) and set(paths) == set(CURRENT_TASK_PUBLICATION_SCOPE)
+            and explicit_required <= CURRENT_TASK_PUBLICATION_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(CURRENT_TASK_PUBLICATION_SCOPE + FRONTIER_TASKS_NODE_TESTS + FRONTIER_TASKS_UI_TESTS)))
+            and _asset_bridge_only(root, paths, CURRENT_TASK_PUBLICATION_GUARDS)):
+        selected = [check for check in checks if check["id"] in CURRENT_TASK_PUBLICATION_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", CURRENT_TASK_PUBLICATION_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else CURRENT_TASK_PUBLICATION_PROFILES
+            covered[name] = sorted(set(covered[name]) & CURRENT_TASK_PUBLICATION_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

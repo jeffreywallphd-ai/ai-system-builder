@@ -1,7 +1,7 @@
 import {randomUUID} from "node:crypto";
 import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import {ASSISTANT_OWNED_TASK_LIMIT, readAssistantOwnedTask, type AssistantTaskControl,
+import {ASSISTANT_OWNED_TASK_LIMIT, readAssistantOwnedTask, withoutAssistantTaskObservation, type AssistantTaskControl,
   type AssistantOwnedTask, type AssistantTaskFamily, type AssistantTaskReview} from "../../../contracts/frontier-assistant";
 import {HEADLESS_CONTRACT_VERSION as version, HEADLESS_APPROVED_TURN_OPERATION, parseHeadlessApprovedTurnRequest,
   readHeadlessApprovedTurnResult, readHeadlessPlanStepResult, readHeadlessModelTaskValue, readHeadlessTrainingTaskReadResult,
@@ -360,11 +360,13 @@ export interface InAppAssistantTasksOptions {
   readonly observeNative: () => Promise<boolean>;
 }
 
+type TrackedTaskRow = {task: InAppTrackedTask; card: AssistantOwnedTask};
+
 /** One original app-session cache. Data does not own a job. Original native
  * controls and fresh authorized history reads keep distinct IO lifetimes. */
 export function composeInAppAssistantTasks(options: InAppAssistantTasksOptions) {
   const {isCurrent, invokeHeld, prepareHistory, observeNative} = options;
-  const rows = new Map<string, {task: InAppTrackedTask; card: AssistantOwnedTask}>();
+  const rows = new Map<string, TrackedTaskRow>();
   let busy = false, observing = false, fault = false, nativeConfirmed = false, generation = 0;
   let history: {source: HeadlessAutomationInvocation<HeadlessToolCallOutcome>; invoke: Function; observe: Function} | undefined;
   const fixed = () => options.isCurrent === isCurrent && options.invokeHeld === invokeHeld &&
@@ -376,14 +378,16 @@ export function composeInAppAssistantTasks(options: InAppAssistantTasksOptions) 
       stoppable(value.family) && ["accepted", "queued", "running", "processing-result"].includes(value.state);
     value.retry = nativeConfirmed && !history && value.sourceStatus === "current" && value.settlement === "confirmed" &&
       ["failed", "cancelled", "unavailable"].includes(value.state) ? "new-plan-required" : "unavailable";
-    if (value.sourceStatus !== "current") {value.review = null; delete value.progress;}
+    if (value.sourceStatus !== "current") {value.percent = null; value.review = null; value.progress = undefined;}
+    if (value.progress === undefined) delete value.progress;
     const parsed = readAssistantOwnedTask(value); if (!parsed) throw unavailable();
     if (JSON.stringify(parsed) === JSON.stringify(row.card)) return;
     if (row.card.revision >= Number.MAX_SAFE_INTEGER) throw unavailable();
     row.card = Object.freeze({...parsed, revision: row.card.revision + 1});
   };
-  const snapshot = () => Object.freeze([...rows.values()].map(row => row.card));
-  const observed = (): InAppAssistantTaskOutcome => Object.freeze({kind: "observed", tasks: snapshot()});
+  const observed = (selected?: TrackedTaskRow): InAppAssistantTaskOutcome => Object.freeze({kind: "observed",
+    tasks: Object.freeze([...rows.values()].map(row => (!selected || selected === row) && row.card.sourceStatus === "current"
+      ? row.card : withoutAssistantTaskObservation(row.card)))});
   const historySettled = async () => {
     const original = history; if (!original) return true;
     try {
@@ -401,7 +405,7 @@ export function composeInAppAssistantTasks(options: InAppAssistantTasksOptions) 
     nativeConfirmed = result.ok && result.value === true && fixed() && mine === generation;
     return nativeConfirmed;
   };
-  async function query(row: {task: InAppTrackedTask; card: AssistantOwnedTask}, action: "read" | "review" | "stop",
+  async function query(row: TrackedTaskRow, action: "read" | "review" | "stop",
     active: HeadlessToolCallContext): Promise<HeadlessToolCallOutcome | undefined> {
     const recipe = inAppTaskRecipe(row.task, action); if (!recipe || !live() || active.isCurrent() !== true || active.signal.aborted) return;
     if (!await historySettled() || !live() || active.isCurrent() !== true) return;
@@ -419,17 +423,17 @@ export function composeInAppAssistantTasks(options: InAppAssistantTasksOptions) 
     if (!await historySettled() || !live() || active.isCurrent() !== true) return {kind: "unconfirmed", code: "headless.unavailable"};
     return fresh.ok ? toolOutcome(fresh.value) : undefined;
   }
-  async function readRow(row: {task: InAppTrackedTask; card: AssistantOwnedTask}, active: HeadlessToolCallContext) {
+  async function readRow(row: TrackedTaskRow, active: HeadlessToolCallContext) {
     const result = await query(row, "read", active);
     if (!live() || active.isCurrent() !== true) return false;
     const value = result ? readInAppTaskObservation(row.task, result, "read") : undefined;
     if (!value) {update(row, {sourceStatus: result?.kind === "unconfirmed" ? "unconfirmed" : "unavailable"}); return true;}
-    update(row, {...value, sourceStatus: "current", review: value.review ?? null});
+    update(row, {...value, sourceStatus: "current", review: value.review ?? null, progress: value.progress});
     if (["succeeded", "review-required", "saved"].includes(value.state) && inAppTaskRecipe(row.task, "review")) {
       const reviewed = await query(row, "review", active);
       if (!live() || active.isCurrent() !== true) return false;
       const facts = reviewed ? readInAppTaskObservation(row.task, reviewed, "review") : undefined;
-      if (facts) update(row, {...facts, sourceStatus: "current"});
+      if (facts) update(row, {...facts, sourceStatus: "current", review: facts.review ?? null, progress: facts.progress});
     }
     return true;
   }
@@ -478,12 +482,13 @@ export function composeInAppAssistantTasks(options: InAppAssistantTasksOptions) 
           if (!live() || active.isCurrent() !== true) return {kind: "unconfirmed"};
           const value = result ? cancellation(row.task, result) : undefined;
           if (value) {const {requested, ...data} = value;
-            update(row, {...data, sourceStatus: "current", stopState: requested ? "requested" : row.card.stopState});
+            update(row, {...data, sourceStatus: "current", review: null, progress: data.progress,
+              stopState: requested ? "requested" : row.card.stopState});
           } else if (knownCancellationDenial(result)) update(row, {sourceStatus: "unavailable"});
           else {update(row, {sourceStatus: "unconfirmed", stopState: "unconfirmed"}); return {kind: "unconfirmed"};}
         }
         if (await originalSettled()) for (const current of rows.values()) update(current, {settlement: "confirmed"});
-        return live() && active.isCurrent() === true ? observed() : {kind: "unconfirmed"};
+        return live() && active.isCurrent() === true ? observed(row) : {kind: "unconfirmed"};
       } catch {fault = true; return {kind: "unconfirmed"};}
       finally {busy = false;}
     },

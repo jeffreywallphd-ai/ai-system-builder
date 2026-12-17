@@ -4,6 +4,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from control_plane import catalog
@@ -100,6 +101,24 @@ class FrontierTaskRoutingTests(unittest.TestCase):
                                 target.rmdir()
                 finally:
                     target.write_bytes(original)
+
+
+class CurrentTaskPublicationRoutingTests(unittest.TestCase):
+    def test_current_task_projection_checks_the_original_owner_and_both_clients(self):
+        scope = catalog.CURRENT_TASK_PUBLICATION_SCOPE
+        checks = selected(paths=scope)
+        self.assertEqual(set(checks), catalog.CURRENT_TASK_PUBLICATION_CHECKS)
+        for check, paths in (("frontier-tasks-node", catalog.FRONTIER_TASKS_NODE_TESTS),
+                             ("frontier-tasks-ui", catalog.FRONTIER_TASKS_UI_TESTS)):
+            self.assertTrue(set(paths) <= set(checks[check]["argv"]))
+        self.assertIn(catalog.CURRENT_TASK_PUBLICATION_CONTROLLER, checks["control-plane"]["argv"])
+
+    def test_nearby_unowned_source_and_unverified_owner_do_not_take_the_exact_profile(self):
+        scope = catalog.CURRENT_TASK_PUBLICATION_SCOPE
+        for extra in ("modules/ui/shared/takeover/WindowTakeoverControls.tsx", "modules/ui/shared/assistant/AssistantDrawer.tsx"):
+            self.assertNotIn(catalog.CURRENT_TASK_PUBLICATION_CONTROLLER, selected(paths=(*scope, extra))["control-plane"]["argv"])
+        with patch.object(catalog, "_asset_bridge_only", return_value=False):
+            self.assertNotIn(catalog.CURRENT_TASK_PUBLICATION_CONTROLLER, selected(paths=scope)["control-plane"]["argv"])
 
 
 if __name__ == "__main__":

@@ -26,9 +26,10 @@ test("task progress and Stop are distinct from chat Stop and result cleanup", as
   expect(control).toHaveBeenCalledExactlyOnceWith(value, "stop");
 });
 test("uncertain Stop and stale data cannot display fresh progress, review, retry or a second Stop", async () => {
-  const value = task({canStop: false, sourceStatus: "unconfirmed", stopState: "unconfirmed"});
+  const value = task({canStop: false, sourceStatus: "unconfirmed", stopState: "unconfirmed", settlement: "confirmed"});
   await act(async () => root.render(<AssistantTaskList tasks={[value]} retryDisabled={false} onControl={vi.fn()} onPrepareRetry={vi.fn()}/>));
   expect(container.textContent).toContain("Stop request is not confirmed");
+  expect(container.textContent).not.toContain("background work has finished");
   expect(container.querySelector("progress")).toBeNull(); expect(container.querySelector("details")).toBeNull();
   expect(container.querySelectorAll("button")).toHaveLength(1);
 });

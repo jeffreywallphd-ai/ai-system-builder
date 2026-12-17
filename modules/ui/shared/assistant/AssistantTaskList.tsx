@@ -33,9 +33,9 @@ export function AssistantTaskList({tasks, busyId, unconfirmedStopIds = [], retry
         </p> : null}
         {current && task.progress?.kind === "checks" ? <p>{task.progress.completedCases} of {task.progress.totalCases} checks finished.</p> : null}
         {unconfirmedStopIds.includes(task.id) || task.stopState === "unconfirmed" ? <p>The Stop request is not confirmed. Check status before taking another action.</p> :
-          task.stopState === "requested" ? <p>Stop requested. Waiting for the task to finish.</p> : null}
-        <p>{task.settlement === "confirmed" ? "The app confirmed that the original background work has finished." :
-          "Waiting for the app to confirm that background work has finished."}</p>
+          current && task.stopState === "requested" ? <p>Stop requested. Waiting for the task to finish.</p> : null}
+        {current ? <p>{task.settlement === "confirmed" ? "The app confirmed that the original background work has finished." :
+          "Waiting for the app to confirm that background work has finished."}</p> : null}
         <div className="ui-assistant-drawer__actions">
           <button type="button" aria-label={`Check ${label} status`} disabled={!!busyId} onClick={() => onControl(task, "read")}>Check status</button>
           {task.canStop ? <button type="button" aria-label={`Stop ${label}`} disabled={!!busyId || unconfirmedStopIds.includes(task.id)} onClick={() => onControl(task, "stop")}>Stop task</button> : null}

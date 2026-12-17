@@ -3,7 +3,7 @@ import {randomUUID} from "node:crypto";
 import {test} from "node:test";
 import {createWorkspaceId} from "../../workspace";
 import {isHeadlessHostIncarnationId} from "../../headless";
-import {readAssistantOwnedTask, readAssistantOwnedTasks, readAssistantTaskControl, ASSISTANT_OWNED_TASK_LIMIT,
+import {readAssistantOwnedTask, readAssistantOwnedTasks, readAssistantTaskControl, withoutAssistantTaskObservation, ASSISTANT_OWNED_TASK_LIMIT,
   createFrontierAssistantRequest, createFrontierAssistantSuccess, readFrontierAssistantView,
   FRONTIER_ASSISTANT_VERSION as version, type AssistantOwnedTask} from "..";
 
@@ -19,6 +19,21 @@ test("observations remain detached and inert, with cleanup separate from task su
   assert.equal(result.review?.facts[0].value, 2); assert.equal(result.settlement, "not-confirmed");
   assert.equal(result.retry, "unavailable"); assert(Object.isFrozen(result)); assert(Object.isFrozen(result.plan));
   assert(Object.isFrozen(result.review?.facts)); assert(Object.isFrozen(result.review?.facts[0]));
+});
+
+test("a task placeholder keeps the exact selection and removes previous task observations", () => {
+  const input = {...card(), state: "failed" as const, settlement: "confirmed" as const, canStop: false,
+    retry: "new-plan-required" as const, progress: {kind: "training" as const, epoch: 1, totalEpochs: 2, batch: 3, totalBatches: 4},
+    review: {verification: "recorded-at-completion" as const, facts: [{label: "epochs" as const, value: 1}]}};
+  const filtered = withoutAssistantTaskObservation(input);
+  assert.deepEqual(filtered, {id: input.id, revision: input.revision, family: input.family, plan: input.plan,
+    state: "unavailable", percent: null, sourceStatus: "unavailable", canStop: false, stopState: "not-requested",
+    settlement: "not-confirmed", retry: "unavailable", review: null});
+  assert.deepEqual(readAssistantOwnedTask(filtered), filtered);
+  assert.notEqual(filtered.plan, input.plan);
+  const uncertain = withoutAssistantTaskObservation({...input, sourceStatus: "unconfirmed", stopState: "unconfirmed"});
+  assert.equal(uncertain.sourceStatus, "unconfirmed");
+  assert.equal(uncertain.stopState, "unconfirmed");
 });
 
 test("Stop and preparing a retry require coherent original-source observations", () => {

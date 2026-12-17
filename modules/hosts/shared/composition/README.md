@@ -240,6 +240,11 @@ application wrapper and actual prepared boundary. Their current task owner is
 separate from the stopped provider turn/key; Root actor/client/resource and
 publication checks remain mandatory. No credential or provider call is used.
 
+A request for one task can return current activity only for that task. Other
+cards keep their selection references for a later status check. Their progress,
+results and available controls come from a fresh read of their own source.
+An ordinary chat response does not run these reads or repeat cached activity.
+
 Before the exact typed control enters Root, its private frame registers the
 actual original foreground Promise. Only supported original Promise closure
 can satisfy that participant. This is request IO evidence, never native job

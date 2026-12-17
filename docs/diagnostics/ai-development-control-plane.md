@@ -6418,3 +6418,8 @@ tenant and client scope, read permission withdrawal, and unchanged default
 discovery checks. The built-in assistant tool profile exercises both app
 catalogs, exact session scope, late permission loss, finite replies and the
 unchanged public SDK reference. These feature checks use synthetic input.
+
+The current task publication profile uses the original assistant task and UI
+checks. It covers independent permission loss, a stale sibling card, cached
+activity in ordinary chat replies and continued use of original Stop and status
+controls. Both app builds stay in scope for this shared change.

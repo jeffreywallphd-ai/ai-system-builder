@@ -150,13 +150,16 @@ test("Context and Dataset review expose numeric summaries and retain explicit Sa
       {label: "accepted-rows", value: 1}, {label: "quarantined-rows", value: 1}]}});
 });
 
-test("System test status retains its existing closed two-key envelope and exact original approval", () => {
-  const f = fixture("systems.test-build");
-  const value = {hostIncarnationId: f.step.hostIncarnationId, taskId: f.nativeId, fingerprint: f.step.fingerprint, approvalRevision: 3, step: 1,
+function systemTestStatus(f: ReturnType<typeof fixture>, cancellationRequested = false) {
+  return {hostIncarnationId: f.step.hostIncarnationId, taskId: f.nativeId, fingerprint: f.step.fingerprint, approvalRevision: 3, step: 1,
     source: {workspaceId: f.step.workspaceId, systemId: "system.fixture", revisionId: "revision.fixture", buildId: "build.fixture",
       lockDigest: "sha256:" + "a".repeat(64), manifestDigest: "sha256:" + "b".repeat(64), entityType: "service-request"},
-    profileId: HEADLESS_SYSTEM_TEST_PROFILE.id, state: "running", cancellationRequested: false, cleanup: "pending",
+    profileId: HEADLESS_SYSTEM_TEST_PROFILE.id, state: "running", cancellationRequested, cleanup: "pending",
     progress: {phase: "running-cases", completedCases: 2, totalCases: 8}, report: null, evidence: null, diagnostic: null};
+}
+
+test("System test status retains its existing closed two-key envelope and exact original approval", () => {
+  const f = fixture("systems.test-build"), value = systemTestStatus(f);
   const reply = (row: object): HeadlessToolCallOutcome => ({kind: "reply", isError: false, resultJson: JSON.stringify(row)});
   const observed = readInAppTaskObservation(f.task, reply({ok: true, value}), "read");
   assert.deepEqual(observed, {state: "running", percent: 25, progress: {kind: "checks", completedCases: 2, totalCases: 8}, review: null});
@@ -219,6 +222,50 @@ test("owned task controls select issued IDs and revisions; status never proves c
   assert.equal(await f.tracker.observeOriginalSettlement(), false);
 });
 
+test("checking one owned task cannot publish another task's cached progress", async () => {
+  const first = fixture(), second = {...first.step, fingerprint: "b".repeat(64)};
+  const secondId = randomUUID();
+  let allowSecond = true;
+  const originalReads: string[] = [];
+  const tracker = composeInAppAssistantTasks({isCurrent: () => true, async observeNative() {return false;},
+    async invokeHeld(task, recipe) {
+      assert.equal(recipe.root.operation, "models.task");
+      assert.equal(task.identity.kind, "plan");
+      const other = task.identity.nativeId === secondId;
+      originalReads.push(task.identity.nativeId);
+      if (other && !allowSecond) return {kind: "reply", isError: true, resultJson: JSON.stringify({ok: false, code: "headless.forbidden"})};
+      return {kind: "reply", isError: false, resultJson: JSON.stringify({ok: true, operation: "models.task", value: {
+        workspaceId: first.step.workspaceId, taskId: task.identity.nativeId, state: "running", percent: other ? 76 : 25,
+        plan: {fingerprint: task.identity.step.fingerprint, step: 1}, registration: "requires-separate-approval", runtimeReadiness: "not-checked",
+      }})};
+    },
+  });
+  tracker.capture(randomUUID(), first.request, first.result);
+  tracker.capture(randomUUID(), {...first.request, input: second}, {...first.result,
+    value: {...first.result.value, fingerprint: second.fingerprint, reference: {workspaceId: second.workspaceId, taskId: secondId}}});
+  const active = {signal: new AbortController().signal, isCurrent: () => true};
+  const before = await tracker.readTasks(active); assert.equal(before.kind, "observed");
+  const [one, two] = before.tasks;
+  assert.deepEqual([one.percent, two.percent], [25, 76]);
+  allowSecond = false;
+  const selected = await tracker.controlTask({taskId: one.id, expectedTaskRevision: one.revision, action: "read"}, active);
+  assert.equal(selected.kind, "observed");
+  assert.deepEqual(originalReads, [first.nativeId, secondId, first.nativeId]);
+  assert.equal(selected.tasks[0].percent, 25);
+  const placeholder = selected.tasks[1];
+  assert.deepEqual([placeholder.id, placeholder.revision, placeholder.sourceStatus, placeholder.percent, placeholder.canStop],
+    [two.id, two.revision, "unavailable", null, false]);
+  const denied = await tracker.controlTask({taskId: two.id, expectedTaskRevision: two.revision, action: "read"}, active);
+  assert.equal(denied.kind, "observed");
+  assert.equal(denied.tasks[1].percent, null);
+  assert.equal(denied.tasks[1].review, null);
+  assert.equal(denied.tasks[1].sourceStatus, "unavailable");
+  assert.equal(denied.tasks[0].percent, null);
+  allowSecond = true;
+  const recovered = await tracker.readTasks(active); assert.equal(recovered.kind, "observed");
+  assert.deepEqual(recovered.tasks.map(row => row.percent), [25, 76]);
+});
+
 test("an unknown Stop is sticky and cannot be replayed by another click or status read", async () => {
   const f = tracked(), read = await f.tracker.readTasks(f.active); assert.equal(read.kind, "observed");
   if (read.kind !== "observed") return;
@@ -258,6 +305,28 @@ test("a confirmed Stop request still waits for original native completion", asyn
   if (result.kind === "observed") {assert.equal(result.tasks[0].stopState, "requested"); assert.equal(result.tasks[0].canStop, false);
     assert.equal(result.tasks[0].settlement, "not-confirmed"); assert.equal(result.tasks[0].retry, "unavailable");}
   assert.equal(await f.tracker.observeOriginalSettlement(), false); assert.equal(f.state.preparations, 0);
+});
+
+test("System Test Stop replaces earlier progress with the original acknowledgement", async () => {
+  const f = fixture("systems.test-build");
+  const tracker = composeInAppAssistantTasks({isCurrent: () => true, async observeNative() {return false;},
+    async invokeHeld(_task, recipe) {
+      const stopping = recipe.root.operation === "systems.cancel-test";
+      return {kind: "reply", isError: false, resultJson: JSON.stringify({ok: true, value: systemTestStatus(f, stopping)})};
+    },
+  });
+  tracker.capture(randomUUID(), f.request, f.result);
+  const active = {signal: new AbortController().signal, isCurrent: () => true};
+  const before = await tracker.readTasks(active); assert.equal(before.kind, "observed");
+  const [card] = before.tasks;
+  assert.deepEqual(card.progress, {kind: "checks", completedCases: 2, totalCases: 8});
+  const stopped = await tracker.controlTask({taskId: card.id, expectedTaskRevision: card.revision, action: "stop"}, active);
+  assert.equal(stopped.kind, "observed");
+  assert.equal(stopped.tasks[0].stopState, "requested");
+  assert.equal(stopped.tasks[0].percent, null);
+  assert.equal(stopped.tasks[0].progress, undefined);
+  assert.equal(stopped.tasks[0].settlement, "not-confirmed");
+  assert.equal(stopped.tasks[0].canStop, false);
 });
 
 test("fresh history requires positive original retirement; returned metadata alone cannot release its IO", async () => {

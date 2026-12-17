@@ -43,6 +43,14 @@ export interface AssistantTaskControl {
   readonly expectedTaskRevision: number;
   readonly action: "read" | "stop";
 }
+
+/** Preserve the chat's task reference for a later authorized status check. */
+export function withoutAssistantTaskObservation(task: AssistantOwnedTask): AssistantOwnedTask {
+  const sourceStatus = task.sourceStatus === "unconfirmed" ? "unconfirmed" : "unavailable";
+  return Object.freeze({id: task.id, revision: task.revision, family: task.family, state: sourceStatus,
+    percent: null, sourceStatus, canStop: false, stopState: task.stopState, settlement: "not-confirmed",
+    retry: "unavailable", review: null, ...(task.plan ? {plan: Object.freeze({fingerprint: task.plan.fingerprint, step: task.plan.step})} : {})});
+}
 const bad = (): never => {throw new Error("Assistant task data is invalid.");};
 const positive = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v > 0;
 const record = (v: unknown, keys: readonly string[]) => readStrictPassiveRecord(v, keys);
