@@ -178,7 +178,7 @@ test("unminified development main starts without optional native peers or ambien
   runInNewContext(chunks[0].code, {
     exports: {}, module: { exports: {} }, __dirname: path.resolve(".vite/build"),
     process: { ...process, env: {} }, Buffer, URL, URLSearchParams,
-    TextEncoder, TextDecoder, AbortController, ReadableStream, Request, Response,
+    TextEncoder, TextDecoder, AbortController, AbortSignal, EventTarget, ReadableStream, Request, Response,
     Headers, Blob, FormData, fetch, setTimeout, clearTimeout, setImmediate, console,
     require(specifier: string) {
       if (specifier === "electron") return { app: { whenReady: () => new Promise(() => {}), on() {} } };
@@ -258,6 +258,7 @@ async function mainWindowFixture(options: { synchronousPaint?: boolean; synchron
   let rejectCue = options.cueRejects ?? false;
   const errors: string[][] = [];
   const retired: MockWindow[] = [];
+  const assistantRetired: MockWindow[] = [];
   const deadlines = new Map<number, () => void>();
   class MockWindow extends EventEmitter {
     destroyed = false;
@@ -289,6 +290,7 @@ async function mainWindowFixture(options: { synchronousPaint?: boolean; synchron
   const context: Record<string, any> = {
     BrowserWindow: MockWindow, openWindows: new Set(), recordDesktopMemorySnapshot() {},
     retireUiControlWindow(window: MockWindow) { retired.push(window); },
+    retireAssistantWindow(window: MockWindow) { assistantRetired.push(window); },
     path, pathToFileURL: (await import("node:url")).pathToFileURL,
     __dirname: path.resolve(".vite/build"), MAIN_WINDOW_VITE_DEV_SERVER_URL: "http://127.0.0.1:3005", MAIN_WINDOW_VITE_NAME: "main_window",
     dialog: { showErrorBox: (...values: string[]) => { calls.push("error"); errors.push(values); } },
@@ -298,7 +300,7 @@ async function mainWindowFixture(options: { synchronousPaint?: boolean; synchron
   runInNewContext(compiled.code, context);
   const running: Promise<void> = context.fixtureBoot();
   await Promise.resolve();
-  return { window: constructed, running, calls, scripts, errors, deadlines, retired, resolveLoad, rejectLoad,
+  return { window: constructed, running, calls, scripts, errors, deadlines, retired, assistantRetired, resolveLoad, rejectLoad,
     cueSucceeds() { rejectCue = false; },
     async flush() { await Promise.resolve(); await Promise.resolve(); },
     timeout() { const callback = deadlines.get(1); assert.ok(callback); callback(); },
@@ -353,6 +355,7 @@ for (const failure of ["reject", "throw", "preload-error", "render-process-gone"
 test("closing a still-hidden window retires startup without a failure dialog", async () => {
   const f = await mainWindowFixture(); f.window.destroy(); await f.running;
   assert.deepEqual(f.retired, [f.window]);
+  assert.deepEqual(f.assistantRetired, [f.window]);
   assert.equal(f.errors.length, 0); assert.equal(f.deadlines.size, 0);
   f.resolveLoad(); f.window.emit("ready-to-show"); await f.flush();
   assert.equal(f.calls.includes("maximize") || f.calls.includes("show"), false);
@@ -366,6 +369,19 @@ test("native hide and minimize retire the same owned window without affecting st
   f.window.emit("minimize");
   assert.deepEqual(f.retired, [f.window, f.window]);
   assert.equal(f.window.destroyed, false);
+});
+
+test("only navigation to a new primary document retires assistant and takeover controls", async () => {
+  const f = await mainWindowFixture();
+  f.window.emit("ready-to-show"); f.resolveLoad(); await f.running;
+  f.window.webContents.emit("did-start-navigation", {isMainFrame: false, isSameDocument: false});
+  f.window.webContents.emit("did-start-navigation", {isMainFrame: true, isSameDocument: true});
+  assert.deepEqual(f.retired, []);
+  assert.deepEqual(f.assistantRetired, []);
+  f.window.webContents.emit("did-start-navigation", {isMainFrame: true, isSameDocument: false});
+  assert.deepEqual(f.retired, [f.window]);
+  assert.deepEqual(f.assistantRetired, [f.window]);
+  f.window.destroy();
 });
 
 test("visible documents receive only the fixed presentation cue, including a minimized menu reload", async () => {
