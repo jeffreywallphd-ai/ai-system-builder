@@ -1,18 +1,21 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { readUiControlAttempt } from "../../../../modules/contracts/headless";
 import { WindowTakeoverProvider, WindowTakeoverControls } from "../../../../modules/ui/shared/takeover/WindowTakeoverControls";
 import { createWindowTakeoverController } from "../../../../modules/ui/shared/takeover/windowTakeoverController";
+import { ModalDialog } from "../../../../modules/ui/shared/components/ModalDialog";
 import { createWorkspaceId } from "../../../../modules/contracts/workspace";
 import { AppShell as DesktopShell } from "../../../../apps/desktop/src/renderer/components/layout/AppShell";
-import { ActiveWorkspaceProvider as DesktopProvider, WorkspaceGate as DesktopGate } from "../../../../apps/desktop/src/renderer/features/workspace";
+import { ActiveWorkspaceProvider as DesktopProvider, WorkspaceGate as DesktopGate, type WorkspaceClient } from "../../../../apps/desktop/src/renderer/features/workspace";
 import { desktopPageDefinitions } from "../../../../apps/desktop/src/renderer/routes/desktopPages";
 import { AppShell as ManagedShell } from "../../../../apps/thin-client/src/components/layout/AppShell";
 import { ActiveWorkspaceProvider as ManagedProvider, WorkspaceGate as ManagedGate } from "../../../../apps/thin-client/src/features/workspace";
 import { thinClientPageDefinitions } from "../../../../apps/thin-client/src/routes/thinClientPages";
-import { NotificationProvider } from "../../../../modules/ui/shared/notifications/NotificationProvider";
+import { TabbedPanel } from "../../../../modules/ui/shared/components/TabbedPanel";
+import { useTaskObservationManager } from "../../../../modules/ui/shared/notifications/TaskObservationProvider";
+import { NotificationProvider, useNotificationCenter } from "../../../../modules/ui/shared/notifications/NotificationProvider";
 
 let root: Root;
 let host: HTMLElement;
@@ -32,7 +35,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function selectVersion(label: "Classic" | "Redesigned") {
+function selectVersion(label: "Classic" | "Redesigned", appearance?: "Light" | "Dark") {
   const triggers = host.querySelectorAll<HTMLButtonElement>('header button[aria-label^="UI version,"]');
   expect(triggers).toHaveLength(1);
   const trigger = triggers[0]!;
@@ -41,21 +44,30 @@ function selectVersion(label: "Classic" | "Redesigned") {
   const controls = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'));
   act(() => controls.find(item => item.textContent === label)!.click());
   expect(host.querySelector("main")?.dataset.uiVersion).toBe(label.toLowerCase());
+  if (appearance) {
+    const options = Array.from(document.querySelectorAll<HTMLButtonElement>('[aria-label="Appearance"] button'));
+    act(() => options.find(item => item.textContent === appearance)!.click());
+    expect(host.querySelector("main")?.dataset.uiTheme).toBe(appearance.toLowerCase());
+  }
   act(() => controls.find(item => item.textContent === "Done")!.click());
   expect(document.activeElement).toBe(trigger);
   expect(trigger.textContent).toBe(label);
 }
 
 describe.each(["Desktop", "Managed"] as const)("%s version control", clientName => {
-  function setup(listWorkspaces = vi.fn(async (): Promise<readonly never[]> => []), unavailable = false) {
+  function setup(
+    listWorkspaces = vi.fn<WorkspaceClient["listWorkspaces"]>(async () => []),
+    unavailable = false,
+    activeId?: string,
+  ) {
     const client = {
       listWorkspaces,
       readActiveWorkspaceSelection: vi.fn(async () => unavailable
         ? { workspaceId: createWorkspaceId("workspace.unavailable") }
-        : {}),
+        : activeId ? { workspaceId: createWorkspaceId(activeId) } : {}),
       saveActiveWorkspaceSelection: vi.fn(async () => undefined),
       clearActiveWorkspaceSelection: vi.fn(async () => undefined),
-      createWorkspace: vi.fn(async () => { throw new Error("unexpected creation"); }),
+      createWorkspace: vi.fn<WorkspaceClient["createWorkspace"]>(async () => { throw new Error("unexpected creation"); }),
     };
     const navigate = vi.fn();
     const port = {
@@ -69,11 +81,16 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
       port,
     });
     const control = { controller, registerDraft: () => () => {} };
-    const show = async (page: "home" | "settings" | "systems") => {
+    const show = async (page: "home" | "settings" | "systems", dialog = false, feature?: ReactNode) => {
       const Gate = clientName === "Desktop" ? DesktopGate : ManagedGate;
       const content = page === "systems"
-        ? <Gate pageLabel="Systems"><p>Protected content</p></Gate>
-        : <input aria-label="Draft" defaultValue="unsaved" />;
+        ? <Gate pageLabel="Systems">{feature ?? <p>Protected content</p>}</Gate>
+        : <>
+            <input aria-label="Draft" defaultValue="unsaved" />
+            <ModalDialog open={dialog} title="Unsaved edits" onClose={() => {}}>
+              <button type="button" data-modal-initial-focus="">Keep editing</button>
+            </ModalDialog>
+          </>;
       await act(async () => root.render(
         <NotificationProvider>
           <WindowTakeoverProvider control={control}>
@@ -103,8 +120,164 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
       expect(client.saveActiveWorkspaceSelection).not.toHaveBeenCalled();
       expect(client.clearActiveWorkspaceSelection).not.toHaveBeenCalled();
     }
-    return { show, unchanged, controller, port };
+    return { show, unchanged, controller, port, client, navigate };
   }
+
+  test("tabs, selection, scroll, notifications and the existing task subscription survive switching", async () => {
+    const workspace = {
+      id: "workspace.sample", displayName: "Sample", status: "active", createdAt: "2026-01-01T00:00:00Z",
+    } as const;
+    const { show, unchanged } = setup(vi.fn(async () => [workspace]), false, workspace.id);
+    const scope = { workspaceId: workspace.id, family: "context", requestId: "request.sample" };
+    let finish!: () => void;
+    const result = { activity: "terminal", value: { id: scope.requestId } } as const;
+    const read = vi.fn(() => new Promise<typeof result>(resolve => { finish = () => resolve(result); }));
+    const received = vi.fn();
+    const subscribed = vi.fn();
+    const tabChanged = vi.fn();
+    function PendingTask() {
+      const manager = useTaskObservationManager();
+      const notifications = useNotificationCenter();
+      useEffect(() => {
+        subscribed(scope);
+        return manager.subscribe(scope, read, received);
+      }, [manager]);
+      return <TabbedPanel onTabChange={tabChanged} tabs={[
+        { id: "first", label: "First", content: "First" },
+        { id: "details", label: "Details", content: <>
+          <input aria-label="Draft title" defaultValue="Sample title" />
+          <button type="button" onClick={() => notifications.publish({
+            title: "Completed", message: "One earlier result.", tone: "success",
+          })}>Show result</button>
+        </> },
+      ]} />;
+    }
+    await show("systems", false, <PendingTask />);
+    const details = host.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]!;
+    act(() => details.click());
+    const field = host.querySelector<HTMLInputElement>('[aria-label="Draft title"]')!;
+    const panel = field.closest<HTMLElement>('[role="tabpanel"]')!;
+    act(() => panel.querySelector("button")!.click());
+    const notification = host.querySelector(".ui-notification__toast")!;
+    expect(notification.textContent).toContain("One earlier result.");
+    field.setSelectionRange(1, 5);
+    panel.scrollTop = 40;
+    const written = vi.spyOn(Storage.prototype, "setItem");
+    selectVersion("Redesigned", "Light");
+    selectVersion("Classic");
+    expect(written.mock.calls).toEqual([
+      ["ai-system-builder.ui.version", "redesigned"],
+      ["ai-system-builder.ui.appearance", "light"],
+      ["ai-system-builder.ui.version", "classic"],
+    ]);
+    expect(details.getAttribute("aria-selected")).toBe("true");
+    expect(tabChanged.mock.calls).toEqual([["details"]]);
+    expect(host.querySelector('[aria-label="Draft title"]')).toBe(field);
+    expect([field.selectionStart, field.selectionEnd, panel.scrollTop]).toEqual([1, 5, 40]);
+    expect(host.querySelector(".ui-notification__toast")).toBe(notification);
+    expect(subscribed.mock.calls).toEqual([[scope]]);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(received).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(received.mock.calls).toEqual([[result]]);
+    expect(read).toHaveBeenCalledTimes(1);
+    unchanged();
+
+    // A later subscription belongs to its own explicitly opened page.
+    await show("home");
+    await show("systems", false, <PendingTask />);
+    expect(read).toHaveBeenCalledTimes(2);
+    selectVersion("Redesigned", "Dark");
+    await show("home");
+    await act(async () => finish());
+    expect(received.mock.calls).toEqual([[result]]);
+    expect(subscribed.mock.calls).toEqual([[scope], [scope]]);
+    expect(read).toHaveBeenCalledTimes(2);
+    unchanged();
+  });
+
+  test("a dirty workspace form, one pending submission, refusal and retry keep the same owner", async () => {
+    const { show, client, navigate } = setup();
+    let refuse!: () => void;
+    client.createWorkspace.mockImplementationOnce(() => new Promise((_, reject) => {
+      refuse = () => reject(new Error("private refusal"));
+    }));
+    await show("systems");
+    const form = host.querySelector<HTMLFormElement>(".workspace-create-form")!;
+    const name = form.querySelector<HTMLInputElement>('[name="workspaceName"]')!;
+    const include = form.querySelector<HTMLInputElement>('[type="checkbox"]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+    act(() => submit.click());
+    const validation = form.querySelector<HTMLElement>('[role="alert"]')!;
+    expect(validation.textContent).toBe("Enter a workspace name.");
+    selectVersion("Redesigned");
+    selectVersion("Classic");
+    expect(form.querySelector('[role="alert"]')).toBe(validation);
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    expect(name.getAttribute("aria-describedby")).toBe(validation.id);
+    expect(client.createWorkspace).not.toHaveBeenCalled();
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "Sample project");
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+      include.click();
+    });
+    expect(validation.isConnected).toBe(false);
+    expect(name.hasAttribute("aria-invalid")).toBe(false);
+
+    selectVersion("Redesigned");
+    expect(host.querySelector(".workspace-create-form")).toBe(form);
+    expect(name.value).toBe("Sample project");
+    expect(include.checked).toBe(false);
+    expect(client.createWorkspace).not.toHaveBeenCalled();
+    act(() => submit.click());
+    selectVersion("Classic");
+    expect(form.getAttribute("aria-busy")).toBe("true");
+    expect(name.disabled && include.disabled && submit.disabled).toBe(true);
+    act(() => submit.click());
+    const request = { name: "Sample project", includeSystemFoundationAssets: false };
+    expect(client.createWorkspace.mock.calls).toEqual([[request]]);
+    await act(async () => refuse());
+    selectVersion("Redesigned");
+    expect(form.getAttribute("aria-busy")).toBe("false");
+    expect(form.querySelector('[role="alert"]')?.textContent).toBe("Workspace could not be created.");
+    expect(host.textContent).not.toContain("private refusal");
+    expect(name.value).toBe(request.name);
+    expect(include.checked).toBe(false);
+    expect(client.listWorkspaces).toHaveBeenCalledTimes(1);
+    expect(client.createWorkspace).toHaveBeenCalledTimes(1);
+    expect(host.textContent).not.toContain("Protected content");
+
+    const workspace = {
+      id: "workspace.sample", displayName: request.name, status: "active", createdAt: "2026-01-01T00:00:00Z",
+    } as const;
+    client.createWorkspace.mockResolvedValueOnce(workspace);
+    client.listWorkspaces.mockResolvedValueOnce([workspace]);
+    await act(async () => submit.click());
+    selectVersion("Classic");
+    expect(client.createWorkspace.mock.calls).toEqual([[request], [request]]);
+    expect(client.listWorkspaces).toHaveBeenCalledTimes(2);
+    expect(client.readActiveWorkspaceSelection).toHaveBeenCalledTimes(1);
+    expect(client.saveActiveWorkspaceSelection).not.toHaveBeenCalled();
+    expect(client.clearActiveWorkspaceSelection).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("Protected content");
+  });
+
+  test("an open feature dialog keeps focus until dismissed before the next switch", async () => {
+    const { show, unchanged } = setup();
+    await show("settings", true);
+    const trigger = host.querySelector<HTMLButtonElement>(".ui-shell__version")!;
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(document.activeElement?.textContent).toBe("Keep editing");
+    act(() => trigger.focus());
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(localStorage.getItem("ai-system-builder.ui.version")).toBeNull();
+    expect(document.querySelector(".ui-version-dialog")).toBeNull();
+    await show("settings");
+    expect(dialog.isConnected).toBe(false);
+    selectVersion("Redesigned");
+    unchanged();
+  });
 
   test("Light and Dark scope to Redesigned, leaving the current page and stored version in place", async () => {
     localStorage.setItem("ai-system-builder.ui.appearance", "light");
