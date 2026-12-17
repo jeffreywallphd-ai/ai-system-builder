@@ -235,6 +235,187 @@ class UIVersionShellRoutingTests(unittest.TestCase):
             stream.read.return_value = source + b"\n# unrelated catalog change\n"
             self.assertFalse(catalog._ui_version_shell_routing_only(self.root))
 
+    def test_host_status_keeps_settings_and_security_coverage(self):
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY, "security-status-ui", "agent-support")
+        scope = catalog.UI_HOST_STATUS_SCOPE
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
+            selected, coverage = self.selection(tuple(reversed(scope)), exact)
+        self.assertEqual(set(selected), {*exact, catalog.UI_VERSION_SHELL_NODE, "settings-ui"})
+        tests = [*catalog.UI_VERSION_SHELL_VITEST_FILES, *catalog.UI_HOST_STATUS_VITEST]
+        self.assertEqual(selected[catalog.UI_VERSION_SHELL_VITEST]["argv"][-len(tests):], tests)
+        self.assertEqual(len(tests), len(set(tests)))
+        for path in scope:
+            self.assertIn(catalog.UI_VERSION_SHELL_VITEST, coverage[path])
+            self.assertNotIn("focused-tests", coverage[path])
+        self.assertIn("dev-tools/scripts/qualification/tests/redesigned-host-status.ui.test.tsx", tests)
+        self.assertIn("apps/desktop/src/renderer/features/python-runtime/tests/use-python-runtime-footer.unit.test.tsx", tests)
+        self.assertIn("apps/desktop/src/renderer/features/python-runtime/tests/python-runtime-installation-guidance.ui.test.tsx", tests)
+        self.assertIn("apps/desktop/src/renderer/features/python-runtime/tests/desktop-python-runtime-client.unit.test.ts", tests)
+
+    def test_host_status_gate_never_admits_unrelated_or_missing_support(self):
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY, "security-status-ui")
+        scope = catalog.UI_HOST_STATUS_SCOPE
+        for paths, required, support in (
+            (scope, exact, False), (scope, self.required, True),
+            (scope, (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY), True),
+            (scope, (*self.required, "security-status-ui"), True),
+            (scope, ("documentation", "architecture", catalog.UI_VERSION_SWITCH_INVENTORY, "security-status-ui"), True),
+            (scope[:-1], exact, True), ((*scope, "apps/desktop/src/main/index.ts"), exact, True),
+            ((*scope, "apps/thin-client/src/security/securityApiClient.ts"), exact, True),
+            (scope, (*exact, "focused-tests"), True), (scope, (*exact, "operational-ui"), True),
+            (scope, (*exact, catalog.UI_SETTINGS_SECTION_LOADING), True),
+        ):
+            with self.subTest(files=len(paths), checks=required, support=support), \
+                    patch.object(catalog._DeferredSupport, "__bool__", return_value=support):
+                selected, _ = self.selection(paths, required)
+                self.assertIn("focused-tests", selected)
+                if "operational-ui" in required:
+                    self.assertIn("operational-ui", selected)
+                self.assertNotIn(catalog.UI_HOST_STATUS_VITEST[0], selected.get(catalog.UI_VERSION_SHELL_VITEST, {}).get("argv", []))
+
+    def test_activity_keeps_focus_late_results_and_refused_stops(self):
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY, "notification-dismiss-focus", "agent-support")
+        scope = catalog.UI_ACTIVITY_SCOPE
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
+            selected, coverage = self.selection(tuple(reversed(scope)), exact)
+        self.assertEqual(set(selected), {*exact, catalog.UI_VERSION_SHELL_NODE})
+        tests = [*catalog.UI_VERSION_SHELL_VITEST_FILES, *catalog.UI_ACTIVITY_VITEST]
+        self.assertEqual(selected[catalog.UI_VERSION_SHELL_VITEST]["argv"][-len(tests):], tests)
+        self.assertEqual(len(tests), len(set(tests)))
+        for path in scope:
+            self.assertIn(catalog.UI_VERSION_SHELL_VITEST, coverage[path])
+            self.assertNotIn("focused-tests", coverage[path])
+        self.assertIn("apps/desktop/src/renderer/features/image-generation/tests/desktop-image-ipc-storage.ui.test.tsx", tests)
+        self.assertIn("apps/thin-client/src/features/image-generation/tests/image-http-storage.ui.test.tsx", tests)
+        self.assertIn("apps/desktop/src/renderer/features/models/tests/desktop-training-preload.ui.test.tsx", tests)
+        node = [*catalog.UI_VERSION_SHELL_NODE_FILES, *catalog.UI_ACTIVITY_NODE]
+        self.assertEqual(selected[catalog.UI_VERSION_SHELL_NODE]["argv"][-len(node):], node)
+        self.assertEqual(len(node), len(set(node)))
+        self.assertIn("modules/ui/shared/notifications/tests/model-download-notification-boundaries.ui.test.tsx", node)
+
+    def test_activity_gate_never_admits_unrelated_or_missing_support(self):
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY, "notification-dismiss-focus")
+        scope = catalog.UI_ACTIVITY_SCOPE
+        for paths, required, support in (
+            (scope, exact, False), (scope, self.required, True),
+            (scope, (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY), True),
+            (scope, (*self.required, "notification-dismiss-focus"), True),
+            (scope, ("documentation", "architecture", catalog.UI_VERSION_SWITCH_INVENTORY, "notification-dismiss-focus"), True),
+            (scope[:-1], exact, True), ((*scope, "apps/desktop/src/main/index.ts"), exact, True),
+            ((*scope, "modules/ui/shared/notifications/notificationState.ts"), exact, True),
+            (scope, (*exact, "focused-tests"), True), (scope, (*exact, "operational-ui"), True),
+            (scope, (*exact, catalog.UI_SETTINGS_SECTION_LOADING), True),
+        ):
+            with self.subTest(files=len(paths), checks=required, support=support), \
+                    patch.object(catalog._DeferredSupport, "__bool__", return_value=support):
+                selected, _ = self.selection(paths, required)
+                self.assertIn("focused-tests", selected)
+                if "operational-ui" in required:
+                    self.assertIn("operational-ui", selected)
+                self.assertNotIn(catalog.UI_ACTIVITY_VITEST[0], selected.get(catalog.UI_VERSION_SHELL_VITEST, {}).get("argv", []))
+
+    def test_drawer_appearance_retains_plan_interactions_and_task_owners(self):
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY, "frontier-drawer-ui", "frontier-tasks-ui", "agent-support")
+        scope = catalog.UI_DRAWER_APPEARANCE_SCOPE
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True), \
+                patch.object(catalog, "_ui_drawer_review_class_delta", return_value=True):
+            selected, coverage = self.selection(tuple(reversed(scope)), exact)
+        self.assertEqual(set(selected), {*exact, catalog.UI_VERSION_SHELL_NODE,
+                                         *catalog.FRONTIER_DRAWER_CHECKS, *catalog.FRONTIER_TASKS_CHECKS})
+        tests = [*catalog.UI_VERSION_SHELL_VITEST_FILES, *catalog.UI_DRAWER_APPEARANCE_VITEST]
+        self.assertEqual(selected[catalog.UI_VERSION_SHELL_VITEST]["argv"][-len(tests):], tests)
+        self.assertIn("modules/ui/shared/assistant/tests/connected-question-panel.ui.test.tsx", tests)
+        self.assertIn("modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx", tests)
+        self.assertIn("modules/ui/shared/assistant/tests/assistant-a2ui-renderer.ui.test.tsx", tests)
+        node = [*catalog.UI_VERSION_SHELL_NODE_FILES, *catalog.UI_DRAWER_APPEARANCE_NODE]
+        self.assertEqual(selected[catalog.UI_VERSION_SHELL_NODE]["argv"][-len(node):], node)
+        self.assertEqual(len(node + tests), len(set(node + tests)))
+        approvals = {path for path in (*node, *selected["frontier-drawer-node"]["argv"])
+                     if path.startswith("modules/ui/shared/headless/tests/")}
+        self.assertEqual(len(approvals), 16)
+        for path in scope:
+            self.assertIn(catalog.UI_VERSION_SHELL_NODE, coverage[path])
+            self.assertIn(catalog.UI_VERSION_SHELL_VITEST, coverage[path])
+            self.assertNotIn("focused-tests", coverage[path])
+
+    def test_drawer_appearance_keeps_full_routing_for_other_changes(self):
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY, "frontier-drawer-ui", "frontier-tasks-ui")
+        scope = catalog.UI_DRAWER_APPEARANCE_SCOPE
+        broad = "headless-image-plan-approval-unit"
+        for paths, required, support, classes in (
+            (scope, exact, False, True), (scope, exact, True, False),
+            (scope, exact[:-1], True, True), (scope, (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY), True, True),
+            (scope[:-1], exact, True, True), ((*scope, "apps/desktop/src/main/index.ts"), exact, True, True),
+            ((*scope, "modules/ui/shared/assistant/AssistantDrawer.tsx"), exact, True, True),
+            (scope, (*exact, "focused-tests"), True, True), (scope, (*exact, "operational-ui"), True, True),
+            (scope, (*exact, broad), True, True),
+        ):
+            with self.subTest(files=len(paths), checks=required, support=support, classes=classes), \
+                    patch.object(catalog._DeferredSupport, "__bool__", return_value=support), \
+                    patch.object(catalog, "_ui_drawer_review_class_delta", return_value=classes):
+                selected, _ = self.selection(paths, required)
+                self.assertIn("focused-tests", selected)
+                self.assertIn(broad, selected)
+                if "operational-ui" in required:
+                    self.assertIn("operational-ui", selected)
+
+    def test_drawer_review_owner_must_match_head_except_for_both_css_classes(self):
+        import tempfile
+        before = (b'<section className="ui-panel ui-stack ui-stack--sm" aria-label="Plan approval chat">\n'
+                  b'<ModalDialog closeLabel="Close plan review">\n')
+        after = (b'<section className="ui-panel ui-stack ui-stack--sm ui-assistant-plan-chat" aria-label="Plan approval chat">\n'
+                 b'<ModalDialog closeLabel="Close plan review" dialogClassName="ui-assistant-plan-review">\n')
+        with tempfile.TemporaryDirectory() as directory, \
+                patch("control_plane.candidate.git", return_value=before) as read_head:
+            root = Path(directory).resolve()
+            owner = root / catalog.UI_DRAWER_REVIEW_FILE
+            owner.parent.mkdir(parents=True)
+            owner.write_bytes(after.replace(b"\n", b"\r\n"))
+            self.assertTrue(catalog._ui_drawer_review_class_delta(root))
+            read_head.assert_called_once_with(root, "show", "HEAD:" + catalog.UI_DRAWER_REVIEW_FILE)
+            for changed in (after + b"approve()", before, after.replace(b" ui-assistant-plan-chat", b""),
+                            after.replace(b"Close plan review", b"Approve"), after + b" " * (256 * 1024)):
+                owner.write_bytes(changed)
+                self.assertFalse(catalog._ui_drawer_review_class_delta(root))
+            owner.write_bytes(after)
+            read_head.return_value = after
+            self.assertFalse(catalog._ui_drawer_review_class_delta(root))
+
+    def test_workspace_qualification_augments_both_shell_checks_only_for_exact_clean_scope(self):
+        required = tuple(sorted(catalog.UI_WORKSPACE_QUALIFICATION))
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
+            selected, coverage = self.selection((), required)
+            initial, _ = self.selection((), (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY))
+            partial, _ = self.selection((), tuple(item for item in required if item != "frontier-tasks-ui"))
+            mixed, _ = self.selection(("apps/desktop/src/main/index.ts",), required)
+            broad, _ = self.selection((), (*required, "operational-ui"))
+        self.assertEqual(set(selected), set(required))
+        self.assertEqual(coverage, {})
+        self.assertIn("operational-ui", broad)
+        self.assertIn("focused-tests", mixed)
+        for identity, extras in (
+            (catalog.UI_VERSION_SHELL_VITEST, catalog.UI_WORKSPACE_EXTRA_VITEST),
+            (catalog.UI_VERSION_SHELL_NODE, catalog.UI_WORKSPACE_EXTRA_NODE),
+        ):
+            base = initial[identity]["argv"]
+            self.assertEqual(selected[identity]["argv"], [*base, *(item for item in dict.fromkeys(extras) if item not in base)])
+            for other in (partial, mixed, broad):
+                self.assertEqual(other[identity]["argv"], base)
+        combined = selected[catalog.UI_VERSION_SHELL_VITEST]["argv"] + selected[catalog.UI_VERSION_SHELL_NODE]["argv"]
+        for path in (catalog.UI_WORKSPACE_GATE_NODE, *catalog.UI_WORKSPACE_GATE_VITEST,
+                     *catalog.UI_HOME_NODE, *catalog.UI_HOME_VITEST, *catalog.UI_PREFERENCES_VITEST,
+                     *catalog.UI_HOST_STATUS_VITEST, *catalog.UI_ACTIVITY_NODE, *catalog.UI_ACTIVITY_VITEST,
+                     *catalog.UI_DRAWER_APPEARANCE_NODE, *catalog.UI_DRAWER_APPEARANCE_VITEST):
+            self.assertEqual(combined.count(path), 1, path)
+
+    def test_workspace_qualification_refuses_missing_extra_support(self):
+        required = tuple(sorted(catalog.UI_WORKSPACE_QUALIFICATION))
+        for missing in (catalog.UI_HOME_VITEST[0], catalog.UI_WORKSPACE_GATE_NODE, catalog.UI_DRAWER_APPEARANCE_NODE[0]):
+            with self.subTest(missing=missing), patch.object(catalog._DeferredSupport, "__bool__", lambda obj: missing not in obj.names):
+                with self.assertRaises(catalog.ControlError) as refusal:
+                    self.selection((), required)
+                self.assertEqual(refusal.exception.code, "verification.missing-support")
+
     def test_controller_only_route_refuses_a_wider_catalog_delta(self):
         scope = catalog.UI_VERSION_SHELL_ROUTING_SCOPE
         with patch.object(catalog, "_ui_version_shell_routing_only", return_value=True):

@@ -6488,6 +6488,37 @@ checks include both Settings pages, masked fields, refusal, retry and readback.
 The fallback still applies to mixed changes, missing files and explicit broader
 requests.
 
+For the exact Desktop Software status and Managed Security presentation
+change, request `security-status-ui` with the shell Vitest and inventory
+checks, documentation, architecture and agent support. Keep both host
+status checks, including Settings restart acknowledgement and permission
+denial. The shell runs also cover the runtime footer and status controls.
+Partial or mixed scope, incomplete support and explicit broader requests
+keep the normal selection.
+
+For the exact notification appearance change, request `notification-dismiss-focus`
+alongside the shell Vitest and inventory checks, documentation, architecture
+and agent support. Preserve workspace filtering, dismissal focus and late
+task coverage. Run refused stops at the original feature owners. A change
+to those owners, either notification provider, or the shared record model
+retains normal routing, as do missing files and explicit broader checks.
+
+For the exact assistant appearance scope, request both `frontier-drawer-ui`
+and `frontier-tasks-ui` with the shell Vitest and inventory checks,
+documentation, architecture and agent support. Keep the original drawer
+and task suites, types and builds. Exercise all sixteen plan approval views,
+both Settings entries, connected questions and late responses. The dedicated
+selection compares the plan review owner to HEAD and permits only the
+two exact CSS class additions. Any different edit, missing support, mixed
+scope or explicit broader check uses the normal routing.
+
+For no-change workspace qualification use the complete published group of
+shell, startup, settings, notification, assistant and automation checks
+(`UI_WORKSPACE_QUALIFICATION`). The shell commands include all extra renderer
+fixtures from their original scoped selections. A missing fixture blocks
+that proof. This adds no source-path coverage. Other requests keep their
+ordinary routing and every explicitly requested check.
+
 The source-to-RAG portfolio uses the existing Context journeys and a fixed
 host runner. Supply the verified local `VISUAL_COMPOSER_CONTEXT_MODEL_ACQUISITION`
 reference and the existing Context `PYTHON` environment. Select `desktop` or

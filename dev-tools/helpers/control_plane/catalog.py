@@ -64975,6 +64975,190 @@ UI_PREFERENCES_VITEST = (
     "apps/desktop/src/renderer/features/settings/tests/settings-page.unit.test.tsx",
     "apps/desktop/src/renderer/features/settings/tests/settings-panel.unit.test.tsx",
 )
+UI_HOST_STATUS_SCOPE = (
+    "apps/desktop/src/renderer/features/settings/components/SoftwareStatusSection.tsx",
+    "apps/desktop/src/renderer/features/settings/README.md",
+    "apps/desktop/src/renderer/styles/components/settings.css",
+    "apps/desktop/src/renderer/styles/components/python-runtime-footer.css",
+    "apps/thin-client/src/pages/SecurityPage.tsx",
+    "apps/thin-client/src/features/security/components/SecurityStatusPanel.tsx",
+    "apps/thin-client/src/styles/feature-overrides.css",
+    "modules/ui/shared/styles/components/shell.css",
+    "modules/ui/shared/styles/README.md",
+    "dev-tools/scripts/qualification/tests/redesigned-host-status.ui.test.tsx",
+    "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md",
+    "docs/context/packs/desktop-styling.pack.md",
+)
+UI_HOST_STATUS_VITEST = (
+    "dev-tools/scripts/qualification/tests/redesigned-host-status.ui.test.tsx",
+    "apps/desktop/src/renderer/features/python-runtime/tests/use-python-runtime-footer.unit.test.tsx",
+    "apps/desktop/src/renderer/features/python-runtime/tests/python-runtime-installation-guidance.ui.test.tsx",
+    "apps/desktop/src/renderer/features/python-runtime/tests/desktop-python-runtime-client.unit.test.ts",
+)
+UI_ACTIVITY_SCOPE = (
+    "modules/ui/shared/styles/components/notifications.css",
+    "modules/ui/shared/styles/components/shell.css",
+    "modules/ui/shared/styles/README.md",
+    "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md",
+    "docs/context/packs/desktop-styling.pack.md",
+    "modules/ui/shared/notifications/tests/notification-dismiss-focus.ui.test.tsx",
+)
+UI_ACTIVITY_VITEST = (
+    "apps/desktop/src/renderer/features/image-generation/tests/desktop-image-ipc-storage.ui.test.tsx",
+    "apps/thin-client/src/features/image-generation/tests/image-http-storage.ui.test.tsx",
+    "apps/desktop/src/renderer/features/models/tests/desktop-training-preload.ui.test.tsx",
+)
+UI_ACTIVITY_NODE = (
+    "modules/ui/shared/notifications/tests/model-download-notification-boundaries.ui.test.tsx",
+)
+UI_DRAWER_APPEARANCE_SCOPE = (
+    "modules/ui/shared/styles/components/assistant-drawer.css",
+    "modules/ui/shared/styles/components/shell.css",
+    "modules/ui/shared/styles/README.md",
+    "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md",
+    "docs/context/packs/desktop-styling.pack.md",
+    "modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx",
+    "modules/ui/shared/headless/README.md",
+    "modules/ui/shared/assistant/README.md",
+    "modules/ui/shared/assistant/tests/AssistantDrawer.ui.test.tsx",
+)
+UI_DRAWER_APPEARANCE_VITEST = (
+    "modules/ui/shared/assistant/tests/connected-question-panel.ui.test.tsx",
+    "modules/ui/shared/assistant/tests/assistant-user-input.ui.test.tsx",
+    "modules/ui/shared/assistant/tests/assistant-a2ui-renderer.ui.test.tsx",
+    "apps/desktop/src/renderer/features/settings/tests/settings-page.unit.test.tsx",
+    "apps/thin-client/src/pages/tests/assistant-settings.ui.test.tsx",
+)
+UI_DRAWER_APPEARANCE_NODE = (
+    "modules/ui/shared/headless/tests/HeadlessAssetDraftApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessAssetDraftTransitionApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessAssetPlanApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessDesktopImageApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessFormDesignApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessImageImportPlanApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessImagePlanApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessModelDownloadApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessModelTrainingApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessSystemBuildApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessSystemDesignApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessSystemOperationApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessSystemReleaseApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessSystemTestApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/headless/tests/HeadlessWorkspacePlanApproval.interaction.ui.test.tsx",
+    "modules/ui/shared/assistant/tests/connected-question-controller.unit.test.ts",
+)
+UI_DRAWER_REVIEW_FILE = "modules/ui/shared/headless/HeadlessPlanApprovalDialog.tsx"
+# Only the known impact of the two CSS class tokens may be replaced by
+# focused renderer approval coverage. Keep new or explicitly selected checks intact.
+UI_DRAWER_REVIEW_COMPANIONS = {
+    "headless-system-operation-approval-unit",
+    "headless-system-operation-approval-types",
+    "headless-system-operation-approval-nodenext",
+    "headless-system-operation-approval-server-build",
+    "headless-system-operation-approval-thin-build",
+    "headless-asset-plan-public-unit",
+    "headless-asset-plan-public-browser-client",
+    "headless-asset-plan-public-consumers",
+    "headless-asset-plan-public-types",
+    "headless-asset-plan-public-thin-types",
+    "headless-asset-plan-public-thin-build",
+    "headless-asset-plan-inputs-public-unit",
+    "contract-family-surface-unit",
+    "headless-asset-plan-execution-unit",
+    "headless-asset-plan-change-unit",
+    "headless-asset-composition-public-unit",
+    "headless-asset-composition-preview-unit",
+    "headless-asset-public-reads-unit",
+    "headless-training-resource-approval-unit",
+    "headless-training-resource-approval-types",
+    "headless-system-test-plans-unit",
+    "headless-system-test-plans-types",
+    "headless-system-release-plans-unit",
+    "headless-system-release-plans-types",
+    "headless-system-release-plans-server-build",
+    "headless-system-release-plans-thin-build",
+    "headless-build-plan-owner-unit",
+    "headless-build-plan-owner-types",
+    "headless-build-plan-owner-mcp-types",
+    "headless-build-plan-owner-server-build",
+    "headless-build-plan-owner-thin-build",
+    "headless-form-design-unit",
+    "headless-form-design-types",
+    "headless-form-design-mcp-types",
+    "headless-form-design-server-build",
+    "headless-form-design-thin-types",
+    "headless-form-design-thin-build",
+    "headless-conversation-design-unit",
+    "headless-conversation-design-types",
+    "headless-conversation-design-mcp-types",
+    "headless-conversation-design-server-build",
+    "headless-conversation-design-thin-types",
+    "headless-conversation-design-thin-build",
+    "headless-system-design-execution-unit",
+    "headless-system-design-execution-types",
+    "headless-image-import-approval-unit",
+    "headless-image-import-approval-types",
+    "headless-image-import-approval-controller",
+    "headless-image-plan-approval-unit",
+    "headless-image-plan-approval-types",
+    "headless-image-plan-approval-legacy-unit",
+    "headless-image-plan-approval-server-types",
+    "headless-image-plan-approval-desktop-types",
+}
+
+
+def _ui_drawer_review_class_delta(root: Path) -> bool:
+    """Require exactly the two reviewed class additions to the original owner."""
+    from .candidate import git
+    try:
+        path = UI_DRAWER_REVIEW_FILE
+        before = git(root, "show", "HEAD:" + path).replace(b"\r\n", b"\n")
+        if len(before) > 256 * 1024:
+            return False
+        with confined_path(root, path).open("rb") as stream:
+            after = stream.read(256 * 1024 + 1)
+        for previous, updated in (
+            (b'className="ui-panel ui-stack ui-stack--sm" aria-label="Plan approval chat"',
+             b'className="ui-panel ui-stack ui-stack--sm ui-assistant-plan-chat" aria-label="Plan approval chat"'),
+            (b'closeLabel="Close plan review">',
+             b'closeLabel="Close plan review" dialogClassName="ui-assistant-plan-review">'),
+        ):
+            if before.count(previous) != 1 or updated in before:
+                return False
+            before = before.replace(previous, updated)
+        return len(after) <= 256 * 1024 and after.replace(b"\r\n", b"\n") == before
+    except (OSError, ControlError):
+        return False
+
+
+# A clean workspace uses every task profile, including those whose extra
+# fixtures normally depend on changed source paths. Never drop a check.
+UI_WORKSPACE_QUALIFICATION = {
+    UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY, UI_DESKTOP_RECOVERY_STARTUP,
+    *FRONTIER_DRAWER_CHECKS, *FRONTIER_TASKS_CHECKS,
+    "documentation", "architecture",
+    "agent-support", "settings-ui",
+    "security-status-ui", "notification-dismiss-focus",
+    "system-window-integration-unit", "system-window-integration-ui",
+    "system-window-integration-types", "system-window-integration-server-build",
+    "system-window-integration-thin-build", "system-window-integration-nodenext",
+    "system-window-native-unit", "system-window-native-types",
+    "manual-asset-handoff-unit", "asset-native-activation-unit",
+    "asset-native-activation-sdk", "asset-native-activation-types",
+    "asset-native-activation-mcp-types", "asset-native-activation-server-build",
+    "asset-native-activation-thin-build", "native-asset-editor-unit",
+    "headless-model-record-presentation-unit", "headless-model-record-presentation-types",
+    "managed-headless-browser-consent-http", "headless-desktop-takeover-controls",
+}
+UI_WORKSPACE_EXTRA_VITEST = (
+    *UI_WORKSPACE_GATE_VITEST, *UI_HOME_VITEST, *UI_PREFERENCES_VITEST, *UI_HOST_STATUS_VITEST,
+    *UI_ACTIVITY_VITEST, *UI_DRAWER_APPEARANCE_VITEST,
+)
+UI_WORKSPACE_EXTRA_NODE = (
+    UI_WORKSPACE_GATE_NODE, *UI_HOME_NODE, *UI_ACTIVITY_NODE, *UI_DRAWER_APPEARANCE_NODE,
+)
+
+
 UI_VERSION_SHELL_CATALOG = "dev-tools/helpers/control_plane/catalog.py"
 UI_VERSION_SHELL_ROUTING_SCOPE = (
     UI_VERSION_SHELL_CATALOG,
@@ -65411,6 +65595,39 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             UI_VERSION_SWITCH_INVENTORY_TEST, "apps/thin-client/src/pages/SettingsPage.tsx",
             "modules/ui/shared/settings/SettingField.tsx", "modules/ui/shared/settings/SecretSettingField.tsx"))
     )
+    ui_host_status_scope = (
+        {UI_VERSION_SHELL_VITEST, UI_VERSION_SWITCH_INVENTORY, "security-status-ui"} <= explicit_required
+        and explicit_required <= {UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY,
+                                  "documentation", "architecture", "agent-support", "security-status-ui", "settings-ui"}
+        and len(paths) == len(UI_HOST_STATUS_SCOPE) and set(paths) == set(UI_HOST_STATUS_SCOPE)
+        and _DeferredSupport(root, (*UI_HOST_STATUS_SCOPE, *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES,
+            *UI_VERSION_SHELL_NODE_FILES, *UI_HOST_STATUS_VITEST, UI_VERSION_SWITCH_INVENTORY_DATA,
+            UI_VERSION_SWITCH_INVENTORY_TEST, "apps/thin-client/src/pages/SettingsPage.tsx",
+            "apps/desktop/src/renderer/features/python-runtime/components/PythonRuntimeFooter.tsx",
+            "apps/thin-client/src/pages/tests/settings-recovery.ui.test.tsx",
+            "apps/thin-client/src/features/security/hooks/tests/useThinClientSecurity.recovery.ui.test.tsx"))
+    )
+    ui_activity_scope = (
+        {UI_VERSION_SHELL_VITEST, UI_VERSION_SWITCH_INVENTORY, "notification-dismiss-focus"} <= explicit_required
+        and explicit_required <= {UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY,
+                                  "documentation", "architecture", "agent-support", "notification-dismiss-focus"}
+        and len(paths) == len(UI_ACTIVITY_SCOPE) and set(paths) == set(UI_ACTIVITY_SCOPE)
+        and _DeferredSupport(root, (*UI_ACTIVITY_SCOPE, *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES,
+            *UI_VERSION_SHELL_NODE_FILES, *UI_ACTIVITY_VITEST, *UI_ACTIVITY_NODE, UI_VERSION_SWITCH_INVENTORY_DATA,
+            UI_VERSION_SWITCH_INVENTORY_TEST, "modules/ui/shared/notifications/NotificationCenter.tsx",
+            "modules/ui/shared/notifications/NotificationProvider.tsx", "modules/ui/shared/notifications/notificationState.ts"))
+    )
+    ui_drawer_appearance_scope = (
+        {UI_VERSION_SHELL_VITEST, UI_VERSION_SWITCH_INVENTORY, "frontier-drawer-ui", "frontier-tasks-ui"} <= explicit_required
+        and explicit_required <= {UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY,
+                                  "documentation", "architecture", "agent-support", *FRONTIER_DRAWER_CHECKS, *FRONTIER_TASKS_CHECKS}
+        and len(paths) == len(UI_DRAWER_APPEARANCE_SCOPE) and set(paths) == set(UI_DRAWER_APPEARANCE_SCOPE)
+        and _DeferredSupport(root, (*UI_DRAWER_APPEARANCE_SCOPE, *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES,
+            *UI_VERSION_SHELL_NODE_FILES, *UI_DRAWER_APPEARANCE_VITEST, *UI_DRAWER_APPEARANCE_NODE, UI_VERSION_SWITCH_INVENTORY_DATA,
+            UI_VERSION_SWITCH_INVENTORY_TEST, "modules/ui/shared/assistant/AssistantDrawer.tsx",
+            "modules/ui/shared/headless/tests/HeadlessPlanApprovalDialog.interaction.ui.test.tsx"))
+        and _ui_drawer_review_class_delta(root)
+    )
     ui_workspace_gate_scope = (
         {UI_VERSION_SHELL_VITEST, UI_VERSION_SWITCH_INVENTORY} <= explicit_required
         and set(paths) == set(UI_WORKSPACE_GATE_SCOPE)
@@ -65419,7 +65636,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             *UI_VERSION_SHELL_NODE_FILES, UI_WORKSPACE_GATE_NODE, *UI_WORKSPACE_GATE_VITEST, UI_VERSION_SWITCH_INVENTORY_TEST))
     )
     if UI_VERSION_SHELL_VITEST in explicit_required:
-        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope or ui_version_switch_qualification or ui_workspace_gate_scope or ui_home_scope or ui_preferences_scope else "focused-tests")
+        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope or ui_version_switch_qualification or ui_workspace_gate_scope or ui_home_scope or ui_preferences_scope or ui_host_status_scope or ui_activity_scope or ui_drawer_appearance_scope else "focused-tests")
     if UI_SETTINGS_SECTION_LOADING in explicit_required:
         required.add(UI_SETTINGS_SECTION_BROWSER if ui_settings_section_scope else "focused-tests")
 # END UI VERSION SHELL ADMISSION
@@ -70490,6 +70707,44 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in UI_PREFERENCES_SCOPE:
             if UI_VERSION_SHELL_VITEST not in covered[name]:
                 covered[name].append(UI_VERSION_SHELL_VITEST)
+    if ui_host_status_scope and not {"focused-tests", "operational-ui"} & required:
+        ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY})
+        check = next(check for check in selected if check["id"] == UI_VERSION_SHELL_VITEST)
+        check["argv"] = [*check["argv"], *UI_HOST_STATUS_VITEST]
+        for name in UI_HOST_STATUS_SCOPE:
+            if UI_VERSION_SHELL_VITEST not in covered[name]:
+                covered[name].append(UI_VERSION_SHELL_VITEST)
+    if ui_activity_scope and not {"focused-tests", "operational-ui"} & required:
+        ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY,
+                                  "notification-dismiss-focus"})
+        for identity, extra in ((UI_VERSION_SHELL_VITEST, UI_ACTIVITY_VITEST), (UI_VERSION_SHELL_NODE, UI_ACTIVITY_NODE)):
+            check = next(check for check in selected if check["id"] == identity)
+            check["argv"] = [*check["argv"], *extra]
+        for name in UI_ACTIVITY_SCOPE:
+            if UI_VERSION_SHELL_VITEST not in covered[name]:
+                covered[name].append(UI_VERSION_SHELL_VITEST)
+    drawer_companions = {UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY,
+                         *FRONTIER_DRAWER_CHECKS, *FRONTIER_TASKS_CHECKS}
+    if (ui_drawer_appearance_scope and not {"focused-tests", "operational-ui"} & required
+            and drawer_companions <= {c["id"] for c in selected}):
+        ui_focused_checks.update(drawer_companions)
+        for identity, extra in ((UI_VERSION_SHELL_VITEST, UI_DRAWER_APPEARANCE_VITEST),
+                                (UI_VERSION_SHELL_NODE, UI_DRAWER_APPEARANCE_NODE)):
+            check = next(check for check in selected if check["id"] == identity)
+            check["argv"] = [*check["argv"], *extra]
+        selected = [c for c in selected if c["id"] not in UI_DRAWER_REVIEW_COMPANIONS]
+        for name in paths:
+            covered[name] = [c for c in covered[name] if c not in UI_DRAWER_REVIEW_COMPANIONS]
+            for identity in (UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE):
+                if identity not in covered[name]:
+                    covered[name].append(identity)
+    if ui_version_switch_qualification and explicit_required == UI_WORKSPACE_QUALIFICATION:
+        if not _DeferredSupport(root, (*UI_WORKSPACE_EXTRA_VITEST, *UI_WORKSPACE_EXTRA_NODE, *UI_DESKTOP_RECOVERY_TESTS)):
+            refuse("verification.missing-support", "Workspace qualification requires all current renderer fixtures.")
+        for identity, extra in ((UI_VERSION_SHELL_VITEST, UI_WORKSPACE_EXTRA_VITEST),
+                                (UI_VERSION_SHELL_NODE, UI_WORKSPACE_EXTRA_NODE)):
+            check = next(item for item in selected if item["id"] == identity)
+            check["argv"] = [*check["argv"], *(path for path in dict.fromkeys(extra) if path not in check["argv"])]
     if ui_workspace_gate_scope and not {"focused-tests", "operational-ui"} & required:
         ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY})
         for identity, extra in ((UI_VERSION_SHELL_VITEST, UI_WORKSPACE_GATE_VITEST), (UI_VERSION_SHELL_NODE, (UI_WORKSPACE_GATE_NODE,))):
