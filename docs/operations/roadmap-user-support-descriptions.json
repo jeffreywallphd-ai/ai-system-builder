@@ -9188,6 +9188,238 @@
           "The test setting does not approve image generation or saving."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "af81ad1b60375968945872a7a3fc8321f3b2c16ae11c7a18813f3aebc94a4091",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The workspace service saves the change and its confirmation together.",
+          "SQLite tests covered what happens when a save fails, an action repeats, or the user loses access."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3a286abc138c14297f944716c6d5d290aa35a14870c3bca52668e698bedd3a6a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checkpoint covers the workspace service.",
+          "At the time, desktop and server approval still needed separate tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "49cd8edbb301f0c7f646be6ca8ee3bcc425351227ec768af36a00968e7ba73ee",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app prepares one exact workspace change for approval.",
+          "The workspace service checks the approved action before saving and returns the matching workspace."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "f634c7fd52bbf7bc0781025b4927f0d6b34447dbe4e472114259609d8b940c75",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The popup and chat show the requested workspace change and its permissions.",
+          "The app records approval, refusal, and later withdrawal of approval."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "15bb3860e95996227bcb238b041902b7719104305019a8f0abd75564e1706c1b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checkpoint covers reviewing and approving a workspace change.",
+          "At the time, starting and running the action in the desktop and server apps still needed separate tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "cbac7c29da67272677eb39fe6ab96939127ab600dfd01af218fbeb0f7d92ea5d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The desktop app creates or selects the workspace named in the approval.",
+          "The app withholds the result if access ends. An authorized retry can recover the saved confirmation."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "62a5892e45b2347a81123b916ccbcd55b0b6ec0100d7f1a9f5ecbef7c8bf3423",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checkpoint covers the desktop workspace action.",
+          "At the time, the assistant's tool list, the server workflow, and full increment qualification still needed evidence."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "62f8ce45fdd291e3729f776b49ecfd4beac2165df51cdbb783a8279d200daa9b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server checks the user's organization role and approval before creating a workspace or selecting the current workspace.",
+          "The server checks the saved result before sharing it and can recover the exact confirmation."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7c33f5108457c3a00cb1f8ee6a7a6e26f2612adddf1d24ecf06124288491e4ec",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The app uses the browser's existing workspace chooser to switch to a different workspace.",
+          "This checkpoint covers the server workspace service. At the time, the browser, assistant tools, and full increment still needed separate checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "67966718b744752ac3a94f7e11ca8c22c153c8bc18ffcd3e59abf9f9ba5b39f2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server app connects the assistant's workspace action to the existing browser approval flow.",
+          "The app checks who approved the action, uses the workspace chooser for another workspace, and returns the original approved result on retry."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b5e1020416115ba11c0e706be3d9530732cceb689a3ac9e253045f7171c47701",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checkpoint tested the browser and assistant tool with sample data.",
+          "It leaves the separate connector, installed app, and full increment qualification to their own tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "1f8f351ed5d3167150c2f1cbc00f69433bebec30aa0462249462cb87efcaa1b1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "When enabled, the server connection runs the approved workspace action and withholds uncertain results or results from a different scope.",
+          "The supported client keeps the same tool input rules."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "0ed14b5d7bcb09a0ece27b4740cd7c68130d13f6e34f26797d55d8e3a29fe7fa",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checkpoint tested the server request and secure connection with test fixtures.",
+          "At the time, checks with the installed PostgreSQL database and browser, and full increment qualification, were still pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "f0310ba1a6bac946ae66fb3816ac706dc564fdb139e4b4eeed2c5ba21bab12fa",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The desktop app shows approved runtime preferences and the previously recorded Python status.",
+          "The app checks current Workspace, Settings, and Runtime permissions. Existing connection permissions stay the same."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "52352dbe9188cc2d5d62a73177ed2bdd1b4a186a9b4f73cb6849da37aad77851",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checkpoint covers the desktop settings read and uses recorded runtime status.",
+          "At the time, the server settings read, assistant access, and full increment still needed separate checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "24e725aec34645191e0fb3faa27644b40fbf29c97c9410ccf2b6ba19eda11bb7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server checks the user's organization, workspace, and Settings and Runtime permissions before showing approved settings.",
+          "It uses the previously recorded Python status and withholds the answer if the user's identity or access changes."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "0f7b7a43e66b6ffa2d57605cdf2b0ba96a8c48bfed031453e89bf284f4647554",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checkpoint covers the server's internal settings read.",
+          "At the time, the assistant's connection to that read and checks in the installed app were still pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4ca783b4a66353501da795d9fd37426f61316aa03c0f9d1976704b8358e93144",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The in-app assistant can show four approved Settings facts for the workspace used in the current chat, in both apps.",
+          "It withholds the answer if the workspace changes, access is withdrawn, or the response is unexpected. The external assistant's tool inputs stay the same."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "e4b1676423a85a219108ab75e45ce98e7cf908b1a22bba240993bf1e2d62768c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checkpoint tests the local feature and compatibility with the supported client.",
+          "At the time, links to administrative setup and installed-app checks were still pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d1be423c98045afbc8e20f30708b085954e82d28d703621ec41718c195b383cb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Two server-app tests used PostgreSQL, Chrome, and the official MCP client.",
+          "They checked catalog assets, saved form edits, the report, and a separately approved local release.",
+          "They also refused an action in a different workspace, confirmed that the saved record remained available, and cleaned up test resources."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bcbff8059a848dd1dd718c3b20b825501be70d51e748924b78d4f560cc5182f5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The desktop test code passed its compatibility and discovery checks.",
+          "At this checkpoint, tests in the packaged desktop app, the paired-app publishing task, and final roadmap qualification were still pending."
+        ]
+      }
     }
   ]
 }

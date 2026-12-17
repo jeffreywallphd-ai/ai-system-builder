@@ -2930,14 +2930,13 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "workspace-controls-and-product-qualification",
       "record_id": "exact-setup-and-admin-handoffs",
-      "source_definition_digest": "bb445387ac07649efd2ff35a6c0c24919996dd4a6538c0c291b5376efe9e8b2d",
+      "source_definition_digest": "f1df2feda5f683f60ddb107f479b2613f1f3ea702c784bcb75dd58cfe0cbbd2e",
       "user_description": {
-        "title": "Guide the user to exact setup controls",
-        "purpose": "Show the authorized person the exact existing setup or security screen.",
+        "title": "Open the right screen for setup or administration",
+        "purpose": "Guide the authorized user to the existing screen when they need to finish setup or change an account setting.",
         "scope": [
-          "Report current capability and setup needs truthfully. Use existing credential, membership, identity and Security controls.",
-          "Test permission refusal and safe reveal.",
-          "Ordinary agent access cannot change authentication, trust or account credentials."
+          "Explain why the feature is unavailable and open the relevant workspace, Runtime, provider, account, membership, or Security screen.",
+          "Keep credential entry and administrative changes in their existing screens. Test that the assistant cannot grant access or make these changes on the user's behalf."
         ]
       }
     },
@@ -2946,14 +2945,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "workspace-controls-and-product-qualification",
       "record_id": "complete-headless-capability-crosswalk",
-      "source_definition_digest": "ecb4378a7420d32fa753a0385d9f2971ef8c4337645b7db26effcdcc3b4bdfd1",
+      "source_definition_digest": "ace7606f7b8b62ed544110553ed6e778e0bca63e83c158b9a62ce3ae441d3fc5",
       "user_description": {
-        "title": "Account for advertised app capabilities",
-        "purpose": "Map every major app surface to its current supported agent workflow.",
+        "title": "List the assistant's capabilities across the app",
+        "purpose": "Show which assistant actions are available in each major product area and what access they need.",
         "scope": [
-          "Cover Home, workspaces, Data, Context, Models, Images, Catalog, Studio, Library, Systems and runtime, notifications, Settings and Security.",
-          "Record supported hosts, typed tools and routes, permission, read or approved effect, reveal, task behavior, tests and human-only actions.",
-          "Compare the map with actual code, schemas and portable discovery. Keep unknown coverage visible."
+          "Cover Home, Workspaces, Data, Context, Models, Images, Catalog, Studio, Library, Systems, Releases, Runtime, Notifications, Settings, and Security.",
+          "Check that the list matches the tools the assistant can discover and the app controls that perform those actions.",
+          "Keep unverified actions unavailable and record the gap."
         ]
       }
     },
@@ -2962,14 +2961,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "workspace-controls-and-product-qualification",
       "record_id": "rag-portfolio-journey",
-      "source_definition_digest": "904c5d4727ee4e6b49f7be527ab3f8e287b5c5bec4d457d49efc45254314bcb4",
+      "source_definition_digest": "d41e9fe53f7ac61a256da5a36c77f08288814a1225090ce594ab9f2de393f89c",
       "user_description": {
-        "title": "Qualify RAG journeys from written goals",
-        "purpose": "Run repeated complete RAG journeys on the current real hosts.",
+        "title": "Test Context creation and search from a written request",
+        "purpose": "Use source material to create a Context library and check that it returns the expected result in both apps.",
         "scope": [
-          "Use the maintained frontier client and deterministic cases with declared thresholds. Measure tool use, clarification, outcome, latency, resources and compatibility.",
-          "Test privacy, interruption, revocation, bounded fallback and refusal without effects.",
-          "Retain actual facts, original cleanup and missing evidence."
+          "Use the existing Context creation and search features.",
+          "Test what happens when access is withdrawn or an app or provider cannot run the request.",
+          "Check that a build failure leaves the previous saved Context available and that Save refuses the failed build."
         ]
       }
     },
@@ -2978,14 +2977,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "workspace-controls-and-product-qualification",
       "record_id": "training-portfolio-journey",
-      "source_definition_digest": "1dd017292a0d2c75833564953387f6f9707a65342c816950e08f1a7d651dbfe0",
+      "source_definition_digest": "5f3280bcc5692c1c364efbffc24287e7bf656cf81bb851596f512049d70e7724",
       "user_description": {
-        "title": "Qualify training journeys from written goals",
-        "purpose": "Run repeated complete training journeys on the current real hosts.",
+        "title": "Test model training from a written request",
+        "purpose": "Run a small training task in both apps, check progress, review the resulting model, and save it after separate approval.",
         "scope": [
-          "Use the maintained frontier client and deterministic cases with the approved workflow-only testing policy and declared thresholds.",
-          "Measure outcome, tools, clarification, latency, resources, compatibility and revocation. Preserve actual runtime, permission and cleanup qualification.",
-          "Keep excluded accuracy scoring excluded and missing evidence pending."
+          "Use the existing test model and keep the approved resource and time limits.",
+          "Confirm the worker has stopped and its temporary files are cleaned up.",
+          "Check the workflow and record any missing evidence. Model accuracy has its own tests."
         ]
       }
     },
@@ -2994,14 +2993,13 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "workspace-controls-and-product-qualification",
       "record_id": "asset-publishing-portfolio-journey",
-      "source_definition_digest": "72034a6e5f8e5be2fcd192c51172f0474ef2c2cb21d028466d2dd8f0c244611b",
+      "source_definition_digest": "affb2cd52d87a020dcfd4ea0625ef4d28673d54f462488ff8f8e9a91d65c9db1",
       "user_description": {
-        "title": "Qualify reuse and publishing from written goals",
-        "purpose": "Run repeated complete asset reuse, System build and publishing journeys on the current real hosts.",
+        "title": "Test asset reuse and publishing from a written request",
+        "purpose": "Reuse existing assets, build and test a system, then publish it to the approved workspace.",
         "scope": [
-          "Use the maintained frontier client and deterministic cases with declared thresholds for outcome, quality, latency and resources.",
-          "Test exact approvals, privacy, interruption, compatibility, revocation, bounded fallback and refusal without effects.",
-          "Retain actual facts and original owned cleanup. Fixtures do not replace host evidence."
+          "Verify the saved system runs as expected in the desktop and server apps.",
+          "Require separate publishing approval. Check that withdrawn access prevents publishing and that private data stays within the approved workspace."
         ]
       }
     },
@@ -3010,14 +3008,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "workspace-controls-and-product-qualification",
       "record_id": "final-current-candidate-qualification",
-      "source_definition_digest": "02279255cf2f19f13328bcfe286193a68058d86c2938b1c54e5ed43f4556da6d",
+      "source_definition_digest": "e0c58be2674d6fdaa5cccc2a73161b1ecfb479a8e13f2b00921c193422911af8",
       "user_description": {
-        "title": "Qualify the complete current roadmap",
-        "purpose": "Run final checks only after all implementation outcomes are recorded.",
+        "title": "Prepare the final roadmap tests",
+        "purpose": "Check which tools and app controls will be covered and prepare the required tests for the exact release under review.",
         "scope": [
-          "Reconcile capability, tool, route and schema claims, risks and actual controlled evidence. Run the required all-suite, repository and product build checks on the current candidate.",
-          "Obtain independent technical and security review. Verify denial of unauthorized data transfer, secret sharing, cross-scope effects, privilege changes and revoked presentation on supported hosts.",
-          "Keep missing host, provider or native evidence pending. Use the existing final overall approval workflow."
+          "Verify focused permission and refusal cases in the desktop and server apps.",
+          "List every required check for the combined run after the implementation tasks are complete.",
+          "Keep remaining Increment 2 and 3 checks and final approval visible."
         ]
       }
     },
@@ -3031,7 +3029,8 @@
         "title": "Cover workspace, settings and activity",
         "purpose": "Use authorized workspace, settings and activity features.",
         "scope": [
-          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+          "Use the selected workspace and the user's existing access.",
+          "Show settings, readiness, and task status. Open the existing setup screen when the user needs to act."
         ]
       }
     },
@@ -3045,7 +3044,8 @@
         "title": "Account for every major feature",
         "purpose": "Account for current agent support across the app.",
         "scope": [
-          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+          "List the assistant actions available in the desktop and browser apps.",
+          "Show which actions need approval and which the user must complete in the app."
         ]
       }
     },
@@ -3059,7 +3059,8 @@
         "title": "Run complete representative journeys",
         "purpose": "Qualify complete representative workflows on the current candidate.",
         "scope": [
-          "Keep the approved story and all its required technical checks. The visible tasks are pending outlines until ordered research and formal planning."
+          "Test written requests for Context search, training, and asset publishing.",
+          "Check results, permissions, and resource use on both apps before the final roadmap tests."
         ]
       }
     },
@@ -4123,6 +4124,128 @@
           "Check repeated requests, lost replies, resource refusals and safe cleanup.",
           "Keep a separate Save approval where the existing workflow requires it. Reuse the existing model views.",
           "Keep real-host qualification pending until the tests run. Do not add image-model work or repeat accepted accuracy tests."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "workspace-access-status",
+      "source_definition_digest": "796272b5a183c814aca33fc08dd84ced5f5e31ef5c8e9ad66d6d30a395e6567c",
+      "user_description": {
+        "title": "Show the current workspace and your access",
+        "purpose": "Show which workspace is selected and what access the signed-in user has there.",
+        "scope": [
+          "Use the selected workspace and the signed-in user's existing permissions.",
+          "Test when no workspace is selected, a session is out of date, or the requested workspace is outside the current scope."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "workspace-action-intent",
+      "source_definition_digest": "5532d583fca11bde0dea296f8aa3ad7c5fa794bf5e880a9ccead08162695aeca",
+      "user_description": {
+        "title": "Prepare a workspace action for approval",
+        "purpose": "Show the proposed workspace action and what it would change before it can run.",
+        "scope": [
+          "Use the exact action, workspace name, Foundation reference, organization, and user.",
+          "Require an explicit workspace selection. Keep the action status available after it is saved.",
+          "Reject incomplete plans before making changes. Keep existing permission rules."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "desktop-workspace-action",
+      "source_definition_digest": "93c63f611ec2487054c95de5ff416ed480a6ec86fe66441a2ff68d25b82d2137",
+      "user_description": {
+        "title": "Run approved workspace actions in the desktop app",
+        "purpose": "Run the exact approved action through the desktop app's existing workspace controls.",
+        "scope": [
+          "Check the current user's access and the approved action before running it.",
+          "Confirm the original result before retrying an action. Create, select, or assign a workspace only when the user explicitly requests it."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "managed-workspace-action",
+      "source_definition_digest": "6464c7eb18fb7ff152542c16cc448413c577f6b8240e50c4848567cf57f849c8",
+      "user_description": {
+        "title": "Run approved workspace actions in the server app",
+        "purpose": "Run the exact approved action for the signed-in user's active organization.",
+        "scope": [
+          "Check the user's current role. Open the browser for an authorized handoff when the request needs access to another scope.",
+          "Test that saved changes stay in the correct workspace. Reject actions when access is withdrawn, a session is out of date, or the requested workspace is outside the approved scope."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "workspace-settings-readiness",
+      "source_definition_digest": "8240db0bbf620386f74cfd4b7d976d93d97e43342051ba63d74d2f4a59080e37",
+      "user_description": {
+        "title": "Show settings and what is ready to use",
+        "purpose": "Show approved settings and which features are ready in the current workspace.",
+        "scope": [
+          "Use the current user's access. Keep credentials, file locations, and private deployment details out of the result.",
+          "Reject unauthorized requests and unexpected values. Keep this check read-only and leave runtimes off unless separately started."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "workspace-task-activity",
+      "source_definition_digest": "8e5014a285b5c582edda78bbf6c4b03197887fabb357feadca9b8dc50b45db97",
+      "user_description": {
+        "title": "Show updates for the current task",
+        "purpose": "Show the status and a short summary for the task the user is authorized to view.",
+        "scope": [
+          "Stop showing updates when access to the task is withdrawn.",
+          "Keep other tasks and raw error details out of the result. Reuse the existing notification system."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "capability-matrix-contract",
+      "source_definition_digest": "3d7feff73633e1c9ad339e31cda0a6048ed02ef146407ddfae6decdd92807147",
+      "user_description": {
+        "title": "Define the format for the app capability list",
+        "purpose": "Define a versioned record that shows what the assistant can do in each app and configured mode.",
+        "scope": [
+          "List which actions the assistant can read, plan, run with approval, or show in the app. Mark actions that only the user can take.",
+          "Link each entry to the supported tool definition and the checks that verify it."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "record_id": "portfolio-test-policy",
+      "source_definition_digest": "ca041ed96a32ddca171e51c2cdeaa1c6d550ea45d4640468929dc855aaa0222f",
+      "user_description": {
+        "title": "Set pass rules for the three written-request tests",
+        "purpose": "Define success, limits, and refusal cases before testing Context, training, and publishing requests.",
+        "scope": [
+          "Use the existing guarded test setup for the desktop and server apps.",
+          "Record the result, tool use, follow-up questions, time, resource use, compatibility, and what happens when access is withdrawn.",
+          "Use repeatable tests for the supported chat connection. Leave live paid-service checks outside this test run."
         ]
       }
     }
