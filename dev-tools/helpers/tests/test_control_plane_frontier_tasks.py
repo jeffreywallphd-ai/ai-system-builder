@@ -141,5 +141,20 @@ class SetupHandoffRoutingTests(unittest.TestCase):
         self.assertIn(guide_path, routing)
 
 
+class CapabilityMapRoutingTests(unittest.TestCase):
+    def test_capability_map_format_runs_only_fixed_documentation_and_selector_checks(self):
+        scope = catalog.HEADLESS_CAPABILITY_MAP_SCOPE
+        required = ["documentation", "agent-support"]
+        checks = selected(paths=scope, required=required)
+        self.assertEqual(set(checks), catalog.HEADLESS_CAPABILITY_MAP_CHECKS)
+        self.assertEqual(checks["headless-capability-map-contract"]["argv"][-1], catalog.HEADLESS_CAPABILITY_MAP_TEST)
+        self.assertIn(catalog.HEADLESS_CAPABILITY_MAP_CONTROLLER, checks["control-plane"]["argv"])
+        wider = selected(paths=(*scope, "apps/thin-client/src/App.tsx"), required=required)
+        self.assertNotIn(catalog.HEADLESS_CAPABILITY_MAP_CONTROLLER, wider["control-plane"]["argv"])
+        with patch.object(catalog, "_asset_bridge_only", return_value=False):
+            fallback = selected(paths=scope, required=required)
+        self.assertNotIn(catalog.HEADLESS_CAPABILITY_MAP_CONTROLLER, fallback["control-plane"]["argv"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,108 @@
+{
+  "schema_version": "headless-capability-map-v1",
+  "coverage": "initial",
+  "capabilities": [
+    {
+      "id": "workspace.active-status",
+      "area": "workspaces",
+      "label": "Confirm access to the selected workspace",
+      "interaction": "read",
+      "hosts": {
+        "desktop": [
+          {
+            "channel": "mcp",
+            "mode": "plan-review",
+            "availability": "available",
+            "requirement": "Use the verified Desktop pairing for the exact active workspace. The original Workspace read policy applies.",
+            "selector": {"tool": "aisb_host_describe", "profile": null, "pointer": "/properties/workspaceStatus"},
+            "evidence": {
+              "owner": "modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts",
+              "test": "modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts"
+            }
+          }
+        ],
+        "managed": [
+          {
+            "channel": "mcp",
+            "mode": "managed-plan-review",
+            "availability": "available",
+            "requirement": "Use the verified plan registration for the selected organization and active workspace. The original Workspace read policy applies.",
+            "selector": {"tool": "aisb_host_describe", "profile": null, "pointer": "/properties/workspaceStatus"},
+            "evidence": {
+              "owner": "modules/hosts/server/composition/composeManagedAgentReads.ts",
+              "test": "modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "settings.runtime-preferences",
+      "area": "settings",
+      "label": "Read safe runtime preferences",
+      "interaction": "read",
+      "hosts": {
+        "desktop": [
+          {
+            "channel": "assistant",
+            "mode": "built-in",
+            "availability": "conditional",
+            "requirement": "Use the current built-in assistant session. Workspace, Settings and Runtime read permissions apply. The reply includes preferences and retained Python status.",
+            "selector": {"tool": "aisb_host_describe", "profile": null, "pointer": "/properties/settingsReadiness"},
+            "evidence": {
+              "owner": "modules/hosts/desktop/composition/composeDesktopHost.ts",
+              "test": "modules/hosts/desktop/composition/tests/desktop-headless-settings-readiness.unit.test.ts"
+            }
+          }
+        ],
+        "managed": [
+          {
+            "channel": "assistant",
+            "mode": "built-in",
+            "availability": "conditional",
+            "requirement": "Use a supported server host with the built-in assistant configured. Its current Workspace, Settings and Runtime read permissions apply.",
+            "selector": {"tool": "aisb_host_describe", "profile": null, "pointer": "/properties/settingsReadiness"},
+            "evidence": {
+              "owner": "modules/hosts/server/composition/composeServerHost.ts",
+              "test": "modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "settings.configure-assistant-key",
+      "area": "settings",
+      "label": "Set up the assistant API key",
+      "interaction": "user-only",
+      "hosts": {
+        "desktop": [
+          {
+            "channel": "app-ui",
+            "mode": "interactive",
+            "availability": "available",
+            "requirement": "The authorized person opens Settings and enters the key in AI assistant.",
+            "selector": null,
+            "evidence": {
+              "owner": "apps/desktop/src/renderer/pages/SettingsPage.tsx",
+              "test": "apps/desktop/src/renderer/features/settings/tests/settings-page.unit.test.tsx"
+            }
+          }
+        ],
+        "managed": [
+          {
+            "channel": "app-ui",
+            "mode": "interactive",
+            "availability": "conditional",
+            "requirement": "A user with Settings write permission enters the key in AI assistant for the active organization.",
+            "selector": null,
+            "evidence": {
+              "owner": "apps/thin-client/src/pages/SettingsPage.tsx",
+              "test": "apps/thin-client/src/pages/tests/assistant-settings.ui.test.tsx"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
