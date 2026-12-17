@@ -56,3 +56,23 @@ class SettingsReadinessRoutingTests(unittest.TestCase):
         self.assertIn("headless-desktop-workspace-tools-reference", selected)
         with patch.object(catalog, "_DeferredSupport", return_value=True), patch.object(catalog, "_asset_bridge_only", return_value=False):
             self.assertNotIn(catalog.HEADLESS_SETTINGS_READINESS_CONTROLLER, checks(scope)["control-plane"]["argv"])
+
+    def test_exact_external_refusal_keeps_runtime_and_strict_wire_checks(self):
+        scope = catalog.EXTERNAL_SETTINGS_SCOPE
+        with patch.object(catalog, "_DeferredSupport", return_value=True), patch.object(catalog, "_asset_bridge_only", return_value=True):
+            selected = checks(scope, (*REQUIRED, catalog.EXTERNAL_SETTINGS_BOUNDARY))
+        self.assertEqual(set(selected), catalog.EXTERNAL_SETTINGS_CHECKS)
+        self.assertIn(catalog.APP_SETTINGS_READINESS_CHANGED_TESTS[1], selected[catalog.EXTERNAL_SETTINGS_BOUNDARY]["argv"])
+        self.assertIn(catalog.EXTERNAL_SETTINGS_FORWARDER, selected["headless-training-public-desktop-mcp-types"]["argv"])
+        self.assertIn(catalog.HEADLESS_SETTINGS_READINESS_CONTROLLER, selected["control-plane"]["argv"])
+
+    def test_external_refusal_never_narrows_other_forwarder_or_explicit_full_checks(self):
+        scope = catalog.EXTERNAL_SETTINGS_SCOPE
+        required = (*REQUIRED, catalog.EXTERNAL_SETTINGS_BOUNDARY)
+        with patch.object(catalog, "_DeferredSupport", return_value=True), patch.object(catalog, "_asset_bridge_only", return_value=True):
+            for paths, requested in ((scope, REQUIRED), (scope, (*required, "control-plane")),
+                                     ((*scope, "modules/hosts/server/composition/composeServerHost.ts"), required)):
+                self.assertNotEqual(set(checks(paths, requested)), catalog.EXTERNAL_SETTINGS_CHECKS)
+        for guard in ("_DeferredSupport", "_asset_bridge_only"):
+            with self.subTest(guard=guard), patch.object(catalog, guard, return_value=False):
+                self.assertNotEqual(set(checks(scope, required)), catalog.EXTERNAL_SETTINGS_CHECKS)

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
+import https from "node:https";
+import {syncBuiltinESMExports} from "node:module";
 import {test} from "node:test";
 
 import {createHeadlessToolBroker} from "../createHeadlessToolBroker";
 import {HEADLESS_TOOL_DISCOVERY_BYTES, HEADLESS_TOOL_MAX_PER_MODE} from "../headlessToolCatalogLimits";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {readHeadlessWorkspaceFoundationReference} from "../../../../contracts/headless/headless-workspace-action";
-import {HEADLESS_CONTRACT_VERSION} from "../../../../contracts/headless";
+import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId} from "../../../../contracts/headless";
 
 const scope = {hostIncarnationId: randomUUID(), workspaceId: createWorkspaceId("workspace.source")};
 const fixtureFoundation = readHeadlessWorkspaceFoundationReference({packId: "system.foundation", packVersion: "3.0.0"});
@@ -51,6 +53,37 @@ test("Only active app profiles add Settings readiness to the existing read tool"
     const rejected = await app.call(describe({settingsReadiness: true}), control());
     assert.ok(rejected.kind === "reply");
     assert.deepEqual(JSON.parse(rejected.resultJson), {ok: false, code: "headless.unavailable"});
+  }
+});
+
+test("Both external connectors refuse private Settings reads before transport", async () => {
+  const originalRequest = https.request;
+  let dispatched = 0;
+  https.request = () => { dispatched++; throw new Error("A private Settings read reached transport."); };
+  syncBuiltinESMExports();
+  try {
+    const {createHeadlessMcpReadForwarder, createManagedHeadlessMcpReadForwarder} =
+      await import("../createHeadlessMcpReadForwarder.mjs");
+    const origin = "https://127.0.0.1:12345";
+    const credential = "a".repeat(43);
+    const {hostIncarnationId, workspaceId} = scope;
+    assert.ok(isHeadlessHostIncarnationId(hostIncarnationId));
+    for (const planReview of [false, true]) {
+      const desktop = createHeadlessMcpReadForwarder(origin, "a".repeat(64), credential, false, false, false, planReview);
+      const managed = createManagedHeadlessMcpReadForwarder({httpsOrigin: origin, credential,
+        organizationId: "organization.synthetic", workspaceId}, false, false, false, planReview);
+      assert.ok(desktop && managed);
+      for (const forward of [desktop, managed]) {
+        const denied = {ok: false, code: "headless.forbidden"};
+        assert.deepEqual(await forward({version: HEADLESS_CONTRACT_VERSION, operation: "app.settings-readiness", input: {}}), denied);
+        assert.deepEqual(await forward({version: HEADLESS_CONTRACT_VERSION, operation: "settings.readiness",
+          input: {hostIncarnationId, workspaceId}}), denied);
+      }
+    }
+    assert.equal(dispatched, 0);
+  } finally {
+    https.request = originalRequest;
+    syncBuiltinESMExports();
   }
 });
 

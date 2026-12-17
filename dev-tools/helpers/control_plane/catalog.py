@@ -64206,6 +64206,20 @@ APP_SETTINGS_READINESS_SCOPE = (*APP_SETTINGS_READINESS_GUARDS, *APP_SETTINGS_RE
 APP_SETTINGS_READINESS_PROFILES = MANAGED_SETTINGS_READINESS_PROFILES | {
     "headless-app-settings-readiness-test", "headless-desktop-workspace-tools-reference"}
 APP_SETTINGS_READINESS_CHECKS = APP_SETTINGS_READINESS_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+
+EXTERNAL_SETTINGS_BOUNDARY = "headless-app-settings-readiness-test"
+EXTERNAL_SETTINGS_FORWARDER = "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts"
+EXTERNAL_SETTINGS_GUARDS = {
+    EXTERNAL_SETTINGS_FORWARDER: ('1f500c27db8b7ff413d1df7b64258d473ad112d87b2d78d7d8709abfe025060f', (('    if (input.operation === "app.settings-readiness" || input.operation === "settings.readiness")\n      return {ok: false, code: "headless.forbidden"};\n', ""),)),
+}
+EXTERNAL_SETTINGS_SCOPE = (EXTERNAL_SETTINGS_FORWARDER, APP_SETTINGS_READINESS_CHANGED_TESTS[1],
+    "modules/adapters/transport/headless-mcp/README.md",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_settings_readiness.py")
+EXTERNAL_SETTINGS_CHECKS = {
+    EXTERNAL_SETTINGS_BOUNDARY, "headless-training-public-desktop-mcp-types",
+    "control-plane", "documentation", "agent-support", "architecture",
+}
 CURRENT_TASK_PUBLICATION_GUARDS = {
     "modules/contracts/frontier-assistant/owned-assistant-tasks.ts": ("2afd9706a9504cc92f5afc5a60e05c31288ce9fe0189f27f60e4095b525d3d51", ()),
     "modules/hosts/shared/composition/composeInAppAssistantTasks.ts": ("3419888e4d1629992dc87536d7bfb36e8e25626eb56f3c45f273d5b490690546", ()),
@@ -64349,6 +64363,7 @@ PUBLISHED_FORM_CHECKS.update({
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *APP_SETTINGS_READINESS_TESTS),
         "timeout": 180,
     },
+
     "headless-setup-handoff-node": {
         "sources": SETUP_HANDOFF_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *SETUP_HANDOFF_NODE_TESTS),
@@ -69806,6 +69821,21 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else APP_SETTINGS_READINESS_PROFILES
             covered[name] = sorted(set(covered[name]) & APP_SETTINGS_READINESS_CHECKS | related)
+
+    if (EXTERNAL_SETTINGS_BOUNDARY in explicit_required
+            and set(paths) == set(EXTERNAL_SETTINGS_SCOPE)
+            and explicit_required <= EXTERNAL_SETTINGS_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, (*EXTERNAL_SETTINGS_SCOPE, *APP_SETTINGS_READINESS_TESTS,
+                *(name for name in TRAINING_PUBLIC_DESKTOP_CODE if name.endswith(".mts"))))
+            and _asset_bridge_only(root, paths, EXTERNAL_SETTINGS_GUARDS)):
+        selected = [check for check in checks if check["id"] in EXTERNAL_SETTINGS_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_SETTINGS_READINESS_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                EXTERNAL_SETTINGS_BOUNDARY, "headless-training-public-desktop-mcp-types"}
+            covered[name] = sorted(set(covered[name]) & EXTERNAL_SETTINGS_CHECKS | related)
     if (len(paths) == len(CURRENT_TASK_PUBLICATION_SCOPE) and set(paths) == set(CURRENT_TASK_PUBLICATION_SCOPE)
             and explicit_required <= CURRENT_TASK_PUBLICATION_CHECKS - {"control-plane"}
             and _DeferredSupport(root, tuple(dict.fromkeys(CURRENT_TASK_PUBLICATION_SCOPE + FRONTIER_TASKS_NODE_TESTS + FRONTIER_TASKS_UI_TESTS)))

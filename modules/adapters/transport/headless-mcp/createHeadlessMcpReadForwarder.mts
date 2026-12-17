@@ -569,6 +569,8 @@ function createForwarder(options: {
       copiedInput = copied.request;
     }
     const input = copiedInput;
+    if (input.operation === "app.settings-readiness" || input.operation === "settings.readiness")
+      return {ok: false, code: "headless.forbidden"};
     if (input.operation === "models.cancel-image" || headless.isHeadlessImageReadOperation(input.operation)) {
       if (!options.allowImageActions||!options.planReviewAddress||!options.imageTaskControlAddress)return {ok:false,code:"headless.forbidden"};
       const cancelling=input.operation==="models.cancel-image";

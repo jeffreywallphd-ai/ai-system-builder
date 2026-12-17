@@ -7,7 +7,7 @@ to read the runtime preferences for its selected workspace. The app binds the
 request to the current chat session, so the assistant does not supply a host
 or workspace ID. The reply contains only the device and precision preferences,
 image processor preference, and last observed Python status. The external
-connector tool profiles retain their existing inputs.
+connectors refuse both internal readiness operations before making a request.
 
 ## Workspace actions
 
