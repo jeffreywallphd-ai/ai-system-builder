@@ -624,6 +624,36 @@
       "limitations": [
         "Desktop and server approval connections still need their own tests. This evidence supports the workspace task and leaves task and criterion completion pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-desktop-workspace-approval-contract",
+      "work_criteria": [
+        "workspace-approval-contract-bound"
+      ],
+      "receipt_digest": "c637e5f4790e0aac949e5ae8b16e32784ec75e119ce08eafe2317f1fb98b6aa5",
+      "review_digest": "e531ac643a19cd41a0857b523632776d5e463a7767fe9fa80434484e7277ac0d",
+      "scope": "The app prepares one exact workspace change for approval. Its workspace code checks the same action again before saving and shows only the workspace reference that matches the approved change.",
+      "limitations": [
+        "Desktop and server approval connections still need their own tests. This evidence supports the workspace task and leaves task and criterion completion pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-desktop-workspace-approval-contract",
+      "work_criteria": [
+        "workspace-approval-contract-bound"
+      ],
+      "receipt_digest": "c637e5f4790e0aac949e5ae8b16e32784ec75e119ce08eafe2317f1fb98b6aa5",
+      "review_digest": "e531ac643a19cd41a0857b523632776d5e463a7767fe9fa80434484e7277ac0d",
+      "scope": "The app prepares one exact workspace change for approval. Its workspace code checks the same action again before saving and shows only the workspace reference that matches the approved change.",
+      "limitations": [
+        "Desktop and server approval connections still need their own tests. This evidence supports the workspace task and leaves task and criterion completion pending."
+      ]
     }
   ]
 }
