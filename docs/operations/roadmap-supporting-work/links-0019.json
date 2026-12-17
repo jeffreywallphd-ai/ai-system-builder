@@ -999,6 +999,51 @@
       "limitations": [
         "This is the reviewed evidence scorer. It does not establish a native test result, prove report provenance, or qualify the last increment or full roadmap. The exact original host checks and separate review remain required."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-training-preapproval-witness",
+      "work_criteria": [
+        "unconfirmed-training-requires-owner-evidence"
+      ],
+      "receipt_digest": "d749cb90c41ad737e23a257d44ba6cfc0b964b9338c69039da24b63d6efbea5c",
+      "review_digest": "7f1cf96c45feb16839f5dcd12918454b773c7e57d8344aa7d49d33b622a6451a",
+      "scope": "The training verifier requires matching owner observations of the pending decision and absent effect when the client result is unconfirmed.",
+      "limitations": [
+        "Synthetic checks cover missing, changed, unavailable and malformed evidence. Actual packaged Desktop and server training remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-original-owner-probes-r2",
+      "work_criteria": [
+        "original-services-withhold-training-and-save"
+      ],
+      "receipt_digest": "fade8957097ad40bfa4b7a584af3e240be78c774319fce34968b824e409d5e4c",
+      "review_digest": "5c6356669fb60feb82870ef5d59a2d1591cd53f74034ba49b05a9717136d189c",
+      "scope": "Original local Desktop and Managed service fixtures confirmed pending training refusals and no owned training attempt or server model Save.",
+      "limitations": [
+        "The Desktop test did not open Electron. The server fixture used a synthetic worker. These results support the approval checks and do not qualify real training."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-training-trial-lineage",
+      "work_criteria": [
+        "match-the-original-training-result"
+      ],
+      "receipt_digest": "727502809a4984fa22fba083c2bc9a5508459a3a7aff9dad65fa263ef6f5d757",
+      "review_digest": "3cb9e91ec5bb197fef24c5ad0251760c6811aef22413822a94c5cd0a8c027358",
+      "scope": "The training portfolio test correlates the exact approved start, current progress, selected model revision and dataset, candidate review and committed Save digest.",
+      "limitations": [
+        "These deterministic tests reject mismatched observations. They do not establish packaged host training, resource or original worker cleanup."
+      ]
     }
   ]
 }

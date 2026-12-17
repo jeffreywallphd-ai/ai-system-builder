@@ -9511,6 +9511,68 @@
           "The agent must check those test records before it can complete qualification."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "8653ab37382cdca214c091e387854a815a22d9353613646486d6e8c1dbe77523",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "An unclear reply needs proof from the original service that the request stayed pending and made no change."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d7a9759bd35721db7f86b73e2b1e42598e690246c63b0dbbe8e4fbbcbe58a371",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests use synthetic evidence. The agent must still test training in the packaged desktop app and the server app."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "1e5d73cdd7657805e342f9963e18bf4e19dd7e88b64befab417bad2a23bd649c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop service recorded no training attempt before approval.",
+          "The server refused requests to start training or save a model when the request lacked its own approval."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "0cf31a7c05bc4d6f7d3980b89266cc0a389030de9b4dd77abfa3251db08978ac",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These service tests ran without training a model. The agent must still test the full process in both apps."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "e45428d7c6c8d7ef5439a447e8b768e0019e182fa43a6fca550ff9922fdb60c2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test checks that progress, the review, and the saved model belong to the same training task.",
+          "The review must identify the original model revision and the exact dataset version."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "6f3c13256c2f41392ddd518f54cee5e38d5d2912e59e1047bdebe859ad05134f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This check uses sample replies. The agent must still run the real training and cleanup tests in both apps."
+        ]
+      }
     }
   ]
 }
