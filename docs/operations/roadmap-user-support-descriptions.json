@@ -9420,6 +9420,52 @@
           "At this checkpoint, tests in the packaged desktop app, the paired-app publishing task, and final roadmap qualification were still pending."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "af4cb78d7974c2da04a9d250cda628b9db3f09b86cba0cbdbe9c3297dbbc2bd5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "All 100 saved changes, previews and revocations passed in the local browser.",
+          "At the 95th percentile, changes appeared in 920.5 ms, previews appeared in 970.1 ms, and revoking restored manual controls in 5.6 ms.",
+          "The test database stopped after the run."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "bd04f9cbe54a58b886c6811a3185aecc9b887605c93323d8205294879b46c02d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop timing checks and the final comparison of both apps still need evidence.",
+          "The measured timings apply to the local test setup."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "13cd89e8d75955991e13ee60626c807510775b0e98f27d2d4fbaf53c2b351a88",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Revoking the first browser left its saved view closed.",
+          "The second browser showed the exact newly saved system. Repeating the request returned the same saved system.",
+          "The test database stopped after the run."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "706d9bba8ead2e91f7d3494a6f25c43c85eceb099301a6c6a4502b667aed003e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This check covers two local browser windows.",
+          "The packaged Desktop comparison still needs its own evidence."
+        ]
+      }
     }
   ]
 }

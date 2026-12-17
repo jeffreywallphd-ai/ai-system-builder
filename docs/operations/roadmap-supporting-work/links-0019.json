@@ -924,6 +924,36 @@
       "limitations": [
         "The Desktop case is checked for source compatibility and discovery. Its real app runs, paired-host Task 13 closure and final roadmap qualification remain pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "server-browser-and-delivery-qualification",
+      "criterion_id": "host-specific-targets-and-bounds",
+      "work_id": "headless-browser-timing-settings-locator",
+      "work_criteria": [
+        "browser-revoke-observes-exact-settings"
+      ],
+      "receipt_digest": "e75d74618712ccf6125b6b7cc9c37697d0ebe9c120adde6a6aa3f18785ab61fc",
+      "review_digest": "83039945db1da7e3966e2b6e5d8334dc5d4d7118a7916255a1219cc970907e7d",
+      "scope": "The local Chrome, server and PostgreSQL fixture passed 100 saved changes, presentations and revokes. Measured p95 was 920.5 ms for the visible save, 970.1 ms for warm presentation and 5.6 ms for local revoke. Maximum local revoke was 8.1 ms. The test database stopped. Evidence SHA-256 a44118ca689a16534b06ce64ee50737a41d26bce1de9e2caa034caeb8377ca30.",
+      "limitations": [
+        "This is local browser evidence for the tested candidate. Desktop measurements and exact paired-host qualification remain pending. It supplies no wide-area or production timing claim."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "server-browser-and-delivery-qualification",
+      "criterion_id": "browser-real-host-and-parity",
+      "work_id": "headless-browser-independent-window-saved-reveal",
+      "work_criteria": [
+        "independent-browser-awaits-exact-reveal"
+      ],
+      "receipt_digest": "f9c8f3f50b1bcbd4c6a8c05f0e0daae22369a617c51872f06b937b3ebfaaa39a",
+      "review_digest": "9d859d4030d6cd31f5ce3a2aee8beccc322d5ff03d2609864a88f617e3ba44fb",
+      "scope": "Two independent browsers held separate approvals. The first browser stopped showing the saved view when its approval was withdrawn. The second browser displayed the exact newly saved system and revision. Replay returned the original saved system. The test database stopped. Evidence SHA-256 997d8269c4e5cb795529947f68dbeb552f2bd35d29762d987517406d3666ff3c.",
+      "limitations": [
+        "This scenario covers two local browser windows. Exact packaged Desktop parity and final qualification are separate."
+      ]
     }
   ]
 }
