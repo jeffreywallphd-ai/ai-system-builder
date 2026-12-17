@@ -954,6 +954,36 @@
       "limitations": [
         "This scenario covers two local browser windows. Exact packaged Desktop parity and final qualification are separate."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-training-portfolio-observation",
+      "work_criteria": [
+        "bounded-training-portfolio-source-support"
+      ],
+      "receipt_digest": "8f0dc4eda0ef625b20a41dd56a85f95418f1a4c3a333756d79f348193a8978b5",
+      "review_digest": "b38e7cecd19705f43aa9b312c8a08cca8e178a5e7d6c8123ff473e76e7c52e73",
+      "scope": "Training portfolio workflow tests used synthetic replies. They measured action and poll counts, checked progress, rejected a reused training fingerprint before requesting Save approval, and checked that a withdrawn scope could no longer read the candidate. The existing workflow, strict types, documentation and scoped routing checks passed.",
+      "limitations": [
+        "No model ran. This checkpoint covers the measurement and refusal checks. The guarded Desktop and server training journeys, native cleanup, exact trained result and final roadmap qualification still need their own evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-training-portfolio-observation",
+      "work_criteria": [
+        "bounded-training-portfolio-source-support"
+      ],
+      "receipt_digest": "8f0dc4eda0ef625b20a41dd56a85f95418f1a4c3a333756d79f348193a8978b5",
+      "review_digest": "b38e7cecd19705f43aa9b312c8a08cca8e178a5e7d6c8123ff473e76e7c52e73",
+      "scope": "Training portfolio workflow tests used synthetic replies. They measured action and poll counts, checked progress, rejected a reused training fingerprint before requesting Save approval, and checked that a withdrawn scope could no longer read the candidate. The existing workflow, strict types, documentation and scoped routing checks passed.",
+      "limitations": [
+        "No model ran. This checkpoint covers the measurement and refusal checks. The guarded Desktop and server training journeys, native cleanup, exact trained result and final roadmap qualification still need their own evidence."
+      ]
     }
   ]
 }

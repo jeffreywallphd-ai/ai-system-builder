@@ -9466,6 +9466,29 @@
           "The packaged Desktop comparison still needs its own evidence."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d7be8429e1cfb2dd6dcb092eef1a67a5df9f9743412e505d6b50e76e5737d464",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The training workflow tests use simulated replies to check progress, time, and requests.",
+          "The tests reject reuse of a training approval before they ask to save a model.",
+          "The tests check that the app refuses a new request to read the training result after access is withdrawn."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c48eb7b5f64b17726a6f765580e7fc1847270bfdbd79e4b3854ae0770a372124",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must run the guarded training tests in both apps and check that temporary files are cleaned up.",
+          "The simulated tests make no claim about the trained model or the full roadmap."
+        ]
+      }
     }
   ]
 }
