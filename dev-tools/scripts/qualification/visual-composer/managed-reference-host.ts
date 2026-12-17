@@ -24,6 +24,9 @@ import { CONTEXT_FIXTURE_MODEL, CONTEXT_FIXTURE_MODEL_RECORD, installManagedCont
 import { assertIsolatedPostgresInspection, assertOwnedWorkerObservation, assertOwnedDatasetWorkerIdentity, closeOwnedManagedServer } from "./managed-reference-lifecycle.mjs";
 import {createManagedReferenceHttpFailure} from "./managed-reference-http-error";
 import {readManagedSystemReadObservation, type ManagedSystemReadObservation} from "./managed-system-read-observation";
+import {trackManagedTrainingController} from "./managed-training-portfolio-controller";
+import {ownFreshTrainingDirectory} from "./owned-training-profile-directory";
+import {takeManagedTrainingAdmission, type startAdmittedTrainingPortfolio} from "../headless-model-hosts/training-portfolio-admission.mjs";
 import {installManagedPretrainedSystemInput, type ManagedPretrainedShutdownProof} from "./managed-pretrained-system-fixture";
 import {PRETRAINED_SYSTEM_MODEL_ID, PRETRAINED_SYSTEM_MODEL_RECORD} from "./headless-pretrained-system-fixture";
 import {readManagedAssistantFixtureSelection} from "./managed-assistant-workflow-profile";
@@ -152,10 +155,19 @@ export async function startManagedReferenceHost(databaseReference: string,
     readonly headlessProvidedDatasets?: boolean;
     readonly headlessContext?: boolean;
     readonly headlessImageWorkflow?: boolean;
+    readonly headlessTrainingPortfolio?: Awaited<ReturnType<typeof startAdmittedTrainingPortfolio>>;
     readonly headlessAssistantWorkflow?: AssistantWorkflowLoopbackSelection;
     readonly headlessBrowserPresentation?: boolean; readonly headlessMembershipLoss?: boolean; readonly headlessRollback?: boolean } = {}) {
   const imageWorkflow=managedImageWorkflowEnabled(options);
   const pretrainedSystem = managedPretrainedSystemEnabled(options);
+  const trainingAdmission = options.headlessTrainingPortfolio && takeManagedTrainingAdmission(options.headlessTrainingPortfolio);
+  const trainingPortfolio = trainingAdmission !== undefined;
+  assert.ok(!trainingPortfolio || (options.headlessAgent === true && options.headlessBrowser === true &&
+    options.headlessPlanReview === true && options.headlessBrowserPresentation === true && options.headlessMembershipLoss === true &&
+    !imageWorkflow && !pretrainedSystem && !options.headlessAssistantWorkflow && !options.headlessAssetWorkflow &&
+    !options.headlessSystemWorkflow && !options.headlessDelivery && !options.headlessContext && !options.headlessProvidedDatasets &&
+    !options.headlessSystemPortfolio && !options.headlessRollback), "The fixed training fixture needs its own Managed browser and approval owner.");
+  const trainingController = trainingPortfolio ? trackManagedTrainingController() : undefined;
   assert.ok(!imageWorkflow||options.headlessMembershipLoss===true,"The image fixture requires current membership withdrawal.");
   const assistantFixture = options.headlessAssistantWorkflow === undefined ? undefined
     : readManagedAssistantFixtureSelection(options.headlessAssistantWorkflow);
@@ -175,11 +187,14 @@ export async function startManagedReferenceHost(databaseReference: string,
   assert.ok(!options.headlessRollback || options.headlessBrowserPresentation &&
     process.env.MANAGED_HEADLESS_BROWSER_ROLLBACK === "1");
   const root = path.resolve(process.cwd());
+  if (trainingPortfolio) assert.equal(options.headlessTrainingPortfolio?.root, root);
   const id = randomUUID().replaceAll("-", "");
   const runRoot = path.join(root, "artifacts/qualification/visual-composer/d", `managed-${id}`);
   const imageRun=imageWorkflow?await allocateManagedImageRun(root,id):undefined;
   if(imageRun)assert.equal(imageRun.runRoot,runRoot);else await mkdir(runRoot, {recursive: false});
+  const trainingDirectory = trainingController ? ownFreshTrainingDirectory(runRoot) : undefined;
   const sourceRevision = await readAssetSystemSourceIdentity(root);
+  if (trainingAdmission) assert.equal(sourceRevision, trainingAdmission.source_revision);
   const privatePath = await ownedInput(root, databaseReference, /^\.local-codex\/managed-reference\/[a-f0-9]{16}\/private-state\.json$/);
   const fixture = JSON.parse(await readFile(privatePath, "utf8"));
   assert.match(fixture.container, /^[a-f0-9]{64}$/);
@@ -362,7 +377,8 @@ export async function startManagedReferenceHost(databaseReference: string,
     if (options.headlessSystemWorkflow) Object.assign(environment, {
       MANAGED_REFERENCE_SYSTEM_WORKFLOW: "1", MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL: adminUrl,
     });
-    Object.assign(environment, {MANAGED_REFERENCE_ASSISTANT_WORKFLOW: assistantFixture ? "1" : "0"});
+    Object.assign(environment, {MANAGED_REFERENCE_ASSISTANT_WORKFLOW: assistantFixture ? "1" : "0",
+      MANAGED_REFERENCE_TRAINING_PORTFOLIO: trainingPortfolio ? "1" : undefined});
     if (options.headlessProvidedDatasets) {
       await assertCurrentProvidedDatasetWorker(root);
       checks.provided_dataset_entry_and_mapper_match_current_source = true;
@@ -406,6 +422,28 @@ export async function startManagedReferenceHost(databaseReference: string,
       MANAGED_REFERENCE_SERVE_BUILT_BROWSER: "1",
     });
     if (options.headlessBrowserPresentation) Object.assign(environment, {AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_PRESENTATION: "1"});
+    type TrainingFixture = Awaited<ReturnType<typeof import("./managed-training-portfolio-inputs").seedManagedTrainingPortfolioInputs>>;
+    let trainingFixture: Pick<TrainingFixture, "workspaceId" | "modelRecordId" | "dataset"> | undefined;
+    if (trainingPortfolio) {
+      assert.equal(process.platform, "win32");
+      await assertCurrentPackagedWorkerFiles(root, ["main.py", "native/windows_original_worker_launch.py", "tasks/train_model.py"]);
+      const seed = await openPostgresDatabase({config: resolvePostgresPoolConfig({DATABASE_URL: runtimeUrl, POSTGRES_SSL_MODE: "disable"}), migrate: false});
+      try {
+        const {seedManagedTrainingPortfolioInputs} = await import("./managed-training-portfolio-inputs");
+        const identity = {organizationId, principalId: createInternalPrincipalId({issuer: issuerOrigin, subject})};
+        const selected = await seedManagedTrainingPortfolioInputs({root, runId: id, sourceRevision, originalDocuments: seed.documents,
+          identity, port: workerPort, environment: process.env});
+        assert.equal(selected.runtimeRoot, runtimeRoot);
+        const workerRoot = path.join(root, "out", "ai-system-builder-win32-x64", "resources", "worker");
+        const {offline, python, workspaceId, modelRecordId, dataset} = selected;
+        for (const key of ["ASB_HEADLESS_TRAINING_TEST_PYTHON", "ASB_HEADLESS_TRAINING_TEST_INPUT", "ASB_RUN_PUBLIC_MODEL_HOST_QUALIFICATION"])
+          delete offline[key];
+        Object.assign(environment, offline, {PYTHON_RUNTIME_COMMAND: python, PYTHON_RUNTIME_ARGS: "main.py",
+          PYTHON_RUNTIME_WORKER_DIR: workerRoot, PYTHON_RUNTIME_STARTUP_TIMEOUT_MS: undefined});
+        trainingFixture = {workspaceId, modelRecordId, dataset};
+      } finally {await seed.close();}
+      checks.training_current_inputs_registered = true;
+    }
     if(imageWorkflow){
       await mkdir(environment.SERVER_STORAGE_ROOT,{recursive:true});
       const seed=await openPostgresDatabase({config:resolvePostgresPoolConfig({DATABASE_URL:runtimeUrl,POSTGRES_SSL_MODE:"disable"}),migrate:false});
@@ -427,6 +465,7 @@ export async function startManagedReferenceHost(databaseReference: string,
       const datasetObservations = new Set(["readiness-ready", "readiness-denied", "owner-accepted", "owner-unconfirmed", "owner-threw"]);
       let observationCount = 0;
       child.on("message", message => {
+        trainingController?.receive(message);
         if (options.headlessSystemWorkflow) {
           const value = readManagedSystemReadObservation(message);
           if (value) {
@@ -509,6 +548,7 @@ export async function startManagedReferenceHost(databaseReference: string,
     function restartOwnedServer(env: typeof environment, recordSuccess: () => void) {
       assert.equal(imageWorkflow,false,"The image fixture owns one original server lifetime.");
       assert.equal(pretrainedSystem, false, "The input-only Model fixture is bound to one original host.");
+      assert.ok(!trainingController, "The training fixture owns one original server lifetime.");
       assert.ok(workerScenario === "immediate" && admitted && !stopped && !restartOperation && !restartFailed,
         "A managed restart requires a ready, owned persistence fixture.");
       restartOperation = (async () => {
@@ -679,6 +719,16 @@ export async function startManagedReferenceHost(databaseReference: string,
     } : undefined;
     const common = {runRoot, sourceRevision, token, serverOrigin, request, organizationId, fixtureWorkspaceId, workerCacheRoot: environment.HF_HUB_CACHE!,
       ownedHostPid: children[0]!.pid!, restartAssetsServer, stop, report,
+      ...(trainingFixture && trainingController && trainingDirectory ? {
+        trainingFixture, readTrainingController: trainingController.read,
+        retireTrainingProfile(proof: {browserClosed: true; clientClosed: true; originalServerExited: true; databaseStopped: true}) {
+          assert.ok(stopped && admitted && children.length === 1 && children[0]!.exitCode === 0 && children[0]!.signalCode === null &&
+            checks.graceful_exit === true && checks.cleanup_error_count === 0 && report.status === "completed" &&
+            trainingController.read() === "closed" && proof.browserClosed === true && proof.clientClosed === true &&
+            proof.originalServerExited === true && proof.databaseStopped === true);
+          trainingDirectory.remove();
+        },
+      } : {}),
       ...(imageProfile&&imageRun?{imageFixture:imageProfile.fixture,retireImageProfile:(publishEvidence:()=>Promise<void>)=>imageRun.retire(publishEvidence)}:{}),
       ...(options.headlessContext ? {seedContextModel} : {}),
       ...(pretrainedSystem ? {seedPretrainedSystemModel} : {})};

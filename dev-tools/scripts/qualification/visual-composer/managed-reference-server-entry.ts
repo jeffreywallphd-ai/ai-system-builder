@@ -21,10 +21,38 @@ import {captureManagedImageServerProfile} from "./headless-managed-image-profile
 import {readImageHostDeclaration} from "./headless-image-host-profile";
 import {createManagedImageProcessObserver} from "./managed-image-native-observation";
 import {readManagedImageSnapshotRequest} from "./managed-image-host-lifecycle";
+import {composeManagedTrainingQualificationFetch, observeManagedTrainingController, readManagedTrainingRuntimeSelection}
+  from "./managed-training-portfolio-controller";
 
 // Separate measured composition: real PostgreSQL, RLS, OIDC and verified TLS.
 // No in-memory persistence or identity-verifier substitutions are admitted.
 async function main() {
+  const training = readManagedTrainingRuntimeSelection(path.resolve(process.cwd()), process.env);
+  let restoreTrainingObservation: (() => void) | undefined;
+  if (training) {
+    const controller = path.join(training.workerRoot, "native", "windows_original_worker_launch.py");
+    if (process.platform !== "win32" || !process.connected || typeof process.send !== "function")
+      throw new Error("The private Managed training fixture is unavailable.");
+    for (const file of [training.python, controller]) {
+      const row = await lstat(file);
+      if (!row.isFile() || row.isSymbolicLink() || row.nlink !== 1 || await realpath(file) !== file)
+        throw new Error("The private Managed training fixture is unavailable.");
+    }
+    const original = childProcesses.spawn;
+    const wrapped = observeManagedTrainingController(original, training, event => {process.send?.(event, () => {});});
+    const previousFetch = globalThis.fetch;
+    const localFetch = composeManagedTrainingQualificationFetch(process.env.AI_SYSTEM_BUILDER_OIDC_JWKS_URI,
+      training.runtimeBase, previousFetch.bind(globalThis));
+    childProcesses.spawn = wrapped;
+    syncBuiltinESMExports();
+    globalThis.fetch = localFetch;
+    restoreTrainingObservation = () => {
+      if (childProcesses.spawn !== wrapped || globalThis.fetch !== localFetch) throw new Error("Original training observation changed.");
+      childProcesses.spawn = original;
+      syncBuiltinESMExports();
+      globalThis.fetch = previousFetch;
+    };
+  }
   let imageObservation:ReturnType<typeof createManagedImageProcessObserver>|undefined;
   let imageProfile:ReturnType<typeof captureManagedImageServerProfile>;
   let restoreImageObservation:(()=>void)|undefined;
@@ -87,7 +115,9 @@ async function main() {
   }
   const owned = await openManagedReferenceListener({
     openDatabase:()=>openPostgresDatabase({config: resolvePostgresPoolConfig(process.env), migrate:false}),
-    prepareEnvironment:()=>provided ? undefined : createControlledRuntimeEnvironmentPreparer({repoRoot:process.cwd(),runRoot:process.env.SERVER_RUNTIME_ROOT!,environment:process.env}),
+    prepareEnvironment:()=>training
+      ? async () => {throw new Error("The installed-only training fixture cannot prepare another runtime.");}
+      : provided ? undefined : createControlledRuntimeEnvironmentPreparer({repoRoot:process.cwd(),runRoot:process.env.SERVER_RUNTIME_ROOT!,environment:process.env}),
     async createHost(database:Awaited<ReturnType<typeof openPostgresDatabase>>,preparer:ReturnType<typeof createControlledRuntimeEnvironmentPreparer> | undefined) {
       const serveBrowser = process.env.MANAGED_REFERENCE_SERVE_BUILT_BROWSER === "1";
       const directory = path.resolve("apps/thin-client/dist");
@@ -119,6 +149,7 @@ async function main() {
   async function close() {
     if (closing) return; closing = true;
     await owned.close();
+    restoreTrainingObservation?.();
     restoreImageObservation?.();
     if (assistantFixture) (globalThis as AssistantWorkflowLoopbackGlobal).__aisbAssistantLoopbackQualification?.close();
     process.send?.({type: "closed"}, () => process.disconnect?.());

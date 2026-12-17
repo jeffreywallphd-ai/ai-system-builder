@@ -73,3 +73,30 @@ digest can contribute to only one journey. Each required check must be recorded
 on the observation itself. Keep the original host reports and review each
 evidence digest against its report before using the summary.
 
+## Prepare the bounded training runs
+
+Use the focused training portfolio checks to test admission, metrics,
+file ownership and refusal paths without starting an app. The preparation
+check builds the Desktop package and Managed browser app from the same
+candidate. It records a digest for each build. The agent must review the
+preparation receipt before requesting authority to run either app.
+
+The approved attempt set binds that receipt, both build outputs, and four
+unique attempt IDs to the exact source. Run the two Desktop attempts before
+the two Managed attempts. The Desktop test opens and focuses only its own
+window. The Managed test uses a hidden browser and an isolated local database.
+Each attempt keeps the existing Tiny input, model resource limits and a
+690-second runner deadline. The runner records a timeout or missing original
+process exit as unconfirmed. Only an accepted terminal result with verified
+cleanup allows the next scheduled attempt. Preserve all earlier records.
+If the source changes, use fresh reviewed Work records for the same focused
+guard checks and the new build. Save any separately approved successor under
+its own approval digest. The runner refuses a successor while an earlier
+attempt lacks confirmed original closure.
+
+A passed attempt verifies its saved original training task, progress, candidate
+and separate Save approval. It also verifies the refusal before each approval,
+the refusal after scope withdrawal, and cleanup. The preparation and focused
+source checks do not supply a host outcome. The final review must still
+check both independent attempts from each host and the required protocol evidence.
+

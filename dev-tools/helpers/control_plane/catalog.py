@@ -1166,6 +1166,257 @@ def _assistant_credential_broker_type_boundary_matches(root: Path) -> bool:
     return _asset_bridge_only(root, list(pins), pins)
 
 
+TRAINING_PORTFOLIO_REFERENCE_REVERSALS = {'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts': ('ef8ce3dc3de62608c7eeb290535118639bbbc862ee75f2af7616c5dcc6b3cd21',
+                                                                               (('import {trackManagedTrainingController} '
+                                                                                 'from '
+                                                                                 '"./managed-training-portfolio-controller";\n'
+                                                                                 'import {ownFreshTrainingDirectory} from '
+                                                                                 '"./owned-training-profile-directory";\n'
+                                                                                 'import {takeManagedTrainingAdmission, '
+                                                                                 'type startAdmittedTrainingPortfolio} from '
+                                                                                 '"../headless-model-hosts/training-portfolio-admission.mjs";\n',
+                                                                                 ''),
+                                                                                ('    readonly headlessTrainingPortfolio?: '
+                                                                                 'Awaited<ReturnType<typeof '
+                                                                                 'startAdmittedTrainingPortfolio>>;\n',
+                                                                                 ''),
+                                                                                ('  const trainingAdmission = '
+                                                                                 'options.headlessTrainingPortfolio && '
+                                                                                 'takeManagedTrainingAdmission(options.headlessTrainingPortfolio);\n'
+                                                                                 '  const trainingPortfolio = '
+                                                                                 'trainingAdmission !== undefined;\n'
+                                                                                 '  assert.ok(!trainingPortfolio || '
+                                                                                 '(options.headlessAgent === true && '
+                                                                                 'options.headlessBrowser === true &&\n'
+                                                                                 '    options.headlessPlanReview === true '
+                                                                                 '&& options.headlessBrowserPresentation '
+                                                                                 '=== true && '
+                                                                                 'options.headlessMembershipLoss === true '
+                                                                                 '&&\n'
+                                                                                 '    !imageWorkflow && !pretrainedSystem '
+                                                                                 '&& !options.headlessAssistantWorkflow && '
+                                                                                 '!options.headlessAssetWorkflow &&\n'
+                                                                                 '    !options.headlessSystemWorkflow && '
+                                                                                 '!options.headlessDelivery && '
+                                                                                 '!options.headlessContext && '
+                                                                                 '!options.headlessProvidedDatasets &&\n'
+                                                                                 '    !options.headlessSystemPortfolio && '
+                                                                                 '!options.headlessRollback), "The fixed '
+                                                                                 'training fixture needs its own Managed '
+                                                                                 'browser and approval owner.");\n'
+                                                                                 '  const trainingController = '
+                                                                                 'trainingPortfolio ? '
+                                                                                 'trackManagedTrainingController() : '
+                                                                                 'undefined;\n',
+                                                                                 ''),
+                                                                                ('  if (trainingPortfolio) '
+                                                                                 'assert.equal(options.headlessTrainingPortfolio?.root, '
+                                                                                 'root);\n',
+                                                                                 ''),
+                                                                                ('  const trainingDirectory = '
+                                                                                 'trainingController ? '
+                                                                                 'ownFreshTrainingDirectory(runRoot) : '
+                                                                                 'undefined;\n',
+                                                                                 ''),
+                                                                                ('  if (trainingAdmission) '
+                                                                                 'assert.equal(sourceRevision, '
+                                                                                 'trainingAdmission.source_revision);\n',
+                                                                                 ''),
+                                                                                ('    Object.assign(environment, '
+                                                                                 '{MANAGED_REFERENCE_ASSISTANT_WORKFLOW: '
+                                                                                 'assistantFixture ? "1" : "0",\n'
+                                                                                 '      '
+                                                                                 'MANAGED_REFERENCE_TRAINING_PORTFOLIO: '
+                                                                                 'trainingPortfolio ? "1" : undefined});\n',
+                                                                                 '    Object.assign(environment, '
+                                                                                 '{MANAGED_REFERENCE_ASSISTANT_WORKFLOW: '
+                                                                                 'assistantFixture ? "1" : "0"});\n'),
+                                                                                ('    type TrainingFixture = '
+                                                                                 'Awaited<ReturnType<typeof '
+                                                                                 'import("./managed-training-portfolio-inputs").seedManagedTrainingPortfolioInputs>>;\n'
+                                                                                 '    let trainingFixture: '
+                                                                                 'Pick<TrainingFixture, "workspaceId" | '
+                                                                                 '"modelRecordId" | "dataset"> | '
+                                                                                 'undefined;\n'
+                                                                                 '    if (trainingPortfolio) {\n'
+                                                                                 '      assert.equal(process.platform, '
+                                                                                 '"win32");\n'
+                                                                                 '      await '
+                                                                                 'assertCurrentPackagedWorkerFiles(root, '
+                                                                                 '["main.py", '
+                                                                                 '"native/windows_original_worker_launch.py", '
+                                                                                 '"tasks/train_model.py"]);\n'
+                                                                                 '      const seed = await '
+                                                                                 'openPostgresDatabase({config: '
+                                                                                 'resolvePostgresPoolConfig({DATABASE_URL: '
+                                                                                 'runtimeUrl, POSTGRES_SSL_MODE: '
+                                                                                 '"disable"}), migrate: false});\n'
+                                                                                 '      try {\n'
+                                                                                 '        const '
+                                                                                 '{seedManagedTrainingPortfolioInputs} = '
+                                                                                 'await '
+                                                                                 'import("./managed-training-portfolio-inputs");\n'
+                                                                                 '        const identity = {organizationId, '
+                                                                                 'principalId: '
+                                                                                 'createInternalPrincipalId({issuer: '
+                                                                                 'issuerOrigin, subject})};\n'
+                                                                                 '        const selected = await '
+                                                                                 'seedManagedTrainingPortfolioInputs({root, '
+                                                                                 'runId: id, sourceRevision, '
+                                                                                 'originalDocuments: seed.documents,\n'
+                                                                                 '          identity, port: workerPort, '
+                                                                                 'environment: process.env});\n'
+                                                                                 '        '
+                                                                                 'assert.equal(selected.runtimeRoot, '
+                                                                                 'runtimeRoot);\n'
+                                                                                 '        const workerRoot = '
+                                                                                 'path.join(root, "out", '
+                                                                                 '"ai-system-builder-win32-x64", '
+                                                                                 '"resources", "worker");\n'
+                                                                                 '        const {offline, python, '
+                                                                                 'workspaceId, modelRecordId, dataset} = '
+                                                                                 'selected;\n'
+                                                                                 '        for (const key of '
+                                                                                 '["ASB_HEADLESS_TRAINING_TEST_PYTHON", '
+                                                                                 '"ASB_HEADLESS_TRAINING_TEST_INPUT", '
+                                                                                 '"ASB_RUN_PUBLIC_MODEL_HOST_QUALIFICATION"])\n'
+                                                                                 '          delete offline[key];\n'
+                                                                                 '        Object.assign(environment, '
+                                                                                 'offline, {PYTHON_RUNTIME_COMMAND: python, '
+                                                                                 'PYTHON_RUNTIME_ARGS: "main.py",\n'
+                                                                                 '          PYTHON_RUNTIME_WORKER_DIR: '
+                                                                                 'workerRoot, '
+                                                                                 'PYTHON_RUNTIME_STARTUP_TIMEOUT_MS: '
+                                                                                 'undefined});\n'
+                                                                                 '        trainingFixture = {workspaceId, '
+                                                                                 'modelRecordId, dataset};\n'
+                                                                                 '      } finally {await seed.close();}\n'
+                                                                                 '      '
+                                                                                 'checks.training_current_inputs_registered '
+                                                                                 '= true;\n'
+                                                                                 '    }\n',
+                                                                                 ''),
+                                                                                ('        '
+                                                                                 'trainingController?.receive(message);\n',
+                                                                                 ''),
+                                                                                ('      assert.ok(!trainingController, "The '
+                                                                                 'training fixture owns one original server '
+                                                                                 'lifetime.");\n',
+                                                                                 ''),
+                                                                                ('      ...(trainingFixture && '
+                                                                                 'trainingController && trainingDirectory ? '
+                                                                                 '{\n'
+                                                                                 '        trainingFixture, '
+                                                                                 'readTrainingController: '
+                                                                                 'trainingController.read,\n'
+                                                                                 '        retireTrainingProfile(proof: '
+                                                                                 '{browserClosed: true; clientClosed: true; '
+                                                                                 'originalServerExited: true; '
+                                                                                 'databaseStopped: true}) {\n'
+                                                                                 '          assert.ok(stopped && admitted '
+                                                                                 '&& children.length === 1 && '
+                                                                                 'children[0]!.exitCode === 0 && '
+                                                                                 'children[0]!.signalCode === null &&\n'
+                                                                                 '            checks.graceful_exit === true '
+                                                                                 '&& checks.cleanup_error_count === 0 && '
+                                                                                 'report.status === "completed" &&\n'
+                                                                                 '            trainingController.read() === '
+                                                                                 '"closed" && proof.browserClosed === true '
+                                                                                 '&& proof.clientClosed === true &&\n'
+                                                                                 '            proof.originalServerExited '
+                                                                                 '=== true && proof.databaseStopped === '
+                                                                                 'true);\n'
+                                                                                 '          trainingDirectory.remove();\n'
+                                                                                 '        },\n'
+                                                                                 '      } : {}),\n',
+                                                                                 ''))),
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts': ('adf247613786977f5e5f8e8d27fe4250b6f283c21f8ce72274534bf5b5c77bd1',
+                                                                                       (('import '
+                                                                                         '{composeManagedTrainingQualificationFetch, '
+                                                                                         'observeManagedTrainingController, '
+                                                                                         'readManagedTrainingRuntimeSelection}\n'
+                                                                                         '  from '
+                                                                                         '"./managed-training-portfolio-controller";\n',
+                                                                                         ''),
+                                                                                        ('  const training = '
+                                                                                         'readManagedTrainingRuntimeSelection(path.resolve(process.cwd()), '
+                                                                                         'process.env);\n'
+                                                                                         '  let restoreTrainingObservation: '
+                                                                                         '(() => void) | undefined;\n'
+                                                                                         '  if (training) {\n'
+                                                                                         '    const controller = '
+                                                                                         'path.join(training.workerRoot, '
+                                                                                         '"native", '
+                                                                                         '"windows_original_worker_launch.py");\n'
+                                                                                         '    if (process.platform !== '
+                                                                                         '"win32" || !process.connected || '
+                                                                                         'typeof process.send !== '
+                                                                                         '"function")\n'
+                                                                                         '      throw new Error("The '
+                                                                                         'private Managed training fixture '
+                                                                                         'is unavailable.");\n'
+                                                                                         '    for (const file of '
+                                                                                         '[training.python, controller]) {\n'
+                                                                                         '      const row = await '
+                                                                                         'lstat(file);\n'
+                                                                                         '      if (!row.isFile() || '
+                                                                                         'row.isSymbolicLink() || row.nlink '
+                                                                                         '!== 1 || await realpath(file) !== '
+                                                                                         'file)\n'
+                                                                                         '        throw new Error("The '
+                                                                                         'private Managed training fixture '
+                                                                                         'is unavailable.");\n'
+                                                                                         '    }\n'
+                                                                                         '    const original = '
+                                                                                         'childProcesses.spawn;\n'
+                                                                                         '    const wrapped = '
+                                                                                         'observeManagedTrainingController(original, '
+                                                                                         'training, event => '
+                                                                                         '{process.send?.(event, () => '
+                                                                                         '{});});\n'
+                                                                                         '    const previousFetch = '
+                                                                                         'globalThis.fetch;\n'
+                                                                                         '    const localFetch = '
+                                                                                         'composeManagedTrainingQualificationFetch(process.env.AI_SYSTEM_BUILDER_OIDC_JWKS_URI,\n'
+                                                                                         '      training.runtimeBase, '
+                                                                                         'previousFetch.bind(globalThis));\n'
+                                                                                         '    childProcesses.spawn = '
+                                                                                         'wrapped;\n'
+                                                                                         '    syncBuiltinESMExports();\n'
+                                                                                         '    globalThis.fetch = '
+                                                                                         'localFetch;\n'
+                                                                                         '    restoreTrainingObservation = '
+                                                                                         '() => {\n'
+                                                                                         '      if (childProcesses.spawn '
+                                                                                         '!== wrapped || globalThis.fetch '
+                                                                                         '!== localFetch) throw new '
+                                                                                         'Error("Original training '
+                                                                                         'observation changed.");\n'
+                                                                                         '      childProcesses.spawn = '
+                                                                                         'original;\n'
+                                                                                         '      syncBuiltinESMExports();\n'
+                                                                                         '      globalThis.fetch = '
+                                                                                         'previousFetch;\n'
+                                                                                         '    };\n'
+                                                                                         '  }\n',
+                                                                                         ''),
+                                                                                        ('    '
+                                                                                         'prepareEnvironment:()=>training\n'
+                                                                                         '      ? async () => {throw new '
+                                                                                         'Error("The installed-only '
+                                                                                         'training fixture cannot prepare '
+                                                                                         'another runtime.");}\n'
+                                                                                         '      : provided ? undefined : '
+                                                                                         'createControlledRuntimeEnvironmentPreparer({repoRoot:process.cwd(),runRoot:process.env.SERVER_RUNTIME_ROOT!,environment:process.env}),\n',
+                                                                                         '    '
+                                                                                         'prepareEnvironment:()=>provided ? '
+                                                                                         'undefined : '
+                                                                                         'createControlledRuntimeEnvironmentPreparer({repoRoot:process.cwd(),runRoot:process.env.SERVER_RUNTIME_ROOT!,environment:process.env}),\n'),
+                                                                                        ('    '
+                                                                                         'restoreTrainingObservation?.();\n',
+                                                                                         '')))}
+
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -1192,6 +1443,14 @@ def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
                     candidate = candidate.replace(new, old, 1)
                 return hashlib.sha256(candidate.encode("utf-8")).hexdigest() == expected
             if not matches(source):
+                training = TRAINING_PORTFOLIO_REFERENCE_REVERSALS.get(name)
+                if training and hashlib.sha256(source.encode("utf-8")).hexdigest() == training[0]:
+                    for new, old in training[1]:
+                        if source.count(new) != 1:
+                            return False
+                        source = source.replace(new, old, 1)
+                    if matches(source):
+                        continue
                 if name != "dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts":
                     return False
                 # One fixed shared-fixture revision, followed by the very same
@@ -64319,6 +64578,100 @@ HEADLESS_TRAINING_PORTFOLIO_TYPES = "headless-training-portfolio-observation-typ
 HEADLESS_TRAINING_PORTFOLIO_CHECKS = {HEADLESS_TRAINING_PORTFOLIO_UNIT, HEADLESS_TRAINING_PORTFOLIO_TYPES,
     "control-plane", "documentation", "agent-support"}
 HEADLESS_TRAINING_PORTFOLIO_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.TrainingPortfolioRoutingTests"
+
+TRAINING_PORTFOLIO_TRIAL_UNIT = "headless-training-portfolio-trial-unit"
+TRAINING_PORTFOLIO_TRIAL_NODE = "headless-training-portfolio-trial-node"
+TRAINING_PORTFOLIO_TRIAL_TYPES = "headless-training-portfolio-trial-types"
+TRAINING_PORTFOLIO_TRIAL_PREPARE = "headless-training-portfolio-current-packages"
+TRAINING_PORTFOLIO_TRIAL_ACTUAL = {
+    "headless-training-portfolio-actual-desktop": "desktop",
+    "headless-training-portfolio-actual-managed": "managed",
+}
+TRAINING_PORTFOLIO_TRIAL_LOCAL = {
+    TRAINING_PORTFOLIO_TRIAL_UNIT, TRAINING_PORTFOLIO_TRIAL_NODE, TRAINING_PORTFOLIO_TRIAL_TYPES,
+    "control-plane", "documentation", "architecture", "agent-support",
+}
+TRAINING_PORTFOLIO_TRIAL_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_training_portfolio_trial"
+
+TRAINING_PORTFOLIO_TRIAL_SCOPE = ('dev-tools/config/playwright.training-portfolio.config.ts',
+ 'dev-tools/scripts/qualification/headless-model-hosts/packaged-training-input-envelope.ts',
+ 'dev-tools/scripts/qualification/headless-model-hosts/packaged-training-input-envelope.unit.test.ts',
+ 'dev-tools/scripts/qualification/headless-model-hosts/packaged-training-inputs.ts',
+ 'dev-tools/scripts/qualification/headless-model-hosts/headless-training-portfolio-dataset.ts',
+ 'dev-tools/scripts/qualification/headless-model-hosts/synthetic-training-dataset.unit.test.ts',
+ 'dev-tools/scripts/qualification/headless-model-hosts/training-portfolio-evidence.ts',
+ 'dev-tools/scripts/qualification/headless-model-hosts/training-portfolio-admission.mjs',
+ 'dev-tools/scripts/qualification/visual-composer/managed-training-portfolio-inputs.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-training-portfolio-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-training-portfolio-browser.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-owned-training-portfolio.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-training-portfolio-controller.ts',
+ 'dev-tools/scripts/qualification/visual-composer/owned-training-profile-directory.ts',
+ 'dev-tools/scripts/qualification/visual-composer/training-portfolio-global-setup.mjs',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-training-controller-observation.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-training-portfolio-journey.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-training-profile.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-training-profile-lifecycle.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-training.e2e.spec.ts',
+ 'dev-tools/scripts/qualification/tests/training-portfolio-evidence.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/managed-training-portfolio-controller.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/packaged-training-profile-lifecycle.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/training-portfolio-admission.unit.test.mjs',
+ 'dev-tools/scripts/qualification/headless-model-hosts/training_portfolio_trial.py',
+ 'dev-tools/scripts/qualification/headless-model-hosts/test_training_portfolio_trial.py',
+ 'dev-tools/scripts/qualification/headless-model-hosts/training-portfolio-prepare.mjs',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts',
+ 'dev-tools/helpers/control_plane/catalog.py',
+ 'dev-tools/helpers/tests/test_control_plane_training_portfolio_trial.py',
+ 'docs/operations/headless-portfolio-qualification-policy.md')
+TRAINING_PORTFOLIO_TRIAL_PINS = ('dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts')
+TRAINING_PORTFOLIO_TRIAL_NODE_FILES = ('dev-tools/scripts/qualification/headless-model-hosts/packaged-training-input-envelope.unit.test.ts',
+ 'dev-tools/scripts/qualification/headless-model-hosts/synthetic-training-dataset.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/training-portfolio-evidence.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/managed-training-portfolio-controller.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/packaged-training-profile-lifecycle.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/training-portfolio-admission.unit.test.mjs')
+TRAINING_PORTFOLIO_TRIAL_TYPE_FILES = ('dev-tools/scripts/qualification/headless-model-hosts/packaged-training-input-envelope.unit.test.ts',
+ 'dev-tools/scripts/qualification/headless-model-hosts/synthetic-training-dataset.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/training-portfolio-evidence.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/managed-training-portfolio-controller.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/packaged-training-profile-lifecycle.unit.test.ts',
+ 'dev-tools/scripts/qualification/tests/training-portfolio-admission.unit.test.mjs',
+ 'dev-tools/config/playwright.training-portfolio.config.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-owned-training-portfolio.ts',
+ 'dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-training.e2e.spec.ts',
+ 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts')
+TRAINING_PORTFOLIO_TRIAL_SCRIPT = 'dev-tools/scripts/qualification/headless-model-hosts/training_portfolio_trial.py'
+TRAINING_PORTFOLIO_TRIAL_PY_TEST = 'dev-tools/scripts/qualification/headless-model-hosts/test_training_portfolio_trial.py'
+TRAINING_PORTFOLIO_TRIAL_BUILD = 'dev-tools/scripts/qualification/headless-model-hosts/training-portfolio-prepare.mjs'
+
+PUBLISHED_FORM_CHECKS.update({
+    TRAINING_PORTFOLIO_TRIAL_UNIT: {
+        "sources": TRAINING_PORTFOLIO_TRIAL_SCOPE, "interpreter": "python",
+        "command": (TRAINING_PORTFOLIO_TRIAL_PY_TEST,), "timeout": 90,
+    },
+    TRAINING_PORTFOLIO_TRIAL_NODE: {
+        "sources": TRAINING_PORTFOLIO_TRIAL_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *TRAINING_PORTFOLIO_TRIAL_NODE_FILES),
+        "timeout": 120,
+    },
+    TRAINING_PORTFOLIO_TRIAL_TYPES: {
+        "sources": TRAINING_PORTFOLIO_TRIAL_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs",
+            "--allowImportingTsExtensions", "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "bundler",
+            "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx", *TRAINING_PORTFOLIO_TRIAL_TYPE_FILES),
+        "timeout": 120,
+    },
+    TRAINING_PORTFOLIO_TRIAL_PREPARE: {
+        "sources": TRAINING_PORTFOLIO_TRIAL_SCOPE, "command": (TRAINING_PORTFOLIO_TRIAL_BUILD,), "timeout": 540,
+    },
+    **{identity: {"sources": TRAINING_PORTFOLIO_TRIAL_SCOPE, "interpreter": "python",
+        "command": (TRAINING_PORTFOLIO_TRIAL_SCRIPT, host), "timeout": 840}
+       for identity, host in TRAINING_PORTFOLIO_TRIAL_ACTUAL.items()},
+})
+
 HEADLESS_SYSTEM_PORTFOLIO_RUNNER = "dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.mts"
 HEADLESS_SYSTEM_PORTFOLIO_HELPER = "dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.ts"
 HEADLESS_SYSTEM_PORTFOLIO_TEST = "dev-tools/scripts/qualification/tests/headless-system-portfolio.unit.test.ts"
@@ -70003,6 +70356,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             related = ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py")
                        else {HEADLESS_TRAINING_PORTFOLIO_UNIT, HEADLESS_TRAINING_PORTFOLIO_TYPES})
             covered[name] = sorted(set(covered[name]) & HEADLESS_TRAINING_PORTFOLIO_CHECKS | related)
+    if (set(paths) == set(TRAINING_PORTFOLIO_TRIAL_SCOPE)
+            and explicit_required <= TRAINING_PORTFOLIO_TRIAL_LOCAL - {"control-plane"}
+            and _DeferredSupport(root, TRAINING_PORTFOLIO_TRIAL_SCOPE)
+            and _asset_bridge_only(root, list(TRAINING_PORTFOLIO_TRIAL_PINS), {
+                name: (TRAINING_PORTFOLIO_REFERENCE_REVERSALS[name][0], ()) for name in TRAINING_PORTFOLIO_TRIAL_PINS})):
+        selected = [check for check in checks if check["id"] in TRAINING_PORTFOLIO_TRIAL_LOCAL]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", TRAINING_PORTFOLIO_TRIAL_CONTROLLER,
+                              HEADLESS_TRAINING_PORTFOLIO_CONTROLLER, HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 90)
+        for name in paths:
+            related = ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py")
+                       else {TRAINING_PORTFOLIO_TRIAL_NODE, TRAINING_PORTFOLIO_TRIAL_TYPES})
+            covered[name] = sorted(set(covered[name]) & TRAINING_PORTFOLIO_TRIAL_LOCAL | related)
     if (HEADLESS_SYSTEM_PORTFOLIO_RUNNER in paths and set(paths) <= set(HEADLESS_SYSTEM_PORTFOLIO_SCOPE)
             and explicit_required <= HEADLESS_SYSTEM_PORTFOLIO_CHECKS - {"control-plane"}
             and _DeferredSupport(root, HEADLESS_SYSTEM_PORTFOLIO_SCOPE)
