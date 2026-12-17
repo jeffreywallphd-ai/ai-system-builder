@@ -2977,14 +2977,14 @@
       "roadmap_id": "headless-skills-ui-takeover",
       "increment_id": "workspace-controls-and-product-qualification",
       "record_id": "training-portfolio-journey",
-      "source_definition_digest": "5f3280bcc5692c1c364efbffc24287e7bf656cf81bb851596f512049d70e7724",
+      "source_definition_digest": "f2f18757063b8ff372081caa7f750e3dd58709d96b0b0a81e55a25c69f77e0a5",
       "user_description": {
-        "title": "Test model training from a written request",
-        "purpose": "Run a small training task in both apps, check progress, review the resulting model, and save it after separate approval.",
+        "title": "Test training from a written request",
+        "purpose": "Check that the assistant can request training, show the result and ask for separate approval before saving it.",
         "scope": [
-          "Use the existing test model and keep the approved resource and time limits.",
-          "Confirm the worker has stopped and its temporary files are cleaned up.",
-          "Check the workflow and record any missing evidence. Model accuracy has its own tests."
+          "Test the training request, approval, progress, result review and Save in both app interfaces.",
+          "Check that the resource limits, denied actions and cleanup rules still apply.",
+          "Use the earlier runs as evidence from both apps. Record current training repeats separately and only run them when enough memory is available."
         ]
       }
     },
