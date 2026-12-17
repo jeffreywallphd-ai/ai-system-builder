@@ -60,6 +60,16 @@ Require an explicit Workspace execution marker and the stored Workspace action.
 The ordinary step or image owner cannot run a Workspace effect. The marker
 identifies the requested action family and grants no authority.
 
+The private Managed owner requires the original organization context, current
+Workspace read/write policy, and a live registered review request. Proposal,
+browser or chat decision, effect, and receipt checks use the existing tenant
+partition. The owner refuses selection of a different workspace, including one
+in the same organization. The browser Workspace chooser owns scope changes.
+Managed checks current approval and policy under the stable-read publisher
+before a synchronous response. Lost delivery authority withholds the workspace
+reference. If a write may have committed, the response remains unconfirmed and
+an exact authorized retry can recover the original receipt.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

@@ -6386,3 +6386,11 @@ preview, approve and run a synthetic Workspace action. It checks the original
 result on retry and compares the generated tool schemas for default, Workspace,
 and combined Image and Workspace connections. Managed execution has separate
 coverage.
+
+The private Managed Workspace profile tests the original server approval and
+transaction owners. It checks creation, selection within the current request
+workspace, tenant isolation, stale or withdrawn authority, stable-read reply
+publication, and exact receipt recovery. It also runs the original Desktop and
+Managed approval regressions and strict type checks. The profile applies to the
+exact private owner changes. The public connector, browser Workspace chooser,
+and installed PostgreSQL journey require separate verification.

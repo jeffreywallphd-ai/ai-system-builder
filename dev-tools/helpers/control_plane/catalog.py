@@ -64012,6 +64012,42 @@ PUBLISHED_FORM_CHECKS.update({
 })
 
 
+MANAGED_WORKSPACE_OWNER_GUARDS = {
+    "modules/hosts/shared/composition/headlessWorkspaceActions.ts": ("61baa39c7f0951363bd8b432bb6db6956c535ca1ba8db758199e9847f405dee8", ()),
+    "modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts": ("043de9d0fcb28af588b45c2598b9823f96951306819470891a3ae1c40026965e", ()),
+    "modules/hosts/server/composition/composeManagedHeadlessPlanApprovals.ts": ("ed8c28c594b4e9fc363f6bf64135989655c04a8c69d90fc519a0861173531bd0", ()),
+}
+MANAGED_WORKSPACE_OWNER_TEST = "modules/hosts/server/composition/tests/managed-headless-workspace-actions.unit.test.ts"
+MANAGED_WORKSPACE_OWNER_TESTS = (
+    MANAGED_WORKSPACE_OWNER_TEST,
+    "modules/hosts/server/composition/tests/managed-headless-authoring.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-workspace-actions.unit.test.ts",
+    "modules/contracts/headless/tests/headless-workspace-plan-approval.unit.test.ts",
+    "modules/adapters/persistence/workspace/tests/structured-headless-workspace-action-store.unit.test.ts",
+)
+MANAGED_WORKSPACE_OWNER_SCOPE = (*MANAGED_WORKSPACE_OWNER_GUARDS, MANAGED_WORKSPACE_OWNER_TEST,
+    "modules/hosts/server/composition/README.md", "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_headless_managed_workspace_owner.py")
+MANAGED_WORKSPACE_OWNER_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_managed_workspace_owner"
+MANAGED_WORKSPACE_OWNER_PROFILES = {"headless-managed-workspace-owner-test", "headless-managed-workspace-owner-types",
+    "headless-workspace-plan-review-server-types", "headless-workspace-plan-review-desktop-types"}
+MANAGED_WORKSPACE_OWNER_CHECKS = MANAGED_WORKSPACE_OWNER_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-managed-workspace-owner-test": {
+        "sources": MANAGED_WORKSPACE_OWNER_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *MANAGED_WORKSPACE_OWNER_TESTS),
+        "timeout": 180,
+    },
+    "headless-managed-workspace-owner-types": {
+        "sources": MANAGED_WORKSPACE_OWNER_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+                    "--module", "ES2022", "--moduleResolution", "bundler", "--esModuleInterop", MANAGED_WORKSPACE_OWNER_TEST),
+        "timeout": 120,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -69189,6 +69225,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else DESKTOP_WORKSPACE_TOOLS_PROFILES
             covered[name] = sorted(set(covered[name]) & DESKTOP_WORKSPACE_TOOLS_CHECKS | related)
+    if (len(paths) == len(MANAGED_WORKSPACE_OWNER_SCOPE) and set(paths) == set(MANAGED_WORKSPACE_OWNER_SCOPE)
+            and explicit_required <= MANAGED_WORKSPACE_OWNER_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_WORKSPACE_OWNER_SCOPE + MANAGED_WORKSPACE_OWNER_TESTS)))
+            and _asset_bridge_only(root, paths, MANAGED_WORKSPACE_OWNER_GUARDS)):
+        selected = [check for check in checks if check["id"] in MANAGED_WORKSPACE_OWNER_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", MANAGED_WORKSPACE_OWNER_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else MANAGED_WORKSPACE_OWNER_PROFILES
+            covered[name] = sorted(set(covered[name]) & MANAGED_WORKSPACE_OWNER_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

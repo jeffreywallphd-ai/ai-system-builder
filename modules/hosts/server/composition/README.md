@@ -1,5 +1,20 @@
 # Server host composition
 
+## Workspace action owner
+
+The optional private Workspace owner uses the current organization and role,
+the existing approval view, and the original Workspace repository. An approved
+create saves the new workspace without selecting it. Selection applies only to
+the current request workspace. Use the browser Workspace chooser for a change
+to another workspace. This owner grants no access to a different workspace or
+organization.
+
+The owner saves each change with its receipt. Managed requires the stable-read
+publisher before releasing a result. The reply stays private if the request or
+approval ends. An exact retry can recover a previously saved result. Private
+composition tests use synthetic actor and workspace records. Public route and
+browser activation are separate.
+
 ## Private image-plan review and approval
 
 The original proposal and browser/chat approval owners can receive separate

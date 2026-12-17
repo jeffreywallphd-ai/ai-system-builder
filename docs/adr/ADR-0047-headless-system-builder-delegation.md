@@ -967,6 +967,15 @@ source and the affected workspace. Desktop checks eligibility again before
 releasing that reply. The generic System and Model owners do not handle this
 action.
 
+The private Managed owner uses the original organization context, current
+workspace role, and browser or chat approval view. Managed keeps the requested
+workspace scope fixed. A create leaves the current selection in place. For a
+different workspace, use the original browser Workspace chooser. The owner
+commits the approved change and receipt together, then uses stable reads at
+reply publication. A retired request can recover its receipt only through a
+new, currently authorized request for the exact approval. Public activation
+requires the original browser document or configured connector scope.
+
 Desktop exposes Workspace planning through the existing capability, preview,
 approval, and run tools. Versions without this capability keep the original
 request and reply shapes. The opted-in read uses current Workspace permissions

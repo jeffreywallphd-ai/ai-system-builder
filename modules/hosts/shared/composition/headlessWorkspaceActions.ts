@@ -6,6 +6,7 @@ import {fenceStructuredApprovedPlan, readStructuredApprovedPlan, type WorkspaceA
 import {createLocalWorkspaceRepository} from "../../../adapters/persistence/workspace";
 import {createStructuredHeadlessWorkspaceActionStore, type OwnedWorkspaceAction}
   from "../../../adapters/persistence/workspace/createStructuredHeadlessWorkspaceActionStore";
+import {captureHeadlessAssetPlanningMethod as capture} from "../../../application/use-cases/asset/headless-asset-planning-data";
 import type {WorkspaceOperationAuthorizationRequest} from "../../../application/ports/security";
 import type {HeadlessPlanReviewTarget} from "../../../application/ports/system-builder/headless-build-plan-review.port";
 import {PrepareHeadlessWorkspaceActionUseCase} from "../../../application/use-cases/workspace/prepare-headless-workspace-action.use-case";
@@ -23,11 +24,14 @@ export function composeHeadlessWorkspaceActions(options: {
   readonly rootDirectory: string;
   readonly authorize: WorkspacePolicy;
   readonly isOpen: () => boolean;
+  readonly publication?: "stable-reads";
   readonly now?: () => number;
 }) {
-  const {platform, rootDirectory, authorize, isOpen, now = Date.now} = options;
-  if (platform.organizationId !== undefined || !platform.runInOwnedTransaction) return;
-  const transaction = platform.runInOwnedTransaction.bind(platform);
+  const {platform, rootDirectory, authorize, isOpen, publication, now = Date.now} = options;
+  const transaction = capture<NonNullable<StructuredDocumentStore["runInOwnedTransaction"]>>(platform, "runInOwnedTransaction");
+  const stableReads = publication === "stable-reads"
+    ? capture<NonNullable<StructuredDocumentStore["publishWithStableReads"]>>(platform, "publishWithStableReads") : undefined;
+  if (platform.organizationId !== undefined || !transaction || (publication === "stable-reads" && !stableReads)) return;
   const prepare = (partition: StructuredDocumentStore, owner: StructuredDocumentStore, target: HeadlessPlanReviewTarget,
     current: () => boolean, draft: HeadlessWorkspaceActionDraft) => {
     const {foundation: _foundation, ...input} = draft.input;
@@ -101,11 +105,13 @@ export function composeHeadlessWorkspaceActions(options: {
         return {result, async publishIfCurrent(publish) {
           try {
             if (!current() || !await refresh() || !current()) return false;
-            return await transaction(async owner => {
+            const allowed = async (owner: StructuredDocumentStore) => {
               if (!await sameApproval(owner, effect)) return false;
               const original = await prepare(owner.forOrganization(target.scope.organizationId), owner, target, current, draft);
-              return original.ok && isDeepStrictEqual(original.value.draft, draft) && current() && now() < selected.expiresAt && publish();
-            }, () => {});
+              return original.ok && isDeepStrictEqual(original.value.draft, draft) && current() && now() < selected.expiresAt;
+            };
+            const send = () => current() && now() < selected.expiresAt && publish();
+            return stableReads ? await stableReads(allowed, send) : await transaction(async owner => await allowed(owner) && send(), () => {});
           } catch {return false;}
         }};
       } catch {return current() ? unconfirmed : denied;}
