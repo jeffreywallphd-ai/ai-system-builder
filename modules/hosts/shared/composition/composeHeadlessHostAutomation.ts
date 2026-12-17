@@ -35,7 +35,8 @@ export interface HeadlessHostAutomationOptions {
 }
 const hostKeys = ["documents", "hostIncarnationId", "isHostCurrent", "isAdmissionReady"] as const;
 const catalogFlags = ["managed", "enablePlanReview", "enableModelTaskControl", "enableAuthoring", "enableConversation",
-  "enableManagedConsent", "enableManagedDelivery", "enablePresentation", "enableImageActions", "enableWorkspaceActions"] as const;
+  "enableManagedConsent", "enableManagedDelivery", "enablePresentation", "enableImageActions", "enableWorkspaceActions",
+  "enableManagedWorkspaceActions"] as const;
 const catalogKeys = [...catalogFlags, "forward", "guides"] as const;
 const assistantKeys = ["credentials", "containsProtectedContent", "policy", "requestReview", "now", "fetch"] as const;
 const ownerKeys = ["hostIncarnationId", "organizationId", "workspaceId", "principalId", "registeredClientId", "automationId"] as const;

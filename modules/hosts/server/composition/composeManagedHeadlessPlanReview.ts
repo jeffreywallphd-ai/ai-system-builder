@@ -1159,6 +1159,7 @@ export function composeManagedHeadlessPlanReview(options: {
     allowAssetDraftTransitions,
     allowSystemDesignChanges,
     allowSystemBuilds,
+    ...(workspaceActions ? {allowWorkspaceActions: true as const} : {}),
     cancelSystemBuild: buildCancellation ? composeOriginalManagedSystemBuildCancelLifetime(retainTrainingInvocation, cancelSystemBuild) : undefined,
     ...(allowSystemTests ? {allowSystemTests: true as const} : {}),
     ...(allowSystemReleases && releaseArtifacts ? {allowSystemReleases: true as const} : {}),

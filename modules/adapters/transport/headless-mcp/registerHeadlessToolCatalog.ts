@@ -25,6 +25,7 @@ export interface HeadlessToolCatalogOptions {
   /** Trusted complete image family only; incomplete/default hosts stay closed. */
   readonly enableImageActions?: boolean;
   readonly enableWorkspaceActions?: boolean;
+  readonly enableManagedWorkspaceActions?: boolean;
   readonly enableAuthoring?: boolean;
   readonly enableConversation?: boolean;
   readonly enableManagedConsent?: boolean;
@@ -50,7 +51,7 @@ const managed = options.managed === true;
 const enablePlanReview = options.enablePlanReview === true;
 const enableModelTaskControl = enablePlanReview && options.enableModelTaskControl === true;
 const enableImageActions = enablePlanReview && options.enableImageActions === true;
-const allowWorkspaceActions = !managed && enablePlanReview && options.enableWorkspaceActions === true;
+const allowWorkspaceActions = enablePlanReview && (managed ? options.enableManagedWorkspaceActions === true : options.enableWorkspaceActions === true);
 const enableAuthoring = !enablePlanReview && options.enableAuthoring === true;
 const enableConversation = !enablePlanReview && options.enableConversation === true;
 const enableManagedConsent = managed && !enablePlanReview && options.enableManagedConsent === true;
@@ -788,7 +789,9 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
     description: (allowLocalFileSave
       ? "Check proposed system changes, selected file saves, provided-row dataset preparation, reviewed dataset saves, Context generation/rebuild, separately reviewed Context saves and exact prepared asset-plan changes. Sources must already be saved. Asset changes require their prepared source fingerprint and a configured original owner; saving affects planning metadata only. A rebuildOf reference binds the original saved Context sources/settings/model and needs new approval; it replaces no saved artifact. RAG requires an approved installed embedding model. The preview identifies exact permissions and limits. Execution requires separate approval."
       : "Check proposed create, rename, and clone steps in order against current workspace data. Preview requires separate approval before execution.") +
-      (allowWorkspaceActions ? " A Workspace create or select needs one step in its own plan and current Desktop support." : ""),
+      (allowWorkspaceActions ? managed
+        ? " A Workspace action needs one step in its own plan. To use a different workspace, select it in Workspaces and reopen the assistant."
+        : " A Workspace create or select needs one step in its own plan and current Desktop support." : ""),
     inputSchema: z.strictObject({ ...workspaceTarget, steps: z.array(step).min(1).max(headless.HEADLESS_MAX_BUILD_PLAN_STEPS) }),
     annotations: queryHints,
   }, async (input, context) => {
@@ -807,6 +810,8 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
         const current = await forward?.({version, operation: "plan.capabilities", input: {...scope, includeWorkspaceActions: true}}, signal);
         const foundation = readHeadlessWorkspacePlanCapability(current, scope.workspaceId);
         if (!foundation) return toolResult(unavailable);
+        if (managed && request.input.kind === "select" && request.input.targetWorkspaceId !== scope.workspaceId)
+          return toolResult({ok: false, code: "headless.forbidden", message: "Select the destination in Workspaces and reopen the assistant."});
         if (request.input.kind === "create" && request.input.foundation && !isDeepStrictEqual(request.input.foundation, foundation))
           return toolResult({ok: false, code: "headless.stale"});
         continue;

@@ -976,6 +976,14 @@ reply publication. A retired request can recover its receipt only through a
 new, currently authorized request for the exact approval. Public activation
 requires the original browser document or configured connector scope.
 
+The Managed in-app assistant uses the existing plan tools and the authenticated
+browser approval route for this action. The original app caller and its current
+Workspace policy control capability discovery. The browser route decodes the
+Workspace view only with the original stable-read publisher. For a different
+workspace, the preview points the user to Workspaces. A new document and current
+approval establish the next request. The separate Managed connector can enable
+this action only when its plan profile and routes support it.
+
 Desktop exposes Workspace planning through the existing capability, preview,
 approval, and run tools. Versions without this capability keep the original
 request and reply shapes. The opted-in read uses current Workspace permissions

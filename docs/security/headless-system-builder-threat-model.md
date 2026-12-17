@@ -70,6 +70,14 @@ before a synchronous response. Lost delivery authority withholds the workspace
 reference. If a write may have committed, the response remains unconfirmed and
 an exact authorized retry can recover the original receipt.
 
+For the Managed in-app assistant, bind Workspace capability reads and effect
+requests to the original app caller. The authenticated browser document keeps
+its existing origin, proof, workspace and decision-channel checks. Require the
+stable-read publisher for Workspace approval views and effects. A preview for a
+different workspace points the user to the existing Workspace chooser. Retire
+the earlier scope when the browser document changes and require a new approval
+before another workspace can receive an effect.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

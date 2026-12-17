@@ -1,20 +1,30 @@
 import assert from "node:assert/strict";
 import {createHash, randomUUID} from "node:crypto";
+import {once} from "node:events";
 import test from "node:test";
+import express from "express";
 
+import {createManagedBrowserConsentClient} from "../../../../../apps/thin-client/src/features/workspace/api/managedBrowserConsentClient";
 import {createStructuredOrganizationRepositories} from "../../../../adapters/persistence/organization";
 import {createInMemoryStructuredDocumentStore, type StructuredDocumentStore} from "../../../../adapters/persistence/shared";
 import {createLocalWorkspaceRepository, createLocalWorkspaceSelectionRepository,
   createLocalWorkspaceSystemPackActivationRepository} from "../../../../adapters/persistence/workspace";
+import {registerManagedBrowserConsentRoute} from "../../../../adapters/transport/api-express/headless/registerManagedBrowserConsentRoute";
+import {createHeadlessToolBroker} from "../../../../adapters/transport/headless-mcp/createHeadlessToolBroker";
+import type {InAppAssistantCaller} from "../../../../application/ports/frontier-assistant";
 import {SYSTEM_FOUNDATION_CURRENT_PACK_VERSION, SYSTEM_FOUNDATION_PACK_ID}
   from "../../../../application/services/asset-packs/system-packs/system-foundation-pack.constants";
 import {AuthorizeWorkspaceOperationService, createOrganizationAuthorizationPolicy} from "../../../../application/services/security";
 import {createTenantPlacementConfig} from "../../../../contracts/config";
 import {HEADLESS_CONTRACT_VERSION as version, isHeadlessHostIncarnationId, parseHeadlessBuildPlanProposal,
   readHeadlessPlanReviewAgentRequest, readHeadlessPlanStepResult, readManagedBrowserPlanApprovalValue,
+  HEADLESS_READ_OPERATIONS, MANAGED_BROWSER_DOCUMENT_HEADER, MANAGED_BROWSER_PLAN_APPROVAL_PATH,
+  readUiControlWindow, sameManagedBrowserDocument,
   type HeadlessHostIncarnationId, type HeadlessPlanStepRequest} from "../../../../contracts/headless";
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
+import {composeManagedAgentReads} from "../composeManagedAgentReads";
+import {composeManagedFrontierAssistantForward} from "../composeManagedFrontierAssistantForward";
 import {composeManagedHeadlessPlanApprovals} from "../composeManagedHeadlessPlanApprovals";
 import {composeManagedHeadlessPlanReview} from "../composeManagedHeadlessPlanReview";
 
@@ -114,10 +124,10 @@ async function fixture() {
       const decision = await choose(opened.value.viewId, channel);
       assert.ok(decision.ok);
     }
-    return {parsedSubmit, submit, status, step, run, inspect, choose, approve};
+    return {proposal, selection, parsedSubmit, submit, status, step, run, inspect, choose, approve};
   }
   return {state, options, registration, workspaceId, targetWorkspaceId, otherOrganization, workspaces, foreign, selections, activations,
-    authorization, saveRole, plan};
+    authorization, saveRole, plan, identity, document, review, approval, documentCurrent, responseCurrent};
 }
 
 test("Managed requires its private configuration and one current approval before creating a workspace", async () => {
@@ -208,5 +218,99 @@ test("loss of response authority after Managed commit withholds the reference an
   const retry = await plan.run();
   assert.ok(retry.result.ok && retry.result.value.kind === "replayed");
   assert.equal(await retry.publishIfCurrent?.(() => true), true);
+  assert.equal((await f.workspaces.listWorkspaces()).length, 3);
+});
+
+test("Managed app tools use the original browser approval before a save or replay", {timeout: 20000}, async t => {
+  const f = await fixture(), plan = f.plan(), {hostIncarnationId} = f.options;
+  const {workspaceId, document, state, identity} = f;
+  const caller: InAppAssistantCaller = {...identity, hostIncarnationId, workspaceId, key: {},
+    registeredClientId: f.registration.registeredClientId, isCurrent: f.documentCurrent, async authorize() {return true;}};
+  const readOptions = {...f.options, workspaces: f.workspaces, authorization: f.authorization,
+    systems: {read: {async execute() {assert.fail();}}, listTemplates: {async execute() {assert.fail();}}}};
+  const request = {version, operation: "plan.capabilities", input: {hostIncarnationId, workspaceId, includeWorkspaceActions: true}} as const;
+  const unconfigured = await composeManagedAgentReads(readOptions)(request, f.registration, f.responseCurrent);
+  assert.ok(unconfigured.ok && unconfigured.operation === "plan.capabilities");
+  assert.equal(unconfigured.value.workspaceActions, undefined);
+  const read = composeManagedAgentReads({...readOptions, allowWorkspaceActions: true});
+  const handlers = {hostIncarnationId, read, author: async () => assert.fail("Use approved Workspace execution."), planReview: f.review};
+  const forward = composeManagedFrontierAssistantForward({getHandlers: () => handlers, isCurrent: f.responseCurrent, async resolveGrant(actual) {
+    if (actual !== caller) return;
+    return {...identity, registeredClientId: caller.registeredClientId, workspaceIds: [workspaceId],
+      operations: HEADLESS_READ_OPERATIONS, planReview: true, isCurrent: caller.isCurrent};
+  }});
+  assert.ok(forward);
+  const broker = createHeadlessToolBroker({managed: true, enablePlanReview: true, enableManagedWorkspaceActions: true,
+    forward: (request, signal) => forward(caller, request, signal)});
+  const signal = new AbortController().signal;
+  async function call(name: string, input: unknown) {
+    const response = await broker.call({name, argumentsJson: JSON.stringify(input)}, {signal, isCurrent: f.documentCurrent});
+    assert.equal(response.kind, "reply");
+    return JSON.parse(response.resultJson);
+  }
+
+  const otherScope = await call("aisb_preview_build_plan", f.plan("other-scope").proposal);
+  assert.deepEqual(otherScope, {...denied, message: "Select the destination in Workspaces and reopen the assistant."});
+  const preview = await call("aisb_preview_build_plan", plan.proposal);
+  assert.equal(preview.value.version, "aisb-build-plan-preview-v26");
+  const staged = await call("aisb_request_build_plan_approval", {...plan.proposal, fingerprint: plan.selection.fingerprint});
+  assert.equal(staged.value.status, "pending");
+  assert.deepEqual(await call("aisb_run_approved_build_step", plan.step(1).input), denied);
+  assert.equal((await f.workspaces.listWorkspaces()).length, 2);
+
+  const app = express(), origin = "https://workspace-browser.invalid", proof = "a".repeat(43);
+  let stablePublisher = true;
+  const retire = registerManagedBrowserConsentRoute(app, origin, () => ({hostIncarnationId, identify: () => identity,
+    isCurrent: f.responseCurrent, async register() {}, async observe() {return {status: "unavailable"};},
+    async consent() {return undefined;}, async revoke() {return false;}, disconnect() {return true;},
+    async planApproval(actual, input, current, channel) {
+      const browserDocument = readUiControlWindow(actual.target);
+      if (actual.proof !== proof || !browserDocument || !sameManagedBrowserDocument(browserDocument, document)) return;
+      const result = await f.approval(input, identity, f.documentCurrent, current, channel);
+      if (!result.ok || !result.canPublish) return;
+      return {value: result.value, canPublish: result.canPublish, ...(stablePublisher && result.publishIfCurrent
+        ? {publishIfCurrent: result.publishIfCurrent} : {})};
+    },
+  }));
+  const server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(async () => {
+    retire();
+    server.closeAllConnections();
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  });
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const base = `http://127.0.0.1:${address.port}`;
+  const transport: typeof fetch = (input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.set("origin", origin);
+    headers.set("sec-fetch-site", "same-origin");
+    return fetch(base + String(input), {...init, headers});
+  };
+  const client = createManagedBrowserConsentClient(identity.organizationId, transport), tab = {target: document, proof};
+  stablePublisher = false;
+  const rejected = await transport(MANAGED_BROWSER_PLAN_APPROVAL_PATH, {method: "POST", headers: {"content-type": "application/json",
+    [MANAGED_BROWSER_DOCUMENT_HEADER]: proof}, body: JSON.stringify({operation: "open", document, selection: plan.selection})});
+  assert.equal(rejected.status, 503);
+  stablePublisher = true;
+  const view = await client.openPlanApproval(tab, plan.selection, signal, false);
+  assert.ok(view);
+  assert.equal(view.preview.steps[0]?.operation, "workspaces.apply-action");
+  assert.equal(await client.openPlanApproval({...tab, target: {...document, windowId: randomUUID()}}, plan.selection, signal, false), undefined);
+  const decision = {selection: plan.selection, viewId: view.viewId, expectedRevision: view.state.revision,
+    decision: {kind: "approve", mode: "whole-plan"}} as const;
+  assert.equal(await client.decidePlanApproval(tab, decision, view.state, signal, true), undefined);
+  const approval = await client.decidePlanApproval(tab, decision, view.state, signal, false);
+  assert.equal(approval?.status, "approved");
+  const saved = await call("aisb_run_approved_build_step", plan.step().input);
+  const result = readHeadlessPlanStepResult(saved, plan.step().input, capabilities);
+  assert.ok(result.ok && "operation" in result.value && result.value.operation === "workspaces.apply-action");
+  assert.equal(result.value.kind, "committed");
+  assert.equal((await f.workspaces.readWorkspace(result.value.reference.workspaceId))?.displayName, "Research workspace");
+  assert.deepEqual(await call("aisb_run_approved_build_step", plan.step().input), {ok: true, value: {...result.value, kind: "replayed"}});
+  state.documentCurrent = false;
+  assert.equal(await client.openPlanApproval(tab, plan.selection, signal, false), undefined);
+  assert.deepEqual(await forward(caller, plan.step(), signal), denied);
   assert.equal((await f.workspaces.listWorkspaces()).length, 3);
 });

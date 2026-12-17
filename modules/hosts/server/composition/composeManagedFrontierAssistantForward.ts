@@ -19,7 +19,7 @@ const flags = ["allowLocalFileSave", "allowProviderFileSave", "allowLocalDataset
   "allowContextPackGeneration", "allowContextRagGeneration", "allowContextResultSave", "allowContextQuery", "allowModelDownload",
   "allowModelReferenceSave", "allowModelTraining", "allowModelTrainingSave", "allowAssetPlanChanges", "allowAssetDraftChanges",
   "allowAssetDraftTransitions", "allowSystemDesignChanges", "allowSystemBuilds", "allowSystemTests", "allowSystemReleases", "allowSystemOperations",
-  "allowModelImageGeneration", "allowModelImageImport"] as const;
+  "allowModelImageGeneration", "allowModelImageImport", "allowWorkspaceActions"] as const;
 
 /** Internal app actor adaptation only. No OIDC registration/credential is forged
  * and no legacy direct-authoring/conversation/presentation role is combined.
@@ -56,7 +56,7 @@ export function composeManagedFrontierAssistantForward(options: {
   function flag(name: string) {
     if (!plan || types.isProxy(plan)) return undefined;
     const field = Object.getOwnPropertyDescriptor(plan, name);
-    if (field && (!("value" in field) || (name === "allowModelImageGeneration" || name === "allowModelImageImport") && !field.enumerable) ||
+    if (field && (!("value" in field) || (name === "allowModelImageGeneration" || name === "allowModelImageImport" || name === "allowWorkspaceActions") && !field.enumerable) ||
         !field && name in plan) throw new Error("Original Managed capability is unavailable.");
     return field?.value;
   }

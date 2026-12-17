@@ -64048,6 +64048,48 @@ PUBLISHED_FORM_CHECKS.update({
 })
 
 
+MANAGED_WORKSPACE_APP_GUARDS = {
+    "apps/thin-client/src/features/workspace/api/managedBrowserConsentClient.ts": ("9a841a8f4e3e8990efb2056ebe2061d9d06ac350d9d10d7d06e95076189c323e", ()),
+    "modules/adapters/transport/api-express/headless/registerManagedBrowserConsentRoute.ts": ("bfe207cfb9a3b54ff24e8570b8225b98b5b47941604f32da9242fb1114a5c32d", ()),
+    "modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts": ("9e2d68c5fa11fb60d570c95a7727e9fd4c3532c6c5400346ad8b026595e48624", ()),
+    "modules/hosts/server/composition/composeManagedAgentReads.ts": ("7b0f0d48a8acc68c62ad94d747aaa0224f3cd2212b9674ecba846af8df99401b", ()),
+    "modules/hosts/server/composition/composeManagedApplicationHost.ts": ("4edd7b01d0629750c3c06a8a671f5a29ff03d675e2f03396ee845bde94eacd62", ()),
+    "modules/hosts/server/composition/composeManagedFrontierAssistantForward.ts": ("d912d0250147f10a2929d4e4892b25e552e08ccdc373317a29938cf21ce03b59", ()),
+    "modules/hosts/server/composition/composeManagedHeadlessPlanReview.ts": ("733981661b51dcff7bce1cf6eac8f10a0ed041253c2c12fc70dcb5697b3964f8", ()),
+    "modules/hosts/server/composition/composeServerHost.ts": ("2131257545d22d87458b53b410fafa99976c50d5fc7ed7adc887e8060285cfb2", ()),
+    "modules/hosts/shared/composition/composeHeadlessHostAutomation.ts": ("e41847ea2b00fec66949bf6b5d7bee36e9c6a1ca528bee9674397474b5dfc847", ()),
+}
+MANAGED_WORKSPACE_APP_TESTS = MANAGED_WORKSPACE_OWNER_TESTS + (
+    "modules/adapters/transport/headless-mcp/tests/headless-workspace-actions.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-frontier-assistant.unit.test.ts",
+    "modules/adapters/transport/api-express/headless/tests/managed-browser-image-approval.integration.test.ts",
+    "modules/hosts/shared/composition/tests/headless-host-automation.unit.test.ts",
+)
+MANAGED_WORKSPACE_APP_BROWSER_TEST = "apps/thin-client/src/features/workspace/api/tests/managed-browser-plan-approval.unit.test.ts"
+MANAGED_WORKSPACE_APP_SCOPE = (*MANAGED_WORKSPACE_APP_GUARDS, MANAGED_WORKSPACE_OWNER_TEST,
+    "modules/hosts/server/composition/README.md", "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/security/headless-system-builder-threat-model.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_headless_managed_workspace_app.py")
+MANAGED_WORKSPACE_APP_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_managed_workspace_app"
+MANAGED_WORKSPACE_APP_PROFILES = {"headless-managed-workspace-app-test", "headless-managed-workspace-owner-types",
+    "headless-public-approved-build-server-build", "headless-workspace-plan-review-desktop-types",
+    "headless-asset-plan-public-thin-types", "headless-managed-image-assistant-thin-build", "headless-managed-workspace-app-browser-client"}
+MANAGED_WORKSPACE_APP_CHECKS = MANAGED_WORKSPACE_APP_PROFILES | {"control-plane", "documentation", "architecture", "agent-support"}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-managed-workspace-app-test": {
+        "sources": MANAGED_WORKSPACE_APP_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *MANAGED_WORKSPACE_APP_TESTS),
+        "timeout": 180,
+    },
+    "headless-managed-workspace-app-browser-client": {
+        "sources": MANAGED_WORKSPACE_APP_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", MANAGED_WORKSPACE_APP_BROWSER_TEST),
+        "timeout": 120,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -69236,6 +69278,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else MANAGED_WORKSPACE_OWNER_PROFILES
             covered[name] = sorted(set(covered[name]) & MANAGED_WORKSPACE_OWNER_CHECKS | related)
+    if (len(paths) == len(MANAGED_WORKSPACE_APP_SCOPE) and set(paths) == set(MANAGED_WORKSPACE_APP_SCOPE)
+            and explicit_required <= MANAGED_WORKSPACE_APP_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, tuple(dict.fromkeys(MANAGED_WORKSPACE_APP_SCOPE + MANAGED_WORKSPACE_APP_TESTS + (MANAGED_WORKSPACE_APP_BROWSER_TEST,))))
+            and _asset_bridge_only(root, paths, MANAGED_WORKSPACE_APP_GUARDS)):
+        selected = [check for check in checks if check["id"] in MANAGED_WORKSPACE_APP_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", MANAGED_WORKSPACE_APP_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else MANAGED_WORKSPACE_APP_PROFILES
+            covered[name] = sorted(set(covered[name]) & MANAGED_WORKSPACE_APP_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

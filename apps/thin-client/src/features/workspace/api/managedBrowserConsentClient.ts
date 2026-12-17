@@ -96,7 +96,7 @@ export function createManagedBrowserConsentClient(organizationId: string, fetch 
       approvalPath:chat ? MANAGED_BROWSER_PLAN_CHAT_PATH : MANAGED_BROWSER_PLAN_APPROVAL_PATH});
     return readManagedBrowserPlanApprovalValue(request, response.body,
       {allowLocalFileSave:true, allowProviderFileSave:true, allowLocalDatasetPreparation:true, allowDatasetResultSave:true,
-        allowModelImageGeneration:true, allowModelImageImport:true,
+        allowModelImageGeneration:true, allowModelImageImport:true, allowWorkspaceActions:true,
         allowContextPackGeneration:true, allowContextRagGeneration:true, allowContextResultSave:true, allowContextQuery:true, allowModelDownload:true, allowModelReferenceSave:true, allowModelTraining:true, allowModelTrainingSave:true, allowAssetPlanChanges:true, allowAssetDraftChanges:true, allowAssetDraftTransitions: true, allowSystemDesignChanges: true, allowSystemBuilds: true, allowSystemTests: true, allowSystemReleases: true, allowSystemOperations: true});
   }
   return {

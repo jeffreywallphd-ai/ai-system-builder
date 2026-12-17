@@ -1,6 +1,7 @@
 import {randomUUID} from "node:crypto";
 import {types} from "node:util";
 import {isHeadlessHostIncarnationId} from "../../../contracts/headless";
+import {originalModelMethod} from "../../../application/use-cases/model/original-model-task-support";
 import type {AssistantCredentialOwner} from "../../shared/composition/composeAssistantCredentialOwner";
 import {composeHeadlessHostAutomation} from "../../shared/composition/composeHeadlessHostAutomation";
 import {composeServerHost, type ComposeServerHostOptions, type ServerHostComposition} from "./composeServerHost";
@@ -38,6 +39,8 @@ export function composeManagedApplicationHost(options: ApplicationOptions): Serv
     host: Object.freeze({documents, hostIncarnationId,
       isHostCurrent: () => root !== undefined, isAdmissionReady: () => root !== undefined}),
     catalog: Object.freeze({managed: true, enablePlanReview: true, enableModelTaskControl: true, enableImageActions: true,
+      enableManagedWorkspaceActions: options.managedHeadlessAgent.browserObservationAuthorizer !== undefined &&
+        originalModelMethod(documents, "publishWithStableReads") !== undefined,
       enableAuthoring: false, enableConversation: false, enableManagedConsent: false, enableManagedDelivery: false,
       enablePresentation: false, guides: undefined,
       async forward() {return {ok: false as const, code: "headless.forbidden" as const};}}),

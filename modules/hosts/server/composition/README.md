@@ -11,9 +11,15 @@ organization.
 
 The owner saves each change with its receipt. Managed requires the stable-read
 publisher before releasing a result. The reply stays private if the request or
-approval ends. An exact retry can recover a previously saved result. Private
-composition tests use synthetic actor and workspace records. Public route and
-browser activation are separate.
+approval ends. An exact retry can recover a previously saved result.
+
+The in-app assistant offers this action when the server has its original browser
+approval service. A current plan caller must ask for Workspace capabilities.
+The reply includes the System Foundation reference after the existing Workspace
+write check. An approved action stays with the browser document that requested
+it. If the user selects a different workspace, use a new assistant request and
+approval. Independent Managed connectors require their own tool and route
+configuration.
 
 ## Private image-plan review and approval
 

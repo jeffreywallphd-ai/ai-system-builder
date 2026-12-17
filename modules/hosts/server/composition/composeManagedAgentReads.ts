@@ -64,6 +64,8 @@ import type {OrganizationRole} from "../../../contracts/organization";
 import {isDesktopHeadlessClientId, parseHeadlessReadRequest} from "../../../contracts/headless";
 import {HEADLESS_IMAGE_OPERATIONS,type HeadlessImageOperation} from "../../../contracts/headless";
 import {originalModelMethod,observeOriginalModelPromise} from "../../../application/use-cases/model/original-model-task-support";
+import {SYSTEM_FOUNDATION_CURRENT_PACK_VERSION, SYSTEM_FOUNDATION_PACK_ID}
+  from "../../../application/services/asset-packs/system-packs/system-foundation-pack.constants";
 
 const denied = {ok: false, code: "headless.forbidden"} as const;
 const unavailable = {ok: false, code: "headless.unavailable"} as const;
@@ -79,6 +81,7 @@ export function composeManagedAgentReads(options: {
   readonly contexts: OrganizationRequestContextProviderPort;
   readonly authorization: WorkspaceOperationAuthorizationPort;
   readonly systems: Pick<SystemBuilderCompositionRoot["useCases"], "listTemplates" | "read">;
+  readonly allowWorkspaceActions?: boolean;
   readonly getImageOperations?:()=>readonly HeadlessImageOperation[]|undefined;
   /** Original read projections only; these factories must not start runtime work. */
   readonly getWorkflowMetadata?: () => Promise<Pick<HeadlessWorkflowMetadataUseCase, "list" | "prepare">>;
@@ -115,6 +118,7 @@ export function composeManagedAgentReads(options: {
   readonly getDatasetTaskStatus?: () => Promise<Pick<ReadHeadlessDatasetTaskStatusUseCase, "execute">>;
   readonly getDatasetTaskReview?: () => Promise<Pick<ReadHeadlessDatasetTaskReviewUseCase, "execute">>;
 }) {
+  const workspaceActions = options.allowWorkspaceActions === true;
   const getTrainingInputs = captureHeadlessTrainingMethod<GetHeadlessModelTrainingInputs>(options, "getTrainingInputs");
   const getImageOperations=originalModelMethod(options,"getImageOperations");
   const getSystemLifecycleInputs = captureHeadlessTrainingMethod<GetHeadlessSystemLifecycleInputs>(options, "getSystemLifecycleInputs");
@@ -149,7 +153,7 @@ export function composeManagedAgentReads(options: {
     try {
       if (types.isProxy(request)) return {ok: false, code: "headless.invalid-request"};
       const envelope = readStrictPassiveRecord(request, ["version", "operation", "input"]);
-      if (envelope.operation === "workspaces.status") {
+      if (envelope.operation === "workspaces.status" || envelope.operation === "plan.capabilities") {
         const parsed = parseHeadlessReadRequest(request, options.hostIncarnationId);
         if (!parsed.ok) return parsed;
         request = parsed.request;
@@ -296,7 +300,7 @@ export function composeManagedAgentReads(options: {
     if (operation === "models.preview-source" && identity.modelSourceRead !== true) return denied;
     if (input.hostIncarnationId !== options.hostIncarnationId) return {ok: false, code: "headless.host-changed"};
     const authorized = async (workspaceId: WorkspaceId,
-      requestedOperation: HeadlessReadRequest["operation"] | HeadlessSystemManagementRequest["operation"] = operation,
+      requestedOperation: HeadlessReadRequest["operation"] | HeadlessSystemManagementRequest["operation"] | "workspaces.plan-capabilities" = operation,
       requiresEdit = operation === "assets.prepare-plan-change" || (operation === "assets.prepare-draft-change" || operation === "assets.prepare-draft-transition"), queryModel = false) => {
       if (!current()) return false;
       const workspace = await options.workspaces.readWorkspace(workspaceId);
@@ -305,7 +309,8 @@ export function composeManagedAgentReads(options: {
       try {
         await options.authorization.authorizeWorkspaceOperation({
           workspace, operation: `headless.${requestedOperation}`,
-          requiredScopes: previewNeedsModel ? ["workspace:read", "asset:read", "model:read"] : operation === "models.preview-training-inputs" ? ["workspace:read", "artifact:read", "model:read"] : isWorkflowRead(operation) ? ["workspace:read", "asset:read", "runtime:read"] : operation === "models.preview-source" ? ["workspace:read", "model:read", "provider-credential:use"] : queryModel ? ["workspace:read", "artifact:read", "model:read"] : requiresEdit ? ["workspace:read", "asset:read", "asset:write"]
+          requiredScopes: requestedOperation === "workspaces.plan-capabilities" ? ["workspace:read", "workspace:write"]
+            : previewNeedsModel ? ["workspace:read", "asset:read", "model:read"] : operation === "models.preview-training-inputs" ? ["workspace:read", "artifact:read", "model:read"] : isWorkflowRead(operation) ? ["workspace:read", "asset:read", "runtime:read"] : operation === "models.preview-source" ? ["workspace:read", "model:read", "provider-credential:use"] : queryModel ? ["workspace:read", "artifact:read", "model:read"] : requiresEdit ? ["workspace:read", "asset:read", "asset:write"]
             : operation === "context.models" || isHeadlessModelTaskReadOperation(operation) || isHeadlessModelReadOperation(operation) ? ["workspace:read", "model:read"]
             : operation === "context.preview-generation" || operation === "context.preview-query" || operation === "context.preview-rebuild" ? ["workspace:read", "artifact:read", "model:read"]
             : operation === "context.task" || operation === "context.saved" ? ["workspace:read", "artifact:read"]
@@ -725,6 +730,13 @@ export function composeManagedAgentReads(options: {
         }
         if (!await authorized(input.workspaceId) || !current()) return denied;
         if (actions.length && !await authorized(input.workspaceId, "plan.capabilities", true)) return denied;
+        if (input.includeWorkspaceActions === true && workspaceActions && identity.purpose === "plan-review" &&
+            isDesktopHeadlessClientId(identity.registeredClientId)) {
+          if (!await authorized(input.workspaceId, "workspaces.plan-capabilities") || !current()) return denied;
+          return {ok: true, operation, value: {workspaceId: input.workspaceId, actions, approval: "required", workspaceActions: {
+            foundation: {packId: SYSTEM_FOUNDATION_PACK_ID, packVersion: SYSTEM_FOUNDATION_CURRENT_PACK_VERSION},
+          }}};
+        }
         if (!current()) return denied;
         return {ok:true, operation, value:{workspaceId:input.workspaceId, actions, approval:"required"}};
       }

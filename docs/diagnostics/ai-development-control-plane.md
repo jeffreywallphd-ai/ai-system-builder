@@ -6394,3 +6394,10 @@ publication, and exact receipt recovery. It also runs the original Desktop and
 Managed approval regressions and strict type checks. The profile applies to the
 exact private owner changes. The public connector, browser Workspace chooser,
 and installed PostgreSQL journey require separate verification.
+
+The Managed app Workspace profile drives the existing assistant tools and the
+thin client's approval API over a local browser route. It verifies capability
+discovery, the instruction shown for another workspace, proof-bound approval,
+one save and an exact replay. Existing image, approval and app assistant checks
+cover the adjacent behavior. Installed browser and independent connector
+qualification remain separate.
