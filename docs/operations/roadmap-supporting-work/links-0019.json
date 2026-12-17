@@ -594,6 +594,36 @@
         "Fixture-policy support grants no actual pass. Separately, failed actual receipta49c2aab reached checkpoint inspection and UI approval, then returned an uncertain generation start. Server generation/import/native/profile and Task27 qualification remain pending.",
         "The switch is confined to the explicitly selected isolated image fixture. Production defaults, verified client/role/scope guards, separate effect approvals, five-second reads and all earlier failures remain unchanged."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-desktop-workspace-action-effect",
+      "work_criteria": [
+        "workspace-effect-owned"
+      ],
+      "receipt_digest": "632d12a2517dc7223dace80f5403560ef41c254f583ede0f748c864a6264d116",
+      "review_digest": "5f4a1dcb12b6eb833306f6667698a0f5555ef75540c822a4c8b85a1c41de7b29",
+      "scope": "The private workspace code saves a change and its confirmation together. Focused tests check rollback, repeated actions, and lost access using the existing workspace code and SQLite.",
+      "limitations": [
+        "Desktop and server approval connections still need their own tests. This evidence supports the workspace task and leaves task and criterion completion pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-desktop-workspace-action-effect",
+      "work_criteria": [
+        "workspace-effect-owned"
+      ],
+      "receipt_digest": "632d12a2517dc7223dace80f5403560ef41c254f583ede0f748c864a6264d116",
+      "review_digest": "5f4a1dcb12b6eb833306f6667698a0f5555ef75540c822a4c8b85a1c41de7b29",
+      "scope": "The private workspace code saves a change and its confirmation together. Focused tests check rollback, repeated actions, and lost access using the existing workspace code and SQLite.",
+      "limitations": [
+        "Desktop and server approval connections still need their own tests. This evidence supports the workspace task and leaves task and criterion completion pending."
+      ]
     }
   ]
 }
