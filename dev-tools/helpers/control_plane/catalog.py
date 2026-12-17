@@ -64291,6 +64291,28 @@ HEADLESS_RAG_PORTFOLIO_SCOPE = (*HEADLESS_RAG_PORTFOLIO_GUARDS, HEADLESS_RAG_POR
 HEADLESS_RAG_PORTFOLIO_PROFILES = {"headless-context-portfolio-replies", "headless-context-portfolio-desktop", "headless-context-portfolio-managed"}
 HEADLESS_RAG_PORTFOLIO_CHECKS = HEADLESS_RAG_PORTFOLIO_PROFILES | {"control-plane", "documentation", "agent-support"}
 HEADLESS_RAG_PORTFOLIO_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.RagPortfolioRoutingTests"
+HEADLESS_SYSTEM_PORTFOLIO_RUNNER = "dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.mts"
+HEADLESS_SYSTEM_PORTFOLIO_HELPER = "dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.ts"
+HEADLESS_SYSTEM_PORTFOLIO_TEST = "dev-tools/scripts/qualification/tests/headless-system-portfolio.unit.test.ts"
+HEADLESS_SYSTEM_PORTFOLIO_REFERENCE_HOST = "dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts"
+HEADLESS_SYSTEM_PORTFOLIO_GUARDS = {
+    HEADLESS_SYSTEM_PORTFOLIO_RUNNER: ("5365dc0771da068fc543687eb8c930f695a2f179521df2b8bfbcb03997320937", ()),
+    HEADLESS_SYSTEM_PORTFOLIO_HELPER: ("2ef8b05d2adf64299be357b0c124c61a83cbcaa68a354b193b9af04bbe3bfbab", ()),
+    HEADLESS_SYSTEM_PORTFOLIO_REFERENCE_HOST: ("eae5b7fc0ec562a08131869695a951cfffbbea16f969be2de67357934b2587e8", ()),
+}
+HEADLESS_SYSTEM_PORTFOLIO_TYPES = (HEADLESS_SYSTEM_PORTFOLIO_RUNNER, HEADLESS_SYSTEM_PORTFOLIO_TEST,
+    "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts")
+HEADLESS_SYSTEM_PORTFOLIO_SCOPE = (*HEADLESS_SYSTEM_PORTFOLIO_TYPES, HEADLESS_SYSTEM_PORTFOLIO_HELPER, HEADLESS_SYSTEM_PORTFOLIO_REFERENCE_HOST,
+    "dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts",
+    "dev-tools/scripts/qualification/visual-composer/desktop-system-workflow-profile.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-headless-system-workflow.ts",
+    "docs/diagnostics/ai-development-control-plane.md", "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py")
+HEADLESS_SYSTEM_PORTFOLIO_PROFILES = {"headless-system-portfolio-tests", "headless-system-portfolio-types",
+                                    "headless-system-portfolio-desktop", "headless-system-portfolio-managed"}
+HEADLESS_SYSTEM_PORTFOLIO_DESKTOP = "headless-system-portfolio-desktop"
+HEADLESS_SYSTEM_PORTFOLIO_CHECKS = HEADLESS_SYSTEM_PORTFOLIO_PROFILES | {"control-plane", "documentation", "agent-support"}
+HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.SystemPortfolioRoutingTests"
 PUBLISHED_FORM_CHECKS.update({
     "headless-settings-readiness-test": {
         "sources": HEADLESS_SETTINGS_READINESS_SCOPE,
@@ -64349,6 +64371,33 @@ PUBLISHED_FORM_CHECKS.update({
         "sources": HEADLESS_RAG_PORTFOLIO_SCOPE,
         "command": ("--import", "tsx", HEADLESS_RAG_PORTFOLIO_RUNNER, "managed", "--repeat"),
         "timeout": 1500,
+    },
+    "headless-system-portfolio-tests": {
+        "sources": HEADLESS_SYSTEM_PORTFOLIO_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", HEADLESS_SYSTEM_PORTFOLIO_TEST,
+                    "dev-tools/scripts/qualification/tests/managed-pretrained-system-workflow.unit.test.ts",
+                    "dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts",
+                    "dev-tools/scripts/qualification/tests/managed-assistant-workflow.unit.test.ts",
+                    "modules/contracts/headless/tests/headless-system-build-preparation.unit.test.ts",
+                    "modules/contracts/headless/tests/headless-system-release-preparation.unit.test.ts"),
+        "timeout": 90,
+    },
+    "headless-system-portfolio-types": {
+        "sources": HEADLESS_SYSTEM_PORTFOLIO_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs",
+                    "--allowImportingTsExtensions", "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "bundler",
+                    "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx", *HEADLESS_SYSTEM_PORTFOLIO_TYPES),
+        "timeout": 90,
+    },
+    "headless-system-portfolio-desktop": {
+        "sources": HEADLESS_SYSTEM_PORTFOLIO_SCOPE,
+        "command": ("--import", "tsx", HEADLESS_SYSTEM_PORTFOLIO_RUNNER, "desktop", "--repeat"),
+        "timeout": 1800,
+    },
+    "headless-system-portfolio-managed": {
+        "sources": HEADLESS_SYSTEM_PORTFOLIO_SCOPE,
+        "command": ("--import", "tsx", HEADLESS_SYSTEM_PORTFOLIO_RUNNER, "managed", "--repeat"),
+        "timeout": 1800,
     },
 })
 for _settings_check in HEADLESS_SETTINGS_READINESS_PROFILES | {"headless-public-approved-build-server-build"}:
@@ -69671,6 +69720,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else HEADLESS_RAG_PORTFOLIO_PROFILES
             covered[name] = sorted(set(covered[name]) & HEADLESS_RAG_PORTFOLIO_CHECKS | related)
+    if (HEADLESS_SYSTEM_PORTFOLIO_RUNNER in paths and set(paths) <= set(HEADLESS_SYSTEM_PORTFOLIO_SCOPE)
+            and explicit_required <= HEADLESS_SYSTEM_PORTFOLIO_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, HEADLESS_SYSTEM_PORTFOLIO_SCOPE)
+            and _asset_bridge_only(root, list(HEADLESS_SYSTEM_PORTFOLIO_GUARDS), HEADLESS_SYSTEM_PORTFOLIO_GUARDS)):
+        present = HEADLESS_SYSTEM_PORTFOLIO_CHECKS if HEADLESS_SYSTEM_PORTFOLIO_DESKTOP in explicit_required else (
+            HEADLESS_SYSTEM_PORTFOLIO_CHECKS - {HEADLESS_SYSTEM_PORTFOLIO_DESKTOP})
+        selected = [check for check in checks if check["id"] in present]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else HEADLESS_SYSTEM_PORTFOLIO_PROFILES & present
+            covered[name] = sorted(set(covered[name]) & present | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

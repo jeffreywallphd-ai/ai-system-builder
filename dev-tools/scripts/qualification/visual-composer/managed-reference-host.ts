@@ -138,11 +138,16 @@ export function managedPretrainedSystemEnabled(options: {readonly headlessPretra
   return options.headlessPretrainedSystem === true;
 }
 
+export function managedReferenceRequestTimeout(coldCatalog: boolean, relative: string, method: string, authenticated: boolean) {
+  return coldCatalog && authenticated && method === "GET" && relative.startsWith("/api/asset-implementations/releases?") ? 30_000 : 10_000;
+}
+
 export async function startManagedReferenceHost(databaseReference: string,
   options: { readonly headlessDelivery?: boolean; readonly headlessAgent?: boolean; readonly headlessBrowser?: boolean;
     readonly headlessPlanReview?: boolean;
     readonly headlessAssetWorkflow?: boolean;
     readonly headlessSystemWorkflow?: boolean;
+    readonly headlessSystemPortfolio?: boolean;
     readonly headlessPretrainedSystem?: boolean;
     readonly headlessProvidedDatasets?: boolean;
     readonly headlessContext?: boolean;
@@ -156,6 +161,9 @@ export async function startManagedReferenceHost(databaseReference: string,
     : readManagedAssistantFixtureSelection(options.headlessAssistantWorkflow);
   assert.ok(!assistantFixture || options.headlessAgent && options.headlessBrowser && options.headlessPlanReview &&
     options.headlessSystemWorkflow && !options.headlessDelivery && !options.headlessProvidedDatasets && !options.headlessContext);
+  const systemPortfolio = options.headlessSystemPortfolio === true;
+  assert.ok(options.headlessSystemPortfolio === undefined || typeof options.headlessSystemPortfolio === "boolean");
+  assert.ok(!systemPortfolio || options.headlessSystemWorkflow && options.headlessMembershipLoss && !pretrainedSystem && !assistantFixture);
   assert.ok(!options.headlessBrowser || options.headlessAgent && !options.headlessDelivery);
   assert.ok(!options.headlessPlanReview || options.headlessAgent && !options.headlessDelivery);
   assert.ok(!options.headlessProvidedDatasets || options.headlessPlanReview && options.headlessBrowser);
@@ -485,12 +493,12 @@ export async function startManagedReferenceHost(databaseReference: string,
     const caPem = await readFile(ca);
     async function request(relative: string, options: {token?: string; method?: string; body?: unknown; organizationId?: string} = {}, origin = serverOrigin) {
       assert.ok(relative.startsWith("/api/") || relative === "/health" || relative === "/health/ready");
-      // Only the selected assistant fixture's original cold built-in setup gets
-      // the existing database statement budget. Other request bounds stay intact.
-      const timeout = assistantFixture && (options.method ?? "GET") === "GET" &&
-        relative.startsWith("/api/asset-implementations/releases?") ? 30_000 : 10_000;
+      // These two explicit fixtures wait for cold built-ins through the original
+      // authenticated route. The caller uses the existing database statement budget.
+      const method = options.method ?? "GET";
+      const timeout = managedReferenceRequestTimeout(Boolean(assistantFixture) || systemPortfolio, relative, method, Boolean(options.token));
       return new Promise<{status: number; body: any}>((resolve, reject) => {
-        const req = https.request(new URL(relative, origin), {ca: caPem, method: options.method ?? "GET", headers: {"content-type": "application/json", ...(options.token ? {authorization: `Bearer ${options.token}`} : {}), ...(options.organizationId ? {"x-organization-id": options.organizationId} : {})}, timeout}, response => {
+        const req = https.request(new URL(relative, origin), {ca: caPem, method, headers: {"content-type": "application/json", ...(options.token ? {authorization: `Bearer ${options.token}`} : {}), ...(options.organizationId ? {"x-organization-id": options.organizationId} : {})}, timeout}, response => {
           let text = ""; response.on("data", bytes => {text += String(bytes); if (text.length > 2*1024*1024) req.destroy(createManagedReferenceHttpFailure("qualification.managed-response-bound"));});
           response.on("end", () => {try {resolve({status: response.statusCode!, body: JSON.parse(text)});} catch {reject(createManagedReferenceHttpFailure("qualification.managed-response-json"));}});
         });

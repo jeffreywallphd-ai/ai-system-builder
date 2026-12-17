@@ -189,5 +189,25 @@ class RagPortfolioRoutingTests(unittest.TestCase):
         self.assertNotIn(catalog.HEADLESS_RAG_PORTFOLIO_CONTROLLER, fallback["control-plane"]["argv"])
 
 
+class SystemPortfolioRoutingTests(unittest.TestCase):
+    def test_exact_system_portfolio_selects_the_original_form_host_checks_and_no_model_profiles(self):
+        scope = catalog.HEADLESS_SYSTEM_PORTFOLIO_SCOPE
+        required = ["documentation", "agent-support"]
+        checks = selected(paths=scope, required=required)
+        desktop = catalog.HEADLESS_SYSTEM_PORTFOLIO_DESKTOP
+        self.assertEqual(set(checks), catalog.HEADLESS_SYSTEM_PORTFOLIO_CHECKS - {desktop})
+        self.assertIn(catalog.HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER, checks["control-plane"]["argv"])
+        with_desktop = selected(paths=scope, required=[*required, desktop])
+        self.assertEqual(set(with_desktop), catalog.HEADLESS_SYSTEM_PORTFOLIO_CHECKS)
+        for host in ("desktop", "managed"):
+            self.assertEqual(with_desktop[f"headless-system-portfolio-{host}"]["argv"][-3:],
+                             [catalog.HEADLESS_SYSTEM_PORTFOLIO_RUNNER, host, "--repeat"])
+        wider = selected(paths=(*scope, "apps/thin-client/src/App.tsx"), required=required)
+        self.assertNotIn(catalog.HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER, wider["control-plane"]["argv"])
+        with patch.object(catalog, "_asset_bridge_only", return_value=False):
+            fallback = selected(paths=scope, required=required)
+        self.assertNotIn(catalog.HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER, fallback["control-plane"]["argv"])
+
+
 if __name__ == "__main__":
     unittest.main()

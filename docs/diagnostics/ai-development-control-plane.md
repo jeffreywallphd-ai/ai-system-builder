@@ -5985,9 +5985,10 @@ setup separate from captured execution and require both foreground and native
 closure. The browser journey observes one original native dispatch for up to
 35 seconds, within its unchanged 60-second chat limit. It rechecks the stored
 approval in a fresh execution chat; no original work is retried or assumed closed.
-Only this fixture's authenticated built-in-library GET has a 30-second setup
-bound; other fixture HTTP requests keep 10 seconds. Original finite HTTP failure
-codes are recorded without inspecting thrown messages or exposing response text.
+This fixture's authenticated built-in-library GET has a 30-second setup bound.
+The asset-to-release portfolio uses the same allowance for that one read. Other
+fixture HTTP requests keep 10 seconds. Original finite HTTP failure codes are
+recorded without inspecting thrown messages or exposing response text.
 
 ## Generated-image inspection feature profile
 
@@ -6467,3 +6468,28 @@ records missing-model refusal, preservation of the source's recorded license
 status through rebuild, and independent request-scope withdrawal after window
 revocation. A missing memory observation remains empty. The provider protocol
 checks use the existing synthetic transport and keep native execution separate.
+
+The asset-to-release portfolio uses `node --import tsx dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.mts <desktop|managed> --repeat`.
+It uses the original secured form, saved revisions, Build, eight fixed System
+tests, and separately approved workspace publication. It checks the exact
+selected Asset versions in the catalog and saved form. A missing Asset and a
+publish request for the other test workspace must leave the saved form intact.
+The approved release must carry the exact manifest and evidence digests from
+the fixed test. The broader Form test still covers a second release and its
+additional lifecycle actions.
+The original local runtime verifies a retained record after reinstall. This
+case starts no model. The existing Model test remains a separate profile.
+Desktop requires permission to focus the isolated test window. The server and
+local PostgreSQL run in the background. The second run on a host starts only
+after the first passes and closes its owned resources. Review the bounded
+latency, tool calls, observations and process working set in each original
+host report. Keep withdrawal and cleanup evidence with that same run.
+The focused source and server check leaves the Desktop host check explicit.
+The server opens the built-in Asset list through the original authenticated
+route before measuring the written-goal journey. Its cold read uses the
+existing 30-second test-fixture allowance.
+The portfolio keeps a passive build-read failure in the server report. If that
+read returns the exact unavailable reply, the test still requires the original
+app's readiness checks and the exact headless build draft. The draft runs its
+own checks under the existing deadline and needs a separate approval. The test
+stops for a denial, a changed host or target, or a malformed response.

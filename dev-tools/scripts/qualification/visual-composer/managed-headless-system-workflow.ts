@@ -16,11 +16,14 @@ import {readManagedReferenceHttpFailure} from "./managed-reference-http-error";
 import {createManagedSystemContextDiagnostics, ManagedSystemContextShapeError} from "./managed-system-context-observation";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import {AssetWorkflowDiagnosticError, assetApprovalUi, assetObject, assetValue, assertAssetDenied,
-  callAssetFeatureTool, type AssetScope} from "./headless-asset-workflow-journey";
+  callAssetFeatureTool, type AssetScope, type AssetToolCall} from "./headless-asset-workflow-journey";
 import {runFormSystemBuildingJourney, runModelSystemBuildingJourney, runModelSystemLifecycleJourney, readSystemLifecycle, observeSystemState, SystemWorkflowObservationError, SYSTEM_MUTATION_BUTTON_NAME,
   SYSTEM_WORKFLOW_REQUESTS, type SystemPreparationObservation} from "./headless-system-workflow-journey";
 
 import {PRETRAINED_SYSTEM_MODEL_RECORD} from "./headless-pretrained-system-fixture";
+import {createSystemPortfolioObservation, isClosedPortfolioReadUnavailable, PORTFOLIO_FORM_NAME,
+  systemPortfolioMetricsWithinPolicy} from "./headless-system-portfolio";
+import {readOwnedPortfolioMemory} from "./headless-portfolio-observations";
 
 let currentStage = "not-started";
 
@@ -77,9 +80,16 @@ export async function measureManagedSystemStep<T>(run: () => Promise<T>, times: 
 /** Original server/PostgreSQL/MCP/browser qualification. Form is the default;
  * the separate Model case uses verified installed files. Runtime capability
  * still comes from the controlled no-weight worker: no inference or quality claim. */
-export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretrained-model" = "form") {
+export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretrained-model" = "form", assetPortfolio = false) {
   const workflowCase = readManagedSystemWorkflowCase(selectedCase);
-  assert.equal(process.platform, "win32"); assert.equal(process.argv.length, 2);
+  assert.equal(process.platform, "win32");
+  if (assetPortfolio) {
+    assert.equal(workflowCase, "form");
+    assert.deepEqual(process.argv.slice(2), ["managed", "--repeat"]);
+  } else assert.equal(process.argv.length, 2);
+  const observation = assetPortfolio ? createSystemPortfolioObservation() : undefined;
+  const formName = assetPortfolio ? PORTFOLIO_FORM_NAME : SYSTEM_WORKFLOW_REQUESTS.form.name;
+  const startedAfter = Date.now();
   const started = performance.now();
   let stage = "build", passed = false, cleanupFailed = false;
   currentStage = stage;
@@ -122,6 +132,7 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
     report("host"); fixture = await startManagedReferenceHost(database.database_reference, {
       headlessAgent: true, headlessBrowser: true, headlessPlanReview: true, headlessBrowserPresentation: true,
       headlessMembershipLoss: true, headlessAssetWorkflow: true, headlessSystemWorkflow: true,
+      headlessSystemPortfolio: assetPortfolio,
       headlessPretrainedSystem: workflowCase === "pretrained-model"});
     progress = createManagedSystemProgress(process.cwd(), fixture.runRoot, fixture.sourceRevision, started);
     progress.record(stage, stepResponseTimes, evidence); progress.beforeDispatch();
@@ -158,18 +169,18 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
           ...(purpose === "plan-review" ? {AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1"} : {
             AISB_HEADLESS_ENABLE_MANAGED_CONSENT: "1", AISB_HEADLESS_ENABLE_MANAGED_PRESENTATION: "1"})},
         stderr: "ignore", maxBufferSize: 256 * 1024}));
-      return {client, call: (name: string, input: Record<string, unknown> = {}) => {
+      const invoke: AssetToolCall = (name, input = {}) => {
         const run = () => {
           progress!.beforeDispatch();
           return callAssetFeatureTool(client, name, input,
             name === "aisb_read_system" && (Object.hasOwn(input, "designChange") || Object.hasOwn(input, "buildRequest")) ? 14_000 : 8_000);
         };
         return name === "aisb_run_approved_build_step" ? measureManagedSystemStep(run, stepResponseTimes) : run();
-      }};
+      };
+      return {client, call: observation?.wrap(invoke, "action") ?? invoke, poll: observation?.wrap(invoke, "poll") ?? invoke};
     };
-    const {client: planClient, call} = await connect(agent.planReview, "plan-review");
-    const {call: present} = await connect(agent.access, "presentation");
-    const scope = {hostIncarnationId: assetValue(await call("aisb_host_describe")).hostIncarnationId, workspaceId} as AssetScope;
+    const {client: planClient, call, poll} = await connect(agent.planReview, "plan-review");
+    const {call: present, poll: pollPresentation} = await connect(agent.access, "presentation");
     const ui = assetApprovalUi(page, value => report(`approval.${value}`));
     // Match normal app setup, using the original authenticated feature owner.
     // Pure MCP preparation must never initialize implementations as a read effect.
@@ -181,6 +192,7 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
     }) => release.status === "published" && release.trustLevel === "system-trusted" && release.revoked === false &&
       typeof release.definitionRef?.id === "string" && release.definitionRef.id.startsWith("builtin.")));
     evidence.trusted_builtins_initialized_through_original_authenticated_feature = true;
+    const scope = {hostIncarnationId: assetValue(await call("aisb_host_describe")).hostIncarnationId, workspaceId} as AssetScope;
     const readRevision = async (reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision> => {
       const result = await fixture!.request(`/api/systems/revision?${new URLSearchParams({workspaceId, ...reference})}`, auth);
       assert.equal(result.status, 200); assert.equal(result.body.ok, true);
@@ -203,8 +215,15 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
       let ready = true;
       for (const kind of ["system", "build-preparation"] as const) {
         const lane = kind === "system" ? "system-metadata" : "build-metadata";
+        let passiveReadUnavailable = false;
+        const observePassiveRead: AssetToolCall = async (name, args) => {
+          const reply = await call(name, args);
+          passiveReadUnavailable = isClosedPortfolioReadUnavailable(reply);
+          return reply;
+        };
         try {
-          const value = await readSystemLifecycle(call, scope, {kind, systemId: reference.systemId as never, revisionId: reference.revisionId as never});
+          const read = assetPortfolio && kind === "build-preparation" ? observePassiveRead : call;
+          const value = await readSystemLifecycle(read, scope, {kind, systemId: reference.systemId as never, revisionId: reference.revisionId as never});
           if (value.kind === "system") {
             assert.equal(value.recordRevision, reference.recordRevision); assert.equal(value.isCurrentRevision, true);
             observeReadiness({lane, ok: true});
@@ -214,8 +233,12 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
           }
         } catch (error) {
           const code = error instanceof AssetWorkflowDiagnosticError ? error.code : "qualification.decode-failed";
-          observeReadiness({lane, ok: false, code}); ready = false;
+          observeReadiness({lane, ok: false, code});
           if (code === "headless.forbidden" || code === "headless.host-changed") throw error;
+          // The exact build draft is independently validated and still needs approval.
+          // Unavailable optional metadata grants no authority or readiness.
+          if (passiveReadUnavailable && code === "headless.unavailable") evidence.portfolio_passive_build_read_unavailable = true;
+          else ready = false;
         }
       }
       try {
@@ -247,7 +270,7 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
       evidence.other_workspace_and_organization_refused = true;
       passed = true;
     } else {
-      const result = await runFormSystemBuildingJourney(workflow);
+      const result = await runFormSystemBuildingJourney(observation ? {...workflow, portfolio: {foreignWorkspaceId: otherWorkspaceId, poll}} : workflow);
       report("workspace-isolation");
       assertAssetDenied(await call("aisb_read_system", {...scope, workspaceId: otherWorkspaceId, systemId: result.form.systemId}),
         ["headless.not-found", "headless.forbidden"]);
@@ -255,19 +278,20 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
       assertAssetDenied(await foreign("aisb_host_describe"), ["headless.forbidden", "headless.unavailable"]);
       evidence.other_workspace_and_organization_refused = true;
       progress.beforeDispatch();
+      observation?.action();
       const rollback = await planClient.callTool({name: "aisb_read_system", arguments: {...scope, operationRequest: {
         releaseId: result.firstRelease.releaseId, action: "rollback", expectedRevision: "not-installed", idempotencyKey: randomUUID()}}}, {timeout: 8000});
       assert.equal(rollback.isError, true); evidence.unsupported_rollback_refused = true;
       report("window-consent");
       const windows = await observeSystemState(async () => {
-        const value = assetValue(await present("aisb_list_windows", scope));
+        const value = assetValue(await pollPresentation("aisb_list_windows", scope));
         return Array.isArray(value.windows) && value.windows.length === 1 ? value.windows : undefined;
       });
       const requested = assetValue(await present("aisb_request_window", {target: windows[0], requestKey: randomUUID(), taskId: randomUUID()}));
       const windowTarget = assetObject(requested.request).target;
       await page.getByRole("dialog", {name: "Automation takeover request", exact: true})
         .getByRole("button", {name: "Accept automation takeover", exact: true}).click();
-      const lease = await observeSystemState(async () => assetValue(await present("aisb_window_status", {target: windowTarget})).lease);
+      const lease = await observeSystemState(async () => assetValue(await pollPresentation("aisb_window_status", {target: windowTarget})).lease);
       const source = {systemId: result.form.systemId, revisionId: result.form.revisionId};
       const historical = {systemId: result.firstBuild.systemId, revisionId: result.firstBuild.revisionId};
       const intents = [
@@ -291,21 +315,21 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
         assert.equal(assetObject(assetValue(await present("aisb_present_in_window", command)).receipt).commandId, command.commandId);
         const surface = page.locator('[aria-label="Saved view shown by automation"]:not([hidden])');
         report(`${prefix}-visible`);
-        await expect(surface.getByRole("heading", {name: `${item.title}: ${SYSTEM_WORKFLOW_REQUESTS.form.name}`, exact: true})).toBeVisible();
+        await expect(surface.getByRole("heading", {name: `${item.title}: ${formName}`, exact: true})).toBeVisible();
         report(`${prefix}-source`);
         await expect(surface).toContainText(index < 3 ? source.revisionId : historical.revisionId);
         report(`${prefix}-readonly`);
         await expect(surface.getByRole("button", {name: SYSTEM_MUTATION_BUTTON_NAME})).toHaveCount(0);
         if (index === 4) await expect(surface.getByRole("list", {name: "Saved test cases", exact: true}).getByRole("listitem")).toHaveCount(8);
         report(`${prefix}-context`);
-        await observeSystemState(async () => contextDiagnostics.read(await present("aisb_window_context", {target: lease}), item.intent, index + 1));
+        await observeSystemState(async () => contextDiagnostics.read(await pollPresentation("aisb_window_context", {target: lease}), item.intent, index + 1));
         report(`${prefix}-replay`);
         assert.equal(assetValue(await present("aisb_present_in_window", command)).duplicate, true);
         evidence[`exact_saved_browser_view_${index + 1}`] = true;
       }
       report("window-revocation");
       await page.getByRole("button", {name: "Revoke automation takeover", exact: true}).click();
-      await observeSystemState(async () => assetValue(await present("aisb_window_status", {target: windowTarget})).kind === "ended" ? true : undefined);
+      await observeSystemState(async () => assetValue(await pollPresentation("aisb_window_status", {target: windowTarget})).kind === "ended" ? true : undefined);
       assertAssetDenied(await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: intents[0]!.intent}), ["headless.forbidden"]);
       assert.equal((await readSystemLifecycle(call, scope, {kind: "build", buildId: result.firstBuild.buildId})).kind, "build");
       assert.equal((await readRevision(result.form)).revisionId, result.form.revisionId);
@@ -335,6 +359,12 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
       received_ok: error.receivedOk, denial_shape_valid: error.denialShapeValid, tool_code: error.toolCode};
     throw error;
   } finally {
+    const measured = observation?.finish();
+    const peakHostMiB = observation ? await readOwnedPortfolioMemory(fixture?.ownedHostPid, startedAfter) : null;
+    if (passed && measured && !systemPortfolioMetricsWithinPolicy("managed", measured, peakHostMiB)) {
+      stage = "portfolio-measurements"; currentStage = stage;
+      failureCode = "qualification.portfolio-measurements"; passed = false;
+    }
     try {await browser?.close(); evidence.browser_closed = !!browser;} catch {cleanupFailed = true;}
     for (const client of clients.reverse()) {try {await client.close();} catch {cleanupFailed = true;}}
     evidence.sdk_clients_closed = clients.length > 0 && !cleanupFailed;
@@ -343,12 +373,14 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
       evidence.fresh_database_stopped = true;}} catch {cleanupFailed = true;}
     try {progress?.record(passed ? "cleanup" : "failed-cleanup", stepResponseTimes, evidence);} catch {cleanupFailed = true;}
     try {progress?.close();} catch {cleanupFailed = true;}
-    if (fixture) await writeFile(path.join(fixture.runRoot, "managed-system-workflow-evidence.json"), JSON.stringify({
-      schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision, workflow_case: workflowCase,
+    const resultFile = assetPortfolio ? "managed-system-portfolio-evidence.json" : "managed-system-workflow-evidence.json";
+    if (fixture) await writeFile(path.join(fixture.runRoot, resultFile), JSON.stringify({
+      schema_version: "managed-system-workflow-v1", source_revision: fixture.sourceRevision, workflow_case: assetPortfolio ? "asset-portfolio" : workflowCase,
       status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,
       failure_code: failureCode ?? null, failure_metadata: failureMetadata ?? null, cleanup_failed: cleanupFailed, evidence,
       preparations, readiness, data_reads: dataReads, step_response_times_ms: stepResponseTimes,
       context_observations: contextDiagnostics.snapshot(),
+      ...(measured ? {portfolio: {...measured, peakHostMiB}, model_started: false} : {}),
       model_execution: "not-qualified", parent_qualification: "not-asserted",
       registered_client_withdrawal: "separate-original-managed-asset-journey",
     }, null, 2) + "\n", {flag: "wx"});
