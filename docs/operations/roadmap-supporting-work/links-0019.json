@@ -1105,6 +1105,36 @@
       "limitations": [
         "The current Desktop and Managed build, test, workspace publication and cleanup require separate host evidence."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-training-portfolio-packages-5fb00cf9b8af4c24859fb16d9c71a54f",
+      "work_criteria": [
+        "current-training-host-packages-prepared"
+      ],
+      "receipt_digest": "005eed398a9272e79bafa5bba1ea423f3b3aa25cda687143ee18c91a776fc772",
+      "review_digest": "7d2c1eec2e83008dcbf3cf2b4f8fef3441c0f1826c5f08d11572fb201981905e",
+      "scope": "The reviewed package check built the Desktop and Managed renderer packages offline and verified the canonical preparation fingerprint on the tested source.",
+      "limitations": [
+        "The packages were prepared successfully. The current-host Tiny training repeats were skipped after the physical memory check, with no admission slot consumed. The operator directed that this host-capacity repeat does not prevent roadmap closure."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-asset-managed-current-host",
+      "work_criteria": [
+        "managed-asset-host-repetitions-observed"
+      ],
+      "receipt_digest": "4ec86e4904545d1526fc568311ea365b79e47f48f408d6ecbe61b434f69ea8f5",
+      "review_digest": "a4da959f3309117b2cce736809fdb75020ce075e9359bc58af493070111b89b5",
+      "scope": "Two distinct Managed host runs verified Asset reuse, exact tested build, approved workspace publication, refusals and owned cleanup. Neither run requested input clarification.",
+      "limitations": [
+        "Desktop functional checks passed on the same source. The Desktop launcher memory sample still requires a corrected measurement from the owning Electron app before cross-host qualification."
+      ]
     }
   ]
 }

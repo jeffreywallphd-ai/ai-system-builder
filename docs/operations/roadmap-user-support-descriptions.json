@@ -9657,6 +9657,49 @@
           "The agent must still run the build and publishing test in both apps."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "0e3ab42506331d4ee9377039638a7549443878e8f4fd7e93938ac4de041be7e5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent built the Desktop app and the server browser app offline and verified that the training test was tied to those exact builds."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "347144c59a522e172ecb139c36c23632571d34ccb8b120ad960d0b4f26c4e9d2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This PC did not have enough available memory for the repeat training runs.",
+          "The owner directed that this repeat should not hold up closure. The software checks still apply."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "59dd0602b224835cb7405f16acd6639a46b79a85209a71124ba066f8b455c9f6",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "In two separate test workspaces, the server app reused a form asset, built and tested the system, and published it locally.",
+          "Both runs stopped their test processes and asked no extra questions."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d42732ec0e3ff82f70c5530b004606af4693d4add1b8647ee3a42768ce2915cf",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop results still need a memory reading from the app itself.",
+          "The earlier memory reading came from the process that opened the app."
+        ]
+      }
     }
   ]
 }
