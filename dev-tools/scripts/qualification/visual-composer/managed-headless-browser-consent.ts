@@ -1414,11 +1414,12 @@ export async function qualifyManagedBrowserConsent() {
         await panel.waitFor({state:"hidden", timeout:5_000});
         await until(async () => await settings.isEnabled() ? true : undefined);
         assert.ok(await secondRevoke.isVisible() && await secondPanel.isVisible() && await secondSettings.isDisabled());
-        stage = "independent-windows-save-and-denied-reveal";
+        stage = "independent-windows-snapshot-before-save";
         const readOptions = {method:"POST", token:browserBearer, organizationId};
         const snapshot = await fixture.request("/api/headless/system-builder/snapshot",
           {...readOptions, body:{workspaceId:activeWorkspaceId}});
         assert.equal(snapshot.status, 200);
+        stage = "independent-windows-save-new-system";
         const name = "Synthetic save preserved after denied presentation";
         const input = {...scope, templateId, name, idempotencyKey:randomUUID()};
         const created = readHeadlessAuthoringWireResult(await call("aisb_create_system", input));
@@ -1427,16 +1428,20 @@ export async function qualifyManagedBrowserConsent() {
         const revisionId = reference.revisionId;
         assert.ok(revisionId);
         const resource = {systemId:reference.systemId, revisionId};
+        stage = "independent-windows-deny-revoked-reveal";
         const denied = readHeadlessWindowResult(await show(firstControl.lease, resource));
         assert.deepEqual(denied, {ok:false, code:"headless.forbidden"});
         assert.equal(await panel.count(), 0);
+        stage = "independent-windows-accept-active-reveal";
         const allowed = readHeadlessWindowResult(await show(secondControl.lease, resource));
         assert.ok(allowed.ok && allowed.value.kind === "command" && allowed.value.receipt.status === "accepted");
+        stage = "independent-windows-observe-exact-new-save";
+        await secondPanel.getByRole("heading", {name:`Saved System composition: ${name}`, exact:true}).waitFor({timeout:5_000});
         const presentedId = secondPanel.locator("dl").first().locator("dd").nth(0);
-        await presentedId.waitFor({timeout:5_000});
         assert.equal(await presentedId.textContent(), resource.systemId);
         assert.equal(await secondPanel.locator("dl").first().locator("dd").nth(1).textContent(), resource.revisionId);
         assert.ok(await secondRevoke.isVisible() && await secondSettings.isDisabled());
+        assert.equal(await panel.count(), 0);
         evidence.revoke_preserved_second_managed_window = true;
         stage = "independent-windows-confirm-single-saved-result";
         assert.deepEqual(await call("aisb_create_system", input), {ok:true, value:{kind:"replayed", reference}});
