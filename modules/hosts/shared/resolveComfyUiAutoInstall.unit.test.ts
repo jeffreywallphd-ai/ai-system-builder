@@ -30,92 +30,111 @@ test("a composed policy is a scalar snapshot, independent of later environment c
   assert.equal(resolveComfyUiAutoInstall(environment), true);
 });
 
-for (const [file, functionName, argument] of [
-  ["modules/hosts/desktop/composition/composeDesktopComfyUiImageRuntimeFeature.ts", "composeDesktopComfyUiImageRuntimeFeature", "process.env"],
-  ["modules/hosts/server/composition/composeServerHost.ts", "composeServerHost", "options.env ?? process.env"],
+for (const [file, functionName, argument, allowedPreamble] of [
+  ["modules/hosts/desktop/composition/composeDesktopComfyUiImageRuntimeFeature.ts",
+    "composeDesktopComfyUiImageRuntimeFeature", "process.env",
+    [["unavailable", '() => new Error("Desktop image startup is unavailable.")'],
+      ["suppliedSupervisor", 'originalModelMethod(factories, "createSupervisor", unavailable)'],
+      ["suppliedInstaller", 'originalModelMethod(factories, "createInstaller", unavailable)'],
+      ["suppliedGpu", 'originalModelMethod(factories, "detectGpu", unavailable)'],
+      ["hostAccepting", 'originalModelMethod(options, "assertAccepting", unavailable)'],
+      ["createSupervisor", "suppliedSupervisor ?? createComfyUiRuntimeSupervisor"],
+      ["detectGpu", "suppliedGpu ?? (() => detectNvidiaGpu())"]]],
+  ["modules/hosts/server/composition/composeServerHost.ts",
+    "composeServerHost", "options.env ?? process.env",
+    [["controlledImageEngineInstallation", "captureControlledServerImageEngineInstallation(options)"]]],
 ] as const) {
-  test(`${functionName} snapshots the policy before effects and forwards it to every image supervisor`, () => {
+  test(`${functionName} snapshots policy before startup wiring and checks managed installation before a no-install start`, () => {
     const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
     const declaration = source.statements.find((node): node is ts.FunctionDeclaration =>
       ts.isFunctionDeclaration(node) && node.name?.text === functionName);
     assert.ok(declaration?.body);
-    const first = declaration.body.statements[0];
-    assert.ok(ts.isVariableStatement(first));
-    const variable = first.declarationList.declarations[0];
-    assert.equal(variable.name.getText(source), "comfyUiAutoInstall");
-    assert.ok(variable.initializer && ts.isCallExpression(variable.initializer));
-    assert.equal(variable.initializer.expression.getText(source), "resolveComfyUiAutoInstall");
-    assert.equal(variable.initializer.arguments.length, 1);
-    assert.equal(variable.initializer.arguments[0].getText(source), argument);
+    const preceding: string[][] = [];
+    let policy: ts.VariableDeclaration | undefined;
+    for (const statement of declaration.body.statements) {
+      assert.ok(ts.isVariableStatement(statement), "Capture the policy before effectful startup wiring.");
+      for (const variable of statement.declarationList.declarations) {
+        if (variable.name.getText(source) === "comfyUiAutoInstall") {
+          policy = variable;
+          break;
+        }
+        assert.ok(variable.initializer);
+        preceding.push([variable.name.getText(source), variable.initializer.getText(source)]);
+      }
+      if (policy) break;
+    }
+    assert.deepEqual(preceding, allowedPreamble);
+    assert.ok(policy?.initializer && ts.isCallExpression(policy.initializer));
+    assert.equal(policy.initializer.expression.getText(source), "resolveComfyUiAutoInstall");
+    assert.deepEqual(policy.initializer.arguments.map(item => item.getText(source)), [argument]);
     const imports = source.statements.filter(ts.isImportDeclaration);
     assert.ok(imports.some(node => node.moduleSpecifier.getText(source) === '"../../shared/resolveComfyUiAutoInstall"' &&
       node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings) &&
       node.importClause.namedBindings.elements.some(element => element.name.text === "resolveComfyUiAutoInstall" && !element.propertyName)));
-    let supervisors = 0, managedChecks = 0, admissionFactories = 0, creationFactories = 0;
-    let managedCheckPosition = -1, supervisorPosition = -1;
+
+    const managed = functionName === "composeServerHost";
+    const supervisorName = managed ? "createComfyUiRuntimeSupervisor" : "createSupervisor";
+    const checks: ts.CallExpression[] = [], launches: ts.CallExpression[] = [];
     function visit(node: ts.Node): void {
-      const factory = functionName === "composeServerHost" ? "createComfyUiInstallerForMode" : "createConfiguredComfyUiInstaller";
-      let owner: ts.Node | undefined = node.parent;
-      while (owner && !ts.isMethodDeclaration(owner) && !ts.isArrowFunction(owner) && !ts.isFunctionDeclaration(owner)) owner = owner.parent;
-      const ownsStartup = owner && (ts.isMethodDeclaration(owner) && owner.name.getText(source) === "start" ||
-        ts.isArrowFunction(owner) && ts.isVariableDeclaration(owner.parent) && owner.parent.name.getText(source) === "startMode");
-      if (ownsStartup && ts.isCallExpression(node) && node.expression.getText(source) === factory) {
-        assert.ok(ts.isAwaitExpression(node.parent));
-        const expression = node.parent.parent;
-        assert.ok(ts.isBinaryExpression(expression));
-        assert.equal(expression.left.getText(source), "configuredInstaller");
-        if (expression.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
-          admissionFactories++;
-          const statement = expression.parent;
-          assert.ok(ts.isExpressionStatement(statement) && ts.isBlock(statement.parent));
-          const condition = statement.parent.parent;
-          assert.ok(ts.isIfStatement(condition));
-          assert.equal(condition.expression.getText(source), "!comfyUiAutoInstall");
-        } else {
-          creationFactories++;
-          assert.equal(expression.operatorToken.kind, ts.SyntaxKind.QuestionQuestionToken);
-          assert.ok(ts.isPropertyAssignment(expression.parent));
-          assert.equal(expression.parent.name.getText(source), "installer");
-        }
-      }
-      if (ts.isCallExpression(node) && node.expression.getText(source) === "requireManagedComfyUiInstall") {
-        managedChecks++;
-        managedCheckPosition = node.getStart(source);
-        assert.ok(ts.isAwaitExpression(node.parent));
-        const statement = node.parent.parent;
-        assert.ok(ts.isExpressionStatement(statement) && ts.isBlock(statement.parent));
-        const condition = statement.parent.parent;
-        assert.ok(ts.isIfStatement(condition));
-        assert.equal(condition.expression.getText(source), "!comfyUiAutoInstall");
-        // Admission is outside the supervisor-creation branch, so a later restart
-        // must recheck the managed install too.
-        assert.ok(ts.isBlock(condition.parent));
-        const owner = condition.parent.parent;
-        assert.ok(ts.isMethodDeclaration(owner) || ts.isArrowFunction(owner));
-        assert.deepEqual(node.arguments.map(item => item.getText(source)), ["configuredInstaller",
-          functionName === "composeServerHost" ? "comfyUiInstallRoot" : "installRoot", "installSourceRef"]);
-      }
-      if (ts.isCallExpression(node) && node.expression.getText(source) === "createComfyUiRuntimeSupervisor") {
-        supervisors += 1;
-        supervisorPosition = node.getStart(source);
-        assert.equal(node.arguments.length, 1);
-        const options = node.arguments[0];
-        assert.ok(ts.isObjectLiteralExpression(options));
-        // No spread or duplicate property can silently override the restriction.
-        assert.ok(options.properties.every(property => !ts.isSpreadAssignment(property)));
-        const policies = options.properties.filter(property => property.name?.getText(source) === "autoInstall");
-        assert.equal(policies.length, 1);
-        assert.ok(ts.isPropertyAssignment(policies[0]));
-        assert.equal(policies[0].initializer.getText(source), "comfyUiAutoInstall");
+      if (ts.isCallExpression(node)) {
+        if (node.expression.getText(source) === "requireManagedComfyUiInstall") checks.push(node);
+        if (node.expression.getText(source) === supervisorName) launches.push(node);
       }
       ts.forEachChild(node, visit);
     }
     visit(declaration.body);
-    assert.equal(supervisors, 1);
-    assert.equal(managedChecks, 1);
-    assert.equal(admissionFactories, 1);
-    assert.equal(creationFactories, 1);
-    assert.ok(managedCheckPosition < supervisorPosition);
+    assert.equal(checks.length, 1);
+    assert.equal(launches.length, 1);
+    const [check] = checks;
+    const [launch] = launches;
+    const awaitCheck = check.parent;
+    assert.ok(ts.isAwaitExpression(awaitCheck) && ts.isExpressionStatement(awaitCheck.parent));
+    const checkBlock = awaitCheck.parent.parent;
+    assert.ok(ts.isBlock(checkBlock) && ts.isIfStatement(checkBlock.parent));
+    const guard = checkBlock.parent;
+    assert.equal(guard.expression.getText(source), managed ? "!comfyUiAutoInstall" : "!installedOnly && !comfyUiAutoInstall");
+    assert.ok(ts.isBlock(guard.parent));
+    if (managed) {
+      const callback = guard.parent.parent;
+      assert.ok(ts.isMethodDeclaration(callback));
+      assert.equal(callback.name.getText(source), "checkOrdinaryStart");
+      assert.ok(ts.isObjectLiteralExpression(callback.parent) && ts.isCallExpression(callback.parent.parent));
+      assert.equal(callback.parent.parent.expression.getText(source), "composeManagedImageRuntimeStartup");
+    } else {
+      assert.ok(ts.isArrowFunction(guard.parent.parent));
+      const firstFresh = guard.parent.statements.find((statement): statement is ts.IfStatement => ts.isIfStatement(statement) &&
+        statement.expression.getText(source) === "!comfyUiSupervisor");
+      assert.ok(firstFresh && ts.isBlock(firstFresh.thenStatement));
+      assert.ok(guard.getStart(source) < firstFresh.getStart(source) && firstFresh.getStart(source) < launch.getStart(source) && launch.end < firstFresh.end);
+      const admitInstaller = checkBlock.statements[0];
+      assert.ok(ts.isExpressionStatement(admitInstaller) && ts.isBinaryExpression(admitInstaller.expression));
+      assert.equal(admitInstaller.expression.left.getText(source), "configuredInstaller");
+      assert.equal(admitInstaller.expression.operatorToken.kind, ts.SyntaxKind.EqualsToken);
+      assert.equal(admitInstaller.expression.right.getText(source),
+        "(await observed<RuntimeInstallerPort>(() => createConfiguredComfyUiInstaller(resolvedRuntimeDeviceMode))).value");
+      const createInstaller = firstFresh.thenStatement.statements[0];
+      assert.ok(ts.isVariableStatement(createInstaller));
+      const installer = createInstaller.declarationList.declarations[0];
+      assert.equal(installer.name.getText(source), "installer");
+      assert.ok(installer.initializer && ts.isBinaryExpression(installer.initializer));
+      assert.equal(installer.initializer.operatorToken.kind, ts.SyntaxKind.QuestionQuestionToken);
+      assert.equal(installer.initializer.left.getText(source), "configuredInstaller");
+      assert.equal(installer.initializer.right.getText(source), admitInstaller.expression.right.getText(source));
+    }
+    assert.deepEqual(check.arguments.map(item => item.getText(source)),
+      managed ? ["gitRuntimeInstaller", "comfyUiInstallRoot", "env.COMFYUI_INSTALL_REF"] : ["configuredInstaller", "installRoot", "installSourceRef"]);
+    assert.equal(launch.arguments.length, 1);
+    const options = launch.arguments[0];
+    assert.ok(ts.isObjectLiteralExpression(options));
+    assert.ok(options.properties.every(property => !ts.isSpreadAssignment(property)));
+    const installers = options.properties.filter(property => property.name?.getText(source) === "installer");
+    assert.equal(installers.length, 1);
+    assert.ok(ts.isShorthandPropertyAssignment(installers[0]) ||
+      (ts.isPropertyAssignment(installers[0]) && installers[0].initializer.getText(source) === "installer"));
+    const policies = options.properties.filter(property => property.name?.getText(source) === "autoInstall");
+    assert.equal(policies.length, 1);
+    assert.ok(ts.isPropertyAssignment(policies[0]));
+    assert.equal(policies[0].initializer.getText(source), "comfyUiAutoInstall");
   });
 }
 
