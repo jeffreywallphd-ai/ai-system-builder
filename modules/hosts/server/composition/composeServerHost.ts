@@ -1441,12 +1441,14 @@ export function composeServerHost(
           const envOverride=normalizeComfyUiRuntimeDeviceMode(env.COMFYUI_RUNTIME_DEVICE_MODE??env.COMFYUI_ACCELERATOR);
           return {mode:envOverride??(cudaTorchWheelIndexUrl?"cuda":"cpu"),allowCpuFallback:!envOverride&&Boolean(cudaTorchWheelIndexUrl)};
         },
+        async checkOrdinaryStart(){
+          if(!comfyUiAutoInstall){
+            await requireManagedComfyUiInstall(gitRuntimeInstaller,comfyUiInstallRoot,env.COMFYUI_INSTALL_REF);
+          }
+        },
         async createSupervisor(mode,control,installedOnly){
           await control.assertAllowed();control.assertCurrent();
           const installer=await createComfyUiInstallerForMode(mode);control.assertCurrent();
-          if(!installedOnly&&!comfyUiAutoInstall){
-            await requireManagedComfyUiInstall(installer,comfyUiInstallRoot,env.COMFYUI_INSTALL_REF);control.assertCurrent();
-          }
           await loggingPort.log({level:"info",message:"Resolved server ComfyUI runtime mode before start.",timestamp:new Date().toISOString(),
             verbosity:"normal",event:"runtime.comfyui.mode.resolution",component:"server-host",subsystem:"runtime",
             data:{runtimeDeviceMode:mode,installedOnly}});

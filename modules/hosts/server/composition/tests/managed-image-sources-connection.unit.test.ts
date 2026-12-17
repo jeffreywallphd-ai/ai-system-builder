@@ -39,6 +39,7 @@ vi.mock("../../../shared/composition/originalModelInvocationScope",async origina
   }};
 });
 const native=vi.hoisted(()=>({installed:0,ordinary:0,submissions:0,httpEntries:0,installs:0,stops:0,terminal:false,status:"stopped" as "stopped"|"ready"}));
+const managedInstall=vi.hoisted(()=>({available:true,reads:[] as unknown[]}));
 vi.mock("../composeManagedHeadlessImageSources",async original=>{
   const actual=await original<typeof import("../composeManagedHeadlessImageSources")>();
   return {...actual,composeManagedHeadlessImageSources(options:Parameters<typeof composeManagedHeadlessImageSources>[0]){
@@ -58,12 +59,24 @@ vi.mock("../../../../adapters/runtime/comfyui",async original=>{
 });
 vi.mock("../../../../adapters/runtime/installer/comfyui/createComfyUiRuntimeInstaller",async original=>{
   const actual=await original<typeof import("../../../../adapters/runtime/installer/comfyui/createComfyUiRuntimeInstaller")>();
-  return {...actual,createComfyUiRuntimeInstaller(){return {
+  return {...actual,createComfyUiRuntimeInstaller(options:Parameters<typeof actual.createComfyUiRuntimeInstaller>[0]){return {
     async ensureInstalled(){native.installs++;assert.fail("No installation is allowed");},async repairInstall(){native.installs++;assert.fail("No repair is allowed");},
-    async getInstallStatus(request:{targetId:string;installRoot:string}){return {...request,status:"installed",source:{type:"git",repositoryUrl:DEFAULT_COMFYUI_REPOSITORY_URL}};},
+    async getInstallStatus(request:Parameters<typeof options.gitInstaller.getInstallStatus>[0]){return options.gitInstaller.getInstallStatus(request);},
+  };}};
+});
+vi.mock("../../../../adapters/runtime/installer/git/createGitRuntimeInstallerAdapter",async original=>{
+  const actual=await original<typeof import("../../../../adapters/runtime/installer/git/createGitRuntimeInstallerAdapter")>();
+  return {...actual,createGitRuntimeInstallerAdapter(){return {
+    async getInstallStatus(request:{targetId:string;installRoot:string;source:{type:"git";repositoryUrl:string;ref?:string}}){
+      managedInstall.reads.push(request);
+      return {...request,status:managedInstall.available?"installed":"not-installed",requestedRef:request.source.ref};
+    },
+    async ensureInstalled(){native.installs++;assert.fail("No installation is allowed");},
+    async repairInstall(){native.installs++;assert.fail("No repair is allowed");},
   };}};
 });
 afterEach(()=>{vi.unstubAllGlobals();vi.clearAllMocks();captured.options=undefined;captured.source=undefined;captured.root=undefined;
+  captured.startup=undefined;managedInstall.available=true;managedInstall.reads.length=0;
   Object.assign(native,{installed:0,ordinary:0,submissions:0,httpEntries:0,installs:0,stops:0,terminal:false,status:"stopped"});});
 
 async function fixture(stable=true){
@@ -194,4 +207,19 @@ it("actual Managed Root connection uses original image planning, browser decisio
 it("actual Managed Root without stable publication keeps private image sources unconfigured",async()=>{
   const r=await fixture(false);assert.equal(captured.source,undefined);assert.equal(native.installed+native.ordinary+native.submissions+native.installs,0);
   await r.host.shutdownBackgroundTasks();
+},45000);
+
+it("actual Managed Root rechecks the managed install before restarting its stopped ordinary supervisor",async()=>{
+  const r=await fixture(),startup=captured.startup;assert.ok(startup);
+  const expected={targetId:"comfyui",installRoot:r.installRoot,
+    source:{type:"git",repositoryUrl:DEFAULT_COMFYUI_REPOSITORY_URL,ref:undefined}};
+  try{
+    await startup.start();await startup.stop();
+    assert.deepEqual(managedInstall.reads,[expected]);
+    assert.equal(native.ordinary,1);
+    managedInstall.available=false;
+    await assert.rejects(startup.start(),{message:"ComfyUI automatic setup is disabled. A matching managed installation is required before startup."});
+    assert.deepEqual(managedInstall.reads,[expected,expected]);
+    assert.deepEqual([native.ordinary,native.installed,native.installs],[1,0,0]);
+  }finally{await r.host.shutdownBackgroundTasks();}
 },45000);

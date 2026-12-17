@@ -9,6 +9,7 @@ export interface ManagedImageRuntimeStartupOptions {
   readonly defaultMode:ComfyUiRuntimeDeviceMode;
   assertAccepting():void;
   selectMode():Promise<ModeSelection>;
+  checkOrdinaryStart():Promise<void>;
   createSupervisor(mode:ComfyUiRuntimeDeviceMode,admission:RuntimeImageTaskAdmission,installedOnly:boolean):Promise<ComfyUiRuntimeSupervisor>;
   supervisorChanged(supervisor:ComfyUiRuntimeSupervisor|undefined,mode:ComfyUiRuntimeDeviceMode|undefined):void;
   mayUseCpuFallback(error:unknown):boolean;
@@ -23,9 +24,9 @@ const supervisorKeys=["start","startWithoutInstalling","stop","getStatus","getHe
  * Construction and status reads start no installer, provider or native work. */
 export function composeManagedImageRuntimeStartup(options:ManagedImageRuntimeStartupOptions){
   if(types.isProxy(options))throw unavailable();
-  const keys=["defaultMode","assertAccepting","selectMode","createSupervisor","supervisorChanged","mayUseCpuFallback","recordCpuFallback"];
+  const keys=["defaultMode","assertAccepting","selectMode","createSupervisor","supervisorChanged","mayUseCpuFallback","recordCpuFallback","checkOrdinaryStart"];
   const initial=readStrictPassiveRecord(options,keys);
-  const callbackKeys=["assertAccepting","selectMode","createSupervisor","supervisorChanged","mayUseCpuFallback","recordCpuFallback"] as const;
+  const callbackKeys=["assertAccepting","selectMode","createSupervisor","supervisorChanged","mayUseCpuFallback","recordCpuFallback","checkOrdinaryStart"] as const;
   const methods=callbackKeys.map(key=>originalModelMethod(options,key,unavailable));
   if(Object.keys(initial).length!==keys.length||!modes.includes(initial.defaultMode as ComfyUiRuntimeDeviceMode)||methods.some(value=>!value))throw unavailable();
   let supervisor:ComfyUiRuntimeSupervisor|undefined,mode:ComfyUiRuntimeDeviceMode|undefined,prototype:object|null;
@@ -90,6 +91,7 @@ export function composeManagedImageRuntimeStartup(options:ManagedImageRuntimeSta
     };
     const allowed=async()=>{current();if(controls)await completed(()=>Reflect.apply(controls!.assertAllowed as Function,supplied,[]));current();};
     const combined:RuntimeImageTaskAdmission=Object.freeze({assertCurrent:current,assertAllowed:allowed});
+    let ordinaryAdmissionDenied=false;
     const startMode=async(selected:ComfyUiRuntimeDeviceMode)=>{
       await allowed();
       if(supervisor&&mode!==selected){const previous=supervisor;await stopOriginal(previous);current();supervisor=undefined;captured=undefined;mode=undefined;notify(undefined,undefined);}
@@ -110,6 +112,10 @@ export function composeManagedImageRuntimeStartup(options:ManagedImageRuntimeSta
       const original=supervisor;same(original);
       const method=captured![installedOnly?"startWithoutInstalling":"start"];
       if(!method)throw unavailable();
+      if(!installedOnly){
+        try{await completed(()=>Reflect.apply(methods[6]!,options,[]));current();}
+        catch(error){ordinaryAdmissionDenied=true;throw error;}
+      }
       await allowed();same(original);
       await completed(()=>Reflect.apply(method,original,installedOnly?[combined]:[]));current();same(original);
     };
@@ -119,7 +125,7 @@ export function composeManagedImageRuntimeStartup(options:ManagedImageRuntimeSta
       current();
       if(Object.keys(selected).length!==2||!modes.includes(selected.mode as ComfyUiRuntimeDeviceMode)||typeof selected.allowCpuFallback!=="boolean")throw unavailable();
       try{await startMode(selected.mode as ComfyUiRuntimeDeviceMode);}catch(error){
-        if(installedOnly||uncertain||selected.mode!=="cuda"||selected.allowCpuFallback!==true)throw error;
+        if(installedOnly||ordinaryAdmissionDenied||uncertain||selected.mode!=="cuda"||selected.allowCpuFallback!==true)throw error;
         current();const retry:unknown=Reflect.apply(methods[4]!,options,[error]);current();
         if(retry!==true){if(typeof retry!=="boolean"){uncertain=true;observeOriginalModelPromise(retry,()=>undefined,()=>undefined);}throw error;}
         await completed(()=>Reflect.apply(methods[5]!,options,[]));current();

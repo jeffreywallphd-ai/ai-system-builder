@@ -8,6 +8,8 @@ function fixture(t:TestContext){
   const state={open:true,allowed:true,selects:0,creates:0,normal:0,installed:0,stops:0,fallbacks:0,missingInstalled:false,
     mode:"cpu" as ComfyUiRuntimeDeviceMode,fallback:false,status:"stopped" as ComfyUiRuntimeStatus,
     selectWait:undefined as Promise<void>|undefined,factoryWait:undefined as Promise<void>|undefined,nativeWait:undefined as Promise<void>|undefined,
+    ordinaryChecks:0,ordinaryCheckWait:undefined as Promise<void>|undefined,ordinaryCheckDenied:false,
+    stopWait:undefined as Promise<void>|undefined,
     startFailure:false,stopFailure:false,startResult:undefined as unknown,stopResult:undefined as unknown};
   const owners:ComfyUiRuntimeSupervisor[]=[],releases:(()=>void)[]=[];
   const gate=()=>{let release!:()=>void;const promise=new Promise<void>(resolve=>{release=resolve;});releases.push(release);return {promise,release};};
@@ -15,13 +17,15 @@ function fixture(t:TestContext){
   const options:ManagedImageRuntimeStartupOptions={defaultMode:"cpu",
     assertAccepting(){if(!state.open)throw Error("Synthetic host closure");},
     async selectMode(){state.selects++;await state.selectWait;return {mode:state.mode,allowCpuFallback:state.fallback};},
+    async checkOrdinaryStart(){state.ordinaryChecks++;await state.ordinaryCheckWait;
+      if(state.ordinaryCheckDenied)throw Error("Synthetic installation unavailable");},
     async createSupervisor(mode,admission,installedOnly){
       state.creates++;await state.factoryWait;
       const original:ComfyUiRuntimeSupervisor={async start(){state.normal++;await state.nativeWait;
         if(state.startFailure&&mode==="cuda")throw Error("Synthetic CUDA failure");state.status="ready";return state.startResult as never;},
         ...(!state.missingInstalled?{async startWithoutInstalling(){state.installed++;await admission.assertAllowed();admission.assertCurrent();
           await state.nativeWait;admission.assertCurrent();if(state.startFailure)throw Error("Synthetic CUDA failure");state.status="ready";return state.startResult as never;}}:{}),
-        async stop(){state.stops++;if(state.stopFailure)throw Error("Synthetic Stop failure");state.status="stopped";return state.stopResult as never;},
+        async stop(){state.stops++;await state.stopWait;if(state.stopFailure)throw Error("Synthetic Stop failure");state.status="stopped";return state.stopResult as never;},
         getStatus:()=>state.status,isRunning:()=>state.status==="ready",getRuntimeDeviceMode:()=>mode,
         getRecentRuntimeOutput:()=>[],async getHealth(){return {status:state.status,url:"http://controlled.invalid",port:8188,lastCheckAt:0};}};
       assert.equal(typeof installedOnly,"boolean");owners.push(original);return original;
@@ -36,6 +40,48 @@ test("Managed startup is inert and uses the same original supervisor for ordinar
   const f=fixture(t);assert.equal(f.state.selects+f.state.creates,0);assert.equal(f.port.getLifecycleState(),"uninitialized");
   await f.port.start();await f.port.startWithoutInstalling(f.control);
   assert.deepEqual([f.state.creates,f.state.normal,f.state.installed],[1,1,1]);assert.equal(f.port.getLifecycleState(),"ready");
+  assert.equal(f.state.ordinaryChecks,1);
+});
+
+test("Managed rechecks ordinary admission on a cached supervisor after Stop",async t=>{
+  const f=fixture(t);
+  await f.port.start();await f.port.stop();
+  f.state.ordinaryCheckDenied=true;
+  await assert.rejects(f.port.start(),{message:"Synthetic installation unavailable"});
+  assert.deepEqual([f.state.ordinaryChecks,f.state.creates,f.state.normal,f.state.fallbacks],[2,1,1,0]);
+  assert.equal(f.port.getLifecycleState(),"stopped");
+  f.state.ordinaryCheckDenied=false;
+  await f.port.start();
+  assert.deepEqual([f.state.ordinaryChecks,f.state.creates,f.state.normal],[3,1,2]);
+});
+
+test("Managed Stop joins a pending original ordinary admission and prevents launch",async t=>{
+  const f=fixture(t),gate=f.gate();f.state.ordinaryCheckWait=gate.promise;
+  const rejected=assert.rejects(f.port.start());
+  await new Promise<void>(resolve=>setImmediate(resolve));
+  assert.equal(f.state.ordinaryChecks,1);
+  let stopped=false;
+  const closing=f.port.stop().then(()=>{stopped=true;});
+  await new Promise<void>(resolve=>setImmediate(resolve));
+  assert.equal(stopped,false);
+  gate.release();await rejected;await closing;
+  assert.deepEqual([f.state.creates,f.state.normal,f.state.stops],[1,0,1]);
+});
+
+test("Managed ordinary admission denial cannot trigger CPU recovery",async t=>{
+  const f=fixture(t);f.state.mode="cuda";f.state.fallback=true;f.state.ordinaryCheckDenied=true;
+  await assert.rejects(f.port.start(),{message:"Synthetic installation unavailable"});
+  assert.deepEqual([f.state.ordinaryChecks,f.state.creates,f.state.normal,f.state.fallbacks],[1,1,0,0]);
+});
+
+test("Managed checks current installation after closing the previous mode",async t=>{
+  const f=fixture(t);await f.port.start();
+  const gate=f.gate();f.state.mode="directml";f.state.stopWait=gate.promise;
+  const rejected=assert.rejects(f.port.start(),{message:"Synthetic installation unavailable"});
+  await new Promise<void>(resolve=>setImmediate(resolve));
+  assert.deepEqual([f.state.stops,f.state.ordinaryChecks],[1,1]);
+  f.state.ordinaryCheckDenied=true;gate.release();await rejected;
+  assert.deepEqual([f.state.ordinaryChecks,f.state.normal],[2,1]);
 });
 
 test("Managed startup joins identical ordinary requests and refuses mixed concurrent owners",async t=>{
@@ -48,6 +94,7 @@ test("Managed startup joins identical ordinary requests and refuses mixed concur
 test("Managed ordinary CUDA recovery stays bounded to one CPU attempt",async t=>{
   const f=fixture(t);f.state.mode="cuda";f.state.fallback=f.state.startFailure=true;
   await f.port.start();assert.deepEqual([f.state.normal,f.state.installed,f.state.fallbacks,f.state.stops],[2,0,1,1]);
+  assert.equal(f.state.ordinaryChecks,2);
   assert.equal(f.port.getRuntimeDeviceMode(),"cpu");
 });
 
