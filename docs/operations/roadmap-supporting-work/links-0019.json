@@ -894,6 +894,36 @@
       "limitations": [
         "This support exercises the local feature and SDK compatibility. Administrative setup links and installed-host qualification remain open."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-asset-publishing-portfolio-cold-start",
+      "work_criteria": [
+        "asset-to-release-managed-support"
+      ],
+      "receipt_digest": "901491a19bb6406efa8dc4dbe9a5f813b04b128d3ae461021b6aea479208fb5b",
+      "review_digest": "bd1b838ae63639cc229e2b701a168c0feedad4a1fe0167e1de687af615bb4eb5",
+      "scope": "Two server-app runs used actual PostgreSQL, Chrome and the official MCP client. They verified exact catalog assets, saved form edits, the fixed report, separately approved local release, denied a different workspace, preserved a saved record and closed their owned resources.",
+      "limitations": [
+        "The Desktop case is checked for source compatibility and discovery. Its real app runs, paired-host Task 13 closure and final roadmap qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-asset-publishing-portfolio-cold-start",
+      "work_criteria": [
+        "asset-to-release-managed-support"
+      ],
+      "receipt_digest": "901491a19bb6406efa8dc4dbe9a5f813b04b128d3ae461021b6aea479208fb5b",
+      "review_digest": "bd1b838ae63639cc229e2b701a168c0feedad4a1fe0167e1de687af615bb4eb5",
+      "scope": "Two server-app runs used actual PostgreSQL, Chrome and the official MCP client. They verified exact catalog assets, saved form edits, the fixed report, separately approved local release, denied a different workspace, preserved a saved record and closed their owned resources.",
+      "limitations": [
+        "The Desktop case is checked for source compatibility and discovery. Its real app runs, paired-host Task 13 closure and final roadmap qualification remain pending."
+      ]
     }
   ]
 }
