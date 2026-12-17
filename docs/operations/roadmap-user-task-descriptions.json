@@ -4338,6 +4338,186 @@
           "Check current sources and test cases. Record gaps instead of treating earlier results as current evidence."
         ]
       }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "workspace-navigation",
+      "source_definition_digest": "d98faa5b661b7fb17158435727d489f890fabbe3df7f73804bcc603827619bd0",
+      "user_description": {
+        "title": "Move between pages and workspaces",
+        "purpose": "Keep the current page and workspace easy to identify on each screen.",
+        "scope": [
+          "Keep all existing routes, shortcuts and ways to change workspace.",
+          "Retain unsaved input and provide a clear path back after a failed page load."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "operational-controls",
+      "source_definition_digest": "78e77d5c9d58448cb04fa7373c8f95e695002c04321d8e96cacb29675336bac7",
+      "user_description": {
+        "title": "Manage settings and inspect status",
+        "purpose": "Find the controls available to the current user and host.",
+        "scope": [
+          "Protect masked values and show clear feedback when a change fails.",
+          "Keep local controls on Desktop and permitted server actions in Managed."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "assistance",
+      "source_definition_digest": "941be916d8dd18246ddfc3730a94e4024c4facb2b3e8613534a31d9ada1fba71",
+      "user_description": {
+        "title": "Follow work and manage assistance",
+        "purpose": "Keep job progress, conversations and automation requests available.",
+        "scope": [
+          "Retain the current draft, exact permissions and control over existing actions.",
+          "Keep separate notification, question and approval behavior clear."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "split-shell",
+      "source_definition_digest": "9e07e5467f30a86b784cf4ad44a63a93efb55f4ebcee9b9fb257aaa5ddeb387c",
+      "user_description": {
+        "title": "Separate navigation from page tools",
+        "purpose": "Place the brand and workspace control above navigation and show current page tools in their own header.",
+        "scope": [
+          "Keep the original controls available in both appearances and in Classic.",
+          "Check keyboard access, compact menus, sidebar collapse and version recovery."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "lazy-recovery",
+      "source_definition_digest": "5881917e091caf48cafae406cad711742281ead5eea07e5eb5277d268357ab1a",
+      "user_description": {
+        "title": "Retry a failed Desktop page load",
+        "purpose": "Keep navigation available if a page cannot open.",
+        "scope": [
+          "Retry the same page only after an explicit action.",
+          "Keep the shell, draft and safe recovery controls reachable after another failure."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "workspace-gates",
+      "source_definition_digest": "2ea0f9c48738f77f55627bdb65a06aaf78745b8be6e47c4d2f02593281349fd1",
+      "user_description": {
+        "title": "Choose the correct workspace",
+        "purpose": "Show which workspace is active and when a change is waiting for confirmation.",
+        "scope": [
+          "Preserve selection, creation, clear and explicit Change.",
+          "Check unavailable workspaces, failed actions, duplicate actions and delayed results."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "home-destinations",
+      "source_definition_digest": "3242835c3bf25d5f2ec9cb8e630bbbc6685c86652c2447e77505ab20dbaae30b",
+      "user_description": {
+        "title": "Update Home and shared controls",
+        "purpose": "Pair the real Home destinations and current counts with consistent controls and local artwork.",
+        "scope": [
+          "Keep all six Desktop and seven Managed destinations.",
+          "Check unavailable data and both appearances at narrow and wide sizes."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "preferences-and-secrets",
+      "source_definition_digest": "2c5cca81ea94bc7033db8b1652df809235d928ae5bf68b4884605c9e6aa0293e",
+      "user_description": {
+        "title": "Keep settings and private values safe",
+        "purpose": "Retain current help, supported values, defaults, save and reset behavior.",
+        "scope": [
+          "Keep private values masked and clearing explicit.",
+          "Verify readback and recovery after denied or failed updates."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "host-status",
+      "source_definition_digest": "7eb4f38932eb3a14c90d81303aa38511e9d989c4a37239bbb09c8f42db432211",
+      "user_description": {
+        "title": "Keep local and server controls distinct",
+        "purpose": "Show the status and existing recovery actions available on each host.",
+        "scope": [
+          "Preserve Desktop software and runtime controls and Managed listener and certificate status.",
+          "Keep restart explicit and show the actual response."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "activity",
+      "source_definition_digest": "691a903e360b2d98d47c3b8d9ea30d007e0990f6d83d4efd8a7a13a8751ae222",
+      "user_description": {
+        "title": "Keep progress and notifications clear",
+        "purpose": "Show ongoing tasks, messages and recovery in their existing workspace.",
+        "scope": [
+          "Retain unread filters, dismissal and keyboard return.",
+          "Prevent duplicate outcomes and keep retry and cancellation with the original task."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "assistant-drawer",
+      "source_definition_digest": "914424d6c07e86853e1a57ecb5e92afed1316b6b346a788ff18db9f6994be681",
+      "user_description": {
+        "title": "Keep the assistant available while editing",
+        "purpose": "Retain the existing conversation, questions, plans and draft while the page remains usable.",
+        "scope": [
+          "Keep resize, settings return, sharing and existing task controls.",
+          "Check delayed answers and show untrusted text safely."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "workspace-shell",
+      "record_id": "automation-consent",
+      "source_definition_digest": "b419b81fd06de8ffb00d383888329a6fd9b5fff02be3b8d5ec03d0105a18f406",
+      "user_description": {
+        "title": "Keep automation under user control",
+        "purpose": "Show the full request and the current permission details before control changes.",
+        "scope": [
+          "Keep save, decline, cancel, revoke and return to manual use available when allowed.",
+          "Restore focus and preserve the existing draft and saved view restrictions."
+        ]
+      }
     }
   ]
 }

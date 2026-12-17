@@ -130,7 +130,7 @@
   "completion": null,
   "completionSuite": "standardande2e",
   "createdAt": "2026-12-17T14:57:18Z",
-  "currentIncrementId": null,
+  "currentIncrementId": "workspace-shell",
   "decisions": [],
   "discovery": {
     "constraints": [
@@ -433,6 +433,31 @@
       "recordedAt": "2026-12-17T17:56:57Z",
       "sequence": 17,
       "type": "increment-completed"
+    },
+    {
+      "eventFingerprint": "62fea85c234cbb259da1a0b0d4535a3da13de47deb794a68f037a4ca205250a4",
+      "recordedAt": "2026-12-17T18:27:36Z",
+      "sequence": 18,
+      "type": "increment-started"
+    },
+    {
+      "eventFingerprint": "dfa564046b2c3338359889bda17600e1e434ff82e7cb87f88d1210686bff046c",
+      "recordedAt": "2026-12-17T18:27:38Z",
+      "sequence": 19,
+      "type": "increment-research-recorded"
+    },
+    {
+      "eventFingerprint": "781cf74137537fd57d49e0a1dcc5b17a9198654fa00177971f6288dcc6a372eb",
+      "recordedAt": "2026-12-17T18:27:39Z",
+      "sequence": 20,
+      "type": "increment-plan-recorded"
+    },
+    {
+      "eventFingerprint": "435107463015aed16c3067c5134cdad6687b4d77656cc1c90477be568aef940e",
+      "recordedAt": "2026-12-17T18:27:50Z",
+      "sequence": 21,
+      "storyTaskRevisionDigest": "467f86fde59711d02910d6a6056304d6ac5d397140601cd9603e71f139c29214",
+      "type": "story-tasks-assigned"
     }
   ],
   "increments": [
@@ -710,11 +735,248 @@
       "id": "workspace-shell",
       "number": 2,
       "objective": "Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules.",
-      "plan": null,
-      "research": [],
+      "plan": {
+        "assumptions": [
+          "Classic stays the rollout default. The approved visual direction is independent of illustrative content. No new destinations, effects, activity queries, authentication, runtime actions or server authority are added.",
+          "UI-only recovery concerns a failed Desktop module load. It cannot retry operations or manufacture new page versions. No backend, contract or authorization changes are needed."
+        ],
+        "chunks": [
+          {
+            "criteriaIds": [
+              "navigation",
+              "visual-contract",
+              "security-workspace"
+            ],
+            "id": "split-shell",
+            "outcome": "Give the sidebar its own brand and workspace header and the active page an independent toolbar. Retain one responsive set of controls, keyboard and menu behavior, current routing, takeover restrictions and version recovery. Keep Classic unchanged.",
+            "title": "Separate the two headers"
+          },
+          {
+            "criteriaIds": [
+              "navigation",
+              "feedback",
+              "security-workspace"
+            ],
+            "id": "lazy-recovery",
+            "outcome": "Keep the shell and its controls available when a Desktop page module fails to load. Use fixed failure copy and deliberately retry only the requested page. Verify a successful retry, a repeated failure, retained state, no automatic loop and explicit reload recovery when necessary.",
+            "title": "Recover a failed Desktop page load"
+          },
+          {
+            "criteriaIds": [
+              "navigation",
+              "security-workspace"
+            ],
+            "id": "workspace-gates",
+            "outcome": "Preserve create, select, explicit Change, clear and active workspace semantics. Exercise duplicate, unavailable, empty and failed requests plus late results after switching.",
+            "title": "Select the correct workspace"
+          },
+          {
+            "criteriaIds": [
+              "navigation",
+              "visual-contract",
+              "security-workspace"
+            ],
+            "id": "home-destinations",
+            "outcome": "Use the six Desktop and seven Managed Home destinations and current summaries. Pair local approved art with real destinations. Exercise unavailable counts. Define shared cards, controls, accessible icons, tabs and forms with these consumers.",
+            "title": "Restyle Home and shared controls"
+          },
+          {
+            "criteriaIds": [
+              "operations",
+              "security-workspace"
+            ],
+            "id": "preferences-and-secrets",
+            "outcome": "Retain applicable sections, help, validation, masked value entry, clear, folder choice, model defaults, readback and safe retries. Check unsupported settings and role denial.",
+            "title": "Update Settings without exposing secrets"
+          },
+          {
+            "criteriaIds": [
+              "operations",
+              "security-workspace"
+            ],
+            "id": "host-status",
+            "outcome": "Exercise Desktop Software status, runtime footer and explicit existing controls. Exercise Managed listener and certificate status, the existing explicit restart request, server acknowledgement and recovery. Check missing readiness and refusal.",
+            "title": "Retain host-specific status and recovery"
+          },
+          {
+            "criteriaIds": [
+              "feedback",
+              "security-workspace"
+            ],
+            "id": "activity",
+            "outcome": "Preserve bell, unread filtering, transient feedback, announcements, dismiss, mark read, cancellation and retry behavior. Exercise a late task and a refused stop.",
+            "title": "Follow current jobs and notifications"
+          },
+          {
+            "criteriaIds": [
+              "assistance-ownership",
+              "security-workspace"
+            ],
+            "id": "assistant-drawer",
+            "outcome": "Keep the current nonmodal portal, resize, history, questions, input, sharing, approval, task controls, provider selection and settings return. Verify inert model text and a stale answer.",
+            "title": "Keep chat, plans and questions accessible"
+          },
+          {
+            "criteriaIds": [
+              "assistance-ownership",
+              "security-workspace"
+            ],
+            "id": "automation-consent",
+            "outcome": "Exercise exact permission disclosures, decline, save or cancel, approved read-only saved views, takeover, revoke and manual draft restoration. Preserve any host-specific differences.",
+            "title": "Show the full automation request"
+          }
+        ],
+        "completionTests": [
+          "Repeat the change-relevant shell, workspace, dashboard, settings, notification, assistant and takeover checks on one candidate. Include route, control inventory and visual comparisons for both hosts and verify permission and recovery failures.",
+          "Check owning documentation, architecture, UI policy, relevant client builds and independent review. Keep repository-wide and combined standard and end-to-end qualification at the final roadmap boundary."
+        ],
+        "documentation": [
+          "Maintain shared styling and component guidance, host-specific renderer documentation, applicable ADR and context, the current access comparison map and verified task evidence. Document residual security and host risks."
+        ],
+        "fingerprint": "ad079289eb6462d1e49222d897bd473c0d1698225c18eb84d2416f41ca537ccb",
+        "focusedTests": [
+          "Render both real shells with controlled data and compare Classic, Redesigned Light and Redesigned Dark at 320, 390, 820, 1366 and 1660 pixels. Exercise keyboard return, disabled states, forced colors, compact menus and sidebar collapse.",
+          "Check both route sets, current indicators, Desktop lazy failure and explicit retry, Managed aliases and history, pending selection, empty or denied workspaces and stale replies. Compare active-page and draft identity, inactive calls and issued actions.",
+          "Check real dashboard destinations, unavailable counts, local decoration, masking, reset, refusal, server acknowledgement and Desktop runtime boundaries. Compare original request ownership.",
+          "Exercise inline feedback, notifications, current task observation, assistant editing, questions, settings return, consent, decline, suspend, save and revoke with synthetic data. Protect untrusted text and older results."
+        ],
+        "recordedAt": "2026-12-17T18:27:39Z",
+        "rollback": "Switch to Classic and revert only the affected presentation rules or markup. Keep the version switch, single original workspace and assistant trees, suspension, notification sources and permissions.",
+        "steps": [
+          "Place brand and workspace above navigation and active-page tools in their own header. Preserve Classic and version recovery. Isolate explicit Desktop lazy-page recovery in its own task.",
+          "Exercise workspace selection, creation and denied states. Restyle real Home destinations with local decorative art and shared accessible controls.",
+          "Apply the shared design to Settings, masked values, status and existing host-specific recovery.",
+          "Retain notification, chat and automation ownership, consent, focus and working drafts."
+        ],
+        "summary": "Separate the two Redesigned headers while retaining one workspace, route and action owner. Keep permissions, feedback, settings, assistance and recovery complete on Desktop and Managed."
+      },
+      "research": [
+        {
+          "recordedAt": "2026-12-17T18:27:38Z",
+          "risks": [
+            "Security-relevant. Rendering two control trees could replay changes, conceal a consent decision or expose another workspace. Keep one active owner, preserve inert and disabled states, and test late and denied results.",
+            "Never show exception details, raw secrets or negotiated permissions as display data. Keep private values masked. Use only synthetic test data, local decoration and existing authenticated operations.",
+            "Loss of position, focus or narrow controls can obstruct a safe return. Exercise keyboard use, forced colors, reduced motion and both versions at representative widths. A failed import never schedules an automatic retry or reload.",
+            "The source map and earlier test links identify obligations only. Verify real renderer behavior on current source. Native and packaged evidence and default promotion remain separate."
+          ],
+          "sources": [
+            {
+              "note": "Use the two supported appearances, actual destinations and approved tasks. Keep illustrative operations out.",
+              "title": "Approved presentation scope",
+              "url": "docs/operations/ui-redesign-plan.json"
+            },
+            {
+              "note": "Trace the original caller and permission boundary. Reconcile changed owners and declared exclusions as each task lands.",
+              "title": "Current owner map",
+              "url": "docs/operations/ui-redesign-access.json"
+            },
+            {
+              "note": "Keep logo, current-page status, collapsed sidebar, workspace selector, chooser, assistant, notification before Settings, footer and takeover.",
+              "title": "Desktop shell",
+              "url": "apps/desktop/src/renderer/components/layout/AppShell.tsx"
+            },
+            {
+              "note": "Retain the host navigation callbacks, Security destination, blocked states, workspace control, version recovery and active manual controls.",
+              "title": "Managed shell",
+              "url": "apps/thin-client/src/components/layout/AppShell.tsx"
+            },
+            {
+              "note": "The initial themes scope to navigation. Align brand and workspace above the sidebar and page tools separately without replacing the feature tree.",
+              "title": "Shared layout",
+              "url": "modules/ui/shared/styles/components/shell.css"
+            },
+            {
+              "note": "Today a rejected import stays cached and is rethrown. Keep the loading owner, fixed error text and explicit recovery. No automatic retry or feature calls.",
+              "title": "Desktop page loader",
+              "url": "apps/desktop/src/renderer/routes/lazyDesktopPages.tsx"
+            },
+            {
+              "note": "The existing uncaught failure path restores startup recovery and blocks the app until reload. Keep it for startup and unexpected failures. Limit in-place retry to a known failed page import.",
+              "title": "Desktop uncaught failures",
+              "url": "apps/desktop/src/renderer/main.tsx"
+            },
+            {
+              "note": "Retain fixed failure messages and explicit reload. No automatic reloads, installation or wider authority.",
+              "title": "Desktop renderer guidance",
+              "url": "apps/desktop/src/renderer/README.md"
+            },
+            {
+              "note": "The renderer already has a status and explicit Retry button. Keep import retry separate from arbitrary component or job failures.",
+              "title": "Existing recovery control",
+              "url": "apps/desktop/src/renderer/components/ui/SectionErrorState.tsx"
+            },
+            {
+              "note": "Selection is pending until Change. Home has separate creation and active workspace behavior. Keep hints, missing choices, refusal and errors.",
+              "title": "Desktop workspace",
+              "url": "apps/desktop/src/renderer/features/workspace/components/WorkspaceSwitcher.tsx"
+            },
+            {
+              "note": "Keep the current selector and request owner. Do not expose other workspaces or infer permission from selection.",
+              "title": "Managed workspace",
+              "url": "apps/thin-client/src/features/workspace/components/WorkspaceSwitcher.tsx"
+            },
+            {
+              "note": "Use current Home navigation and dashboard data with the existing provider. Keep direct access to workspace actions.",
+              "title": "Desktop Home",
+              "url": "apps/desktop/src/renderer/pages/HomePage.tsx"
+            },
+            {
+              "note": "Keep Security and the Managed subset of workspace actions. Only present metrics the host provides.",
+              "title": "Managed Home",
+              "url": "apps/thin-client/src/pages/HomePage.tsx"
+            },
+            {
+              "note": "Keep software status and runtime tools local, including their existing deferred loading and section-level recovery.",
+              "title": "Desktop Settings",
+              "url": "apps/desktop/src/renderer/pages/SettingsPage.tsx"
+            },
+            {
+              "note": "Respect existing administrative authority and server acknowledgement. Passive display performs no restart.",
+              "title": "Managed Settings",
+              "url": "apps/thin-client/src/pages/SettingsPage.tsx"
+            },
+            {
+              "note": "Retain current listener, certificate and unavailable information without inventing a pairing workflow.",
+              "title": "Managed Security",
+              "url": "apps/thin-client/src/pages/SecurityPage.tsx"
+            },
+            {
+              "note": "Preserve the same center, selected workspace, unread filtering and original task owners. Avoid duplicate toasts or commands.",
+              "title": "Notifications",
+              "url": "modules/ui/shared/notifications/NotificationCenter.tsx"
+            },
+            {
+              "note": "Preserve the current nonmodal portal, editor, resize, approvals, questions and task callbacks. Keep untrusted output inert.",
+              "title": "Assistant",
+              "url": "modules/ui/shared/assistant/AssistantDrawer.tsx"
+            },
+            {
+              "note": "Keep complete consent disclosures, unsaved-draft handling, scope, manual return, decline and revoke controls.",
+              "title": "Automation",
+              "url": "modules/ui/shared/takeover/WindowTakeoverControls.tsx"
+            },
+            {
+              "note": "Keep shared tokens, line icons and optimized decorative art local. Preserve Classic and isolate authored form themes.",
+              "title": "Renderer styling",
+              "url": "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md"
+            },
+            {
+              "note": "The existing host decision owns each operation. UI state must never supply authority or private detail.",
+              "title": "Permission boundaries",
+              "url": "docs/adr/ADR-0015-security-architecture-and-policy-boundaries.md"
+            },
+            {
+              "note": "Extend the current same-owner focus, takeover, failure and pending-work checks on both mounted shells.",
+              "title": "Renderer regression tests",
+              "url": "dev-tools/scripts/qualification/tests/version-switch-hosts.ui.test.tsx"
+            }
+          ],
+          "summary": "Both clients already own one persistent shell, mounted page, workspace provider and version trigger. The Redesigned sidebar can group its existing brand and selector above navigation, with an independent page toolbar for the active route and current actions. Keep the same controls and state in Classic. Desktop lazy page imports currently cache a rejection and lack a local retry. Isolate deliberate page recovery from the visual shell change. Existing callbacks, permissions and service contracts remain authoritative."
+        }
+      ],
       "rollback": "Switch to Classic and revert only the affected presentation rules or markup. Keep the version switch, single original workspace and assistant trees, suspension, notification sources and permissions.",
-      "startedAt": null,
-      "status": "pending",
+      "startedAt": "2026-12-17T18:27:36Z",
+      "status": "implementing",
       "title": "Apply the design to the workspace and its controls",
       "verification": [
         "Exercise current shell, workspace gate, dashboard, notification, shared settings, assistant and takeover interaction tests with synthetic states and both host clients. Add keyboard, stale response, masked-state and screenshot comparisons.",
@@ -1064,7 +1326,7 @@
   },
   "schemaVersion": 1,
   "slug": "ui-redesign",
-  "status": "ready",
+  "status": "executing",
   "storyTaskTracking": {
     "revisions": [
       {
@@ -1100,9 +1362,68 @@
         "recordedAt": "2026-12-17T15:07:56Z",
         "revision": 1,
         "storiesDigest": "5dd804f2b3cd7a272ae37e974b8a39c1f46c58f35a666a0c20f8e55345c03a74"
+      },
+      {
+        "approvedScopeDigest": "e028f24312a97719ecfd9e572b7b879ed82dc7c57813522d617cfc191195be48",
+        "assignments": [
+          {
+            "storyId": "workspace-navigation",
+            "taskDefinitionDigest": "9e07e5467f30a86b784cf4ad44a63a93efb55f4ebcee9b9fb257aaa5ddeb387c",
+            "taskId": "split-shell"
+          },
+          {
+            "storyId": "workspace-navigation",
+            "taskDefinitionDigest": "5881917e091caf48cafae406cad711742281ead5eea07e5eb5277d268357ab1a",
+            "taskId": "lazy-recovery"
+          },
+          {
+            "storyId": "workspace-navigation",
+            "taskDefinitionDigest": "2ea0f9c48738f77f55627bdb65a06aaf78745b8be6e47c4d2f02593281349fd1",
+            "taskId": "workspace-gates"
+          },
+          {
+            "storyId": "workspace-navigation",
+            "taskDefinitionDigest": "3242835c3bf25d5f2ec9cb8e630bbbc6685c86652c2447e77505ab20dbaae30b",
+            "taskId": "home-destinations"
+          },
+          {
+            "storyId": "operational-controls",
+            "taskDefinitionDigest": "2c5cca81ea94bc7033db8b1652df809235d928ae5bf68b4884605c9e6aa0293e",
+            "taskId": "preferences-and-secrets"
+          },
+          {
+            "storyId": "operational-controls",
+            "taskDefinitionDigest": "7eb4f38932eb3a14c90d81303aa38511e9d989c4a37239bbb09c8f42db432211",
+            "taskId": "host-status"
+          },
+          {
+            "storyId": "assistance",
+            "taskDefinitionDigest": "691a903e360b2d98d47c3b8d9ea30d007e0990f6d83d4efd8a7a13a8751ae222",
+            "taskId": "activity"
+          },
+          {
+            "storyId": "assistance",
+            "taskDefinitionDigest": "914424d6c07e86853e1a57ecb5e92afed1316b6b346a788ff18db9f6994be681",
+            "taskId": "assistant-drawer"
+          },
+          {
+            "storyId": "assistance",
+            "taskDefinitionDigest": "b419b81fd06de8ffb00d383888329a6fd9b5fff02be3b8d5ec03d0105a18f406",
+            "taskId": "automation-consent"
+          }
+        ],
+        "authorityRef": "ui-redesign-approved-rollout",
+        "eventFingerprint": "435107463015aed16c3067c5134cdad6687b4d77656cc1c90477be568aef940e",
+        "incrementId": "workspace-shell",
+        "planDigest": "9ecb926dab747669a8be0e110a59a3b3d0210a50e7eee0969472c410c0a3b31b",
+        "priorDigest": null,
+        "reason": "Preserve the eight outlined tasks under their approved stories. Track the existing Desktop lazy rejection and deliberate retry requirement as a distinct outcome under navigation. All six acceptance criteria stay fixed.",
+        "recordedAt": "2026-12-17T18:27:50Z",
+        "revision": 1,
+        "storiesDigest": "50795d63a82a071f01e43c210ee03b8f679bcfc2030e00b3eb7ed425b762142a"
       }
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T17:56:57Z"
+  "updatedAt": "2026-12-17T18:27:50Z"
 }

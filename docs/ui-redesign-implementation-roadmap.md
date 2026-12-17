@@ -2,8 +2,8 @@
 
 # Desktop and Managed UI redesign Implementation Roadmap
 
-- Status: `ready`
-- Updated: `2026-12-17T17:56:57Z`
+- Status: `executing`
+- Updated: `2026-12-17T18:27:50Z`
 
 ## Objective
 
@@ -71,7 +71,7 @@ No high-level decision has been recorded.
 | Increment | Outcome | Dependencies | Status |
 | --- | --- | --- | --- |
 | 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `completed` |
-| 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `pending` |
+| 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `implementing` |
 | 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `pending` |
 | 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `pending` |
 | 5: Design assets and systems with focused Layers | Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path. | models-images | `pending` |
@@ -135,7 +135,7 @@ Select Classic at once. If needed, disable the new presentation in the shared re
 ## Increment 2: Apply the design to the workspace and its controls
 
 - Id: `workspace-shell`
-- Status: `pending`
+- Status: `implementing`
 - Dependencies: `version-switch`
 
 Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules.
@@ -145,6 +145,23 @@ Make Home, navigation, feedback, settings and assistance consistent in both clie
 - **Navigate and select workspaces** (`workspace-navigation`): Users can reach every current destination and tell which workspace is active at every width.
 - **Manage settings and read status** (`operational-controls`): Authorized users retain all existing settings, software, runtime and security controls.
 - **Work with notifications and assistance** (`assistance`): Users can follow work, ask for help and control automation while keeping authority and drafts.
+
+### Tasks by story
+
+Task counts show implementation tracking. Technical qualification remains separate.
+
+- **Navigate and select workspaces**: 0 of 4 tasks complete
+  - Separate the two headers (`split-shell`): planned
+  - Recover a failed Desktop page load (`lazy-recovery`): planned
+  - Select the correct workspace (`workspace-gates`): planned
+  - Restyle Home and shared controls (`home-destinations`): planned
+- **Manage settings and read status**: 0 of 2 tasks complete
+  - Update Settings without exposing secrets (`preferences-and-secrets`): planned
+  - Retain host-specific status and recovery (`host-status`): planned
+- **Work with notifications and assistance**: 0 of 3 tasks complete
+  - Follow current jobs and notifications (`activity`): planned
+  - Keep chat, plans and questions accessible (`assistant-drawer`): planned
+  - Show the full automation request (`automation-consent`): planned
 
 ### Deliverables
 
