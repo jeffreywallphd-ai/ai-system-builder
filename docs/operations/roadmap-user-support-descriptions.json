@@ -9615,6 +9615,48 @@
           "The agent must still verify the answer and test the real publishing process in both apps."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "c0402b0522480973cace20c1215e896162183b53f0501130763bfff4683c281c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent tested the safeguards for the Desktop and server training tests.",
+          "The checks preserve earlier failed runs and require proof that the original processes stopped before a new run can start."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "90c8c8e74ff51d644045f03c9db4df925406669ffd5d80ea4220902577b634d2",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must build the current apps and verify two training and Save runs in each app."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a319e4685ae71ba2e35950a82c4409b919975e723a6263798857841fd7c0c835",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent tested how the Asset test counts questions.",
+          "The test records zero questions only when it observes a tool call from a complete request and sees no question."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "60a971a5b843eee0f277bcf3b294da1fba9a7b5a4791e5111db178c1db25e7f7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still run the build and publishing test in both apps."
+        ]
+      }
     }
   ]
 }

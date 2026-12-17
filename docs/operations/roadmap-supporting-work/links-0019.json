@@ -1075,6 +1075,36 @@
       "limitations": [
         "The fixtures supply local responses. Submitting the answer and publishing a tested release in both actual hosts need separate evidence."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-training-portfolio-trial-guard",
+      "work_criteria": [
+        "training-host-fixtures-are-fenced"
+      ],
+      "receipt_digest": "16420e79cc9e943a4b013248731fd5be6f861ef0f5dbf23aee6b992fe3cb762f",
+      "review_digest": "e8d2ba9ab7f77a096ac62271a04a265435bf2ec9344102c7fcc0b6be80260c5d",
+      "scope": "The reviewed harness binds both current app builds to exact source and approval records. Focused checks cover original process evidence, guarded restart and local runtime access.",
+      "limitations": [
+        "The original Desktop and Managed training, Save and shutdown outcomes are pending. Current app builds and authorized host trials are required."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-asset-clarification-observation",
+      "work_criteria": [
+        "asset-clarification-count-is-observed"
+      ],
+      "receipt_digest": "df187017875ad9a5976e56fab9d8cae0f94c1054f036f3b22ad0ae21d6083b46",
+      "review_digest": "c890e35b3623763be7869bacc81800d8e399855f6bfa43ba8770933b23ad4066",
+      "scope": "The authored Asset fixture records zero clarification requests only after observing actual client calls with the complete test inputs.",
+      "limitations": [
+        "The current Desktop and Managed build, test, workspace publication and cleanup require separate host evidence."
+      ]
     }
   ]
 }
