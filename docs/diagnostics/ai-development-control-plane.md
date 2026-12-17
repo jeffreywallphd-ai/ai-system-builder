@@ -6443,14 +6443,16 @@ denial checks before collection. The policy check scores synthetic metadata
 fixtures. It runs no hosts or models and cannot qualify the portfolio. Record
 the real Desktop, Managed, and protocol results through their owning tasks.
 
-The `ui-version-shell-vitest` check runs the shared version control, both app
-shells and their original browser interactions. An exact, opted-in shell
-change with all required source and test files present also runs
-`ui-version-shell-node`. The two profiles replace only redundant generic
-directory selection for that change. Explicit generic checks, other product
-paths and missing fixture inputs retain conservative coverage. Other selected
-feature, documentation and architecture checks remain in the plan. These
-local checks do not replace packaged Desktop or server qualification.
+The `ui-version-shell-vitest` check runs the shared version control and both
+app shells. An exact, opted-in shell change with all required files also runs
+`ui-version-shell-node`. Together they exercise navigation, Settings, assistant
+control, notifications, runtime controls and accessibility. For a change to
+the one Desktop Settings loading test, opt in to `ui-settings-section-loading`.
+Its browser companion checks the existing Settings interactions. These exact
+requests use the focused renderer suites in place of the automatic generic and
+operational rollups. Explicit rollup requests, changes to other product paths,
+and missing fixture files retain broad coverage. Other selected checks remain
+in the plan. Keep full host and system qualification in the owning roadmap.
 
 The source-to-RAG portfolio uses the existing Context journeys and a fixed
 host runner. Supply the verified local `VISUAL_COMPOSER_CONTEXT_MODEL_ACQUISITION`

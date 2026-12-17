@@ -64444,6 +64444,19 @@ for _handoff_check in SETUP_HANDOFF_PROFILES - {"headless-setup-handoff-node", "
 # BEGIN UI VERSION SHELL PROFILES
 UI_VERSION_SHELL_VITEST = "ui-version-shell-vitest"
 UI_VERSION_SHELL_NODE = "ui-version-shell-node"
+UI_SETTINGS_SECTION_LOADING = "ui-settings-section-loading"
+UI_SETTINGS_SECTION_BROWSER = "ui-settings-section-browser"
+UI_SETTINGS_SECTION_SCOPE = ("apps/desktop/src/renderer/tests/page-section-loading.unit.test.tsx",)
+UI_SETTINGS_SECTION_NODE_FILES = (
+    *UI_SETTINGS_SECTION_SCOPE,
+    "apps/desktop/src/renderer/tests/app-navigation.ui.test.tsx",
+    "apps/desktop/src/renderer/tests/app-shell-visible-page.ui.test.tsx",
+    "dev-tools/scripts/qualification/tests/settings-host-oracles.unit.test.ts",
+)
+UI_SETTINGS_SECTION_VITEST_FILES = (
+    "apps/thin-client/src/pages/tests/settings-recovery.ui.test.tsx",
+    "modules/ui/shared/settings/tests/SettingField.unit.test.tsx",
+)
 UI_VERSION_SHELL_HOSTS = (
     "apps/desktop/src/renderer/components/layout/AppShell.tsx",
     "apps/thin-client/src/components/layout/AppShell.tsx",
@@ -64455,12 +64468,23 @@ UI_VERSION_SHELL_VITEST_FILES = (
     "apps/thin-client/src/tests/app-workspace-route-boundary.ui.test.tsx",
     "apps/desktop/src/renderer/features/assistant/tests/assistant-shell.ui.test.tsx",
     "apps/thin-client/src/features/assistant/tests/assistant-shell.ui.test.tsx",
+    *UI_SETTINGS_SECTION_VITEST_FILES,
+    "apps/thin-client/src/tests/app-routing.ui.test.tsx",
+    "apps/desktop/src/renderer/features/python-runtime/tests/python-runtime-controls.recovery.ui.test.tsx",
+    "modules/ui/shared/notifications/tests/notification-center-actions.ui.test.tsx",
+    "modules/ui/shared/notifications/tests/TaskObservationProvider.interaction.ui.test.tsx",
+    "dev-tools/scripts/qualification/tests/critical-surface-accessibility.unit.test.ts",
+    "dev-tools/scripts/qualification/tests/technical-accessibility-observation.unit.test.ts",
 )
 UI_VERSION_SHELL_NODE_FILES = (
-    "apps/desktop/src/renderer/tests/app-shell-visible-page.ui.test.tsx",
+    *UI_SETTINGS_SECTION_NODE_FILES,
     "apps/desktop/src/renderer/tests/app-workspace-route-boundary.ui.test.tsx",
     "modules/ui/shared/components/tests/ModalDialog.unit.test.tsx",
     "modules/ui/shared/notifications/tests/notificationMigrationGuard.unit.test.ts",
+    "modules/ui/shared/notifications/tests/NotificationCenter.interaction.ui.test.tsx",
+    "modules/ui/shared/notifications/tests/TransientNotificationPublisher.interaction.ui.test.tsx",
+    "modules/ui/shared/notifications/tests/notificationState.unit.test.ts",
+    "modules/ui/shared/notifications/tests/taskObservation.unit.test.ts",
 )
 UI_VERSION_SHELL_SCOPE = (
     *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES[:2],
@@ -64487,6 +64511,14 @@ PUBLISHED_FORM_CHECKS.update({
     UI_VERSION_SHELL_NODE: {
         "sources": UI_VERSION_SHELL_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *UI_VERSION_SHELL_NODE_FILES),
+    },
+    UI_SETTINGS_SECTION_LOADING: {
+        "sources": UI_SETTINGS_SECTION_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", *UI_SETTINGS_SECTION_NODE_FILES),
+    },
+    UI_SETTINGS_SECTION_BROWSER: {
+        "sources": UI_SETTINGS_SECTION_SCOPE,
+        "command": ("dev-tools/helpers/run_vitest_checks.mjs", "--", *UI_SETTINGS_SECTION_VITEST_FILES),
     },
 })
 
@@ -64847,12 +64879,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
 # BEGIN UI VERSION SHELL ADMISSION
     ui_version_shell_scope = (
         UI_VERSION_SHELL_VITEST in explicit_required
-        and "focused-tests" not in explicit_required
+        and not {"focused-tests", "operational-ui"} & explicit_required
         and bool(paths) and set(paths) <= set(UI_VERSION_SHELL_SCOPE)
         and _DeferredSupport(root, (*UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES, *UI_VERSION_SHELL_NODE_FILES))
     )
+    ui_settings_section_scope = (
+        UI_SETTINGS_SECTION_LOADING in explicit_required
+        and not {"focused-tests", "operational-ui"} & explicit_required
+        and tuple(paths) == UI_SETTINGS_SECTION_SCOPE
+        and _DeferredSupport(root, (*UI_SETTINGS_SECTION_NODE_FILES, *UI_SETTINGS_SECTION_VITEST_FILES))
+    )
     if UI_VERSION_SHELL_VITEST in explicit_required:
         required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope else "focused-tests")
+    if UI_SETTINGS_SECTION_LOADING in explicit_required:
+        required.add(UI_SETTINGS_SECTION_BROWSER if ui_settings_section_scope else "focused-tests")
 # END UI VERSION SHELL ADMISSION
     profile_sources = {name: _profile_coverage_sources(name, explicit_required) for name in required if name in PUBLISHED_FORM_CHECKS}
     covered = {p: [c["id"] for c in checks
@@ -69854,12 +69894,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else HEADLESS_SYSTEM_PORTFOLIO_PROFILES & present
             covered[name] = sorted(set(covered[name]) & present | related)
 # BEGIN UI VERSION SHELL ROUTING
-    if ui_version_shell_scope and {UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE} <= {c["id"] for c in selected}:
-        # The exact host and shared presentation checks now own every path.
-        # Leave all other selected checks and explicitly broad work intact.
-        selected = [check for check in selected if check["id"] != "focused-tests"]
+    ui_focused_checks = set()
+    if ui_version_shell_scope:
+        ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE})
+    if ui_settings_section_scope:
+        ui_focused_checks.update({UI_SETTINGS_SECTION_LOADING, UI_SETTINGS_SECTION_BROWSER})
+    if ui_focused_checks and ui_focused_checks <= {c["id"] for c in selected}:
+        # Fixed, explicitly selected renderer tests cover every changed file.
+        # The wider operational profile includes independent host and Python
+        # feature checks. Preserve it for mixed changes and explicit requests.
+        broad_checks = {"focused-tests", "operational-ui"}
+        selected = [check for check in selected if check["id"] not in broad_checks]
         for name in paths:
-            covered[name] = [check for check in covered[name] if check != "focused-tests"]
+            covered[name] = [check for check in covered[name] if check not in broad_checks]
     if (set(paths) == set(UI_VERSION_SHELL_ROUTING_SCOPE)
             and explicit_required <= {"documentation", "agent-support", "architecture"}
             and _ui_version_shell_routing_only(root)):

@@ -19,10 +19,12 @@ class UIVersionShellRoutingTests(unittest.TestCase):
         scope = catalog.UI_VERSION_SHELL_SCOPE
         baseline, _ = self.selection(scope, ("documentation", "architecture"))
         self.assertIn("focused-tests", baseline)
+        self.assertIn("operational-ui", baseline)
         with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
             selected, coverage = self.selection(scope)
         self.assertNotIn("focused-tests", selected)
-        self.assertEqual(set(baseline) - {"focused-tests"}, set(selected) -
+        self.assertNotIn("operational-ui", selected)
+        self.assertEqual(set(baseline) - {"focused-tests", "operational-ui"}, set(selected) -
                          {catalog.UI_VERSION_SHELL_VITEST, catalog.UI_VERSION_SHELL_NODE})
         self.assertEqual(selected[catalog.UI_VERSION_SHELL_VITEST]["argv"][-len(catalog.UI_VERSION_SHELL_VITEST_FILES):],
                          list(catalog.UI_VERSION_SHELL_VITEST_FILES))
@@ -30,6 +32,38 @@ class UIVersionShellRoutingTests(unittest.TestCase):
                          list(catalog.UI_VERSION_SHELL_NODE_FILES))
         for check_ids in coverage.values():
             self.assertIn(catalog.UI_VERSION_SHELL_VITEST, check_ids)
+            self.assertNotIn("operational-ui", check_ids)
+
+    def test_settings_test_has_independent_focused_coverage_before_switch_files_exist(self):
+        scope = catalog.UI_SETTINGS_SECTION_SCOPE
+        required = ("architecture", catalog.UI_SETTINGS_SECTION_LOADING)
+        selected, coverage = self.selection(scope, required)
+        self.assertTrue({catalog.UI_SETTINGS_SECTION_LOADING, catalog.UI_SETTINGS_SECTION_BROWSER,
+                         "architecture"} <= set(selected))
+        self.assertNotIn("operational-ui", selected)
+        self.assertNotIn("focused-tests", selected)
+        self.assertIn(scope[0], selected[catalog.UI_SETTINGS_SECTION_LOADING]["argv"])
+        self.assertIn(catalog.UI_SETTINGS_SECTION_LOADING, coverage[scope[0]])
+
+    def test_explicit_operational_check_remains_for_either_scope(self):
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
+            for scope, check in ((catalog.UI_VERSION_SHELL_SCOPE, catalog.UI_VERSION_SHELL_VITEST),
+                                 (catalog.UI_SETTINGS_SECTION_SCOPE, catalog.UI_SETTINGS_SECTION_LOADING)):
+                selected, _ = self.selection(scope, ("architecture", check, "operational-ui"))
+                self.assertIn("operational-ui", selected)
+                self.assertIn("focused-tests", selected)
+
+    def test_settings_does_not_narrow_mixed_changes_or_an_incomplete_cohort(self):
+        scope = catalog.UI_SETTINGS_SECTION_SCOPE
+        required = ("architecture", catalog.UI_SETTINGS_SECTION_LOADING)
+        selected, _ = self.selection((*scope, "apps/desktop/src/renderer/components/layout/AppShell.tsx"), required)
+        self.assertIn("operational-ui", selected)
+        self.assertNotIn(catalog.UI_SETTINGS_SECTION_BROWSER, selected)
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=False):
+            selected, _ = self.selection(scope, required)
+            broad, _ = self.selection(scope, ("architecture",))
+        self.assertIn("focused-tests", selected)
+        self.assertEqual(set(selected) - {catalog.UI_SETTINGS_SECTION_LOADING}, set(broad))
 
     def test_unknown_source_or_explicit_generic_request_keeps_general_coverage(self):
         with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
@@ -39,6 +73,7 @@ class UIVersionShellRoutingTests(unittest.TestCase):
             ):
                 selected, _ = self.selection(paths, check_ids)
                 self.assertTrue("focused-tests" in selected, tuple(selected))
+                self.assertIn("operational-ui", selected)
 
     def test_missing_fixture_keeps_generic_coverage(self):
         with patch.object(catalog._DeferredSupport, "__bool__", return_value=False):
