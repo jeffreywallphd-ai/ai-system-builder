@@ -2,6 +2,20 @@
 
 # Shared interface illustrations
 
+## Redesigned Home
+
+The six `home-*.webp` files package the text-free ImageGen illustrations
+identified by the matching labels and original SHA-256 values in the
+[approved visual guidance](../../../../../docs/operations/ui-redesign-plan.json).
+The images use the original aspect ratio, a 1024-pixel long edge and WebP
+quality 88. Together they occupy about 570 KiB. The dashboard layout test
+pins the distributed files. Keep them in local shared CSS backgrounds on the
+six real destination cards only. The controls and their accessible names
+remain independent of visual art. Keep Managed Security a separate action.
+Forced colors use the existing text controls and omit the backgrounds.
+
+## Original artwork
+
 These text-free SVG and PNG assets are retained illustration sources. The
 desktop and thin-client page headers and Home workspace card no longer mount
 them; those areas use current mini-dashboard data instead.

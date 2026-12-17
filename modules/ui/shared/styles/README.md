@@ -13,8 +13,8 @@ compact layout stacks the groups and keeps the keyboard-operated menu.
 The collapsed sidebar retains its own control and accessible application title.
 
 The `data-ui-theme` attribute is present on the shell only for Redesigned.
-Scope its Light and Dark tokens to navigation, the chooser portal and the
-workspace gate. Label the active workspace while another choice is pending.
+Scope its Light and Dark tokens to navigation, the chooser portal,
+the workspace gate and Home. Label the active workspace while another choice is pending.
 The gate pairs its original selection and creation areas at wide widths and
 stacks them when space is limited. Keep the same provider, authorization
 checks, Foundation assets option and current error messages. Keep
@@ -22,6 +22,13 @@ identical geometry in both appearances. Preserve Classic, authored forms and
 the document palette. The decorative layered mark uses shared CSS with the
 original brand image as a fallback, including in forced colors. The logo
 continues to open Home.
+
+Home retains both clients' existing workspace controls and counts. Keep the
+six illustrated destination cards decorative, with distinct text and actual
+buttons underneath. Managed also keeps its own Security destination. Use
+container width for the layout so expanded, collapsed and compact navigation
+can share the same grid. Forced colors retain each original text action.
+Never use an illustration as dashboard data or as an extra navigation target.
 
 `application.css` is the canonical visual entrypoint for the desktop and thin-client React surfaces. It owns the cross-surface corporate palette, reset, typography, layout primitives, application shell, controls, badges, surfaces, tabs, home presentation, and reusable feature-surface rules.
 

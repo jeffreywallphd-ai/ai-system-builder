@@ -657,26 +657,28 @@
   color: var(--color-text-secondary);
 }
 
-/* Keep appearance local to navigation, its chooser and the workspace gate. Feature pages,
-   authored forms and other dialogs retain their independent owners. */
+/* The palette belongs to navigation, its chooser, the workspace gate and Home.
+   Other pages, authored forms and dialogs keep their independent owners. */
 @media (forced-colors: none) {
-  /* SavedWindowSurface wraps manual pages. Tint the empty canvas around
-     the gate without changing the palette of sibling views or notifications. */
+  /* SavedWindowSurface wraps the manual page. Tint the empty canvas around
+     it without changing the palette of sibling views or notifications. */
   .ui-shell[data-ui-theme="light"] {
     --shell-fill: #f2f6fd;
+    --shell-page: #fff;
   }
 
   .ui-shell[data-ui-theme="dark"] {
     --shell-fill: #1c1c22;
+    --shell-page: #131317;
   }
 
-  .ui-shell[data-ui-theme]:has(.ui-shell__content .workspace-gate:not([inert] *)),
+  .ui-shell[data-ui-theme]:has(.ui-shell__content :is(.workspace-gate, .home-page):not([inert] *)),
   .ui-shell[data-ui-theme] .ui-shell__main:has(.workspace-gate:not([inert] *)) {
     background: var(--shell-fill);
   }
 
   .ui-shell[data-ui-theme="light"] :is(.ui-shell__header, .ui-shell__sidebar),
-  .ui-shell[data-ui-theme="light"] .workspace-gate,
+  .ui-shell[data-ui-theme="light"] :is(.workspace-gate, .home-page),
   .ui-version-dialog--light {
     color-scheme: light;
     --color-bg-primary: #fff;
@@ -704,7 +706,7 @@
   }
 
   .ui-shell[data-ui-theme="dark"] :is(.ui-shell__header, .ui-shell__sidebar),
-  .ui-shell[data-ui-theme="dark"] .workspace-gate,
+  .ui-shell[data-ui-theme="dark"] :is(.workspace-gate, .home-page),
   .ui-version-dialog--dark {
     color-scheme: dark;
     --color-bg-primary: #131317;
@@ -732,12 +734,17 @@
   }
 
   .ui-shell[data-ui-theme] :is(.ui-shell__header, .ui-shell__sidebar),
-  .ui-shell[data-ui-theme] .workspace-gate,
+  .ui-shell[data-ui-theme] :is(.workspace-gate, .home-page),
   .ui-version-dialog:is(.ui-version-dialog--light, .ui-version-dialog--dark) {
     --color-focus-ring: var(--color-accent);
     --color-border-inverse: var(--color-accent);
     color: var(--color-text-primary);
     background: var(--color-bg-subtle);
+  }
+
+  .ui-shell[data-ui-theme] .ui-shell__main:has(.home-page:not([inert] *)),
+  .ui-shell[data-ui-theme] .home-page {
+    background: var(--shell-page);
   }
 
   .ui-shell[data-ui-theme] .ui-shell__header {
@@ -1274,7 +1281,7 @@
   }
 }
 
-.ui-shell[data-ui-theme] .workspace-gate .ui-status--error {
+.ui-shell[data-ui-theme] :is(.workspace-gate, .home-page) .ui-status--error {
   color: var(--color-danger);
 }
 
