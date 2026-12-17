@@ -153,6 +153,45 @@ class UIVersionShellRoutingTests(unittest.TestCase):
                 self.assertIn("focused-tests", selected)
                 self.assertNotIn(catalog.UI_WORKSPACE_GATE_NODE, selected.get(catalog.UI_VERSION_SHELL_NODE, {}).get("argv", []))
 
+    def test_home_scope_keeps_both_clients_and_original_dashboard_runners(self):
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY, "agent-support")
+        scope = catalog.UI_HOME_SCOPE
+        with patch.object(catalog._DeferredSupport, "__bool__", return_value=True):
+            selected, coverage = self.selection(tuple(reversed(scope)), exact)
+        self.assertEqual(set(selected), {*exact, catalog.UI_VERSION_SHELL_NODE})
+        for identity, original, extra in (
+            (catalog.UI_VERSION_SHELL_VITEST, catalog.UI_VERSION_SHELL_VITEST_FILES, catalog.UI_HOME_VITEST),
+            (catalog.UI_VERSION_SHELL_NODE, catalog.UI_VERSION_SHELL_NODE_FILES, catalog.UI_HOME_NODE),
+        ):
+            tests = [*original, *extra]
+            self.assertEqual(selected[identity]["argv"][-len(tests):], tests)
+            self.assertEqual(len(tests), len(set(tests)))
+            for path in scope:
+                self.assertIn(identity, coverage[path])
+                self.assertNotIn("focused-tests", coverage[path])
+        self.assertIn("dev-tools/scripts/qualification/tests/redesigned-home.ui.test.tsx", catalog.UI_HOME_VITEST)
+        self.assertIn("modules/ui/shared/styles/tests/page-dashboard-layout.unit.test.ts", catalog.UI_HOME_NODE)
+        self.assertEqual(len([p for p in scope if p.endswith(".webp")]), 6)
+
+    def test_home_gate_never_admits_unrelated_or_missing_support(self):
+        exact = (*self.required, catalog.UI_VERSION_SWITCH_INVENTORY)
+        scope = catalog.UI_HOME_SCOPE
+        for paths, required, support in (
+            (scope, exact, False), (scope, self.required, True),
+            (scope, ("documentation", "architecture", catalog.UI_VERSION_SWITCH_INVENTORY), True),
+            (scope[:-1], exact, True), ((*scope, "apps/desktop/src/main/index.ts"), exact, True),
+            ((*scope, "modules/ui/shared/assets/illustrations/home-other.webp"), exact, True),
+            (scope, (*exact, "focused-tests"), True), (scope, (*exact, "operational-ui"), True),
+            (scope, (*exact, catalog.UI_SETTINGS_SECTION_LOADING), True),
+        ):
+            with self.subTest(files=len(paths), checks=required, support=support), \
+                    patch.object(catalog._DeferredSupport, "__bool__", return_value=support):
+                selected, _ = self.selection(paths, required)
+                self.assertIn("focused-tests", selected)
+                if "operational-ui" in required:
+                    self.assertIn("operational-ui", selected)
+                self.assertNotIn(catalog.UI_HOME_VITEST[0], selected.get(catalog.UI_VERSION_SHELL_VITEST, {}).get("argv", []))
+
     def test_controller_only_route_refuses_a_wider_catalog_delta(self):
         scope = catalog.UI_VERSION_SHELL_ROUTING_SCOPE
         with patch.object(catalog, "_ui_version_shell_routing_only", return_value=True):

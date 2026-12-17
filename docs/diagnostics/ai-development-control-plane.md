@@ -6473,6 +6473,14 @@ Desktop workspace gate test to the Node shell runner and the two server
 workspace tests to the Vitest shell runner. Requests that cover additional
 features keep their usual test selection.
 
+For the exact Home presentation change, request `ui-version-shell-vitest`,
+`ui-version-switch-inventory`, documentation, architecture and agent support.
+This covers the six named local illustrations, shared styles, presentation
+guidance and two renderer tests together. It keeps both shell runners and
+adds the Home interaction, workspace summary, dashboard layout, metric and
+context hint tests. A missing file, any other source change or an explicit
+request for broader coverage keeps normal check selection.
+
 The source-to-RAG portfolio uses the existing Context journeys and a fixed
 host runner. Supply the verified local `VISUAL_COMPOSER_CONTEXT_MODEL_ACQUISITION`
 reference and the existing Context `PYTHON` environment. Select `desktop` or

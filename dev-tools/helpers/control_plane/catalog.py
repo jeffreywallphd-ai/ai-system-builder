@@ -64538,6 +64538,32 @@ UI_WORKSPACE_GATE_SCOPE = (
     "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md", "docs/context/packs/desktop-styling.pack.md",
     UI_VERSION_SWITCH_INVENTORY_DATA,
 )
+UI_HOME_SCOPE = (
+    "modules/ui/shared/styles/components/shell.css",
+    "modules/ui/shared/styles/components/home.css",
+    "modules/ui/shared/styles/README.md",
+    "modules/ui/shared/assets/illustrations/README.md",
+    "modules/ui/shared/assets/illustrations/home-blueprint.webp",
+    "modules/ui/shared/assets/illustrations/home-coil.webp",
+    "modules/ui/shared/assets/illustrations/home-layers.webp",
+    "modules/ui/shared/assets/illustrations/home-studio.webp",
+    "modules/ui/shared/assets/illustrations/home-violet.webp",
+    "modules/ui/shared/assets/illustrations/home-wave.webp",
+    "dev-tools/scripts/qualification/tests/redesigned-home.ui.test.tsx",
+    "modules/ui/shared/styles/tests/page-dashboard-layout.unit.test.ts",
+    "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md",
+    "docs/context/packs/desktop-styling.pack.md",
+)
+UI_HOME_VITEST = (
+    "dev-tools/scripts/qualification/tests/redesigned-home.ui.test.tsx",
+    "modules/ui/shared/page-dashboard/tests/PageDashboard.interaction.ui.test.tsx",
+    "apps/thin-client/src/features/page-dashboard/tests/summary-clients.unit.test.ts",
+)
+UI_HOME_NODE = (
+    "modules/ui/shared/styles/tests/page-dashboard-layout.unit.test.ts",
+    "modules/ui/shared/page-dashboard/tests/dashboardMetrics.unit.test.ts",
+    "modules/ui/shared/components/tests/WorkspaceContextHint.unit.test.tsx",
+)
 UI_VERSION_SHELL_CATALOG = "dev-tools/helpers/control_plane/catalog.py"
 UI_VERSION_SHELL_ROUTING_SCOPE = (
     UI_VERSION_SHELL_CATALOG,
@@ -64954,6 +64980,16 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES, *UI_VERSION_SHELL_NODE_FILES,
             UI_VERSION_SWITCH_INVENTORY_DATA, UI_VERSION_SWITCH_INVENTORY_TEST)):
         refuse("verification.missing-support", "Version switch qualification requires the current inventory and both shell test cohorts.")
+    ui_home_scope = (
+        {UI_VERSION_SHELL_VITEST, UI_VERSION_SWITCH_INVENTORY} <= explicit_required
+        and explicit_required <= {UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY,
+                                  "documentation", "architecture", "agent-support"}
+        and len(paths) == len(UI_HOME_SCOPE) and set(paths) == set(UI_HOME_SCOPE)
+        and _DeferredSupport(root, (*UI_HOME_SCOPE, *UI_VERSION_SHELL_HOSTS, *UI_VERSION_SHELL_VITEST_FILES,
+            *UI_VERSION_SHELL_NODE_FILES, *UI_HOME_VITEST, *UI_HOME_NODE, UI_VERSION_SWITCH_INVENTORY_DATA,
+            UI_VERSION_SWITCH_INVENTORY_TEST, "apps/desktop/src/renderer/pages/HomePage.tsx",
+            "apps/thin-client/src/pages/HomePage.tsx", "modules/ui/shared/page-dashboard/PageDashboard.tsx"))
+    )
     ui_workspace_gate_scope = (
         {UI_VERSION_SHELL_VITEST, UI_VERSION_SWITCH_INVENTORY} <= explicit_required
         and set(paths) == set(UI_WORKSPACE_GATE_SCOPE)
@@ -64962,7 +64998,7 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             *UI_VERSION_SHELL_NODE_FILES, UI_WORKSPACE_GATE_NODE, *UI_WORKSPACE_GATE_VITEST, UI_VERSION_SWITCH_INVENTORY_TEST))
     )
     if UI_VERSION_SHELL_VITEST in explicit_required:
-        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope or ui_version_switch_qualification or ui_workspace_gate_scope else "focused-tests")
+        required.add(UI_VERSION_SHELL_NODE if ui_version_shell_scope or ui_version_switch_qualification or ui_workspace_gate_scope or ui_home_scope else "focused-tests")
     if UI_SETTINGS_SECTION_LOADING in explicit_required:
         required.add(UI_SETTINGS_SECTION_BROWSER if ui_settings_section_scope else "focused-tests")
 # END UI VERSION SHELL ADMISSION
@@ -69986,6 +70022,14 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE})
     if ui_settings_section_scope:
         ui_focused_checks.update({UI_SETTINGS_SECTION_LOADING, UI_SETTINGS_SECTION_BROWSER})
+    if ui_home_scope and not {"focused-tests", "operational-ui"} & required:
+        ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY})
+        for identity, extra in ((UI_VERSION_SHELL_VITEST, UI_HOME_VITEST), (UI_VERSION_SHELL_NODE, UI_HOME_NODE)):
+            check = next(check for check in selected if check["id"] == identity)
+            check["argv"] = [*check["argv"], *extra]
+            for name in UI_HOME_SCOPE:
+                if identity not in covered[name]:
+                    covered[name].append(identity)
     if ui_workspace_gate_scope and not {"focused-tests", "operational-ui"} & required:
         ui_focused_checks.update({UI_VERSION_SHELL_VITEST, UI_VERSION_SHELL_NODE, UI_VERSION_SWITCH_INVENTORY})
         for identity, extra in ((UI_VERSION_SHELL_VITEST, UI_WORKSPACE_GATE_VITEST), (UI_VERSION_SHELL_NODE, (UI_WORKSPACE_GATE_NODE,))):
