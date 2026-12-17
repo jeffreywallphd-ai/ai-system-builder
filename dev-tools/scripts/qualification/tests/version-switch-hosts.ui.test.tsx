@@ -123,6 +123,62 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
     return { show, unchanged, controller, port, client, navigate };
   }
 
+  test("separates page tools from the workspace without duplicating controls or navigation", async () => {
+    const { show, navigate, unchanged } = setup();
+    await show("home");
+    const brand = host.querySelector<HTMLButtonElement>('[aria-label="Go to Home"]')!;
+    const selector = host.querySelector<HTMLSelectElement>('header select[aria-label="Select current workspace"]')!;
+    const switcher = host.querySelector<HTMLButtonElement>("header .ui-shell__version")!;
+    const bell = host.querySelector<HTMLButtonElement>("#application-notification-bell")!;
+    const settings = host.querySelector<HTMLButtonElement>('header [aria-label="Settings"]')!;
+    const navigation = host.querySelector<HTMLElement>('[aria-label="Application areas"]')!;
+    const entries = Array.from(navigation.querySelectorAll<HTMLButtonElement>(".ui-shell__sidebar-item"));
+    const labels = ["Home", "Systems", "Models", "Image Generation",
+      clientName === "Desktop" ? "Data" : "Artifacts", "Context", "Assets",
+      ...(clientName === "Managed" ? ["Security"] : []), "Settings"];
+    expect(entries.map(item => item.textContent)).toEqual(labels);
+    expect(host.querySelector(".ui-shell__current-page")).toBeNull();
+
+    for (const appearance of ["Light", "Dark"] as const) {
+      selectVersion("Redesigned", appearance);
+      const workspace = host.querySelector('[role="region"][aria-label="Brand and workspace"]')!;
+      const tools = host.querySelector('[role="region"][aria-label="Page tools"]')!;
+      expect(workspace.contains(brand) && workspace.contains(selector)).toBe(true);
+      expect(tools.contains(brand) || tools.contains(selector)).toBe(false);
+      expect(tools.contains(switcher) && tools.contains(bell) && tools.contains(settings)).toBe(true);
+      expect(bell.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(tools.querySelector(".ui-shell__current-page")?.textContent).toBe("Home");
+      expect(host.querySelectorAll('header [aria-label="Current workspace"]')).toHaveLength(1);
+      expect(host.querySelectorAll("#application-notification-bell")).toHaveLength(1);
+      expect(host.querySelectorAll('header [aria-label="Settings"]')).toHaveLength(1);
+      expect(host.querySelector('[aria-label="Application areas"]')).toBe(navigation);
+    }
+
+    const menu = host.querySelector<HTMLDetailsElement>("header details")!;
+    const trigger = menu.querySelector("summary")!;
+    const key = (node: Element, key: string) =>
+      act(() => { node.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })); });
+    trigger.focus();
+    key(trigger, "Enter");
+    expect(menu.open).toBe(true);
+    expect(document.activeElement?.textContent).toBe("Home");
+    key(document.activeElement!, "End");
+    expect(document.activeElement?.getAttribute("role")).toBe("menuitem");
+    key(document.activeElement!, "Escape");
+    expect(document.activeElement).toBe(trigger);
+    expect(menu.open).toBe(false);
+    await show("settings");
+    expect(host.querySelector(".ui-shell__current-page")?.textContent).toBe("Settings");
+    expect(settings.getAttribute("aria-current")).toBe("page");
+    unchanged();
+    act(() => brand.click());
+    expect(navigate.mock.calls).toEqual([["home"]]);
+    selectVersion("Classic");
+    expect(host.querySelector(".ui-shell__current-page")).toBeNull();
+    expect(host.querySelector("header select")).toBe(selector);
+    expect(host.querySelector(".ui-shell__version")).toBe(switcher);
+  });
+
   test("tabs, selection, scroll, notifications and the existing task subscription survive switching", async () => {
     const workspace = {
       id: "workspace.sample", displayName: "Sample", status: "active", createdAt: "2026-01-01T00:00:00Z",
@@ -303,9 +359,11 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
     unchanged();
   });
 
-  test("a real automation request dismisses the chooser until control returns", async () => {
+  test.each(["Classic", "Light", "Dark"] as const)("automation dismisses the %s chooser until manual control returns", async mode => {
     const { show, unchanged, controller, port } = setup();
     await show("home");
+    if (mode !== "Classic") selectVersion("Redesigned", mode);
+    const tools = host.querySelector(".ui-shell__header-actions");
     const id = (index: number) => `e38b2781-e605-4de3-83e1-${String(index).padStart(12, "0")}`;
     const target = readUiControlAttempt({
       hostIncarnationId: id(1), windowId: id(2), uiIncarnationId: id(3),
@@ -338,7 +396,10 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
     expect(write).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
     expect(document.querySelector(".ui-version-dialog")).toBeNull();
-    selectVersion("Redesigned");
+    expect(host.querySelector(".ui-shell__header-actions")).toBe(tools);
+    expect(tools?.contains(trigger)).toBe(true);
+    expect(host.querySelector("main")?.dataset.uiTheme).toBe(mode === "Classic" ? undefined : mode.toLowerCase());
+    selectVersion(mode === "Classic" ? "Redesigned" : "Classic");
     unchanged();
   });
 

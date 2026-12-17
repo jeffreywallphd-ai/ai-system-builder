@@ -100,32 +100,48 @@ export function AppShell({
     >
       <header className="ui-shell__header">
         <div className="ui-shell__header-inner">
-          <div className="ui-shell__header-left">
-            <div className="ui-shell__brand">
-              <button
-                type="button"
-                disabled={navigationDisabled}
-                className="ui-shell__logo-button"
-                aria-label="Go to Home"
-                title="Home"
-                onClick={() => navigate("home")}
-              >
-                <span className="ui-shell__logo-frame">
-                  <img
-                    className="ui-shell__logo-image"
-                    src={appLogoSrc}
-                    alt=""
-                    aria-hidden="true"
-                  />
-                </span>
-              </button>
-              <h1 className="ui-shell__title">AI System Builder</h1>
+          <div
+            className="ui-shell__sidebar-header"
+            role={display.theme ? "region" : undefined}
+            aria-label={display.theme ? "Brand and workspace" : undefined}
+          >
+            <div className="ui-shell__header-left">
+              <div className="ui-shell__brand">
+                <button
+                  type="button"
+                  disabled={navigationDisabled}
+                  className="ui-shell__logo-button"
+                  aria-label="Go to Home"
+                  title="Home"
+                  onClick={() => navigate("home")}
+                >
+                  <span className="ui-shell__logo-frame">
+                    <img
+                      className="ui-shell__logo-image"
+                      src={appLogoSrc}
+                      alt=""
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+                <h1 className="ui-shell__title">AI System Builder</h1>
+              </div>
+            </div>
+            <div className="ui-shell__header-center" inert={navigationDisabled || undefined}>
+              <WorkspaceSwitcher variant="header" />
             </div>
           </div>
-          <div className="ui-shell__header-center" inert={navigationDisabled || undefined}>
-            <WorkspaceSwitcher variant="header" />
-          </div>
-          <div className="ui-shell__header-actions">
+          <div
+            className="ui-shell__header-actions"
+            role={display.theme ? "region" : undefined}
+            aria-label={display.theme ? "Page tools" : undefined}
+          >
+            {display.theme && activePage && (
+              <span className="ui-shell__current-page">
+                <ApplicationIcon name={desktopPageIcon(activePage)} />
+                {activePage === "home" ? "Home" : pageByKey.get(activePage)?.label}
+              </span>
+            )}
             <nav className="ui-shell__nav" aria-label="Primary">
               <details ref={menuRef} className="ui-shell__menu">
                 <summary
