@@ -714,6 +714,36 @@
       "limitations": [
         "The assistant tool catalog and server feature journey still need their own evidence. These Desktop feature checks do not close Increment 13 qualification."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-managed-workspace-owner",
+      "work_criteria": [
+        "managed-workspace-owner-bound"
+      ],
+      "receipt_digest": "af61f95bde20d4fbb05d80a5886e61ff99a066486fc676fb96a9896a314c142b",
+      "review_digest": "31e1e8d2f2ca50932a81c61302582d381ad11fc3fa9a0a2342ff251df35bca5e",
+      "scope": "The private Managed owner uses the existing organization role and approval to create a workspace or select the current request workspace. It uses stable reads before returning a reference and confirms exact receipt recovery.",
+      "limitations": [
+        "Managed uses the browser Workspace chooser for another workspace. Public route, browser and assistant tool wiring still require feature verification. Increment 13 qualification remains open."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-managed-workspace-owner",
+      "work_criteria": [
+        "managed-workspace-owner-bound"
+      ],
+      "receipt_digest": "af61f95bde20d4fbb05d80a5886e61ff99a066486fc676fb96a9896a314c142b",
+      "review_digest": "31e1e8d2f2ca50932a81c61302582d381ad11fc3fa9a0a2342ff251df35bca5e",
+      "scope": "The private Managed owner uses the existing organization role and approval to create a workspace or select the current request workspace. It uses stable reads before returning a reference and confirms exact receipt recovery.",
+      "limitations": [
+        "Managed uses the browser Workspace chooser for another workspace. Public route, browser and assistant tool wiring still require feature verification. Increment 13 qualification remains open."
+      ]
     }
   ]
 }
