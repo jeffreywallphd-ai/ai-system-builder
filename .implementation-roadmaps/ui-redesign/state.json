@@ -63,6 +63,37 @@
         "reviewDigest": "8e9988cdf0c934691921a1aa79c30711698c34e128f443b52f8652053ff0f635",
         "workId": "ui-redesign-theme-choice"
       }
+    },
+    {
+      "areas": [
+        "Desktop and Managed workspace forms",
+        "Active dialog focus",
+        "Pending submission and recovery"
+      ],
+      "chunkId": "switch-in-place",
+      "completedAt": "2026-12-17T17:06:58Z",
+      "criteriaIds": [
+        "continuity",
+        "recovery",
+        "security-preferences"
+      ],
+      "documentation": [
+        "The existing shared display and workspace guidance still applies."
+      ],
+      "feedbackAddressed": [],
+      "id": "version-switch-switch-in-place",
+      "incrementId": "version-switch",
+      "summary": "Both mounted workspace forms retain the unsaved name and option during version changes. A pending operation cannot repeat. Refusals keep the original input, and only a deliberate retry issues another request.",
+      "tests": [
+        "Focused shell interactions, renderer Node tests and architecture checks passed for both hosts. Controlled requests verified validation, refusal, deliberate retry, stale replies, modal focus, subscription and notification identity.",
+        "Strict types passed. Local browser fixtures exercised 30 tab and scroll changes plus 160 switches through loading, error, unavailable or empty workspace states across five widths. Packaged qualification remains separate."
+      ],
+      "title": "Switch while editing or waiting",
+      "workProof": {
+        "receiptDigest": "a67570d187e306bc10de76ada069aac3d5bc5391eaffa637cee11f0a871f6366",
+        "reviewDigest": "55d6ae2295cb5f0ac03da79a013b8b22106beb6107ab8fc86eb781b8f032cc83",
+        "workId": "ui-redesign-switch-in-place"
+      }
     }
   ],
   "completion": null,
@@ -265,6 +296,13 @@
       "sequence": 9,
       "taskCompletionDigest": "67d3cb9d25446b7be1be518cefbef1676e66503a06ed45bf0a0e83772079e50f",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "013da7b2f4c3fa3d3651c9d9c96a0fa6a32c2fe1c5a5a697752a0af14509998b",
+      "recordedAt": "2026-12-17T17:06:58Z",
+      "sequence": 10,
+      "taskCompletionDigest": "25b2cf947213ca5d20f3a4642f6428017973dfba2c173bf9111e716a7f1cc663",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -300,7 +338,8 @@
       "completedAt": null,
       "completedChunks": [
         "version-control",
-        "theme-choice"
+        "theme-choice",
+        "switch-in-place"
       ],
       "deliverables": [
         "Select and restore the UI version (Choose a UI version). Use one shared, keyboard-operable header control in both shells and a reachable equivalent on narrow or collapsed layouts. Show the active version. Keep the control reachable on Home, Settings and existing loading, no-workspace and error shells. Exercise reset and blocked storage.",
@@ -932,5 +971,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T16:35:45Z"
+  "updatedAt": "2026-12-17T17:06:58Z"
 }
