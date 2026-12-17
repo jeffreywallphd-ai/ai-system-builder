@@ -4,7 +4,8 @@ import {test} from "node:test";
 import {resolve} from "node:path";
 import {DatabaseSync} from "node:sqlite";
 
-import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, readHeadlessWorkspaceActionIntent} from "../../../../contracts/headless";
+import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, readHeadlessWorkspaceActionDraft,
+  type HeadlessWorkspaceFoundationReference} from "../../../../contracts/headless";
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
 import {SYSTEM_FOUNDATION_CURRENT_PACK_VERSION, SYSTEM_FOUNDATION_PACK_ID} from "../../../../application/services/asset-packs/system-packs/system-foundation-pack.constants";
@@ -28,11 +29,12 @@ const select = {kind: "select", targetWorkspaceId};
 const fixtureTime = 1_800_000_000_000;
 const approvalExpiresAt = fixtureTime + HEADLESS_RECEIPT_TTL_MS * 2;
 
-function approved(action: object, selectedFoundation: OwnedWorkspaceAction["foundation"]): OwnedWorkspaceAction {
-  const result = readHeadlessWorkspaceActionIntent({version: HEADLESS_CONTRACT_VERSION, operation: "workspaces.prepare-action",
-    input: {hostIncarnationId, workspaceId, idempotencyKey: "f925eaa0-7d90-4797-814b-5c3d885a1fc5", ...action}}, target.hostIncarnationId);
+function approved(action: object, selectedFoundation: HeadlessWorkspaceFoundationReference | null): OwnedWorkspaceAction {
+  const result = readHeadlessWorkspaceActionDraft({version: HEADLESS_CONTRACT_VERSION, operation: "workspaces.apply-action",
+    input: {hostIncarnationId, workspaceId, idempotencyKey: "f925eaa0-7d90-4797-814b-5c3d885a1fc5", ...action,
+      foundation: selectedFoundation}}, target.hostIncarnationId);
   assert.ok(result.ok);
-  return {target, approvalRevision: 2, approvalExpiresAt, step: 1, request: result.request, foundation: selectedFoundation};
+  return {target, approvalRevision: 2, approvalExpiresAt, step: 1, request: result.request};
 }
 
 async function fixture(documents = createInMemoryStructuredDocumentStore()) {
@@ -98,7 +100,8 @@ test("workspace effects commit original creation and its receipt atomically with
   assert.equal((await selections.readActiveWorkspaceSelection()).workspaceId, workspaceId);
   const saved = await activations.listWorkspaceSystemPackActivations(first.reference.workspaceId);
   assert.deepEqual(saved.map(({packId, packVersion}) => ({packId, packVersion})), [foundation]);
-  const reordered = {...effect, foundation: {packVersion: foundation.packVersion, packId: foundation.packId}};
+  const reordered = {...effect, request: {...effect.request,
+    input: {...effect.request.input, foundation: {packVersion: foundation.packVersion, packId: foundation.packId}}}};
   assert.deepEqual(await operation.run(reordered), {kind: "replayed", reference: first.reference});
   state.now += HEADLESS_RECEIPT_TTL_MS;
   assert.deepEqual(await operation.run(effect), {kind: "expired"});

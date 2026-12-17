@@ -8,6 +8,11 @@ about the System Foundation pack. A selection identifies one existing
 workspace. The contract accepts no caller role, approval, credentials, paths,
 or combined create-and-select action.
 
+The approval draft records the normalized action and exact Foundation
+reference, when included. Use the same draft to verify the saved workspace
+reference. A create must identify its new workspace. A selection must identify
+the one approved existing workspace.
+
 ## Shared image-action contracts
 
 The image family adds exact saved-checkpoint inspection, original task status,

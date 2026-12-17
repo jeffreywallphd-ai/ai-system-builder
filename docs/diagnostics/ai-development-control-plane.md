@@ -6363,3 +6363,8 @@ The private workspace effect slice tests transactional create and selection,
 duplicate handling, time limits, authorization, and rollback alongside the
 original Workspace creation and persistence tests. Desktop and Managed wiring
 have separate verification. Source outside this component uses normal routing.
+
+The matching workspace approval slice runs the neutral request and saved
+reference tests, preparation policy, and private transaction tests together
+with strict affected types. The exact export and known source limit that
+focused route. Desktop and Managed approval connections have separate checks.

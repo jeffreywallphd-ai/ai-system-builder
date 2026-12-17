@@ -63809,6 +63809,32 @@ PUBLISHED_FORM_CHECKS.update({
 })
 
 
+WORKSPACE_APPROVAL_SCOPE = tuple(dict.fromkeys(
+    tuple(name for name in WORKSPACE_INTENT_SCOPE
+          if name != "dev-tools/helpers/tests/test_control_plane_headless_workspace_intent.py")
+    + WORKSPACE_EFFECT_SCOPE))
+WORKSPACE_APPROVAL_TESTS = tuple(dict.fromkeys(WORKSPACE_INTENT_TESTS + WORKSPACE_EFFECT_TESTS))
+WORKSPACE_APPROVAL_GUARDS = {"modules/contracts/headless/index.ts": ("d811aa24241fb4c983a64aef802894e97353cf06a5ea56fa5dc14eb2cab91460", ())}
+WORKSPACE_APPROVAL_CHECKS = {"headless-workspace-approval-test", "headless-workspace-approval-types",
+    "control-plane", "documentation", "architecture", "agent-support"}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-workspace-approval-test": {
+        "automatic_sources": ("modules/contracts/headless/headless-workspace-action.ts", WORKSPACE_EFFECT_CODE),
+        "automatic_required_files": WORKSPACE_APPROVAL_TESTS,
+        "automatic_coverage_sources": WORKSPACE_APPROVAL_SCOPE, "sources": WORKSPACE_APPROVAL_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--") + WORKSPACE_APPROVAL_TESTS,
+        "timeout": 120,
+    },
+    "headless-workspace-approval-types": {
+        "companion_to": "headless-workspace-approval-test", "sources": WORKSPACE_APPROVAL_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck",
+            "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext",
+            "--esModuleInterop") + WORKSPACE_INTENT_TESTS[:2] + WORKSPACE_EFFECT_TESTS[:1],
+        "timeout": 120,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68940,6 +68966,19 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
                 "headless-workspace-effect-test", "headless-workspace-effect-types"}
             covered[name] = sorted(set(covered[name]) & WORKSPACE_EFFECT_CHECKS | related)
+    if (len(paths) == len(WORKSPACE_APPROVAL_SCOPE) and set(paths) == set(WORKSPACE_APPROVAL_SCOPE)
+            and explicit_required <= WORKSPACE_APPROVAL_CHECKS - {"control-plane"}
+            and {"headless-workspace-approval-test", "headless-workspace-approval-types"} <= {c["id"] for c in selected}
+            and _DeferredSupport(root, tuple(dict.fromkeys(WORKSPACE_APPROVAL_SCOPE + WORKSPACE_APPROVAL_TESTS)))
+            and _asset_bridge_only(root, list(WORKSPACE_APPROVAL_GUARDS), WORKSPACE_APPROVAL_GUARDS)):
+        selected = [check for check in checks if check["id"] in WORKSPACE_APPROVAL_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", WORKSPACE_EFFECT_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-workspace-approval-test", "headless-workspace-approval-types"}
+            covered[name] = sorted(set(covered[name]) & WORKSPACE_APPROVAL_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

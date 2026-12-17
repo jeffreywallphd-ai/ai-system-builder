@@ -13,5 +13,7 @@ receipts refuse a repeat. Withdrawal after commit keeps the receipt and withhold
 the result until a later authorized replay.
 
 The store expects an organization partition supplied by the transaction owner.
+It reads the same exact action draft that the preparation owner produced.
+Saved result references must match its approved action and workspace.
 The separate Desktop and Managed connections own approval lookup, route
 activation, and release of the result.

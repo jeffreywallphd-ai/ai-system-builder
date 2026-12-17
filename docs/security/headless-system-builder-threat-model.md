@@ -28,6 +28,12 @@ write or withdrawn authority rolls back the whole action. A receipt proves an
 owned committed result. It keeps the existing shared count limit and expiry.
 Its binding prevents a different action from using the same idempotency key.
 
+Use the original preparation to reproduce the stored draft before execution.
+Allow only its explicit Foundation reference or selection. Verify that a
+create result identifies the new workspace and that a selection result
+matches the approved existing workspace. Do not accept a path, private
+result field, or alternate target in that reference.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

@@ -948,6 +948,11 @@ organization, paired actor/client, host, approval step, and action. The original
 workspace effect and its bounded receipt commit together. An applicable receipt
 can replay only after current workspace policy and approval checks.
 
+Preparation emits one exact workspace action draft for the approval owner.
+It includes the normalized create name and the original Foundation reference,
+or the target of an explicit selection. Use that draft to bind both the
+effect and its saved result before returning a workspace ID.
+
 Desktop and managed hosts have a separate plan-review registration. The
 client previews, submits and checks a bounded plan, then requests the next
 approved step by fingerprint and approval revision. It receives no direct

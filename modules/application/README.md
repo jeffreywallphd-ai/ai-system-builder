@@ -3,7 +3,8 @@
 The headless workspace preparation owner uses the current organization and
 principal, the existing workspace policy, the normal name rules, and the
 current System Foundation reference. It returns a prepared create or select
-action for approval. It has no workspace writer or selection writer.
+action for approval. The same immutable draft is checked in the original
+transaction before a workspace writer or selection writer is used.
 
 The shared plan-review use case rechecks the original caller after its supplied
 clock before offering a decision transition and after the final result clock.

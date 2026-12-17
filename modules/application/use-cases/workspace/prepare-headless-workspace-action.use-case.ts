@@ -1,6 +1,6 @@
 import {types} from "node:util";
 
-import {readHeadlessWorkspaceActionIntent, type HeadlessHostIncarnationId} from "../../../contracts/headless";
+import {readHeadlessWorkspaceActionIntent, type HeadlessHostIncarnationId, type HeadlessWorkspaceActionDraft} from "../../../contracts/headless";
 import {isOrganizationId, type OrganizationRequestContext} from "../../../contracts/organization";
 import {hasKnownPassiveCredential} from "../../../contracts/shared";
 import {isWorkspaceId, type CreateWorkspaceCommand, type WorkspaceId} from "../../../contracts/workspace";
@@ -63,8 +63,10 @@ export class PrepareHeadlessWorkspaceActionUseCase {
 
       const scope = Object.freeze({hostIncarnationId, workspaceId, organizationId, principalId});
       const preparation = {scope, idempotencyKey: intent.idempotencyKey, status: "prepared", approval: "required"} as const;
+      const draftHeader = {version: parsed.request.version, operation: "workspaces.apply-action"} as const;
       if (intent.kind === "select") {
-        const selected = {...preparation, kind: intent.kind, targetWorkspaceId: intent.targetWorkspaceId};
+        const draft: HeadlessWorkspaceActionDraft = Object.freeze({...draftHeader, input: Object.freeze({...intent, foundation: null})});
+        const selected = {...preparation, kind: intent.kind, targetWorkspaceId: intent.targetWorkspaceId, draft};
         return {ok: true, value: Object.freeze(selected)} as const;
       }
       const {displayName} = normalizeWorkspaceDisplayName(intent.displayName);
@@ -74,7 +76,8 @@ export class PrepareHeadlessWorkspaceActionUseCase {
       });
       const foundation = intent.includeSystemFoundationAssets
         ? Object.freeze({packId: SYSTEM_FOUNDATION_PACK_ID, packVersion: SYSTEM_FOUNDATION_CURRENT_PACK_VERSION}) : null;
-      return {ok: true, value: Object.freeze({...preparation, kind: intent.kind, command, foundation, selectAfterCreate: false})} as const;
+      const draft: HeadlessWorkspaceActionDraft = Object.freeze({...draftHeader, input: Object.freeze({...intent, displayName, foundation})});
+      return {ok: true, value: Object.freeze({...preparation, kind: intent.kind, command, foundation, draft, selectAfterCreate: false})} as const;
     } catch {
       return denied;
     }

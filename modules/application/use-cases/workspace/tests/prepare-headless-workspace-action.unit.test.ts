@@ -16,6 +16,7 @@ const actor = {hostIncarnationId: boundHost, workspaceId, organizationId, princi
 const idempotencyKey = "6b6c015d-a319-4f50-9ab3-c16d7b4c76ea";
 const input = {hostIncarnationId, workspaceId, idempotencyKey};
 const prepare = (action: object) => ({version, operation: "workspaces.prepare-action", input: {...input, ...action}});
+const draft = (action: object) => ({version, operation: "workspaces.apply-action", input: {...input, ...action}});
 const denied = {ok: false, code: "headless.forbidden"};
 
 function fixture() {
@@ -47,15 +48,17 @@ test("workspace action preparation uses the original name and Foundation rules w
   const {useCase, reads, permissions} = fixture();
   const selection = {kind: "create", displayName: "  Research workspace  ", includeSystemFoundationAssets: true};
   const base = {scope: actor, idempotencyKey, status: "prepared", approval: "required", kind: "create", selectAfterCreate: false};
+  const foundation = {packId: SYSTEM_FOUNDATION_PACK_ID, packVersion: SYSTEM_FOUNDATION_CURRENT_PACK_VERSION};
   const created = await useCase.execute(prepare(selection));
   assert.deepEqual(created, {ok: true, value: {...base,
     command: {displayName: "Research workspace", includeSystemFoundationAssets: true},
-    foundation: {packId: SYSTEM_FOUNDATION_PACK_ID, packVersion: SYSTEM_FOUNDATION_CURRENT_PACK_VERSION}}});
+    foundation, draft: draft({...selection, displayName: "Research workspace", foundation})}});
   assert.ok(created.ok && created.value.kind === "create");
   assert.ok(Object.isFrozen(created.value) && Object.isFrozen(created.value.scope) &&
-    Object.isFrozen(created.value.command) && Object.isFrozen(created.value.foundation));
+    Object.isFrozen(created.value.command) && Object.isFrozen(created.value.foundation) && Object.isFrozen(created.value.draft.input));
   assert.deepEqual(await useCase.execute(prepare({...selection, includeSystemFoundationAssets: false})), {ok: true, value: {...base,
-    command: {displayName: "Research workspace", includeSystemFoundationAssets: false}, foundation: null}});
+    command: {displayName: "Research workspace", includeSystemFoundationAssets: false}, foundation: null,
+    draft: draft({...selection, displayName: "Research workspace", includeSystemFoundationAssets: false, foundation: null})}});
   assert.deepEqual(reads, [workspaceId, workspaceId]);
   assert.deepEqual(permissions, ["workspace.create", "workspace.create"]);
   assert.deepEqual(await useCase.execute(prepare({...selection, displayName: "../synthetic"})),
@@ -66,7 +69,8 @@ test("workspace action preparation refuses unrelated, withdrawn and unauthorized
   const {useCase, state, reads, permissions} = fixture();
   const select = prepare({kind: "select", targetWorkspaceId});
   assert.deepEqual(await useCase.execute(select), {ok: true, value: {scope: actor, idempotencyKey,
-    status: "prepared", approval: "required", kind: "select", targetWorkspaceId}});
+    status: "prepared", approval: "required", kind: "select", targetWorkspaceId,
+    draft: draft({kind: "select", targetWorkspaceId, foundation: null})}});
   assert.deepEqual(reads, [workspaceId, targetWorkspaceId, workspaceId]);
   assert.deepEqual(permissions, Array(3).fill("workspace.select"));
   assert.deepEqual(await useCase.execute(prepare({kind: "select", targetWorkspaceId, workspaceId: "unrelated"})), denied);

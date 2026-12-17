@@ -38,3 +38,13 @@ class WorkspaceEffectRoutingTests(unittest.TestCase):
                 self.assertGreater(len(checks(paths, required)), len(catalog.WORKSPACE_EFFECT_CHECKS))
         with patch.object(catalog, "_DeferredSupport", return_value=False):
             self.assertGreater(len(checks(scope)), len(catalog.WORKSPACE_EFFECT_CHECKS))
+
+    def test_workspace_approval_contract_retains_both_owners_and_legacy_creation(self):
+        with patch.object(catalog, "_DeferredSupport", return_value=True), patch.object(catalog, "_asset_bridge_only", return_value=True):
+            selected = checks(catalog.WORKSPACE_APPROVAL_SCOPE)
+        self.assertEqual(set(selected), catalog.WORKSPACE_APPROVAL_CHECKS)
+        for path in catalog.WORKSPACE_APPROVAL_TESTS:
+            self.assertIn(path, selected["headless-workspace-approval-test"]["argv"])
+        self.assertIn("--strict", selected["headless-workspace-approval-types"]["argv"])
+        with patch.object(catalog, "_asset_bridge_only", return_value=False):
+            self.assertGreater(len(checks(catalog.WORKSPACE_APPROVAL_SCOPE)), len(catalog.WORKSPACE_APPROVAL_CHECKS))

@@ -8,7 +8,8 @@ import {captureHeadlessAssetPlanningMethod as capture, copyHeadlessAssetPlanning
 import {CreateWorkspaceUseCase} from "../../../application/use-cases/workspace";
 import {originalModelPositive} from "../../../application/use-cases/model/original-model-task-support";
 import {PrepareHeadlessWorkspaceActionUseCase} from "../../../application/use-cases/workspace/prepare-headless-workspace-action.use-case";
-import {isDesktopHeadlessClientId, readHeadlessWorkspaceActionIntent, type HeadlessWorkspaceActionIntent} from "../../../contracts/headless";
+import {isDesktopHeadlessClientId, readHeadlessWorkspaceActionDraft, readHeadlessWorkspaceActionReference,
+  type HeadlessWorkspaceActionDraft} from "../../../contracts/headless";
 import {isOrganizationId} from "../../../contracts/organization";
 import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../../../contracts/shared";
 import {isWorkspaceId} from "../../../contracts/workspace";
@@ -30,8 +31,7 @@ export interface OwnedWorkspaceAction {
   readonly approvalRevision: number;
   readonly approvalExpiresAt: number;
   readonly step: number;
-  readonly request: HeadlessWorkspaceActionIntent;
-  readonly foundation: {readonly packId: string; readonly packVersion: string} | null;
+  readonly request: HeadlessWorkspaceActionDraft;
 }
 
 /** The plan owner supplies exact approval and authorization within its own transaction. */
@@ -51,14 +51,13 @@ function readClock(now: () => number) {
 function readReceipt(raw: unknown, effect: OwnedWorkspaceAction, fingerprint: string) {
   const {version, binding, approvalRevision, expiresAt, workspaceId} = readStrictPassiveRecord(copy(raw),
     ["version", "binding", "approvalRevision", "expiresAt", "workspaceId"]);
-  const action = effect.request.input;
+  const reference = readHeadlessWorkspaceActionReference({kind: effect.request.input.kind, workspaceId}, effect.request);
   if (version !== 1 || binding !== fingerprint || typeof approvalRevision !== "number" ||
       !Number.isSafeInteger(approvalRevision) || approvalRevision < 1 || approvalRevision > effect.approvalRevision ||
       typeof expiresAt !== "number" || !Number.isSafeInteger(expiresAt) || expiresAt < HEADLESS_RECEIPT_TTL_MS ||
-      !isWorkspaceId(workspaceId) || hasKnownPassiveCredential(workspaceId) ||
-      (action.kind === "select" ? workspaceId !== action.targetWorkspaceId : workspaceId === action.workspaceId))
+      !reference)
     throw new Error("Workspace action receipt does not match its approval.");
-  return {expiresAt, reference: {kind: action.kind, workspaceId}};
+  return {expiresAt, reference};
 }
 
 /** Private effect owner. All workspace records and the receipt use the supplied partition. */
@@ -76,17 +75,17 @@ export function createStructuredHeadlessWorkspaceActionStore(documents: Structur
         freeze(effect);
         const {target, approvalRevision, approvalExpiresAt, step} = effect;
         const {organizationId, principalId, registeredClientId, workspaceId} = target.scope;
-        const parsed = readHeadlessWorkspaceActionIntent(effect.request, target.hostIncarnationId);
+        const parsed = readHeadlessWorkspaceActionDraft(effect.request, target.hostIncarnationId);
         if (!parsed.ok || !isDeepStrictEqual(parsed.request, effect.request) || parsed.request.input.workspaceId !== workspaceId ||
             !isOrganizationId(organizationId) || !isDesktopHeadlessClientId(registeredClientId) || typeof principalId !== "string" ||
             !principalId || principalId.length > 160 || hasKnownPassiveCredential(principalId) ||
             !/^[0-9a-f]{64}$/.test(target.fingerprint) || !Number.isSafeInteger(approvalRevision) || approvalRevision < 1 ||
             !Number.isSafeInteger(approvalExpiresAt) || approvalExpiresAt < 1 || !Number.isSafeInteger(step) || step < 1) return denied;
-        const action = parsed.request.input;
+        const {foundation: _foundation, ...action} = parsed.request.input;
+        const intent = {version: parsed.request.version, operation: "workspaces.prepare-action", input: action};
         const countKey = hash([organizationId, workspaceId, principalId, registeredClientId]);
         const key = hash([countKey, action.idempotencyKey]);
-        const foundationBinding = effect.foundation === null ? null : [effect.foundation.packId, effect.foundation.packVersion];
-        const binding = hash([target.hostIncarnationId, target.fingerprint, step, parsed.request, foundationBinding]);
+        const binding = hash([target.hostIncarnationId, target.fingerprint, step, parsed.request]);
         let live = true;
         const current = () => (live = live && readClock(now) < approvalExpiresAt && originalModelPositive(() => isCurrent(effect)));
         const allowed = async (owner: StructuredDocumentStore) => current() && await fence(owner, effect) === true && current();
@@ -105,14 +104,10 @@ export function createStructuredHeadlessWorkspaceActionStore(documents: Structur
           const preparer = new PrepareHeadlessWorkspaceActionUseCase({getCurrentScope, workspaces, authorization: {
             authorizeWorkspaceOperation: request => authorize(owner, request, effect),
           }});
-          const prepared = await preparer.execute(parsed.request);
+          const prepared = await preparer.execute(intent);
           if (!prepared.ok || !await allowed(owner)) return denied;
           const proposal = prepared.value;
-          const matchesProposal = proposal.kind === "create"
-            ? action.kind === "create" && proposal.command.displayName === action.displayName && isDeepStrictEqual(proposal.foundation, effect.foundation)
-            : effect.foundation === null;
-          if (!matchesProposal)
-            return {kind: "stale"} as const;
+          if (!isDeepStrictEqual(proposal.draft, parsed.request)) return {kind: "stale"} as const;
           if (record) {
             const saved = readReceipt(record.value, effect, binding);
             if (saved.expiresAt <= readClock(now)) return expired;
@@ -124,7 +119,7 @@ export function createStructuredHeadlessWorkspaceActionStore(documents: Structur
             throw new Error("Workspace headless receipt count is invalid.");
           if (count >= HEADLESS_RECEIPTS_PER_CLIENT_WORKSPACE) return {kind: "capacity"} as const;
           const stillAuthorized = async () => {
-            const fresh = await preparer.execute(parsed.request);
+            const fresh = await preparer.execute(intent);
             return fresh.ok && isDeepStrictEqual(fresh.value, proposal) && await allowed(owner);
           };
           if (!await stillAuthorized()) return denied;
@@ -147,11 +142,12 @@ export function createStructuredHeadlessWorkspaceActionStore(documents: Structur
             if ((await selections.readActiveWorkspaceSelection()).workspaceId !== resultingWorkspaceId)
               throw new Error("Workspace selection was not confirmed.");
           }
-          if (!await stillAuthorized()) throw new Error("Workspace action approval ended.");
+          const reference = readHeadlessWorkspaceActionReference({kind: proposal.kind, workspaceId: resultingWorkspaceId}, parsed.request);
+          if (!reference || !await stillAuthorized()) throw new Error("Workspace action approval ended.");
           await partition.writeDocument(RECEIPTS, key, {version: 1, binding, approvalRevision,
             expiresAt: readClock(now) + HEADLESS_RECEIPT_TTL_MS, workspaceId: resultingWorkspaceId}, {expectedRevision: 0});
           await partition.writeDocument(COUNTS, countKey, {value: count + 1}, {expectedRevision: countRecord?.revision ?? 0});
-          return {kind: "committed", reference: {kind: proposal.kind, workspaceId: resultingWorkspaceId}} as const;
+          return {kind: "committed", reference} as const;
         }, protect);
         if (!current()) return outcome.kind === "committed" ? unconfirmed : denied;
         if (outcome.kind === "replayed") {

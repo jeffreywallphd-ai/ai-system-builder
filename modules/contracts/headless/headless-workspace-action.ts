@@ -1,3 +1,4 @@
+import {isAssetPackId, isAssetPackVersion, type AssetPackId, type AssetPackVersion} from "../asset";
 import {hasKnownPassiveCredential, readStrictPassiveRecord} from "../shared";
 import {isWorkspaceId, type WorkspaceId} from "../workspace";
 import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, type HeadlessHostIncarnationId} from "./headless-protocol";
@@ -16,6 +17,23 @@ export type HeadlessWorkspaceActionIntent = {
     | {readonly kind: "select"; readonly targetWorkspaceId: WorkspaceId}
   );
 };
+
+export interface HeadlessWorkspaceFoundationReference {
+  readonly packId: AssetPackId;
+  readonly packVersion: AssetPackVersion;
+}
+
+/** Prepared parameters shown for approval. This record itself grants no effect. */
+export interface HeadlessWorkspaceActionDraft {
+  readonly version: typeof HEADLESS_CONTRACT_VERSION;
+  readonly operation: "workspaces.apply-action";
+  readonly input: HeadlessWorkspaceActionIntent["input"] & {readonly foundation: HeadlessWorkspaceFoundationReference | null};
+}
+
+export interface HeadlessWorkspaceActionReference {
+  readonly kind: HeadlessWorkspaceActionIntent["input"]["kind"];
+  readonly workspaceId: WorkspaceId;
+}
 
 /** Decode a passive proposal after the entry adapter screens active wrappers. */
 export function readHeadlessWorkspaceActionIntent(raw: unknown, currentHost: HeadlessHostIncarnationId) {
@@ -51,5 +69,50 @@ export function readHeadlessWorkspaceActionIntent(raw: unknown, currentHost: Hea
     return {ok: true, request: Object.freeze(request)} as const;
   } catch {
     return invalid;
+  }
+}
+
+/** Read the structural draft before the original owner checks the name and Foundation policy. */
+export function readHeadlessWorkspaceActionDraft(raw: unknown, hostIncarnationId: HeadlessHostIncarnationId) {
+  const invalid = {ok: false, code: "headless.invalid-request"} as const;
+  try {
+    const envelope = readStrictPassiveRecord(raw, ["version", "operation", "input"]);
+    if (envelope.operation !== "workspaces.apply-action") return invalid;
+    const {foundation: rawFoundation, ...action} = readStrictPassiveRecord(envelope.input,
+      ["hostIncarnationId", "workspaceId", "idempotencyKey", "kind", "displayName", "includeSystemFoundationAssets",
+        "targetWorkspaceId", "foundation"]);
+    const parsed = readHeadlessWorkspaceActionIntent({version: envelope.version, operation: "workspaces.prepare-action", input: action}, hostIncarnationId);
+    if (!parsed.ok) return parsed;
+    const intent = parsed.request.input;
+    if (intent.kind === "create" && (!intent.displayName || intent.displayName !== intent.displayName.trim())) return invalid;
+    let foundation: HeadlessWorkspaceFoundationReference | null = null;
+    if (intent.kind === "create" && intent.includeSystemFoundationAssets) {
+      const {packId, packVersion} = readStrictPassiveRecord(rawFoundation, ["packId", "packVersion"]);
+      if (typeof packId !== "string" || packId.length > 96 || packId !== packId.trim() ||
+          !isAssetPackId(packId) || hasKnownPassiveCredential(packId) ||
+          typeof packVersion !== "string" || packVersion.length > 96 || packVersion !== packVersion.trim() ||
+          !isAssetPackVersion(packVersion) || hasKnownPassiveCredential(packVersion)) return invalid;
+      foundation = Object.freeze({packId, packVersion});
+    } else if (rawFoundation !== null) {
+      return invalid;
+    }
+    const request: HeadlessWorkspaceActionDraft = {version: HEADLESS_CONTRACT_VERSION, operation: "workspaces.apply-action",
+      input: Object.freeze({...intent, foundation})};
+    return {ok: true, request: Object.freeze(request)} as const;
+  } catch {
+    return invalid;
+  }
+}
+
+export function readHeadlessWorkspaceActionReference(raw: unknown, request: HeadlessWorkspaceActionDraft): HeadlessWorkspaceActionReference | undefined {
+  try {
+    const {kind, workspaceId} = readStrictPassiveRecord(raw, ["kind", "workspaceId"]);
+    const action = request.input;
+    if (kind !== action.kind || !isWorkspaceId(workspaceId) || hasKnownPassiveCredential(workspaceId) ||
+        (action.kind === "select" ? workspaceId !== action.targetWorkspaceId : workspaceId === action.workspaceId))
+      return undefined;
+    return Object.freeze({kind: action.kind, workspaceId});
+  } catch {
+    return undefined;
   }
 }
