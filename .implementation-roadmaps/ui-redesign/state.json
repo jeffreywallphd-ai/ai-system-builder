@@ -285,6 +285,37 @@
         "reviewDigest": "d2405198a318b16e0cd745e93ee8c15f3d272afd4762b316112f98169d39fd6c",
         "workId": "ui-redesign-preferences-and-secrets-02"
       }
+    },
+    {
+      "areas": [
+        "Desktop software, lifecycle and Python status",
+        "Managed listener status and certificate guidance",
+        "Keyboard access to compact diagnostics and recovery controls"
+      ],
+      "chunkId": "host-status",
+      "completedAt": "2026-12-17T23:21:19Z",
+      "criteriaIds": [
+        "operations",
+        "security-workspace"
+      ],
+      "documentation": [
+        "Documented the Desktop status messages, shared appearance and host-specific controls in Settings and styling guidance."
+      ],
+      "feedbackAddressed": [],
+      "id": "workspace-shell-host-status",
+      "incrementId": "workspace-shell",
+      "summary": "Desktop Software status keeps diagnostics and runtime reads deferred until requested. Read failures use fixed messages with explicit retry. Managed Security keeps the current listener and certificate guidance. Settings retains the existing restart request and acknowledgement.",
+      "tests": [
+        "Eight checks passed for Settings, Security, both renderer suites, the access inventory, architecture, documentation and agent support. Cases covered hidden diagnostics, refused reads and manual retry, manual certificate trust, explicit restart acknowledgement and refusal.",
+        "Four renderer and test roots passed strict type checking. Isolated Chrome passed 168 layouts with no HTTP requests, plus 24 keyboard and forced-color cases with 108 control activations. All 786 sampled text contrast ratios exceeded 6.64 to 1.",
+        "Local synthetic clients exercised the existing controls. No real runtime or server action, certificate installation, external service or installed client qualification was performed."
+      ],
+      "title": "Retain host-specific status and recovery",
+      "workProof": {
+        "receiptDigest": "4258d7db6be1fb959140dbe5d48a527c0292b5a6406b923c8a911277166a1d09",
+        "reviewDigest": "69e7045d7fe0e386287e6990d509626cc2413c9a35a60921d117b42e9e00c542",
+        "workId": "ui-redesign-host-status"
+      }
     }
   ],
   "completion": null,
@@ -653,6 +684,13 @@
       "sequence": 26,
       "taskCompletionDigest": "a614a1a57c85a84268cfacd5a3e2e7806ce4128984e5cdd651ba74c4e8ab8354",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "c012ab366be4b06821941f94d231d9a089e35eb3ee14a1834742ea137899ab05",
+      "recordedAt": "2026-12-17T23:21:19Z",
+      "sequence": 27,
+      "taskCompletionDigest": "9a4e54da4a2efaa77956e625c01a45cb04513ed24ba6a3007ee93164c44dafde",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -915,7 +953,8 @@
         "lazy-recovery",
         "workspace-gates",
         "home-destinations",
-        "preferences-and-secrets"
+        "preferences-and-secrets",
+        "host-status"
       ],
       "deliverables": [
         "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
@@ -1626,5 +1665,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T22:31:11Z"
+  "updatedAt": "2026-12-17T23:21:19Z"
 }
