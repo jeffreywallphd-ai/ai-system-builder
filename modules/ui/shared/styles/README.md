@@ -5,9 +5,13 @@
 Both headers use the same persistent version button and dialog. Reserve
 space for the actions before allocating the remaining width to the workspace
 selector. At compact widths, keep the active version visible and retain
-the navigation, assistant, notification and Settings buttons. The initial
-`data-ui-version="redesigned"` preview applies to the header and chooser.
-The Classic fallback retains the original dark tokens.
+the navigation, assistant, notification and Settings buttons. The
+`data-ui-theme` attribute is present on the shell only for Redesigned. Scope
+the Light and Dark tokens to navigation and the chooser's portal. Avoid
+setting the theme on the document or changing authored form controls.
+Classic and feature content retain their current tokens. Keep the same
+geometry in both appearances and use a visible selection outline in forced
+colors.
 
 `application.css` is the canonical visual entrypoint for the desktop and thin-client React surfaces. It owns the cross-surface corporate palette, reset, typography, layout primitives, application shell, controls, badges, surfaces, tabs, home presentation, and reusable feature-surface rules.
 

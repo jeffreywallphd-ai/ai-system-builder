@@ -7,11 +7,16 @@ shared dialog changes the presentation immediately, restores keyboard focus
 on close and leaves navigation and drafts in their existing owners. While
 automation holds the window the control explains how to resume.
 
-`useInterfaceVersion` reads only the local display key
-`ai-system-builder.ui.version`. During rollout, missing, malformed or
-unavailable storage starts in Classic. Explicit choices use `classic` or
-`redesigned`. A failed write leaves a usable session, and Reset version
-removes only that key. Neither feature requests nor workspace data participate.
+The renderer owns two independent local display preferences. During rollout,
+`ai-system-builder.ui.version` accepts `classic` or `redesigned` and falls back
+to Classic. In Redesigned, `ai-system-builder.ui.appearance` accepts `light` or
+`dark` and falls back to Dark. Returning to Classic retains the appearance
+for next time. Each reset removes only its own key.
+
+A failed read uses the fallback. Failed writes and resets keep the chosen
+value for the current session and explain that it may not persist. Never
+copy raw values into markup or messages. Keep both preferences independent
+of feature requests, authored forms and workspace settings.
 
 Code-native presentation primitives used by both React surfaces belong here. `ApplicationIcon` provides the shared accessible line-icon vocabulary for shell navigation and common actions without external font or image dependencies. `PanelHeading` combines that vocabulary with a consistent feature-header treatment. App-local shells and features select icons for their own page definitions and actions; the shared components do not decide route availability, navigation behavior, or command semantics.
 

@@ -135,3 +135,73 @@ test("automation suspension dismisses the display dialog without altering the ch
   expect(localStorage.getItem(key)).toBeNull();
   expect(open()).toBe(trigger);
 });
+
+const appearanceKey = "ai-system-builder.ui.appearance";
+const appearanceChoices = () => document.querySelector('[role="group"][aria-label="Appearance"]');
+
+test("only the Redesigned chooser offers Light and Dark, independent of the stored version", () => {
+  const write = vi.spyOn(Storage.prototype, "setItem");
+  act(() => root.render(<Header />));
+  open();
+  expect(appearanceChoices()).toBeNull();
+  choose("Redesigned");
+  const group = appearanceChoices()!;
+  expect(Array.from(group.querySelectorAll("button"), option => option.textContent)).toEqual(["Light", "Dark"]);
+  expect(group.querySelector('[aria-pressed="true"]')?.textContent).toBe("Dark");
+  expect(localStorage.getItem(appearanceKey)).toBeNull();
+  expect(choose("Light").getAttribute("aria-pressed")).toBe("true");
+  expect(document.querySelector('[role="dialog"]')?.classList.contains("ui-version-dialog--light")).toBe(true);
+  expect(write.mock.calls).toEqual([[key, "redesigned"], [appearanceKey, "light"]]);
+  choose("Reset version");
+  expect(appearanceChoices()).toBeNull();
+  expect(localStorage.getItem(appearanceKey)).toBe("light");
+  choose("Redesigned");
+  choose("Done");
+
+  act(() => root.render(<Header key="reload" />));
+  expect(open().textContent).toBe("Redesigned");
+  expect(appearanceChoices()?.querySelector('[aria-pressed="true"]')?.textContent).toBe("Light");
+  choose("Reset");
+  expect(localStorage.getItem(appearanceKey)).toBeNull();
+  expect(localStorage.getItem(key)).toBe("redesigned");
+  expect(appearanceChoices()?.querySelector('[aria-pressed="true"]')?.textContent).toBe("Dark");
+  choose("Dark");
+  expect(localStorage.getItem(appearanceKey)).toBe("dark");
+});
+
+test.each(["system", "auto", "Light", "classic", "", "<private-value>", "y".repeat(1024)])(
+  "an invalid appearance never changes the version or enters the rendered output %#", value => {
+    localStorage.setItem(key, "redesigned");
+    localStorage.setItem(appearanceKey, value);
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    act(() => root.render(<Header />));
+    expect(open().textContent).toBe("Redesigned");
+    expect(appearanceChoices()?.querySelector('[aria-pressed="true"]')?.textContent).toBe("Dark");
+    expect(document.body.textContent).toContain("Dark is active");
+    expect(document.body.innerHTML).not.toContain("private-value");
+    expect(write).not.toHaveBeenCalled();
+    choose("Light");
+    expect(localStorage.getItem(appearanceKey)).toBe("light");
+    expect(write.mock.calls).toEqual([[appearanceKey, "light"]]);
+  },
+);
+
+test("appearance read, save and reset failures remain local without disclosing details", () => {
+  localStorage.setItem(key, "redesigned");
+  const get = Storage.prototype.getItem;
+  const reject = () => { throw new Error("private detail"); };
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, name) {
+    return name === appearanceKey ? reject() : get.call(this, name);
+  });
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(reject);
+  vi.spyOn(Storage.prototype, "removeItem").mockImplementation(reject);
+  act(() => root.render(<Header />));
+  expect(open().textContent).toBe("Redesigned");
+  expect(appearanceChoices()?.querySelector('[aria-pressed="true"]')?.textContent).toBe("Dark");
+  expect(choose("Light").getAttribute("aria-pressed")).toBe("true");
+  expect(document.body.textContent).toContain("appearance may not be saved");
+  choose("Reset");
+  expect(appearanceChoices()?.querySelector('[aria-pressed="true"]')?.textContent).toBe("Dark");
+  expect(document.body.textContent).not.toContain("private detail");
+  expect(localStorage.getItem(key)).toBe("redesigned");
+});

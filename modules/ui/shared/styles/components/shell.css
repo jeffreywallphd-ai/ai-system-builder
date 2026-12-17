@@ -657,15 +657,174 @@
   color: var(--color-text-secondary);
 }
 
-.ui-shell[data-ui-version="redesigned"] .ui-shell__header {
-  background: #1c1c22;
-  border-color: #3d3d48;
+/* Keep appearance local to navigation and its own portal. Feature pages,
+   authored forms and other dialogs retain their independent owners. */
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme="light"] :is(.ui-shell__header, .ui-shell__sidebar),
+  .ui-version-dialog--light {
+    color-scheme: light;
+    --color-bg-primary: #fff;
+    --color-bg-subtle: #f2f6fd;
+    --color-bg-panel: #fff;
+    --color-bg-elevated: #fff;
+    --color-bg-hover: #e6f0ff;
+    --color-bg-accent: #064beb;
+    --color-input-bg: #fff;
+    --color-input-bg-focus: #f5f8fc;
+    --color-text-primary: #0c1427;
+    --color-text-secondary: #27364b;
+    --color-text-muted: #46556c;
+    --color-accent: #084be6;
+    --color-border-soft: #d4dce8;
+    --color-border: #718099;
+    --color-border-strong: #718099;
+    --color-danger: #af2338;
+    --color-success: #117442;
+    --color-info: #084be6;
+    --ui-nav-active: #d3e6ff;
+  }
+
+  .ui-shell[data-ui-theme="dark"] :is(.ui-shell__header, .ui-shell__sidebar),
+  .ui-version-dialog--dark {
+    color-scheme: dark;
+    --color-bg-primary: #131317;
+    --color-bg-subtle: #1c1c22;
+    --color-bg-panel: #1f1f26;
+    --color-bg-elevated: #26262f;
+    --color-bg-hover: #34274f;
+    --color-bg-accent: #7743db;
+    --color-input-bg: #202027;
+    --color-input-bg-focus: #26262f;
+    --color-text-primary: #fafafe;
+    --color-text-secondary: #dadbe5;
+    --color-text-muted: #bdbdc9;
+    --color-accent: #bf9aff;
+    --color-border-soft: #3d3d48;
+    --color-border: #727280;
+    --color-border-strong: #848493;
+    --color-danger: #ff8e9c;
+    --color-success: #73eba9;
+    --color-info: #b49aff;
+    --ui-nav-active: #48336e;
+  }
+
+  .ui-shell[data-ui-theme] :is(.ui-shell__header, .ui-shell__sidebar),
+  .ui-version-dialog:is(.ui-version-dialog--light, .ui-version-dialog--dark) {
+    --color-focus-ring: var(--color-accent);
+    --color-border-inverse: var(--color-accent);
+    color: var(--color-text-primary);
+    background: var(--color-bg-subtle);
+  }
+
+  .ui-shell[data-ui-theme] .ui-shell__header {
+    border-color: var(--color-border-soft);
+    box-shadow: none;
+  }
+
+  .ui-shell[data-ui-theme] :is(.ui-shell__header-left, .ui-shell__header-actions) {
+    border-color: var(--color-border-soft);
+  }
+
+  .ui-shell[data-ui-theme] .ui-shell__sidebar-item:hover {
+    background: var(--color-bg-hover);
+  }
+
+  .ui-shell[data-ui-theme] .ui-shell__sidebar-item[aria-current="page"] {
+    border-color: transparent;
+    background: var(--ui-nav-active);
+    color: var(--color-text-primary);
+  }
+
+  .ui-shell[data-ui-theme] .ui-shell__sidebar-item[aria-current="page"]::before {
+    background: var(--color-accent);
+  }
+
+  .ui-shell[data-ui-theme] .ui-shell__sidebar-item[aria-current="page"] .ui-app-icon {
+    color: var(--color-accent);
+  }
+
+  .ui-shell[data-ui-theme] .ui-shell__version {
+    border-color: var(--color-accent);
+    background: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+
+  .ui-version-dialog:is(.ui-version-dialog--light, .ui-version-dialog--dark) .ui-modal-header {
+    background: var(--color-bg-panel);
+    border-color: var(--color-border-soft);
+  }
+
+  .ui-version-dialog:is(.ui-version-dialog--light, .ui-version-dialog--dark) .ui-modal-close {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-text-secondary);
+  }
+
+  .ui-version-dialog:is(.ui-version-dialog--light, .ui-version-dialog--dark) .ui-modal-close:hover {
+    background: var(--color-bg-hover);
+  }
 }
 
-.ui-shell[data-ui-version="redesigned"] .ui-shell__version {
-  border-color: #8263bb;
-  background: #34274f;
-  color: #ebdeff;
+.ui-version-dialog__appearance {
+  display: grid;
+  gap: var(--space-xs);
+  padding-block-start: var(--space-xs);
+  border-block-start: 1px solid var(--color-border-soft);
+}
+
+.ui-version-dialog__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-size-sm);
+}
+
+.ui-version-dialog__reset {
+  min-block-size: var(--control-height-sm);
+  padding-inline: var(--space-xs);
+  background: transparent;
+  color: var(--color-accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ui-version-dialog__reset:hover {
+  background: var(--color-bg-hover);
+}
+
+.ui-version-dialog__reset:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-version-dialog__swatch {
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+}
+
+.ui-version-dialog__swatch--light {
+  background: #fff;
+}
+
+.ui-version-dialog__swatch--dark {
+  background: #1c1c22;
+}
+
+@media (forced-colors: active) {
+  .ui-version-dialog__swatch {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-version-dialog button,
+  .ui-shell[data-ui-theme] :is(.ui-shell__header, .ui-shell__sidebar) button {
+    transition: none;
+  }
 }
 
 .ui-version-dialog.ui-modal-dialog {

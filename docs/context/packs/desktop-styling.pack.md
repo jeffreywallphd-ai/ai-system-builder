@@ -5,7 +5,8 @@
 ## Purpose
 
 - Keep desktop and thin-client renderer styling disciplined, layered, token-first, and visually aligned.
-- Preserve the corporate navy-and-blue dark palette while preventing cross-surface duplication and CSS sprawl.
+- Preserve the shared Classic palette. Scope the approved Redesigned Light and Dark tokens to navigation and the version chooser during initial rollout. Keep feature and authored form styles isolated.
+- Keep version and appearance independent and local to the renderer, with separate resets. Avoid a system theme or document-wide override.
 
 ## Use When
 

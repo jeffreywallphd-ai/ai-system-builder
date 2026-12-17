@@ -106,6 +106,30 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
     return { show, unchanged, controller, port };
   }
 
+  test("Light and Dark scope to Redesigned, leaving the current page and stored version in place", async () => {
+    localStorage.setItem("ai-system-builder.ui.appearance", "light");
+    const { show, unchanged } = setup();
+    await show("settings");
+    const shell = host.querySelector("main")!;
+    const draft = host.querySelector('[aria-label="Draft"]')!;
+    expect(shell.hasAttribute("data-ui-theme")).toBe(false);
+    selectVersion("Redesigned");
+    expect(shell.dataset.uiTheme).toBe("light");
+    const trigger = host.querySelector<HTMLButtonElement>(".ui-shell__version")!;
+    act(() => trigger.click());
+    const button = (label: string) => Array.from(document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'))
+      .find(item => item.textContent === label)!;
+    act(() => button("Dark").click());
+    expect(shell.dataset.uiTheme).toBe("dark");
+    expect(localStorage.getItem("ai-system-builder.ui.version")).toBe("redesigned");
+    act(() => button("Done").click());
+    selectVersion("Classic");
+    expect(shell.hasAttribute("data-ui-theme")).toBe(false);
+    expect(localStorage.getItem("ai-system-builder.ui.appearance")).toBe("dark");
+    expect(host.querySelector('[aria-label="Draft"]')).toBe(draft);
+    unchanged();
+  });
+
   test("a real automation request dismisses the chooser until control returns", async () => {
     const { show, unchanged, controller, port } = setup();
     await show("home");

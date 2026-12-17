@@ -93,6 +93,7 @@ export function AppShell({
   return (
     <main
       data-ui-version={display.version}
+      data-ui-theme={display.theme}
       className={`ui-shell${isSidebarCollapsed ? " ui-shell--sidebar-collapsed" : ""}`}
     >
       <header className="ui-shell__header">
