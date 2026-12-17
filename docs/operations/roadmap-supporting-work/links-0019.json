@@ -774,6 +774,36 @@
       "limitations": [
         "This synthetic browser-client and assistant tool journey does not close the independent Managed connector or installed-host and Increment 13 qualification."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-managed-workspace-connection",
+      "work_criteria": [
+        "managed-workspace-connector-journey"
+      ],
+      "receipt_digest": "31dc58d94d3beab1a3d94c5a32f629b971f20a15c384fa9be51f7007b5e5abde",
+      "review_digest": "4fa9fcf68247d0e8f9b2d1387a0d82e707a2f2d25a2df0d4cc3d2aa3cd6af10d",
+      "scope": "An explicitly enabled Managed plan client uses its original approved Workspace route and scoped TLS connection. Its bounded execution withholds uncertain or wrong-scope results, and the official SDK keeps its earlier schemas.",
+      "limitations": [
+        "The route and TLS fixtures were synthetic. The installed PostgreSQL and browser journey and whole-increment qualification remain open."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-managed-workspace-connection",
+      "work_criteria": [
+        "managed-workspace-connector-journey"
+      ],
+      "receipt_digest": "31dc58d94d3beab1a3d94c5a32f629b971f20a15c384fa9be51f7007b5e5abde",
+      "review_digest": "4fa9fcf68247d0e8f9b2d1387a0d82e707a2f2d25a2df0d4cc3d2aa3cd6af10d",
+      "scope": "An explicitly enabled Managed plan client uses its original approved Workspace route and scoped TLS connection. Its bounded execution withholds uncertain or wrong-scope results, and the official SDK keeps its earlier schemas.",
+      "limitations": [
+        "The route and TLS fixtures were synthetic. The installed PostgreSQL and browser journey and whole-increment qualification remain open."
+      ]
     }
   ]
 }
