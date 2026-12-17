@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-17T15:07:56Z`
+- Updated: `2026-12-17T16:10:37Z`
 
 ## Objective
 
@@ -94,8 +94,8 @@ Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic a
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Choose a UI version**: 0 of 2 tasks complete
-  - Select and restore the UI version (`version-control`): planned
+- **Choose a UI version**: 1 of 2 tasks complete
+  - Select and restore the UI version (`version-control`): complete
   - Choose a separate appearance (`theme-choice`): planned
 - **Keep work in place**: 0 of 2 tasks complete
   - Switch while editing or waiting (`switch-in-place`): planned

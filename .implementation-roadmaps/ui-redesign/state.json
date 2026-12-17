@@ -1,6 +1,38 @@
 {
   "blockers": [],
-  "chunks": [],
+  "chunks": [
+    {
+      "areas": [
+        "Shared version preference and modal",
+        "Desktop and Managed header controls",
+        "Responsive and forced-color styling"
+      ],
+      "chunkId": "version-control",
+      "completedAt": "2026-12-17T16:10:37Z",
+      "criteriaIds": [
+        "choice",
+        "recovery",
+        "security-preferences"
+      ],
+      "documentation": [
+        "Updated shared component and styling guidance."
+      ],
+      "feedbackAddressed": [],
+      "id": "version-switch-version-control",
+      "incrementId": "version-switch",
+      "summary": "Desktop and Managed headers now expose a keyboard-accessible Classic or Redesigned chooser, local reset and safe recovery. The existing shell and page stay mounted. Classic is still the rollout default.",
+      "tests": [
+        "Both existing host shells and their workspace gates, focus, exact display persistence, reset, denied storage and takeover transitions passed focused verification.",
+        "Checked real styled headers and dialog layout across both renderer fixtures and compact, wide, collapsed and forced-color states. Packaged and controlled host qualification remains pending."
+      ],
+      "title": "Select and restore the UI version",
+      "workProof": {
+        "receiptDigest": "9cbae969a26828cf262bb2a0e1346c3a5f81b87c314191188740e7d5abe855db",
+        "reviewDigest": "c54df883f13952cb5d97d1f8e465ed00d04e898753f702bc2129d62f5a6e155a",
+        "workId": "ui-redesign-version-control-02"
+      }
+    }
+  ],
   "completion": null,
   "completionSuite": "standardande2e",
   "createdAt": "2026-12-17T14:57:18Z",
@@ -187,6 +219,13 @@
       "sequence": 7,
       "storyTaskRevisionDigest": "97701b08a929b8bfbed049eb93046e11100fd6bd85e9cd6a0ebe6bf293745a34",
       "type": "story-tasks-assigned"
+    },
+    {
+      "eventFingerprint": "24c806e23989c03a015cd900c0ec371fe91f782d2685bd96852f541779298840",
+      "recordedAt": "2026-12-17T16:10:37Z",
+      "sequence": 8,
+      "taskCompletionDigest": "73dc1b4d11a9fe802ddd1ed3212b1d79a6bf06aea2d3f979cd74310701cc61ca",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -220,7 +259,9 @@
       ],
       "allowPendingQualification": false,
       "completedAt": null,
-      "completedChunks": [],
+      "completedChunks": [
+        "version-control"
+      ],
       "deliverables": [
         "Select and restore the UI version (Choose a UI version). Use one shared, keyboard-operable header control in both shells and a reachable equivalent on narrow or collapsed layouts. Show the active version. Keep the control reachable on Home, Settings and existing loading, no-workspace and error shells. Exercise reset and blocked storage.",
         "Choose a separate appearance (Choose a UI version). Use scoped shared tokens around the same shell for Redesigned Light and Dark. Keep the choice separate from Classic, authored Form styling and workspace settings. Test reload, forced colors and an invalid value.",
@@ -851,5 +892,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T15:07:56Z"
+  "updatedAt": "2026-12-17T16:10:37Z"
 }
