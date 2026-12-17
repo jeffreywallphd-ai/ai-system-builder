@@ -265,7 +265,7 @@
       "additional": [
         "Version and theme controls"
       ],
-      "checks": "Load, select, create or change workspace through the existing client. Preserve draft name, foundation option, pending input and authorization.",
+      "checks": "Load, select, create or change workspace through the existing client. Preserve draft name, foundation option, pending input and authorization. Distinguish a pending choice from the active workspace until Change succeeds.",
       "recovery": "Missing, unavailable, failed and denied selection keep protected content gated. Repeat only after explicit retry."
     },
     "home": {
@@ -1140,7 +1140,8 @@
         "WorkspaceSwitcher.WorkspaceCreateForm(onCreated=setCreating)": 1,
         "WorkspaceSwitcher.button[type=button](onClick=setCreating)": 1,
         "WorkspaceSwitcher.p[feedback][role=alert]": 4,
-        "WorkspaceSwitcher.select(disabled,onChange=setPendingWorkspaceId)": 1
+        "WorkspaceSwitcher.select(disabled,onChange=setPendingWorkspaceId)": 1,
+        "WorkspaceSwitcher.p[role=status]": 1
       }
     },
     {
@@ -1701,7 +1702,8 @@
         "WorkspaceSwitcher.WorkspaceCreateForm(onCreated=setCreating)": 1,
         "WorkspaceSwitcher.button[type=button](onClick=setCreating)": 1,
         "WorkspaceSwitcher.p[feedback][role=alert]": 4,
-        "WorkspaceSwitcher.select(disabled,onChange=setPendingWorkspaceId)": 1
+        "WorkspaceSwitcher.select(disabled,onChange=setPendingWorkspaceId)": 1,
+        "WorkspaceSwitcher.p[role=status]": 1
       }
     },
     {

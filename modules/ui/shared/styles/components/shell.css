@@ -657,10 +657,26 @@
   color: var(--color-text-secondary);
 }
 
-/* Keep appearance local to navigation and its own portal. Feature pages,
+/* Keep appearance local to navigation, its chooser and the workspace gate. Feature pages,
    authored forms and other dialogs retain their independent owners. */
 @media (forced-colors: none) {
+  /* SavedWindowSurface wraps manual pages. Tint the empty canvas around
+     the gate without changing the palette of sibling views or notifications. */
+  .ui-shell[data-ui-theme="light"] {
+    --shell-fill: #f2f6fd;
+  }
+
+  .ui-shell[data-ui-theme="dark"] {
+    --shell-fill: #1c1c22;
+  }
+
+  .ui-shell[data-ui-theme]:has(.ui-shell__content .workspace-gate:not([inert] *)),
+  .ui-shell[data-ui-theme] .ui-shell__main:has(.workspace-gate:not([inert] *)) {
+    background: var(--shell-fill);
+  }
+
   .ui-shell[data-ui-theme="light"] :is(.ui-shell__header, .ui-shell__sidebar),
+  .ui-shell[data-ui-theme="light"] .workspace-gate,
   .ui-version-dialog--light {
     color-scheme: light;
     --color-bg-primary: #fff;
@@ -688,6 +704,7 @@
   }
 
   .ui-shell[data-ui-theme="dark"] :is(.ui-shell__header, .ui-shell__sidebar),
+  .ui-shell[data-ui-theme="dark"] .workspace-gate,
   .ui-version-dialog--dark {
     color-scheme: dark;
     --color-bg-primary: #131317;
@@ -715,6 +732,7 @@
   }
 
   .ui-shell[data-ui-theme] :is(.ui-shell__header, .ui-shell__sidebar),
+  .ui-shell[data-ui-theme] .workspace-gate,
   .ui-version-dialog:is(.ui-version-dialog--light, .ui-version-dialog--dark) {
     --color-focus-ring: var(--color-accent);
     --color-border-inverse: var(--color-accent);
@@ -928,7 +946,7 @@
 .ui-shell[data-ui-theme] {
   --shell-sidebar-width: clamp(16.5rem, 18vw, 19rem);
   --workspace-errors: 0rem;
-  --workspace-row: calc(4.75rem + var(--workspace-errors));
+  --workspace-row: calc(4.75rem + var(--workspace-errors) + var(--workspace-note, 0rem));
 }
 
 .ui-shell[data-ui-theme] .ui-shell__header-inner {
@@ -1130,7 +1148,7 @@
   }
 
   .ui-shell--sidebar-collapsed[data-ui-theme] {
-    --shell-header-height: calc(4.75rem + var(--workspace-errors));
+    --shell-header-height: calc(4.75rem + var(--workspace-errors) + var(--workspace-note, 0rem));
   }
 
   .ui-shell[data-ui-theme]:not(.ui-shell--sidebar-collapsed) .ui-shell__sidebar {
@@ -1232,4 +1250,144 @@
   .ui-shell[data-ui-theme] .ui-shell__nav {
     margin-inline-end: auto;
   }
+}
+
+.workspace-switcher__active {
+  display: none;
+}
+
+.ui-shell[data-ui-theme] .workspace-switcher__active {
+  display: block;
+  margin: 0;
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+@media (min-width: 64.001rem) {
+  .ui-shell[data-ui-theme]:has(.workspace-switcher__active) {
+    --workspace-note: 1.75rem;
+  }
+}
+
+.ui-shell[data-ui-theme] .workspace-gate .ui-status--error {
+  color: var(--color-danger);
+}
+
+/* The same provider reports its selection error in the header and page.
+   Keep the page copy when the header is inert or absent. Form validation
+   stays beside its input and is independent of the selection. */
+.ui-shell[data-ui-theme]:has(.ui-shell__header-center:not([inert]) .workspace-switcher--header > .ui-status--error)
+  :is(.workspace-gate > header, .workspace-switcher--card) > .ui-status--error {
+  display: none;
+}
+
+/* Only the workspace gate gets the selection and creation panels. */
+.ui-shell[data-ui-theme] .workspace-gate {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: clamp(1rem, 2vw, 1.75rem);
+  align-items: start;
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
+}
+
+.ui-shell[data-ui-theme] .workspace-gate > header {
+  grid-column: 1 / -1;
+}
+
+.ui-shell[data-ui-theme] .workspace-gate > header h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.ui-shell[data-ui-theme] .workspace-gate > :is(div, form) {
+  padding: clamp(1rem, 2vw, 1.75rem);
+  border: 1px solid var(--color-border-soft);
+  border-radius: calc(var(--radius-md) + var(--space-2xs));
+  background: var(--color-bg-panel);
+  min-inline-size: 0;
+  max-inline-size: none;
+  gap: var(--space-md);
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .workspace-gate > form:nth-child(2) {
+  grid-column: 1 / -1;
+  max-inline-size: 34rem;
+}
+
+.ui-shell[data-ui-theme] .workspace-gate :is(h2, h3, p) {
+  margin: 0;
+}
+
+.ui-shell[data-ui-theme] .workspace-gate h3 {
+  font-size: 1.125rem;
+  letter-spacing: -0.015em;
+}
+
+.ui-shell[data-ui-theme] .workspace-gate > header > p:not(.ui-status) {
+  color: var(--color-text-secondary);
+}
+
+.ui-shell[data-ui-theme] .workspace-gate .ui-cluster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ui-shell[data-ui-theme] .workspace-gate :is(.ui-button, input[name="workspaceName"]) {
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .workspace-gate .ui-button {
+  color: var(--color-text-inverse);
+  border-color: var(--color-bg-accent);
+}
+
+.ui-shell[data-ui-theme] .workspace-gate .ui-cluster .ui-button {
+  justify-content: start;
+  text-align: start;
+  color: var(--color-text-primary);
+  background: var(--color-bg-panel);
+  border-color: var(--color-border);
+}
+
+.ui-shell[data-ui-theme] .workspace-gate .ui-cluster .ui-button:hover {
+  background: var(--color-bg-hover);
+  border-color: var(--color-accent);
+}
+
+.ui-shell[data-ui-theme] .workspace-gate .ui-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .workspace-gate .ui-checkbox {
+  display: flex;
+  align-items: start;
+  gap: var(--space-xs);
+  accent-color: var(--color-bg-accent);
+}
+
+.ui-shell[data-ui-theme] .workspace-gate .ui-checkbox > input {
+  flex: 0 0 auto;
+  margin-block-start: var(--space-2xs);
+}
+
+.ui-shell[data-ui-theme] .workspace-gate .ui-glossary-hint__button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }

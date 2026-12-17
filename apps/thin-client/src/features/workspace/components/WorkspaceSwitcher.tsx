@@ -28,6 +28,9 @@ export function WorkspaceSwitcher({
     setPendingWorkspaceId(activeWorkspaceId);
   }, [activeWorkspaceId]);
 
+  const unavailable = "This workspace is unavailable. Select or create another workspace.";
+  const pending = activeWorkspaceId !== pendingWorkspaceId;
+
   if (variant === "card") {
     if (workspace.loading) {
       return (
@@ -169,14 +172,21 @@ export function WorkspaceSwitcher({
         <ApplicationIcon name="switch" />
         <span className="ui-button__label">Change</span>
       </button>
+      {pending && (
+        <p className="workspace-switcher__active" role="status">
+          {workspace.activeWorkspace ? (
+            <>Active workspace <strong>{workspace.activeWorkspace.displayName}</strong></>
+          ) : "No active workspace"}
+        </p>
+      )}
       {workspace.error ? (
         <p className="ui-status ui-status--error" role="alert">
           {workspace.error}
         </p>
       ) : null}
-      {workspace.activeWorkspaceId && !workspace.activeWorkspace ? (
+      {workspace.activeWorkspaceId && !workspace.activeWorkspace && workspace.error !== unavailable ? (
         <p className="ui-status ui-status--error" role="alert">
-          This workspace is unavailable. Select or create another workspace.
+          {unavailable}
         </p>
       ) : null}
     </section>

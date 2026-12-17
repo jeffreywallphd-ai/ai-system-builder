@@ -6,12 +6,13 @@ import { readUiControlAttempt } from "../../../../modules/contracts/headless";
 import { WindowTakeoverProvider, WindowTakeoverControls } from "../../../../modules/ui/shared/takeover/WindowTakeoverControls";
 import { createWindowTakeoverController } from "../../../../modules/ui/shared/takeover/windowTakeoverController";
 import { ModalDialog } from "../../../../modules/ui/shared/components/ModalDialog";
+import { SavedWindowSurface } from "../../../../modules/ui/shared/takeover/SavedWindowSurface";
 import { createWorkspaceId } from "../../../../modules/contracts/workspace";
 import { AppShell as DesktopShell } from "../../../../apps/desktop/src/renderer/components/layout/AppShell";
-import { ActiveWorkspaceProvider as DesktopProvider, WorkspaceGate as DesktopGate, type WorkspaceClient } from "../../../../apps/desktop/src/renderer/features/workspace";
+import { ActiveWorkspaceProvider as DesktopProvider, WorkspaceGate as DesktopGate, useActiveWorkspace as useDesktopWorkspace, type WorkspaceClient } from "../../../../apps/desktop/src/renderer/features/workspace";
 import { desktopPageDefinitions } from "../../../../apps/desktop/src/renderer/routes/desktopPages";
 import { AppShell as ManagedShell } from "../../../../apps/thin-client/src/components/layout/AppShell";
-import { ActiveWorkspaceProvider as ManagedProvider, WorkspaceGate as ManagedGate } from "../../../../apps/thin-client/src/features/workspace";
+import { ActiveWorkspaceProvider as ManagedProvider, WorkspaceGate as ManagedGate, useActiveWorkspace as useManagedWorkspace } from "../../../../apps/thin-client/src/features/workspace";
 import { thinClientPageDefinitions } from "../../../../apps/thin-client/src/routes/thinClientPages";
 import { TabbedPanel } from "../../../../modules/ui/shared/components/TabbedPanel";
 import { useTaskObservationManager } from "../../../../modules/ui/shared/notifications/TaskObservationProvider";
@@ -65,7 +66,7 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
       readActiveWorkspaceSelection: vi.fn(async () => unavailable
         ? { workspaceId: createWorkspaceId("workspace.unavailable") }
         : activeId ? { workspaceId: createWorkspaceId(activeId) } : {}),
-      saveActiveWorkspaceSelection: vi.fn(async () => undefined),
+      saveActiveWorkspaceSelection: vi.fn<WorkspaceClient["saveActiveWorkspaceSelection"]>(async () => undefined),
       clearActiveWorkspaceSelection: vi.fn(async () => undefined),
       createWorkspace: vi.fn<WorkspaceClient["createWorkspace"]>(async () => { throw new Error("unexpected creation"); }),
     };
@@ -97,13 +98,13 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
             {clientName === "Desktop" ? (
               <DesktopProvider client={client}>
                 <DesktopShell activePage={page} pages={desktopPageDefinitions} onNavigate={navigate}>
-                  {content}
+                  <SavedWindowSurface>{content}</SavedWindowSurface>
                 </DesktopShell>
               </DesktopProvider>
             ) : (
               <ManagedProvider client={client}>
                 <ManagedShell activePage={page} pages={thinClientPageDefinitions} onNavigate={navigate}>
-                  {content}
+                  <SavedWindowSurface>{content}</SavedWindowSurface>
                   <WindowTakeoverControls workspaceLabel="Example" />
                 </ManagedShell>
               </ManagedProvider>
@@ -430,12 +431,118 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
     expect(host.querySelector('[aria-label="Workspace loading"]')).toBeTruthy();
     selectVersion("Redesigned");
     await act(async () => settle());
-    expect(host.querySelector('[aria-label="Workspace required"]')).toBeTruthy();
+    expect(host.querySelector('[aria-label="Manual workspace"] .workspace-gate[aria-label="Workspace required"]')).toBeTruthy();
     if (result === "denied") expect(host.querySelector('[role="alert"]')).toBeTruthy();
-    if (result === "unavailable") expect(host.textContent).toContain("This workspace is unavailable.");
+    if (result === "unavailable") {
+      expect(host.textContent).toContain("This workspace is unavailable.");
+      expect(host.querySelectorAll(".workspace-switcher--header [role=alert]")).toHaveLength(1);
+    }
     selectVersion("Classic");
     expect(host.textContent).not.toContain("Protected content");
     expect(host.textContent).not.toContain("private refusal");
     unchanged();
+  });
+
+  test("selection stays pending until Change succeeds and clearing retains the gate", async () => {
+    const alpha = {
+      id: "workspace.alpha", displayName: "Alpha", status: "active", createdAt: "2026-01-01T00:00:00Z",
+    } as const;
+    const beta = { ...alpha, id: "workspace.beta", displayName: "Beta" };
+    const retired = { ...alpha, id: "workspace.former", displayName: "Former", status: "archived" } as const;
+    const { client, show, navigate } = setup(vi.fn(async () => [alpha, beta, retired]), false, alpha.id);
+    let release!: () => void;
+    client.saveActiveWorkspaceSelection
+      .mockRejectedValueOnce(new Error("private refusal"))
+      .mockImplementationOnce(() => new Promise(resolve => { release = () => resolve(undefined); }));
+    const useWorkspace = clientName === "Desktop" ? useDesktopWorkspace : useManagedWorkspace;
+    let clear!: () => Promise<void>;
+    function Selection() {
+      const workspace = useWorkspace();
+      clear = workspace.clearActiveWorkspace;
+      return <output data-selection="">{workspace.activeWorkspace?.displayName}</output>;
+    }
+    await show("systems", false, <Selection />);
+    selectVersion("Redesigned", "Light");
+    const selector = host.querySelector<HTMLSelectElement>(".workspace-switcher__select")!;
+    const change = host.querySelector<HTMLButtonElement>(".workspace-switcher__change")!;
+    expect(change.disabled).toBe(true);
+    expect(Array.from(selector.options, option => option.value)).toEqual(["", alpha.id, beta.id]);
+    act(() => {
+      selector.value = beta.id;
+      selector.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(host.querySelector(".workspace-switcher__active")?.textContent).toContain("Alpha");
+    expect(client.saveActiveWorkspaceSelection).not.toHaveBeenCalled();
+    await act(async () => change.click());
+    expect(host.textContent).toContain("Workspace selection could not be saved.");
+    expect(host.textContent).not.toContain("private refusal");
+    expect(host.querySelector("[data-selection]")?.textContent).toBe("Alpha");
+    await act(async () => change.click());
+    selectVersion("Classic");
+    selectVersion("Redesigned", "Dark");
+    expect(selector.value).toBe(beta.id);
+    expect(host.querySelector("[data-selection]")?.textContent).toBe("Alpha");
+    await act(async () => release());
+    expect(host.querySelector("[data-selection]")?.textContent).toBe("Beta");
+    expect(change.disabled).toBe(true);
+    expect(host.querySelector(".workspace-switcher__active")).toBeNull();
+    expect(client.saveActiveWorkspaceSelection.mock.calls).toEqual([[beta.id], [beta.id]]);
+    await act(async () => clear());
+    expect(client.clearActiveWorkspaceSelection).toHaveBeenCalledTimes(1);
+    expect(host.querySelector("[data-selection]")).toBeNull();
+    expect(host.querySelector(".workspace-gate")?.textContent).not.toContain("Former");
+    const choose = host.querySelector<HTMLButtonElement>(".workspace-gate .ui-cluster button")!;
+    await act(async () => choose.click());
+    expect(client.saveActiveWorkspaceSelection.mock.calls).toEqual([[beta.id], [beta.id], [alpha.id]]);
+    expect(host.querySelector("[data-selection]")?.textContent).toBe("Alpha");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test("workspace creation keeps validation, drafts, single submission and safe failure handling", async () => {
+    const created = {
+      id: "workspace.created", displayName: "New project", status: "active", createdAt: "2026-01-01T00:00:00Z",
+    } as const;
+    const list = vi.fn<WorkspaceClient["listWorkspaces"]>(async () => [created]).mockResolvedValueOnce([]);
+    const { client, show } = setup(list);
+    let refuse!: () => void;
+    client.createWorkspace.mockImplementationOnce(() => new Promise((_resolve, reject) => {
+      refuse = () => reject(new Error("private rejection"));
+    })).mockResolvedValueOnce(created);
+    await show("systems");
+    selectVersion("Redesigned", "Dark");
+    const form = host.querySelector<HTMLFormElement>(".workspace-create-form")!;
+    const input = form.querySelector<HTMLInputElement>('[name="workspaceName"]')!;
+    const include = form.querySelector<HTMLInputElement>('[type="checkbox"]')!;
+    expect(include.checked).toBe(true);
+    const submit = () => { form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); };
+    act(submit);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(input.getAttribute("aria-describedby")!)?.textContent).toBe("Enter a workspace name.");
+    expect(client.createWorkspace).not.toHaveBeenCalled();
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "  New project  ");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      include.click();
+    });
+    act(() => { submit(); submit(); });
+    expect(form.getAttribute("aria-busy")).toBe("true");
+    expect(input.disabled && include.disabled).toBe(true);
+    const expected = { name: "New project", includeSystemFoundationAssets: false };
+    expect(client.createWorkspace.mock.calls).toEqual([[expected]]);
+    selectVersion("Classic");
+    selectVersion("Redesigned", "Light");
+    await act(async () => refuse());
+    expect(host.querySelector(".workspace-create-form")).toBe(form);
+    expect(form.textContent).toContain("Workspace could not be created.");
+    expect(form.textContent).not.toContain("private rejection");
+    expect(input.value).toBe("  New project  ");
+    expect(input.disabled || include.checked).toBe(false);
+    expect(host.textContent).not.toContain("Protected content");
+    await act(async () => submit());
+    expect(client.createWorkspace.mock.calls).toEqual([[expected], [expected]]);
+    expect(client.listWorkspaces).toHaveBeenCalledTimes(2);
+    expect(client.saveActiveWorkspaceSelection).not.toHaveBeenCalled();
+    expect(host.querySelector(".workspace-gate")).toBeNull();
+    expect(host.textContent).toContain("Protected content");
   });
 });

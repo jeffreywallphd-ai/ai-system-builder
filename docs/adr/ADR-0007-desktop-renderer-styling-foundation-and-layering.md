@@ -25,7 +25,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 ### Stable styling baseline
 
 - Keep the shared navy-and-blue dark palette as the Classic baseline.
-- Use the approved [redesign palette](../operations/ui-redesign-plan.json) for Redesigned Light and Dark. The selected appearance applies to navigation and its chooser during initial rollout. Keep the same UI owners and geometry in both appearances.
+- Use the approved [redesign palette](../operations/ui-redesign-plan.json) for Redesigned Light and Dark. The selected appearance applies to navigation, the version chooser and the workspace gate. Extend it to each remaining surface only with focused parity coverage. Keep the same UI owners and geometry in both appearances.
 - Keep the UI version separate from appearance. Both are renderer-local presentation preferences with their own resets. Classic is the rollout default. Redesigned defaults to Dark. Keep authored form themes and application settings independent.
 - Keep shared design primitives in tokens (color, typography, spacing, radius, motion, z-index, layout, control sizing).
 
