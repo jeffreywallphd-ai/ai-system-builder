@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-17T08:58:33Z`
+- Updated: `2026-12-17T09:19:56Z`
 
 ## Objective
 
@@ -997,13 +997,13 @@ Deliver consistent support, discovery and actionable handoffs across the major p
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Cover workspace, settings and activity**: 5 of 7 tasks complete
+- **Cover workspace, settings and activity**: 6 of 7 tasks complete
   - Read the current workspace and access status (`workspace-access-status`): complete
   - Prepare an exact workspace action (`workspace-action-intent`): complete
   - Connect the desktop workspace action to its existing owner (`desktop-workspace-action`): complete
   - Connect the server workspace action to its existing owner (`managed-workspace-action`): complete
   - Show safe Settings and readiness status (`workspace-settings-readiness`): complete
-  - Show safe updates for the current task (`workspace-task-activity`): planned
+  - Show safe updates for the current task (`workspace-task-activity`): complete
   - Guide the user to the exact setup controls (`exact-setup-and-admin-handoffs`): planned
 - **Account for every major feature**: 0 of 2 tasks complete
   - Define the format for the capability map (`capability-matrix-contract`): planned
