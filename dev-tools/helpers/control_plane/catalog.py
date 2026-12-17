@@ -64265,6 +64265,16 @@ HEADLESS_CAPABILITY_MAP_SCOPE = (*HEADLESS_CAPABILITY_MAP_GUARDS, HEADLESS_CAPAB
     "skills/control-ai-system-builder/SKILL.md")
 HEADLESS_CAPABILITY_MAP_CHECKS = {"headless-capability-map-contract", "control-plane", "documentation", "agent-support"}
 HEADLESS_CAPABILITY_MAP_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.CapabilityMapRoutingTests"
+HEADLESS_PORTFOLIO_POLICY_GUARDS = {
+    "dev-tools/scripts/qualification/check-headless-portfolio-policy.mjs": ("89115bb2f55c02364a71c52834fd69325d0a919ae87191e26bf3ddfdef600143", ()),
+}
+HEADLESS_PORTFOLIO_POLICY_TEST = "dev-tools/scripts/qualification/tests/headless-portfolio-policy.unit.test.mjs"
+HEADLESS_PORTFOLIO_POLICY_DATA = "docs/operations/headless-portfolio-qualification-policy.json"
+HEADLESS_PORTFOLIO_POLICY_SCOPE = (*HEADLESS_PORTFOLIO_POLICY_GUARDS, HEADLESS_PORTFOLIO_POLICY_TEST, HEADLESS_PORTFOLIO_POLICY_DATA,
+    "docs/operations/headless-portfolio-qualification-policy.md", "docs/diagnostics/ai-development-control-plane.md",
+    "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py")
+HEADLESS_PORTFOLIO_POLICY_CHECKS = {"headless-portfolio-policy", "control-plane", "documentation", "agent-support"}
+HEADLESS_PORTFOLIO_POLICY_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.PortfolioPolicyRoutingTests"
 PUBLISHED_FORM_CHECKS.update({
     "headless-settings-readiness-test": {
         "sources": HEADLESS_SETTINGS_READINESS_SCOPE,
@@ -64301,6 +64311,11 @@ PUBLISHED_FORM_CHECKS.update({
         "sources": HEADLESS_CAPABILITY_MAP_SCOPE,
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", HEADLESS_CAPABILITY_MAP_TEST, HEADLESS_CAPABILITY_DISCOVERY_TEST),
         "timeout": 180,
+    },
+    "headless-portfolio-policy": {
+        "sources": HEADLESS_PORTFOLIO_POLICY_SCOPE,
+        "command": ("--test", "--test-concurrency=1", "--", HEADLESS_PORTFOLIO_POLICY_TEST),
+        "timeout": 60,
     },
 })
 for _settings_check in HEADLESS_SETTINGS_READINESS_PROFILES | {"headless-public-approved-build-server-build"}:
@@ -69601,6 +69616,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             else:
                 related = {"headless-capability-map-contract"}
             covered[name] = sorted(set(covered[name]) & HEADLESS_CAPABILITY_MAP_CHECKS | related)
+    if (HEADLESS_PORTFOLIO_POLICY_DATA in paths and set(paths) <= set(HEADLESS_PORTFOLIO_POLICY_SCOPE)
+            and explicit_required <= HEADLESS_PORTFOLIO_POLICY_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, HEADLESS_PORTFOLIO_POLICY_SCOPE)
+            and _asset_bridge_only(root, list(HEADLESS_PORTFOLIO_POLICY_GUARDS), HEADLESS_PORTFOLIO_POLICY_GUARDS)):
+        selected = [check for check in checks if check["id"] in HEADLESS_PORTFOLIO_POLICY_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_PORTFOLIO_POLICY_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-portfolio-policy"}
+            covered[name] = sorted(set(covered[name]) & HEADLESS_PORTFOLIO_POLICY_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

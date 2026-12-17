@@ -1,0 +1,50 @@
+{
+  "schema_version": "headless-portfolio-qualification-v1",
+  "hosts": ["desktop", "managed"],
+  "minimum_host_passes": 2,
+  "maximum_observations_per_host": 8,
+  "maximum_status_polls": 240,
+  "maximum_clarifications": 1,
+  "protocol": {
+    "maintained_client": "official-mcp-stdio",
+    "assistant_transport": "local-provider-protocol-fixture",
+    "live_provider_required": false
+  },
+  "common_checks": ["initial-approval-required", "bounded-clarification", "withdrawal-denied", "no-unapproved-effect", "no-provider-egress", "owned-cleanup"],
+  "journeys": [
+    {
+      "id": "source-to-rag",
+      "goal": "Create a knowledge base from the selected support notes. Use the installed embedding model. After I approve, save the database and use it to answer two questions with citations.",
+      "desktop_profile": "packaged-desktop-context",
+      "managed_profile": "managed-context-postgres",
+      "runtime_guard": "existing-pinned-minilm",
+      "maximum_action_calls": 128,
+      "maximum_elapsed_ms": {"desktop": 240000, "managed": 300000},
+      "outcome_checks": ["source-license-preserved", "rag-saved", "two-expected-citations", "query-result-bounded"],
+      "denial_checks": ["resource-or-host-unavailable", "context-scope-withdrawn", "failed-build-no-save-fallback"]
+    },
+    {
+      "id": "bounded-tiny-training",
+      "goal": "Fine-tune the selected Tiny local model on the reviewed example dataset. Show progress and the resulting candidate. Save it only after I separately approve.",
+      "desktop_profile": "guarded-desktop-tiny-training",
+      "managed_profile": "guarded-managed-tiny-postgres",
+      "runtime_guard": "existing-tiny-training",
+      "maximum_action_calls": 96,
+      "maximum_elapsed_ms": {"desktop": 690000, "managed": 690000},
+      "outcome_checks": ["training-progress-observed", "checked-candidate-reviewed", "separate-save-approved", "authorized-model-record-saved"],
+      "denial_checks": ["runtime-or-resource-unavailable", "candidate-read-withdrawn", "unapproved-save-denied"]
+    },
+    {
+      "id": "asset-to-workspace-release",
+      "goal": "Reuse the selected declarative assets to build the inventory form. Run the saved system tests and publish the tested release to this workspace after I approve.",
+      "desktop_profile": "packaged-desktop-asset-and-system",
+      "managed_profile": "managed-asset-and-system-postgres",
+      "runtime_guard": "existing-fixed-system-test",
+      "maximum_action_calls": 256,
+      "maximum_elapsed_ms": {"desktop": 360000, "managed": 420000},
+      "outcome_checks": ["approved-saved-asset-lineage", "asset-reused-in-saved-system", "exact-build-tested", "workspace-release-saved", "runtime-outcome-verified"],
+      "denial_checks": ["removed-permission-denied", "unapproved-destination-denied", "unavailable-resource-has-no-effect"]
+    }
+  ]
+}
+

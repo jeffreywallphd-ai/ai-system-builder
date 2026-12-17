@@ -6435,3 +6435,9 @@ with the official stdio SDK and verify the Managed discovery modes and the
 built-in catalog. Unsupported and user-only entries carry no assistant tool.
 These checks use synthetic discovery and make no tool, provider, or host calls.
 The roadmap records installed-host verification separately.
+
+The [Headless portfolio policy](../operations/headless-portfolio-qualification-policy.md)
+fixes the written goals, host profiles, minimum repetitions, and outcome and
+denial checks before collection. The policy check scores synthetic metadata
+fixtures. It runs no hosts or models and cannot qualify the portfolio. Record
+the real Desktop, Managed, and protocol results through their owning tasks.

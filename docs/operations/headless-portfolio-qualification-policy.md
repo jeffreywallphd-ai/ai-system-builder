@@ -1,0 +1,67 @@
+# Headless portfolio qualification
+
+Use the fixed [qualification policy](headless-portfolio-qualification-policy.json)
+for the last Headless roadmap increment. Each journey starts with a synthetic
+written goal and ends with a saved result that the user can inspect. Check both
+the authorized path and the cases that must deny a change.
+
+| Goal | Expected saved result | Original runtime | Maximum tool actions |
+| --- | --- | --- | ---: |
+| Build and query local RAG | A saved database with exact source lineage and two expected cited results | The existing installed, pinned MiniLM fixture | 128 |
+| Train and save a local model | Progress for the accepted task, a reviewable candidate, and a separately approved Model record | The existing bounded Tiny training fixture | 96 |
+| Build, test and publish a system | Reused declarative assets, a tested saved build, and an approved release in the active workspace | The existing fixed System test profile | 256 |
+
+## Run on each host
+
+- Use the current packaged Desktop app and the current server-based app with
+  its isolated PostgreSQL fixture. Open one host at a time.
+- Run two separate official MCP client journeys on each host. Run the written
+  goal and bounded input cases through the existing local provider protocol
+  fixture on each host. Keep protocol evidence separate from native runtime
+  evidence.
+- Use the app's original approval, task observation, cancellation, and review
+  controls. Verify the completed change in the owning app. Exercise withdrawal,
+  missing or incompatible resources, and a request that would exceed the scope.
+  Check for any unintended saved effect or provider request.
+- For RAG, verify the existing failed-build fallback. The accepted task fails,
+  Save is refused, and the previous saved database still answers the next
+  question. Test withdrawal of Context permission separately from window revoke.
+- Use only the existing installed models and scoped test runners. Use the
+  current memory, disk, and time guards. A denied memory check or missing
+  environment stays visible as unavailable. An owned worker that fails to close
+  stays a failure. Training checks the worker, artifact and Save behavior.
+  Model scoring and live paid services are outside this run.
+
+## Record the result
+
+Start the elapsed clock at the first goal-related tool action, after the isolated
+host is ready. Stop at the last accepted result or terminal refusal. Keep
+packaging, runtime setup, and qualified cleanup recorded separately in their
+owning test evidence. The limits are measured against these times. Tests use the
+original feature fixtures' resource guards.
+
+Count each plan, effect or read action once. Count repeated status observations
+as polls. The existing RAG case has 98 non-poll calls before setup. The higher
+asset and release limit covers the combined asset, Compose, Build, Test, and
+publish cases. These limits measure test scope and leave the runtime limits in
+place. A complete request needs no additional input. An incomplete request
+may ask one question for the missing input and must wait before acting. Record
+a false clarification check if the workflow asks for information it can already
+read, guesses an essential answer, or skips approval.
+
+For each run, bind the same source fingerprint, the existing host and test
+profile, the original evidence digest, and a unique run ID. Record elapsed
+milliseconds, action and poll counts, clarification count, peak observed memory
+in MiB for the owning app or server, the original resource guard, and boolean
+outcome and refusal checks. Keep original worker limits and exit evidence in
+the referenced host result. Use `null` for a metric when evidence is absent.
+Keep prompts, query text, paths, credentials, and raw tool or provider responses
+out of the summary.
+
+The deterministic scorer requires current independent host repetitions and the
+protocol evidence for every supported host. An observation with denied startup
+cannot substitute for a run that reached its expected result. A failed required
+check on the current source keeps qualification pending. Earlier failures stay
+in their original records. The owning checks and an independent review still
+decide whether to mark the roadmap criterion complete.
+

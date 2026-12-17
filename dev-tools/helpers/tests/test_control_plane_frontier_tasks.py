@@ -157,5 +157,21 @@ class CapabilityMapRoutingTests(unittest.TestCase):
         self.assertNotIn(catalog.HEADLESS_CAPABILITY_MAP_CONTROLLER, fallback["control-plane"]["argv"])
 
 
+class PortfolioPolicyRoutingTests(unittest.TestCase):
+    def test_portfolio_policy_runs_the_pinned_scorer_without_selecting_host_journeys(self):
+        scope = catalog.HEADLESS_PORTFOLIO_POLICY_SCOPE
+        required = ["documentation", "agent-support"]
+        checks = selected(paths=scope, required=required)
+        self.assertEqual(set(checks), catalog.HEADLESS_PORTFOLIO_POLICY_CHECKS)
+        self.assertEqual(checks["headless-portfolio-policy"]["argv"][-1], catalog.HEADLESS_PORTFOLIO_POLICY_TEST)
+        self.assertIn(catalog.HEADLESS_PORTFOLIO_POLICY_CONTROLLER, checks["control-plane"]["argv"])
+
+        wider = selected(paths=(*scope, "apps/thin-client/src/App.tsx"), required=required)
+        self.assertNotIn(catalog.HEADLESS_PORTFOLIO_POLICY_CONTROLLER, wider["control-plane"]["argv"])
+        with patch.object(catalog, "_asset_bridge_only", return_value=False):
+            fallback = selected(paths=scope, required=required)
+        self.assertNotIn(catalog.HEADLESS_PORTFOLIO_POLICY_CONTROLLER, fallback["control-plane"]["argv"])
+
+
 if __name__ == "__main__":
     unittest.main()
