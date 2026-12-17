@@ -31,6 +31,38 @@
         "reviewDigest": "c54df883f13952cb5d97d1f8e465ed00d04e898753f702bc2129d62f5a6e155a",
         "workId": "ui-redesign-version-control-02"
       }
+    },
+    {
+      "areas": [
+        "Shared display preferences",
+        "Desktop and Managed navigation",
+        "Version chooser",
+        "Scoped palette and recovery"
+      ],
+      "chunkId": "theme-choice",
+      "completedAt": "2026-12-17T16:35:45Z",
+      "criteriaIds": [
+        "choice",
+        "recovery",
+        "security-preferences"
+      ],
+      "documentation": [
+        "Updated shared component and styling guidance, ADR-0007 and the desktop styling context pack."
+      ],
+      "feedbackAddressed": [],
+      "id": "version-switch-theme-choice",
+      "incrementId": "version-switch",
+      "summary": "Both hosts offer Light and Dark in Redesigned. Version and appearance are independent local choices, with separate resets. The current feature owner and authored form palette stay unchanged.",
+      "tests": [
+        "Both app shell suites, shared preferences and existing assistant checks passed. The exact source passed the relevant types, Managed build, documentation, agent support and architecture checks.",
+        "Both renderer fixtures passed 216 layout cases, 20 keyboard and geometry comparisons, 452 text contrast samples and 40 enabled workspace selector boundary pairs. Packaged host and full workflow qualification remain open."
+      ],
+      "title": "Choose a separate appearance",
+      "workProof": {
+        "receiptDigest": "cccd45fd4ada4abd7f128abd1d4855cc21d8fd40936ef7303eba8a77f0a3d1b2",
+        "reviewDigest": "8e9988cdf0c934691921a1aa79c30711698c34e128f443b52f8652053ff0f635",
+        "workId": "ui-redesign-theme-choice"
+      }
     }
   ],
   "completion": null,
@@ -226,6 +258,13 @@
       "sequence": 8,
       "taskCompletionDigest": "73dc1b4d11a9fe802ddd1ed3212b1d79a6bf06aea2d3f979cd74310701cc61ca",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "28587a5062d17f846d9cb0399c6714c82e3f9cb5f63f3b0143d76d2ec81aaea4",
+      "recordedAt": "2026-12-17T16:35:45Z",
+      "sequence": 9,
+      "taskCompletionDigest": "67d3cb9d25446b7be1be518cefbef1676e66503a06ed45bf0a0e83772079e50f",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -260,7 +299,8 @@
       "allowPendingQualification": false,
       "completedAt": null,
       "completedChunks": [
-        "version-control"
+        "version-control",
+        "theme-choice"
       ],
       "deliverables": [
         "Select and restore the UI version (Choose a UI version). Use one shared, keyboard-operable header control in both shells and a reachable equivalent on narrow or collapsed layouts. Show the active version. Keep the control reachable on Home, Settings and existing loading, no-workspace and error shells. Exercise reset and blocked storage.",
@@ -892,5 +932,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T16:10:37Z"
+  "updatedAt": "2026-12-17T16:35:45Z"
 }
