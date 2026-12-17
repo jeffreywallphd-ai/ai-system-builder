@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-17T11:23:10Z`
+- Updated: `2026-12-17T14:40:40Z`
 
 ## Objective
 
@@ -1024,9 +1024,9 @@ Task counts show implementation tracking. Technical qualification remains separa
 
 | Criterion | Qualification | Latest evidence |
 | --- | --- | --- |
-| `complete-capability-map`: Cover Home/readiness, workspaces and authorized workspace actions, Data, Context, Models, Image Generation, Catalog, Studio, User Library, Systems, releases/runtime, notifications, Settings and Security. Identify read, planned, approved effect, safe reveal and human-only operations with desktop and browser availability. Tool discovery and documentation match actual backend policy. | local | not recorded |
-| `administrative-handoff`: Headless workflow may report safe status and request or reveal relevant setup to the authorized person. Keep credential entry, membership and administrator controls on their existing interactive or separately authorized path. Ordinary agent grants never change authentication, trust policy or account credentials. | local | not recorded |
-| `portfolio-qualification`: Pass repeated real-host journeys, bounded fallback and no-effect denial tests. Measure tool count, clarification quality, resource use, task latency, expected user outcome, provider/host incompatibility and revocation. Exercise both a maintained frontier client and deterministic regression cases with fixed recorded thresholds. | controlled-environment | not recorded |
+| `complete-capability-map`: Cover Home/readiness, workspaces and authorized workspace actions, Data, Context, Models, Image Generation, Catalog, Studio, User Library, Systems, releases/runtime, notifications, Settings and Security. Identify read, planned, approved effect, safe reveal and human-only operations with desktop and browser availability. Tool discovery and documentation match actual backend policy. | local | passed (test) |
+| `administrative-handoff`: Headless workflow may report safe status and request or reveal relevant setup to the authorized person. Keep credential entry, membership and administrator controls on their existing interactive or separately authorized path. Ordinary agent grants never change authentication, trust policy or account credentials. | local | passed (test) |
+| `portfolio-qualification`: Pass repeated real-host journeys, bounded fallback and no-effect denial tests. Measure tool count, clarification quality, resource use, task latency, expected user outcome, provider/host incompatibility and revocation. Exercise both a maintained frontier client and deterministic regression cases with fixed recorded thresholds. | controlled-environment | pending (test) |
 | `security-final-capability-review`: Reconcile the exact published tool list, routes, schemas and claims against the complete matrix. Require independent review and current all-suite and product build gates. Unauthorized egress, secret sharing, cross-scope actions, privilege changes and revoked presentation are denied on all advertised hosts. | local | not recorded |
 
 ### Verification
