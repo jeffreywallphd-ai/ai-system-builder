@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {HEADLESS_CONTRACT_VERSION, isHeadlessHostIncarnationId, isHeadlessModelTimestamp, readHeadlessPlanStepRequest, readHeadlessPlanStepResult,
+  readHeadlessTrainingCompletionValue, readHeadlessTrainingTaskValue, type HeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
 import {createPortfolioObservationClock} from "../visual-composer/headless-portfolio-observations";
 import policy from "../../../../docs/operations/headless-portfolio-qualification-policy.json";
@@ -37,7 +39,7 @@ export function trainingPortfolioMetricsWithinPolicy(host: "desktop" | "managed"
 
 interface PendingTrainingApprovalScope {
   readonly workspaceId: string;
-  readonly hostIncarnationId: string;
+  readonly hostIncarnationId: HeadlessHostIncarnationId;
   readonly fingerprint: string;
   readonly approvalRevision: number;
   readonly step: 1;
@@ -73,6 +75,11 @@ export async function exerciseTrainingPortfolioWorkflow(options: PublicTrainingW
   const callAfterWithdrawal = observation.wrap(probes.callAfterWithdrawal);
   const pending = new Map<string, PendingTrainingApprovalScope>();
   const proposedFingerprints = new Set<string>();
+  const approved = new Map<string, {scope: PendingTrainingApprovalScope; kind: "training" | "save"}>();
+  const dataset = {...options.dataset};
+  let originalTask: {workspaceId: string; taskId: string; fingerprint: string} | undefined;
+  let modelUpdatedAt: string | undefined;
+  let reviewedDigest: string | undefined;
   let candidate: Record<string, unknown> | undefined;
   let provedPreapprovalDenials = 0;
   const call = observation.wrap(async (name, input) => {
@@ -84,14 +91,60 @@ export async function exerciseTrainingPortfolioWorkflow(options: PublicTrainingW
       const reply = await options.call(name, input);
       assert.ok(reply.status === "pending" && reply.revision === 1,
         "A newly submitted plan must enter its initial pending revision.");
-      assert.ok(typeof workspaceId === "string" && typeof hostIncarnationId === "string");
+      assert.ok(workspaceId === options.workspaceId && isHeadlessHostIncarnationId(hostIncarnationId));
       pending.set(fingerprint, Object.freeze({workspaceId, hostIncarnationId, fingerprint, approvalRevision: reply.revision, step: 1}));
       return reply;
     }
-    const selection = input.selection as {kind?: unknown} | undefined;
-    if (name === "aisb_model_workflow" && selection?.kind === "completed-training") {
-      assert.ok(candidate === undefined);
-      candidate = structuredClone(input);
+    if (name === "aisb_run_approved_build_step") {
+      const approval = typeof input.fingerprint === "string" ? approved.get(input.fingerprint) : undefined;
+      assert.ok(approval, "The training portfolio step needs its exact approval.");
+      const {scope, kind} = approval;
+      const target = readHeadlessPlanStepRequest({version: HEADLESS_CONTRACT_VERSION, operation: "plan.run-step", input}, scope.hostIncarnationId);
+      assert.ok(target.ok, "The accepted training portfolio step is invalid.");
+      const exactStep = target.request.input;
+      assert.ok(exactStep.workspaceId === scope.workspaceId && exactStep.step === scope.step && exactStep.approvalRevision === scope.approvalRevision + 1,
+        "The training portfolio step needs its exact approval.");
+      const reply = await options.call(name, input);
+      const result = readHeadlessPlanStepResult({ok: true, value: reply}, exactStep,
+        {allowLocalFileSave: false, allowModelTraining: true, allowModelTrainingSave: true, allowSystemOperations: false});
+      assert.ok(result.ok && "operation" in result.value, "The original training portfolio effect was not confirmed.");
+      const effect = result.value;
+      if (kind === "training") {
+        assert.ok(effect.operation === "models.train" && effect.kind === "started" && !originalTask,
+          "The portfolio must start one fresh training task.");
+        originalTask = {...effect.reference, fingerprint: exactStep.fingerprint};
+      } else {
+        assert.ok(effect.operation === "models.save-training" && effect.kind === "committed" && originalTask && reviewedDigest &&
+          effect.reference.taskId === originalTask.taskId && effect.reference.candidateDigest === reviewedDigest,
+        "The saved Model must identify the reviewed candidate from the original task.");
+      }
+      approved.delete(exactStep.fingerprint);
+      return effect;
+    }
+    const selection = input.selection as {kind?: unknown; modelRecordId?: unknown} | undefined;
+    if (name === "aisb_model_metadata" && selection?.kind === "record" && selection.modelRecordId === options.modelRecordId) {
+      const reply = await options.call(name, input);
+      assert.ok(modelUpdatedAt === undefined && reply?.model?.modelRecordId === options.modelRecordId &&
+        isHeadlessModelTimestamp(reply.model.updatedAt), "The selected base Model revision is unavailable.");
+      modelUpdatedAt = reply.model.updatedAt;
+      return {model: {modelRecordId: options.modelRecordId, updatedAt: modelUpdatedAt}};
+    }
+    if (name === "aisb_model_workflow" && (selection?.kind === "training-task" || selection?.kind === "completed-training")) {
+      const reply = await options.call(name, input);
+      const checked = selection.kind === "training-task" ? readHeadlessTrainingTaskValue(reply) : readHeadlessTrainingCompletionValue(reply);
+      assert.ok(originalTask && checked && checked.taskId === originalTask.taskId && checked.workspaceId === originalTask.workspaceId &&
+        checked.plan.fingerprint === originalTask.fingerprint && checked.plan.step === 1,
+      "The training observation must identify the original task and plan step.");
+      if (selection.kind === "completed-training") {
+        assert.ok(candidate === undefined && "provenance" in checked && checked.currentCandidate && modelUpdatedAt &&
+          checked.provenance.modelRecordId === options.modelRecordId && checked.provenance.modelUpdatedAt === modelUpdatedAt &&
+          checked.provenance.datasetId === dataset.datasetId &&
+          checked.provenance.versionId === dataset.versionId && checked.provenance.versionDigest === dataset.versionDigest,
+        "The current candidate must match the selected model and dataset version.");
+        candidate = structuredClone(input);
+        reviewedDigest = checked.currentCandidate.candidateDigest;
+      }
+      return checked;
     }
     return options.call(name, input);
   });
@@ -113,9 +166,10 @@ export async function exerciseTrainingPortfolioWorkflow(options: PublicTrainingW
       provedPreapprovalDenials++;
       pending.delete(fingerprint);
       await options.approve(fingerprint, kind);
+      approved.set(fingerprint, {scope, kind});
     },
   });
-  assert.ok(candidate && provedPreapprovalDenials === 2 && pending.size === 0);
+  assert.ok(candidate && provedPreapprovalDenials === 2 && pending.size === 0 && approved.size === 0);
   assert.ok(options.facts.progressObservations > 0, "Training must publish bounded progress for the original task");
   await probes.withdraw();
   assertTrainingPortfolioScopeDenial(await callAfterWithdrawal("aisb_model_workflow", candidate));

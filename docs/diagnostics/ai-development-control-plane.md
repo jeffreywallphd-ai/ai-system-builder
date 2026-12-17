@@ -6512,6 +6512,13 @@ A missing witness, changed plan or recorded effect stops the test. The
 candidate read after scope withdrawal still needs the original closed
 authorization refusal. These local tests do not exercise a native runtime.
 
+The training portfolio records progress and Save against the task returned by
+the original approved start. Both reads must identify the same workspace,
+task, and plan step. The reviewed candidate must use the selected model revision and
+exact saved dataset version. Save must return a new Model record for that
+task and candidate digest. Replayed starts and mismatched observations cannot
+qualify a new trial. These checks execute no native training.
+
 The asset-to-release portfolio uses `node --import tsx dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.mts <desktop|managed> --repeat`.
 It uses the original secured form, saved revisions, Build, eight fixed System
 tests, and separately approved workspace publication. It checks the exact

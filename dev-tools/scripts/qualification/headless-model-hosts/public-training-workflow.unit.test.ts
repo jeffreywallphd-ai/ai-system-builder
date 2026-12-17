@@ -117,12 +117,19 @@ test("diagnostic changes and passive persisted records are bounded and create-on
   }
 });
 
+const fixtureHost = "11111111-1111-4111-8111-111111111111";
+const fixtureTask = "22222222-2222-4222-8222-222222222222";
+const fixtureSavedModel = "model_headless_trained_" + "e".repeat(32);
+const fixtureDigest = "sha256:" + "d".repeat(64);
+const fixtureModelUpdatedAt = "2026-11-28T00:00:00.000Z";
+
 function fixture(mode: "success" | "failed-training" | "deny-save" | "empty-candidate" = "success") {
   const fingerprints = ["a".repeat(64), "b".repeat(64)], approved: string[] = [], effects: string[] = [], stages: string[] = [];
   const facts = {observations: 0, progressObservations: 0}, selections: unknown[] = [];
   const originalDataset = {datasetId: "dataset.synthetic", versionId: "version.1", versionDigest: "sha256:" + "c".repeat(64)};
   const dataset = {...originalDataset};
   let polls = 0, previews = 0;
+  const task = {workspaceId: "workspace.synthetic", taskId: fixtureTask, plan: {fingerprint: fingerprints[0], step: 1}};
   const options: PublicTrainingWorkflowOptions = {workspaceId: "workspace.synthetic", modelRecordId: "model.base", dataset, facts,
     phase(value) {stages.push(value);},
     async approve(fingerprint, kind) {
@@ -131,16 +138,21 @@ function fixture(mode: "success" | "failed-training" | "deny-save" | "empty-cand
       approved.push(fingerprint);
     },
     async call(name, input) {
-      if (name === "aisb_host_describe") {dataset.versionId = "mutated-after-entry"; return {hostIncarnationId: "original-host"};}
-      assert.equal(input.workspaceId, "workspace.synthetic"); assert.equal(input.hostIncarnationId, "original-host");
+      if (name === "aisb_host_describe") {dataset.versionId = "mutated-after-entry"; return {hostIncarnationId: fixtureHost};}
+      assert.equal(input.workspaceId, "workspace.synthetic"); assert.equal(input.hostIncarnationId, fixtureHost);
       const selection = input.selection as Record<string, unknown> | undefined;
-      if (name === "aisb_model_metadata") return {model: {modelRecordId: selection!.modelRecordId, updatedAt: "2026-11-28T00:00:00Z"}};
+      if (name === "aisb_model_metadata") return {model: {modelRecordId: selection!.modelRecordId, updatedAt: fixtureModelUpdatedAt}};
       if (name === "aisb_preview_build_plan") {previews++; return {fingerprint: fingerprints[previews - 1]};}
       if (name === "aisb_request_build_plan_approval") return {status: "pending"};
       if (name === "aisb_run_approved_build_step") {
         assert.ok(approved.includes(input.fingerprint as string), "No effect before its original separate approval.");
         const kind = input.fingerprint === fingerprints[0] ? "training" : "save";
-        effects.push(kind); return {reference: kind === "training" ? {taskId: "task.original"} : {modelRecordId: "model.saved"}};
+        const lineage = {workspaceId: task.workspaceId, taskId: task.taskId};
+        effects.push(kind);
+        return {fingerprint: input.fingerprint, step: 1, approvalRevision: 2, expiresAt: 10_000,
+          ...(kind === "training" ? {kind: "started", operation: "models.train", reference: lineage}
+            : {kind: "committed", operation: "models.save-training", reference: {...lineage, modelRecordId: fixtureSavedModel,
+              candidateDigest: fixtureDigest, storageProfile: "bounded-local-v1", runtimeReadiness: "not-checked"}})};
       }
       assert.equal(name, "aisb_model_workflow");
       if (selection!.kind === "training-inputs") {
@@ -151,19 +163,28 @@ function fixture(mode: "success" | "failed-training" | "deny-save" | "empty-cand
       assert.deepEqual(selection!.task, {kind: "plan-step", fingerprint: fingerprints[0], step: 1});
       if (selection!.kind === "training-task") {
         polls++;
-        if (mode === "failed-training") return {state: "failed"};
-        return {state: ["queued", "running", "succeeded"][polls - 1], percent: 50};
+        const state = mode === "failed-training" ? "failed" : ["queued", "running", "succeeded"][polls - 1];
+        return {...task, state, percent: 50, progress: {epoch: 1, totalEpochs: 1, batch: 1, totalBatches: 2},
+          registration: "requires-separate-approval", resultReview: state === "succeeded" ? "pending" : "not-ready",
+          runtimeReadiness: "not-checked", outputQuality: "not-evaluated"};
       }
       assert.equal(selection!.kind, "completed-training"); assert.equal(selection!.mode, "current-files");
-      return {taskId: "task.original", currentCandidate: {fileCount: mode === "empty-candidate" ? 0 : 3, candidateDigest: "sha256:" + "d".repeat(64)},
-        verification: {outputQuality: "not-evaluated"}};
+      return {...task, registration: "requires-separate-approval", comparison: {state: "not-recorded"},
+        verification: {inputs: "recorded-not-rechecked", retainedFiles: "not-checked", runtimeReadiness: "not-checked",
+          hardware: "not-recorded", outputQuality: "not-evaluated"},
+        provenance: {modelRecordId: options.modelRecordId, modelUpdatedAt: fixtureModelUpdatedAt, ...originalDataset,
+          recipeDigest: fixtureDigest, proposalDigest: fixtureDigest, trainingTask: "llm-instruction", method: "lora",
+          trainingInputCount: 1, validationInputCount: 0, inputBytes: 16, recipeBytes: 2},
+        candidate: {requestedName: "Generated Tiny adapter", artifactForm: "adapter", serializationFormat: "adapter-safetensors", recordedSizeBytes: 20},
+        currentCandidate: {verification: "sha256-current-local-v1", fileCount: mode === "empty-candidate" ? 0 : 3,
+          candidateDigest: fixtureDigest, manifestDigest: fixtureDigest, candidateFileCount: 3, totalBytes: 20, execution: {state: "not-recorded"}}};
     }};
   return {options, facts, effects, approved, stages, selections};
 }
 
 test("shared public journey keeps one original task, reports observed status and separately approves Save", async () => {
   const f = fixture(); const result = await exercisePublicTrainingWorkflow(f.options);
-  assert.deepEqual(result, {modelRecordId: "model.saved"}); assert.deepEqual(f.effects, ["training", "save"]);
+  assert.deepEqual(result, {modelRecordId: fixtureSavedModel}); assert.deepEqual(f.effects, ["training", "save"]);
   assert.equal(f.approved.length, 2); assert.equal(f.facts.observations, 3); assert.equal(f.facts.progressObservations, 1);
   assert.equal(f.selections.length, 4); assert.equal(f.stages[f.stages.length - 1], "saved-record");
 });
@@ -203,13 +224,52 @@ test("the portfolio measures the original Tiny workflow and proves denial before
       return {ok: false, code: "headless.forbidden"};
     },
   });
-  assert.equal(result.saved.modelRecordId, "model.saved");
+  assert.equal(result.saved.modelRecordId, fixtureSavedModel);
   assert.equal(result.provedPreapprovalDenials, 2);
   assert.equal(result.candidateReadWithdrawn, true);
   assert.equal(result.observation.statusPolls, 3);
   assert.ok(trainingPortfolioMetricsWithinPolicy("desktop", result.observation, 256));
   assert.equal(trainingPortfolioMetricsWithinPolicy("desktop", result.observation, null), false);
 });
+
+const portfolioMismatchErrors = {
+  "replayed-start": /one fresh training task/,
+  "different-progress-task": /original task and plan step/,
+  "different-review-plan": /original task and plan step/,
+  "different-model-revision": /selected model and dataset version/,
+  "different-dataset": /selected model and dataset version/,
+  "different-saved-digest": /reviewed candidate from the original task/,
+};
+for (const [mismatch, error] of Object.entries(portfolioMismatchErrors))
+  test(`the portfolio refuses a valid-looking reply with ${mismatch}`, async () => {
+    const {options, effects} = fixture();
+    const original = options.call;
+    let sawSavedMetadata = false;
+    await assert.rejects(exerciseTrainingPortfolioWorkflow({...options, async call(name, input) {
+      const reply = await original(name, input);
+      const selection = input.selection as {kind?: string; modelRecordId?: string} | undefined;
+      if (name === "aisb_request_build_plan_approval") return {...reply, revision: 1};
+      if (selection?.modelRecordId === fixtureSavedModel) sawSavedMetadata = true;
+      if (name === "aisb_run_approved_build_step" && reply.operation === "models.train" && mismatch === "replayed-start")
+        return {...reply, kind: "replayed"};
+      if (selection?.kind === "training-task" && mismatch === "different-progress-task") return {...reply, taskId: fixtureHost};
+      if (selection?.kind === "completed-training" && mismatch === "different-review-plan")
+        return {...reply, plan: {...reply.plan, fingerprint: "b".repeat(64)}};
+      if (selection?.kind === "completed-training" && mismatch === "different-model-revision")
+        return {...reply, provenance: {...reply.provenance, modelUpdatedAt: "2026-11-29T00:00:00.000Z"}};
+      if (selection?.kind === "completed-training" && mismatch === "different-dataset")
+        return {...reply, provenance: {...reply.provenance, versionId: "version.2"}};
+      if (name === "aisb_run_approved_build_step" && reply.operation === "models.save-training" && mismatch === "different-saved-digest")
+        return {...reply, reference: {...reply.reference, candidateDigest: "sha256:" + "f".repeat(64)}};
+      return reply;
+    }}, {
+      async callBeforeApproval() {return {ok: false, code: "headless.forbidden"};},
+      async withdraw() {assert.fail("Invalid evidence must not reach the withdrawal check.");},
+      async callAfterWithdrawal() {assert.fail("Invalid evidence must not reach the withdrawn read.");},
+    }), error);
+    assert.deepEqual(effects, mismatch === "different-saved-digest" ? ["training", "save"] : ["training"]);
+    assert.equal(sawSavedMetadata, false);
+  });
 
 test("an ambiguous preapproval reply needs original pending and absent-effect evidence before and after the attempt", async () => {
   const {options, approved, effects} = fixture();
