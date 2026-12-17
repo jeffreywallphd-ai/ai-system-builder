@@ -94,6 +94,37 @@
         "reviewDigest": "55d6ae2295cb5f0ac03da79a013b8b22106beb6107ab8fc86eb781b8f032cc83",
         "workId": "ui-redesign-switch-in-place"
       }
+    },
+    {
+      "areas": [
+        "Current access map",
+        "Desktop and Managed entrypoints",
+        "Prior source drift and coverage references"
+      ],
+      "chunkId": "inventory",
+      "completedAt": "2026-12-17T17:40:17Z",
+      "criteriaIds": [
+        "surface-ledger",
+        "continuity",
+        "security-preferences"
+      ],
+      "documentation": [
+        "The reviewed access map is in docs/operations/ui-redesign-access.json at 32e53f9f3793. Its separate ui-redesign-access-map documentation check and review establish only the recorded comparison baseline."
+      ],
+      "feedbackAddressed": [],
+      "id": "version-switch-inventory",
+      "incrementId": "version-switch",
+      "summary": "The builder access map connects current routes, control and command owners, role boundaries and recovery checks to the approved tasks. Unmounted examples and earlier host definitions remain separate from execution evidence.",
+      "tests": [
+        "The reviewed ui-redesign-access-map documentation checkpoint and the focused inventory tests cover both route sets, all 16 literal groups, 129 JSX owners, 13 command sources, 45 examples and 39 historical groups. The 12 excluded owners have no current builder value path.",
+        "All 131 historical links resolve. Changed sources and new definitions remain identified for follow-up. The current checks compare declarations and references only. No prior journey, permission, packaged-host or release result is implied."
+      ],
+      "title": "Freeze the functional comparison",
+      "workProof": {
+        "receiptDigest": "9decaf2cecc40bb2d36d0bb61800d9284593319f8061834b124787208e789cc1",
+        "reviewDigest": "0b5854e9772042ecc2346998368ce7fb00d7f96da63a1931ae74ef307c2ae27b",
+        "workId": "ui-redesign-access-inventory"
+      }
     }
   ],
   "completion": null,
@@ -303,6 +334,13 @@
       "sequence": 10,
       "taskCompletionDigest": "25b2cf947213ca5d20f3a4642f6428017973dfba2c173bf9111e716a7f1cc663",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "85a6b93049595ebe9ab42b12ad88931d51e7b1400c7dbee45d1253a26920761e",
+      "recordedAt": "2026-12-17T17:40:17Z",
+      "sequence": 11,
+      "taskCompletionDigest": "ca3747d401dfe844a33d911dfdc193b6ac56cae5374d94a6351d350ce98cadb1",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -339,7 +377,8 @@
       "completedChunks": [
         "version-control",
         "theme-choice",
-        "switch-in-place"
+        "switch-in-place",
+        "inventory"
       ],
       "deliverables": [
         "Select and restore the UI version (Choose a UI version). Use one shared, keyboard-operable header control in both shells and a reachable equivalent on narrow or collapsed layouts. Show the active version. Keep the control reachable on Home, Settings and existing loading, no-workspace and error shells. Exercise reset and blocked storage.",
@@ -502,7 +541,7 @@
       ],
       "rollback": "Select Classic at once. If needed, disable the new presentation in the shared renderer and ignore its two local keys. Keep all original components, drafts, credentials, navigation settings and host state intact.",
       "startedAt": "2026-12-17T15:06:15Z",
-      "status": "implementing",
+      "status": "verifying",
       "title": "Switch versions without leaving the current page",
       "verification": [
         "Run focused shared preference tests and Desktop and Managed shell interactions. Inject blocked reads and writes, invalid values, late replies and a dirty editor. Check one visible and accessible control in each layout.",
@@ -971,5 +1010,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T17:06:58Z"
+  "updatedAt": "2026-12-17T17:40:17Z"
 }

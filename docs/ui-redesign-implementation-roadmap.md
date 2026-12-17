@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-17T17:06:58Z`
+- Updated: `2026-12-17T17:40:17Z`
 
 ## Objective
 
@@ -70,7 +70,7 @@ No high-level decision has been recorded.
 
 | Increment | Outcome | Dependencies | Status |
 | --- | --- | --- | --- |
-| 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `implementing` |
+| 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `verifying` |
 | 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `pending` |
 | 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `pending` |
 | 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `pending` |
@@ -80,7 +80,7 @@ No high-level decision has been recorded.
 ## Increment 1: Switch versions without leaving the current page
 
 - Id: `version-switch`
-- Status: `implementing`
+- Status: `verifying`
 - Dependencies: None
 
 Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell.
@@ -97,9 +97,9 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Choose a UI version**: 2 of 2 tasks complete
   - Select and restore the UI version (`version-control`): complete
   - Choose a separate appearance (`theme-choice`): complete
-- **Keep work in place**: 1 of 2 tasks complete
+- **Keep work in place**: 2 of 2 tasks complete
   - Switch while editing or waiting (`switch-in-place`): complete
-  - Freeze the functional comparison (`inventory`): planned
+  - Freeze the functional comparison (`inventory`): complete
 
 ### Deliverables
 
