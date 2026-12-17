@@ -402,7 +402,12 @@ describe("desktop page section loading", () => {
   it("defers runtime-specific Settings sections until expanded", async () => {
     const { container: c, api } = await mount(<SettingsPage />);
     expect(c.textContent).toContain("Settings");
-    expect(api.listApplicationSettingDefinitions).toHaveBeenCalledTimes(2);
+    const listDefinitions = api.listApplicationSettingDefinitions;
+    expect(listDefinitions).toHaveBeenCalledTimes(3);
+    for (const category of ["huggingface", "assistant", "models"]) {
+      expect(listDefinitions).toHaveBeenCalledWith({ category, keys: undefined });
+    }
+    expect(api.readComfyUiInstallStatus).not.toHaveBeenCalled();
     const runtimeButton = Array.from(c.querySelectorAll("button")).find(
       (button) => button.textContent?.includes("Runtime settings"),
     );
@@ -410,7 +415,8 @@ describe("desktop page section loading", () => {
       runtimeButton?.click();
       await Promise.resolve();
     });
-    expect(api.listApplicationSettingDefinitions).toHaveBeenCalledTimes(3);
+    expect(listDefinitions).toHaveBeenCalledTimes(4);
+    expect(listDefinitions).toHaveBeenCalledWith({ category: "runtime", keys: undefined });
     expect(api.readComfyUiInstallStatus).not.toHaveBeenCalled();
   });
 
