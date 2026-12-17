@@ -65,3 +65,11 @@ check on the current source keeps qualification pending. Earlier failures stay
 in their original records. The owning checks and an independent review still
 decide whether to mark the roadmap criterion complete.
 
+For final review, `summarizePortfolio` in the existing policy script takes the
+validated policy, observation lists keyed by journey ID, and the source
+fingerprint from the candidate under review. It applies the same journey checks
+to each list. An omitted journey remains pending. Each original run and evidence
+digest can contribute to only one journey. Each required check must be recorded
+on the observation itself. Keep the original host reports and review each
+evidence digest against its report before using the summary.
+

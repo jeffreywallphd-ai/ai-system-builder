@@ -108,7 +108,7 @@ function assess(policy, journey, observation, expectedSourceDigest) {
   if (observation.source_digest !== expectedSourceDigest) return "stale";
   if (status === "failed" || Object.values(checks).includes(false)) return "failed";
   if (status === "unavailable") return "unavailable";
-  if (!checksRequired.every(check => checks[check] === true) || !observation.elapsed_ms ||
+  if (!checksRequired.every(check => Object.hasOwn(checks, check) && checks[check] === true) || !observation.elapsed_ms ||
       !observation.action_calls || observation.status_polls === null || observation.clarification_count === null) return "pending";
   if (observation.elapsed_ms > journey.maximum_elapsed_ms[host] || observation.action_calls > journey.maximum_action_calls ||
       observation.status_polls > policy.maximum_status_polls || observation.clarification_count > policy.maximum_clarifications) return "failed";
@@ -139,6 +139,31 @@ export function summarizePortfolioJourney(rawPolicy, journeyId, observations, so
   const qualified = results.every(row => row.result !== "failed") && Object.values(summaries).every(host =>
     host.host_passes >= policy.minimum_host_passes && host.protocol_passes >= 1);
   return {journey: journey.id, qualification: qualified ? "evidence-satisfies-policy" : "pending", summaries, results};
+}
+
+export function summarizePortfolio(rawPolicy, observationsByJourney, sourceDigest) {
+  const policy = validatePortfolioPolicy(rawPolicy);
+  requireCondition(digestValue(sourceDigest), "Use the exact source fingerprint for the portfolio.");
+  const declaredJourneys = policy.journeys.map(journey => journey.id);
+  requireCondition(observationsByJourney && typeof observationsByJourney === "object" && !Array.isArray(observationsByJourney) &&
+    Object.keys(observationsByJourney).every(journey => declaredJourneys.includes(journey)),
+  "The portfolio must use only declared journeys.");
+
+  const runIds = new Set();
+  const receipts = new Set();
+  const journeys = declaredJourneys.map(journey => {
+    const observations = Object.hasOwn(observationsByJourney, journey) ? observationsByJourney[journey] : [];
+    const summary = summarizePortfolioJourney(policy, journey, observations, sourceDigest);
+    for (const observation of observations) {
+      requireCondition(!runIds.has(observation.run_id) && !receipts.has(observation.evidence_digest),
+        "An exact trial cannot count in more than one journey.");
+      runIds.add(observation.run_id);
+      receipts.add(observation.evidence_digest);
+    }
+    return summary;
+  });
+  const qualified = journeys.every(journey => journey.qualification === "evidence-satisfies-policy");
+  return {source_digest: sourceDigest, qualification: qualified ? "evidence-satisfies-policy" : "pending", journeys};
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
