@@ -755,12 +755,13 @@
         "dev-tools/scripts/qualification/tests/image-host-preview.unit.test.ts",
         "dev-tools/scripts/qualification/visual-composer/e2e/image-generation-host-journey.ts"
       ],
-      "currentHostSpecs": 38,
+      "currentHostSpecs": 39,
       "addedHostSpecs": [
         "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts",
         "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-assets.e2e.spec.ts",
         "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-images.e2e.spec.ts",
         "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts",
+        "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-training.e2e.spec.ts",
         "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-questions.e2e.spec.ts"
       ],
       "followup": "Inspect changed sources and additional approval, question and assistant journeys before relying on any earlier mapping. Preserve independent roadmaps and their evidence."
