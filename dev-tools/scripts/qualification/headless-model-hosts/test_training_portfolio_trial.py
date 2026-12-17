@@ -1,11 +1,16 @@
 """Local admission tests. No app, container, or model is started."""
 from copy import deepcopy
+from hashlib import sha256
+import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 import training_portfolio_trial as trial
+from windows_subprocess import background_process_options
 
 
 def approval(campaign="9" * 32, first_id=1):
@@ -32,6 +37,32 @@ def success(grant, index):
 
 
 class TrainingPortfolioTrialTests(unittest.TestCase):
+    def test_node_package_receipt_matches_the_python_admission_guard(self):
+        grant = approval()
+        fields = ("source_digest", "source_revision", "preparation_id", "package_digest", "managed_browser_digest")
+        record = {"schema_version": "headless-training-portfolio-preparation-v1", **{key: grant[key] for key in fields}}
+        producer = Path(__file__).with_name("training-portfolio-prepare.mjs").resolve().as_uri()
+        generated = subprocess.run(
+            ["node", "--input-type=module", "--eval",
+             f"import {{preparationReceiptLine}} from {json.dumps(producer)}; "
+             "import {readFileSync} from 'node:fs'; "
+             "process.stdout.write(preparationReceiptLine(JSON.parse(readFileSync(0, 'utf8'))));"],
+            input=json.dumps(record).encode("ascii"), capture_output=True, check=True, timeout=15,
+            **background_process_options(),
+        ).stdout
+
+        stdout = {"sha256": sha256(generated).hexdigest(), "bytes": len(generated), "truncated": False}
+        receipt = {"attempts": [{"check_id": trial.PREPARE_CHECK, "status": "passed", "output": {"stdout": stdout}}]}
+        manager = SimpleNamespace(current_receipt=lambda _: receipt)
+        state = {"work_items": {grant["preparation_work_id"]: {}}}
+        with patch.object(trial, "reviewed_work"), patch.object(trial.base, "read_record", return_value=record):
+            trial.check_preparation(grant, manager, state, Path(trial.DIRECTORY))
+            compact = json.dumps(record, sort_keys=True, separators=(",", ":")).encode("ascii")
+            old_output = (sha256(compact).hexdigest() + "\n").encode("ascii")
+            stdout["sha256"] = sha256(old_output).hexdigest()
+            with self.assertRaisesRegex(ValueError, "package-build-output"):
+                trial.check_preparation(grant, manager, state, Path(trial.DIRECTORY))
+
     def test_four_fixed_slots_use_separate_reviewed_host_authority(self):
         grant = approval()
         self.assertEqual(trial.read_grant(grant, trial.base.digest(grant)), grant)

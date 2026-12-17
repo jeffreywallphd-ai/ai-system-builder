@@ -7,6 +7,12 @@ import {hash, ordinary, writeFresh} from "../../../helpers/native-qualification/
 import {assertAssetSystemSourceIdentity, readAssetSystemSourceIdentity} from "../asset-system-source-identity.mjs";
 import {fixedManagedBrowserDigest, fixedTrainingPackageDigest} from "./training-portfolio-admission.mjs";
 
+export function preparationReceiptLine(record) {
+  const canonical = Object.fromEntries(Object.entries(record).sort(([left], [right]) => left < right ? -1 : 1));
+  // Match control_plane.storage.canonical_bytes for this fixed, flat ASCII record.
+  return hash(Buffer.from(JSON.stringify(canonical, null, 2) + "\n")) + "\n";
+}
+
 /** Builds only the usual Desktop package and static Managed client. The
  * reviewed preparation receipt is required by the separate attempt guard. */
 async function prepare() {
@@ -44,13 +50,14 @@ async function prepare() {
     preparation_id: id, package_digest: pkg, managed_browser_digest: browser,
   };
   await writeFresh(path.join(preparation, "prepared.json"), record, 4096);
-  const canonical = Object.fromEntries(Object.entries(record).sort(([left], [right]) => left < right ? -1 : 1));
-  process.stdout.write(hash(Buffer.from(JSON.stringify(canonical))) + "\n");
+  process.stdout.write(preparationReceiptLine(record));
 }
 
-void prepare().catch(error => {
-  const stages = ["package", "build:thin-client"];
-  const stage = stages.includes(error?.cause) ? error.cause : "preparation";
-  process.stderr.write(JSON.stringify({status: "unconfirmed", stage}) + "\n");
-  process.exitCode = 1;
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  void prepare().catch(error => {
+    const stages = ["package", "build:thin-client"];
+    const stage = stages.includes(error?.cause) ? error.cause : "preparation";
+    process.stderr.write(JSON.stringify({status: "unconfirmed", stage}) + "\n");
+    process.exitCode = 1;
+  });
+}

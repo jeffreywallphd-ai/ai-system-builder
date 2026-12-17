@@ -85,6 +85,8 @@ file ownership and refusal paths without starting an app. The preparation
 check builds the Desktop package and Managed browser app from the same
 candidate. It records a digest for each build. The agent must review the
 preparation receipt before requesting authority to run either app.
+The build check prints the digest of the canonical preparation record. The
+admission guard compares that output before an attempt can start.
 
 The approved attempt set binds that receipt, both build outputs, and four
 unique attempt IDs to the exact source. Run the two Desktop attempts before
