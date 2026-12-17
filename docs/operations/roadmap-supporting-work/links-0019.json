@@ -1044,6 +1044,37 @@
       "limitations": [
         "These deterministic tests reject mismatched observations. They do not establish packaged host training, resource or original worker cleanup."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-training-committed-approvals",
+      "work_criteria": [
+        "wait-for-the-original-approval",
+        "training-preferences-grant-no-permission"
+      ],
+      "receipt_digest": "cbed364375b3430e89eff804bbf43446ad8c736741b1fe7254093fd4e5e2bd7d",
+      "review_digest": "6aa1df55b171c444c7b63aeaf540c03e7434767bc3a451e3da65fc3e223beb4e",
+      "scope": "The training portfolio checks the exact saved approval before starting training or Save. Both local provider modes request missing training preferences in one bounded app form.",
+      "limitations": [
+        "The post-answer denial is supplied by the local fixture. The original approval owners and actual Desktop and Managed training require separate evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-asset-protocol-refusals",
+      "work_criteria": [
+        "asset-provider-protocol-preserves-refusals"
+      ],
+      "receipt_digest": "5464c23fc70f528d80dd8905f9921ccc66fb43c0c85648d8491aaea90fa4663d",
+      "review_digest": "4252f58c5cda3928b68d6f05677c718872a3f70975a4bdc98ebe41b1558dd63f",
+      "scope": "The local provider cases preserve refusals for a missing asset, a different workspace and an unapproved release. A missing destination produces one bounded question while release preparation waits.",
+      "limitations": [
+        "The fixtures supply local responses. Submitting the answer and publishing a tested release in both actual hosts need separate evidence."
+      ]
     }
   ]
 }

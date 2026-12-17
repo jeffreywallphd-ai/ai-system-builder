@@ -9573,6 +9573,48 @@
           "This check uses sample replies. The agent must still run the real training and cleanup tests in both apps."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "94c54f9c4023ae8bda8647a84061736b385179b866226bba1d3dae6b9c35e69d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "In local tests, training and Save each waited for their own saved approval.",
+          "The app showed one form when the test request needed training limits. Entering the test answers still left approval required."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1bd1e2ebf816d73f98791cecca6d8ea81a87e9036938cdb368289d46c0249884",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still run and check the complete training and Save process in both apps."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "0a70384ca839cabb28639d1e4d556961fa41b6a45815da7bab5721d5520620bc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "In local tests, the assistant stopped after the app refused a missing asset, a destination outside the request, or a release still awaiting approval.",
+          "When the test request had no destination, the app asked one question and held the release."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9d3f22df9355364d5298bf6019211ffa7a2db69c40feb72580d93b7f98e363ff",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still verify the answer and test the real publishing process in both apps."
+        ]
+      }
     }
   ]
 }
