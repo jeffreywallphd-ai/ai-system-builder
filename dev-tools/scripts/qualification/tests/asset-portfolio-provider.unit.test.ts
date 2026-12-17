@@ -3,8 +3,9 @@ import {randomUUID} from "node:crypto";
 import test, {type TestContext} from "node:test";
 import {createOpenAIFrontierAssistantAdapter} from "../../../../modules/adapters/model/frontier/createOpenAIFrontierAssistantAdapter";
 import {createHeadlessToolBroker} from "../../../../modules/adapters/transport/headless-mcp/createHeadlessToolBroker";
-import {createHeadlessQuestionToolBroker, HEADLESS_QUESTION_TOOL_NAME} from "../../../../modules/application/services/headless-user-input/headless-question-tool-broker";
+import {HEADLESS_QUESTION_TOOL_NAME} from "../../../../modules/application/services/headless-user-input/headless-question-tool-broker";
 import {createHeadlessUserInputService} from "../../../../modules/application/services/headless-user-input/headless-user-input.service";
+import {composeInAppQuestionToolView, composeInAppQuestionTurn} from "../../../../modules/hosts/shared/composition/composeInAppQuestionTurn";
 import type {HeadlessToolDescription} from "../../../../modules/application/ports/headless-tools";
 import {HEADLESS_USER_INPUT_VERSION, isHeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
 import {createOrganizationId} from "../../../../modules/contracts/organization";
@@ -89,26 +90,28 @@ for (const managed of [false, true]) for (const scenario of cases) {
 }
 
 for (const managed of [false, true]) {
-  test(`${managed ? "server" : "Desktop"} Asset protocol holds release preparation while one destination question is pending`, async t => {
+  test(`${managed ? "server" : "Desktop"} Asset protocol waits for the destination answer and grants no publication permission`, async t => {
     let issued = 0;
     let forwarded = 0;
     const service = createHeadlessUserInputService({now: () => 1000, issueId() {issued++; return randomUUID();}});
-    const turn = service.bind({...scope, key: {}, organizationId: createOrganizationId("asset-portfolio-fixture"), principalId: "operator.synthetic",
-      registeredClientId: randomUUID(), sessionId: randomUUID(), turnId: randomUUID(), deadline: 4000, isCurrent: () => true});
-    assert.ok(turn);
-    t.after(() => turn.withdraw());
-    const original = createHeadlessToolBroker({managed, enablePlanReview: true, async forward() {
+    const owner = {...scope, key: {}, organizationId: createOrganizationId("asset-portfolio-fixture"), principalId: "operator.synthetic",
+      registeredClientId: randomUUID(), sessionId: randomUUID(), turnId: randomUUID(), deadline: 4000, isCurrent: () => true};
+    const original = createHeadlessToolBroker({managed, enablePlanReview: true, async forward(request) {
       forwarded++;
+      assert.equal(request.operation, "plan.run-step");
+      assert.deepEqual(request.input, pendingStep);
       return {ok: false, code: "headless.forbidden"};
     }});
     const destinationField = {id: "workspace", kind: "resource", label: "Destination workspace", required: true,
       choices: [{id: "current", label: "Inventory workspace"}, {id: "test", label: "Testing workspace"}]};
-    const broker = createHeadlessQuestionToolBroker({broker: original, turn, isCurrent: () => true, templates: [{id: "workspace",
+    const turn = composeInAppQuestionTurn({store: service, owner, broker: original, now: () => 1000, templates: [{id: "workspace",
       proposal: {kind: "form", purpose: "resource-selection", title: "Choose a destination workspace", explanation: "Choose where to prepare the release.",
         fields: [destinationField]}}]});
-    assert.ok(broker);
+    const broker = composeInAppQuestionToolView(original, owner.isCurrent);
+    assert.ok(turn && broker);
+    t.after(() => {turn.withdraw(); service.close();});
     const tool = HEADLESS_QUESTION_TOOL_NAME;
-    const tools = broker.describe({toolNames: [tool, "aisb_read_system"], guideIds: []})?.tools;
+    const tools = broker.describe({toolNames: [tool, "aisb_read_system", "aisb_run_approved_build_step"], guideIds: []})?.tools;
     assert.ok(tools);
     const {session, control, protocol, waitForRequest} = providerFixture(t, tools, "Ask for the destination workspace when it is missing.");
     const missingDestination = "Reuse the selected assets to build and test an inventory form. I have not chosen a workspace to receive the release.";
@@ -118,20 +121,47 @@ for (const managed of [false, true]) {
     const response = await pending;
     assert.equal(response.kind, "tool-call");
     const questionCall = {name: response.call.name, argumentsJson: response.call.argumentsJson};
-    const questionResult = await broker.call(questionCall, control);
-    assert.equal(questionResult.kind, "reply");
-    assert.equal(questionResult.isError, false);
-    const shown = turn.read();
+    const invocation = turn.prepare(questionCall, control);
+    assert.ok(invocation);
+    const waiting = invocation.invoke();
+    await new Promise<void>(resolve => setImmediate(resolve));
+    const shown = turn.read(control);
     assert.equal(shown.kind, "pending");
     assert.equal(shown.question.kind, "form");
     assert.deepEqual(shown.question.fields, [destinationField]);
-    assert.deepEqual(JSON.parse(questionResult.resultJson), {ok: true, version: HEADLESS_USER_INPUT_VERSION,
-      inputRequired: {templateId: "workspace", target: shown.question.target}});
-    const proposedRelease = {name: "aisb_read_system", argumentsJson: JSON.stringify({...scope, releaseRequest})};
-    assert.deepEqual(await broker.call(proposedRelease, control), {kind: "not-dispatched", code: "headless.busy"});
-    assert.deepEqual(await broker.call(questionCall, control), questionResult);
+    assert.equal(await invocation.isSettled(), false);
+    assert.equal(turn.prepare(questionCall, control), undefined, "The pending question cannot be replaced.");
     assert.equal(issued, 1);
     assert.equal(forwarded, 0);
     assert.equal(protocol.snapshot().calls, 1);
+
+    const answer = {version: HEADLESS_USER_INPUT_VERSION, target: shown.question.target, kind: "answer" as const,
+      values: [{fieldId: "workspace", value: "current"}]};
+    assert.equal(turn.submit(answer, control).kind, "recorded");
+    const questionResult = await waiting;
+    assert.equal(questionResult.kind, "reply");
+    assert.equal(questionResult.isError, false);
+    const acceptedAnswer = {ok: true, version: HEADLESS_USER_INPUT_VERSION,
+      inputResponse: {target: shown.question.target, status: "answered", values: answer.values}};
+    assert.deepEqual(JSON.parse(questionResult.resultJson), acceptedAnswer);
+    assert.equal(await invocation.isSettled(), true);
+    assert.equal(forwarded, 0);
+
+    const resume = session.reply({kind: "tool-result", callId: response.call.id, resultJson: questionResult.resultJson, isError: false}, control);
+    await waitForRequest();
+    assert.deepEqual(protocol.snapshot().result, acceptedAnswer);
+    protocol.tool("aisb_run_approved_build_step", JSON.stringify(pendingStep));
+    const proposed = await resume;
+    assert.equal(proposed.kind, "tool-call");
+    const denied = await broker.call({name: proposed.call.name, argumentsJson: proposed.call.argumentsJson}, control);
+    assert.equal(denied.kind, "reply");
+    assert.equal(denied.isError, true);
+    assert.deepEqual(JSON.parse(denied.resultJson), {ok: false, code: "headless.forbidden"});
+    const terminal = session.reply({kind: "tool-result", callId: proposed.call.id, resultJson: denied.resultJson, isError: true}, control);
+    await waitForRequest();
+    protocol.text();
+    assert.equal((await terminal).kind, "message");
+    assert.equal(await session.isSettled(), true);
+    assert.equal(forwarded, 1);
   });
 }
