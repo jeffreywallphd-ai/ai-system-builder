@@ -654,6 +654,36 @@
       "limitations": [
         "Desktop and server approval connections still need their own tests. This evidence supports the workspace task and leaves task and criterion completion pending."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-desktop-workspace-plan-review-r2",
+      "work_criteria": [
+        "workspace-plan-review-bound"
+      ],
+      "receipt_digest": "529018b4ad55930322638b391020f5752f06f1979db8d0e9f9ab8450cbfd81b6",
+      "review_digest": "8e42694271f9b45b357081f14e1a0e21aaa6a5c0b001cf889893313b8e6e9738",
+      "scope": "The original approval flow validates one exact workspace change and shows the action and permissions in the popup and chat. Its decision record preserves approval, denial, and revocation.",
+      "limitations": [
+        "Desktop and server entry and execution paths still need their own tests. This evidence supports the workspace task and leaves task and criterion completion pending."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-desktop-workspace-plan-review-r2",
+      "work_criteria": [
+        "workspace-plan-review-bound"
+      ],
+      "receipt_digest": "529018b4ad55930322638b391020f5752f06f1979db8d0e9f9ab8450cbfd81b6",
+      "review_digest": "8e42694271f9b45b357081f14e1a0e21aaa6a5c0b001cf889893313b8e6e9738",
+      "scope": "The original approval flow validates one exact workspace change and shows the action and permissions in the popup and chat. Its decision record preserves approval, denial, and revocation.",
+      "limitations": [
+        "Desktop and server entry and execution paths still need their own tests. This evidence supports the workspace task and leaves task and criterion completion pending."
+      ]
     }
   ]
 }
