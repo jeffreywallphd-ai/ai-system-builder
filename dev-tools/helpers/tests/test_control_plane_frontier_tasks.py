@@ -189,6 +189,18 @@ class RagPortfolioRoutingTests(unittest.TestCase):
         self.assertNotIn(catalog.HEADLESS_RAG_PORTFOLIO_CONTROLLER, fallback["control-plane"]["argv"])
 
 
+class TrainingPortfolioRoutingTests(unittest.TestCase):
+    def test_training_observation_runs_existing_workflow_tests_and_types_without_a_model_host(self):
+        scope = catalog.HEADLESS_TRAINING_PORTFOLIO_SCOPE
+        required = ["documentation", "agent-support"]
+        checks = selected(paths=scope, required=required)
+        self.assertEqual(set(checks), catalog.HEADLESS_TRAINING_PORTFOLIO_CHECKS)
+        self.assertEqual(checks[catalog.HEADLESS_TRAINING_PORTFOLIO_UNIT]["argv"][-1], catalog.HEADLESS_TRAINING_PORTFOLIO_TEST)
+        self.assertIn(catalog.HEADLESS_TRAINING_PORTFOLIO_OBSERVATION, checks[catalog.HEADLESS_TRAINING_PORTFOLIO_TYPES]["argv"])
+        self.assertIn(catalog.HEADLESS_TRAINING_PORTFOLIO_CONTROLLER, checks["control-plane"]["argv"])
+        for paths in ((*scope, "apps/thin-client/src/App.tsx"), scope[1:]):
+            fallback = selected(paths=paths, required=required)
+            self.assertNotIn(catalog.HEADLESS_TRAINING_PORTFOLIO_CONTROLLER, fallback["control-plane"]["argv"])
 class SystemPortfolioRoutingTests(unittest.TestCase):
     def test_exact_system_portfolio_selects_the_original_form_host_checks_and_no_model_profiles(self):
         scope = catalog.HEADLESS_SYSTEM_PORTFOLIO_SCOPE

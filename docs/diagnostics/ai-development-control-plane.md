@@ -6469,6 +6469,19 @@ status through rebuild, and independent request-scope withdrawal after window
 revocation. A missing memory observation remains empty. The provider protocol
 checks use the existing synthetic transport and keep native execution separate.
 
+The training portfolio observation check uses the shared training workflow with
+synthetic replies. Separate calls count actions and status polls. It checks for
+an explicit denial before approval, candidate access after withdrawal, observed
+training progress and separately approved Save. The test profile uses the
+original early 200 ms polling interval and then checks every three seconds,
+within the existing deadline and the approved portfolio poll budget. The normal
+training fixture retains its original polling interval.
+
+`headless-training-portfolio-observation-unit` runs the original workflow tests
+and the synthetic portfolio cases. The paired strict TypeScript check and this
+profile run no model, use no provider and supply no worker, packaged-host or
+parent qualification. Actual training, safe cleanup and host measurements still
+need their guarded trial evidence. Accuracy remains outside these workflow tests.
 The asset-to-release portfolio uses `node --import tsx dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.mts <desktop|managed> --repeat`.
 It uses the original secured form, saved revisions, Build, eight fixed System
 tests, and separately approved workspace publication. It checks the exact

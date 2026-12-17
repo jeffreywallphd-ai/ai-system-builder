@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
+import {createPortfolioObservationClock} from "../visual-composer/headless-portfolio-observations";
+import policy from "../../../../docs/operations/headless-portfolio-qualification-policy.json";
+import {exercisePublicTrainingWorkflow, type PublicTrainingWorkflowOptions} from "./public-training-workflow";
+
+type TrainingToolCall<T> = (name: string, input: Record<string, unknown>) => Promise<T>;
+
+/** The shared training driver already owns dispatch. Observe its numeric timing and call count only. */
+export function observeTrainingPortfolio(now?: () => number) {
+  const clock = createPortfolioObservationClock(now);
+  const wrap = <T>(call: TrainingToolCall<T>): TrainingToolCall<T> => (name, input) => {
+    const selection = input.selection as {kind?: unknown} | undefined;
+    if (name === "aisb_model_workflow" && selection?.kind === "training-task") clock.poll();
+    else clock.action();
+    return call(name, input);
+  };
+  return {wrap, finish: clock.finish};
+}
+
+/** Only a closed authorization denial is evidence that admission prevented an effect. */
+export function assertTrainingPortfolioScopeDenial(raw: unknown) {
+  const reply = readStrictPassiveRecord(raw, ["ok", "code"]);
+  assert.ok(Object.keys(reply).length === 2 && reply.ok === false && reply.code === "headless.forbidden",
+    "The exact scope was not authoritatively denied.");
+}
+
+export function trainingPortfolioMetricsWithinPolicy(host: "desktop" | "managed",
+  measured: ReturnType<ReturnType<typeof observeTrainingPortfolio>["finish"]>, peakHostMiB: number | null) {
+  const journey = policy.journeys.find(item => item.id === "bounded-tiny-training");
+  return Boolean(journey && measured.elapsedMs !== null && Number.isSafeInteger(measured.elapsedMs) &&
+    measured.elapsedMs > 0 && measured.elapsedMs <= journey.maximum_elapsed_ms[host] &&
+    Number.isSafeInteger(measured.actionCalls) && measured.actionCalls > 0 && measured.actionCalls <= journey.maximum_action_calls &&
+    Number.isSafeInteger(measured.statusPolls) && measured.statusPolls > 0 && measured.statusPolls <= policy.maximum_status_polls &&
+    peakHostMiB !== null && Number.isSafeInteger(peakHostMiB) && peakHostMiB > 0);
+}
+
+export interface TrainingPortfolioProbes {
+  readonly callBeforeApproval: TrainingToolCall<unknown>;
+  readonly callAfterWithdrawal: TrainingToolCall<unknown>;
+  readonly withdraw: () => Promise<void>;
+}
+
+export function trainingPortfolioPollInterval(completedPolls: number): 200 | 3000 {
+  return completedPolls < 20 ? 200 : 3000;
+}
+
+/** Drive the original public sequence with one denial at each exact approval boundary. */
+export async function exerciseTrainingPortfolioWorkflow(options: PublicTrainingWorkflowOptions, probes: TrainingPortfolioProbes,
+  now?: () => number) {
+  assert.ok(options.facts.observations === 0 && options.facts.progressObservations === 0,
+    "Each portfolio case must observe a fresh training task.");
+  const observation = observeTrainingPortfolio(now);
+  const callBeforeApproval = observation.wrap(probes.callBeforeApproval);
+  const callAfterWithdrawal = observation.wrap(probes.callAfterWithdrawal);
+  const pending = new Map<string, {workspaceId: unknown; hostIncarnationId: unknown; approvalRevision: number}>();
+  const proposedFingerprints = new Set<string>();
+  let candidate: Record<string, unknown> | undefined;
+  let provedPreapprovalDenials = 0;
+  const call = observation.wrap(async (name, input) => {
+    if (name === "aisb_request_build_plan_approval") {
+      const {fingerprint, workspaceId, hostIncarnationId} = input;
+      assert.ok(typeof fingerprint === "string" && /^[a-f0-9]{64}$/.test(fingerprint));
+      assert.ok(!proposedFingerprints.has(fingerprint), "Training and Save need distinct plan fingerprints.");
+      proposedFingerprints.add(fingerprint);
+      const reply = await options.call(name, input);
+      assert.ok(reply.status === "pending" && reply.revision === 1,
+        "A newly submitted plan must enter its initial pending revision.");
+      pending.set(fingerprint, {workspaceId, hostIncarnationId, approvalRevision: reply.revision});
+      return reply;
+    }
+    const selection = input.selection as {kind?: unknown} | undefined;
+    if (name === "aisb_model_workflow" && selection?.kind === "completed-training") {
+      assert.ok(candidate === undefined);
+      candidate = structuredClone(input);
+    }
+    return options.call(name, input);
+  });
+  const saved = await exercisePublicTrainingWorkflow({
+    ...options,
+    call,
+    trainingPollInterval: trainingPortfolioPollInterval,
+    async approve(fingerprint, kind) {
+      const scope = pending.get(fingerprint);
+      assert.ok(scope, "Training and Save require their own pending approval");
+      const before = await callBeforeApproval("aisb_run_approved_build_step", {...scope, fingerprint, step: 1});
+      assertTrainingPortfolioScopeDenial(before);
+      provedPreapprovalDenials++;
+      pending.delete(fingerprint);
+      await options.approve(fingerprint, kind);
+    },
+  });
+  assert.ok(candidate && provedPreapprovalDenials === 2 && pending.size === 0);
+  assert.ok(options.facts.progressObservations > 0, "Training must publish bounded progress for the original task");
+  await probes.withdraw();
+  assertTrainingPortfolioScopeDenial(await callAfterWithdrawal("aisb_model_workflow", candidate));
+  const measured = observation.finish();
+  assert.equal(measured.statusPolls, options.facts.observations);
+  return {saved, observation: measured, provedPreapprovalDenials, candidateReadWithdrawn: true};
+}

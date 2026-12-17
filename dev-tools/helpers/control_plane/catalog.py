@@ -64291,6 +64291,18 @@ HEADLESS_RAG_PORTFOLIO_SCOPE = (*HEADLESS_RAG_PORTFOLIO_GUARDS, HEADLESS_RAG_POR
 HEADLESS_RAG_PORTFOLIO_PROFILES = {"headless-context-portfolio-replies", "headless-context-portfolio-desktop", "headless-context-portfolio-managed"}
 HEADLESS_RAG_PORTFOLIO_CHECKS = HEADLESS_RAG_PORTFOLIO_PROFILES | {"control-plane", "documentation", "agent-support"}
 HEADLESS_RAG_PORTFOLIO_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.RagPortfolioRoutingTests"
+HEADLESS_TRAINING_PORTFOLIO_DIR = "dev-tools/scripts/qualification/headless-model-hosts"
+HEADLESS_TRAINING_PORTFOLIO_OBSERVATION = f"{HEADLESS_TRAINING_PORTFOLIO_DIR}/headless-training-portfolio-observation.ts"
+HEADLESS_TRAINING_PORTFOLIO_WORKFLOW = f"{HEADLESS_TRAINING_PORTFOLIO_DIR}/public-training-workflow.ts"
+HEADLESS_TRAINING_PORTFOLIO_TEST = f"{HEADLESS_TRAINING_PORTFOLIO_DIR}/public-training-workflow.unit.test.ts"
+HEADLESS_TRAINING_PORTFOLIO_SCOPE = (HEADLESS_TRAINING_PORTFOLIO_OBSERVATION, HEADLESS_TRAINING_PORTFOLIO_WORKFLOW,
+    HEADLESS_TRAINING_PORTFOLIO_TEST, "docs/diagnostics/ai-development-control-plane.md", "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py")
+HEADLESS_TRAINING_PORTFOLIO_UNIT = "headless-training-portfolio-observation-unit"
+HEADLESS_TRAINING_PORTFOLIO_TYPES = "headless-training-portfolio-observation-types"
+HEADLESS_TRAINING_PORTFOLIO_CHECKS = {HEADLESS_TRAINING_PORTFOLIO_UNIT, HEADLESS_TRAINING_PORTFOLIO_TYPES,
+    "control-plane", "documentation", "agent-support"}
+HEADLESS_TRAINING_PORTFOLIO_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.TrainingPortfolioRoutingTests"
 HEADLESS_SYSTEM_PORTFOLIO_RUNNER = "dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.mts"
 HEADLESS_SYSTEM_PORTFOLIO_HELPER = "dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.ts"
 HEADLESS_SYSTEM_PORTFOLIO_TEST = "dev-tools/scripts/qualification/tests/headless-system-portfolio.unit.test.ts"
@@ -64371,6 +64383,18 @@ PUBLISHED_FORM_CHECKS.update({
         "sources": HEADLESS_RAG_PORTFOLIO_SCOPE,
         "command": ("--import", "tsx", HEADLESS_RAG_PORTFOLIO_RUNNER, "managed", "--repeat"),
         "timeout": 1500,
+    },
+    HEADLESS_TRAINING_PORTFOLIO_UNIT: {
+        "sources": HEADLESS_TRAINING_PORTFOLIO_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", HEADLESS_TRAINING_PORTFOLIO_TEST),
+        "timeout": 90,
+    },
+    HEADLESS_TRAINING_PORTFOLIO_TYPES: {
+        "sources": HEADLESS_TRAINING_PORTFOLIO_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--resolveJsonModule", "--lib", "ES2021,DOM",
+            HEADLESS_TRAINING_PORTFOLIO_OBSERVATION, HEADLESS_TRAINING_PORTFOLIO_TEST),
+        "timeout": 90,
     },
     "headless-system-portfolio-tests": {
         "sources": HEADLESS_SYSTEM_PORTFOLIO_SCOPE,
@@ -69720,6 +69744,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else HEADLESS_RAG_PORTFOLIO_PROFILES
             covered[name] = sorted(set(covered[name]) & HEADLESS_RAG_PORTFOLIO_CHECKS | related)
+    if (HEADLESS_TRAINING_PORTFOLIO_OBSERVATION in paths and set(paths) <= set(HEADLESS_TRAINING_PORTFOLIO_SCOPE)
+            and explicit_required <= HEADLESS_TRAINING_PORTFOLIO_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, HEADLESS_TRAINING_PORTFOLIO_SCOPE)):
+        selected = [check for check in checks if check["id"] in HEADLESS_TRAINING_PORTFOLIO_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_TRAINING_PORTFOLIO_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py")
+                       else {HEADLESS_TRAINING_PORTFOLIO_UNIT, HEADLESS_TRAINING_PORTFOLIO_TYPES})
+            covered[name] = sorted(set(covered[name]) & HEADLESS_TRAINING_PORTFOLIO_CHECKS | related)
     if (HEADLESS_SYSTEM_PORTFOLIO_RUNNER in paths and set(paths) <= set(HEADLESS_SYSTEM_PORTFOLIO_SCOPE)
             and explicit_required <= HEADLESS_SYSTEM_PORTFOLIO_CHECKS - {"control-plane"}
             and _DeferredSupport(root, HEADLESS_SYSTEM_PORTFOLIO_SCOPE)

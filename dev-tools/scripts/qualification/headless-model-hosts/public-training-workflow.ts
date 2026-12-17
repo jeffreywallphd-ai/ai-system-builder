@@ -96,6 +96,7 @@ export interface PublicTrainingWorkflowOptions {
   readonly call: (name: string, input: Record<string, unknown>) => Promise<any>;
   readonly approve: (fingerprint: string, kind: "training" | "save") => Promise<void>;
   readonly phase: (stage: PublicModelHostStage) => void;
+  readonly trainingPollInterval?: (completedPolls: number) => 200 | 3000;
   readonly facts: {observations: number; progressObservations: number};
   readonly workspaceId: string;
   readonly modelRecordId: string;
@@ -135,7 +136,11 @@ export async function exercisePublicTrainingWorkflow(options: PublicTrainingWork
     facts.observations++; assert.ok(facts.observations <= 10000);
     if (status.state === "running" && typeof status.percent === "number") facts.progressObservations++;
     if (!["queued", "running"].includes(status.state)) break;
-    await new Promise(done => setTimeout(done, 200));
+    const interval = options.trainingPollInterval?.(facts.observations) ?? 200;
+    assert.ok(interval === 200 || interval === 3000, "The training status poll interval is unsupported.");
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    await new Promise(done => setTimeout(done, Math.min(interval, remaining)));
   } while (Date.now() < deadline);
   assert.equal(status.state, "succeeded", "The original public training task did not succeed.");
   phase("candidate");

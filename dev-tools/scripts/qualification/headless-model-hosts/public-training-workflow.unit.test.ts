@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {exerciseTrainingPortfolioWorkflow, trainingPortfolioMetricsWithinPolicy, trainingPortfolioPollInterval} from "./headless-training-portfolio-observation";
 import test from "node:test";
 import {createPublicTrainingRuntimeDiagnostics, exercisePublicTrainingWorkflow, type PublicTrainingWorkflowOptions} from "./public-training-workflow";
 import {PUBLIC_MODEL_HOST_CPU_LIMITS, checkedPublicTrainingRuntimeDiagnostic, preparePublicModelHostObservation,
@@ -175,4 +176,98 @@ test("Save refusal does not submit a Save effect or repeat the training start", 
 for (const mode of ["failed-training", "empty-candidate"] as const) test(mode + " cannot supply a Save or synthetic success", async () => {
   const f = fixture(mode); await assert.rejects(exercisePublicTrainingWorkflow(f.options));
   assert.deepEqual(f.effects, ["training"]); assert.equal(f.approved.length, 1);
+});
+
+test("the portfolio measures the original Tiny workflow and proves denial before approvals and after withdrawal", async () => {
+  const {options, approved, effects} = fixture();
+  const original = options.call;
+  let pendingReads = 0;
+  let withdrew = false;
+  const result = await exerciseTrainingPortfolioWorkflow({...options, async call(name, input) {
+    const value = await original(name, input);
+    return name === "aisb_request_build_plan_approval" ? {...value, revision: 1} : value;
+  }}, {
+    async callBeforeApproval(name, input) {
+      assert.equal(name, "aisb_run_approved_build_step");
+      assert.equal(input.workspaceId, options.workspaceId);
+      assert.equal(input.approvalRevision, 1);
+      assert.equal(approved.length, pendingReads++);
+      assert.ok(!approved.includes(input.fingerprint as string));
+      return {ok: false, code: "headless.forbidden"};
+    },
+    async withdraw() {assert.deepEqual(effects, ["training", "save"]); withdrew = true;},
+    async callAfterWithdrawal(name, input) {
+      assert.ok(withdrew);
+      assert.equal(name, "aisb_model_workflow");
+      assert.deepEqual(input.selection, {kind: "completed-training", task: {kind: "plan-step", fingerprint: "a".repeat(64), step: 1}, mode: "current-files"});
+      return {ok: false, code: "headless.forbidden"};
+    },
+  });
+  assert.equal(result.saved.modelRecordId, "model.saved");
+  assert.equal(result.provedPreapprovalDenials, 2);
+  assert.equal(result.candidateReadWithdrawn, true);
+  assert.equal(result.observation.statusPolls, 3);
+  assert.ok(trainingPortfolioMetricsWithinPolicy("desktop", result.observation, 256));
+  assert.equal(trainingPortfolioMetricsWithinPolicy("desktop", result.observation, null), false);
+});
+
+test("an unavailable approval probe cannot count as an authoritative denial or start training", async () => {
+  const {options, effects} = fixture();
+  const original = options.call;
+  await assert.rejects(exerciseTrainingPortfolioWorkflow({...options, async call(name, input) {
+    const value = await original(name, input);
+    return name === "aisb_request_build_plan_approval" ? {...value, revision: 1} : value;
+  }}, {
+    async callBeforeApproval() {return {ok: false, code: "headless.unavailable"};},
+    async withdraw() {assert.fail("There is no accepted workflow to retire");},
+    async callAfterWithdrawal() {assert.fail("There is no accepted candidate to read");},
+  }));
+  assert.deepEqual(effects, []);
+});
+
+test("a repeated training approval fingerprint cannot authorize Save", async () => {
+  const {options, effects, approved} = fixture();
+  const original = options.call;
+  const trainingFingerprint = "a".repeat(64);
+  let approvalRequests = 0;
+  let approvalProbes = 0;
+  await assert.rejects(exerciseTrainingPortfolioWorkflow({...options, async call(name, input) {
+    if (name === "aisb_request_build_plan_approval") approvalRequests++;
+    const reply = await original(name, input);
+    if (name === "aisb_preview_build_plan") return {fingerprint:trainingFingerprint};
+    return name === "aisb_request_build_plan_approval" ? {...reply, revision:1} : reply;
+  }}, {
+    async callBeforeApproval() {approvalProbes++; return {ok:false, code:"headless.forbidden"};},
+    async withdraw() {assert.fail("The unapproved Save must not reach candidate retirement.");},
+    async callAfterWithdrawal() {assert.fail("There is no completed portfolio result.");},
+  }), /Training and Save need distinct plan fingerprints/);
+  assert.equal(approvalRequests, 1);
+  assert.equal(approvalProbes, 1);
+  assert.deepEqual(approved, [trainingFingerprint]);
+  assert.deepEqual(effects, ["training"]);
+});
+
+test("the training observation refuses missing and over-budget measurements", () => {
+  const maximum = {elapsedMs:690_000, actionCalls:96, statusPolls:240};
+  assert.equal(trainingPortfolioMetricsWithinPolicy("managed", maximum, 256), true);
+  for (const observed of [{...maximum, elapsedMs:690_001}, {...maximum, actionCalls:97},
+    {...maximum, statusPolls:241}, {...maximum, statusPolls:0}, {...maximum, elapsedMs:null}]) {
+    assert.equal(trainingPortfolioMetricsWithinPolicy("managed", observed, 256), false);
+  }
+  assert.equal(trainingPortfolioMetricsWithinPolicy("managed", maximum, null), false);
+});
+
+test("the training portfolio checks early progress and stays within its poll budget for the full worker window", () => {
+  assert.equal(trainingPortfolioPollInterval(1), 200);
+  assert.equal(trainingPortfolioPollInterval(19), 200);
+  assert.equal(trainingPortfolioPollInterval(20), 3000);
+  let elapsedMs = 0;
+  let polls = 0;
+  while (elapsedMs < PUBLIC_MODEL_HOST_CPU_LIMITS.maximumDurationSeconds * 1000) {
+    polls++;
+    elapsedMs += trainingPortfolioPollInterval(polls);
+  }
+  assert.ok(trainingPortfolioMetricsWithinPolicy("managed", {
+    elapsedMs: PUBLIC_MODEL_HOST_CPU_LIMITS.maximumDurationSeconds * 1000, actionCalls:18, statusPolls:polls,
+  }, 256));
 });
