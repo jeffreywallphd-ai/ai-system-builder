@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-17T18:27:50Z`
+- Updated: `2026-12-17T18:43:04Z`
 
 ## Objective
 
@@ -150,8 +150,8 @@ Make Home, navigation, feedback, settings and assistance consistent in both clie
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Navigate and select workspaces**: 0 of 4 tasks complete
-  - Separate the two headers (`split-shell`): planned
+- **Navigate and select workspaces**: 1 of 4 tasks complete
+  - Separate the two headers (`split-shell`): complete
   - Recover a failed Desktop page load (`lazy-recovery`): planned
   - Select the correct workspace (`workspace-gates`): planned
   - Restyle Home and shared controls (`home-destinations`): planned

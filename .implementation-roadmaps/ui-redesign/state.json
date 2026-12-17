@@ -125,6 +125,39 @@
         "reviewDigest": "0b5854e9772042ecc2346998368ce7fb00d7f96da63a1931ae74ef307c2ae27b",
         "workId": "ui-redesign-access-inventory"
       }
+    },
+    {
+      "areas": [
+        "Shared navigation",
+        "Workspace selector and page tools",
+        "Compact, wide and collapsed layouts"
+      ],
+      "chunkId": "split-shell",
+      "completedAt": "2026-12-17T18:43:04Z",
+      "criteriaIds": [
+        "navigation",
+        "visual-contract",
+        "security-workspace"
+      ],
+      "documentation": [
+        "Updated the shared application styles guide with ownership, focus and responsive layout rules."
+      ],
+      "feedbackAddressed": [],
+      "id": "workspace-shell-split-shell",
+      "incrementId": "workspace-shell",
+      "summary": "Desktop and Managed now place the brand and workspace above wide navigation, with a separate page toolbar. The compact keyboard menu, Classic and original mounted controls remain available.",
+      "tests": [
+        "Passed both registered shell profiles, assistant Node and interaction checks, strict assistant types, the Managed build, architecture and documentation.",
+        "Supplemental strict TypeScript for both shells and the interaction tests passed. All four current access map checks passed.",
+        "Local Chrome fixtures covered 216 layouts from 320 to 1660 pixels, 36 unchanged Classic images, 36 matching Light and Dark geometry comparisons and 48 compact menu cases.",
+        "Measured 464 text samples and 40 workspace selector boundaries. Retained draft and tab state across 30 switches and checked 160 blocked-state switches plus 20 local storage profiles. These are synthetic renderer checks. Installed hosts and parent qualification remain pending."
+      ],
+      "title": "Separate the two headers",
+      "workProof": {
+        "receiptDigest": "4d97c3dd0b9d347bb799dab93e8780e52a2afcb24a0b919afeb7804186578a4f",
+        "reviewDigest": "b11883585b78c58b1c8703a219696cf2722aed53b96e6cf4f8747fdb8f3bf664",
+        "workId": "ui-redesign-split-shell"
+      }
     }
   ],
   "completion": null,
@@ -458,6 +491,13 @@
       "sequence": 21,
       "storyTaskRevisionDigest": "467f86fde59711d02910d6a6056304d6ac5d397140601cd9603e71f139c29214",
       "type": "story-tasks-assigned"
+    },
+    {
+      "eventFingerprint": "21d5e4efb191f6202a17603d8d9de005f1acb578df2c662af9fecbd72f6bb8a7",
+      "recordedAt": "2026-12-17T18:43:04Z",
+      "sequence": 22,
+      "taskCompletionDigest": "6f1907cafda66ed6d45f8fd3a935538831fc56da576d8e69cba763ab8bd94132",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -715,7 +755,9 @@
       ],
       "allowPendingQualification": false,
       "completedAt": null,
-      "completedChunks": [],
+      "completedChunks": [
+        "split-shell"
+      ],
       "deliverables": [
         "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
         "Select the correct workspace (Navigate and select workspaces). Preserve create, select, explicit Change, clear and active workspace semantics. Exercise duplicate, unavailable, empty and failed requests plus late results after switching.",
@@ -1425,5 +1467,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T18:27:50Z"
+  "updatedAt": "2026-12-17T18:43:04Z"
 }
