@@ -864,6 +864,36 @@
       "limitations": [
         "This support verifies the private Managed read. Assistant tool routing and installed-host qualification remain open."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-app-settings-readiness-tools",
+      "work_criteria": [
+        "app-settings-readiness-scoped-tool"
+      ],
+      "receipt_digest": "c2f0cb12a1fd72cad840048ee6ab8ad3963e711ba8770a0846c57d12717ce864",
+      "review_digest": "0ed0ecbd9d382d8ca4d053cf300465696270805afb50494faae0e2dc47808bcd",
+      "scope": "The Desktop and server-based in-app assistants can ask for four fixed Settings facts tied to the original current chat workspace. A withdrawn grant, changed workspace or unexpected result cannot publish an answer. Existing external tool profiles keep their inputs.",
+      "limitations": [
+        "This support exercises the local feature and SDK compatibility. Administrative setup links and installed-host qualification remain open."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-app-settings-readiness-tools",
+      "work_criteria": [
+        "app-settings-readiness-scoped-tool"
+      ],
+      "receipt_digest": "c2f0cb12a1fd72cad840048ee6ab8ad3963e711ba8770a0846c57d12717ce864",
+      "review_digest": "0ed0ecbd9d382d8ca4d053cf300465696270805afb50494faae0e2dc47808bcd",
+      "scope": "The Desktop and server-based in-app assistants can ask for four fixed Settings facts tied to the original current chat workspace. A withdrawn grant, changed workspace or unexpected result cannot publish an answer. Existing external tool profiles keep their inputs.",
+      "limitations": [
+        "This support exercises the local feature and SDK compatibility. Administrative setup links and installed-host qualification remain open."
+      ]
     }
   ]
 }
