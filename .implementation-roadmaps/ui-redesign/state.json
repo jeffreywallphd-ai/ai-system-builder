@@ -158,6 +158,38 @@
         "reviewDigest": "b11883585b78c58b1c8703a219696cf2722aed53b96e6cf4f8747fdb8f3bf664",
         "workId": "ui-redesign-split-shell"
       }
+    },
+    {
+      "areas": [
+        "Desktop page imports",
+        "Retry and cached failure recovery",
+        "Startup and gate regression checks"
+      ],
+      "chunkId": "lazy-recovery",
+      "completedAt": "2026-12-17T19:12:15Z",
+      "criteriaIds": [
+        "navigation",
+        "feedback",
+        "security-workspace"
+      ],
+      "documentation": [
+        "Updated the Desktop renderer recovery guidance and the source-bound access inventory."
+      ],
+      "feedbackAddressed": [],
+      "id": "workspace-shell-lazy-recovery",
+      "incrementId": "workspace-shell",
+      "summary": "A rejected Desktop page import leaves the shell, current navigation and pending workspace selection available. Retry is explicit. Repeated failures also offer an explicit reload with a warning about losing unsaved changes.",
+      "tests": [
+        "Initial startup checks exposed missing Forge fixture bindings. After separate fixture repair, the inventory correctly detected its changed reference. Recorded that reference and repeated the registered checks. Desktop startup, access inventory, documentation and architecture all passed.",
+        "Strict TypeScript passed for the renderer and test roots. The four supplemental Desktop suites passed 12 navigation, gate and route checks.",
+        "Six isolated Chrome cases covered a cached module refusal, manual control restrictions and explicit reload at narrow and desktop widths across Classic and both Redesigned appearances. No installed or native qualification is implied."
+      ],
+      "title": "Recover a failed Desktop page load",
+      "workProof": {
+        "receiptDigest": "e6b84c1d44090c1ba802562f5b156d3babea253e19c7ad89cdd04506a4cf7e16",
+        "reviewDigest": "292568328bf013f1ea5a21c1872d64a8cc1b7c38afc2865fb8da9310a852ea6a",
+        "workId": "ui-redesign-lazy-recovery-02"
+      }
     }
   ],
   "completion": null,
@@ -498,6 +530,13 @@
       "sequence": 22,
       "taskCompletionDigest": "6f1907cafda66ed6d45f8fd3a935538831fc56da576d8e69cba763ab8bd94132",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "02ecadc50bc34cf07006ad2c915fc7f2b91250aae9b3e60b6749a8c79b4b11f7",
+      "recordedAt": "2026-12-17T19:12:15Z",
+      "sequence": 23,
+      "taskCompletionDigest": "26129a608c1ba35f06d155c825a62fa0003826a2c5fefd4791503574f1b1680a",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -756,7 +795,8 @@
       "allowPendingQualification": false,
       "completedAt": null,
       "completedChunks": [
-        "split-shell"
+        "split-shell",
+        "lazy-recovery"
       ],
       "deliverables": [
         "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
@@ -1467,5 +1507,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T18:43:04Z"
+  "updatedAt": "2026-12-17T19:12:15Z"
 }
