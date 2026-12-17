@@ -64295,8 +64295,10 @@ HEADLESS_TRAINING_PORTFOLIO_DIR = "dev-tools/scripts/qualification/headless-mode
 HEADLESS_TRAINING_PORTFOLIO_OBSERVATION = f"{HEADLESS_TRAINING_PORTFOLIO_DIR}/headless-training-portfolio-observation.ts"
 HEADLESS_TRAINING_PORTFOLIO_WORKFLOW = f"{HEADLESS_TRAINING_PORTFOLIO_DIR}/public-training-workflow.ts"
 HEADLESS_TRAINING_PORTFOLIO_TEST = f"{HEADLESS_TRAINING_PORTFOLIO_DIR}/public-training-workflow.unit.test.ts"
+HEADLESS_TRAINING_PORTFOLIO_PROTOCOL_TEST = f"{HEADLESS_TRAINING_PORTFOLIO_DIR}/training-portfolio-provider.unit.test.ts"
 HEADLESS_TRAINING_PORTFOLIO_SCOPE = (HEADLESS_TRAINING_PORTFOLIO_OBSERVATION, HEADLESS_TRAINING_PORTFOLIO_WORKFLOW,
-    HEADLESS_TRAINING_PORTFOLIO_TEST, "docs/diagnostics/ai-development-control-plane.md", "dev-tools/helpers/control_plane/catalog.py",
+    HEADLESS_TRAINING_PORTFOLIO_TEST, HEADLESS_TRAINING_PORTFOLIO_PROTOCOL_TEST,
+    "docs/diagnostics/ai-development-control-plane.md", "dev-tools/helpers/control_plane/catalog.py",
     "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py")
 HEADLESS_TRAINING_PORTFOLIO_UNIT = "headless-training-portfolio-observation-unit"
 HEADLESS_TRAINING_PORTFOLIO_TYPES = "headless-training-portfolio-observation-types"
@@ -64386,14 +64388,15 @@ PUBLISHED_FORM_CHECKS.update({
     },
     HEADLESS_TRAINING_PORTFOLIO_UNIT: {
         "sources": HEADLESS_TRAINING_PORTFOLIO_SCOPE,
-        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", HEADLESS_TRAINING_PORTFOLIO_TEST),
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--",
+            HEADLESS_TRAINING_PORTFOLIO_TEST, HEADLESS_TRAINING_PORTFOLIO_PROTOCOL_TEST),
         "timeout": 90,
     },
     HEADLESS_TRAINING_PORTFOLIO_TYPES: {
         "sources": HEADLESS_TRAINING_PORTFOLIO_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2021",
-            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--resolveJsonModule", "--lib", "ES2021,DOM",
-            HEADLESS_TRAINING_PORTFOLIO_OBSERVATION, HEADLESS_TRAINING_PORTFOLIO_TEST),
+            "--module", "commonjs", "--moduleResolution", "node", "--esModuleInterop", "--resolveJsonModule", "--lib", "ES2023,DOM",
+            HEADLESS_TRAINING_PORTFOLIO_OBSERVATION, HEADLESS_TRAINING_PORTFOLIO_TEST, HEADLESS_TRAINING_PORTFOLIO_PROTOCOL_TEST),
         "timeout": 90,
     },
     "headless-system-portfolio-tests": {
@@ -69744,7 +69747,8 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else HEADLESS_RAG_PORTFOLIO_PROFILES
             covered[name] = sorted(set(covered[name]) & HEADLESS_RAG_PORTFOLIO_CHECKS | related)
-    if (HEADLESS_TRAINING_PORTFOLIO_OBSERVATION in paths and set(paths) <= set(HEADLESS_TRAINING_PORTFOLIO_SCOPE)
+    if ({HEADLESS_TRAINING_PORTFOLIO_OBSERVATION, HEADLESS_TRAINING_PORTFOLIO_PROTOCOL_TEST}.intersection(paths)
+            and set(paths) <= set(HEADLESS_TRAINING_PORTFOLIO_SCOPE)
             and explicit_required <= HEADLESS_TRAINING_PORTFOLIO_CHECKS - {"control-plane"}
             and _DeferredSupport(root, HEADLESS_TRAINING_PORTFOLIO_SCOPE)):
         selected = [check for check in checks if check["id"] in HEADLESS_TRAINING_PORTFOLIO_CHECKS]

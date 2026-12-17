@@ -6482,6 +6482,11 @@ and the synthetic portfolio cases. The paired strict TypeScript check and this
 profile run no model, use no provider and supply no worker, packaged-host or
 parent qualification. Actual training, safe cleanup and host measurements still
 need their guarded trial evidence. Accuracy remains outside these workflow tests.
+The same check sends the written Tiny training goal through the provider adapter
+with the existing in-memory protocol fixture. In both host modes, the real tool
+broker accepts one exact input review and returns the simulated missing input
+result to the fixture. No call starts training or saves a model. These cases
+make no network request and leave full host and workflow qualification pending.
 The asset-to-release portfolio uses `node --import tsx dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.mts <desktop|managed> --repeat`.
 It uses the original secured form, saved revisions, Build, eight fixed System
 tests, and separately approved workspace publication. It checks the exact

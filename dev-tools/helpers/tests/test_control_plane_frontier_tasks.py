@@ -195,12 +195,25 @@ class TrainingPortfolioRoutingTests(unittest.TestCase):
         required = ["documentation", "agent-support"]
         checks = selected(paths=scope, required=required)
         self.assertEqual(set(checks), catalog.HEADLESS_TRAINING_PORTFOLIO_CHECKS)
-        self.assertEqual(checks[catalog.HEADLESS_TRAINING_PORTFOLIO_UNIT]["argv"][-1], catalog.HEADLESS_TRAINING_PORTFOLIO_TEST)
+        self.assertEqual(checks[catalog.HEADLESS_TRAINING_PORTFOLIO_UNIT]["argv"][-2:],
+                         [catalog.HEADLESS_TRAINING_PORTFOLIO_TEST, catalog.HEADLESS_TRAINING_PORTFOLIO_PROTOCOL_TEST])
         self.assertIn(catalog.HEADLESS_TRAINING_PORTFOLIO_OBSERVATION, checks[catalog.HEADLESS_TRAINING_PORTFOLIO_TYPES]["argv"])
         self.assertIn(catalog.HEADLESS_TRAINING_PORTFOLIO_CONTROLLER, checks["control-plane"]["argv"])
-        for paths in ((*scope, "apps/thin-client/src/App.tsx"), scope[1:]):
+        unchanged_entrypoints = [path for path in scope if path not in
+                                 {catalog.HEADLESS_TRAINING_PORTFOLIO_OBSERVATION, catalog.HEADLESS_TRAINING_PORTFOLIO_PROTOCOL_TEST}]
+        for paths in ((*scope, "apps/thin-client/src/App.tsx"), unchanged_entrypoints):
             fallback = selected(paths=paths, required=required)
             self.assertNotIn(catalog.HEADLESS_TRAINING_PORTFOLIO_CONTROLLER, fallback["control-plane"]["argv"])
+
+    def test_provider_fixture_has_a_focused_route_without_weakening_the_runtime_profile(self):
+        required = ["documentation", "agent-support"]
+        paths = [catalog.HEADLESS_TRAINING_PORTFOLIO_PROTOCOL_TEST, "dev-tools/helpers/control_plane/catalog.py"]
+        checks = selected(paths=paths, required=required)
+        self.assertEqual(set(checks), catalog.HEADLESS_TRAINING_PORTFOLIO_CHECKS)
+        types = checks[catalog.HEADLESS_TRAINING_PORTFOLIO_TYPES]["argv"]
+        self.assertEqual(types[-1], catalog.HEADLESS_TRAINING_PORTFOLIO_PROTOCOL_TEST)
+        self.assertIn("ES2023,DOM", types)
+
 class SystemPortfolioRoutingTests(unittest.TestCase):
     def test_exact_system_portfolio_selects_the_original_form_host_checks_and_no_model_profiles(self):
         scope = catalog.HEADLESS_SYSTEM_PORTFOLIO_SCOPE
