@@ -36,10 +36,10 @@ test("original host shutdown is attempted after an API closure failure, includin
   assert.deepEqual(calls, ["api", "host"]);
 });
 
-test("production Managed route admission uses the plan registration for Model cancellation and keeps ordinary credentials separate", () => {
+test("production Managed route admission requires plan registration for Model and image cancellation", () => {
   const input = {organization: {organizationId: createOrganizationId("org.synthetic"), principalId: "synthetic-principal"}};
   const identity = {...input.organization, registeredClientId: randomUUID(), isCurrent: () => true};
-  const planRoutes = new Set(["plan-review", "plan-step", "model-task-control", "local-file-preview", "provider-file-preview"]);
+  const planRoutes = new Set(["plan-review", "plan-step", "model-task-control", "image-task-control", "local-file-preview", "provider-file-preview"]);
   for (const allowed of ["agent", "plan-review"] as const) for (const enabled of [false, true])
   for (const kind of Object.keys(MANAGED_HEADLESS_AGENT_PATHS) as Array<keyof typeof MANAGED_HEADLESS_AGENT_PATHS>) {
     const calls: string[] = [];

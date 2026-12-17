@@ -7,7 +7,10 @@ import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
 import {composeDesktopHost} from "../../../../hosts/desktop/composition/composeDesktopHost";
 import {trainingPublicFixture} from "../../../../hosts/shared/composition/tests/headless-model-training-public-fixture";
 import {closeFixtureOwners} from "../../../../hosts/shared/composition/tests/headless-model-download-root-fixture";
+import {HEADLESS_CONTRACT_VERSION, HEADLESS_PLAN_STEP_PATH} from "../../../../contracts/headless";
+import {readStrictPassiveRecord} from "../../../../contracts/shared";
 import {HEADLESS_TRAINING_RESOURCE_SETTINGS as keys} from "../../../../contracts/settings";
+import {readStructuredTrainingPlanAttemptByPlan} from "../../../../adapters/persistence/system-builder/createStructuredHeadlessTrainingPlanTaskStore";
 
 function result(response: Awaited<ReturnType<Client["callTool"]>>): any {
   assert.ok(Array.isArray(response.content));
@@ -23,6 +26,7 @@ test("official MCP uses real Desktop input/limit review, exact plan consent and 
   }));
   const f = await trainingPublicFixture(close => cleanup.push(close));
   const host = composeDesktopHost({persistence: f, localIdentity: f.identity, runtimeDataRootDirectory: f.folder,
+    pythonRuntimeLaunch: {command: path.join(f.folder, "no-training-worker.exe"), args: [], cwd: f.folder},
     artifactRepo: {huggingFaceTokenConfigFilePath: path.join(f.folder, "unused-token.json")},
     settings: {localSettingsFilePath: path.join(f.folder, "settings.json")}, logSink() {}});
   f.attachHost(host);
@@ -63,6 +67,42 @@ test("official MCP uses real Desktop input/limit review, exact plan consent and 
   const submitted = result(await client.callTool({name: "aisb_request_build_plan_approval", arguments: {...target,
     steps: [step], fingerprint: prepared.value.fingerprint}})); assert.ok(submitted.ok, JSON.stringify(submitted));
   assert.equal(submitted.value.status, "pending");
+  assert.equal(submitted.value.revision, 1);
+  const ownedScope = {organizationId: f.identity.organizationId, principalId: f.identity.principalId,
+    registeredClientId: paired.value.registeredClientId, workspaceId: f.workspaceId};
+  async function assertNoOwnedAttempt() {
+    let reads = 0;
+    const owner = {...f.organizationDocuments, async readDocument<T>(collection: string, key: string) {
+      const record = await f.organizationDocuments.readDocument<T>(collection, key);
+      reads++;
+      assert.ok(record === undefined, "The original training attempt index must have no row.");
+      return record;
+    }};
+    assert.equal(await readStructuredTrainingPlanAttemptByPlan(owner, ownedScope, target.hostIncarnationId,
+      prepared.value.fingerprint, 1), undefined);
+    assert.equal(reads, 1, "The original owner must read the exact attempt index.");
+  }
+  await assertNoOwnedAttempt();
+  const pendingStep = {...target, fingerprint: prepared.value.fingerprint, approvalRevision: submitted.value.revision, step: 1};
+  const unapproved = await client.callTool({name: "aisb_run_approved_build_step", arguments: pendingStep});
+  assert.equal(unapproved.isError, true);
+  assert.deepEqual(result(unapproved), {ok: false, code: "headless.operation-unconfirmed"});
+  await assertNoOwnedAttempt();
+  const originalDenial = readStrictPassiveRecord(await f.post(pairing, HEADLESS_PLAN_STEP_PATH, {
+    version: HEADLESS_CONTRACT_VERSION, operation: "plan.run-step", input: pendingStep,
+  }, paired.value.credential), ["ok", "code"]);
+  assert.ok(originalDenial.ok === false && originalDenial.code === "headless.forbidden",
+    "The original Desktop service must refuse the exact pending step.");
+  const current = result(await client.callTool({name: "aisb_build_plan_approval_status", arguments: {...target,
+    fingerprint: prepared.value.fingerprint}}));
+  assert.ok(current.ok);
+  assert.equal(current.value.status, "pending");
+  assert.equal(current.value.revision, submitted.value.revision);
+  await assertNoOwnedAttempt();
+  const pendingTask = await client.callTool({name: "aisb_model_workflow", arguments: {...target,
+    selection: {kind: "training-task", task: {kind: "plan-step", fingerprint: prepared.value.fingerprint, step: 1}}}});
+  assert.equal(pendingTask.isError, true);
+  assert.deepEqual(result(pendingTask), {ok: false, code: "headless.forbidden"});
   const changed = result(await client.callTool({name: "aisb_preview_build_plan", arguments: {...target,
     steps: [{...step, resourcePolicy: {...step.resourcePolicy, memoryBytes: 2 * 1024 ** 3}}]}}));
   assert.deepEqual(changed, {ok: false, code: "headless.stale"});

@@ -220,7 +220,10 @@ it("production Managed Root and authenticated routes execute original training, 
       allowModelTraining: true, allowModelTrainingSave: true}); assert.ok(parsed.ok);
     const fingerprint = createHash("sha256").update(JSON.stringify(parsed.preview)).digest("hex");
     const reply = await post(MANAGED_HEADLESS_AGENT_PATHS["plan-review"], {version, operation: "plan.submit", input: {...proposal, fingerprint}});
-    assert.ok(reply.ok, JSON.stringify(reply)); return fingerprint;
+    assert.ok(reply.ok);
+    assert.equal(reply.value.status, "pending");
+    assert.equal(reply.value.revision, 1);
+    return fingerprint;
   };
   const run = (fingerprint: string, approvalRevision = 2) => post(MANAGED_HEADLESS_AGENT_PATHS["plan-step"], {version, operation: "plan.run-step",
     input: {hostIncarnationId, workspaceId: f.workspaceId, fingerprint, approvalRevision, step: 1}});
@@ -245,7 +248,15 @@ it("production Managed Root and authenticated routes execute original training, 
   const fingerprint = await submit([{operation: "models.train", idempotencyKey: randomUUID(), name: "Synthetic training",
     model, dataset, resourcePolicy: inputs.value.resourcePolicy, training: {trainingTask: "llm-instruction", method: "lora",
       commonParameters: {maxSteps: 1, seed: 0}, validation: {enabled: false}}}]);
-  assert.equal((await run(fingerprint, 1)).ok, false); assert.equal(counters.starts, 0);
+  const prematureTraining = await run(fingerprint, 1);
+  assert.deepEqual(prematureTraining, {ok: false, code: "headless.forbidden"});
+  const pendingTraining = await call("aisb_build_plan_approval_status", {...sdkTarget, fingerprint});
+  assert.ok(pendingTraining.ok);
+  assert.equal(pendingTraining.value.status, "pending");
+  assert.equal(pendingTraining.value.revision, 1);
+  assert.equal(counters.starts, 0);
+  assert.equal(counters.prepares, 0);
+  assert.equal(originalReservations, 0);
   await approve(fingerprint);
   const started = await run(fingerprint); assert.ok(started.ok, JSON.stringify({started, counters, originalReservations}));
   assert.equal(counters.starts, 1); assert.equal(counters.prepares, 1);
@@ -262,7 +273,15 @@ it("production Managed Root and authenticated routes execute original training, 
   assert.doesNotMatch(JSON.stringify({running, finished, review}), /localPath|outputDirectory|Synthetic question|Synthetic test bytes/);
   const saveFingerprint = await submit([{operation: "models.save-training", idempotencyKey: randomUUID(), name: "Saved synthetic adapter",
     taskId: review.value.taskId, candidateDigest: review.value.currentCandidate.candidateDigest}]);
-  assert.equal((await run(saveFingerprint, 1)).ok, false, "Training approval grants no Save.");
+  const beforeSave = await read("models.inventory", {});
+  assert.ok(beforeSave.ok);
+  const prematureSave = await run(saveFingerprint, 1);
+  assert.deepEqual(prematureSave, {ok: false, code: "headless.forbidden"}, "Training approval grants no Save.");
+  const pendingSave = await call("aisb_build_plan_approval_status", {...sdkTarget, fingerprint: saveFingerprint});
+  assert.ok(pendingSave.ok);
+  assert.equal(pendingSave.value.status, "pending");
+  assert.equal(pendingSave.value.revision, 1);
+  assert.deepEqual(await read("models.inventory", {}), beforeSave, "The pending request added no saved Model.");
   await approve(saveFingerprint);
   const saved = await run(saveFingerprint); assert.ok(saved.ok, JSON.stringify(saved));
   const repeated = await run(saveFingerprint); assert.ok(repeated.ok); assert.equal(repeated.value.kind, "replayed");
