@@ -296,7 +296,7 @@ Start the connector again in Settings before reconnecting.
 
 | Tool | Result |
 | --- | --- |
-| `aisb_host_describe` | Current host incarnation and granted read operations |
+| `aisb_host_describe` | Current host incarnation and granted read operations. Pass `workspaceStatus` with the current `hostIncarnationId` and the selected `workspaceId` to confirm active read access. |
 | `aisb_list_workspaces` | Workspaces visible to the grant |
 | `aisb_list_systems` | Saved system summaries in one exact workspace |
 | `aisb_read_system` | Name, status and revision of one exact saved system |

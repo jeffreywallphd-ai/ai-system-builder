@@ -6343,3 +6343,13 @@ required. Missing, duplicate, mixed, partial or explicitly broader intent keeps
 conservative checks. No test-name filter, actual model/host, download, repair,
 accuracy test or full-system suite is selected. Real-host execution and native
 cleanup remain separate. Ordinary defaults and five-second reads are unchanged.
+
+### Selected workspace status
+
+The `headless-workspace-status-test` check exercises the shared request and
+response, both workspace owners, Managed HTTP, and both MCP connector modes.
+Its companion checks type-check the changed MCP code and both app hosts.
+Use this focused profile only for the exact workspace-status source and
+support changes. A different candidate, a missing file, or a broader check
+request keeps the normal routing. These checks provide feature evidence.
+Installed-host and whole-roadmap qualification remain separate.

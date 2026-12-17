@@ -5,7 +5,7 @@ import type {HeadlessPreparedSystemBuild} from "./headless-system-build-preparat
 import type {HeadlessPreparedSystemRelease, HeadlessComparedSystemReleases} from "./headless-system-release-preparation";
 import {readHeadlessPublishedSystemLifecycleReply, type HeadlessPublishedSystemLifecycle} from "./headless-published-system-lifecycle";
 import {readHeadlessPreparedSystemOperation, type HeadlessPreparedSystemOperation} from "./headless-system-operation";
-import type {HeadlessSystemOperationReadRequest} from "./headless-read-request";
+import type {HeadlessReadRequest, HeadlessSystemOperationReadRequest} from "./headless-read-request";
 import {copyBoundedPassiveData, readStrictPassiveRecord} from "../shared";
 import type {HeadlessAssetDraftInputs, HeadlessPreparedAssetDraftChange, HeadlessPreparedAssetDraftTransition} from "./headless-asset-draft-inputs";
 import type {HeadlessModelTrainingInputsValue} from "./headless-model-training-inputs";
@@ -130,6 +130,7 @@ export type HeadlessReadResult =
   | { readonly ok: true; readonly operation: "workspaces.list"; readonly value: readonly {
       readonly workspaceId: WorkspaceId; readonly displayName: string;
     }[] }
+  | { readonly ok: true; readonly operation: "workspaces.status"; readonly value: HeadlessWorkspaceStatus }
   | { readonly ok: true; readonly operation: "systems.list"; readonly value: readonly HeadlessSystemSummary[] }
   | { readonly ok: true; readonly operation: "systems.read"; readonly value: HeadlessSystemSummary }
   | { readonly ok: true; readonly operation: "systems.snapshot"; readonly value: HeadlessSavedSnapshot }
@@ -180,4 +181,17 @@ export function readHeadlessSystemOperationReadReply(raw: unknown, request: Head
     if (request.operation === "systems.read-lifecycle") return readHeadlessPublishedSystemLifecycleReply(value, request);
     return {ok: true, operation: request.operation, value: readHeadlessPreparedSystemOperation(value.value, request)};
   } catch {return unavailable;}
+}
+
+type WorkspaceTarget = Extract<HeadlessReadRequest, {operation: "workspaces.status"}>["input"];
+type HeadlessWorkspaceStatus = WorkspaceTarget & {readonly status: "active"};
+
+export function readHeadlessWorkspaceStatusValue(raw: unknown, target: WorkspaceTarget): HeadlessWorkspaceStatus | undefined {
+  try {
+    const {hostIncarnationId, workspaceId, status} = readStrictPassiveRecord(raw, ["hostIncarnationId", "workspaceId", "status"]);
+    if (hostIncarnationId !== target.hostIncarnationId || workspaceId !== target.workspaceId || status !== "active") return undefined;
+    return {hostIncarnationId: target.hostIncarnationId, workspaceId: target.workspaceId, status};
+  } catch {
+    return undefined;
+  }
 }

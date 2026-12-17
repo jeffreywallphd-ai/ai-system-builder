@@ -12,6 +12,49 @@ import {fixture as datasetFixture, workspaceId as dataWorkspaceId, organizationI
   principalId as dataPrincipalId, createdAt as dataAt} from "../../../../application/use-cases/dataset-version/tests/headless-dataset-metadata.fixture";
 import {normalizeDatasetId, normalizeDatasetVersionId} from "../../../../contracts/dataset";
 
+test("Managed workspace status proves current active tenant access without reading systems", async () => {
+  const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
+  const workspaceId = createWorkspaceId("workspace-status-fixture");
+  const organizationId = createOrganizationId("workspace-status-tenant");
+  const otherOrganizationId = createOrganizationId("other-status-tenant");
+  const identity = {organizationId, principalId: "fixture-principal"};
+  const version = HEADLESS_CONTRACT_VERSION, target = {hostIncarnationId, workspaceId};
+  const request = {version, operation: "workspaces.status" as const, input: target};
+  const denied = {ok: false, code: "headless.forbidden"};
+  let live = true, authorized = true, revokeDuringPolicy = false, sameTenant = true, active = true, reads = 0;
+  const read = composeManagedAgentReads({hostIncarnationId, contexts: {getCurrentOrganizationContext: () => identity},
+    workspaces: {async readWorkspace(id) {
+      reads++;
+      return id === workspaceId ? {workspaceId, organizationId: sameTenant ? organizationId : otherOrganizationId,
+        status: active ? "active" : "archived", displayName: "Private fixture", createdAt: dataAt, updatedAt: dataAt} : undefined;
+    }},
+    authorization: {async authorizeWorkspaceOperation({requiredScopes}) {
+      assert.deepEqual(requiredScopes, ["workspace:read"]);
+      if (!authorized) throw new Error("Synthetic workspace denial");
+      if (revokeDuringPolicy) live = false;
+    }},
+    systems: {read: {async execute() {assert.fail();}}, listTemplates: {async execute() {assert.fail();}}},
+  });
+  const current = () => live;
+  const discovery = await read({version, operation: "host.describe", input: {}}, identity, current);
+  assert.ok(discovery.ok && discovery.operation === "host.describe");
+  assert.deepEqual(discovery.value.workspaces, []);
+  assert.equal(discovery.value.operations.includes("workspaces.status"), false);
+  assert.equal(reads, 0);
+  assert.deepEqual(await read(request, identity, current), {ok: true, operation: request.operation, value: {...target, status: "active"}});
+  active = false;
+  assert.deepEqual(await read(request, identity, current), denied);
+  active = true;
+  sameTenant = false;
+  assert.deepEqual(await read(request, identity, current), denied);
+  sameTenant = true;
+  authorized = false;
+  assert.deepEqual(await read(request, identity, current), denied);
+  authorized = true;
+  revokeDuringPolicy = true;
+  assert.deepEqual(await read(request, identity, current), denied);
+});
+
 test("Managed preparation preview releases only matching public metadata for current planning clients", async () => {
   const hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
   const organizationId = createOrganizationId("preview-fixture-org"), workspaceId = createWorkspaceId("preview-fixture-workspace");

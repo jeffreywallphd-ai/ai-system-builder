@@ -2789,7 +2789,24 @@
       "name": "aisb_host_describe",
       "inputSchema": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "workspaceStatus": {
+            "type": "object",
+            "properties": {
+              "hostIncarnationId": {
+                "type": "string"
+              },
+              "workspaceId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "hostIncarnationId",
+              "workspaceId"
+            ],
+            "additionalProperties": false
+          }
+        },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }

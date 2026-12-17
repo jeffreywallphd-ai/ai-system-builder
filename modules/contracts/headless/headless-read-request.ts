@@ -58,6 +58,7 @@ export function isHeadlessDataReadOperation(value: unknown): value is typeof HEA
 export const HEADLESS_READ_OPERATIONS = Object.freeze([
   "host.describe",
   "workspaces.list",
+  "workspaces.status",
   "systems.list",
   "systems.read",
   "systems.lifecycle-inputs",
@@ -143,6 +144,7 @@ export type HeadlessReadRequest =
   | HeadlessDatasetTaskReviewRequest
   | ReadRequest<"host.describe", Record<string, never>>
   | ReadRequest<"workspaces.list", HostTarget>
+  | ReadRequest<"workspaces.status", WorkspaceTarget>
   | ReadRequest<"systems.list", WorkspaceTarget>
   | ReadRequest<"templates.list", WorkspaceTarget>
   | ReadRequest<"systems.snapshot", WorkspaceTarget>
@@ -315,6 +317,10 @@ export function parseHeadlessReadRequest(
     }
     case "workspaces.list":
       request = { version, operation, input: { hostIncarnationId } };
+      break;
+    case "workspaces.status":
+      if (!isWorkspaceId(workspaceId) || hasKnownPassiveCredential(workspaceId)) return invalid();
+      request = { version, operation, input: { hostIncarnationId, workspaceId } };
       break;
     case "systems.list":
     case "templates.list":

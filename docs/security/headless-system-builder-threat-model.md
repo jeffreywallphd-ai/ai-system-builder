@@ -1,5 +1,16 @@
 # Headless System Builder threat model
 
+## Selected workspace status
+
+The request selects one workspace on the current host. Require an active
+workspace in the current organization and current workspace read permission.
+Desktop also checks the paired grant. The Managed connector checks its
+configured workspace, and the host checks the current principal. Deny missing,
+inactive, foreign, stale, and revoked targets without disclosing workspace
+details. Check the exact host and workspace again when decoding a success reply.
+Release only those two IDs and active status. Discovery keeps its existing
+scope and confirms no edit or execution permission.
+
 ## Authenticated Desktop image connection
 
 Security-relevant: a paired external assistant can request approved image work.

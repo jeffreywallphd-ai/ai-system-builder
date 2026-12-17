@@ -219,7 +219,7 @@ export function composeDesktopHeadlessReads(dependencies: {
           : operation === "context.preview-generation" || operation === "context.preview-query" || operation === "context.preview-rebuild" ? ["workspace:read", "artifact:read", "model:read"]
           : operation === "context.task" || operation === "context.saved" ? ["workspace:read", "artifact:read"]
           : isHeadlessDataReadOperation(operation) ? ["workspace:read", "artifact:read"]
-          : operation === "workspaces.list" ? ["workspace:read"]
+          : operation === "workspaces.list" || operation === "workspaces.status" ? ["workspace:read"]
           : operation === "workflows.list" || operation === "workflows.prepare" || operation === "conversation-tasks.read"
             ? ["workspace:read", "asset:read", "runtime:read"] : ["workspace:read", "asset:read"],
       });
@@ -303,6 +303,10 @@ export function composeDesktopHeadlessReads(dependencies: {
       if (!grant) return forbidden;
       if (!parsed.ok) return parsed;
       const { operation, input } = parsed.request;
+      const workspaceStatusCurrent = (candidate: DesktopHeadlessReadGrant) =>
+        operation !== "workspaces.status" || candidate.isCurrent === undefined ||
+        isHeadlessReadCurrent(() => candidate.isCurrent?.());
+      if (!workspaceStatusCurrent(grant)) return forbidden;
       const modelRead = (isHeadlessModelReadOperation(operation) || operation === "models.preview-training-inputs") || operation === "models.preview-source" || isHeadlessModelTaskReadOperation(operation), modelFence = grant.isCurrent;
       const assetRead = isHeadlessSystemOperationReadOperation(operation) || isHeadlessSystemReleaseReadOperation(operation) || operation === "systems.prepare-build" || operation === "systems.prepare-design-change" || operation === "systems.lifecycle-inputs" || operation === HEADLESS_ASSET_TRUST_OPERATION || isHeadlessAssetDraftInputOperation(operation) || isHeadlessAssetReadOperation(operation) || operation === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || isHeadlessAssetPlanInputOperation(operation);
       const sourceFence = grant.isReadCurrent;
@@ -319,7 +323,8 @@ export function composeDesktopHeadlessReads(dependencies: {
           (!(modelRead || assetRead || isHeadlessDataReadOperation(operation) || isHeadlessContextReadOperation(operation) || operation === "context.task" || operation === "context.saved" || operation === "context.preview-query" || operation === "context.preview-rebuild") || latest.planReview === true && (modelRead || assetRead ? (trainingTarget ? trainingGrantsLive() : isHeadlessReadCurrent(latest.isCurrent)) : latest.isCurrent?.() !== false)) &&
           (operation !== "models.preview-source" || latest.modelSourceRead === true && isHeadlessReadCurrent(latest.isReadCurrent)) &&
           (!isHeadlessModelTaskReadOperation(operation) || (trainingTarget ? trainingGrantsLive() : isHeadlessReadCurrent(latest.isReadCurrent))) &&
-          workspaces.every((id) => latest.workspaceIds.includes(id)) ? latest : undefined;
+          workspaces.every((id) => latest.workspaceIds.includes(id)) &&
+          workspaceStatusCurrent(latest) && (latest === grant || workspaceStatusCurrent(grant)) ? latest : undefined;
       };
       if (operation === "host.describe" || operation === "workspaces.list") {
         if (grant.workspaceIds.length > MAX_READ_ROWS) return tooLarge;
@@ -345,7 +350,7 @@ export function composeDesktopHeadlessReads(dependencies: {
           value: {
             version: HEADLESS_CONTRACT_VERSION, hostIncarnationId, workspaces: workspaceIds,
             operations: HEADLESS_READ_OPERATIONS.filter((op) =>
-              op !== "plan.capabilities" && latest.operations.includes(op) && supports(op) &&
+              op !== "plan.capabilities" && op !== "workspaces.status" && latest.operations.includes(op) && supports(op) &&
               (!((isHeadlessSystemOperationReadOperation(op) || isHeadlessSystemReleaseReadOperation(op) || isHeadlessModelReadOperation(op) || op === HEADLESS_ASSET_TRUST_OPERATION || isHeadlessAssetDraftInputOperation(op) || isHeadlessAssetReadOperation(op) || isHeadlessAssetPlanInputOperation(op) || op === HEADLESS_ASSET_COMPOSITION_PREVIEW_OPERATION || op === "models.preview-training-inputs") || op === "models.preview-source" || isHeadlessModelTaskReadOperation(op) || isHeadlessDataReadOperation(op) || isHeadlessContextReadOperation(op) || op === "context.task" || op === "context.saved" || op === "context.preview-query" || op === "context.preview-rebuild") || latest.planReview === true) &&
               (op !== "models.preview-source" || latest.modelSourceRead === true)),
             ...(imageOperations?.length?{imageOperations}:{}),
@@ -360,6 +365,9 @@ export function composeDesktopHeadlessReads(dependencies: {
       let response: HeadlessReadResult;
       let capturedWorkflowRole: OrganizationRole | undefined;
       switch (operation) {
+        case "workspaces.status":
+          response = {ok: true, operation, value: {hostIncarnationId, workspaceId, status: "active"}};
+          break;
         case "models.review-training":
         case "models.training-task": {
           const reader = operation === "models.review-training" ? readTrainingReview : readTrainingTask;

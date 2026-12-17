@@ -929,6 +929,12 @@ share the same server incarnation and application providers. Explicit workspace
 selection, current policy and the PostgreSQL transaction protect finite reads
 and authoring requests. Discovery does not list workspaces.
 
+The optional `workspaceStatus` input to the existing host-description tool
+confirms read access to one exact selected workspace on Desktop and Managed.
+The dedicated `workspaces.status` operation uses the existing read route and
+workspace authorization. It returns only the host incarnation, workspace ID,
+and active status. Existing discovery responses and tool counts stay compatible.
+
 Desktop and managed hosts have a separate plan-review registration. The
 client previews, submits and checks a bounded plan, then requests the next
 approved step by fingerprint and approval revision. It receives no direct

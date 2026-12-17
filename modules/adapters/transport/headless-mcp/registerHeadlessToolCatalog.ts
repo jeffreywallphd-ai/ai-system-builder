@@ -1141,10 +1141,21 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
 
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
   server.registerTool("aisb_host_describe", {
-    description: managed ? "Read the configured managed server's version, current ID, and granted operations."
-      : "Read the connected desktop host's version, current ID, and granted operations.",
-    inputSchema: z.strictObject({}), annotations,
-  }, (_input, context) => invoke({ version, operation: "host.describe", input: {} }, context.mcpReq.signal));
+    description: "Describe the connected host, or use workspaceStatus to confirm read access to one selected active workspace.",
+    inputSchema: z.strictObject({workspaceStatus: z.strictObject({hostIncarnationId, workspaceId}).optional()}), annotations,
+  }, async ({workspaceStatus}, context) => {
+    if (!workspaceStatus) return invoke({version, operation: "host.describe", input: {}}, context.mcpReq.signal);
+    const parsed = headless.parseHeadlessReadRequest({version, operation: "workspaces.status", input: workspaceStatus},
+      workspaceStatus.hostIncarnationId as HeadlessHostIncarnationId);
+    if (!parsed.ok || parsed.request.operation !== "workspaces.status") return invalidAuthoring();
+    const target = Object.freeze(parsed.request.input);
+    const result = await forward?.(Object.freeze(parsed.request), context.mcpReq.signal);
+    if (result?.ok === false) return toolResult(result);
+    const value = result?.ok === true && "operation" in result && result.operation === "workspaces.status" && "value" in result
+      ? headless.readHeadlessWorkspaceStatusValue(result.value, target) : undefined;
+    return toolResult(value && !context.mcpReq.signal?.aborted
+      ? {ok: true, operation: "workspaces.status", value} : {ok: false, code: "headless.unavailable"});
+  });
   if (!managed) server.registerTool("aisb_list_workspaces", {
     description: "List the workspaces this paired client can read.",
     inputSchema: z.strictObject({ hostIncarnationId }), annotations,

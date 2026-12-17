@@ -26,7 +26,7 @@ import {readHeadlessModelTaskRequest, readHeadlessModelTaskValue, readHeadlessMo
 import {readHeadlessContextQueryPreviewValue, readHeadlessContextRebuildValue} from "../../../../contracts/headless";
 import {
   HEADLESS_CONTRACT_VERSION, parseHeadlessReadRequest, parseHeadlessSemanticBatchRequest, parseHeadlessSystemManagementRequest,
-  readHeadlessIngestionStatusValue,
+  readHeadlessIngestionStatusValue, readHeadlessWorkspaceStatusValue,
   isHeadlessDataReadOperation, isHeadlessContextReadOperation, readHeadlessContextModels, readHeadlessContextPreview, readHeadlessDatasetVersionBatch, readHeadlessDatasetComparison,
   readHeadlessDatasetPreparationPreview,
   readHeadlessDatasetTaskStatusValue,
@@ -547,7 +547,8 @@ async function respond<Agent>(
     const dataRead = (operationProof?.ok || releaseProof?.ok || buildProof?.ok || designProof?.ok || lifecycleProof?.ok || assetRead || (parsed.request.operation === "models.preview-training-inputs" && handlers.allowModelTraining === true) || isHeadlessModelTaskReadOperation(parsed.request.operation) || (parsed.request.operation === "models.preview-source" && handlers.allowModelSourceRead === true) || isHeadlessModelReadOperation(parsed.request.operation) || isHeadlessDataReadOperation(parsed.request.operation) || isHeadlessContextReadOperation(parsed.request.operation) ||
       parsed.request.operation === "context.task" || parsed.request.operation === "context.saved" || parsed.request.operation === "context.preview-query" || parsed.request.operation === "context.preview-rebuild") && Boolean(handlers.planReview);
     const workflowRead = handlers.allowWorkflowReads === true && isHeadlessWorkflowReadOperation(parsed.request.operation);
-    if (!dataRead && !workflowRead && parsed.request.operation !== "plan.capabilities" && !availableReads.includes(parsed.request.operation))
+    const workspaceStatusTarget = parsed.request.operation === "workspaces.status" ? {...parsed.request.input} : undefined;
+    if (!dataRead && !workflowRead && !workspaceStatusTarget && parsed.request.operation !== "plan.capabilities" && !availableReads.includes(parsed.request.operation))
       return failure(response, 400, "headless.unsupported-operation");
     const workflowProof = workflowRead ? parseHeadlessReadRequest(copyBoundedPassiveData(parsed.request), handlers.hostIncarnationId) : undefined;
     if (workflowProof && !workflowProof.ok) return failure(response, 400, "headless.invalid-request");
@@ -622,6 +623,11 @@ async function respond<Agent>(
     if (result.operation !== parsed.request.operation || (questionProof && result.operation !== "context.preview-query") ||
         (modelProof?.ok && result.operation !== modelProof.request.operation) || (sourceProof?.ok && result.operation !== sourceProof.request.operation))
       return failure(response, 503, "headless.unavailable");
+    if (workspaceStatusTarget) {
+      const value = result.operation === "workspaces.status" && readHeadlessWorkspaceStatusValue(result.value, workspaceStatusTarget);
+      return value && current() ? send(response, {ok: true, operation: "workspaces.status", value})
+        : failure(response, 503, "headless.unavailable");
+    }
     if (result.operation === "host.describe") {
       const {version, hostIncarnationId, workspaces} = result.value;
       if (version !== HEADLESS_CONTRACT_VERSION || hostIncarnationId !== handlers.hostIncarnationId ||

@@ -6,6 +6,7 @@ import {
   isHeadlessHostIncarnationId,
   parseHeadlessReadRequest,
   parseHeadlessChangeCursor,
+  readHeadlessWorkspaceStatusValue,
 } from "../index";
 
 const host = "914adbca-10b9-4033-85af-7ba9011180a1";
@@ -18,10 +19,26 @@ const invalid = { ok: false, code: "headless.invalid-request" };
 const stale = { ok: false, code: "headless.host-changed" };
 const cursor = { hostIncarnationId: host, sequence: 0, scopeTag: "b".repeat(64) };
 
+test("workspace status accepts an exact target and releases only the matching active workspace", () => {
+  const request = {version, operation: "workspaces.status", input: scope};
+  const parsed = parseHeadlessReadRequest(request, host);
+  assert.ok(parsed.ok && parsed.request.operation === "workspaces.status");
+  const result = {...scope, status: "active"};
+  assert.deepEqual(readHeadlessWorkspaceStatusValue(result, parsed.request.input), result);
+  assert.deepEqual(parseHeadlessReadRequest({...request, input: {...scope, extra: true}}, host), invalid);
+  assert.deepEqual(parseHeadlessReadRequest({...request, input: {...scope, workspaceId: "secret-fixture"}}, host), invalid);
+  assert.deepEqual(parseHeadlessReadRequest({...request, input: {...scope, hostIncarnationId: previousHost}}, host), stale);
+  for (const raw of [{...result, hostIncarnationId: previousHost}, {...result, workspaceId: "other-workspace"},
+    {...result, status: "archived"}, {...result, displayName: "Fixture"}, {...scope}]) {
+    assert.equal(readHeadlessWorkspaceStatusValue(raw, parsed.request.input), undefined);
+  }
+});
+
 test("accepts only the declared finite read inputs and returns a detached request", () => {
   const inputs = {
     "host.describe": {},
     "workspaces.list": { hostIncarnationId: host },
+    "workspaces.status": scope,
     "systems.list": scope,
     "systems.read": target,
     "systems.prepare-build": {...target, baseRecordRevision: 1, baseRevisionId: "revision.1", idempotencyKey: host},

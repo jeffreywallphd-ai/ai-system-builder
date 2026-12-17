@@ -63663,6 +63663,75 @@ SOURCE_IDENTITY_REQUIRED = SOURCE_IDENTITY_SCOPE + (
 )
 
 
+WORKSPACE_STATUS_TESTS = (
+    "modules/contracts/headless/tests/headless-read-request.unit.test.ts",
+    "modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts",
+    "modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts",
+    "modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts",
+    "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts",
+)
+WORKSPACE_STATUS_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_headless_workspace_status"
+WORKSPACE_STATUS_SUPPORT = (
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md",
+    "docs/security/headless-system-builder-threat-model.md",
+    "docs/diagnostics/ai-development-control-plane.md",
+    "modules/adapters/transport/headless-mcp/README.md",
+    "skills/control-ai-system-builder/SKILL.md",
+    "skills/control-ai-system-builder/references/mcp-tools.json",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_workspace_status.py",
+)
+WORKSPACE_STATUS_GUARDS = {
+    # Pin the feature boundary so unrelated revisions retain normal routing.
+    "modules/adapters/transport/api-express/headless/registerManagedHeadlessAgentRoutes.ts": ("5456f897106b3652d5d505eac69bf5dee3f2dac2ab344a7f2e97594ae0624701", ()),
+    "modules/adapters/transport/api-express/headless/tests/managed-headless-agent-routes.integration.test.ts": ("4a876c5a279bc06e69e66fe615dbde76761f7266ab86808b211815673107422c", ()),
+    "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts": ("43eeabf2d8b6253e2c443683471fe0af39964dc1309ddd2c757d18b1a8bfae78", ()),
+    "modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts": ("2b297c81ad1283c95c417ade5b62933f995d713267d3cd4a23fd3e3cf80e1bac", ()),
+    "modules/adapters/transport/headless-mcp/tests/headless-mcp-stdio.unit.test.ts": ("c6b4cb07976b14f8d91956a71c50226d290fd2d2b3892db10fa20e664269f65a", ()),
+    "modules/contracts/headless/headless-read-request.ts": ("a5b680142a22572d702b3badfcfb25d2334da678022aa8df57bd7f4e25bb0736", ()),
+    "modules/contracts/headless/headless-read-result.ts": ("e977e2eb65f81fec0d95679cb567f9759e54ad359c4c81cb9b5c0b8024486baf", ()),
+    "modules/contracts/headless/index.ts": ("ca53ae84b9fd06d1fd2e728208ca4f604d1e595083605e2040ee095f8a365cc0", ()),
+    "modules/contracts/headless/tests/headless-read-request.unit.test.ts": ("25edc7e978c37cb5d0bf1255c5300e0bd8b16e83de45669811d2250c6d0135ea", ()),
+    "modules/hosts/desktop/composition/composeDesktopHeadlessReads.ts": ("b97d585fd98e09ec7e55b3c3646fc614e13de214c99644a0450e925bbfe680f1", ()),
+    "modules/hosts/desktop/composition/tests/desktop-headless-reads.unit.test.ts": ("204a03d25558a0168a0875e1239694d3f3492de5bc0c60d8dbbc487214be6f91", ()),
+    "modules/hosts/server/composition/composeManagedAgentReads.ts": ("5eff2dc4834a5ee7e42fd426971e59d12753d09db09e4f36e4779d2e63d27050", ()),
+    "modules/hosts/server/composition/tests/managed-headless-agent-reads.unit.test.ts": ("0a6aaa56267a1f955b204910676d68816d824d35e1f6f473da239902b44f8116", ()),
+}
+WORKSPACE_STATUS_SCOPE = tuple(WORKSPACE_STATUS_GUARDS) + WORKSPACE_STATUS_SUPPORT
+WORKSPACE_STATUS_CHECKS = {
+    "headless-workspace-status-test", "headless-workspace-status-mcp-types",
+    "headless-workspace-status-server-types", "headless-workspace-status-desktop-types",
+    "control-plane", "documentation", "architecture", "agent-support",
+}
+PUBLISHED_FORM_CHECKS.update({
+    "headless-workspace-status-test": {
+        "sources": WORKSPACE_STATUS_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1",
+            "--test-name-pattern=workspace status|actual desktop provider|declared finite|portable reference|managed stdio binds|official stdio client finds",
+            "--") + WORKSPACE_STATUS_TESTS,
+        "timeout": 180,
+    },
+    "headless-workspace-status-mcp-types": {
+        "sources": WORKSPACE_STATUS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--target", "ES2022",
+            "--module", "NodeNext", "--moduleResolution", "NodeNext", "--esModuleInterop",
+            "modules/adapters/transport/headless-mcp/createHeadlessMcpReadForwarder.mts",
+            "modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts"),
+        "timeout": 180,
+    },
+    "headless-workspace-status-server-types": {
+        "sources": WORKSPACE_STATUS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/server/tsconfig.json", "--noEmit"),
+        "timeout": 180,
+    },
+    "headless-workspace-status-desktop-types": {
+        "sources": WORKSPACE_STATUS_SCOPE,
+        "command": ("node_modules/typescript/bin/tsc", "-p", "apps/desktop/tsconfig.desktop.json", "--noEmit"),
+        "timeout": 180,
+    },
+})
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -68755,6 +68824,20 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests", "-p", "test_control_plane*.py"] + [
             part for name in MANAGED_IMAGE_TEST_ENGINE_CONTROLLERS for part in ("-k", name)]
         controller["timeout"] = min(controller["timeout"], 1200)
+    if (len(paths) == len(WORKSPACE_STATUS_SCOPE) and set(paths) == set(WORKSPACE_STATUS_SCOPE)
+            and "headless-workspace-status-test" in explicit_required
+            and explicit_required <= WORKSPACE_STATUS_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, WORKSPACE_STATUS_SCOPE)
+            and _asset_bridge_only(root, list(WORKSPACE_STATUS_GUARDS), WORKSPACE_STATUS_GUARDS)):
+        selected = [check for check in checks if check["id"] in WORKSPACE_STATUS_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", WORKSPACE_STATUS_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-workspace-status-test", "headless-workspace-status-mcp-types",
+                "headless-workspace-status-server-types", "headless-workspace-status-desktop-types"}
+            covered[name] = sorted(set(covered[name]) & WORKSPACE_STATUS_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

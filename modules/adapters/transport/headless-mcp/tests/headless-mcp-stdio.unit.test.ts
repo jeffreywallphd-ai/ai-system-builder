@@ -422,7 +422,10 @@ test("managed stdio binds one verified TLS origin and exact organization and wor
         response.writeHead(200, {"Content-Type":"application/json; charset=utf-8", "Content-Length":Buffer.byteLength(payload)}).end(payload);
         return;
       }
-      const value = input.operation === "host.describe"
+      const value = input.operation === "workspaces.status"
+        ? {ok: true, operation: input.operation, value: {hostIncarnationId,
+          workspaceId: displacedDiscovery ? "foreign-workspace" : workspaceId, status: "active"}}
+        : input.operation === "host.describe"
         ? {ok: true, operation: "host.describe", value: {version, hostIncarnationId,
           workspaces: displacedDiscovery ? [workspaceId, "foreign-workspace"] : [],
           operations: displacedDiscovery ? ["host.describe", "workspaces.list"] : ["host.describe", "templates.list", "systems.read"]}}
@@ -488,6 +491,26 @@ test("managed stdio binds one verified TLS origin and exact organization and wor
     assert.equal(requests.length, 5);
     assert.ok(requests.slice(2).every(row => row.url === "/api/headless/agent/read"));
     redirect = false;
+    const status = async (selectedWorkspaceId: string) => resultText(await client.callTool({name: "aisb_host_describe",
+      arguments: {workspaceStatus: {hostIncarnationId, workspaceId: selectedWorkspaceId}}}));
+    assert.deepEqual(await status(workspaceId),
+      {ok: true, operation: "workspaces.status", value: {hostIncarnationId, workspaceId, status: "active"}});
+    const workspaceStatusCalls = requests.length;
+    assert.deepEqual(await status("foreign-workspace"), {ok: false, code: "headless.forbidden"});
+    assert.equal(requests.length, workspaceStatusCalls);
+    const {createManagedHeadlessMcpReadForwarder} = await import("../createHeadlessMcpReadForwarder.mjs");
+    const direct = createManagedHeadlessMcpReadForwarder({httpsOrigin: env.AISB_HEADLESS_MANAGED_ORIGIN,
+      credential: env.AISB_HEADLESS_MANAGED_CREDENTIAL, organizationId, workspaceId});
+    assert.ok(direct);
+    let activeFieldReads = 0;
+    const withActiveField = {version, operation: "workspaces.status" as const, input: {hostIncarnationId,
+      get workspaceId() {activeFieldReads++; return workspaceId;}}};
+    assert.deepEqual(await direct(withActiveField as Parameters<typeof direct>[0]), {ok: false, code: "headless.invalid-request"});
+    assert.equal(activeFieldReads, 0);
+    assert.equal(requests.length, workspaceStatusCalls);
+    displacedDiscovery = true;
+    assert.deepEqual(await status(workspaceId), {ok: false, code: "headless.unavailable"});
+    displacedDiscovery = false;
     const consentClient = await connect({NODE_EXTRA_CA_CERTS: ca, AISB_HEADLESS_ENABLE_MANAGED_CONSENT: "1"});
     const windowArgs = {target:{hostIncarnationId, workspaceId, windowId:"ec6853b7-7693-4173-ab60-255d29af31ab",
       uiIncarnationId:"20484653-3425-4848-b2c9-52dd6b837069"}, taskId:"4514b5f9-ab96-4eb6-81ea-5f50afcfc575", requestKey:"84df8879-dc37-42b0-a3c5-ca5e17339d47"};
@@ -1625,7 +1648,7 @@ test("the portable reference matches the exact credential-free SDK discovery cat
   const savedSystem = [...workspace, "systemId"];
   const base = [...savedSystem, "baseRecordRevision", "baseRevisionId"];
   const namedEdit = [...base, "idempotencyKey", "name"];
-  assertExactObject("aisb_host_describe", []);
+  assertExactObject("aisb_host_describe", [], ["workspaceStatus"]);
   assertExactObject("aisb_request_user_input", [...workspace, "templateId"], ["resumeTarget"]);
   assertExactObject("aisb_list_workspaces", host);
   for (const name of ["aisb_list_systems", "aisb_list_templates", "aisb_saved_system_snapshot"]) assertExactObject(name, workspace);
@@ -1965,8 +1988,13 @@ test("official stdio client finds finite read tools and uses the already running
       if (!parsed.ok) return parsed;
       if (parsed.request.operation === "host.describe") return {
         ok: true, operation: "host.describe",
-        value: { version, hostIncarnationId, workspaces: grant.workspaceIds, operations: grant.operations },
+        value: { version, hostIncarnationId, workspaces: grant.workspaceIds,
+          operations: grant.operations.filter(operation => operation !== "workspaces.status") },
       };
+      if (parsed.request.operation === "workspaces.status") {
+        if (!grant.workspaceIds.includes(parsed.request.input.workspaceId)) return {ok: false, code: "headless.forbidden"};
+        return {ok: true, operation: "workspaces.status", value: {...parsed.request.input, status: "active"}};
+      }
       if (parsed.request.operation === "systems.read") {
         if (!grant.workspaceIds.includes(parsed.request.input.workspaceId)) return { ok: false, code: "headless.forbidden" };
         return { ok: true, operation: "systems.read", value: { systemId, name: "Fixture system", revision: 4, status: "draft" } };
@@ -2016,8 +2044,11 @@ test("official stdio client finds finite read tools and uses the already running
         assert.equal(Boolean(described.isError), false);
         assert.deepEqual(resultText(described), {
           ok: true, operation: "host.describe", value: { version, hostIncarnationId, workspaces: [workspaceId],
-            operations: HEADLESS_READ_OPERATIONS.filter(operation => operation !== "models.preview-source") },
+            operations: HEADLESS_READ_OPERATIONS.filter(operation => operation !== "models.preview-source" && operation !== "workspaces.status") },
         });
+        const workspace = await client.callTool({name: "aisb_host_describe", arguments: {workspaceStatus: {hostIncarnationId, workspaceId}}});
+        assert.deepEqual(resultText(workspace), {ok: true, operation: "workspaces.status",
+          value: {hostIncarnationId, workspaceId, status: "active"}});
         const read = await client.callTool({ name: "aisb_read_system", arguments: { hostIncarnationId, workspaceId, systemId } });
         assert.deepEqual(resultText(read), { ok: true, operation: "systems.read", value: { systemId, name: "Fixture system", revision: 4, status: "draft" } });
         const cursor: HeadlessChangeCursor = { hostIncarnationId, sequence: 3, scopeTag: "a".repeat(64) };
@@ -2038,7 +2069,7 @@ test("official stdio client finds finite read tools and uses the already running
           hostIncarnationId, workspaceId, systemId, endpoint: "http://other.invalid",
         } });
         assert.equal(invalid.isError, true);
-        assert.equal(reads, prior + 5);
+        assert.equal(reads, prior + 6);
       } finally {
         await client.close();
       }

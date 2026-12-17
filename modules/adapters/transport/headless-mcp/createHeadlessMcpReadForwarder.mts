@@ -123,6 +123,7 @@ const resultValue = {
       .refine(value=>new Set(value).size===value.length).optional(),
   }),
   "workspaces.list": z.array(z.strictObject({ workspaceId, displayName: text })).max(128),
+  "workspaces.status": z.strictObject({hostIncarnationId: z.string().refine(isHeadlessHostIncarnationId), workspaceId, status: z.literal("active")}),
   "systems.list": z.array(system).max(128),
   "systems.read": system,
   "plan.capabilities": z.strictObject({
@@ -164,7 +165,25 @@ const unavailable: ReadResult = { ok: false, code: deadlineCode };
 type AuthoringRequest = HeadlessSemanticBatchRequest | HeadlessSystemManagementRequest;
 const unknownWrite: HeadlessAuthoringWireResult = { ok: false, code: "headless.operation-unconfirmed" };
 const unknownTurn = { ok: false, code: "headless.operation-unconfirmed" } as const;
-export const MANAGED_HEADLESS_READS = ["host.describe", "templates.list", "systems.read", "plan.capabilities"] as const;
+export const MANAGED_HEADLESS_READS = ["host.describe", "templates.list", "systems.read", "plan.capabilities", "workspaces.status"] as const;
+
+function captureWorkspaceStatusRequest(raw: unknown): ReturnType<typeof headless.parseHeadlessReadRequest> {
+  const invalid = {ok: false, code: "headless.invalid-request"} as const;
+  try {
+    if (types.isProxy(raw)) return invalid;
+    const envelope = passiveData.readStrictPassiveRecord(raw, ["version", "operation", "input"]);
+    if (types.isProxy(envelope.input) || envelope.operation !== "workspaces.status") return invalid;
+    const target = passiveData.readStrictPassiveRecord(envelope.input, ["hostIncarnationId", "workspaceId"]);
+    if (!isHeadlessHostIncarnationId(target.hostIncarnationId)) return invalid;
+    const parsed = headless.parseHeadlessReadRequest({...envelope, input: target}, target.hostIncarnationId);
+    if (!parsed.ok) return parsed;
+    Object.freeze(parsed.request.input);
+    Object.freeze(parsed.request);
+    return parsed;
+  } catch {
+    return invalid;
+  }
+}
 /** Capture before any outer scope access. Private image text keeps its separate
  * 10000-character bound; public metadata keeps the existing smaller bound. */
 function capturePlanStepRequest(raw:unknown,allowImages:boolean):ReturnType<typeof headless.readHeadlessPlanStepRequest>{
@@ -254,6 +273,11 @@ export function createManagedHeadlessMcpReadForwarder(configuration: {
     if (!input || typeof input !== "object" || types.isProxy(input)) return {ok:false,code:"headless.invalid-request"};
     const tag = Object.getOwnPropertyDescriptor(input,"operation");
     if (!tag?.enumerable || !("value" in tag)) return {ok:false,code:"headless.invalid-request"};
+    if (tag.value === "workspaces.status") {
+      const parsed = captureWorkspaceStatusRequest(input);
+      if (!parsed.ok) return parsed;
+      input = parsed.request;
+    }
     if (tag.value === "models.cancel-image" || headless.isHeadlessImageReadOperation(tag.value)) {
       try {
         const captured = originalModelData.captureOriginalModelData(input);
@@ -366,17 +390,22 @@ function createForwarder(options: {
     agent, authorization, headers, presentationHeaders, enableAuthoring, enableConversation, enablePresentation} = options;
   let active = 0;
   const forward = async (suppliedInput: ForwardRequest, signal?: AbortSignal): Promise<ForwardResult> => {
-    let workflowRequest: HeadlessReadRequest | undefined;
-    if (suppliedInput.operation === "workflows.list" || suppliedInput.operation === "workflows.prepare" || suppliedInput.operation === "conversation-tasks.read") {
+    let capturedRead: HeadlessReadRequest | undefined;
+    if (suppliedInput.operation === "workspaces.status") {
+      const parsed = captureWorkspaceStatusRequest(suppliedInput);
+      if (!parsed.ok) return parsed;
+      capturedRead = parsed.request;
+    } else if (suppliedInput.operation === "workflows.list" ||
+        suppliedInput.operation === "workflows.prepare" || suppliedInput.operation === "conversation-tasks.read") {
       try {
         const copied = headless.parseHeadlessReadRequest(suppliedInput, suppliedInput.input.hostIncarnationId);
         if (!copied.ok) return copied;
         if (copied.request.operation === "workflows.prepare") Object.freeze(copied.request.input.source);
         Object.freeze(copied.request.input); Object.freeze(copied.request);
-        workflowRequest = copied.request;
+        capturedRead = copied.request;
       } catch {return unavailable;}
     }
-    let copiedInput = workflowRequest ?? suppliedInput;
+    let copiedInput = capturedRead ?? suppliedInput;
     if (copiedInput.operation === "systems.test-task" || copiedInput.operation === "systems.cancel-test") {
       const reading = copiedInput.operation === "systems.test-task";
       if (!options.planStepAddress || options.allowSystemTests !== true) return {ok: false, code: "headless.forbidden"};
@@ -876,6 +905,10 @@ function createForwarder(options: {
       if (input.operation === "systems.read" &&
           (!parsed.data.value || typeof parsed.data.value !== "object" || !("systemId" in parsed.data.value) ||
             parsed.data.value.systemId !== input.input.systemId)) return unavailable;
+      if (input.operation === "workspaces.status") {
+        const value = headless.readHeadlessWorkspaceStatusValue(parsed.data.value, input.input);
+        return value ? {ok: true, operation: input.operation, value} : unavailable;
+      }
       if (input.operation === "plan.capabilities") {
         const result = resultValue["plan.capabilities"].safeParse(parsed.data.value);
         if (!result.success || result.data.workspaceId !== input.input.workspaceId) return unavailable;

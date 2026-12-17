@@ -22,6 +22,46 @@ import { MANAGED_HEADLESS_AGENT_PATHS, resolveApiRoutePolicy } from "../../secur
 import { createExpressSecurityMiddleware } from "../../security/createExpressSecurityMiddleware";
 import { registerManagedHeadlessAgentRoutes, type ManagedAgentRouteHandlers } from "../registerManagedHeadlessAgentRoutes";
 
+test("workspace status releases only the requested active workspace from the current Managed agent", async () => {
+  const app = express(), agent = {}, hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
+  const workspaceId = createWorkspaceId("status-fixture-workspace");
+  const target = {hostIncarnationId, workspaceId};
+  let live = true;
+  let behavior: "active" | "other-workspace" | "private-field" | "withdrawn" = "active";
+  const handlers: ManagedAgentRouteHandlers<typeof agent> = {hostIncarnationId, identify: () => agent, isCurrent: () => live,
+    async read(request) {
+      assert.equal(request.operation, "workspaces.status");
+      if (behavior === "withdrawn") live = false;
+      return {ok: true, operation: "workspaces.status", value: {
+        ...target, status: "active",
+        ...(behavior === "other-workspace" ? {workspaceId: createWorkspaceId("other-status-workspace")} : {}),
+        ...(behavior === "private-field" ? {displayName: "Private fixture"} : {}),
+      }};
+    },
+    author: async () => ({}),
+  };
+  const retire = registerManagedHeadlessAgentRoutes(app, () => handlers), server = app.listen(0, "127.0.0.1");
+  try {
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const send = async (input: object) => {
+      const response = await fetch(`http://127.0.0.1:${address.port}` + MANAGED_HEADLESS_AGENT_PATHS.read,
+        {method: "POST", headers: {"content-type": "application/json"},
+          body: JSON.stringify({version: HEADLESS_CONTRACT_VERSION, operation: "workspaces.status", input})});
+      return {status: response.status, body: await response.json()};
+    };
+    assert.deepEqual(await send(target), {status: 200, body: {ok: true, operation: "workspaces.status", value: {...target, status: "active"}}});
+    assert.equal((await send({...target, displayName: "Unexpected"})).status, 400);
+    for (const mode of ["other-workspace", "private-field"] as const) {
+      behavior = mode;
+      assert.deepEqual(await send(target), {status: 503, body: {ok: false, code: "headless.unavailable"}});
+    }
+    behavior = "withdrawn";
+    assert.deepEqual(await send(target), {status: 403, body: {ok: false, code: "headless.forbidden"}});
+  } finally {retire(); server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve()));}
+});
+
 test("approved-step startup keeps Managed execution alive while ordinary reads retain their deadline", {timeout: 20_000}, async () => {
   const app = express(), agent = {}, hostIncarnationId = randomUUID() as HeadlessHostIncarnationId;
   const workspaceId = createWorkspaceId("startup-budget-workspace"), taskId = randomUUID();

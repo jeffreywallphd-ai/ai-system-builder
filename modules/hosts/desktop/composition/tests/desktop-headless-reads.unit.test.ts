@@ -33,6 +33,37 @@ const grant: DesktopHeadlessReadGrant = {
   workspaceIds: [workspaceId], operations: HEADLESS_READ_OPERATIONS,
 };
 
+test("Desktop workspace status checks the paired workspace and current read grant", async () => {
+  const target = {hostIncarnationId, workspaceId};
+  const status = request("workspaces.status", target);
+  let live = true, revokeWhileReading = false, active = true;
+  let reads = 0;
+  const read = composeDesktopHeadlessReads({hostIncarnationId, identity: grant,
+    workspaceRepository: {async readWorkspace(id) {
+      reads++;
+      return {workspaceId: id, organizationId, status: active ? "active" : "archived",
+        displayName: "Fixture", description: "Private fixture", createdAt: at, updatedAt: at};
+    }},
+    authorization: {async authorizeWorkspaceOperation({requiredScopes}) {
+      assert.deepEqual(requiredScopes, ["workspace:read"]);
+      if (revokeWhileReading) live = false;
+    }},
+    getUseCases() {assert.fail("Workspace status must not read systems.");},
+    isOpen: () => true,
+  });
+  const current = async () => ({...grant, isCurrent: () => live});
+  assert.deepEqual(await read(request("workspaces.status", {...target, workspaceId: otherWorkspaceId}), current), forbidden);
+  assert.equal(reads, 0);
+  assert.deepEqual(await read(status, current), {ok: true, operation: "workspaces.status", value: {...target, status: "active"}});
+  active = false;
+  assert.deepEqual(await read(status, current), forbidden);
+  active = true;
+  revokeWhileReading = true;
+  assert.deepEqual(await read(status, current), forbidden);
+  const asynchronousFence = () => Promise.reject(new Error("Synthetic invalid async grant"));
+  assert.deepEqual(await read(status, async () => ({...grant, isCurrent: asynchronousFence as unknown as () => boolean})), forbidden);
+});
+
 test("image discovery describes only the configured original Root routes and never opens sources",async()=>{
   let calls=0,open=true;
   const read=composeDesktopHeadlessReads({hostIncarnationId,identity:grant,
@@ -381,6 +412,9 @@ test("uses one actual desktop provider, reads IPC-saved state, and omits private
     assert.deepEqual(description.value.workspaces, [workspaceId]);
     const exactHost = description.value.hostIncarnationId;
     const scoped = { hostIncarnationId: exactHost, workspaceId };
+    assert.equal(description.value.operations.includes("workspaces.status"), false);
+    assert.deepEqual(await handler(request("workspaces.status", scoped), verified),
+      {ok: true, operation: "workspaces.status", value: {...scoped, status: "active"}});
     assert.ok(description.value.operations.includes("workflows.list"));
     assert.ok(description.value.operations.includes("conversation-tasks.read"));
     assert.deepEqual(await handler(request("workflows.list", { ...scoped, sourceKind: "reviewed-execution-plan" }), verified), {
