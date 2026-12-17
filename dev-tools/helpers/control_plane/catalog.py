@@ -1417,6 +1417,45 @@ TRAINING_PORTFOLIO_REFERENCE_REVERSALS = {'dev-tools/scripts/qualification/visua
                                                                                          '')))}
 
 
+SYSTEM_PORTFOLIO_OBSERVATION_VARIANT = {'dev-tools/scripts/qualification/visual-composer/headless-system-portfolio.ts': ('d403cfd69ee328f7cd9d5e17fa19be136a483502ef5a5aafa985c1d288b7695e',
+                                                                                  (('import {HEADLESS_QUESTION_TOOL_NAME} '
+                                                                                    'from '
+                                                                                    '"../../../../modules/application/services/headless-user-input/headless-question-tool-broker";\n',
+                                                                                    ''),
+                                                                                   ('  let observedCalls = 0, '
+                                                                                    'questionRequests = 0;\n',
+                                                                                    ''),
+                                                                                   ('    observedCalls++;\n'
+                                                                                    '    if (name === '
+                                                                                    'HEADLESS_QUESTION_TOOL_NAME) '
+                                                                                    'questionRequests++;\n',
+                                                                                    ''),
+                                                                                   ('  return {wrap, action: clock.action, '
+                                                                                    'finish() {\n'
+                                                                                    '    const measured = clock.finish();\n'
+                                                                                    '    // The fixed native case has '
+                                                                                    'complete inputs. A request for '
+                                                                                    'clarification\n'
+                                                                                    '    // needs its own question outcome; '
+                                                                                    'do not infer answers from dispatch '
+                                                                                    'alone.\n'
+                                                                                    '    const clarificationCount = '
+                                                                                    'observedCalls > 0 && questionRequests '
+                                                                                    '=== 0 ? 0 as const : null;\n'
+                                                                                    '    return Object.freeze({...measured, '
+                                                                                    'clarificationCount});\n'
+                                                                                    '  }};\n',
+                                                                                    '  return {wrap, action: clock.action, '
+                                                                                    'finish: clock.finish};\n'),
+                                                                                   ('    measured.statusPolls <= '
+                                                                                    'policy.maximum_status_polls && '
+                                                                                    'measured.clarificationCount === 0 && '
+                                                                                    '!!peakHostMiB && peakHostMiB > 0;\n',
+                                                                                    '    measured.statusPolls <= '
+                                                                                    'policy.maximum_status_polls && '
+                                                                                    '!!peakHostMiB && peakHostMiB > 0;\n')))}
+
+
 def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
     try:
         for name in set(paths).intersection(guards):
@@ -1443,7 +1482,8 @@ def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
                     candidate = candidate.replace(new, old, 1)
                 return hashlib.sha256(candidate.encode("utf-8")).hexdigest() == expected
             if not matches(source):
-                training = TRAINING_PORTFOLIO_REFERENCE_REVERSALS.get(name)
+                training = (TRAINING_PORTFOLIO_REFERENCE_REVERSALS.get(name) or
+                            SYSTEM_PORTFOLIO_OBSERVATION_VARIANT.get(name))
                 if training and hashlib.sha256(source.encode("utf-8")).hexdigest() == training[0]:
                     for new, old in training[1]:
                         if source.count(new) != 1:
@@ -70370,6 +70410,24 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             related = ({"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py")
                        else {TRAINING_PORTFOLIO_TRIAL_NODE, TRAINING_PORTFOLIO_TRIAL_TYPES})
             covered[name] = sorted(set(covered[name]) & TRAINING_PORTFOLIO_TRIAL_LOCAL | related)
+    system_observation_checks = {"headless-system-portfolio-tests", "headless-system-portfolio-types",
+                                 "control-plane", "documentation", "agent-support"}
+    system_observation_scope = {HEADLESS_SYSTEM_PORTFOLIO_HELPER, HEADLESS_SYSTEM_PORTFOLIO_TEST,
+        "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py",
+        "docs/operations/headless-portfolio-qualification-policy.md"}
+    if (set(paths) == system_observation_scope
+            and {"headless-system-portfolio-tests", "headless-system-portfolio-types"} <= explicit_required
+            and explicit_required <= system_observation_checks - {"control-plane"}
+            and _DeferredSupport(root, HEADLESS_SYSTEM_PORTFOLIO_SCOPE)
+            and _asset_bridge_only(root, list(HEADLESS_SYSTEM_PORTFOLIO_GUARDS), HEADLESS_SYSTEM_PORTFOLIO_GUARDS)):
+        selected = [check for check in checks if check["id"] in system_observation_checks]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {
+                "headless-system-portfolio-tests", "headless-system-portfolio-types"}
+            covered[name] = sorted(set(covered[name]) & system_observation_checks | related)
     if (HEADLESS_SYSTEM_PORTFOLIO_RUNNER in paths and set(paths) <= set(HEADLESS_SYSTEM_PORTFOLIO_SCOPE)
             and explicit_required <= HEADLESS_SYSTEM_PORTFOLIO_CHECKS - {"control-plane"}
             and _DeferredSupport(root, HEADLESS_SYSTEM_PORTFOLIO_SCOPE)

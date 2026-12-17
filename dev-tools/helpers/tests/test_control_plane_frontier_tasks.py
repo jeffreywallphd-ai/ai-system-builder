@@ -233,6 +233,22 @@ class SystemPortfolioRoutingTests(unittest.TestCase):
             fallback = selected(paths=scope, required=required)
         self.assertNotIn(catalog.HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER, fallback["control-plane"]["argv"])
 
+    def test_asset_clarification_scope_selects_local_profiles_only(self):
+        paths = (catalog.HEADLESS_SYSTEM_PORTFOLIO_HELPER, catalog.HEADLESS_SYSTEM_PORTFOLIO_TEST,
+                 "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py",
+                 "docs/operations/headless-portfolio-qualification-policy.md")
+        required = ["headless-system-portfolio-tests", "headless-system-portfolio-types", "documentation", "agent-support"]
+        checks = selected(paths=paths, required=required)
+        self.assertEqual(set(checks), {*required, "control-plane"})
+        self.assertIn(catalog.HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER, checks["control-plane"]["argv"])
+        mixed = selected(paths=(*paths, "apps/thin-client/src/App.tsx"), required=required)
+        self.assertIn("architecture", mixed)
+        self.assertNotIn(catalog.HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER, mixed["control-plane"]["argv"])
+        with patch.object(catalog, "_asset_bridge_only", return_value=False):
+            fallback = selected(paths=paths, required=required)
+        self.assertTrue(set(required) <= set(fallback))
+        self.assertNotIn(catalog.HEADLESS_SYSTEM_PORTFOLIO_CONTROLLER, fallback["control-plane"]["argv"])
+
 
 if __name__ == "__main__":
     unittest.main()

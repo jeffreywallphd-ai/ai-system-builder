@@ -28,13 +28,24 @@ test("portfolio counts ordinary calls and observations separately and applies th
   time += 2;
   assert.equal(await observer.wrap(transport, "poll")("status", {}), reply);
   const measured = observer.finish();
-  assert.deepEqual(measured, {elapsedMs: 2, actionCalls: 2, statusPolls: 1});
+  assert.deepEqual(measured, {elapsedMs: 2, actionCalls: 2, statusPolls: 1, clarificationCount: 0});
   assert.ok(systemPortfolioMetricsWithinPolicy("desktop", measured, 200));
   assert.ok(systemPortfolioMetricsWithinPolicy("managed", {...measured, elapsedMs: 420_000}, 200));
   assert.equal(systemPortfolioMetricsWithinPolicy("desktop", {...measured, elapsedMs: 420_000}, 200), false);
   assert.equal(systemPortfolioMetricsWithinPolicy("managed", {...measured, actionCalls: 257}, 200), false);
   assert.equal(systemPortfolioMetricsWithinPolicy("managed", {...measured, statusPolls: 241}, 200), false);
   assert.equal(systemPortfolioMetricsWithinPolicy("managed", measured, null), false);
+});
+
+test("the complete-input host case cannot count an unobserved or unexpected clarification as zero", async () => {
+  const beforeToolConnection = createSystemPortfolioObservation();
+  beforeToolConnection.action();
+  assert.equal(beforeToolConnection.finish().clarificationCount, null);
+  const observer = createSystemPortfolioObservation();
+  await observer.wrap(async () => ({ok: true}), "action")("aisb_request_user_input", {});
+  const measured = observer.finish();
+  assert.equal(measured.clarificationCount, null);
+  assert.equal(systemPortfolioMetricsWithinPolicy("desktop", measured, 200), false);
 });
 
 test("only the opted-in authenticated cold catalog read gets the existing setup allowance", () => {

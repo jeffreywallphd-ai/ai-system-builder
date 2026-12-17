@@ -58,6 +58,11 @@ the referenced host result. Use `null` for a metric when evidence is absent.
 Keep prompts, query text, paths, credentials, and raw tool or provider responses
 out of the summary.
 
+A complete Asset publication trial records zero clarifications only after
+observing a call through the original tool client. If the trial observes a
+question or has no tool call evidence, the clarification count stays unavailable.
+The separate protocol test covers a request that needs a destination.
+
 The deterministic scorer requires current independent host repetitions and the
 protocol evidence for every supported host. An observation with denied startup
 cannot substitute for a run that reached its expected result. A failed required
