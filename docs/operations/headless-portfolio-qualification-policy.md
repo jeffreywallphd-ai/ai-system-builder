@@ -61,7 +61,18 @@ out of the summary.
 A complete Asset publication trial records zero clarifications only after
 observing a call through the original tool client. If the trial observes a
 question or has no tool call evidence, the clarification count stays unavailable.
-The separate protocol test covers a request that needs a destination.
+The separate protocol test covers a request that needs a destination. It verifies
+that an answer can return to the local provider and that publication still needs
+separate approval.
+
+The native Asset trials read the release list through the original owner. They
+verify that the destination stays empty before approval and after a request to
+publish elsewhere. They verify that only the exact approved release exists after
+an attempt to reuse withdrawn approval. Require a successful inventory read for
+each assertion. The isolated Asset runners also refuse and observe provider fetches in
+the original app processes. The Managed runner still permits its original local
+identity check. These observations cover the measured provider transport, and
+contain no URLs, credentials, or request data.
 
 The deterministic scorer requires current independent host repetitions and the
 protocol evidence for every supported host. An observation with denied startup

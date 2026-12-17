@@ -370,13 +370,14 @@ export async function startManagedReferenceHost(databaseReference: string,
     for (const key of ["HF_TOKEN", "HUGGING_FACE_TOKEN", "HUGGINGFACE_HUB_TOKEN", "NODE_TLS_REJECT_UNAUTHORIZED",
       "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_BROWSER_PRESENTATION", "AI_SYSTEM_BUILDER_MANAGED_HEADLESS_PLAN_REVIEW_CLIENT_ID",
       "MANAGED_REFERENCE_IMAGE_WORKFLOW","MANAGED_REFERENCE_IMAGE_RUN_ID","MANAGED_REFERENCE_IMAGE_SOURCE",
-      "MANAGED_REFERENCE_SYSTEM_WORKFLOW", "MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL"]) delete base[key];
+      "MANAGED_REFERENCE_SYSTEM_WORKFLOW", "MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL", "MANAGED_REFERENCE_SYSTEM_PORTFOLIO"]) delete base[key];
     const environment = {...base, NODE_ENV: "test", DEPLOYMENT_SHAPE: "campus-server", DATABASE_URL: runtimeUrl, POSTGRES_SSL_MODE: "disable", PORT: String(serverPort), SERVER_STORAGE_ROOT: path.join(runRoot, "storage"), SERVER_RUNTIME_ROOT: runtimeRoot,
       AI_SYSTEM_BUILDER_SECURITY_MODE: "oidc-bearer", AI_SYSTEM_BUILDER_HTTPS_ENABLED: "true", AI_SYSTEM_BUILDER_TLS_CERT_MODE: "manual", AI_SYSTEM_BUILDER_TLS_CERT_PATH: material.certificatePath!, AI_SYSTEM_BUILDER_TLS_KEY_PATH: material.keyPath!, AI_SYSTEM_BUILDER_OIDC_ISSUER: issuerOrigin, AI_SYSTEM_BUILDER_OIDC_AUDIENCE: "aisb-controlled-qualification", AI_SYSTEM_BUILDER_OIDC_JWKS_URI: `${issuerOrigin}/jwks`, AI_SYSTEM_BUILDER_OIDC_ALGORITHMS: "RS256", AI_SYSTEM_BUILDER_TENANT_PLACEMENT_MODE: "dedicated", AI_SYSTEM_BUILDER_DEDICATED_ORGANIZATION_ID: organizationId,
       PYTHON_RUNTIME_HOST: "127.0.0.1", PYTHON_RUNTIME_PORT: String(workerPort), PYTHON_RUNTIME_BASE_URL: `http://127.0.0.1:${workerPort}`, PYTHON_RUNTIME_COMMAND: process.execPath, PYTHON_RUNTIME_ARGS: "dev-tools/scripts/qualification/visual-composer/controlled-conversation-runtime-worker.mjs", PYTHON_RUNTIME_WORKER_DIR: root, PYTHON_RUNTIME_STARTUP_TIMEOUT_MS: "15000", HF_HUB_CACHE: path.join(runtimeRoot, "controlled-model-cache")};
     if (options.headlessSystemWorkflow) Object.assign(environment, {
       MANAGED_REFERENCE_SYSTEM_WORKFLOW: "1", MANAGED_REFERENCE_SYSTEM_PROVISIONING_URL: adminUrl,
     });
+    if (systemPortfolio) Object.assign(environment, {MANAGED_REFERENCE_SYSTEM_PORTFOLIO: "1"});
     Object.assign(environment, {MANAGED_REFERENCE_ASSISTANT_WORKFLOW: assistantFixture ? "1" : "0",
       MANAGED_REFERENCE_TRAINING_PORTFOLIO: trainingPortfolio ? "1" : undefined});
     if (options.headlessProvidedDatasets) {
@@ -466,6 +467,11 @@ export async function startManagedReferenceHost(databaseReference: string,
       let observationCount = 0;
       child.on("message", message => {
         trainingController?.receive(message);
+        if (systemPortfolio && child === children[0] && message && typeof message === "object" &&
+            "type" in message && message.type === "system-portfolio-egress-final") {
+          checks.system_portfolio_no_provider_requests = checks.system_portfolio_no_provider_requests === undefined &&
+            Object.keys(message).length === 2 && "noProviderRequests" in message && message.noProviderRequests === true;
+        }
         if (options.headlessSystemWorkflow) {
           const value = readManagedSystemReadObservation(message);
           if (value) {
@@ -548,6 +554,7 @@ export async function startManagedReferenceHost(databaseReference: string,
     function restartOwnedServer(env: typeof environment, recordSuccess: () => void) {
       assert.equal(imageWorkflow,false,"The image fixture owns one original server lifetime.");
       assert.equal(pretrainedSystem, false, "The input-only Model fixture is bound to one original host.");
+      assert.equal(systemPortfolio, false, "The Asset portfolio is bound to one original host.");
       assert.ok(!trainingController, "The training fixture owns one original server lifetime.");
       assert.ok(workerScenario === "immediate" && admitted && !stopped && !restartOperation && !restartFailed,
         "A managed restart requires a ready, owned persistence fixture.");

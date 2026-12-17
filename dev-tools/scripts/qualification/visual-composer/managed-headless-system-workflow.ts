@@ -270,7 +270,16 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
       evidence.other_workspace_and_organization_refused = true;
       passed = true;
     } else {
-      const result = await runFormSystemBuildingJourney(observation ? {...workflow, portfolio: {foreignWorkspaceId: otherWorkspaceId, poll}} : workflow);
+      const result = await runFormSystemBuildingJourney(observation ? {...workflow, portfolio: {
+        foreignWorkspaceId: otherWorkspaceId, poll,
+        async readReleaseInventory(workspaceId) {
+          observation.action();
+          const response = await fixture!.request(`/api/systems/releases?${new URLSearchParams({workspaceId})}`, auth);
+          assert.equal(response.status, 200);
+          assert.equal(response.body.ok, true);
+          return response.body.value;
+        },
+      }} : workflow);
       report("workspace-isolation");
       assertAssetDenied(await call("aisb_read_system", {...scope, workspaceId: otherWorkspaceId, systemId: result.form.systemId}),
         ["headless.not-found", "headless.forbidden"]);
@@ -369,6 +378,13 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
     for (const client of clients.reverse()) {try {await client.close();} catch {cleanupFailed = true;}}
     evidence.sdk_clients_closed = clients.length > 0 && !cleanupFailed;
     try {await fixture?.stop(); evidence.original_host_closed = !!fixture;} catch {cleanupFailed = true;}
+    if (observation) {
+      evidence.portfolio_no_provider_requests = fixture?.report.checks.system_portfolio_no_provider_requests === true;
+      if (passed && !evidence.portfolio_no_provider_requests) {
+        stage = "portfolio-provider-transport"; currentStage = stage;
+        failureCode = "qualification.portfolio-provider-transport"; passed = false;
+      }
+    }
     try {if (database) {assert.ok(databaseOperator); databaseOperator.stopDatabase(process.cwd(), database.database_reference);
       evidence.fresh_database_stopped = true;}} catch {cleanupFailed = true;}
     try {progress?.record(passed ? "cleanup" : "failed-cleanup", stepResponseTimes, evidence);} catch {cleanupFailed = true;}

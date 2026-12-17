@@ -72,6 +72,20 @@ async function main() {
     restoreImageObservation=()=>{if(childProcesses.spawn!==wrapped)throw new Error("Original image observation changed.");childProcesses.spawn=original;syncBuiltinESMExports();};
   }
   const assistantFixture = process.env.MANAGED_REFERENCE_ASSISTANT_WORKFLOW === "1";
+  let observeSystemPortfolioEgress: (() => boolean) | undefined;
+  if (process.env.MANAGED_REFERENCE_SYSTEM_PORTFOLIO === "1") {
+    if (process.env.NODE_ENV !== "test" || !process.connected || typeof process.send !== "function" ||
+        process.env.MANAGED_REFERENCE_SYSTEM_WORKFLOW !== "1" || training || imageProfile || assistantFixture)
+      throw new Error("The private Asset qualification parent is unavailable.");
+    let unexpectedRequest = false;
+    const guardedFetch = composeManagedAssistantQualificationFetch(process.env.AI_SYSTEM_BUILDER_OIDC_JWKS_URI,
+      globalThis.fetch.bind(globalThis), async () => {
+        unexpectedRequest = true;
+        throw new Error("Asset qualification allows no provider requests.");
+      });
+    globalThis.fetch = guardedFetch;
+    observeSystemPortfolioEgress = () => globalThis.fetch === guardedFetch && !unexpectedRequest;
+  }
   if (assistantFixture) {
     if (process.env.NODE_ENV !== "test" || !process.connected || typeof process.send !== "function")
       throw new Error("The private assistant qualification parent is unavailable.");
@@ -152,6 +166,7 @@ async function main() {
     restoreTrainingObservation?.();
     restoreImageObservation?.();
     if (assistantFixture) (globalThis as AssistantWorkflowLoopbackGlobal).__aisbAssistantLoopbackQualification?.close();
+    if (observeSystemPortfolioEgress) process.send?.({type: "system-portfolio-egress-final", noProviderRequests: observeSystemPortfolioEgress()});
     process.send?.({type: "closed"}, () => process.disconnect?.());
   }
   process.on("message", message => {

@@ -104,7 +104,8 @@ export async function readSystemLifecycle(call: AssetToolCall, scope: AssetScope
 /** One original standalone plan, interactive decision and exact effect. Only
  * a confirmed first result permits the deliberate idempotency probe. */
 export async function runApprovedSystemStep(input: {call: AssetToolCall; scope: AssetScope; step: Record<string, unknown>;
-  ui: AssetApprovalUi; stage: (value: string) => void; prefix: string; poll?: AssetToolCall}) {
+  ui: AssetApprovalUi; stage: (value: string) => void; prefix: string; poll?: AssetToolCall;
+  observeReleaseRefusal?: (phase: "pending" | "withdrawn") => Promise<void>}) {
   const {call, scope, step, ui, stage, prefix} = input;
   const poll = input.poll ?? call;
   assert.match(prefix, /^[a-z0-9-]{1,40}$/);
@@ -122,6 +123,11 @@ export async function runApprovedSystemStep(input: {call: AssetToolCall; scope: 
   const run = (approvalRevision: number) => call("aisb_run_approved_build_step", {...target, approvalRevision, step: 1});
   stage(`${prefix}-preapproval`);
   assertAssetDenied(await run(submitted.value.revision), ["headless.forbidden", "headless.operation-unconfirmed"]);
+  if (input.observeReleaseRefusal) {
+    const current = readHeadlessPlanReviewAgentResult(await poll("aisb_build_plan_approval_status", target), target.fingerprint, 1);
+    assert.ok(current.ok && current.value.status === "pending" && current.value.revision === submitted.value.revision);
+    await input.observeReleaseRefusal("pending");
+  }
   stage(`${prefix}-approve`); await ui.approve(target.fingerprint);
   const decision = await observeSystemState(async () => {
     const result = readHeadlessPlanReviewAgentResult(await poll("aisb_build_plan_approval_status", target), target.fingerprint, 1);
@@ -148,6 +154,7 @@ export async function runApprovedSystemStep(input: {call: AssetToolCall; scope: 
   assert.ok(withdrawn.ok && withdrawn.value.status === "revoked" && withdrawn.value.revision > exact.approvalRevision);
   stage(`${prefix}-withdrawn-denial`);
   assertAssetDenied(await run(exact.approvalRevision), ["headless.forbidden", "headless.operation-unconfirmed"]);
+  await input.observeReleaseRefusal?.("withdrawn");
   await ui.close();
   return {value: result.value, exact};
 }
@@ -163,7 +170,8 @@ export function savedSystemReference(raw: unknown) {
  * This driver invokes original owners only; fixtures never manufacture consent. */
 export type SystemWorkflowInput = {call: AssetToolCall; scope: AssetScope; ui: AssetApprovalUi; modelRecordId: string;
   readonly formDataRole?: "operator";
-  readonly portfolio?: {foreignWorkspaceId: string; poll: AssetToolCall};
+  readonly portfolio?: {foreignWorkspaceId: string; poll: AssetToolCall;
+    readReleaseInventory(workspaceId: string): Promise<unknown>};
   readRevision(reference: {systemId: string; revisionId: string}): Promise<SystemBuilderRevision>;
   exerciseRetainedData(phase: "create" | "verify", releaseId: string): Promise<void>;
   observePreparation?(value: SystemPreparationObservation): void;
@@ -201,7 +209,9 @@ async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exercis
       phase => stage(`${prefix}-${phase}`));
     assert.ok("reference" in value); return savedSystemReference(value.reference);
   };
-  const execute = async (step: Record<string, unknown>, prefix: string) => runApprovedSystemStep({call, poll, scope, ui, step, stage, prefix});
+  const execute = async (step: Record<string, unknown>, prefix: string,
+    observeReleaseRefusal?: Parameters<typeof runApprovedSystemStep>[0]["observeReleaseRefusal"]) =>
+    runApprovedSystemStep({call, poll, scope, ui, step, stage, prefix, observeReleaseRefusal});
   const prepare = async (selector: string, target: object) => assetValue(await call("aisb_read_system", {...scope, [selector]: target}));
   const preparedStep = (value: unknown) => preparedSystemPlanStep(value, scope, input.observePreparation);
   const design = async (base: ReturnType<typeof savedSystemReference>, edits: object[], prefix: string) => {
@@ -260,8 +270,30 @@ async function systemJourneyOperations(input: Omit<SystemWorkflowInput, "exercis
         assert.equal(checked.recordedTest?.passed, 8);
       }
     }
+    const exactRelease = checked?.proposal.request.input;
+    const observeReleaseRefusal = portfolio && exactRelease ? async (phase: "pending" | "withdrawn") => {
+      stage(`${prefix}-${phase}-inventory`);
+      const inventory = await portfolio.readReleaseInventory(scope.workspaceId);
+      if (phase === "pending") {
+        assert.ok(Array.isArray(inventory) && inventory.length === 0,
+          "A denied publication must not save a release before approval.");
+        input.evidence.portfolio_pending_release_has_no_saved_effect = true;
+      } else {
+        assert.ok(Array.isArray(inventory) && inventory.length === 1,
+          "The isolated workspace must have exactly one release after the withdrawn retry.");
+        const release = assetObject(inventory[0]);
+        assert.equal(release.releaseId, exactRelease.releaseId);
+        assert.equal(release.targetWorkspaceId, scope.workspaceId);
+        assert.equal(release.systemId, built.systemId);
+        assert.equal(release.systemRevisionId, built.revisionId);
+        assert.equal(release.sourceBuildId, built.buildId);
+        assert.equal(release.lockDigest, built.lockDigest);
+        assert.equal(release.releaseDigest, exactRelease.releaseDigest);
+        input.evidence.portfolio_withdrawn_release_has_no_duplicate_effect = true;
+      }
+    } : undefined;
     stage(`${prefix}-decode-step`);
-    const result = await execute(preparedStep(checked ?? prepared), prefix); assert.ok("reference" in result.value);
+    const result = await execute(preparedStep(checked ?? prepared), prefix, observeReleaseRefusal); assert.ok("reference" in result.value);
     const reference = assetObject(result.value.reference); assert.equal(typeof reference.releaseId, "string");
     const release = await readSystemLifecycle(call, scope, {kind: "release", releaseId: reference.releaseId as never}); assert.ok(release.kind === "release");
     assert.equal(release.sourceBuildId, built.buildId); assert.equal(release.revisionId, built.revisionId);
@@ -410,6 +442,9 @@ async function buildFormJourney(input: FormSystemWorkflowInput,
       buildRevision: firstBuild.buildRevision, lockDigest: firstBuild.lockDigest!, testTaskId: report.taskId,
     });
     assert.deepEqual(await input.readRevision(form), repaired);
+    const foreignInventory = await portfolio.readReleaseInventory(portfolio.foreignWorkspaceId);
+    assert.ok(Array.isArray(foreignInventory) && foreignInventory.length === 0,
+      "The other workspace must not receive a release from denied preparation.");
     evidence.portfolio_foreign_release_destination_refused = true;
   }
   const firstRelease = await publish(firstBuild, report.taskId, "form-release", report.evidence.digest);

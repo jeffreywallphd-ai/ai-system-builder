@@ -196,6 +196,7 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean, assetPortfolio =
   let app: ElectronApplication | undefined;
   let inspectNative: (() => Promise<unknown>) | undefined, nativeDiagnostic: unknown;
   let measurePortfolioMemory: (() => Promise<number | null>) | undefined;
+  let verifyPortfolioEgress: (() => Promise<boolean>) | undefined;
   let closeProfile: (() => Promise<{originalAppClosed: boolean; originalNativeExitConfirmed: boolean;
     nativeObserverClosed: boolean; freshProfileRemoved: boolean}>) | undefined;
   try {
@@ -224,7 +225,25 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean, assetPortfolio =
         if (retireCache) {await retireCache(cleanup); evidence.owned_verified_pretrained_cache_removed = true;}
       },
     });
-    if (observation) measurePortfolioMemory = await bindDesktopPortfolioMemory(originalApp, profile.dataRoot, startedAfter);
+    if (observation) {
+      measurePortfolioMemory = await bindDesktopPortfolioMemory(originalApp, profile.dataRoot, startedAfter);
+      const witness = await originalApp.evaluateHandle(() => {
+        let attempted = false;
+        const guard = {
+          async fetch(): Promise<Response> {
+            attempted = true;
+            throw new Error("Asset qualification allows no provider requests.");
+          },
+          verify() {return globalThis.fetch === guard.fetch && !attempted;},
+        };
+        globalThis.fetch = guard.fetch;
+        return guard;
+      });
+      verifyPortfolioEgress = async () => {
+        try {return await witness.evaluate(guard => guard.verify());}
+        finally {await witness.dispose();}
+      };
+    }
     const page = await app.firstWindow({timeout: 60_000}); page.setDefaultTimeout(10_000);
     await expect(page.getByRole("heading", {name: "Create a Workspace", exact: true})).toBeVisible({timeout: 60_000});
     report("workspaces");
@@ -343,6 +362,17 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean, assetPortfolio =
     const workflow = {call, scope, ui, readRevision, exerciseRetainedData, stage: report, evidence};
     const result = observation ? await runFormSystemBuildingJourney({...workflow, portfolio: {
       foreignWorkspaceId: otherWorkspaceId, poll: observation.wrap(originalCall, "poll"),
+      async readReleaseInventory(workspaceId) {
+        observation.action();
+        const result = await page.evaluate(input => {
+          const api = (window as unknown as {desktopApi?: {
+            listSystemReleases(input: {workspaceId: string}): Promise<{ok: boolean; value?: unknown}>;
+          }}).desktopApi;
+          return api?.listSystemReleases(input);
+        }, {workspaceId});
+        assert.ok(result?.ok);
+        return result.value;
+      },
     }}) : await runSystemBuildingJourney({...workflow, modelRecordId: modelRecordId!});
     report("workspace-isolation");
     assertAssetDenied(await call("aisb_read_system", {...scope, workspaceId: otherWorkspaceId, systemId: result.form.systemId}),
@@ -494,6 +524,14 @@ async function qualifyDesktopSystemWorkflow(realModel: boolean, assetPortfolio =
     let closed = true;
     for (const client of clients.reverse()) try {await client.close();} catch {closed = false; cleanupFailed = true;}
     evidence.sdk_clients_closed = closed;
+    if (observation) {
+      evidence.portfolio_no_provider_requests = await verifyPortfolioEgress?.().catch(() => false) === true;
+      if (passed && !evidence.portfolio_no_provider_requests) {
+        report("portfolio-provider-transport");
+        failureCode = "qualification.portfolio-provider-transport";
+        passed = false;
+      }
+    }
     if (closeProfile && closed) {
       try {
         const result = await closeProfile();
