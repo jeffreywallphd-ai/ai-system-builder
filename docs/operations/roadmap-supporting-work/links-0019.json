@@ -804,6 +804,36 @@
       "limitations": [
         "The route and TLS fixtures were synthetic. The installed PostgreSQL and browser journey and whole-increment qualification remain open."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-settings-readiness-projection-r2",
+      "work_criteria": [
+        "settings-readiness-safe-projection"
+      ],
+      "receipt_digest": "ac66168c102b4ebc5ce129843add45da043227f9645b7466da693c81e876720f",
+      "review_digest": "aba624e8adaed3e41757ddc80306548cc48ced5157123401f9d10b24844b5f1a",
+      "scope": "The private Desktop Settings read returns finite runtime preferences and retained Python status only under explicit current Workspace, Settings and Runtime permissions. Existing Desktop paired credentials keep their previous permissions.",
+      "limitations": [
+        "Managed and tool access still require feature verification. This read does not run a runtime check. Increment 13 qualification remains open."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-settings-readiness-projection-r2",
+      "work_criteria": [
+        "settings-readiness-safe-projection"
+      ],
+      "receipt_digest": "ac66168c102b4ebc5ce129843add45da043227f9645b7466da693c81e876720f",
+      "review_digest": "aba624e8adaed3e41757ddc80306548cc48ced5157123401f9d10b24844b5f1a",
+      "scope": "The private Desktop Settings read returns finite runtime preferences and retained Python status only under explicit current Workspace, Settings and Runtime permissions. Existing Desktop paired credentials keep their previous permissions.",
+      "limitations": [
+        "Managed and tool access still require feature verification. This read does not run a runtime check. Increment 13 qualification remains open."
+      ]
     }
   ]
 }
