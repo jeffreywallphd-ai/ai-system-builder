@@ -834,6 +834,36 @@
       "limitations": [
         "Managed and tool access still require feature verification. This read does not run a runtime check. Increment 13 qualification remains open."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-managed-settings-readiness-owner",
+      "work_criteria": [
+        "managed-settings-readiness-owner"
+      ],
+      "receipt_digest": "d3a4ff5668ff4c49a81fd97ab2853902fda21e5eb6eec8ed84fdd7598d08085f",
+      "review_digest": "0720a83451e613aa1bdbea0366acd89754e7be2400929839ea59d74451075549",
+      "scope": "The private Managed plan reader checks the original tenant, workspace, Settings and Runtime authority before returning fixed effective preferences. It uses only retained Python status, and it withholds replies after permission or identity changes.",
+      "limitations": [
+        "This support verifies the private Managed read. Assistant tool routing and installed-host qualification remain open."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-managed-settings-readiness-owner",
+      "work_criteria": [
+        "managed-settings-readiness-owner"
+      ],
+      "receipt_digest": "d3a4ff5668ff4c49a81fd97ab2853902fda21e5eb6eec8ed84fdd7598d08085f",
+      "review_digest": "0720a83451e613aa1bdbea0366acd89754e7be2400929839ea59d74451075549",
+      "scope": "The private Managed plan reader checks the original tenant, workspace, Settings and Runtime authority before returning fixed effective preferences. It uses only retained Python status, and it withholds replies after permission or identity changes.",
+      "limitations": [
+        "This support verifies the private Managed read. Assistant tool routing and installed-host qualification remain open."
+      ]
     }
   ]
 }
