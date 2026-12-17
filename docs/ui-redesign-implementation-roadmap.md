@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-17T20:06:03Z`
+- Updated: `2026-12-17T22:31:11Z`
 
 ## Objective
 
@@ -155,8 +155,8 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Recover a failed Desktop page load (`lazy-recovery`): complete
   - Select the correct workspace (`workspace-gates`): complete
   - Restyle Home and shared controls (`home-destinations`): complete
-- **Manage settings and read status**: 0 of 2 tasks complete
-  - Update Settings without exposing secrets (`preferences-and-secrets`): planned
+- **Manage settings and read status**: 1 of 2 tasks complete
+  - Update Settings without exposing secrets (`preferences-and-secrets`): complete
   - Retain host-specific status and recovery (`host-status`): planned
 - **Work with notifications and assistance**: 0 of 3 tasks complete
   - Follow current jobs and notifications (`activity`): planned

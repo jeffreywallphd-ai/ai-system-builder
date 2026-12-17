@@ -253,6 +253,38 @@
         "reviewDigest": "67f86eb876abc0050134cb27fc3f30aac607f4064dfa731aa48d5eb4d552940c",
         "workId": "ui-redesign-home-destinations"
       }
+    },
+    {
+      "areas": [
+        "Settings fields, labels, help and compact actions",
+        "Masked entry, clear, denial, retry and readback",
+        "Classic and both redesigned appearances"
+      ],
+      "chunkId": "preferences-and-secrets",
+      "completedAt": "2026-12-17T22:31:11Z",
+      "criteriaIds": [
+        "operations",
+        "security-workspace"
+      ],
+      "documentation": [
+        "Updated shared styling guidance, the styling decision and the Desktop styling context pack."
+      ],
+      "feedbackAddressed": [],
+      "id": "workspace-shell-preferences-and-secrets",
+      "incrementId": "workspace-shell",
+      "summary": "Desktop and Managed Settings now use the shared redesigned layout. The same mounted fields preserve unsaved input and keep secrets masked when the appearance changes. Refused saves retain the draft and remain available for explicit retry.",
+      "tests": [
+        "All ten focused checks passed after the separate discovery inventory update. The earlier Settings receipt retains the host specification mismatch. Both renderer suites, the access inventory, drawer checks, the Managed build, architecture, documentation and agent support passed.",
+        "Both renderer tests covered saving, clearing, retry and denial through controlled clients. An appearance change triggered no Settings save, clear, browse, restart or extra read. Password input stayed masked and out of display preferences.",
+        "Strict TypeScript checks passed for two roots and their imports. Isolated Chrome passed 112 layout cases and 24 keyboard and forced-color cases. The layout run made no HTTP requests. The 3,048 sampled text contrasts were at least 5.81 to 1.",
+        "Local synthetic fixtures only. Installed host, authenticated service and parent qualification remain separate."
+      ],
+      "title": "Update Settings without exposing secrets",
+      "workProof": {
+        "receiptDigest": "1aac1b396fdeefac1177c06ecf73951b57b4bc5707963bfb0a6d233c57c070e7",
+        "reviewDigest": "d2405198a318b16e0cd745e93ee8c15f3d272afd4762b316112f98169d39fd6c",
+        "workId": "ui-redesign-preferences-and-secrets-02"
+      }
     }
   ],
   "completion": null,
@@ -614,6 +646,13 @@
       "sequence": 25,
       "taskCompletionDigest": "a0c232785be3a47fc9f00885f27e476b1f2f102b3a70165df82f85c5173beae1",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "b3c40abad848b61288ca2cab7964b375d592f2d7cd50fd578faff5122cd66bc8",
+      "recordedAt": "2026-12-17T22:31:11Z",
+      "sequence": 26,
+      "taskCompletionDigest": "a614a1a57c85a84268cfacd5a3e2e7806ce4128984e5cdd651ba74c4e8ab8354",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -875,7 +914,8 @@
         "split-shell",
         "lazy-recovery",
         "workspace-gates",
-        "home-destinations"
+        "home-destinations",
+        "preferences-and-secrets"
       ],
       "deliverables": [
         "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
@@ -1586,5 +1626,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T20:06:03Z"
+  "updatedAt": "2026-12-17T22:31:11Z"
 }
