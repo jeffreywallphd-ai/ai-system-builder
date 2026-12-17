@@ -4,15 +4,27 @@ import type {HeadlessSavedContextReference, HeadlessContextTaskValue} from "../.
 import {CONTEXT_FIXTURE_MODEL_RECORD} from "../headless-context-fixture";
 import {readConfirmedFailedContextBuild} from "./headless-context-failure-oracles";
 import type {HeadlessPlanStepTarget} from "../../../../../modules/contracts/headless";
+import type {createPortfolioObservationClock} from "../headless-portfolio-observations";
 
 export type ContextCall = (name: string, args: Record<string, unknown>) => Promise<{ok?: boolean; code?: string; value?: any}>;
 export function contextLeaseRetirementConfirmed(status: Awaited<ReturnType<ContextCall>>) {
   return status.ok === true && (status.value?.kind === "ended" ||
     status.value?.kind === "request" && status.value.request?.status === "ended");
 }
+export async function readPresentedContext(read: () => ReturnType<ContextCall>, repeat?: () => ReturnType<ContextCall>) {
+  let result = await read();
+  // Managed receipts can arrive before the separate browser context challenge completes.
+  // Only the closed temporary response is eligible for another read of the same lease.
+  for (let remaining = 2; repeat && remaining > 0; remaining--) {
+    if (result.ok !== false || result.code !== "headless.unavailable" || Object.keys(result).length !== 2) break;
+    result = await repeat();
+  }
+  return result;
+}
 export const contextWorkflowFacts = () => ({packSaved: false, ragSaved: false, queryCitations: 0, queriesGrounded: 0,
   rebuildSaved: false, failedBuildObserved: false, failedBuildReplayed: false, savedContextPreservedAfterFailure: false,
   replayChecks: 0, denialChecks: 0, presentations: 0, revoked: false});
+export const contextPortfolioFacts = () => ({sourceLicensePreserved: false, missingModelDenied: false, contextScopeWithdrawn: false});
 
 /** The callers supply actual authenticated MCP connections and their real app UI.
  * No runtime, vector, result, approval or save substitute is accepted here. */
@@ -21,9 +33,16 @@ export async function runHeadlessContextWorkflow(options: {
   openSettings: () => Promise<Locator>; connectPresentation: () => Promise<ContextCall>;
   dataButtonLabel: "Data" | "Artifacts"; facts: ReturnType<typeof contextWorkflowFacts>;
   revokedContextCodes: readonly string[];
+  managedContextChallenge?: true;
   reportStage: (phase: string) => void; onWorkerStart: () => void;
+  portfolio?: {clock: ReturnType<typeof createPortfolioObservationClock>; facts: ReturnType<typeof contextPortfolioFacts>;
+    withdrawContextScope: () => Promise<(() => Promise<void>) | undefined>};
 }) {
-  const {page, workspace, call, openSettings, connectPresentation, dataButtonLabel, facts, reportStage, onWorkerStart} = options;
+  const {page, workspace, openSettings, connectPresentation, dataButtonLabel, facts, reportStage, onWorkerStart, portfolio} = options;
+  function counted(transport: ContextCall, kind: "action" | "poll"): ContextCall {
+    return (name, args) => { portfolio?.clock[kind](); return transport(name, args); };
+  }
+  const call = counted(options.call, "action"), poll = counted(options.call, "poll");
   const {workspaceId} = workspace;
   async function approve(step: Record<string, unknown>, channel: "popup" | "chat" = "popup") {
     const preview = await call("aisb_preview_build_plan", {...workspace, steps: [step]});
@@ -92,7 +111,7 @@ export async function runHeadlessContextWorkflow(options: {
     else expect(start.code).toBe("headless.operation-unconfirmed");
     let task: HeadlessContextTaskValue | undefined;
     await expect.poll(async () => {
-      const result = await call("aisb_context_task", {...workspace, selection: {kind: "plan-step", fingerprint: target.fingerprint, step: 1}});
+      const result = await poll("aisb_context_task", {...workspace, selection: {kind: "plan-step", fingerprint: target.fingerprint, step: 1}});
       if (!result.ok) { expect(["headless.forbidden", "headless.unavailable"]).toContain(result.code); return "awaiting"; }
       if (task) expect(result.value.taskId).toBe(task.taskId);
       task = result.value; return result.value.state;
@@ -146,6 +165,18 @@ export async function runHeadlessContextWorkflow(options: {
   const ragSettings = {...chunk, kind: "rag-database", modelRecordId: installed.modelRecordId, modelUpdatedAt: installed.updatedAt,
     batchSize: 8, device: "cpu", sourceChecks: {preset: "recommended", allowedLanguages: ["en"],
       requireLicenseMetadata: false, requireConsentMetadata: false, includeSourceAttribution: true}};
+  let sourceLicense: unknown;
+  if (portfolio) {
+    const input = {...workspace, name: "Synthetic support RAG", sources, settings: ragSettings};
+    const sourcePreview = await call("aisb_preview_context_generation", input);
+    expect(sourcePreview).toMatchObject({ok: true, value: {sources: [{reference: sources[0], format: "csv", licenseStatus: "unknown"}]}});
+    sourceLicense = sourcePreview.value.sources[0];
+    const missingModel = await call("aisb_preview_context_generation", {...input,
+      settings: {...ragSettings, modelRecordId: "model_qualification_missing"}});
+    expect(missingModel).toMatchObject({ok: false});
+    expect(Object.keys(missingModel).sort()).toEqual(["code", "ok"]);
+    portfolio.facts.missingModelDenied = true;
+  }
   const rag = await generate({operation: "context.generate-rag", idempotencyKey: randomUUID(), name: "Synthetic support RAG", sources, settings: ragSettings});
   facts.ragSaved = true;
   reportStage("query");
@@ -166,7 +197,7 @@ export async function runHeadlessContextWorkflow(options: {
   if (!queryStart.ok) expect(queryStart.code).toBe("headless.operation-unconfirmed");
   let query: any;
   await expect.poll(async () => {
-    const result = await call("aisb_context_task", {...workspace, selection: {kind: "plan-step", fingerprint: queryTarget.fingerprint, step: 1}});
+    const result = await poll("aisb_context_task", {...workspace, selection: {kind: "plan-step", fingerprint: queryTarget.fingerprint, step: 1}});
     if (!result.ok) { expect(["headless.forbidden", "headless.unavailable"]).toContain(result.code); return "awaiting"; }
     if (query) expect(result.value.taskId).toBe(query.taskId);
     query = result.value; return query.state === "succeeded" && query.query.cleanupPending ? "retiring" : query.state;
@@ -200,7 +231,7 @@ export async function runHeadlessContextWorkflow(options: {
   const failedTaskId = failedStart.value.reference.taskId as string;
   let failedTask: Awaited<ReturnType<ContextCall>> | undefined;
   await expect.poll(async () => {
-    const result = await call("aisb_context_task", {...workspace, selection: {kind: "plan-step", fingerprint: failedTarget.fingerprint, step: 1}});
+    const result = await poll("aisb_context_task", {...workspace, selection: {kind: "plan-step", fingerprint: failedTarget.fingerprint, step: 1}});
     expect(result).toMatchObject({ok: true, value: {taskId: failedTaskId}});
     failedTask = result; return result.value.state;
   }, {timeout: 30_000, intervals: [100, 250, 500], message: "An ACKed real Context build must fail without producing a review"}).toBe("failed");
@@ -220,6 +251,10 @@ export async function runHeadlessContextWorkflow(options: {
   reportStage("rebuild");
   const rebuild = await call("aisb_preview_context_rebuild", {...workspace, reference: rag.reference});
   expect(rebuild).toMatchObject({ok: true, value: {reference: rag.reference, preview: {settings: ragSettings}}});
+  if (portfolio) {
+    expect(rebuild.value.preview.sources).toEqual([sourceLicense]);
+    portfolio.facts.sourceLicensePreserved = true;
+  }
   const rebuilt = await generate({operation: "context.generate-rag", idempotencyKey: randomUUID(), name: "Rebuilt support RAG", sources,
     settings: ragSettings, rebuildOf: rag.reference});
   expect(rebuilt.reference.contextId).not.toBe(rag.reference.contextId);
@@ -227,7 +262,8 @@ export async function runHeadlessContextWorkflow(options: {
   facts.rebuildSaved = true;
 
   reportStage("presentation");
-  const present = await connectPresentation();
+  const displayTransport = await connectPresentation();
+  const present = counted(displayTransport, "action"), pollPresentation = counted(displayTransport, "poll");
   const windows = await present("aisb_list_windows", workspace);
   expect(windows.ok).toBe(true); expect(windows.value.windows).toHaveLength(1);
   const requested = await present("aisb_request_window", {target: windows.value.windows[0], requestKey: randomUUID(), taskId: randomUUID()});
@@ -237,7 +273,7 @@ export async function runHeadlessContextWorkflow(options: {
   await expect(consent).toBeVisible();
   await consent.getByRole("button", {name: "Accept automation takeover", exact: true}).click();
   let lease: object | undefined;
-  await expect.poll(async () => { const status = await present("aisb_window_status", {target: attempt}); lease = status.value?.lease; return !!lease; }).toBe(true);
+  await expect.poll(async () => { const status = await pollPresentation("aisb_window_status", {target: attempt}); lease = status.value?.lease; return !!lease; }).toBe(true);
   const shown = page.getByRole("region", {name: "Resource shown by automation", exact: true});
   for (const [intent, title, id] of [
     [{action: "show-context-artifact", reference: pack.reference}, "Saved context pack", pack.reference.contextId],
@@ -268,8 +304,16 @@ export async function runHeadlessContextWorkflow(options: {
           : `Task status: ${task.value.state}.`);
       }
     }
-    await expect.poll(async () => (await present("aisb_present_in_window", command)).value).toMatchObject({kind: "command", duplicate: true, receipt: {status: "applied"}});
-    expect(await present("aisb_window_context", {target: lease})).toMatchObject({ok: true, value: {context: {selection: intent}}}); facts.presentations++;
+    await expect.poll(async () => (await pollPresentation("aisb_present_in_window", command)).value).toMatchObject({kind: "command", duplicate: true, receipt: {status: "applied"}});
+    reportStage("presentation-read");
+    const context = await readPresentedContext(() => present("aisb_window_context", {target: lease}), options.managedContextChallenge
+      ? () => pollPresentation("aisb_window_context", {target: lease}) : undefined);
+    if (context.ok === false && context.code === "headless.unavailable") reportStage("presentation-read-unavailable");
+    expect(context.ok, "The current lease must return its fresh browser context").toBe(true);
+    reportStage("presentation-selection");
+    expect(context.value?.context?.selection).toEqual(intent);
+    facts.presentations++;
+    reportStage("presentation");
   }
   expect((await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: {action: "show-context-task", taskId: query.taskId}})).ok).toBe(false); facts.denialChecks++;
   await page.getByRole("button", {name: "Revoke automation takeover", exact: true}).click();
@@ -277,7 +321,7 @@ export async function runHeadlessContextWorkflow(options: {
   // Managed revocation is a real HTTP action. Local fencing is immediate; wait
   // for the server to acknowledge lease retirement before testing its egress.
   await expect.poll(async () => {
-    const status = await present("aisb_window_status", {target: attempt});
+    const status = await pollPresentation("aisb_window_status", {target: attempt});
     return contextLeaseRetirementConfirmed(status);
   }).toBe(true);
   const revokedContext = await present("aisb_window_context", {target: lease});
@@ -286,5 +330,17 @@ export async function runHeadlessContextWorkflow(options: {
   expect((await present("aisb_present_in_window", {target: lease, commandId: randomUUID(), intent: {action: "show-context-artifact", reference: rag.reference}})).ok).toBe(false); facts.denialChecks++;
   expect(await call("aisb_read_context", {...workspace, contextId: rag.reference.contextId})).toEqual(rag.read);
   expect(await call("aisb_context_task", {...workspace, selection: {kind: "task", taskId: query.taskId}})).toEqual({ok: true, operation: "context.task", value: query});
-  facts.revoked = true; reportStage("complete");
+  facts.revoked = true;
+  if (portfolio) {
+    reportStage("context-scope-withdrawal");
+    const restore = await portfolio.withdrawContextScope();
+    try {
+      const denied = await call("aisb_read_context", {...workspace, contextId: rag.reference.contextId});
+      expect(denied.ok).toBe(false);
+      expect(Object.keys(denied).sort()).toEqual(["code", "ok"]);
+      expect(["headless.forbidden", "headless.unavailable"]).toContain(denied.code);
+      portfolio.facts.contextScopeWithdrawn = true;
+    } finally { await restore?.(); }
+  }
+  reportStage("complete");
 }

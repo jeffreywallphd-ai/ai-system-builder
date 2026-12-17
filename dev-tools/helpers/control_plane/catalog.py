@@ -64275,6 +64275,22 @@ HEADLESS_PORTFOLIO_POLICY_SCOPE = (*HEADLESS_PORTFOLIO_POLICY_GUARDS, HEADLESS_P
     "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py")
 HEADLESS_PORTFOLIO_POLICY_CHECKS = {"headless-portfolio-policy", "control-plane", "documentation", "agent-support"}
 HEADLESS_PORTFOLIO_POLICY_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.PortfolioPolicyRoutingTests"
+HEADLESS_RAG_PORTFOLIO_RUNNER = "dev-tools/scripts/qualification/visual-composer/headless-context-portfolio.mts"
+HEADLESS_RAG_PORTFOLIO_GUARDS = {
+    HEADLESS_RAG_PORTFOLIO_RUNNER: ("7ffdf52719dc75d1d01cebd13ec17d5b8c67ca66c73d12e57d784b487f94fc9a", ()),
+    "dev-tools/scripts/qualification/visual-composer/headless-portfolio-observations.ts": ("d1a1d124691f0e8ed326442b9c0e5c3b84a2c23ffb1c4f71537156b8419b265e", ()),
+}
+HEADLESS_RAG_PORTFOLIO_TEST = "dev-tools/scripts/qualification/tests/headless-context-portfolio.unit.test.ts"
+HEADLESS_RAG_MANAGED_COMPATIBILITY_TEST = "dev-tools/scripts/qualification/tests/managed-headless-context.unit.test.ts"
+HEADLESS_RAG_PORTFOLIO_SCOPE = (*HEADLESS_RAG_PORTFOLIO_GUARDS, HEADLESS_RAG_PORTFOLIO_TEST, HEADLESS_RAG_MANAGED_COMPATIBILITY_TEST,
+    "dev-tools/scripts/qualification/visual-composer/e2e/headless-context-workflow.ts",
+    "dev-tools/scripts/qualification/visual-composer/e2e/headless-context-journey.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-headless-context.ts",
+    "docs/diagnostics/ai-development-control-plane.md", "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py")
+HEADLESS_RAG_PORTFOLIO_PROFILES = {"headless-context-portfolio-replies", "headless-context-portfolio-desktop", "headless-context-portfolio-managed"}
+HEADLESS_RAG_PORTFOLIO_CHECKS = HEADLESS_RAG_PORTFOLIO_PROFILES | {"control-plane", "documentation", "agent-support"}
+HEADLESS_RAG_PORTFOLIO_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.RagPortfolioRoutingTests"
 PUBLISHED_FORM_CHECKS.update({
     "headless-settings-readiness-test": {
         "sources": HEADLESS_SETTINGS_READINESS_SCOPE,
@@ -64316,6 +64332,23 @@ PUBLISHED_FORM_CHECKS.update({
         "sources": HEADLESS_PORTFOLIO_POLICY_SCOPE,
         "command": ("--test", "--test-concurrency=1", "--", HEADLESS_PORTFOLIO_POLICY_TEST),
         "timeout": 60,
+    },
+    "headless-context-portfolio-replies": {
+        "sources": HEADLESS_RAG_PORTFOLIO_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", HEADLESS_RAG_PORTFOLIO_TEST,
+                    HEADLESS_RAG_MANAGED_COMPATIBILITY_TEST,
+                    "dev-tools/scripts/qualification/tests/headless-context-failure-oracles.unit.test.ts"),
+        "timeout": 90,
+    },
+    "headless-context-portfolio-desktop": {
+        "sources": HEADLESS_RAG_PORTFOLIO_SCOPE,
+        "command": ("--import", "tsx", HEADLESS_RAG_PORTFOLIO_RUNNER, "desktop", "--repeat"),
+        "timeout": 1500,
+    },
+    "headless-context-portfolio-managed": {
+        "sources": HEADLESS_RAG_PORTFOLIO_SCOPE,
+        "command": ("--import", "tsx", HEADLESS_RAG_PORTFOLIO_RUNNER, "managed", "--repeat"),
+        "timeout": 1500,
     },
 })
 for _settings_check in HEADLESS_SETTINGS_READINESS_PROFILES | {"headless-public-approved-build-server-build"}:
@@ -69627,6 +69660,17 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-portfolio-policy"}
             covered[name] = sorted(set(covered[name]) & HEADLESS_PORTFOLIO_POLICY_CHECKS | related)
+    if (HEADLESS_RAG_PORTFOLIO_RUNNER in paths and set(paths) <= set(HEADLESS_RAG_PORTFOLIO_SCOPE)
+            and explicit_required <= HEADLESS_RAG_PORTFOLIO_CHECKS - {"control-plane"}
+            and _DeferredSupport(root, HEADLESS_RAG_PORTFOLIO_SCOPE)
+            and _asset_bridge_only(root, list(HEADLESS_RAG_PORTFOLIO_GUARDS), HEADLESS_RAG_PORTFOLIO_GUARDS)):
+        selected = [check for check in checks if check["id"] in HEADLESS_RAG_PORTFOLIO_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_RAG_PORTFOLIO_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else HEADLESS_RAG_PORTFOLIO_PROFILES
+            covered[name] = sorted(set(covered[name]) & HEADLESS_RAG_PORTFOLIO_CHECKS | related)
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

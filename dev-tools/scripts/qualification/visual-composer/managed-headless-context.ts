@@ -4,27 +4,32 @@ import {writeFile} from "node:fs/promises";
 import {chromium, type Browser} from "@playwright/test";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
-import {isHeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
+import {HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS, isHeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
 import {startManagedReferenceHost} from "./managed-reference-host";
 import {safeQualificationFailureType} from "./qualification-reporting";
-import {contextWorkflowFacts, runHeadlessContextWorkflow, type ContextCall} from "./e2e/headless-context-workflow";
-import {assetWorkflowFailureFacts, callAssetFeatureTool} from "./headless-asset-workflow-journey";
+import {contextPortfolioFacts, contextWorkflowFacts, runHeadlessContextWorkflow, type ContextCall} from "./e2e/headless-context-workflow";
+import {ContextPortfolioWireError, contextHostMetricsWithinPolicy, createPortfolioObservationClock, decodePortfolioContextReply,
+  readOwnedPortfolioMemory} from "./headless-portfolio-observations";
 
 /** One real Managed Context workflow, run separately from other host/model cases.
  * Browser capture is never enabled. Only synthetic inputs and finite facts leave
  * this process; private credentials and model/source/query bytes stay local. */
-async function main() {
-  const fixture = await startManagedReferenceHost(process.env.MANAGED_REFERENCE_DATABASE ?? "", {
+export async function runManagedContextJourney(databaseReference: string) {
+  const startedAfter = Date.now();
+  const fixture = await startManagedReferenceHost(databaseReference, {
     headlessAgent: true, headlessBrowser: true, headlessPlanReview: true,
-    headlessProvidedDatasets: true, headlessBrowserPresentation: true, headlessContext: true,
+    headlessProvidedDatasets: true, headlessBrowserPresentation: true, headlessContext: true, headlessMembershipLoss: true,
   });
   const clients: Client[] = [];
   let browser: Browser | undefined;
   let phase = "workspace", journeyPassed = false, cleanupPassed = false, workerStarted = false;
   const failures: unknown[] = [], facts = contextWorkflowFacts();
+  const clock = createPortfolioObservationClock(), portfolioFacts = contextPortfolioFacts();
   try {
     const {agent, serverOrigin, organizationId} = fixture;
     assert.ok(agent?.planReview && "browserPin" in fixture && fixture.browserPin && fixture.seedContextModel);
+    const membership = agent.setSyntheticMembershipSuspended;
+    assert.ok(membership);
     assert.match(fixture.browserPin, /^[A-Za-z0-9+/]{43}=$/);
     const created = await fixture.request("/api/workspaces", {method: "POST", token: agent.browser, organizationId,
       body: {command: {displayName: "Synthetic Managed Context workspace"}, selectAfterCreate: true}});
@@ -54,7 +59,13 @@ async function main() {
         assert.ok(tools.includes("aisb_preview_context_query") && tools.includes("aisb_run_approved_build_step") &&
           !tools.includes("aisb_present_in_window"));
       }
-      return (name, input) => callAssetFeatureTool(client, name, input);
+      return async (name, input) => {
+        const timeout = name === "aisb_run_approved_build_step" ? HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS : 8000;
+        let result: Awaited<ReturnType<Client["callTool"]>>;
+        try { result = await client.callTool({name, arguments: input}, {timeout}); }
+        catch { throw new ContextPortfolioWireError("sdk"); }
+        return decodePortfolioContextReply(result);
+      };
     }
     const call = await connect(false);
     const host = await call("aisb_host_describe", {});
@@ -73,6 +84,7 @@ async function main() {
     await page.getByRole("heading", {name: "Systems", exact: true}).waitFor();
     await runHeadlessContextWorkflow({page, workspace, call, dataButtonLabel: "Artifacts", facts,
       revokedContextCodes: ["headless.forbidden", "headless.unavailable"],
+      managedContextChallenge: true,
       openSettings: async () => {
         await page.locator('button.ui-shell__settings-button[aria-label="Settings"]').click();
         await page.getByRole("heading", {name: "Settings", exact: true}).waitFor();
@@ -80,18 +92,29 @@ async function main() {
       },
       connectPresentation: () => connect(true), reportStage: value => {phase = value;},
       onWorkerStart: () => {workerStarted = true;},
+      portfolio: {clock, facts: portfolioFacts, withdrawContextScope: async () => {
+        await membership(true);
+        return () => membership(false);
+      }},
     });
     journeyPassed = true;
   } catch (error) { failures.push(error); }
   finally {
+    const measured = clock.finish();
+    const peakHostMiB = await readOwnedPortfolioMemory(fixture.ownedHostPid, startedAfter);
     try { await browser?.close(); } catch (error) { failures.push(error); }
     for (const client of clients) { try { await client.close(); } catch (error) { failures.push(error); } }
     try { await fixture.stop(); cleanupPassed = true; } catch (error) { failures.push(error); }
+    if (journeyPassed && !contextHostMetricsWithinPolicy("managed", measured, peakHostMiB)) {
+      phase = "portfolio-measurements";
+      failures.push(new Error("The Managed Context measurements require review."));
+    }
     const evidence = {schema_version: "headless-context-managed-observation-v1", source_revision: fixture.sourceRevision,
       status: journeyPassed && cleanupPassed && !failures.length ? "passed" : "failed", phase, facts,
       journeyPassed, cleanupPassed, workerStarted, workerObservation: "dispatch-requested-not-physical-proof",
+      portfolio: {...measured, peakHostMiB, ...portfolioFacts},
       failures: failures.map(safeQualificationFailureType),
-      failureDetails: failures.map(error => assetWorkflowFailureFacts(error) ?? {code: null, toolCode: null}),
+      failureDetails: failures.map(error => error instanceof ContextPortfolioWireError ? {wireStage: error.stage} : {wireStage: null}),
       failureLocations: failures.map(error => error instanceof Error ? [...error.stack?.matchAll(
         /(?:headless-context-workflow|managed-headless-context)\.ts:[0-9]+:[0-9]+/g) ?? []].map(match => match[0]).slice(0, 4) : []),
       model: "pinned-installed-MiniLM", worker: "unchanged-packaged-main",
@@ -99,11 +122,13 @@ async function main() {
     const body = JSON.stringify(evidence, null, 2) + "\n"; assert.ok(Buffer.byteLength(body) <= 8192);
     await writeFile(path.join(fixture.runRoot, "headless-context-managed.json"), body, {flag: "wx"});
     process.stdout.write(body);
-    if (evidence.status !== "passed") process.exitCode = 1;
   }
+  return journeyPassed && cleanupPassed && !failures.length;
 }
 
-void main().catch(() => {
+if (require.main === module) void runManagedContextJourney(process.env.MANAGED_REFERENCE_DATABASE ?? "").then(passed => {
+  if (!passed) process.exitCode = 1;
+}, () => {
   process.stderr.write('{"status":"failed","code":"managed-headless.context-unqualified"}\n');
   process.exitCode = 1;
 });

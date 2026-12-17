@@ -7,7 +7,8 @@ import { assetApplicationLifetime } from "../asset-experience-oracles";
 import { contextFixtureRuntimeEndpoint, installContextFixtureModel, readContextFixtureStartupFailures } from "../headless-context-fixture";
 import { closeDesktopAndQualifyOwnedWorkers } from "./desktop-task-cleanup";
 import { safeQualificationFailureType } from "../qualification-reporting";
-import {runHeadlessContextWorkflow, contextWorkflowFacts} from "./headless-context-workflow";
+import {runHeadlessContextWorkflow, contextPortfolioFacts, contextWorkflowFacts} from "./headless-context-workflow";
+import {contextHostMetricsWithinPolicy, createPortfolioObservationClock, readOwnedPortfolioMemory} from "../headless-portfolio-observations";
 import { createFormWorkspace } from "./form-composer-authoring-journey";
 import { connectMcp, exchangePairing, installPairingDialogDriver, prepareHeadlessDesktopProfile, takePairingCode } from "./headless-desktop-fixture";
 
@@ -58,6 +59,9 @@ export async function runHeadlessContextDesktopJourney() {
   let startupFailures: Awaited<ReturnType<typeof readContextFixtureStartupFailures>> = [];
   let runtimeFailure: object | undefined, readRuntimeFailure: (() => Promise<object>) | undefined;
   const facts = contextWorkflowFacts();
+  const clock = createPortfolioObservationClock(), portfolioFacts = contextPortfolioFacts();
+  const startedAfter = Date.now();
+  let peakHostMiB: number | null = null;
   try {
     app = await lifetime.launch(() => electron.launch({executablePath: profile.executablePath, env,
       args: ["--user-data-dir=" + profile.dataRoot, "--disable-gpu"], timeout: 60_000}));
@@ -96,6 +100,14 @@ export async function runHeadlessContextDesktopJourney() {
     await runHeadlessContextWorkflow({page, workspace, call: (name, input) => call(client!, name, input),
       openSettings: () => settings(app!, page), dataButtonLabel: "Data", facts, revokedContextCodes: ["headless.forbidden"],
       reportStage: value => {phase = value;}, onWorkerStart: () => {workerStarted = true;},
+      portfolio: {clock, facts: portfolioFacts, withdrawContextScope: async () => {
+        const clientSettings = await settings(app!, page);
+        const originalPlanClient = clientSettings.getByRole("listitem").filter({hasText: "Read and request plan approval"});
+        await expect(originalPlanClient).toHaveCount(1);
+        await originalPlanClient.getByRole("button", {name: /^Remove access for client /}).click();
+        await expect(originalPlanClient).toHaveCount(0);
+        return undefined;
+      }},
       connectPresentation: async () => {
         region = await settings(app!, page);
         await installPairingDialogDriver(app!, true, "presentation");
@@ -109,6 +121,11 @@ export async function runHeadlessContextDesktopJourney() {
     try { runtimeFailure = await readRuntimeFailure?.(); } catch { runtimeFailure = {available: false}; }
   }
   finally {
+    const measured = clock.finish();
+    if (app) {
+      try { peakHostMiB = await readOwnedPortfolioMemory(await app.evaluate(() => process.pid), startedAfter); }
+      catch { /* An unavailable sample stays absent. */ }
+    }
     try { await Promise.all([client?.close(), display?.close()]); } catch (error) { failures.push(error); }
     try {
       if (app && workerStarted) {
@@ -124,9 +141,14 @@ export async function runHeadlessContextDesktopJourney() {
     } catch (error) { failures.push(error); }
     try { await lifetime.retire(); } catch (error) { failures.push(error); }
     try { startupFailures = await readContextFixtureStartupFailures(root, profile.dataRoot); } catch (error) { failures.push(error); }
+    if (journeyPassed && !contextHostMetricsWithinPolicy("desktop", measured, peakHostMiB)) {
+      phase = "portfolio-measurements";
+      failures.push(new Error("The Desktop Context measurements require review."));
+    }
     const observation = {
       schemaVersion: "headless-context-desktop-observation-v2", sourceRevision: process.env.VISUAL_COMPOSER_QUALIFICATION_SOURCE_REVISION,
       endpointProfile, journeyPassed, cleanupPassed, phase, facts, failures: failures.map(safeQualificationFailureType), startupFailures, runtimeFailure,
+      portfolio: {...measured, peakHostMiB, ...portfolioFacts},
       model: "pinned-installed-MiniLM", worker: "unchanged-packaged-main",
       managedHost: "pending", physicalFailedBuild: facts.failedBuildObserved && facts.failedBuildReplayed && facts.savedContextPreservedAfterFailure ? "observed" : "pending", parentQualification: "pending"};
     try {

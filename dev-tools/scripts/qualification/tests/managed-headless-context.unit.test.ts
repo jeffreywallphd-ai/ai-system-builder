@@ -128,7 +128,8 @@ test("Managed Context keeps installed input opt-in, seeds once and uses independ
   for (const required of ["headlessContext: true", "fixture.seedContextModel(workspaceId)", "StdioClientTransport",
     "presentation ? agent!.access : agent!.planReview!", "NODE_EXTRA_CA_CERTS: agent!.caFile", 'serviceWorkers: "block"',
     'dataButtonLabel: "Artifacts"', "runHeadlessContextWorkflow", "route.abort()", "await fixture.stop()", "await client.close()",
-    "await browser?.close()", 'flag: "wx"', "safeQualificationFailureType", "callAssetFeatureTool(client, name, input)"])
+    "await browser?.close()", 'flag: "wx"', "safeQualificationFailureType", "HEADLESS_PLAN_STEP_CLIENT_TIMEOUT_MS",
+    "client.callTool({name, arguments: input}, {timeout})", "decodePortfolioContextReply(result)"])
     assert.ok(runner.includes(required), required);
   for (const forbidden of ["ignoreHTTPSErrors", "NODE_TLS_REJECT_UNAUTHORIZED", "tracing.start", "page.screenshot", "recordVideo"])
     assert.ok(!runner.includes(forbidden), forbidden);

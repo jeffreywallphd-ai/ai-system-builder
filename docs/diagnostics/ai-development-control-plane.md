@@ -6441,3 +6441,29 @@ fixes the written goals, host profiles, minimum repetitions, and outcome and
 denial checks before collection. The policy check scores synthetic metadata
 fixtures. It runs no hosts or models and cannot qualify the portfolio. Record
 the real Desktop, Managed, and protocol results through their owning tasks.
+
+The source-to-RAG portfolio uses the existing Context journeys and a fixed
+host runner. Supply the verified local `VISUAL_COMPOSER_CONTEXT_MODEL_ACQUISITION`
+reference and the existing Context `PYTHON` environment. Select `desktop` or
+`managed` with `node --import tsx dev-tools/scripts/qualification/visual-composer/headless-context-portfolio.mts`.
+The runner checks the installed Python environment with the app's existing
+probe before building or opening an app. Use a local interpreter that passes
+the isolated dependency imports. The probe installs no packages.
+
+Run one host at a time. The Managed runner builds the browser client, takes one
+fresh database from the pinned local image, and stops that exact container after
+the original app closes. Desktop uses the original packaged test and OS-selected
+runtime port. A failed run preserves its original diagnostics.
+The dedicated control-plane checks request exactly two runs for one host. The
+second starts only after the first passes and closes its owned resources.
+The Managed browser publishes fresh context in a separate exchange after it
+acknowledges a reveal. The test allows two additional reads of the exact active
+lease if the host returns a closed temporary-unavailable response. It checks
+the exact selection and makes one read after revocation to confirm refusal.
+
+The Context result includes tool actions, repeated polls, elapsed time and the
+peak working set of the owned app or server when it can be observed. The report
+records missing-model refusal, preservation of the source's recorded license
+status through rebuild, and independent request-scope withdrawal after window
+revocation. A missing memory observation remains empty. The provider protocol
+checks use the existing synthetic transport and keep native execution separate.

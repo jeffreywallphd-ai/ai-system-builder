@@ -173,5 +173,21 @@ class PortfolioPolicyRoutingTests(unittest.TestCase):
         self.assertNotIn(catalog.HEADLESS_PORTFOLIO_POLICY_CONTROLLER, fallback["control-plane"]["argv"])
 
 
+class RagPortfolioRoutingTests(unittest.TestCase):
+    def test_context_portfolio_reuses_only_its_two_bounded_host_repetitions_and_protocol_case(self):
+        scope = catalog.HEADLESS_RAG_PORTFOLIO_SCOPE
+        required = ["documentation", "agent-support"]
+        checks = selected(paths=scope, required=required)
+        self.assertEqual(set(checks), catalog.HEADLESS_RAG_PORTFOLIO_CHECKS)
+        self.assertIn(catalog.HEADLESS_RAG_MANAGED_COMPATIBILITY_TEST, checks["headless-context-portfolio-replies"]["argv"])
+        for host in ("desktop", "managed"):
+            self.assertEqual(checks[f"headless-context-portfolio-{host}"]["argv"][-3:],
+                             [catalog.HEADLESS_RAG_PORTFOLIO_RUNNER, host, "--repeat"])
+        self.assertIn(catalog.HEADLESS_RAG_PORTFOLIO_CONTROLLER, checks["control-plane"]["argv"])
+        with patch.object(catalog, "_asset_bridge_only", return_value=False):
+            fallback = selected(paths=scope, required=required)
+        self.assertNotIn(catalog.HEADLESS_RAG_PORTFOLIO_CONTROLLER, fallback["control-plane"]["argv"])
+
+
 if __name__ == "__main__":
     unittest.main()
