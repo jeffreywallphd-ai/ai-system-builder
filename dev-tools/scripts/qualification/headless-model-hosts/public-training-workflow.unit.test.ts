@@ -211,6 +211,54 @@ test("the portfolio measures the original Tiny workflow and proves denial before
   assert.equal(trainingPortfolioMetricsWithinPolicy("desktop", result.observation, null), false);
 });
 
+test("an ambiguous preapproval reply needs original pending and absent-effect evidence before and after the attempt", async () => {
+  const {options, approved, effects} = fixture();
+  const original = options.call;
+  const observed: string[] = [];
+  const workflow = await exerciseTrainingPortfolioWorkflow({...options, async call(name, input) {
+    const value = await original(name, input);
+    return name === "aisb_request_build_plan_approval" ? {...value, revision: 1} : value;
+  }}, {
+    async inspectPendingApproval(scope, kind) {
+      observed.push(kind);
+      assert.equal(scope.workspaceId, options.workspaceId);
+      assert.equal(scope.step, 1);
+      assert.ok(!approved.includes(scope.fingerprint));
+      return {fingerprint: scope.fingerprint, approvalRevision: scope.approvalRevision, state: "pending", effect: "absent"};
+    },
+    async callBeforeApproval() {return {ok: false, code: "headless.operation-unconfirmed"};},
+    async withdraw() {assert.deepEqual(effects, ["training", "save"]);},
+    async callAfterWithdrawal() {return {ok: false, code: "headless.forbidden"};},
+  });
+  assert.deepEqual(observed, ["training", "training", "save", "save"]);
+  assert.equal(workflow.provedPreapprovalDenials, 2);
+});
+
+for (const mismatch of ["no-owner", "moved-plan", "recorded-effect", "sensitive-witness"] as const)
+  test(`the portfolio refuses ambiguous evidence with ${mismatch} before starting training`, async () => {
+    const {options, effects} = fixture();
+    const original = options.call;
+    let audits = 0;
+    await assert.rejects(exerciseTrainingPortfolioWorkflow({...options, async call(name, input) {
+      const value = await original(name, input);
+      return name === "aisb_request_build_plan_approval" ? {...value, revision: 1} : value;
+    }}, {
+      ...(mismatch === "no-owner" ? {} : {async inspectPendingApproval(scope: {
+        fingerprint: string; approvalRevision: number;
+      }) {
+        const after = audits++ > 0;
+        return {fingerprint: after && mismatch === "moved-plan" ? "0".repeat(64) : scope.fingerprint,
+          approvalRevision: scope.approvalRevision, state: "pending",
+          effect: after && mismatch === "sensitive-witness" ? "synthetic-private-text"
+            : after && mismatch === "recorded-effect" ? "recorded" : "absent"};
+      }}),
+      async callBeforeApproval() {return {ok: false, code: "headless.operation-unconfirmed"};},
+      async withdraw() {assert.fail("Training must not run when the pending evidence is ambiguous.");},
+      async callAfterWithdrawal() {assert.fail("No completed task is available.");},
+    }), (error: unknown) => error instanceof Error && !error.message.includes("synthetic-private-text"));
+    assert.deepEqual(effects, []);
+  });
+
 test("an unavailable approval probe cannot count as an authoritative denial or start training", async () => {
   const {options, effects} = fixture();
   const original = options.call;

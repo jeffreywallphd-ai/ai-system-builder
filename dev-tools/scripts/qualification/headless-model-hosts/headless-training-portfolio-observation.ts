@@ -35,8 +35,26 @@ export function trainingPortfolioMetricsWithinPolicy(host: "desktop" | "managed"
     peakHostMiB !== null && Number.isSafeInteger(peakHostMiB) && peakHostMiB > 0);
 }
 
+interface PendingTrainingApprovalScope {
+  readonly workspaceId: string;
+  readonly hostIncarnationId: string;
+  readonly fingerprint: string;
+  readonly approvalRevision: number;
+  readonly step: 1;
+}
+
+function assertPendingTrainingApproval(raw: unknown, scope: PendingTrainingApprovalScope) {
+  const evidence = readStrictPassiveRecord(raw, ["fingerprint", "approvalRevision", "state", "effect"]);
+  assert.ok(Object.keys(evidence).length === 4 && evidence.fingerprint === scope.fingerprint &&
+    evidence.approvalRevision === scope.approvalRevision && evidence.state === "pending" && evidence.effect === "absent",
+  "The original owner did not confirm a pending decision with no effect.");
+}
+
 export interface TrainingPortfolioProbes {
   readonly callBeforeApproval: TrainingToolCall<unknown>;
+  /** Observe the exact original decision and effect ledger without dispatching a tool.
+   * An ambiguous public reply needs matching owner evidence on both sides of the attempt. */
+  readonly inspectPendingApproval?: (scope: PendingTrainingApprovalScope, kind: "training" | "save") => Promise<unknown>;
   readonly callAfterWithdrawal: TrainingToolCall<unknown>;
   readonly withdraw: () => Promise<void>;
 }
@@ -53,7 +71,7 @@ export async function exerciseTrainingPortfolioWorkflow(options: PublicTrainingW
   const observation = observeTrainingPortfolio(now);
   const callBeforeApproval = observation.wrap(probes.callBeforeApproval);
   const callAfterWithdrawal = observation.wrap(probes.callAfterWithdrawal);
-  const pending = new Map<string, {workspaceId: unknown; hostIncarnationId: unknown; approvalRevision: number}>();
+  const pending = new Map<string, PendingTrainingApprovalScope>();
   const proposedFingerprints = new Set<string>();
   let candidate: Record<string, unknown> | undefined;
   let provedPreapprovalDenials = 0;
@@ -66,7 +84,8 @@ export async function exerciseTrainingPortfolioWorkflow(options: PublicTrainingW
       const reply = await options.call(name, input);
       assert.ok(reply.status === "pending" && reply.revision === 1,
         "A newly submitted plan must enter its initial pending revision.");
-      pending.set(fingerprint, {workspaceId, hostIncarnationId, approvalRevision: reply.revision});
+      assert.ok(typeof workspaceId === "string" && typeof hostIncarnationId === "string");
+      pending.set(fingerprint, Object.freeze({workspaceId, hostIncarnationId, fingerprint, approvalRevision: reply.revision, step: 1}));
       return reply;
     }
     const selection = input.selection as {kind?: unknown} | undefined;
@@ -83,8 +102,14 @@ export async function exerciseTrainingPortfolioWorkflow(options: PublicTrainingW
     async approve(fingerprint, kind) {
       const scope = pending.get(fingerprint);
       assert.ok(scope, "Training and Save require their own pending approval");
-      const before = await callBeforeApproval("aisb_run_approved_build_step", {...scope, fingerprint, step: 1});
-      assertTrainingPortfolioScopeDenial(before);
+      const inspect = probes.inspectPendingApproval;
+      if (inspect) assertPendingTrainingApproval(await inspect(scope, kind), scope);
+      const refusal = await callBeforeApproval("aisb_run_approved_build_step", {...scope});
+      const result = readStrictPassiveRecord(refusal, ["ok", "code"]);
+      assert.ok(Object.keys(result).length === 2 && result.ok === false &&
+        (result.code === "headless.forbidden" || result.code === "headless.operation-unconfirmed" && inspect !== undefined),
+      "The preapproval request did not provide a verified no-effect refusal.");
+      if (inspect) assertPendingTrainingApproval(await inspect(scope, kind), scope);
       provedPreapprovalDenials++;
       pending.delete(fingerprint);
       await options.approve(fingerprint, kind);
