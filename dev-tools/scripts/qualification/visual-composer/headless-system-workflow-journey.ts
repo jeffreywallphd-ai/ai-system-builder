@@ -6,7 +6,8 @@ import {HEADLESS_CONTRACT_VERSION, parseHeadlessBuildPlanProposal, readHeadlessP
   readHeadlessPreparedSystemRelease, readHeadlessSystemReleasePreparationRequest,
   readHeadlessPreparedSystemBuild, readHeadlessSystemBuildPreparationRequest,
   HEADLESS_SYSTEM_TEST_PROFILE, readHeadlessSystemTestTaskRequest, readHeadlessSystemTestTaskResult,
-  isHeadlessHostIncarnationId,
+  isHeadlessHostIncarnationId, readHeadlessPublishedSystemLifecycleReply,
+  readHeadlessPublishedSystemLifecycleRequest, type HeadlessPublishedSystemLifecycle,
   type HeadlessPlanStepResult, type HeadlessSystemLifecycleSelection, type HeadlessSystemTestTaskRequest} from "../../../../modules/contracts/headless";
 import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
 import {readSystemBuilderModelBinding, SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID} from "../../../../modules/contracts/system-builder";
@@ -528,8 +529,8 @@ export function checkAssistantInventoryField(source: SystemBuilderRevision, upda
   assert.equal(field?.selectedConfiguration?.label, PORTFOLIO_FORM_FIELD);
 }
 
-export function createAssistantAssetObservation(host: "desktop" | "managed") {
-  const clock = createPortfolioObservationClock();
+export function createAssistantAssetObservation(host: "desktop" | "managed", now = () => performance.now()) {
+  const clock = createPortfolioObservationClock(now);
   const statusReads = new Set<string>();
   let calls = 0;
   let clarificationCount = 0;
@@ -551,14 +552,14 @@ export function createAssistantAssetObservation(host: "desktop" | "managed") {
         return call(name, input);
       };
     },
-    finish() {
+    finish(record: (value: Readonly<ReturnType<typeof clock.finish> & {clarificationCount: number}>) => void) {
       const observed = clock.finish();
+      record(Object.freeze({...observed, clarificationCount}));
       assert.ok(calls > 0);
-      assert.ok(observed.elapsedMs && observed.elapsedMs <= assetJourney!.maximum_elapsed_ms[host]);
       assert.ok(observed.actionCalls > 0 && observed.actionCalls <= assetJourney!.maximum_action_calls);
       assert.ok(observed.statusPolls <= policy.maximum_status_polls);
       assert.equal(clarificationCount, 0);
-      return {...observed, clarificationCount};
+      return observed.elapsedMs !== null && observed.elapsedMs <= assetJourney!.maximum_elapsed_ms[host];
     },
   };
 }
@@ -640,13 +641,24 @@ export async function verifyAssistantAssetRuntime(input: {
   approveAndRun(step: Record<string, unknown>): Promise<Extract<HeadlessPlanStepResult, {ok: true}>["value"]>;
 }) {
   const {call, scope, releaseId} = input;
+  let lastOutcome: HeadlessPublishedSystemLifecycle | undefined;
   for (const [action, expectedState] of [["install", "active-stopped"], ["start", "running"],
     ["stop", "active-stopped"], ["uninstall", "not-installed"]] as const) {
     await input.startTurn(action);
-    const status = assetValue(await call("aisb_read_system", {...scope, publishedStatus: {releaseId}}));
-    assert.ok(typeof status.revision === "string" && Array.isArray(status.eligibleActions) && status.eligibleActions.includes(action));
+    if (!lastOutcome) {
+      const query = readHeadlessPublishedSystemLifecycleRequest({version: HEADLESS_CONTRACT_VERSION,
+        operation: "systems.read-lifecycle", input: {...scope, releaseId}}, scope.hostIncarnationId);
+      assert.ok(query.ok);
+      const raw = await call("aisb_read_system", {...scope, publishedStatus: {releaseId}});
+      const status = readHeadlessPublishedSystemLifecycleReply(raw, query.request);
+      if (!status.ok) throw new AssetWorkflowDiagnosticError(status.code);
+      lastOutcome = status.value;
+    }
+    // Carry only the original prior revision. The existing preparation owner
+    // reads current lifecycle state again and rejects an intervening change.
+    assert.ok(lastOutcome.eligibleActions.includes(action));
     const prepared = assetValue(await call("aisb_read_system", {...scope, operationRequest: {
-      releaseId, action, expectedRevision: status.revision, idempotencyKey: randomUUID(),
+      releaseId, action, expectedRevision: lastOutcome.revision, idempotencyKey: randomUUID(),
     }}));
     const result = await input.approveAndRun(preparedSystemPlanStep(prepared, scope));
     assert.ok(result.kind === "completed" && result.operation === "systems.invoke-lifecycle");
@@ -655,6 +667,8 @@ export async function verifyAssistantAssetRuntime(input: {
     assert.equal(result.reference.observation, "at-operation-completion");
     assert.equal(result.reference.lifecycle.state, expectedState);
     assert.equal(result.reference.lifecycle.operationalAuthority, "not-granted");
+    assert.equal(result.outcome, "succeeded");
+    lastOutcome = result.reference.lifecycle;
     await input.endTurn();
   }
 }

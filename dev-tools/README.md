@@ -4855,6 +4855,16 @@ original close acknowledgement, disconnect and exit separately. A missing
 stage leaves the outcome unknown. These fixed stage labels and timings do not
 include request data and do not qualify an edit, tool reply or shutdown.
 
+The in-app Asset portfolio gives the exact approved release action a fresh
+chat. It rereads the saved approval before dispatching the action once. Later
+actions carry the revision returned by the prior successful action. The
+existing preparation owner still reads the live revision and checks action
+eligibility before any approval or effect. If the measured journey completes
+over its duration target, the report keeps the measurement and fails after
+the existing terminal checks. The Managed fixture also records time spent
+waiting for the local provider boundary and sharing controls. The original
+time targets and per-chat limits apply.
+
 The Desktop image test observes its original app before it requires an image
 worker. An early refusal can retain bounded app-shutdown facts without claiming
 that an image worker ran or exited. Missing worker, source or cleanup proof keeps

@@ -40,7 +40,10 @@ export async function qualifyManagedAssistantWorkflow() {
   let providerFixture: Awaited<ReturnType<typeof startAssistantWorkflowServer>> | undefined;
   let finishOriginalProviderRequest: (() => Promise<void>) | undefined, captureUiFailure: (() => Promise<void>) | undefined;
   let stoppedProvider = false;
+  let assetDurationWithinTarget = true;
+  const assetDurationExceeded = new Error("The original Asset portfolio exceeded its duration target.");
   let failureCode: string | undefined;
+  const providerBoundaryTimeout = new Error("The original provider loop did not reach its controlled boundary.");
   const assetProviderPortfolio = process.env.VISUAL_COMPOSER_ASSISTANT_ASSET_PORTFOLIO === "1";
   const evidence: Record<string, boolean> = {}, observations: Record<string, number> = {};
   const progress = createManagedSystemProgress(root, output, source, started);
@@ -157,13 +160,27 @@ export async function qualifyManagedAssistantWorkflow() {
       await expect(dialog).toBeHidden();
     };
     const boundary = async (after = 0) => {
-      const until = performance.now() + 20_000;
-      while (performance.now() < until) {
-        const current = await state();
-        if (current.revision > after && current.pending) return current;
-        await share(); await originalPage.waitForTimeout(200);
+      const waiting = performance.now(), until = waiting + 20_000;
+      let sharingMs = 0;
+      try {
+        while (performance.now() < until) {
+          const current = await state();
+          if (current.revision > after && current.pending) return current;
+          const sharingStarted = performance.now();
+          try {await share();}
+          finally {sharingMs += performance.now() - sharingStarted;}
+          await originalPage.waitForTimeout(200);
+        }
+        throw providerBoundaryTimeout;
+      } finally {
+        if (assetProviderPortfolio) {
+          const elapsed = Math.round(performance.now() - waiting);
+          observations.provider_boundary_samples = (observations.provider_boundary_samples ?? 0) + 1;
+          observations.provider_boundary_elapsed_ms = (observations.provider_boundary_elapsed_ms ?? 0) + elapsed;
+          observations.provider_boundary_ui_ms = (observations.provider_boundary_ui_ms ?? 0) + Math.round(sharingMs);
+          observations.last_provider_boundary_ms = elapsed;
+        }
       }
-      throw new Error("The original provider loop did not reach its controlled boundary.");
     };
     let turnStarted = performance.now();
     const startTurn = async (text: string, mode: typeof sharingMode) => {
@@ -372,6 +389,7 @@ export async function qualifyManagedAssistantWorkflow() {
     const executePlan = async (step: Record<string, unknown>, channel: "popup" | "chat", mode: typeof sharingMode, checkDenied: boolean) => {
       const assetReleaseStep = assetProviderPortfolio && step.operation === "systems.approve-release";
       const assetConfigurationStep = assetProviderPortfolio && step.operation === "systems.apply-edits";
+      const assetRuntimeStep = assetProviderPortfolio && step.operation === "systems.invoke-lifecycle";
       const family = step.operation === "systems.request-build" ? "System build" : step.operation === "systems.test-build" ? "System test" : undefined;
       const steps = [step];
       const preview = assetValue(await call("aisb_preview_build_plan", {...scope, steps}));
@@ -406,13 +424,20 @@ export async function qualifyManagedAssistantWorkflow() {
         await endTurn(); await freshChat();
         await startTurn("Run the already approved " + family.toLowerCase() + ". Recheck its exact saved approval; do not create another plan or change its scope.", mode);
       }
+      if (assetRuntimeStep) {
+        report("asset-runtime-execution-chat");
+        await endTurn();
+        await freshChat();
+        await startTurn("Run the exact approved release action. Check the saved approval and keep its scope.", mode);
+      }
       const approved = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
       assert.ok(approved.ok && approved.value.status === "approved");
-      if (assetConfigurationStep) {
+      if (assetConfigurationStep || assetRuntimeStep) {
         assert.equal(approved.value.mode, mode);
         assert.equal(approved.value.approvedSteps, 1);
         assert.ok(approved.value.revision > submitted.value.revision);
-        evidence.original_asset_configuration_rechecked_in_fresh_chat = true;
+        if (assetConfigurationStep) evidence.original_asset_configuration_rechecked_in_fresh_chat = true;
+        if (assetRuntimeStep) evidence.original_asset_runtime_approval_rechecked_in_fresh_chat = true;
       }
       if (family) evidence.original_plan_rechecked_in_fresh_execution_chat = true;
       const target = {...scope, fingerprint, approvalRevision: approved.value.revision, step: 1};
@@ -569,11 +594,12 @@ export async function qualifyManagedAssistantWorkflow() {
     evidence.withdrawn_original_plan_cannot_repeat_its_write = true;
 
     if (assetObservation) {
-      const measured = assetObservation.finish();
-      observations.asset_portfolio_elapsed_ms = measured.elapsedMs!;
-      observations.asset_portfolio_action_calls = measured.actionCalls;
-      observations.asset_portfolio_status_polls = measured.statusPolls;
-      observations.asset_portfolio_clarifications = measured.clarificationCount;
+      assetDurationWithinTarget = assetObservation.finish(measured => {
+        if (measured.elapsedMs !== null) observations.asset_portfolio_elapsed_ms = measured.elapsedMs;
+        observations.asset_portfolio_action_calls = measured.actionCalls;
+        observations.asset_portfolio_status_polls = measured.statusPolls;
+        observations.asset_portfolio_clarifications = measured.clarificationCount;
+      });
       call = originalCall;
       assetObservation = undefined;
     }
@@ -605,10 +631,16 @@ export async function qualifyManagedAssistantWorkflow() {
     assert.equal((await state()).calls, terminal.calls);
     evidence.completed_original_turn_stopped_and_cleared_key_prevented_new_call = true;
     evidence.fixed_provider_only_no_models_downloads_or_real_transfers = true;
+    if (!assetDurationWithinTarget) {
+      report("asset-portfolio-timing");
+      throw assetDurationExceeded;
+    }
     passed = true;
   } catch (error) {
     failureKind = error instanceof Error && error.name === "AssertionError" ? "assertion" : "execution-error";
-    failureCode = error instanceof AssetWorkflowDiagnosticError ? error.code : readManagedReferenceHttpFailure(error);
+    failureCode = error === assetDurationExceeded ? "qualification.asset-portfolio-latency" :
+      error === providerBoundaryTimeout ? "qualification.assistant-provider-boundary" :
+      error instanceof AssetWorkflowDiagnosticError ? error.code : readManagedReferenceHttpFailure(error);
     try {await captureUiFailure?.();} catch { /* Bounded advisory facts never replace the original failure. */ }
   } finally {
     try {await finishOriginalProviderRequest?.();} catch {cleanupFailed = true;}

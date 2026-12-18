@@ -9,7 +9,8 @@ import {AssetWorkflowDiagnosticError} from "../visual-composer/headless-asset-wo
 import {preparedSystemPlanStep, readSystemLifecycle, observeSystemState, SYSTEM_WORKFLOW_CAPABILITIES,
   SYSTEM_WORKFLOW_OBSERVATION_ATTEMPTS, SYSTEM_WORKFLOW_REQUESTS, runModelSystemBuildingJourney,
   runModelSystemLifecycleJourney, managedFormOperatorPolicyEdits, runSystemBuildingJourney, runFormSystemBuildingJourney,
-  runApprovedSystemStep, readSystemTaskObservation, type SystemPreparationObservation} from "../visual-composer/headless-system-workflow-journey";
+  runApprovedSystemStep, readSystemTaskObservation, createAssistantAssetObservation,
+  verifyAssistantAssetRuntime, type SystemPreparationObservation} from "../visual-composer/headless-system-workflow-journey";
 
 for (const [kind, storage, fault] of [["Desktop", "Core", "none"], ["Managed", "SQLite", "none"],
   ["Managed", "SQLite", "denied-status"], ["Managed", "SQLite", "stale-revision"], ["Managed", "SQLite", "allowed-replay"]] as const)
@@ -135,6 +136,74 @@ test("System workflow consumes real original Root build/release/operation propos
   assert.equal(f.counters.databaseProvision, 0); assert.equal(f.counters.windows, 0);
   await f.cleanup(); assert.equal(f.counters.databaseClosed, true);
 });
+
+test("assistant runtime forwards the last confirmed revision, and a stale preparation or failed effect stops it", {timeout: 60_000}, async t => {
+  const fixture = await productionOperationRootFixture(t, "Desktop", "Core");
+  const releaseId = fixture.release.releaseId;
+  try {
+    const initial = await fixture.read("systems.read-lifecycle", {releaseId});
+    assert.ok(initial.ok);
+    const planned = await fixture.read("systems.prepare-operation", {releaseId, action: "install",
+      expectedRevision: initial.value.revision, idempotencyKey: randomUUID()});
+    assert.ok(planned.ok);
+    const scope = {workspaceId: fixture.scope.workspaceId,
+      hostIncarnationId: planned.value.proposal.request.input.hostIncarnationId};
+    const installed = {...initial.value, state: "active-stopped", revision: "fixture-after-install", eligibleActions: ["start"]} as const;
+    for (const effect of ["succeeded", "failed"] as const) {
+      let statusReads = 0, approvals = 0, ended = 0;
+      const started: string[] = [], proposed: unknown[] = [];
+      const run = verifyAssistantAssetRuntime({
+        scope, releaseId,
+        async startTurn(action) {started.push(action);},
+        async endTurn() {ended++;},
+        async call(name, input = {}) {
+          assert.equal(name, "aisb_read_system");
+          if (input.publishedStatus) {statusReads++; return initial;}
+          const request = input.operationRequest as {action: unknown; expectedRevision: unknown; releaseId: unknown};
+          assert.equal(request.releaseId, releaseId);
+          proposed.push([request.action, request.expectedRevision]);
+          return fixture.read("systems.prepare-operation", request);
+        },
+        async approveAndRun(step) {
+          approvals++;
+          assert.equal(step.operation, "systems.invoke-lifecycle"); assert.equal(step.action, "install");
+          return {kind: "completed", operation: "systems.invoke-lifecycle", outcome: effect,
+            reference: {workspaceId: scope.workspaceId, releaseId, action: "install",
+              operationContextDigest: String(step.operationContextDigest), observation: "at-operation-completion",
+              lifecycle: installed, windowAuthority: "not-granted"},
+            fingerprint: "a".repeat(64), approvalRevision: 2, step: 1, expiresAt: 1000};
+        },
+      });
+      if (effect === "succeeded") {
+        await assert.rejects(run, error => error instanceof AssetWorkflowDiagnosticError && error.code === "headless.stale");
+        assert.deepEqual(started, ["install", "start"]);
+        assert.deepEqual(proposed, [["install", initial.value.revision], ["start", installed.revision]]);
+        assert.equal(ended, 1);
+      } else {
+        await assert.rejects(run, {name: "AssertionError"});
+        assert.deepEqual(started, ["install"]);
+        assert.deepEqual(proposed, [["install", initial.value.revision]]);
+        assert.equal(ended, 0);
+      }
+      assert.equal(statusReads, 1);
+      assert.equal(approvals, 1);
+    }
+    assert.equal(fixture.counters.databaseProvision, 0);
+    assert.equal(fixture.counters.windows, 0);
+  } finally {await fixture.cleanup();}
+});
+
+test("assistant portfolio retains the measured duration when the existing target fails", async () => {
+  let now = 0;
+  const observation = createAssistantAssetObservation("managed", () => now);
+  const call = observation.countCall(async () => ({ok: true}));
+  await call("aisb_host_describe");
+  now = 420_001;
+  const measurements: unknown[] = [];
+  assert.equal(observation.finish(value => measurements.push(value)), false);
+  assert.deepEqual(measurements, [{elapsedMs: 420_001, actionCalls: 1, statusPolls: 0, clarificationCount: 0}]);
+});
+
 
 test("Model publication refuses mismatched System, revision or resource before any effect", async () => {
   const input = {

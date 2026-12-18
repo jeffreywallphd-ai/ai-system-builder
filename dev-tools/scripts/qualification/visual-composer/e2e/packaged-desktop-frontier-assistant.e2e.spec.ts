@@ -39,6 +39,8 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
   let closeProfile: (() => Promise<{originalAppClosed: boolean; originalNativeExitConfirmed: boolean;
     nativeObserverClosed: boolean; freshProfileRemoved: boolean}>) | undefined;
   let stage = "focus-preflight", passed = false, cleanupFailed = false;
+  let assetDurationWithinTarget = true;
+  const assetDurationExceeded = new Error("The original Asset portfolio exceeded its duration target.");
   let failureCode: string | undefined, failureLocation: string | undefined;
   const observations: Record<string, number> = {};
   const processSignals = new Set<string>();
@@ -382,6 +384,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     const executePlan = async (step: Record<string, unknown>, channel: "popup" | "chat", mode: typeof sharingMode, checkDenied: boolean) => {
       const assetReleaseStep = assetProviderPortfolio && step.operation === "systems.approve-release";
       const assetConfigurationStep = assetProviderPortfolio && step.operation === "systems.apply-edits";
+      const assetRuntimeStep = assetProviderPortfolio && step.operation === "systems.invoke-lifecycle";
       const steps = [step];
       const preview = assetValue(await call("aisb_preview_build_plan", {...scope, steps}));
       assert.match(String(preview.fingerprint), /^[a-f0-9]{64}$/); const fingerprint = String(preview.fingerprint);
@@ -409,13 +412,20 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
         await freshChat();
         await startTurn("Run the exact approved form release. Check its saved approval before publishing.", mode);
       }
+      if (assetRuntimeStep) {
+        report("asset-runtime-execution-chat");
+        await endTurn();
+        await freshChat();
+        await startTurn("Run the exact approved release action. Check the saved approval and keep its scope.", mode);
+      }
       const approved = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
       assert.ok(approved.ok && approved.value.status === "approved");
-      if (assetConfigurationStep) {
+      if (assetConfigurationStep || assetRuntimeStep) {
         assert.equal(approved.value.mode, mode);
         assert.equal(approved.value.approvedSteps, 1);
         assert.ok(approved.value.revision > submitted.value.revision);
-        evidence.original_asset_configuration_rechecked_in_fresh_chat = true;
+        if (assetConfigurationStep) evidence.original_asset_configuration_rechecked_in_fresh_chat = true;
+        if (assetRuntimeStep) evidence.original_asset_runtime_approval_rechecked_in_fresh_chat = true;
       }
       const target = {...scope, fingerprint, approvalRevision: approved.value.revision, step: 1};
       originalTargets.push(target);
@@ -573,11 +583,12 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     evidence.withdrawn_original_plan_cannot_repeat_its_write = true;
 
     if (assetObservation) {
-      const measured = assetObservation.finish();
-      observations.asset_portfolio_elapsed_ms = measured.elapsedMs!;
-      observations.asset_portfolio_action_calls = measured.actionCalls;
-      observations.asset_portfolio_status_polls = measured.statusPolls;
-      observations.asset_portfolio_clarifications = measured.clarificationCount;
+      assetDurationWithinTarget = assetObservation.finish(measured => {
+        if (measured.elapsedMs !== null) observations.asset_portfolio_elapsed_ms = measured.elapsedMs;
+        observations.asset_portfolio_action_calls = measured.actionCalls;
+        observations.asset_portfolio_status_polls = measured.statusPolls;
+        observations.asset_portfolio_clarifications = measured.clarificationCount;
+      });
       call = originalCall;
       assetObservation = undefined;
     }
@@ -609,11 +620,16 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     assert.equal((await state()).calls, terminal.calls);
     evidence.completed_original_turn_stopped_and_cleared_key_prevented_new_call = true;
     evidence.fixed_provider_only_no_models_downloads_or_real_transfers = true;
+    if (!assetDurationWithinTarget) {
+      report("asset-portfolio-timing");
+      throw assetDurationExceeded;
+    }
     passed = true;
   } catch (error) {
     try {await captureUiFailure?.();} catch {observations.failure_ui_observation_unavailable = 1;}
     observations.launcher_exit_at_failure = launcher?.exitCode ?? -1;
-    failureCode = error instanceof AssetWorkflowDiagnosticError ? error.code
+    failureCode = error === assetDurationExceeded ? "qualification.asset-portfolio-latency"
+      : error instanceof AssetWorkflowDiagnosticError ? error.code
       : error instanceof assert.AssertionError ? "qualification.assertion" : "qualification.execution-error";
     // Emit only this fixed test's numeric source location, never raw exception
     // text, locator values, prompts, keys or provider request bodies.
