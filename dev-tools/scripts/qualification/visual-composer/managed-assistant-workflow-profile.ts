@@ -94,7 +94,7 @@ export function observeManagedAssistantOperation<A extends unknown[], R>(
 // The composed in-app assistant gives each turn 60 seconds. The transport
 // contract's larger upper bound is not this profile's allowed turn.
 const MANAGED_ASSISTANT_TURN_LIMIT_MS = 60_000;
-/** Use the original chat deadline only to observe an approved release action. */
+/** Use the original chat deadline only for the exact saved and approved Asset step. */
 export function managedAssistantObservationDeadline(now: number, originalTurnStarted?: number): number {
   return originalTurnStarted === undefined ? now + 20_000 : originalTurnStarted + MANAGED_ASSISTANT_TURN_LIMIT_MS;
 }

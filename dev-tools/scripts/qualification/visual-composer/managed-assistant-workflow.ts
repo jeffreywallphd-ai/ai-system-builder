@@ -211,17 +211,19 @@ export async function qualifyManagedAssistantWorkflow() {
       return result as unknown as Awaited<ReturnType<AssetToolCall>>;
     };
     let assetObservation: ReturnType<typeof createAssistantAssetObservation> | undefined;
-    const callOriginalTool = async (name: string, input: Record<string, unknown> = {}, runtimeTurnStarted?: number) => {
+    const callOriginalTool = async (name: string, input: Record<string, unknown> = {}, approvedAssetStep?: "edit" | "release-runtime") => {
       report("tool-" + name.replace(/^aisb_/, "").replaceAll("_", "-"));
       observations.tool_requests = (observations.tool_requests ?? 0) + 1;
       observations.last_tool_turn_elapsed_ms = Math.round(performance.now() - turnStarted);
       observations.last_tool_reply_received = 0;
       delete observations.last_tool_ok;
+      const approvedTurnStarted = approvedAssetStep === undefined ? undefined : turnStarted;
       const before = await state(); assert.equal(before.pending, true);
       const now = performance.now();
-      const deadline = runtimeTurnStarted === undefined ? undefined : managedAssistantObservationDeadline(now, runtimeTurnStarted);
+      const deadline = approvedTurnStarted === undefined ? undefined : managedAssistantObservationDeadline(now, approvedTurnStarted);
       if (deadline !== undefined) {
-        observations.last_runtime_boundary_limit_ms = Math.max(0, Math.floor(deadline - now));
+        const measurement = approvedAssetStep === "edit" ? "last_edit_boundary_limit_ms" : "last_runtime_boundary_limit_ms";
+        observations[measurement] = Math.max(0, Math.floor(deadline - now));
         if (now >= deadline) throw providerBoundaryTimeout;
       }
       fixtureProtocol.tool(name, JSON.stringify(input));
@@ -450,7 +452,8 @@ export async function qualifyManagedAssistantWorkflow() {
       }
       const approved = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
       assert.ok(approved.ok && approved.value.status === "approved");
-      if (assetConfigurationStep || assetRuntimeStep) {
+      const observeApprovedStep = assetConfigurationStep || assetRuntimeStep;
+      if (observeApprovedStep) {
         assert.equal(approved.value.mode, mode);
         assert.equal(approved.value.approvedSteps, 1);
         assert.ok(approved.value.revision > submitted.value.revision);
@@ -460,8 +463,8 @@ export async function qualifyManagedAssistantWorkflow() {
       if (family) evidence.original_plan_rechecked_in_fresh_execution_chat = true;
       const target = {...scope, fingerprint, approvalRevision: approved.value.revision, step: 1};
       originalTargets.push(target);
-      const execute = assetRuntimeStep && assetObservation
-        ? assetObservation.countCall((name, input) => callOriginalTool(name, input, turnStarted)) : call;
+      const execute = observeApprovedStep && assetObservation
+        ? assetObservation.countCall((name, input) => callOriginalTool(name, input, assetConfigurationStep ? "edit" : "release-runtime")) : call;
       const actual = family ? await callOriginalNativeStep(target, family, mode) : await execute("aisb_run_approved_build_step", target);
       const saved = readHeadlessPlanStepResult(actual, target, SYSTEM_WORKFLOW_CAPABILITIES);
       if (!saved.ok) throw new AssetWorkflowDiagnosticError(saved.code);
