@@ -170,3 +170,64 @@ test("active tab indicators follow the final parent foreground, including disabl
     for(const rule of indicators)assert.equal(value(rule,"background"),"currentColor");
   } finally {f.close();}
 });
+
+test("themed workspace commands and fields distinguish disabled states while preserving selections", () => {
+  const f = fixture();
+  try {
+    // These controls have more specific host rules than generic form elements.
+    // This verifies the targeted selectors and pairs, not native painting.
+    const scoped = f.rules.flatMap(rule => rule.selectorText
+      .split(/,\s*(?=:root\b)/)
+      .filter(selector => selector.includes("[data-ui-theme]"))
+      .map(selectorText => ({ selectorText, style: rule.style })));
+    const shell = element(f.document, '<main class="ui-shell"></main>');
+    const verify = (control, background, foreground) => {
+      const rules = matches(scoped, control);
+      assert.equal(rules.length, 1, control.outerHTML);
+      assert.equal(value(rules[0], "background"), background);
+      assert.equal(value(rules[0], "color"), foreground);
+      assert.equal(value(rules[0], "border-color"), foreground);
+      if (foreground === "GrayText") assert.equal(value(rules[0], "opacity"), "1");
+    };
+    for (const owner of ["settings-page", "security-status-panel", "ui-python-runtime-footer__actions", "workspace-switcher", "workspace-gate"]) {
+      shell.removeAttribute("data-ui-theme");
+      shell.innerHTML = '<div><button class="ui-button">Action</button></div>';
+      shell.firstElementChild.className = owner;
+      const action = shell.querySelector("button");
+      assert.equal(matches(scoped, action).length, 0);
+      for (const theme of ["light", "dark"]) {
+        shell.dataset.uiTheme = theme;
+        verify(action, "ButtonFace", "ButtonText");
+        for (const [name, value] of [["aria-pressed", "true"], ["aria-current", "page"]]) {
+          action.setAttribute(name, value);
+          assert.equal(matches(scoped, action).length, 0);
+          action.setAttribute("aria-disabled", "true");
+          verify(action, "ButtonFace", "GrayText");
+          action.removeAttribute("aria-disabled");
+          action.removeAttribute(name);
+        }
+        action.disabled = true;
+        verify(action, "ButtonFace", "GrayText");
+        action.disabled = false;
+      }
+    }
+    for (const [owner, control] of [["settings-page", "input"], ["settings-page", "select"], ["workspace-switcher", "select"], ["workspace-gate", "input"]]) {
+      shell.firstElementChild.className = owner;
+      const field = f.document.createElement(control);
+      field.className = "ui-input";
+      shell.firstElementChild.appendChild(field);
+      verify(field, "Field", "FieldText");
+      field.disabled = true;
+      verify(field, "Field", "GrayText");
+      if (control === "input") for (const type of ["checkbox", "radio"]) {
+        field.type = type;
+        assert.equal(matches(scoped, field).length, 0);
+      }
+      field.remove();
+    }
+    shell.firstElementChild.className = "system-composition-preview";
+    assert.equal(matches(scoped, shell.querySelector("button")).length, 0);
+  } finally {
+    f.close();
+  }
+});

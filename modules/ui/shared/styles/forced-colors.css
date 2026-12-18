@@ -101,6 +101,10 @@
     border-color: Canvas;
   }
 
+  /* Themed workspace controls need scoped selectors because their
+     component styles outrank the general form rules. */
+  :root .ui-shell[data-ui-theme] :is(.settings-page, .workspace-switcher, .workspace-gate)
+    .ui-input:not([type="checkbox"], [type="radio"]):enabled,
   :root input:not([type="checkbox"]):not([type="radio"]),
   :root textarea,
   :root select {
@@ -115,6 +119,10 @@
     opacity: 1;
   }
 
+  :root .ui-shell[data-ui-theme] :is(
+    .settings-page, .security-status-panel, .ui-python-runtime-footer__actions,
+    .workspace-switcher, .workspace-gate
+  ) button.ui-button:enabled:not([aria-disabled="true"], [aria-pressed="true"], [aria-current="page"]),
   :root :is(button, .ui-button),
   :root :is(button, .ui-button):hover:enabled:not([aria-disabled="true"]) {
     background: ButtonFace;
@@ -192,6 +200,10 @@
   }
 
   /* Disabled controls remain distinct without making their text translucent. */
+  :root .ui-shell[data-ui-theme] :is(
+    .settings-page, .security-status-panel, .ui-python-runtime-footer__actions,
+    .workspace-switcher, .workspace-gate
+  ) button.ui-button:is(:disabled, [aria-disabled="true"]),
   :root .ui-button[aria-disabled="true"][aria-current="page"],
   :root :is(button, input, textarea, select, .ui-button, [role="tab"], [role="treeitem"]):disabled,
   :root :is(button, .ui-button, [role="tab"], [role="treeitem"])[aria-disabled="true"] {
@@ -202,6 +214,8 @@
     box-shadow: none;
   }
 
+  :root .ui-shell[data-ui-theme] :is(.settings-page, .workspace-switcher, .workspace-gate)
+    .ui-input:not([type="checkbox"], [type="radio"]):disabled,
   :root input:not([type="checkbox"]):not([type="radio"]):disabled,
   :root textarea:disabled,
   :root select:disabled,
