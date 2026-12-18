@@ -101,12 +101,86 @@ describe("desktop model panels current-result and acknowledgement boundaries", (
     deleted = true; await act(async () => pending.resolve({ deletedModelRecordId: saved.modelRecordId, deletedRegistryRecord: true, deletedLocalFiles: false, deletedBackingArtifactIds: [] }));
     expect(document.querySelector('input[placeholder="Delete"]')).toBeNull(); expect(inventory().textContent).not.toContain(saved.displayName);
   });
+  for (const target of [saved, current]) {
+    it(`starts a fresh confirmation without a previous file choice for ${target.modelRecordId}`, async () => {
+      const refused = vi.fn(async (): Promise<never> => { throw new Error(PRIVATE); });
+      const client = fixture({ listModels: vi.fn(async () => [saved, current]), deleteModelRecord: refused });
+      await mount(client);
+      await confirmDelete();
+      const fileChoice = () => document.querySelector<HTMLInputElement>('[role="dialog"] input[type="checkbox"]')!;
+      await act(async () => fileChoice().click());
+      expect(fileChoice().checked).toBe(true);
+      await act(async () => button("Cancel").click());
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(refused).not.toHaveBeenCalled();
+
+      const card = [...inventory().querySelectorAll("article")]
+        .find(item => item.querySelector("strong")?.textContent === target.displayName)!;
+      await act(async () => button("Delete Record", card).click());
+      expect(document.querySelector('[role="dialog"] code')?.textContent).toBe(target.modelRecordId);
+      const input = document.querySelector<HTMLInputElement>('input[placeholder="Delete"]')!;
+      expect(input.value).toBe("");
+      expect(fileChoice().checked).toBe(false);
+      await setInput(input, "delete");
+      expect(button("Delete model").disabled).toBe(true);
+      expect(refused).not.toHaveBeenCalled();
+      await setInput(input, "Delete");
+      await act(async () => button("Delete model").click());
+      expect(refused).toHaveBeenCalledTimes(1);
+      expect(refused).toHaveBeenCalledWith({
+        workspaceId: "workspace-a", modelRecordId: target.modelRecordId,
+        deleteBackingArtifacts: false, deleteLocalFiles: false,
+      });
+      expect(input.value).toBe("Delete");
+      expect(fileChoice().checked).toBe(false);
+      expect(document.body.textContent).not.toContain(PRIVATE);
+      expect(readNotificationMessages(container!)).not.toContain("Model record deleted.");
+    });
+    it(`keeps a new file choice for ${target.modelRecordId} when the earlier deletion settles`, async () => {
+      const pending = deferred<Awaited<ReturnType<DesktopModelsClient["deleteModelRecord"]>>>();
+      const client = fixture({
+        listModels: vi.fn(async () => [saved, current]),
+        deleteModelRecord: vi.fn(async () => pending.promise),
+      });
+      await mount(client);
+      await confirmDelete();
+      await act(async () => button("Delete model").click());
+      await act(async () => button("Cancel").click());
+      const card = [...inventory().querySelectorAll("article")]
+        .find(item => item.querySelector("strong")?.textContent === target.displayName)!;
+      await act(async () => button("Delete Record", card).click());
+      const fileChoice = () => document.querySelector<HTMLInputElement>('[role="dialog"] input[type="checkbox"]')!;
+      await act(async () => fileChoice().click());
+      expect(fileChoice().checked).toBe(true);
+      await act(async () => pending.resolve({
+        deletedModelRecordId: saved.modelRecordId, deletedRegistryRecord: true,
+        deletedLocalFiles: false, deletedBackingArtifactIds: [],
+      }));
+      expect(client.deleteModelRecord).toHaveBeenCalledTimes(1);
+      expect(client.deleteModelRecord).toHaveBeenCalledWith({
+        workspaceId: "workspace-a", modelRecordId: saved.modelRecordId,
+        deleteBackingArtifacts: false, deleteLocalFiles: false,
+      });
+      expect(document.querySelector('[role="dialog"] code')?.textContent).toBe(target.modelRecordId);
+      expect(fileChoice().checked).toBe(true);
+      expect(button("Delete model").disabled).toBe(true);
+      expect(readNotificationMessages(container!)).not.toContain("Model record deleted.");
+    });
+  }
   it("retains confirmation when requested file removal is not acknowledged", async () => {
     const client = fixture({ listModels: vi.fn(async () => [saved]), deleteModelRecord: vi.fn(async () => ({ deletedModelRecordId: saved.modelRecordId, deletedRegistryRecord: true, deletedLocalFiles: false, deletedBackingArtifactIds: [] })) });
     await mount(client); await confirmDelete();
     await act(async () => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
     await act(async () => button("Delete model").click());
     expect(client.deleteModelRecord).toHaveBeenCalledWith({ workspaceId: "workspace-a", modelRecordId: saved.modelRecordId, deleteBackingArtifacts: false, deleteLocalFiles: true });
+    expect(document.querySelector<HTMLInputElement>('[role="dialog"] input[type="checkbox"]')?.checked).toBe(true);
+    expect(client.deleteModelRecord).toHaveBeenCalledTimes(1);
+    await act(async () => button("Delete model").click());
+    expect(client.deleteModelRecord).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(client.deleteModelRecord).mock.calls[1]?.[0]).toEqual({
+      workspaceId: "workspace-a", modelRecordId: saved.modelRecordId,
+      deleteBackingArtifacts: false, deleteLocalFiles: true,
+    });
     expect(document.querySelector<HTMLInputElement>('input[placeholder="Delete"]')?.value).toBe("Delete");
     expect(client.listModels).toHaveBeenCalledTimes(1);
   });

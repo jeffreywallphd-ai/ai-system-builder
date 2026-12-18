@@ -88,6 +88,12 @@ its visible model ID as the accessible description for Save and Download so the
 same actions can be distinguished across repeated model names. An explicit
 action still uses the original result and workspace.
 
+In Manage Models each delete confirmation identifies its record and starts
+with local file removal unchecked. Dismissing the dialog clears the choice.
+If an action is refused or unconfirmed, the open dialog keeps the current
+selection for an explicit retry. The existing host response must still
+acknowledge the exact record and file choice.
+
 # Training field labels
 
 Training inputs use stable per-form IDs and explicit native labels. Glossary

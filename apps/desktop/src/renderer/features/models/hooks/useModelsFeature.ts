@@ -104,6 +104,7 @@ export function useModelsFeature(client?: DesktopModelsClient, workspaceId?: str
     scope.confirmation = Object.freeze({ target, text: "" });
     setPendingDeleteModelRecordIdState(target);
     setDeleteConfirmationInputState("");
+    setDeleteModelLocalFiles(false);
   }, [scope]);
 
   const setDeleteConfirmationInput = useCallback((text: string) => {
@@ -390,6 +391,7 @@ export function useModelsFeature(client?: DesktopModelsClient, workspaceId?: str
       scope.confirmation = settledConfirmation;
       setPendingDeleteModelRecordIdState(undefined);
       setDeleteConfirmationInputState("");
+      setDeleteModelLocalFiles(false);
       const refreshed = await scope.refresh?.();
       if (ownsView(scope, lease) && scope.confirmation === settledConfirmation && refreshed === true) {
         setManageState({ status: "success", message: "Model record deleted." });

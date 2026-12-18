@@ -82,6 +82,10 @@
   ],
   "updatedReferences": [
     {
+      "source": "apps/desktop/src/renderer/features/models/tests/desktop-model-boundaries.ui.test.tsx",
+      "scope": "Desktop model records. Verify a fresh confirmation clears file removal and the typed value. A pending acknowledgement must not affect a replacement dialog. Keep refusal, retry and exact record checks on synthetic clients."
+    },
+    {
       "source": "dev-tools/scripts/qualification/tests/context-ui-transports-storage.ui.test.tsx",
       "scope": "Context transports. Check the existing task owner during save and reopen through Desktop and browser clients. Verify the saved bytes and confirm the synthetic runtime leaves no pending or retrying tasks."
     },

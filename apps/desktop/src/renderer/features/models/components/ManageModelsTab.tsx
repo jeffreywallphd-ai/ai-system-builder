@@ -152,6 +152,7 @@ export function ManageModelsTab(props: { state: ModelsState }) {
             closeLabel="Close delete confirmation"
             onClose={() => s.setPendingDeleteModelRecordId(undefined)}
           >
+            <p>Record ID <code>{s.pendingDeleteModelRecordId}</code></p>
             <p>Type <strong>Delete</strong> to remove this model record.</p>
             <label className="ui-cluster">
               <input type="checkbox" checked={s.deleteModelLocalFiles} onChange={(event) => s.setDeleteModelLocalFiles(event.target.checked)} />
