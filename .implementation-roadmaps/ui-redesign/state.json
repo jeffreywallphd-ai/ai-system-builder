@@ -316,6 +316,38 @@
         "reviewDigest": "69e7045d7fe0e386287e6990d509626cc2413c9a35a60921d117b42e9e00c542",
         "workId": "ui-redesign-host-status"
       }
+    },
+    {
+      "areas": [
+        "Notification bell, panel, toasts and task progress",
+        "Scoped message visibility and focus return",
+        "Keyboard and forced-color treatment"
+      ],
+      "chunkId": "activity",
+      "completedAt": "2026-12-18T00:05:27Z",
+      "criteriaIds": [
+        "feedback",
+        "security-workspace"
+      ],
+      "documentation": [
+        "Recorded the notification styling boundary and unchanged interaction owners in shared styling guidance, the styling decision and context pack."
+      ],
+      "feedbackAddressed": [],
+      "id": "workspace-shell-activity",
+      "incrementId": "workspace-shell",
+      "summary": "The redesigned notification panel retains the current messages, activity and unread count across appearance changes. Compact layouts keep dismissal and progress visible. System colors distinguish enabled and disabled actions in forced-color mode.",
+      "tests": [
+        "All seven focused checks passed on the corrected source. A new test reproduced five overrides of the shared forced-color palette before the fix. All 13 focused dismissal and appearance cases then passed. The earlier receipt remains recorded.",
+        "One strict renderer test root and its imports passed. Hidden Chrome checks covered 160 layouts, 24 keyboard and forced-color cases and 372 text contrast measurements. Twelve additional forced-color combinations verified the badge and 48 enabled and 48 disabled action samples against the browser system palette.",
+        "Across 24 synthetic notification sessions, 72 visibility changes, 48 scoped clears and 96 focus returns retained the correct workspace records after delayed task updates. No HTTP requests or page errors were observed in those sessions.",
+        "These local checks use controlled clients and notification events. They do not verify installed hosts, actual workspace memberships or the final release."
+      ],
+      "title": "Follow current jobs and notifications",
+      "workProof": {
+        "receiptDigest": "3b976808d9358ff83f36b27aca4a4a0f8fd75e70ca7eaf0c4daf52c30fb8788a",
+        "reviewDigest": "f9b58418b5b0dd1c84c8786ddafdd423630bacc0ab0ee9d6c08b9937879e600a",
+        "workId": "ui-redesign-activity"
+      }
     }
   ],
   "completion": null,
@@ -691,6 +723,13 @@
       "sequence": 27,
       "taskCompletionDigest": "9a4e54da4a2efaa77956e625c01a45cb04513ed24ba6a3007ee93164c44dafde",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "5b430d6a1f3039fb465bcf1479a42da5fa445433f7b4580d5a92c04bf9e3d741",
+      "recordedAt": "2026-12-18T00:05:27Z",
+      "sequence": 28,
+      "taskCompletionDigest": "4a9cb4ded85fe6d2543126e7ff93aabe8f8d8dc0e5f34d05c59402b9e774f83f",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -954,7 +993,8 @@
         "workspace-gates",
         "home-destinations",
         "preferences-and-secrets",
-        "host-status"
+        "host-status",
+        "activity"
       ],
       "deliverables": [
         "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
@@ -1665,5 +1705,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-17T23:21:19Z"
+  "updatedAt": "2026-12-18T00:05:27Z"
 }
