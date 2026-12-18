@@ -64795,6 +64795,16 @@ PUBLISHED_FORM_CHECKS.update({
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", MANAGED_ASSET_ASSISTANT_TIMING_TEST),
         "companion_to": "headless-portfolio-policy", "timeout": 120,
     },
+    "headless-packaged-desktop-takeover-fixture-types": {
+        "sources": ("dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-ui-takeover.e2e.spec.ts",),
+        "command": (
+            "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck",
+            "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "node",
+            "--esModuleInterop", "--resolveJsonModule", "--jsx", "react-jsx",
+            "--lib", "ES2024,DOM,DOM.Iterable", "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-ui-takeover.e2e.spec.ts",
+        ),
+        "timeout": 120,
+    },
     "headless-packaged-desktop-saved-view": {
         "sources": (),
         "command": ("node_modules/@playwright/test/cli.js", "test",

@@ -74,6 +74,25 @@ class ControllerEnvironmentRoutingTests(unittest.TestCase):
             "packaged-desktop-headless.e2e.spec.ts", "packaged-desktop-ui-takeover.e2e.spec.ts",
         ])
 
+    def test_can_explicitly_check_types_for_the_entire_packaged_takeover_fixture(self):
+        path = "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-ui-takeover.e2e.spec.ts"
+        types = "headless-packaged-desktop-takeover-fixture-types"
+        view = "headless-packaged-desktop-saved-view"
+        self.assertNotIn(types, self.selected([path]))
+        self.assertIn("focused-tests", self.selected([path], (view,)))
+        scoped = self.selected([path], (types,))
+        self.assertNotIn("focused-tests", scoped)
+        self.assertNotIn(view, scoped)
+        self.assertEqual(scoped[types]["timeout"], 120)
+        self.assertEqual(scoped[types]["argv"][1:], [
+            "node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck",
+            "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "node",
+            "--esModuleInterop", "--resolveJsonModule", "--jsx", "react-jsx",
+            "--lib", "ES2024,DOM,DOM.Iterable", path,
+        ])
+        other = "dev-tools/scripts/qualification/visual-composer/e2e/unrelated.e2e.spec.ts"
+        self.assertIn("focused-tests", self.selected([path, other], (types,)))
+
     def test_each_environment_owner_selects_the_complete_causal_profile(self):
         for source in catalog.CONTROLLER_ENVIRONMENT_SCOPE[:3]:
             self.assertIn("controller-environment-unit", self.selected([source]), source)
