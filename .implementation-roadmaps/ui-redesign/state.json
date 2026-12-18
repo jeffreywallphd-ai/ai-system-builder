@@ -538,6 +538,38 @@
         "reviewDigest": "ba73f33a30f6ea8cd77cf9b36b2ae8ad7a72c602a6de010d4b892a9050fce48a",
         "workId": "ui-redesign-dataset-intent"
       }
+    },
+    {
+      "areas": [
+        "Saved versions, row navigation and typed edits",
+        "Rejection, explicit approval, cancellation and secure retry",
+        "Shared review dialogs, keyboard focus and scrolling in both displays"
+      ],
+      "chunkId": "dataset-approval",
+      "completedAt": "2026-12-18T08:35:54Z",
+      "criteriaIds": [
+        "preparation",
+        "security-content"
+      ],
+      "documentation": [
+        "Updated the shared row review and styling guidance, the desktop styling decision, styling context pack and access inventory. The existing host commands, permissions and save behavior remain unchanged."
+      ],
+      "feedbackAddressed": [],
+      "id": "data-context-dataset-approval",
+      "incrementId": "data-context",
+      "summary": "Dataset Review keeps action names legible on narrow screens and larger displays. The redesigned table scrolls within the page, with the row actions available by keyboard. The dialog retains edits when a save fails and distinguishes pending reads, unavailable rows and a confirmed empty page.",
+      "tests": [
+        "Six focused checks passed on the final layout. Two additional local suites passed all 87 tests for approval and row review through the Desktop and Managed transports, including exact splits, immutable versions and refusal on stale or altered input.",
+        "A screenshot exposed action labels wrapping one letter per line. The added text measurements reproduced that problem on the earlier layout. The corrected table kept Approve, Reject and Edit on one line in both redesigned themes. Keyboard checks reached the controls and scrolled the last data column into view.",
+        "Hidden Chrome completed 48 keyboard journeys and 576 states across both hosts at six widths from 320 to 1660 pixels, with Classic, Light, Dark and 12 forced-color journeys. All 192 Light and Dark geometry pairs matched. Classic retained its existing compact Review rows action.",
+        "The local fixtures recorded no external requests or browser errors. These checks do not qualify production data, live services, installed hosts, models or the entire increment."
+      ],
+      "title": "Curate and save datasets",
+      "workProof": {
+        "receiptDigest": "6abc5aadc6b25d505d87749f3359daf2597ee48c508e333649348dd4fb038588",
+        "reviewDigest": "9e784cef0e3863876b6b906afdd999a52fecb2373a3f2577a555dcf5a18f575a",
+        "workId": "ui-redesign-dataset-approval"
+      }
     }
   ],
   "completion": null,
@@ -1094,6 +1126,13 @@
       "recordedAt": "2026-12-18T07:19:28Z",
       "sequence": 45,
       "taskCompletionDigest": "6f284663b00e5bbf853163db79400f09ca902baa49841d5aae5d9fe51fc9d1fc",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "1277a100d9296845a77f92f1e97b60c55167d53c1e04737d034bb2ea083b89ea",
+      "recordedAt": "2026-12-18T08:35:54Z",
+      "sequence": 46,
+      "taskCompletionDigest": "ad1857910fa7db22d372fc7fa15cbf7c0b4a5c98b2dd58d1c8558e21e000fb6c",
       "type": "chunk-recorded"
     }
   ],
@@ -1683,7 +1722,8 @@
         "files",
         "remote-inputs",
         "artifact-browser",
-        "dataset-intent"
+        "dataset-intent",
+        "dataset-approval"
       ],
       "deliverables": [
         "Upload and resume files (Acquire and inspect artifacts). Exercise single and multi-file selection, bounded progress, interruption, resume, cancel and retry. Preserve the selected source on failure and completed activity on success.",
@@ -2341,5 +2381,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T07:19:28Z"
+  "updatedAt": "2026-12-18T08:35:54Z"
 }
