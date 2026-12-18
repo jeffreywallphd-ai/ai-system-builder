@@ -8,6 +8,8 @@ export interface StructuredDocument<T = unknown> {
   readonly updatedAt: string;
 }
 
+export const MAX_STRUCTURED_DOCUMENT_READ_KEYS = 32;
+
 export interface StructuredDocumentWriteOptions {
   /** Revision 0 means insert only when the document is still absent. */
   readonly expectedRevision?: number;
@@ -27,6 +29,8 @@ export interface StructuredDocumentStore {
   /** Returns a store whose operations are isolated to exactly one organization. */
   forOrganization(organizationId: OrganizationId): StructuredDocumentStore;
   readDocument<T>(namespace: string, key: string): Promise<StructuredDocument<T> | undefined>;
+  /** Optional bounded exact-key lookup, ordered like the request. Authority-bearing transaction views omit it. */
+  readDocumentsByKeys?<T>(namespace: string, keys: readonly string[]): Promise<readonly (StructuredDocument<T> | undefined)[]>;
   listNamespaces(): Promise<readonly string[]>;
   listDocuments<T>(namespace: string): Promise<readonly StructuredDocument<T>[]>;
   writeDocument<T>(

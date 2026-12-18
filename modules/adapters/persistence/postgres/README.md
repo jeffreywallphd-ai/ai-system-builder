@@ -28,6 +28,12 @@ fresh maps. Unowned, unguarded and protected publication reads remain uncached.
 Query-count tests establish fewer duplicate reads; actual lifecycle latency must
 be measured separately on the owning environment.
 
+Trusted built-in asset readiness can read up to 32 exact document keys per
+query through the existing transaction and organization scope. The result
+preserves request order and rejects unexpected rows. Each readiness check
+reads current records. Publication transactions still expose only individual
+point reads.
+
 PostgreSQL can also hold the exact permission and approval rows used to send
 an already committed plan result. The publication transaction uses point reads
 with shared row locks, refuses a conflicting row immediately, and never repeats

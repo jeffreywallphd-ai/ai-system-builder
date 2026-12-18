@@ -7,7 +7,7 @@ import type { QueryResult } from "pg";
 import { createOrganizationId } from "../../../../contracts/organization";
 import type { StructuredDocumentStore } from "../../shared";
 import {createPostgresTransactionDocumentCache, postgresDocumentCacheKey} from "../transaction-document-cache";
-import { StructuredDocumentPublicationUnavailableError } from "../../shared";
+import { MAX_STRUCTURED_DOCUMENT_READ_KEYS, StructuredDocumentPublicationUnavailableError } from "../../shared";
 import {
   resolvePostgresPoolConfig,
   type PostgresPoolLike,
@@ -172,6 +172,59 @@ test("serializable transactions retry the complete callback after serialization 
   assert.equal(lifecycle.filter((entry) => entry === "ROLLBACK").length, 1);
   assert.equal(lifecycle.filter((entry) => entry === "COMMIT").length, 1);
   assert.equal(lifecycle.filter((entry) => entry === "release").length, 2);
+});
+
+test("bounded exact-key PostgreSQL reads use the active tenant and preserve key order", async () => {
+  const org = createOrganizationId("org-batch");
+  const queries: { text: string; values?: readonly unknown[] }[] = [];
+  let selectedOrganization = org;
+  let selectedKey = "second";
+  let selectedRevision = "1";
+  let selectedTimestamp = "2026-07-16T12:00:00.000Z";
+  const client = {
+    async query(text: string, values?: readonly unknown[]) {
+      queries.push({ text, values });
+      if (text.includes("ANY(")) return queryResult([{
+        organization_id: selectedOrganization, namespace: "assets", document_key: selectedKey,
+        payload_json: { value: 2 }, revision: selectedRevision, updated_at: selectedTimestamp,
+      }]);
+      return queryResult([], text.split(" ", 1)[0]);
+    },
+    release() {},
+  };
+  const root = createPostgresStructuredDocumentStore({
+    async connect() { return client; }, async query() { throw new Error("Unexpected root query"); },
+  } as unknown as PostgresPoolLike);
+  const store = root.forOrganization(org);
+  const result = await store.runInTransaction(reader =>
+    reader.readDocumentsByKeys!("assets", ["first", "second"]));
+  assert.deepEqual(result.map(row => row?.key), [undefined, "second"]);
+  assert.equal(queries.length, 5);
+  assert.match(queries[3].text, /WHERE organization_id = \$1 AND namespace = \$2 AND document_key = ANY\(\$3::text\[\]\)/);
+  assert.deepEqual(queries[3].values, [org, "assets", ["first", "second"]]);
+  assert.equal(queries[2].text, "SELECT set_config('app.organization_id', $1, true)");
+  assert.deepEqual(queries[2].values, [org]);
+  const before = queries.length;
+  await assert.rejects(store.readDocumentsByKeys!("assets", Array.from({length: MAX_STRUCTURED_DOCUMENT_READ_KEYS + 1}, (_, at) => `key-${at}`)));
+  assert.equal(queries.length, before);
+  selectedOrganization = createOrganizationId("org-foreign-batch");
+  await assert.rejects(store.readDocumentsByKeys!("assets", ["second"]), /invalid structured document batch/);
+  selectedOrganization = org;
+  selectedKey = "unexpected";
+  await assert.rejects(store.readDocumentsByKeys!("assets", ["second"]), /invalid structured document batch/);
+  selectedKey = "second";
+  selectedRevision = "not-a-revision";
+  await assert.rejects(store.readDocumentsByKeys!("assets", ["second"]), /invalid structured document batch/);
+  selectedRevision = "1";
+  selectedTimestamp = "not-a-time";
+  await assert.rejects(store.readDocumentsByKeys!("assets", ["second"]), /invalid structured document batch/);
+  await root.runInOwnedTransaction!(async reader => {
+    assert.equal(reader.forOrganization(org).readDocumentsByKeys, undefined);
+  }, () => undefined);
+  assert.equal(await root.publishWithStableReads!(async reader => {
+    assert.equal(reader.readDocumentsByKeys, undefined);
+    return false;
+  }, () => { throw new Error("Unexpected publish"); }), false);
 });
 
 test("organization-scoped PostgreSQL operations bind transaction-local context and explicit predicates", async () => {

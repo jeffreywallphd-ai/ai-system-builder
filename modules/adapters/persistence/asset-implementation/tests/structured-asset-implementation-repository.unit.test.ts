@@ -2,8 +2,8 @@ import { describe, expect, it } from "../../../../testing/node-test";
 import { createOrganizationId } from "../../../../contracts/organization";
 import { createWorkspaceId } from "../../../../contracts/workspace";
 import type { AssetImplementationRelease } from "../../../../contracts/asset-implementation";
-import { createInMemoryStructuredDocumentStore } from "../../shared";
-import { createStructuredAssetImplementationRepository } from "../createStructuredAssetImplementationRepository";
+import { createInMemoryStructuredDocumentStore, type StructuredDocumentStore } from "../../shared";
+import { createStructuredAssetImplementationRepository, readStructuredTrustedAssetSeedRecords } from "../createStructuredAssetImplementationRepository";
 
 const definitionRef = {
   kind: "asset-definition-version",
@@ -71,6 +71,34 @@ describe("structured asset implementation repository", () => {
         release(createWorkspaceId("workspace-a"), "1.1.0"),
       ),
     ).rejects.toThrow(/conflict/i);
+  });
+
+  it("normalizes exact trusted-seed rows and refuses a mismatched batch identity", async () => {
+    const source = createInMemoryStructuredDocumentStore().forOrganization(createOrganizationId("org-a"));
+    let wrongNamespace = false;
+    let reads = 0;
+    const documents: StructuredDocumentStore = {
+      ...source,
+      async readDocumentsByKeys<T>(namespace: string, keys: readonly string[]) {
+        reads += 1;
+        return Promise.all(keys.map(async key => {
+          const record = await source.readDocument<T>(namespace, key);
+          return wrongNamespace && record ? {...record, namespace: "unexpected"} : record;
+        }));
+      },
+    };
+    const original = release();
+    await createStructuredAssetImplementationRepository(source).saveRelease(original);
+    const bindingIds = ["binding.absent" as never];
+    const result = await readStructuredTrustedAssetSeedRecords(documents, [original.releaseId], bindingIds, false);
+    expect(result?.releases[0]?.releaseId).toBe(original.releaseId);
+    expect(result?.bindings).toEqual([undefined]);
+    expect(reads).toBe(2);
+    expect(await readStructuredTrustedAssetSeedRecords(documents, ["release.absent" as never], bindingIds, true)).toBeUndefined();
+    expect(reads).toBe(3);
+    wrongNamespace = true;
+    await expect(readStructuredTrustedAssetSeedRecords(documents, [original.releaseId], bindingIds, false))
+      .rejects.toThrow("Trusted asset record batch is invalid");
   });
 
   it("isolates identical record identities by organization and enforces optimistic binding revisions", async () => {

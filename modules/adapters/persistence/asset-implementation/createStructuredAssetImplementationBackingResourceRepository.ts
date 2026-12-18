@@ -9,7 +9,8 @@ import {
   type StructuredDocumentStore,
 } from "../shared";
 
-const NAMESPACE = "asset-implementation/backing-resources";
+export const ASSET_IMPLEMENTATION_BACKING_RESOURCE_NAMESPACE = "asset-implementation/backing-resources";
+const NAMESPACE = ASSET_IMPLEMENTATION_BACKING_RESOURCE_NAMESPACE;
 
 export function createStructuredAssetImplementationBackingResourceRepository(
   documents: StructuredDocumentStore,

@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { types } from "node:util";
 
 import { isOrganizationId, type OrganizationId } from "../../../contracts/organization";
 import type { SystemBuilderRecord } from "../../../contracts/system-builder";
@@ -6,6 +7,7 @@ import { isWorkspaceId, type WorkspaceId } from "../../../contracts/workspace";
 import { SYSTEM_BUILDER_RECORD_NAMESPACE } from "../system-builder/createStructuredSystemBuilderRepository";
 import {createPostgresTransactionDocumentCache, postgresDocumentCacheKey} from "./transaction-document-cache";
 import {
+  MAX_STRUCTURED_DOCUMENT_READ_KEYS,
   StructuredDocumentConflictError,
   StructuredDocumentPublicationUnavailableError,
   cloneStructuredJson,
@@ -412,6 +414,47 @@ function createStore(
       const result = await executeScoped(read);
       return result.rows[0] ? mapDocument<T>(result.rows[0]) : undefined;
     },
+    ...(!owner?.guarded && !owner?.stableReads ? {
+      async readDocumentsByKeys<T>(namespace: string, keys: readonly string[]) {
+        assertOwner();
+        if (typeof namespace !== "string" || !namespace.length || namespace.length > 256 ||
+            types.isProxy(keys) || !Array.isArray(keys) || keys.length > MAX_STRUCTURED_DOCUMENT_READ_KEYS) {
+          throw new Error("Invalid bounded structured document lookup.");
+        }
+        const requested: string[] = [];
+        for (let index = 0; index < keys.length; index += 1) {
+          const key = Object.getOwnPropertyDescriptor(keys, String(index));
+          if (!key || !("value" in key) || typeof key.value !== "string" || !key.value.length || key.value.length > 512) {
+            throw new Error("Invalid bounded structured document lookup.");
+          }
+          requested.push(key.value);
+        }
+        if (!requested.length) return [];
+        const rows = (await executeScoped(active => organizationId === undefined
+          ? active.query("SELECT namespace, document_key, payload_json, revision, updated_at FROM structured_documents WHERE namespace = $1 AND document_key = ANY($2::text[])", [namespace, requested])
+          : active.query("SELECT organization_id, namespace, document_key, payload_json, revision, updated_at FROM organization_documents WHERE organization_id = $1 AND namespace = $2 AND document_key = ANY($3::text[])", [organizationId, namespace, requested]))).rows;
+        const wanted = new Set(requested);
+        const found = new Map<string, StructuredDocument<T>>();
+        if (rows.length > wanted.size) throw new Error("PostgreSQL returned an invalid structured document batch.");
+        for (const row of rows) {
+          if (row.namespace !== namespace || typeof row.document_key !== "string" ||
+              !wanted.has(row.document_key) || found.has(row.document_key) ||
+              (organizationId !== undefined && row.organization_id !== organizationId)) {
+            throw new Error("PostgreSQL returned an invalid structured document batch.");
+          }
+          const document = mapDocument<T>(row);
+          if ((typeof row.revision === "string" && !/^[1-9][0-9]*$/.test(row.revision)) ||
+              !Number.isSafeInteger(document.revision) || document.revision < 1 ||
+              !/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}/.test(document.updatedAt) ||
+              !Number.isFinite(Date.parse(document.updatedAt))) {
+            throw new Error("PostgreSQL returned an invalid structured document batch.");
+          }
+          found.set(document.key, document);
+        }
+        return requested.map(key => found.get(key));
+      },
+    } : {}),
+
     async listNamespaces() {
       assertOrdinaryOperations();
       const result = await executeScoped((active) => organizationId === undefined

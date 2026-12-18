@@ -1,4 +1,5 @@
 import type {
+  AssetImplementationBackingResourceRecord,
   AssetImplementationBinding,
   AssetImplementationBindingId,
   AssetImplementationBuild,
@@ -12,6 +13,7 @@ import type {
   AssetSourceSnapshotId,
 } from "../../../contracts/asset-implementation";
 import {
+  normalizeAssetImplementationBackingResourceRecord,
   normalizeAssetImplementationBinding,
   normalizeAssetImplementationBuild,
   normalizeAssetImplementationDraft,
@@ -27,6 +29,8 @@ import {
   type StructuredDocumentStore,
 } from "../shared";
 
+import { ASSET_IMPLEMENTATION_BACKING_RESOURCE_NAMESPACE } from "./createStructuredAssetImplementationBackingResourceRepository";
+
 const NAMESPACES = {
   drafts: "asset-implementation/drafts",
   snapshots: "asset-implementation/source-snapshots",
@@ -35,6 +39,37 @@ const NAMESPACES = {
   bindings: "asset-implementation/bindings",
   revocations: "asset-implementation/revocations",
 } as const;
+
+/** Exact adapter reads for a fresh check of already seeded built-in records. */
+export async function readStructuredTrustedAssetSeedRecords(
+  documents: StructuredDocumentStore,
+  releaseIds: readonly AssetImplementationReleaseId[],
+  bindingIds: readonly AssetImplementationBindingId[],
+  includeBackingResources: boolean,
+) {
+  const read = documents.readDocumentsByKeys?.bind(documents);
+  if (!read || releaseIds.length !== bindingIds.length) {
+    throw new Error("Trusted asset record batch is unavailable.");
+  }
+  const readExact = async <T>(namespace: string, keys: readonly string[], normalize: (value: T) => T) => {
+    const records = await read<T>(namespace, keys);
+    if (records.length !== keys.length) throw new Error("Trusted asset record batch is incomplete.");
+    return keys.map((key, index) => {
+      const record = records[index];
+      if (!record) return undefined;
+      if (record.namespace !== namespace || record.key !== key) throw new Error("Trusted asset record batch is invalid.");
+      return normalize(record.value);
+    });
+  };
+  const releases = await readExact<AssetImplementationRelease>(NAMESPACES.releases, releaseIds, normalizeAssetImplementationRelease);
+  if (releases.some(release => !release)) return undefined;
+  const bindings = await readExact<AssetImplementationBinding>(NAMESPACES.bindings, bindingIds, normalizeAssetImplementationBinding);
+  const backing = includeBackingResources
+    ? await readExact<AssetImplementationBackingResourceRecord>(ASSET_IMPLEMENTATION_BACKING_RESOURCE_NAMESPACE, releaseIds,
+      normalizeAssetImplementationBackingResourceRecord)
+    : undefined;
+  return { releases, bindings, backing };
+}
 
 export function createStructuredAssetImplementationRepository(
   documents: StructuredDocumentStore,
