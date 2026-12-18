@@ -86,3 +86,39 @@ it("a foreign returned source key denies the whole form",async()=>{
  const s=setup();s.lookup.mockResolvedValue({locator:{storageKey:"foreign.csv"},originalName:"source.csv",mediaType:"text/csv"});
  await render();await click("Use this setup again");await act(async()=>s.resolve([]));expect(goal().value).toBe("llm-instruction");expect(selected()).toBe(false);expect(notices()).toHaveLength(0);expect(s.dispatch).not.toHaveBeenCalled();
 });
+
+it("names the Data Management region and preserves keyboard access to the four tabs", async () => {
+  const { dispatch, publication } = setup();
+  await render("workspace-a", true);
+  const workspace = container.querySelector<HTMLElement>("section.artifacts-page")!;
+  const title = workspace.querySelector("h1")!;
+  expect(title.textContent).toBe("Data Management");
+  expect(title.id).not.toBe("");
+  expect(workspace.getAttribute("aria-labelledby")).toBe(title.id);
+  expect(document.getElementById(title.id)).toBe(title);
+  const list = workspace.querySelector('[role="tablist"][aria-label="Artifact workspace panels"]')!;
+  const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  expect(tabs.map(tab => tab.textContent)).toEqual([
+    "Artifact Ingestion", "Artifact Browser", "Dataset Preparation", "Dataset Review",
+  ]);
+  const selected = (index: number) => {
+    expect(tabs.filter(tab => tab.getAttribute("aria-selected") === "true")).toEqual([tabs[index]]);
+    expect(tabs.filter(tab => tab.tabIndex === 0)).toEqual([tabs[index]]);
+    const panel = document.getElementById(tabs[index].getAttribute("aria-controls")!)!;
+    expect(workspace.contains(panel)).toBe(true);
+    expect(panel.hidden).toBe(false);
+    expect(panel.getAttribute("aria-labelledby")).toBe(tabs[index].id);
+  };
+  selected(1);
+  tabs[1].focus();
+  for (const [key, index] of [["ArrowLeft", 0], ["End", 3], ["ArrowLeft", 2], ["Home", 0], ["ArrowRight", 1]] as const) {
+    await act(async () => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    });
+    expect(document.activeElement).toBe(tabs[index]);
+    selected(index);
+    expect(workspace.querySelector("h1")).toBe(title);
+  }
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(publication).not.toHaveBeenCalled();
+});

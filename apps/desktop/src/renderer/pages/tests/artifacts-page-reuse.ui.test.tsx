@@ -50,7 +50,10 @@ function setup(){
  return {fixture,list,publication,dispatch,browse,resolve,reject,lookupCurrent};
 }
 
-async function render(workspaceId="workspace-a", strict=false){const page=<NotificationProvider><Notices/><ArtifactsPage workspaceId={workspaceId} workspaceName="Test" initialSelectedStorageKey="prepared/training.jsonl" refreshToken={0} onUploaded={()=>{}}/></NotificationProvider>;await act(async()=>root!.render(strict?<StrictMode>{page}</StrictMode>:page));}
+async function render(workspaceId="workspace-a", strict=false, openInitialArtifact=true){
+ const page=<NotificationProvider><Notices/><ArtifactsPage workspaceId={workspaceId} workspaceName="Test" initialSelectedStorageKey={openInitialArtifact ? "prepared/training.jsonl" : undefined} refreshToken={0} onUploaded={()=>{}}/></NotificationProvider>;
+ await act(async()=>root!.render(strict?<StrictMode>{page}</StrictMode>:page));
+}
 async function click(label:string){await act(async()=>{const buttons=[...document.body.querySelectorAll<HTMLButtonElement>("button")];const button=buttons.find(b=>b.textContent?.trim()===label||b.querySelector(".ui-button__label")?.textContent===label);if(!button)throw new Error(`Missing ${label}`);button.click();});}
 function goal(){return [...document.body.querySelectorAll<HTMLSelectElement>("select")].find(s=>s.querySelector('option[value="llm-extraction"]'))!;}
 function hasSavedSource(){return [...document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].some(input=>input.checked&&input.parentElement?.textContent?.includes("examples.csv"));}
@@ -101,4 +104,48 @@ it.each(["edit","tab","workspace"])("retires a live metadata lookup on %s change
  await act(async()=>resolveLookup([s.fixture.source]));expect(reuseNotices()).toHaveLength(0);expect(hasSavedSource()).toBe(false);
  if(mode==="edit")expect(goal().value).toBe("llm-extraction");
  expect(s.dispatch).not.toHaveBeenCalled();expect(s.publication).not.toHaveBeenCalled();
+});
+
+it("names the Data Management region and preserves keyboard access to the four tabs", async () => {
+  const { dispatch, publication } = setup();
+  await render("workspace-a", true);
+  const workspace = container.querySelector<HTMLElement>("section.artifacts-page")!;
+  const title = workspace.querySelector("h1")!;
+  expect(title.textContent).toBe("Data Management");
+  expect(title.id).not.toBe("");
+  expect(workspace.getAttribute("aria-labelledby")).toBe(title.id);
+  expect(document.getElementById(title.id)).toBe(title);
+  const list = workspace.querySelector('[role="tablist"][aria-label="Artifact workspace panels"]')!;
+  const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  expect(tabs.map(tab => tab.textContent)).toEqual([
+    "Artifact Ingestion", "Artifact Browser", "Dataset Preparation", "Dataset Review",
+  ]);
+  const selected = (index: number) => {
+    expect(tabs.filter(tab => tab.getAttribute("aria-selected") === "true")).toEqual([tabs[index]]);
+    expect(tabs.filter(tab => tab.tabIndex === 0)).toEqual([tabs[index]]);
+    const panel = document.getElementById(tabs[index].getAttribute("aria-controls")!)!;
+    expect(workspace.contains(panel)).toBe(true);
+    expect(panel.hidden).toBe(false);
+    expect(panel.getAttribute("aria-labelledby")).toBe(tabs[index].id);
+  };
+  selected(1);
+  // Mirror the host consuming the initial selection. The detail dialog owns focus until dismissed.
+  await render("workspace-a", true, false);
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Close detail and preview");
+  await act(async () => {
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  });
+  expect(document.querySelector('[aria-label="Close detail and preview"]')).toBeNull();
+  tabs[1].focus();
+  expect(document.activeElement).toBe(tabs[1]);
+  for (const [key, index] of [["ArrowLeft", 0], ["End", 3], ["ArrowLeft", 2], ["Home", 0], ["ArrowRight", 1]] as const) {
+    await act(async () => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    });
+    expect(document.activeElement).toBe(tabs[index]);
+    selected(index);
+    expect(workspace.querySelector("h1")).toBe(title);
+  }
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(publication).not.toHaveBeenCalled();
 });

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import { ArtifactBrowserFeature } from "../features/artifact-browser";
 import { ArtifactIngestionFeature } from "../features/artifact-upload/components/ArtifactIngestionFeature";
@@ -32,6 +32,7 @@ export function ArtifactsPage({
   onInitialSelectionHandled,
   onConvertToRag,
 }: ArtifactsPageProps) {
+  const titleId = useId();
   const [activeTabId, setActiveTabId] = useState("ingestion");
   const replayHandoff = useDatasetVersionReplayHandoff(workspaceId, activeTabId === "dataset-preparation", () => setActiveTabId("dataset-preparation"));
   const [preparedArtifactStorageKey, setPreparedArtifactStorageKey] =
@@ -134,11 +135,13 @@ export function ArtifactsPage({
 
   return (
     <section
-      className="ui-stack ui-stack--sm"
+      className="ui-stack ui-stack--sm artifacts-page"
+      aria-labelledby={titleId}
       data-refresh-token={refreshToken}
     >
       <PageDashboardHeader
         title="Data Management"
+        titleId={titleId}
         description="Add source data, prepare and review training datasets, and manage workspace artifacts."
         dashboard={
           <DesktopPageDashboard kind="artifacts" workspaceId={workspaceId} />

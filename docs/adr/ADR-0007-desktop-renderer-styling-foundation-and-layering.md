@@ -61,6 +61,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
   progress controls that require local context.
 - Common actions, feature-panel headings, and artifact type designators reuse shared components. Icons and colored badges supplement visible text and metadata; they do not replace accessible labels or domain data.
 - Decorative workspace and feature-header art is shared, text-free SVG or optimized raster artwork under `modules/ui/shared/assets/illustrations/`. It remains hidden from assistive technology and cannot communicate application state or replace semantic content. Semantic page-level routing may select distinct artwork for major feature areas, but both React hosts must consume the same shared assets and placement rules.
+- Both Data Management pages name their workspace region from the existing visible heading. Keep the four artifact tabs in the shared keyboard sequence and preserve the original host-owned detail and replay handoffs.
 
 ### Guided workflows
 
