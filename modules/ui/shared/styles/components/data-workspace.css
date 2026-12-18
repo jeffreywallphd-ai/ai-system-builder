@@ -3,38 +3,38 @@
   display: none;
 }
 
-.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page) {
+.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page, .image-generation-page) {
   container: data-page / inline-size;
   gap: clamp(1rem, 1.5vw, 1.5rem);
   overflow-wrap: anywhere;
 }
 
-.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page) > .page-dashboard-header {
+.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page, .image-generation-page) > .page-dashboard-header {
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--space-md);
 }
 
-.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page) > .page-dashboard-header .page-dashboard-header__copy {
+.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page, .image-generation-page) > .page-dashboard-header .page-dashboard-header__copy {
   gap: var(--space-xs);
   padding: 0;
 }
 
-.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page) > .page-dashboard-header h1 {
+.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page, .image-generation-page) > .page-dashboard-header h1 {
   font-size: clamp(1.8rem, 3vw, 2.55rem);
   letter-spacing: -0.02em;
 }
 
-.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page) > .page-dashboard-header .page-dashboard {
+.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page, .image-generation-page) > .page-dashboard-header .page-dashboard {
   display: block;
   margin: 0;
 }
 
-.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page) > .page-dashboard-header .page-dashboard__grid {
+.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page, .image-generation-page) > .page-dashboard-header .page-dashboard__grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 }
 
-.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page) > .page-dashboard-header .page-dashboard__metric {
+.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page, .image-generation-page) > .page-dashboard-header .page-dashboard__metric {
   inline-size: auto;
   block-size: auto;
   border-color: var(--color-border-soft);
@@ -42,7 +42,7 @@
   box-shadow: none;
 }
 
-.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page) > .page-dashboard-header .page-dashboard__metric dd {
+.ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page, .image-generation-page) > .page-dashboard-header .page-dashboard__metric dd {
   white-space: normal;
   overflow: visible;
   font-size: var(--font-size-lg);
@@ -247,7 +247,7 @@
 }
 
 @container data-page (min-width: 54rem) {
-  .ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page) > .page-dashboard-header {
+  .ui-shell[data-ui-theme] :is(.artifacts-page, section:has(> .context-studio), .models-page, .image-generation-page) > .page-dashboard-header {
     grid-template-columns: minmax(0, 1fr) minmax(25rem, 43%);
     gap: var(--space-xl);
   }

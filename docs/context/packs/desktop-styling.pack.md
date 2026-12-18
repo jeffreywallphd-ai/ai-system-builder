@@ -33,6 +33,7 @@
 - Keep namespaced and consistent class names (`ui-*` for shared renderer styles; feature-specific naming inside owned scopes).
 - Keep app-local route and feature availability unchanged when refactoring the shared shell; matching presentation does not imply matching capabilities.
 - Preserve the order and names of training fields, dataset IDs, task-dependent method choices and explicit review. Desktop owns the training field layout and reuses shared workflow step sizing.
+- Image Generation keeps host-specific runtime controls. Use the shared dashboard and ordered workflow styles. Preserve accessible input names and the existing reference and validation rules.
 - Preserve record identity in inventory and confirmation. Keep local file controls restricted to the existing Desktop flows and keep server file viewing on Managed.
 - Keep the Models search fields, catalog actions and model identifiers legible in both themes. Keep the Desktop training tab and the Managed server inventory in their current locations.
 - Keep the Context dashboard, tabs and selected mode stable across appearances. Preserve the existing hidden panels, active dialog and inert output.

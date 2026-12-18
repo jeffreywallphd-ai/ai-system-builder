@@ -75,6 +75,14 @@ The table scrolls within its own region. The reading area and controls remain
 reachable when long content, magnification or limited height require scrolling.
 Apply dialog colors only to this portal and honor system contrast settings.
 
+Image Generation uses the same dashboard, numbered steps and manual themes.
+When a model select is narrow, show its existing caption on a wrapping line.
+The native field keeps its label and value. Never display the underlying value.
+Both hosts retain their own prompt, sampler, reference, validation and action
+controls. Use `components/image-workspace.css` for the image form and existing
+result area. Keep readiness, server inventory and resource status distinct.
+Allow Desktop's existing enlarged preview to use up to 80rem.
+
 Dataset Preparation keeps the four current stages in their original reading
 order. Share its numbered steps,
 focus styling and field geometry with the Desktop training workflow.
