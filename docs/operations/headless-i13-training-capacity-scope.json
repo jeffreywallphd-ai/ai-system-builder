@@ -1,0 +1,23 @@
+{
+  "schema_version": "headless-i13-training-capacity-scope-v1",
+  "roadmap_id": "headless-skills-ui-takeover",
+  "increment_id": "workspace-controls-and-product-qualification",
+  "criterion_id": "portfolio-qualification",
+  "authority_ref": "user-headless-current-worker-group-capacity-nonblocking",
+  "authority_history": {
+    "sequence": 506,
+    "event_fingerprint": "96621cdc293073c2326d9969f55727d72d88e9ef4f22e928d6d9debe1cdec536"
+  },
+  "observed_limit": "The four planned Desktop and server worker-group repetitions could not start under the existing available-memory check on the reference PC.",
+  "scope": {
+    "deferred_measurements": "The current reference-host training worker-group repetitions and the metrics that require those repetitions.",
+    "training_software": "Run current automated checks and the local provider protocol on both hosts for the written request, permission and resource denials, separate training and Save approval, progress, candidate review, and cleanup. Retain the original applicable limits for actions, polls, clarification and elapsed time, and the non-worker-dependent fallback, compatibility and revocation checks. Preserve and reference the independently reviewed earlier real Desktop and server training and Save evidence at its original source. Record the current hardware denial as unavailable with no inference of execution or measured performance.",
+    "context_and_assets": "Retain the same-current-source Desktop and server journeys, bounded fallback and no-effect denials, maintained client repeats and local provider fixture for both journeys. Retain all existing metrics and thresholds for those journeys.",
+    "security_and_completion": "Retain every runtime resource guard, retry and cleanup rule, current authority and native takeover security test, independent final review, product build, and applicable all-suite gate. The scope amendment supplies no passing result. Model scoring and live paid provider calls remain outside the test scope."
+  },
+  "previous_training_software": {
+    "work_id": "headless-i13-training-written-request-software",
+    "receipt_digest": "864e480ecdedfc13bbb26c7812f2d281e0d53d18d27a226f17175dfa1dccfec5",
+    "review_digest": "cd773e34722adf2ba6c365945e7e7250f677502758e84ecdd6cb3e9896e20a20"
+  }
+}

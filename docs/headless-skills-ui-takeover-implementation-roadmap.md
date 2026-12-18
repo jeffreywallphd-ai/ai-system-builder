@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-18T22:07:52Z`
+- Updated: `2026-12-18T23:06:46Z`
 
 ## Objective
 
@@ -1026,8 +1026,15 @@ Task counts show implementation tracking. Technical qualification remains separa
 | --- | --- | --- |
 | `complete-capability-map`: Cover Home/readiness, workspaces and authorized workspace actions, Data, Context, Models, Image Generation, Catalog, Studio, User Library, Systems, releases/runtime, notifications, Settings and Security. Identify read, planned, approved effect, safe reveal and human-only operations with desktop and browser availability. Tool discovery and documentation match actual backend policy. | local | passed (test) |
 | `administrative-handoff`: Headless workflow may report safe status and request or reveal relevant setup to the authorized person. Keep credential entry, membership and administrator controls on their existing interactive or separately authorized path. Ordinary agent grants never change authentication, trust policy or account credentials. | local | passed (test) |
-| `portfolio-qualification`: Pass repeated real-host journeys, bounded fallback and no-effect denial tests. Measure tool count, clarification quality, resource use, task latency, expected user outcome, provider/host incompatibility and revocation. Exercise both a maintained frontier client and deterministic regression cases with fixed recorded thresholds. | controlled-environment | pending (test) |
+| `portfolio-qualification`: On the same current Desktop and server source, pass both RAG and Asset portfolios using the original maintained client repetitions, local provider fixtures, bounded fallback and no-effect denial cases. Retain the fixed tool count, clarification, resource, latency, outcome, compatibility and revocation checks. For training, pass current paired software and local provider protocol tests for written requests, separate training and Save decisions, progress, candidate review, denial and cleanup. Retain applicable fixed action, polling, clarification and timing limits plus non-worker-dependent fallback, compatibility and revocation checks. Preserve earlier actual Desktop and server training at its original source. The current reference PC denied the worker-group repetitions for available memory. Preserve that unavailable measurement separately under the approved capacity exception. | controlled-environment | pending (test) |
 | `security-final-capability-review`: Reconcile the exact published tool list, routes, schemas and claims against the complete matrix. Require independent review and current all-suite and product build gates. Unauthorized egress, secret sharing, cross-scope actions, privilege changes and revoked presentation are denied on all advertised hosts. | local | not recorded |
+
+### Technical policy amendment history
+
+- Apply the user's documented reference-PC training memory exception without recording a measurement or pass. (`user-headless-current-worker-group-capacity-nonblocking`); no test pass or completion is asserted.
+  - Original `portfolio-qualification`: Pass repeated real-host journeys, bounded fallback and no-effect denial tests. Measure tool count, clarification quality, resource use, task latency, expected user outcome, provider/host incompatibility and revocation. Exercise both a maintained frontier client and deterministic regression cases with fixed recorded thresholds.
+  - Superseded requirements: The four unavailable current-reference-PC training worker-group repetitions and their dependent performance measurements.
+  - Retained requirements: Current paired training software and local provider tests with separate approvals, resource denial, authority, candidate and cleanup checks, applicable fixed action, poll, clarification and timing limits, and non-worker-dependent fallback, compatibility and revocation.; Historical independently reviewed actual Desktop and server training and Save, with their original identities.; Current same-source RAG and Asset native repetitions, provider protocol, fixed metrics and no-effect denials on both hosts.; Current security, product build and combined all-suite gates plus separate technical review.
 
 ### Verification
 

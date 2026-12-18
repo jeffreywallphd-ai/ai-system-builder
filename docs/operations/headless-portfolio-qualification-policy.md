@@ -117,6 +117,15 @@ digest can contribute to only one journey. Each required check must be recorded
 on the observation itself. Keep the original host reports and review each
 evidence digest against its report before using the summary.
 
+The [reference PC training scope](headless-i13-training-capacity-scope.json)
+records the approved exception for the four training repetitions the memory
+check refused. Final qualification still requires current Desktop and server
+training software and local provider protocol results. Keep the earlier real
+training and Save reports with their original source. Record the unavailable
+repetitions and their dependent measurements separately. RAG and Asset both
+still require the original scored journey results on the same current source.
+The generic aggregate continues to evaluate the original three-journey policy.
+
 ## Prepare the bounded training runs
 
 Use the focused training portfolio checks to test admission, metrics,
