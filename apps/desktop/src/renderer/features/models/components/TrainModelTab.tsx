@@ -560,7 +560,15 @@ export function TrainModelTab({ state: s }: { state: ModelTrainingState }) {
               ) : null}
             </div>
             {s.result?.reviewPending ? (
-              <div className="ui-workflow__actions model-training-workflow__review" aria-label="Trained model review actions">
+              <div
+                className="ui-workflow__actions model-training-workflow__review"
+                role="group"
+                aria-label="Trained model review actions"
+                aria-describedby={`${fieldId}-review`}
+              >
+                <p id={`${fieldId}-review`}>
+                  Save or discard this result before starting another training run.
+                </p>
                 <button
                   className="ui-button"
                   type="button"

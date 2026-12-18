@@ -110,6 +110,10 @@ The option falls back to the existing inventory record ID when the name
 and provider ID are missing. Duplicate captions also include the record ID
 so the choices remain distinct. Options never include local file paths.
 
+After a training result becomes available for review, the Save and Discard
+commands form a named group. The current run must be resolved before a new
+start. The presentation does not save or discard the result on its own.
+
 The method list reflects the same guard that controls Start Training. The five
 text tasks allow LoRA, QLoRA and full fine-tuning. Vision tasks allow LoRA and
 full fine-tuning. Diffusion allows LoRA. The selected method remains when

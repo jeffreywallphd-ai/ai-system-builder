@@ -970,7 +970,7 @@
       ],
       "summary": {
         "TrainModelTab.select(onChange=s.setBaseModelRecordId)": 1,
-        "TrainModelTab.div[role=group](aria-describedby)": 1,
+        "TrainModelTab.div[role=group](aria-describedby)": 2,
         "TrainModelTab.input[type=checkbox](onChange=s.setSelectedDatasetArtifactIds)": 1,
         "TrainModelTab.select(aria-describedby,onChange=s.setTrainingTask)": 1,
         "TrainModelTab.select(aria-describedby,onChange=s.setMethod)": 1,

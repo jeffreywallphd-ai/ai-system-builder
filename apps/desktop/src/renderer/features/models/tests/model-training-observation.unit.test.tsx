@@ -450,6 +450,13 @@ it("shows report availability without a local path and keeps explicit model revi
   await mountTraining(client); await selectTrainingInputs(); await act(async () => trainingButton("Start Training").click());
   expect(container!.textContent).toContain("Validation report is available.");
   expect(container!.textContent).not.toContain("C:/synthetic-private"); expect(container!.textContent).not.toContain("report.json");
+  const actions = container!.querySelector<HTMLElement>('[role="group"][aria-label="Trained model review actions"]')!;
+  const note = document.getElementById(actions.getAttribute("aria-describedby")!);
+  expect(note?.textContent).toContain("Save or discard this result");
+  expect(actions.contains(note)).toBe(true);
+  expect(actions.contains(trainingButton("Save model"))).toBe(true);
+  expect(actions.contains(trainingButton("Discard model"))).toBe(true);
+  expect(trainingButton("Start Training").disabled).toBe(true);
   expect(trainingButton("Save model")).toBeTruthy(); expect(trainingButton("Discard model")).toBeTruthy();
   expect(client.saveModelTraining).not.toHaveBeenCalled(); expect(client.discardModelTraining).not.toHaveBeenCalled();
 });
