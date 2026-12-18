@@ -1,0 +1,312 @@
+/* The three existing steps remain one list in source, focus and reading order. */
+.data-ingestion__icon {
+  display: none;
+}
+
+.ui-shell[data-ui-theme] .artifacts-page {
+  container: data-page / inline-size;
+  gap: clamp(1rem, 1.5vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .artifacts-page > .page-dashboard-header {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .artifacts-page > .page-dashboard-header .page-dashboard-header__copy {
+  gap: var(--space-xs);
+  padding: 0;
+}
+
+.ui-shell[data-ui-theme] .artifacts-page > .page-dashboard-header h1 {
+  font-size: clamp(1.8rem, 3vw, 2.55rem);
+  letter-spacing: -0.02em;
+}
+
+.ui-shell[data-ui-theme] .artifacts-page > .page-dashboard-header .page-dashboard {
+  display: block;
+  margin: 0;
+}
+
+.ui-shell[data-ui-theme] .artifacts-page > .page-dashboard-header .page-dashboard__grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+
+.ui-shell[data-ui-theme] .artifacts-page > .page-dashboard-header .page-dashboard__metric {
+  inline-size: auto;
+  block-size: auto;
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .artifacts-page > .page-dashboard-header .page-dashboard__metric dd {
+  white-space: normal;
+  overflow: visible;
+  font-size: var(--font-size-lg);
+  line-height: 1.35;
+}
+
+.ui-shell[data-ui-theme] .artifacts-page > .ui-tabbed-panel > .ui-tabbed-panel__tablist {
+  gap: var(--space-sm);
+  padding-block-end: var(--space-sm);
+  border-color: var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .artifacts-page > .ui-tabbed-panel > .ui-tabbed-panel__tablist > .ui-tabbed-panel__tab {
+  min-block-size: 2.625rem;
+  margin: 0;
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .artifacts-page:has(.data-ingestion) .ui-tabbed-panel__panel,
+.ui-shell[data-ui-theme] .artifacts-page:has(.data-ingestion) .ui-tabbed-panel__panel > .ui-panel,
+.ui-shell[data-ui-theme] .artifacts-page:has(.data-ingestion) .ui-panel__section-body,
+.ui-shell[data-ui-theme] .artifacts-page:has(.data-ingestion) .ui-panel__section-header {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.ui-shell[data-ui-theme] .artifacts-page:has(.data-ingestion) .ui-panel__section-header {
+  padding-block: var(--space-lg) var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .artifacts-page:has(.data-ingestion) .ui-panel-heading__icon {
+  color: var(--color-accent);
+  background: var(--color-bg-hover);
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion {
+  gap: clamp(1rem, 1.75vw, 1.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion::before,
+.ui-shell[data-ui-theme] .data-ingestion > .ui-workflow__step::before {
+  display: none;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion .ui-workflow__step {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  padding: clamp(1rem, 1.6vw, 1.5rem);
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion .ui-workflow__step-title {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  font-size: 1.25rem;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-md);
+  background: var(--color-bg-hover);
+  color: var(--color-accent);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion .ui-workflow__step-description {
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion .ui-choice-group legend {
+  margin-block-end: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion .ui-choice-list {
+  gap: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion > :first-child .ui-choice-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+.ui-shell[data-ui-theme] .data-ingestion .ui-choice {
+  min-block-size: 3.5rem;
+  padding: var(--space-sm);
+  gap: var(--space-sm);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__icon {
+  display: block;
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  color: var(--color-accent);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion :is(.ui-row, .ui-field) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  min-inline-size: 0;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion .ui-field {
+  flex-direction: column;
+  flex: 1 1 100%;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion :is(input, textarea, select, progress, .ui-button) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion .ui-file-input {
+  padding: var(--space-md);
+  text-overflow: ellipsis;
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion .ui-file-input::file-selector-button,
+.ui-shell[data-ui-theme] .data-ingestion :is(.ui-button, select) {
+  min-block-size: 2.625rem;
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion .ui-file-input::file-selector-button {
+  padding-inline: var(--space-md);
+  font-weight: 600;
+}
+
+/* The polite status below the picker already announces the selection count. */
+.ui-shell[data-ui-theme] .data-ingestion__files > p {
+  display: none;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__files ul {
+  margin-block-start: var(--space-sm);
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__files li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__files li + li {
+  border-block-start: 1px solid var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion :is(.ui-panel, [role="alert"]) {
+  padding: var(--space-md);
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-soft);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion [role="alert"] {
+  color: var(--color-danger);
+  border-inline-start: 3px solid currentColor;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion progress {
+  inline-size: 100%;
+  accent-color: var(--color-accent);
+}
+
+@container data-page (max-width: 44rem) {
+  .ui-shell[data-ui-theme] .artifacts-page > .ui-tabbed-panel > .ui-tabbed-panel__tablist {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .ui-shell[data-ui-theme] .artifacts-page > .ui-tabbed-panel > .ui-tabbed-panel__tablist > .ui-tabbed-panel__tab {
+    padding-inline: var(--space-xs);
+    white-space: normal;
+  }
+}
+
+@container data-page (min-width: 54rem) {
+  .ui-shell[data-ui-theme] .artifacts-page > .page-dashboard-header {
+    grid-template-columns: minmax(0, 1fr) minmax(25rem, 43%);
+    gap: var(--space-xl);
+  }
+}
+
+@container data-page (min-width: 58rem) {
+  .ui-shell[data-ui-theme] .data-ingestion {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  }
+
+  .ui-shell[data-ui-theme] .data-ingestion > :last-child {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .artifacts-page > .ui-tabbed-panel > .ui-tabbed-panel__tablist > .ui-tabbed-panel__tab {
+    border-color: var(--color-border);
+    background: var(--color-bg-panel);
+  }
+
+  .ui-shell[data-ui-theme] .artifacts-page > .ui-tabbed-panel > .ui-tabbed-panel__tablist > .ui-tabbed-panel__tab:hover,
+  .ui-shell[data-ui-theme] .artifacts-page > .ui-tabbed-panel > .ui-tabbed-panel__tablist > .ui-tabbed-panel__tab--active {
+    color: var(--color-accent);
+    background: var(--color-bg-hover);
+    border-color: currentColor;
+  }
+
+  .ui-shell[data-ui-theme] .artifacts-page > .ui-tabbed-panel > .ui-tabbed-panel__tablist > .ui-tabbed-panel__tab--active::after {
+    box-shadow: none;
+  }
+
+  .ui-shell[data-ui-theme] .data-ingestion {
+    --color-accent-strong: var(--color-bg-accent);
+  }
+
+  .ui-shell[data-ui-theme] .data-ingestion .ui-choice:has(input:checked) {
+    border-color: var(--color-accent);
+    background: var(--color-bg-hover);
+  }
+
+  .ui-shell[data-ui-theme] .data-ingestion .ui-file-input:enabled::file-selector-button {
+    background: var(--color-bg-panel);
+    color: var(--color-accent);
+    border-color: currentColor;
+  }
+
+  .ui-shell[data-ui-theme] .data-ingestion .ui-button:not(.ui-button--outline):enabled {
+    border-color: var(--color-bg-accent);
+  }
+
+  .ui-shell[data-ui-theme] .data-ingestion .ui-button:disabled,
+  .ui-shell[data-ui-theme] .data-ingestion .ui-choice:has(input:disabled),
+  .ui-shell[data-ui-theme] .data-ingestion .ui-file-input:disabled::file-selector-button {
+    opacity: 1;
+    color: var(--color-text-muted);
+    background: var(--color-bg-subtle);
+    border-color: var(--color-border-soft);
+    cursor: not-allowed;
+  }
+}

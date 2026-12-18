@@ -25,7 +25,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 ### Stable styling baseline
 
 - Keep the shared navy-and-blue dark palette as the Classic baseline.
-- Use the approved [redesign palette](../operations/ui-redesign-plan.json) for Redesigned Light and Dark. The selected appearance applies to navigation, the version chooser, the workspace gate, Home, Settings, Managed Security, the Desktop runtime footer, notifications, the assistant, plan and takeover consent portals, the revoke control and read-only saved summaries. Extend it to each remaining surface only with focused parity coverage. Keep the same UI owners and geometry in both appearances.
+- Use the approved [redesign palette](../operations/ui-redesign-plan.json) for Redesigned Light and Dark. The selected appearance applies to navigation, the version chooser, the workspace gate, Home, Data Management, Settings, Managed Security, the Desktop runtime footer, notifications, the assistant, plan and takeover consent portals, the revoke control and read-only saved summaries. Extend it to each remaining surface only with focused parity coverage. Keep the same UI owners and geometry in both appearances.
 - Keep the UI version separate from appearance. Both are renderer-local presentation preferences with their own resets. Classic is the rollout default. Redesigned defaults to Dark. Keep authored form themes and application settings independent.
 - Keep shared design primitives in tokens (color, typography, spacing, radius, motion, z-index, layout, control sizing).
 
@@ -65,6 +65,8 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 
 ### Guided workflows
 
+- The Data Management palette, heading, summary and four primary tabs stay on the persistent page when the body changes. Scope nested tab layouts to their own feature.
+- The ingestion sequence keeps all three existing stages in one list. At wider widths the final actions can sit beside selection. Keep native file selection, status and task controls in the same source order at every width.
 - Ordered, multi-stage tasks reuse the shared `WorkflowSequence` and `WorkflowStep` components and `ui-workflow` styles for numbered sections, connecting rails, active-step emphasis, and responsive field groups.
 - Feature owners retain all behavior, state, validation, and side effects. The workflow primitive standardizes presentation and accessible section structure without moving domain logic into the shared UI layer.
 - Dataset Preparation, Image Generation, and model training use this shared structure so equivalent interaction patterns remain visually aligned instead of accumulating feature-local copies.

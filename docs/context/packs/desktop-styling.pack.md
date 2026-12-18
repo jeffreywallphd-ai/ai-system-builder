@@ -5,7 +5,7 @@
 ## Purpose
 
 - Keep desktop and thin-client renderer styling disciplined, layered, token-first, and visually aligned.
-- Preserve the shared Classic palette. Scope the approved Redesigned Light and Dark tokens to navigation, the version chooser, the workspace gate, Home, Settings, Managed Security, the Desktop runtime footer, notifications, the assistant, plan and takeover consent portals, the revoke control and read-only saved summaries. Extend the palette to each remaining surface with its focused parity coverage. Keep feature and authored form styles isolated.
+- Preserve the shared Classic palette. Scope the approved Redesigned Light and Dark tokens to navigation, the version chooser, the workspace gate, Home, Data Management, Settings, Managed Security, the Desktop runtime footer, notifications, the assistant, plan and takeover consent portals, the revoke control and read-only saved summaries. Extend the palette to each remaining surface with its focused parity coverage. Keep feature and authored form styles isolated.
 - Keep version and appearance independent and local to the renderer, with separate resets. Avoid a system theme or document-wide override.
 - Use the existing Data Management heading to name the page region. Keep the four tab labels, keyboard order and host-specific handoffs intact.
 

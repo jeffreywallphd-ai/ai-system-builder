@@ -12,6 +12,7 @@ import { readAppHeadlessLocalFileSelectionValue, type AppHeadlessLocalFileSelect
 import { describeHuggingFaceDatasetLicense, type DatasetLicenseCategory,
   type HuggingFaceDatasetSummary } from "../../../contracts/storage";
 import { useOptionalNotificationCenter } from "../notifications/NotificationProvider";
+import { ApplicationIcon } from "../components/ApplicationIcon";
 import { WorkflowSequence, WorkflowStep } from "../components/WorkflowSequence";
 
 export interface GuidedIngestionTaskClient {
@@ -819,9 +820,9 @@ function ScopedIngestionTaskPanel({
     }
   }
   return (
-    <WorkflowSequence ariaLabel="Add data workflow">
+    <WorkflowSequence ariaLabel="Add data workflow" className="data-ingestion">
       <WorkflowStep
-        title="1. Choose a source"
+        title={<><span className="data-ingestion__number">1.</span>{" "}Choose a source</>}
         description="Choose where the data is coming from. Recommended limits are applied automatically."
         active
       >
@@ -835,6 +836,7 @@ function ScopedIngestionTaskPanel({
                 checked={sourceKind === "files"}
                 onChange={() => setSourceKind("files")}
               />
+              <ApplicationIcon name="browse" className="data-ingestion__icon" />
               <span>Files</span>
             </label>
             <label className="ui-choice">
@@ -844,6 +846,7 @@ function ScopedIngestionTaskPanel({
                 checked={sourceKind === "website"}
                 onChange={() => setSourceKind("website")}
               />
+              <ApplicationIcon name="link" className="data-ingestion__icon" />
               <span>Website pages</span>
             </label>
             <label className="ui-choice">
@@ -853,13 +856,14 @@ function ScopedIngestionTaskPanel({
                 checked={sourceKind === "hugging-face"}
                 onChange={() => setSourceKind("hugging-face")}
               />
+              <ApplicationIcon name="dataset" className="data-ingestion__icon" />
               <span>Hugging Face dataset</span>
             </label>
           </div>
         </fieldset>
       </WorkflowStep>
       <WorkflowStep
-        title="2. Select the data"
+        title={<><span className="data-ingestion__number">2.</span>{" "}Select the data</>}
         description="Only the selected files or pages will be added."
       >
         {sourceKind === "files" ? (
@@ -879,7 +883,7 @@ function ScopedIngestionTaskPanel({
               />
             </label>
             {files.length > 0 ? (
-              <section aria-label="Selected files">
+              <section aria-label="Selected files" className="data-ingestion__files">
                 <p>
                   {files.length === 1
                     ? "1 file selected"
@@ -888,6 +892,7 @@ function ScopedIngestionTaskPanel({
                 <ul>
                   {files.map((file, index) => (
                     <li key={`${index}:${file.name}`}>
+                      <ApplicationIcon name="artifacts" className="data-ingestion__icon" />
                       {file.name}
                     </li>
                   ))}
@@ -1254,7 +1259,7 @@ function ScopedIngestionTaskPanel({
         </p>
       </WorkflowStep>
       <WorkflowStep
-        title="3. Add data"
+        title={<><span className="data-ingestion__number">3.</span>{" "}Add data</>}
         description="You can leave this page while long-running work continues in Notifications."
       >
         {!workspaceId ? (

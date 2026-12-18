@@ -14,7 +14,7 @@ The collapsed sidebar retains its own control and accessible application title.
 
 The `data-ui-theme` attribute is present on the shell only for Redesigned.
 Scope its Light and Dark tokens to navigation, the chooser portal,
-the workspace gate, Home, Settings, Managed Security, the Desktop runtime
+the workspace gate, Home, Data Management, Settings, Managed Security, the Desktop runtime
 footer, notifications, the assistant, plan and takeover consent portals, the revoke control and read-only saved summaries. Label the active workspace while another choice is pending.
 The gate pairs its original selection and creation areas at wide widths and
 stacks them when space is limited. Keep the same provider, authorization
@@ -30,6 +30,13 @@ buttons underneath. Managed also keeps its own Security destination. Use
 container width for the layout so expanded, collapsed and compact navigation
 can share the same grid. Forced colors retain each original text action.
 Never use an illustration as dashboard data or as an extra navigation target.
+
+Data Management uses `components/data-workspace.css` in both hosts. Keep the
+page palette, dashboard and primary tabs on the persistent page so changing
+tabs leaves their layout steady. Keep the shared source list and file input
+in their keyboard order. At wide widths the third step can sit alongside
+the first two. At narrow widths stack the steps and wrap the four tabs
+into two rows in their existing order. Retain the system palette and native focus cues.
 
 Settings uses the same manual page palette in both applications. Keep the
 current summary, sections, help and disabled controls visible. Pair labels

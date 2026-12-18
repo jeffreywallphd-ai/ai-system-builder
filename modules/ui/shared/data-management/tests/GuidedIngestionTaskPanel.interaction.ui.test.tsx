@@ -1013,6 +1013,64 @@ describe("GuidedIngestionTaskPanel", () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps file choices, focus and the original commands in place when appearance changes", async () => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    const execute = testDouble.fn(async () => { throw new Error("Unexpected file transfer."); });
+    const client = { execute };
+    const complete = testDouble.fn();
+    const render = async (theme?: "light" | "dark") => {
+      await act(async () => root!.render(
+        <div className="ui-shell" data-ui-theme={theme}>
+          <div className="artifacts-page">
+            <GuidedIngestionTaskPanel workspaceId="workspace-a" client={client} onComplete={complete} />
+          </div>
+        </div>,
+      ));
+    };
+    await render();
+    const workflow = container.querySelector<HTMLElement>('[role="list"][aria-label="Add data workflow"]')!;
+    const choices = Array.from(workflow.querySelectorAll<HTMLInputElement>('input[name="ingestion-source"]'));
+    expect(choices.map(choice => choice.parentElement?.textContent?.trim())).toEqual([
+      "Files", "Website pages", "Hugging Face dataset",
+    ]);
+    expect(choices.map(choice => choice.checked)).toEqual([true, false, false]);
+    const input = workflow.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const submit = Array.from(workflow.querySelectorAll("button")).find(button => button.textContent === "Add data")!;
+    expect(submit.disabled).toBe(true);
+    const choose = async (files: File[]) => {
+      Object.defineProperty(input, "files", { configurable: true, value: files });
+      await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
+    };
+    const file = new File(["row"], "sample <em>name.csv", { type: "text/csv" });
+    await choose([file]);
+    expect(workflow.textContent).toContain("1 file selected");
+    expect(workflow.querySelector("em")).toBe(null);
+    const files = [file, new File(["{}"], "references-" + "x".repeat(120) + ".jsonl")];
+    await choose(files);
+    input.focus();
+    for (const theme of ["light", "dark", undefined] as const) {
+      await render(theme);
+      expect(container.querySelector('input[type="file"]')).toBe(input);
+      expect(document.activeElement).toBe(input);
+      expect(choices[0]?.checked).toBe(true);
+      expect(input.files?.[0]).toBe(file);
+      expect(input.files?.[1]).toBe(files[1]);
+      expect(submit.disabled).toBe(false);
+      const names = workflow.querySelectorAll('[aria-label="Selected files"] li');
+      expect(Array.from(names, item => item.textContent?.trim())).toEqual(files.map(item => item.name));
+      expect(workflow.querySelectorAll('svg:not([aria-hidden="true"])').length).toBe(0);
+      expect(workflow.querySelector('input[type="password"]')).toBe(null);
+      expect(execute).not.toHaveBeenCalled();
+      expect(complete).not.toHaveBeenCalled();
+    }
+    await choose([]);
+    expect(submit.disabled).toBe(true);
+    expect(workflow.querySelector('[aria-label="Selected files"]')).toBe(null);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it("renders the plain-language ordered source workflow with technical limits under Advanced settings", async () => {
     container = document.createElement("div");
     document.body.appendChild(container);

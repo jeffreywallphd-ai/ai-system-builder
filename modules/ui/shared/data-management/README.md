@@ -21,6 +21,11 @@ desktop and thin client: choose Files, Website pages, or Hugging Face dataset;
 select the bounded source; then add it. Safe limits are automatic and technical
 scope controls remain under Advanced settings.
 
+Redesigned Light and Dark retain the same active source and mounted file
+input. The name list shows the selected names as plain text. Its icons are
+decorative. Keep the native picker, task progress and chat preparation in
+the existing steps. A version or theme change cannot submit the selection.
+
 The source and scope choices use the shared primary choice controls, and local
 file selection uses the shared styled multi-file input and confirms the
 selected file names before import. Hugging Face Step 2 includes
