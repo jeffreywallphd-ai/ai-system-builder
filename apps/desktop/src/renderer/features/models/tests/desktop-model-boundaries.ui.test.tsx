@@ -45,6 +45,54 @@ describe("desktop model panels current-result and acknowledgement boundaries", (
     await act(async () => button("Delete Record").click());
     await setInput(document.querySelector<HTMLInputElement>('input[placeholder="Delete"]')!, "Delete");
   }
+  it("keeps glossary help outside the Desktop inventory and confirmation labels", async () => {
+    const client = fixture({ listModels: vi.fn(async () => [saved]) });
+    await mount(client);
+    const check = (scope: Element, title: string, tag: "INPUT" | "SELECT") => {
+      const label = [...scope.querySelectorAll("label")]
+        .find((candidate) => candidate.textContent?.trim() === title)!;
+      expect(label.querySelector("button")).toBeNull();
+      expect(label.control?.tagName).toBe(tag);
+      expect(label.control?.id).toBe(label.htmlFor);
+      expect(scope.contains(label.control)).toBe(true);
+    };
+    const filters = inventory().closest(".model-inventory")!;
+    for (const title of ["Source", "Lifecycle", "Artifact form"]) {
+      check(filters, title, "SELECT");
+    }
+    check(filters, "Search", "INPUT");
+    await act(async () => button("Details", inventory()).click());
+    check(document.querySelector('[role="dialog"]')!, "Hugging Face repository (owner/name)", "INPUT");
+    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="Close model details"]')!.click());
+    await act(async () => button("Delete Record", inventory()).click());
+    check(document.querySelector('[role="dialog"]')!, "Confirmation", "INPUT");
+    expect(client.deleteModelRecord).not.toHaveBeenCalled();
+    expect(client.revealModelInFolder).not.toHaveBeenCalled();
+    expect(client.publishModel).not.toHaveBeenCalled();
+  });
+
+  it("describes repeated model actions with the selected record identity", async () => {
+    const records = [saved, { ...current, displayName: saved.displayName }];
+    const client = fixture({ listModels: vi.fn(async () => records) });
+    await mount(client);
+    const cards = [...inventory().querySelectorAll("article")];
+    expect(cards).toHaveLength(records.length);
+    for (const [index, card] of cards.entries()) {
+      const item = records[index]!;
+      expect(card.querySelector("strong")?.textContent).toBe(saved.displayName);
+      for (const label of ["Details", "Delete Record"]) {
+        const id = button(label, card).getAttribute("aria-describedby");
+        const record = id ? document.getElementById(id) : null;
+        expect(record?.textContent).toBe(`Record ID ${item.modelRecordId}`);
+        expect(card.contains(record)).toBe(true);
+      }
+    }
+    await act(async () => button("Details", cards[1]!).click());
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(current.modelRecordId);
+    expect(client.deleteModelRecord).not.toHaveBeenCalled();
+    expect(client.revealModelInFolder).not.toHaveBeenCalled();
+  });
+
   for (const replacement of ["workspace", "client"] as const) {
     it(`ignores an old inventory response after ${replacement} replacement`, async () => {
       const old = deferred<DesktopManagedModelInventoryRecord[]>();

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { useModelsFeature } from "../hooks/useModelsFeature";
 import {
   ApplicationIcon,
@@ -11,11 +12,12 @@ type ModelsState = ReturnType<typeof useModelsFeature>;
 
 export function ManageModelsTab(props: { state: ModelsState }) {
   const s = props.state;
+  const inventoryId = useId();
   const emptyInventoryMessage = s.manageState.status === "success"
     && s.manageState.message === "No model records found.";
 
   return (
-    <section className="ui-panel ui-panel--elevated ui-panel--sectioned">
+    <section className="model-inventory ui-panel ui-panel--elevated ui-panel--sectioned">
       <header className="ui-panel__section-header">
         <PanelHeading icon="models" tone="blue">
           Manage Models
@@ -26,39 +28,39 @@ export function ManageModelsTab(props: { state: ModelsState }) {
         <p>Saved: {s.lifecycleCounts.saved} | Generated: {s.lifecycleCounts.generated} | Downloaded: {s.lifecycleCounts.downloaded}</p>
 
         <div className="ui-workflow__field-grid">
-          <label className="ui-stack ui-stack--sm">
-            <span><TermWithHint termId="modelSource">Source</TermWithHint></span>
-            <select className="ui-input" value={s.manageSource} onChange={(event) => s.setManageSource(event.target.value)}>
+          <div className="ui-stack ui-stack--sm">
+            <span className="ui-label"><TermWithHint termId="modelSource"><label htmlFor={`${inventoryId}-source`}>Source</label></TermWithHint></span>
+            <select id={`${inventoryId}-source`} className="ui-input" value={s.manageSource} onChange={(event) => s.setManageSource(event.target.value)}>
               <option value="">All</option>
               <option value="huggingface">Hugging Face</option>
               <option value="local">Local</option>
               <option value="generated">Generated</option>
             </select>
-          </label>
-          <label className="ui-stack ui-stack--sm">
-            <span><TermWithHint termId="lifecycleStatus">Lifecycle</TermWithHint></span>
-            <select className="ui-input" value={s.manageLifecycleStatus} onChange={(event) => s.setManageLifecycleStatus(event.target.value)}>
+          </div>
+          <div className="ui-stack ui-stack--sm">
+            <span className="ui-label"><TermWithHint termId="lifecycleStatus"><label htmlFor={`${inventoryId}-lifecycle`}>Lifecycle</label></TermWithHint></span>
+            <select id={`${inventoryId}-lifecycle`} className="ui-input" value={s.manageLifecycleStatus} onChange={(event) => s.setManageLifecycleStatus(event.target.value)}>
               <option value="">All</option>
               <option value="saved-reference">Saved reference</option>
               <option value="downloaded">Downloaded</option>
               <option value="generated">Generated</option>
               <option value="validated">Validated</option>
             </select>
-          </label>
-          <label className="ui-stack ui-stack--sm">
-            <span><TermWithHint termId="artifactFamily">Artifact form</TermWithHint></span>
-            <select className="ui-input" value={s.manageArtifactForm} onChange={(event) => s.setManageArtifactForm(event.target.value)}>
+          </div>
+          <div className="ui-stack ui-stack--sm">
+            <span className="ui-label"><TermWithHint termId="artifactFamily"><label htmlFor={`${inventoryId}-artifact`}>Artifact form</label></TermWithHint></span>
+            <select id={`${inventoryId}-artifact`} className="ui-input" value={s.manageArtifactForm} onChange={(event) => s.setManageArtifactForm(event.target.value)}>
               <option value="">All</option>
               <option value="full-model">Full model</option>
               <option value="adapter">Adapter</option>
               <option value="merged-model">Merged model</option>
               <option value="checkpoint">Checkpoint</option>
             </select>
-          </label>
-          <label className="ui-stack ui-stack--sm">
-            <span><TermWithHint termId="modelSearch">Search</TermWithHint></span>
-            <input className="ui-input" value={s.manageSearch} onChange={(event) => s.setManageSearch(event.target.value)} />
-          </label>
+          </div>
+          <div className="ui-stack ui-stack--sm">
+            <span className="ui-label"><TermWithHint termId="modelSearch"><label htmlFor={`${inventoryId}-search`}>Search</label></TermWithHint></span>
+            <input id={`${inventoryId}-search`} className="ui-input" value={s.manageSearch} onChange={(event) => s.setManageSearch(event.target.value)} />
+          </div>
         </div>
 
         <div className="ui-workflow__actions">
@@ -74,16 +76,17 @@ export function ManageModelsTab(props: { state: ModelsState }) {
         <TransientNotificationPublisher message={s.folderOpenState.status === "error" ? s.folderOpenState.message : undefined} title="Model folder needs attention" tone="error" source="Models" workspaceId={s.workspaceId} />
 
         <section className="models-feature__card-grid" aria-label="Managed models">
-          {s.models.map((model) => (
+          {s.models.map((model, index) => (
             <article key={model.modelRecordId} className="ui-panel ui-stack ui-stack--sm models-feature__card">
               <strong>{model.displayName}</strong>
               <small className="models-feature__identifier">{model.modelId ?? model.modelRecordId}</small>
+              <small id={`${inventoryId}-${index}`} className="model-inventory__record">Record ID {model.modelRecordId}</small>
               <small>{model.source} | {model.lifecycleStatus} | {model.artifactForm}</small>
               <small>Inference: {model.inferenceMode ?? "n/a"} | Validation: {model.validationStatus ?? "unknown"} | Backing artifacts: {model.backingArtifactIds?.length ?? 0}</small>
               <small>Serialization: {model.serializationFormat ?? "unknown"} | Local files: {model.localFilesAvailable ? "available" : "not available"}</small>
               <div className="ui-cluster models-feature__card-actions">
-                <button className="ui-button" type="button" onClick={() => s.setSelectedManagedModel(model)}>Details</button>
-                <button className="ui-button ui-button--destructive" type="button" onClick={() => {
+                <button className="ui-button" type="button" aria-describedby={`${inventoryId}-${index}`} onClick={() => s.setSelectedManagedModel(model)}>Details</button>
+                <button className="ui-button ui-button--destructive" type="button" aria-describedby={`${inventoryId}-${index}`} onClick={() => {
                   s.setDeleteConfirmationInput("");
                   s.setPendingDeleteModelRecordId(model.modelRecordId);
                 }}>
@@ -125,10 +128,10 @@ export function ManageModelsTab(props: { state: ModelsState }) {
             {!s.selectedManagedModel.localFilesAvailable ? (
               <small className="ui-text-muted">Download or generate this model locally to open its files.</small>
             ) : null}
-            <label className="ui-stack ui-stack--sm">
-              <span><TermWithHint termId="repository">Hugging Face repository</TermWithHint> (owner/name)</span>
-              <input className="ui-input" value={s.publishRepository} onChange={(event) => s.setPublishRepository(event.target.value)} placeholder="owner/model-name" />
-            </label>
+            <div className="ui-stack ui-stack--sm">
+              <span className="ui-label"><TermWithHint termId="repository"><label htmlFor={`${inventoryId}-repository`}>Hugging Face repository (owner/name)</label></TermWithHint></span>
+              <input id={`${inventoryId}-repository`} className="ui-input" value={s.publishRepository} onChange={(event) => s.setPublishRepository(event.target.value)} placeholder="owner/model-name" />
+            </div>
             <div className="ui-cluster">
               <button className="ui-button" type="button" onClick={() => void s.validateManagedModel()}>
                 Validate
@@ -149,6 +152,7 @@ export function ManageModelsTab(props: { state: ModelsState }) {
           <ModalDialog
             open
             title="Delete model record"
+            dialogClassName="models-feature__delete-dialog"
             closeLabel="Close delete confirmation"
             onClose={() => s.setPendingDeleteModelRecordId(undefined)}
           >
@@ -159,16 +163,16 @@ export function ManageModelsTab(props: { state: ModelsState }) {
               Also delete files saved by this application
             </label>
             <small>File actions are pending host qualification. Leave this unchecked to remove only the record; manage files using your file manager.</small>
-            <label className="ui-stack ui-stack--sm">
-              <span><TermWithHint termId="deleteConfirmation">Confirmation</TermWithHint></span>
-              <input
+            <div className="ui-stack ui-stack--sm">
+              <span className="ui-label"><TermWithHint termId="deleteConfirmation"><label htmlFor={`${inventoryId}-confirm`}>Confirmation</label></TermWithHint></span>
+              <input id={`${inventoryId}-confirm`}
                 className="ui-input"
                 value={s.deleteConfirmationInput}
                 onChange={(event) => s.setDeleteConfirmationInput(event.target.value)}
                 placeholder="Delete"
                 data-modal-initial-focus
               />
-            </label>
+            </div>
             <div className="ui-cluster">
               <button className="ui-button ui-button--destructive" type="button" onClick={() => void s.confirmDeleteModelRecord()} disabled={s.deleteConfirmationInput !== "Delete"}>
                 Delete model

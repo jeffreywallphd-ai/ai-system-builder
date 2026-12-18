@@ -88,6 +88,12 @@ its visible model ID as the accessible description for Save and Download so the
 same actions can be distinguished across repeated model names. An explicit
 action still uses the original result and workspace.
 
+In Manage Models, Details and Delete Record use the inventory record ID as
+their accessible description. The ID distinguishes entries that share the
+same display name and model ID. Opening Details does not open a folder.
+Pair the four filters, repository and confirmation with their own visible
+labels. Glossary buttons stay separate from the associated fields.
+
 In Manage Models each delete confirmation identifies its record and starts
 with local file removal unchecked. Dismissing the dialog clears the choice.
 If an action is refused or unconfirmed, the open dialog keeps the current
