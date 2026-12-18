@@ -15,7 +15,7 @@ The collapsed sidebar retains its own control and accessible application title.
 The `data-ui-theme` attribute is present on the shell only for Redesigned.
 Scope its Light and Dark tokens to navigation, the chooser portal,
 the workspace gate, Home, Settings, Managed Security, the Desktop runtime
-footer and notifications. Label the active workspace while another choice is pending.
+footer, notifications and the existing assistant and plan review portals. Label the active workspace while another choice is pending.
 The gate pairs its original selection and creation areas at wide widths and
 stacks them when space is limited. Keep the same provider, authorization
 checks, Foundation assets option and current error messages. Keep
@@ -141,7 +141,10 @@ contracts; real host checks must still verify native painting, contrast and focu
 
 `components/assistant-drawer.css` styles the shared fixed portal below the shell
 header. It does not resize or remount Canvas/manual contents. The drawer owns
-its scroll regions and resize handle; narrow windows use the available width.
+its scroll regions and resize handle. Narrow windows use the available width.
+Only the drawer and its sharing and plan review dialogs inherit the current
+shell appearance across the portal boundary. Keep the nonmodal drawer separate
+from the explicit modal review of permissions or plans.
 Use the existing palette, spacing, focus and modal layers. Permission dialogs
 retain their original portal/focus behavior. Component checks and builds do not
 replace actual-host viewport and keyboard qualification.

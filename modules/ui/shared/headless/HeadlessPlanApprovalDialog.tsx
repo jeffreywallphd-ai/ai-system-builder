@@ -221,7 +221,7 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
     <button type="button" ref={chatTrigger} aria-expanded={chatOpen} onClick={chatOpen ? close : open}>
       {chatOpen ? "Hide plan approval chat" : "Open plan approval chat"}
     </button>
-    {chatOpen ? <section className="ui-panel ui-stack ui-stack--sm" aria-label="Plan approval chat">
+    {chatOpen ? <section className="ui-panel ui-stack ui-stack--sm ui-assistant-plan-chat" aria-label="Plan approval chat">
       <h3 ref={chatHeading} tabIndex={-1}>Plan approval chat</h3>
       {content}
       <button type="button" onClick={close}>Close plan approval chat</button>
@@ -230,7 +230,7 @@ export function HeadlessPlanApprovalDialog({ workspaceId, workspaceName, client,
   return <>
     <button type="button" onClick={open}>{reference ? "Review this plan" : "Review plan requests"}</button>
     <ModalDialog open={screen.kind !== "closed"} title="Review plan requests" onClose={close}
-      closeLabel="Close plan review">
+      closeLabel="Close plan review" dialogClassName="ui-assistant-plan-review">
       {content}
     </ModalDialog>
   </>;

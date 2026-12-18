@@ -157,3 +157,8 @@ disables Send message. Otherwise existing setup/chat behavior remains. Closing
 preserves safe drafts and disables retained callbacks. StrictMode and workspace
 changes cannot dispose a live shared client. Focused controller, field, drawer
 and connection tests are separate from installed-host journeys.
+
+Apply the current shell appearance to the existing drawer and sharing review
+portal. Keep one live conversation and one original client while changing
+appearance. Preserve resize, focus return and independent plan controls.
+Short windows can scroll the drawer to reach all transcript and input actions.

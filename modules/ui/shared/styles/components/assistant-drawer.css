@@ -80,3 +80,265 @@
   .ui-assistant-drawer__resize { display: none; }
   .ui-assistant-sharing__facts > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
 }
+
+/* The active renderer owns the appearance. Keep portal geometry independent
+   of editor size and leave unrelated and authored dialogs untouched. */
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer {
+  container: assistant / inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(6rem, 1fr) auto;
+  gap: 0;
+  overflow-y: auto;
+  background: var(--color-bg-panel);
+  border-color: var(--color-border-soft);
+  overscroll-behavior: contain;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__resize {
+  inset-inline-start: 0;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__header {
+  align-items: center;
+  border-color: var(--color-border-soft);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__header h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__header p {
+  margin-block-start: var(--space-2xs);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__connection {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  color: var(--color-text-secondary);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__connection button {
+  justify-self: start;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__transcript {
+  background: var(--color-bg-subtle);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer :is(.ui-assistant-message, .ui-assistant-question, .ui-assistant-task) {
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border-soft);
+  padding: var(--space-sm);
+  border-radius: var(--radius-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-message--user {
+  background: var(--color-bg-hover);
+  margin-inline-start: var(--space-lg);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-message p {
+  line-height: 1.5;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__controls {
+  grid-template-columns: minmax(0, 1fr);
+  border-color: var(--color-border-soft);
+  max-block-size: min(24rem, 40dvh);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__plan-controls h3 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__message label {
+  font-weight: 600;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-drawer, .ui-assistant-plan-review, .ui-assistant-sharing) :is(input, select, textarea, button):not([type="radio"], [type="checkbox"], .ui-modal-close),
+body:has(.ui-shell[data-ui-theme]) .settings-page .ui-assistant-plan-chat button {
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  max-inline-size: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-drawer, .ui-assistant-plan-review, .ui-assistant-sharing) button:not(.ui-modal-close) {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  /* Keep text and fill in sync when Send becomes available. */
+  transition: none;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__header button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 2.5rem;
+  padding: 0;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__message textarea {
+  min-block-size: 4.5rem;
+  line-height: 1.4;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-drawer, .ui-assistant-plan-review, .ui-assistant-sharing) :is(input, select, textarea, button):disabled:not(.ui-modal-close) {
+  cursor: default;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-drawer, .ui-assistant-plan-review, .ui-assistant-sharing) :is(button, input, select, textarea, a, h2):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-drawer, .ui-assistant-plan-review, .ui-assistant-sharing) :is(p, dt, dd, li, h3, label, pre, code) {
+  overflow-wrap: anywhere;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-drawer, .ui-assistant-plan-review, .ui-assistant-sharing) pre {
+  white-space: pre-wrap;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)) {
+  max-inline-size: 100%;
+  inline-size: min(42rem, 100%);
+  max-block-size: calc(100dvh - 2 * var(--space-lg));
+  overflow-wrap: anywhere;
+  border-color: var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)) .ui-modal-header {
+  background: var(--color-bg-panel);
+  border-color: var(--color-border-soft);
+  box-shadow: none;
+  padding: var(--space-md);
+  gap: var(--space-xs);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)) .ui-modal-header h2 {
+  font-size: 1.25rem;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)) .ui-modal-body {
+  padding: var(--space-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)) :is(p, h3, ul, ol) {
+  margin-block: var(--space-xs);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)) :is(ul, ol) {
+  padding-inline-start: var(--space-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-plan-review, .ui-assistant-plan-chat) fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-sm);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-plan-review, .ui-assistant-plan-chat) fieldset label {
+  display: flex;
+  min-block-size: 2.5rem;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-plan-review, .ui-assistant-plan-chat) fieldset input {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+/* Let the shared system palette distinguish available and disabled controls. */
+@media (forced-colors: none) {
+  body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-drawer, .ui-assistant-plan-review, .ui-assistant-sharing) :is(input, select, textarea, button):not([type="radio"], [type="checkbox"], .ui-modal-close),
+  body:has(.ui-shell[data-ui-theme]) .settings-page .ui-assistant-plan-chat button {
+    color: var(--color-text-primary);
+    background: var(--color-input-bg);
+    border-color: var(--color-border);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__header button {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__message [type="submit"]:enabled {
+    background: var(--color-bg-accent);
+    color: var(--color-text-inverse);
+    border-color: var(--color-bg-accent);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-drawer, .ui-assistant-plan-review, .ui-assistant-sharing) :is(input, select, textarea, button):disabled:not(.ui-modal-close) {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-muted);
+    border-color: var(--color-border-soft);
+    opacity: 1;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-drawer, .ui-assistant-plan-review, .ui-assistant-sharing) button:enabled:hover:not(.ui-modal-close) {
+    background: var(--color-bg-hover);
+    color: var(--color-text-primary);
+    border-color: var(--color-accent);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-drawer, .ui-assistant-plan-review, .ui-assistant-sharing) :is(progress, input[type="radio"], input[type="checkbox"]) {
+    accent-color: var(--color-accent);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)) .ui-modal-close {
+    background: transparent;
+    border-color: transparent;
+    color: var(--color-text-primary);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)) .ui-modal-close:enabled:hover {
+    background: var(--color-bg-hover);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.ui-assistant-plan-review, .ui-assistant-plan-chat) fieldset input {
+    accent-color: var(--color-accent);
+  }
+}
+
+@container assistant (min-width: 24rem) {
+  body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__plan-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer .ui-assistant-drawer__plan-controls > :not(button) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 64rem) {
+  body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer {
+    inset-block-start: calc(2 * var(--shell-header-height));
+  }
+}
+
+@media (max-height: 42rem) {
+  body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer {
+    display: block;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer :is(.ui-assistant-drawer__controls, .ui-assistant-drawer__transcript) {
+    max-block-size: none;
+    overflow: visible;
+  }
+}

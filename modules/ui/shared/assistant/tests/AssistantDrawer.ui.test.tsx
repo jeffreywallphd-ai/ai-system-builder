@@ -422,6 +422,14 @@ for (const surface of ["popup", "chat"] as const) for (const change of ["workspa
     </NotificationProvider>));
     await render(); await click("Open AI assistant");
     await click(surface === "chat" ? "Open plan approval chat" : "Review plan requests");
+    const popup = document.querySelector(".ui-assistant-plan-review");
+    if (surface === "chat") {
+      expect(popup).toBeNull();
+      expect(document.querySelector(".ui-assistant-plan-chat")?.getAttribute("aria-label")).toBe("Plan approval chat");
+    } else {
+      expect(popup?.getAttribute("role")).toBe("dialog");
+      expect(popup?.getAttribute("aria-modal")).toBe("true");
+    }
     const requestButton = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(item => item.textContent?.startsWith("Review request "))!;
     await act(async () => requestButton.click());
     if (change !== "held-open") expect(document.body.textContent).toContain("Workspace: " + a);
@@ -576,4 +584,37 @@ test("sharing uses the original modal; Escape closes its review before the drawe
     decision: {kind: "approve", mode: "each-change", step: 1}});
   expect(document.querySelector('[role="dialog"]')).toBeNull();
   expect(document.body.textContent).toContain("The assistant is working");
+});
+
+test("changing appearance preserves the portal, draft, editor and current request owner", async () => {
+  const f = fixture();
+  const render = async (theme?: "light" | "dark") => act(async () => root.render(
+    <NotificationProvider>
+      <main className="ui-shell" data-ui-theme={theme}>
+        <input aria-label="Original editor" defaultValue="Unsent" />
+        <AssistantDrawer client={f.client} workspaceId="workspace.a" workspaceName="Studio" onOpenSettings={f.settings} />
+      </main>
+    </NotificationProvider>,
+  ));
+  await render();
+  const editor = container.querySelector("input")!;
+  await click("Open AI assistant");
+  const drawer = document.querySelector(".ui-assistant-drawer")!;
+  const field = drawer.querySelector("textarea")!;
+  await draft("Keep the current draft");
+  const count = f.execute.mock.calls.length;
+  field.focus();
+
+  for (const theme of ["light", "dark", undefined] as const) {
+    await render(theme);
+    expect(document.querySelector(".ui-assistant-drawer")).toBe(drawer);
+    expect(drawer.parentElement).toBe(document.body);
+    expect(container.querySelector("input")).toBe(editor);
+    expect(editor.value).toBe("Unsent");
+    expect(document.activeElement).toBe(field);
+    expect(field.value).toBe("Keep the current draft");
+    expect(f.execute).toHaveBeenCalledTimes(count);
+    expect(f.dispose).not.toHaveBeenCalled();
+    expect(f.settings).not.toHaveBeenCalled();
+  }
 });

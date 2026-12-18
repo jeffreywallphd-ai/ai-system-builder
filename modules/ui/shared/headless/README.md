@@ -92,3 +92,8 @@ The existing assistant task list also renders the image-generation family. It
 uses the same status/Stop callbacks, public task ID and current revision. Current
 review facts do not grant import. Physical completion stays a separate original
 source observation, and retry remains a new approved plan.
+
+The `ui-assistant-plan-review` and `ui-assistant-plan-chat` classes scope the
+Redesigned appearance to the same review dialog and inline conversation,
+whether opened from Settings or the assistant. Keep popup and inline chat entry points and all
+client identity, permission, dismissal and decision behavior intact.
