@@ -1,0 +1,259 @@
+/* Keep the existing Desktop tab and Managed inline sections in reading order. */
+.ui-shell[data-ui-theme] .models-page :is(.models-feature, .models-managed) {
+  gap: var(--space-lg);
+  min-inline-size: 0;
+}
+
+.ui-shell[data-ui-theme] .models-feature > .ui-tabbed-panel > .ui-tabbed-panel__panel:has(> .model-catalog),
+.ui-shell[data-ui-theme] .models-feature .model-catalog,
+.ui-shell[data-ui-theme] .models-managed {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.ui-shell[data-ui-theme] .models-managed > header {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.ui-shell[data-ui-theme] .models-page .model-catalog > :is(.ui-panel__section-header, .ui-panel__section-body) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .models-page .model-catalog .ui-panel-heading__icon {
+  border: 0;
+  color: var(--color-accent);
+  background: var(--color-bg-hover);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .models-feature .model-catalog > .ui-panel__section-header {
+  margin-block-end: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .models-page :is(.model-catalog form, .models-managed .model-catalog) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  padding: clamp(1rem, 1.6vw, 1.5rem);
+  gap: var(--space-md);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+.ui-shell[data-ui-theme] .models-page .model-catalog .ui-workflow__field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .models-page .model-catalog :is(.ui-stack:has(> .ui-input), label, .ui-input) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .models-page .model-catalog .ui-input {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  font-size: 1rem;
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .models-managed .model-catalog > :is(h3, p) {
+  grid-column: 1 / -1;
+}
+
+.ui-shell[data-ui-theme] .models-feature .model-catalog .ui-workflow__actions {
+  border: 0;
+  background: transparent;
+  justify-content: flex-end;
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .models-page .model-catalog :is(.ui-workflow__actions, .ui-grid) > .ui-button:disabled {
+    border-color: var(--color-border);
+  }
+
+  .ui-shell[data-ui-theme] .models-page .model-catalog :is(.ui-workflow__actions, .ui-grid) > .ui-button:first-child:hover:enabled {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+}
+
+@container data-page (min-width: 60rem) {
+  .ui-shell[data-ui-theme] .models-feature .model-catalog form:has(input[required]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ui-shell[data-ui-theme] .models-feature .model-catalog form:has(input[required]) .ui-workflow__field-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(10rem, 1fr) minmax(9rem, 1fr) minmax(8rem, 0.85fr);
+  }
+}
+
+@container data-page (max-width: 32rem) {
+  .ui-shell[data-ui-theme] .models-feature .model-catalog .ui-workflow__actions > button {
+    flex: 1;
+  }
+}
+
+.ui-shell[data-ui-theme] .models-page .model-catalog :is(.ui-workflow__actions, .ui-grid) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: 0;
+}
+
+.ui-shell[data-ui-theme] .models-page :is(.model-catalog, .model-results) .ui-button {
+  min-block-size: 2.625rem;
+  min-inline-size: 0;
+  border-radius: var(--radius-md);
+  white-space: normal;
+  font-size: var(--font-size-md);
+}
+
+.ui-shell[data-ui-theme] .models-page .model-catalog :is(.ui-workflow__actions, .ui-grid) .ui-button {
+  min-block-size: 2.75rem;
+}
+
+.ui-shell[data-ui-theme] .model-catalog [role="alert"] {
+  color: var(--color-danger);
+  padding-inline-start: var(--space-sm);
+  border-inline-start: 3px solid currentColor;
+}
+
+.ui-shell[data-ui-theme] .models-page :is(.model-catalog .models-feature__card-grid, .model-results > ul) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .models-page :is(.model-catalog .models-feature__card, .model-results > ul > li) {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: clamp(1rem, 1.6vw, 1.5rem);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .models-page :is(.model-catalog .models-feature__card, .model-results > ul > li):focus-within {
+  border-color: var(--color-accent);
+}
+
+.ui-shell[data-ui-theme] .model-results li > header {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .models-page :is(.model-catalog .models-feature__card, .model-results li > header) > strong {
+  font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.ui-shell[data-ui-theme] .models-page :is(.model-catalog .models-feature__identifier, .model-results li > header > span) {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .model-catalog .models-feature__card small {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .model-results li > dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  margin: 0;
+  gap: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .model-results li > dl > dt {
+  color: var(--color-text-muted);
+}
+
+.ui-shell[data-ui-theme] .model-results li > dl > dd {
+  margin: 0;
+}
+
+.ui-shell[data-ui-theme] .models-page :is(.model-catalog .models-feature__card-actions, .model-results li > div) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block-start: auto;
+  padding-block-start: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .models-page :is(.model-catalog .models-feature__card-actions, .model-results li > div) .ui-button {
+  flex: 1 1 auto;
+}
+
+@container data-page (max-width: 44rem) {
+  .ui-shell[data-ui-theme] .models-feature > .ui-tabbed-panel > .ui-tabbed-panel__tablist {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container data-page (max-width: 22rem) {
+  .ui-shell[data-ui-theme] .models-feature > .ui-tabbed-panel > .ui-tabbed-panel__tablist {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container data-page (min-width: 53rem) {
+  .ui-shell[data-ui-theme] .models-managed .model-catalog {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  }
+
+  .ui-shell[data-ui-theme] .models-feature .model-catalog form:not(:has(input[required])) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ui-shell[data-ui-theme] .models-feature .model-catalog form:not(:has(input[required])) .ui-workflow__field-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(10rem, 1fr) minmax(8rem, 0.7fr);
+  }
+
+  .ui-shell[data-ui-theme] .models-page :is(.model-catalog .models-feature__card-grid, .model-results > ul) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .models-page :is(.model-catalog, .model-results) .ui-button:enabled {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    background: var(--color-bg-panel);
+  }
+
+  .ui-shell[data-ui-theme] .models-page :is(.model-catalog, .model-results) .ui-button:hover:enabled {
+    background: var(--color-bg-hover);
+  }
+
+  .ui-shell[data-ui-theme] .models-page .model-catalog :is(.ui-workflow__actions, .ui-grid) > .ui-button:first-child:enabled {
+    color: var(--color-text-inverse);
+    background: var(--color-bg-accent);
+  }
+
+  .ui-shell[data-ui-theme] .models-page :is(.model-catalog, .model-results) .ui-button:disabled {
+    opacity: 1;
+    color: var(--color-text-muted);
+    border-color: var(--color-border-soft);
+    background: var(--color-bg-subtle);
+  }
+}

@@ -32,6 +32,7 @@
 - Keep feature/page styles near their application owner only when the rule cannot be reused by the other surface.
 - Keep namespaced and consistent class names (`ui-*` for shared renderer styles; feature-specific naming inside owned scopes).
 - Keep app-local route and feature availability unchanged when refactoring the shared shell; matching presentation does not imply matching capabilities.
+- Keep the Models search fields, catalog actions and model identifiers legible in both themes. Keep the Desktop training tab and the Managed server inventory in their current locations.
 - Keep the Context dashboard, tabs and selected mode stable across appearances. Preserve the existing hidden panels, active dialog and inert output.
 - Keep saved Context items on the shared artifact card and modal styles. Preserve retrieval choices, source navigation, safe excerpts, stacked focus and the exact delete check.
 - Keep the Context pack editor name stable and link changing guidance separately. Connect each saved Context action to its heading and preserve the original dialog and service ownership.

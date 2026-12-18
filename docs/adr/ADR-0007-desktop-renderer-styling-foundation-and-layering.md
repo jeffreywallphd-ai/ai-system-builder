@@ -68,6 +68,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 
 ### Guided workflows
 
+- Models shares the persistent dashboard style and uses the host's existing page layout. Preserve Desktop tabs, Managed sections and native command names. Let search results wrap without changing provider requests or starting a transfer.
 - The Data Management palette, heading, summary and four primary tabs stay on the persistent page when the body changes. Scope nested tab layouts to their own feature.
 - Scope the Context dashboard and tab layout to the persistent wrapper around Context Studio. Keep the current mounted panels, Markdown renderer and model readiness states. Share the same Data Management dashboard rules across both hosts.
 - Reuse the artifact detail and confirmation styles for the two matching Context portals. Wrap saved keys, source status, excerpts and citations within the dialog. Preserve the original stacked dialog and explicit confirmation.

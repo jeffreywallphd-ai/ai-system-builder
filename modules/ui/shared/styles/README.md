@@ -14,7 +14,7 @@ The collapsed sidebar retains its own control and accessible application title.
 
 The `data-ui-theme` attribute is present on the shell only for Redesigned.
 Scope its Light and Dark tokens to navigation, the chooser portal,
-the workspace gate, Home, Data Management, Context, Settings, Managed Security, the Desktop runtime
+the workspace gate, Home, Data Management, Context, Models, Settings, Managed Security, the Desktop runtime
 footer, notifications, the assistant, plan and takeover consent portals, the revoke control and read-only saved summaries. Label the active workspace while another choice is pending.
 The gate pairs its original selection and creation areas at wide widths and
 stacks them when space is limited. Keep the same provider, authorization
@@ -49,6 +49,13 @@ and preserve the separate inline and dialog detail views. Restrict modal
 tokens to the existing detail and typed confirmation portals. Long names
 can wrap. Keep the original preview bounds, focus order, confirmation and
 workspace retirement behavior.
+
+Models shares the persistent page and dashboard treatment in
+`components/data-workspace.css`. Desktop retains its tabbed layout while
+Managed keeps browse results, inventory and diagnostics together. Apply
+`components/model-workspace.css` to the existing filters and result cards.
+Keep result identifiers adjacent to their associated commands. Long model
+names and inert provider text wrap within the current panel.
 
 Context uses the same persistent dashboard and tab styling as Data Management.
 The shared studio remains the only workflow owner on both hosts. Scope its
