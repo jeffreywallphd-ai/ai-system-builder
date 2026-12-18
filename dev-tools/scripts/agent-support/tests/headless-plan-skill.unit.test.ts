@@ -170,7 +170,14 @@ const planModes = new Set(["plan-review", "managed-plan-review", "model-task-con
 test("portable Desktop and Managed image schemas keep configured support separate from execution and import authority",()=>{
   const reference=JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json","utf8"));
   assert.equal(reference.schema_version,"headless-mcp-tool-reference-v2");
-  assert.equal(reference.schema_overrides.length,4);
+  assert.deepEqual(reference.schema_overrides.map(({profile, mode}: {profile: string; mode: string}) => [profile, mode]), [
+    ["desktop-image-actions", "plan-review"],
+    ["managed-image-actions", "managed-plan-review"],
+    ["desktop-workspace-actions", "plan-review"],
+    ["desktop-image-and-workspace-actions", "plan-review"],
+    ["managed-workspace-actions", "managed-plan-review"],
+    ["managed-image-and-workspace-actions", "managed-plan-review"],
+  ]);
   for(const [modeName,profile,count]of [["plan-review","desktop-image-actions",32],["managed-plan-review","managed-image-actions",25]]as const){
   const mode=reference.modes.find((row:any)=>row.mode===modeName);assert.ok(mode);assert.equal(mode.tools.length,count);
   const variant=reference.schema_overrides.find((row:any)=>row.profile===profile);assert.ok(variant);assert.equal(variant.mode,mode.mode);
@@ -187,26 +194,30 @@ test("portable Desktop and Managed image schemas keep configured support separat
     assert.ok(guide.includes(text),`Missing Desktop image boundary: ${text}`);
 });
 
-test("Workspace schemas appear only in the selected Desktop profiles", () => {
+test("Workspace schemas appear only in the selected Desktop and Managed profiles", () => {
   const reference = JSON.parse(readFileSync("skills/control-ai-system-builder/references/mcp-tools.json", "utf8"));
   const workspaceTools = ["aisb_plan_capabilities", "aisb_preview_build_plan", "aisb_request_build_plan_approval", "aisb_run_approved_build_step"];
-  const workspace = reference.schema_overrides.find((row: any) => row.profile === "desktop-workspace-actions");
-  const combined = reference.schema_overrides.find((row: any) => row.profile === "desktop-image-and-workspace-actions");
-  assert.equal(workspace.mode, "plan-review");
-  assert.equal(combined.mode, "plan-review");
-  assert.deepEqual(workspace.tools.map((row: any) => row.name).sort(), workspaceTools);
-  for (const profile of [workspace, combined]) {
-    for (const name of workspaceTools) {
-      const schema = profile.tools.find((row: any) => row.name === name).inputSchema;
-      assert.equal(schema.additionalProperties, false);
-      const expected = name === "aisb_plan_capabilities" ? "includeWorkspaceActions" :
-        name === "aisb_run_approved_build_step" ? "workspaceAction" : "workspaces.apply-action";
-      assert.ok(JSON.stringify(schema).includes(`"${expected}"`));
-      const baseline = reference.tools.find((row: any) => row.name === name).inputSchema;
-      assert.equal(JSON.stringify(baseline).includes(`"${expected}"`), false);
+  for (const [host, mode] of [["desktop", "plan-review"], ["managed", "managed-plan-review"]]) {
+    const workspace = reference.schema_overrides.find((row: any) => row.profile === `${host}-workspace-actions`);
+    const combined = reference.schema_overrides.find((row: any) => row.profile === `${host}-image-and-workspace-actions`);
+    assert.equal(workspace.mode, mode);
+    assert.equal(combined.mode, mode);
+    assert.deepEqual(workspace.tools.map((row: any) => row.name).sort(), workspaceTools);
+    assert.deepEqual(combined.tools.map((row: any) => row.name).sort(), ["aisb_model_workflow", ...workspaceTools]);
+    for (const profile of [workspace, combined]) {
+      for (const tool of profile.tools) assert.equal(tool.inputSchema.additionalProperties, false);
+      for (const name of workspaceTools) {
+        const schema = profile.tools.find((row: any) => row.name === name).inputSchema;
+        const expected = name === "aisb_plan_capabilities" ? "includeWorkspaceActions" :
+          name === "aisb_run_approved_build_step" ? "workspaceAction" : "workspaces.apply-action";
+        assert.ok(JSON.stringify(schema).includes(`"${expected}"`));
+        const baseline = reference.tools.find((row: any) => row.name === name).inputSchema;
+        assert.equal(JSON.stringify(baseline).includes(`"${expected}"`), false);
+      }
     }
+    assert.equal(JSON.stringify(workspace.tools).includes('"models.generate-image"'), false);
+    assert.ok(JSON.stringify(combined.tools).includes('"models.generate-image"'));
   }
-  assert.ok(JSON.stringify(combined.tools).includes('"models.generate-image"'));
   const guide = readFileSync("skills/control-ai-system-builder/references/build-plans.md", "utf8").replace(/\s+/g, " ");
   for (const expected of ["AISB_HEADLESS_ENABLE_WORKSPACE_ACTIONS=1", "includeWorkspaceActions: true", "workspaceAction: true",
     "Creating and selecting require separate plans", "keep the same fingerprint, approval revision and step"])
