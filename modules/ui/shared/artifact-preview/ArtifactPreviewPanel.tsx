@@ -3,10 +3,14 @@ import { SafeMarkdownPreview } from "./SafeMarkdownPreview";
 
 export interface ArtifactPreviewPanelProps {
   readonly preview?: ArtifactPreviewView;
+  readonly downloadAvailable?: boolean;
 }
 
-export function ArtifactPreviewPanel({ preview }: ArtifactPreviewPanelProps) {
-  const activePreview =
+export function ArtifactPreviewPanel({
+  preview,
+  downloadAvailable = true,
+}: ArtifactPreviewPanelProps) {
+  const activePreview: ArtifactPreviewView =
     preview ??
     ({
       status: "idle",
@@ -14,6 +18,9 @@ export function ArtifactPreviewPanel({ preview }: ArtifactPreviewPanelProps) {
       message: "Select an artifact with local bytes to see a limited preview.",
     } satisfies ArtifactPreviewView);
   const descriptor = activePreview.descriptor;
+  const message = downloadAvailable
+    ? activePreview.message
+    : activePreview.messageWithoutDownload ?? activePreview.message;
 
   return (
     <section
@@ -24,9 +31,7 @@ export function ArtifactPreviewPanel({ preview }: ArtifactPreviewPanelProps) {
         <h4>{activePreview.title}</h4>
         {descriptor ? <small>{descriptor.fileTypeLabel}</small> : null}
       </header>
-      {activePreview.message ? (
-        <p className="ui-text-muted">{activePreview.message}</p>
-      ) : null}
+      {message ? <p className="ui-text-muted">{message}</p> : null}
       {activePreview.status === "loading" ? (
         <p role="status">Preparing preview...</p>
       ) : null}

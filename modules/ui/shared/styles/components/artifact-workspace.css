@@ -1,0 +1,210 @@
+/* Keep Desktop's grouped cards and Managed's inline selection on their native owners. */
+.ui-shell[data-ui-theme] .artifacts-page .ui-tabbed-panel__panel:has(> .artifact-browser) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .artifact-browser {
+  container: artifact-browser / inline-size;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .artifact-browser > .ui-panel__section-body {
+  gap: var(--space-md);
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.ui-shell[data-ui-theme] .artifact-browser > .ui-panel__section-header,
+body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser__detail-dialog, .artifact-browser__delete-dialog) > .ui-modal-header {
+  padding: var(--space-md) clamp(0.75rem, 2vw, 1.5rem);
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .artifact-browser .ui-panel-heading__icon {
+  border-radius: var(--radius-md);
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-hover);
+  color: var(--color-accent);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .artifact-browser .artifact-browser__toolbar {
+  justify-content: start;
+}
+
+.ui-shell[data-ui-theme] .artifact-browser .artifact-browser__uploaded-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+.ui-shell[data-ui-theme] .artifact-browser__artifact-card,
+.ui-shell[data-ui-theme] .artifact-browser__selection > li,
+.ui-shell[data-ui-theme] .artifact-browser__list-section li:not(.ui-text-muted) {
+  min-inline-size: 0;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+.ui-shell[data-ui-theme] .artifact-browser__artifact-card .ui-button {
+  margin-block-start: auto;
+}
+
+.ui-shell[data-ui-theme] .artifact-browser__selection,
+.ui-shell[data-ui-theme] .artifact-browser__list-section ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-shell[data-ui-theme] .artifact-browser__selection > li:nth-child(2) {
+  align-items: end;
+}
+
+.ui-shell[data-ui-theme] .artifact-browser__selection .ui-type-row > .ui-button {
+  flex: 1;
+  justify-content: start;
+  text-align: start;
+}
+
+.ui-shell[data-ui-theme] .artifact-browser__selection .ui-type-row:has(input:checked) {
+  color: var(--color-accent);
+}
+
+.ui-shell[data-ui-theme] .artifact-browser__selection > li:has(.ui-type-row input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-bg-hover);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.artifact-browser__detail-dialog, .artifact-browser__delete-dialog) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  border-color: var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser__detail-dialog, .artifact-browser__delete-dialog) > .ui-modal-body {
+  gap: var(--space-md);
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog, .artifact-browser__delete-dialog) :is(.ui-button, .ui-input, .ui-type-row, dd, .ui-grid > *) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog, .artifact-browser__delete-dialog) .ui-button {
+  min-block-size: 2.625rem;
+  border-radius: var(--radius-md);
+  white-space: normal;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog) dl.ui-grid {
+  margin: 0;
+  padding: var(--space-md);
+  gap: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog) dt {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog) dd {
+  margin-inline-start: 0;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog) .artifact-preview__header {
+  flex-wrap: wrap;
+}
+
+@container artifact-browser (min-width: 42rem) {
+  .ui-shell[data-ui-theme] .artifact-browser .ui-panel__section-body > section:has(> label > select) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+  }
+}
+
+@container artifact-browser (max-width: 31rem) {
+  .ui-shell[data-ui-theme] .artifact-browser .ui-grid--two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-shell[data-ui-theme] .artifact-browser__selection .ui-type-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .ui-shell[data-ui-theme] .artifact-browser__selection .ui-type-badge {
+    justify-self: start;
+  }
+
+  .ui-shell[data-ui-theme] .artifact-browser__selection .ui-button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (forced-colors: none) {
+  body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser__detail-dialog, .artifact-browser__delete-dialog) .ui-modal-close {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
+    border-color: var(--color-border);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser__detail-dialog, .artifact-browser__delete-dialog) .ui-modal-close:hover:enabled {
+    background: var(--color-bg-hover);
+    color: var(--color-accent);
+    border-color: currentColor;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog, .artifact-browser__delete-dialog) .ui-button--destructive:enabled {
+    background: var(--color-bg-panel);
+    color: var(--color-danger);
+    border-color: currentColor;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog, .artifact-browser__delete-dialog) .ui-button--destructive:hover:enabled {
+    background: color-mix(in srgb, var(--color-danger) 6%, var(--color-bg-panel));
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog, .artifact-browser__delete-dialog) .ui-button:disabled {
+    opacity: 1;
+    color: var(--color-text-muted);
+    background: var(--color-bg-subtle);
+    border-color: var(--color-border-soft);
+    cursor: not-allowed;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog) .ui-type-badge {
+    color: var(--color-accent);
+    background: var(--color-bg-panel);
+    border-color: currentColor;
+    box-shadow: none;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog) .ui-type-badge--green {
+    color: var(--color-success);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog) .ui-type-badge--red {
+    color: var(--color-danger);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.artifact-browser, .artifact-browser__detail-dialog) .ui-type-badge--amber {
+    color: var(--color-warning);
+  }
+}

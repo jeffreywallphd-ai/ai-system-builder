@@ -63,6 +63,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 - Decorative workspace and feature-header art is shared, text-free SVG or optimized raster artwork under `modules/ui/shared/assets/illustrations/`. It remains hidden from assistive technology and cannot communicate application state or replace semantic content. Semantic page-level routing may select distinct artwork for major feature areas, but both React hosts must consume the same shared assets and placement rules.
 - Both Data Management pages name their workspace region from the existing visible heading. Keep the four artifact tabs in the shared keyboard sequence and preserve the original host-owned detail and replay handoffs.
 
+- The artifact detail and delete portals share the selected palette with their page. Keep keyboard ownership, typed confirmation and bounded preview behavior with the existing clients and modal.
 - Link repeated artifact actions to their visible item. Keep the existing Desktop action names with local descriptions. Name Managed selection checkboxes from the matching file. Do not put filenames, paths or keys in element identifiers.
 
 ### Guided workflows

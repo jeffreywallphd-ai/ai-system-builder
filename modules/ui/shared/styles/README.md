@@ -43,6 +43,13 @@ guided panel. Long names and file paths wrap inside each control. Keep
 the keyboard focus outline around Advanced settings. The picker owns the
 current loading, denial and selection states in both appearances.
 
+Artifact Browser uses `components/artifact-workspace.css` for the existing
+Desktop cards and Managed selections. Link each action to the visible item
+and preserve the separate inline and dialog detail views. Restrict modal
+tokens to the existing detail and typed confirmation portals. Long names
+can wrap. Keep the original preview bounds, focus order, confirmation and
+workspace retirement behavior.
+
 Settings uses the same manual page palette in both applications. Keep the
 current summary, sections, help and disabled controls visible. Pair labels
 and controls when space permits. Let long guidance and help text wrap in

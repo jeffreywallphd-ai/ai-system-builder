@@ -789,7 +789,10 @@ export function ArtifactBrowserFeature({
                     : "n/a"}
               </dd>
             </dl>
-            <ArtifactPreviewPanel preview={parquetPreview ?? artifactPreview} />
+            <ArtifactPreviewPanel
+              preview={parquetPreview ?? artifactPreview}
+              downloadAvailable={false}
+            />
                 {workspaceId && datasetVersionService && selectedStorageKey === detail.locator.storageKey ? (
                   <DatasetVersionPanel
                     workspaceId={workspaceId}

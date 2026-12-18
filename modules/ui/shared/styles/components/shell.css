@@ -686,7 +686,7 @@
   .ui-shell[data-ui-theme="light"] :is(.ui-window-takeover-controls, .ui-window-resource),
   .ui-shell[data-ui-theme="light"] .ui-window-saved-system:not([hidden]) > .ui-panel > :is(header, p, dl, section:not(.system-composition-preview)),
   :where(body):has(.ui-shell[data-ui-theme="light"]) > .ui-window-takeover-consent-overlay > .ui-modal-dialog,
-  :where(body):has(.ui-shell[data-ui-theme="light"]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)),
+  :where(body):has(.ui-shell[data-ui-theme="light"]) > .ui-modal-overlay > :is(.artifact-browser__detail-dialog, .artifact-browser__delete-dialog, .ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)),
   .ui-version-dialog--light {
     color-scheme: light;
     --color-bg-primary: #fff;
@@ -721,7 +721,7 @@
   .ui-shell[data-ui-theme="dark"] :is(.ui-window-takeover-controls, .ui-window-resource),
   .ui-shell[data-ui-theme="dark"] .ui-window-saved-system:not([hidden]) > .ui-panel > :is(header, p, dl, section:not(.system-composition-preview)),
   :where(body):has(.ui-shell[data-ui-theme="dark"]) > .ui-window-takeover-consent-overlay > .ui-modal-dialog,
-  :where(body):has(.ui-shell[data-ui-theme="dark"]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)),
+  :where(body):has(.ui-shell[data-ui-theme="dark"]) > .ui-modal-overlay > :is(.artifact-browser__detail-dialog, .artifact-browser__delete-dialog, .ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)),
   .ui-version-dialog--dark {
     color-scheme: dark;
     --color-bg-primary: #131317;
@@ -756,7 +756,7 @@
   .ui-shell[data-ui-theme] :is(.ui-window-takeover-controls, .ui-window-resource),
   .ui-shell[data-ui-theme] .ui-window-saved-system:not([hidden]) > .ui-panel > :is(header, p, dl, section:not(.system-composition-preview)),
   :where(body):has(.ui-shell[data-ui-theme]) > .ui-window-takeover-consent-overlay > .ui-modal-dialog,
-  :where(body):has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)),
+  :where(body):has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.artifact-browser__detail-dialog, .artifact-browser__delete-dialog, .ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)),
   .ui-version-dialog:is(.ui-version-dialog--light, .ui-version-dialog--dark) {
     --color-focus-ring: var(--color-accent);
     --color-border-inverse: var(--color-accent);

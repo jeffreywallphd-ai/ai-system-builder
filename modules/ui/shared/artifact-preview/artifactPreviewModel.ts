@@ -42,6 +42,7 @@ export interface ArtifactPreviewView {
   readonly descriptor?: ArtifactPreviewDescriptor;
   readonly title: string;
   readonly message?: string;
+  readonly messageWithoutDownload?: string;
   readonly text?: string;
   readonly mediaUrl?: string;
   readonly table?: {
@@ -49,6 +50,10 @@ export interface ArtifactPreviewView {
     readonly rows: readonly (readonly string[])[];
   };
   readonly truncated?: boolean;
+}
+
+function withDownloadHint(message: string, hint: string) {
+  return { message: `${message} ${hint}`, messageWithoutDownload: message };
 }
 
 const IMAGE_EXTENSIONS = new Set([
@@ -380,8 +385,10 @@ export function createTextArtifactPreview(
         status: "ready",
         descriptor,
         title: `${descriptor.fileTypeLabel} preview for ${previewName}`,
-        message:
-          "Showing the first 100 lines when available. Download the artifact to view the full file.",
+        ...withDownloadHint(
+          "Showing the first 100 lines when available.",
+          "Download the artifact to view the full file.",
+        ),
         text: limited.text,
         truncated: limited.truncated,
       };
@@ -390,8 +397,10 @@ export function createTextArtifactPreview(
         status: "error",
         descriptor,
         title: `${descriptor.fileTypeLabel} preview for ${previewName}`,
-        message:
-          "The artifact could not be safely parsed. Download it to inspect the original file.",
+        ...withDownloadHint(
+          "The artifact could not be safely parsed.",
+          "Download it to inspect the original file.",
+        ),
       };
     }
   }
@@ -404,8 +413,10 @@ export function createTextArtifactPreview(
       status: "error",
       descriptor,
       title: `${descriptor.fileTypeLabel} preview for ${previewName}`,
-      message:
-        "The artifact could not be safely parsed. Download it to inspect the original file.",
+      ...withDownloadHint(
+        "The artifact could not be safely parsed.",
+        "Download it to inspect the original file.",
+      ),
     };
   }
 
@@ -413,8 +424,10 @@ export function createTextArtifactPreview(
     status: "ready",
     descriptor,
     title: `${descriptor.fileTypeLabel} preview for ${previewName}`,
-    message:
-      "Showing a small sample. Download the artifact to view the full file.",
+    ...withDownloadHint(
+      "Showing a small sample.",
+      "Download the artifact to view the full file.",
+    ),
     text: table ? undefined : decoded.text,
     table,
     truncated:
@@ -434,10 +447,14 @@ export function createMediaArtifactPreview(
     status: "ready",
     descriptor,
     title: `${descriptor.fileTypeLabel} preview for ${previewName}`,
-    message:
+    ...withDownloadHint(
       descriptor.kind === "pdf"
-        ? "Showing a safe image of the first page. Download the artifact to view the full file."
-        : "Showing a compact preview. Download the artifact to view the original file.",
+        ? "Showing a safe image of the first page."
+        : "Showing a compact preview.",
+      descriptor.kind === "pdf"
+        ? "Download the artifact to view the full file."
+        : "Download the artifact to view the original file.",
+    ),
     mediaUrl,
   };
 }
@@ -479,13 +496,13 @@ export function createUnsupportedArtifactPreview(
   const message =
     descriptor.kind === "office-document" ||
     descriptor.kind === "office-spreadsheet"
-      ? "This file type is recognized, but a safe in-app document preview is not available yet. Download the artifact to view the full file."
-      : "This file type does not have an in-app preview yet. Download the artifact to view the full file.";
+      ? "This file type is recognized, but a safe in-app document preview is not available yet."
+      : "This file type does not have an in-app preview yet.";
 
   return {
     status: "ready",
     descriptor,
     title: `${descriptor.fileTypeLabel} preview for ${previewName}`,
-    message,
+    ...withDownloadHint(message, "Download the artifact to view the full file."),
   };
 }

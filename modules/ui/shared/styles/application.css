@@ -20,6 +20,7 @@
 @import "./components/context-studio.css";
 @import "./components/feature-surfaces.css";
 @import "./components/data-workspace.css";
+@import "./components/artifact-workspace.css";
 @import "./components/system-composer.css";
 @import "./components/system-composition-preview.css";
 @import "./components/system-publish.css";

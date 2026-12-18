@@ -32,6 +32,7 @@
 - Keep feature/page styles near their application owner only when the rule cannot be reused by the other surface.
 - Keep namespaced and consistent class names (`ui-*` for shared renderer styles; feature-specific naming inside owned scopes).
 - Keep app-local route and feature availability unchanged when refactoring the shared shell; matching presentation does not imply matching capabilities.
+- Scope the artifact palette to the owning panel and its two modal surfaces. Keep detail and selection controls usable at narrow widths.
 - Give repeated artifact controls context from visible item labels. Preserve Desktop detail and confirmation dialogs, Managed inline detail and the existing typed delete checks.
 - Keep wide-screen sidebar collapse behavior and its local visual preference aligned across desktop and thin-client shells; narrow viewports continue to use the compact menu.
 - Keep the shared notification bell immediately before Settings. Its dropdown
