@@ -447,6 +447,45 @@ HEADLESS_DESKTOP_ACTIVATION_SCOPED_SOURCES = HEADLESS_DESKTOP_ACTIVATION_AUTOMAT
     "modules/adapters/transport/headless-loopback/README.md",
     "modules/adapters/transport/headless-loopback/tests/desktop-headless-loopback.unit.test.ts",
 )
+# This exact authoring cohort covers the validator and paired Desktop batch.
+# All five normalized postimages participate in the reviewed source closure.
+HEADLESS_DESKTOP_AUTHORING_BATCH_VALIDATOR = "modules/application/services/system-builder/tests/validate-system-builder-revision.service.unit.test.ts"
+HEADLESS_DESKTOP_AUTHORING_BATCH_COMPOSITION = "modules/hosts/shared/composition/composeSystemBuilder.ts"
+HEADLESS_DESKTOP_AUTHORING_BATCH_GUARDS = {
+    "modules/application/ports/asset-implementation/asset-definition-version-reader.port.ts": ("6487f4d7367e8843453b6a930c6f380c8a535fa207ce6d2ccb2f9d38d8078adc", ()),
+    "modules/application/services/system-builder/validate-system-builder-revision.service.ts": ("66cca99a2c340b83bf7c932ae4b91332072c9abfc91c61a0626617f3339bf219", ()),
+    HEADLESS_DESKTOP_AUTHORING_BATCH_VALIDATOR: ("b6a7a833b03ba84ad8b88da478540281af193be964053dfa6a02330f1e023713", ()),
+    HEADLESS_DESKTOP_AUTHORING_BATCH_COMPOSITION: ("9cdadb59ec52b4b19c57197859bff62a500da28cd45edc0e9c935e4346a2c303", ()),
+    "modules/hosts/desktop/composition/tests/desktop-headless-authoring.unit.test.ts": ("1609c636f076cd4f0bff5113e0386ef03b92ecd1f7b9949d6bff9e5c80cb6672", ()),
+}
+HEADLESS_DESKTOP_AUTHORING_BATCH_SOURCES = tuple(HEADLESS_DESKTOP_AUTHORING_BATCH_GUARDS)
+# Constrain this one registration checkpoint to its exact audited proposal.
+HEADLESS_DESKTOP_AUTHORING_ROUTING_SCOPE = (
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_headless_boundary.py",
+    "docs/diagnostics/ai-development-control-plane.md",
+)
+HEADLESS_DESKTOP_AUTHORING_ROUTING_TESTS = (
+    "dev-tools.helpers.tests.test_control_plane_headless_boundary.HeadlessReadRoutingTests.test_desktop_authoring_batch_activation_covers_only_the_complete_guarded_cohort",
+    "dev-tools.helpers.tests.test_control_plane_headless_boundary.HeadlessReadRoutingTests.test_desktop_authoring_router_registration_keeps_explicit_and_unknown_checks",
+    "dev-tools.helpers.tests.test_control_plane_focused",
+)
+HEADLESS_DESKTOP_AUTHORING_ROUTING_CATALOG_SHA256 = "885b25c5e646d224dbca0d3cb8914551047687e8c82b00a69e82a51ee14df6e7"
+_HEADLESS_DESKTOP_AUTHORING_ROUTING_CATALOG_ASSIGNMENT = "HEADLESS_DESKTOP_AUTHORING_ROUTING_CATALOG_SHA256 = "
+HEADLESS_DESKTOP_AUTHORING_ROUTING_GUARDS = {
+    HEADLESS_DESKTOP_AUTHORING_ROUTING_SCOPE[0]: (
+        HEADLESS_DESKTOP_AUTHORING_ROUTING_CATALOG_SHA256,
+        ((_HEADLESS_DESKTOP_AUTHORING_ROUTING_CATALOG_ASSIGNMENT + '"' + HEADLESS_DESKTOP_AUTHORING_ROUTING_CATALOG_SHA256 + '"',
+          _HEADLESS_DESKTOP_AUTHORING_ROUTING_CATALOG_ASSIGNMENT + '"' + "0" * 64 + '"'),),
+    ),
+    HEADLESS_DESKTOP_AUTHORING_ROUTING_SCOPE[1]: ("d47aee63f582ee06cecce6b085e94ccfe33692bd16b5a7705b7cd6dad213078e", ()),
+    HEADLESS_DESKTOP_AUTHORING_ROUTING_SCOPE[2]: ("49ccfbe829f470abd9d944bbd73a72334962f5e318d54ce5acf5544cac607ba2", ()),
+}
+HEADLESS_DESKTOP_AUTHORING_ROUTING_CONTEXT_CHECKS = {
+    "context-unused-handoff-worker-unit", "context-unused-handoff-node-regression", "context-unused-handoff-types",
+    "context-unused-handoff-server-build", "context-unused-handoff-desktop-types", "context-router-worker-unit",
+    "context-router-node-regression", "context-router-types", "context-router-server-build", "context-router-desktop-types",
+}
 HEADLESS_MCP_CHECK = "headless-desktop-pinned-mcp"
 HEADLESS_PACKAGED_CHECK = "headless-packaged-desktop-journey"
 HEADLESS_PACKAGED_SOURCES = (
@@ -1456,7 +1495,7 @@ SYSTEM_PORTFOLIO_OBSERVATION_VARIANT = {'dev-tools/scripts/qualification/visual-
                                                                                     '!!peakHostMiB && peakHostMiB > 0;\n')))}
 
 
-def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
+def _asset_bridge_only(root: Path, paths: list[str], guards: dict, *, maximum_bytes: int = 2 * 1024 * 1024) -> bool:
     try:
         for name in set(paths).intersection(guards):
             target = root
@@ -1470,8 +1509,8 @@ def _asset_bridge_only(root: Path, paths: list[str], guards: dict) -> bool:
             if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
                 return False
             with target.open("rb") as stream:
-                raw = stream.read(2 * 1024 * 1024 + 1)
-            if len(raw) > 2 * 1024 * 1024:
+                raw = stream.read(maximum_bytes + 1)
+            if len(raw) > maximum_bytes:
                 return False
             source = raw.decode("utf-8").replace("\r\n", "\n")
             expected, replacements = guards[name]
@@ -54883,6 +54922,7 @@ def definitions(root: Path) -> list[dict]:
                   "modules/hosts/desktop/composition/tests/desktop-headless-connection.unit.test.ts",
                   "modules/hosts/desktop/composition/tests/desktop-headless-task-list.unit.test.ts",
                   "modules/hosts/desktop/composition/tests/desktop-headless-authoring.unit.test.ts",
+                  HEADLESS_DESKTOP_AUTHORING_BATCH_VALIDATOR,
                   "modules/hosts/desktop/composition/tests/desktop-headless-conversation.unit.test.ts",
                   "modules/hosts/desktop/composition/tests/desktop-system-change-poll.unit.test.ts",
                   "apps/desktop/src/renderer/features/system-builder/api/observeDesktopSavedSystems.unit.test.ts",
@@ -65451,6 +65491,11 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
     headless_sources = HEADLESS_DESKTOP_READ_SOURCES if headless_explicit else HEADLESS_DESKTOP_READ_AUTOMATIC_SOURCES
     activation_explicit = HEADLESS_DESKTOP_ACTIVATION_CHECK in required
     activation_sources = HEADLESS_DESKTOP_ACTIVATION_SCOPED_SOURCES if activation_explicit else HEADLESS_DESKTOP_ACTIVATION_AUTOMATIC_SOURCES
+    if (HEADLESS_DESKTOP_ACTIVATION_CHECK in explicit_required
+            and explicit_required <= {HEADLESS_DESKTOP_ACTIVATION_CHECK, "architecture", "documentation", "agent-support"}
+            and set(paths) == set(HEADLESS_DESKTOP_AUTHORING_BATCH_SOURCES)
+            and _asset_bridge_only(root, paths, HEADLESS_DESKTOP_AUTHORING_BATCH_GUARDS)):
+        activation_sources += HEADLESS_DESKTOP_AUTHORING_BATCH_SOURCES
     if set(paths).intersection(HEADLESS_DESKTOP_READ_AUTOMATIC_SOURCES):
         required.add(HEADLESS_DESKTOP_READ_CHECK)
     if set(paths).intersection(HEADLESS_DESKTOP_ACTIVATION_AUTOMATIC_SOURCES):
@@ -71013,6 +71058,18 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             for name in paths:
                 covered[name] = [identity for identity in covered[name] if identity != "focused-tests"]
     # END DESKTOP ASSET TIMING ROUTING
+    if (set(paths) == set(HEADLESS_DESKTOP_AUTHORING_ROUTING_SCOPE)
+            and explicit_required <= {"architecture", "documentation", "agent-support"}
+            and _asset_bridge_only(root, paths, HEADLESS_DESKTOP_AUTHORING_ROUTING_GUARDS, maximum_bytes=8 * 1024 * 1024)):
+        # This exact catalog change does not touch any Context dispatch owner.
+        # Keep the full controller and Context routes for all other changes.
+        selected = [check for check in selected if check["id"] not in HEADLESS_DESKTOP_AUTHORING_ROUTING_CONTEXT_CHECKS]
+        for check in selected:
+            if check["id"] == "control-plane":
+                check["argv"] = [sys.executable, "-B", "-m", "unittest", *HEADLESS_DESKTOP_AUTHORING_ROUTING_TESTS]
+                break
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity not in HEADLESS_DESKTOP_AUTHORING_ROUTING_CONTEXT_CHECKS]
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

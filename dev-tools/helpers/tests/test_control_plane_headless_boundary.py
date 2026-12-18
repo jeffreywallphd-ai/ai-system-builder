@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 HELPERS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HELPERS))
@@ -179,6 +180,67 @@ class HeadlessReadRoutingTests(unittest.TestCase):
         self.assertIn("focused-tests", self.plan([feed]))
         self.assertNotIn("focused-tests", self.plan([feed], check))
         self.assertIn("modules/hosts/desktop/composition/tests/desktop-system-change-poll.unit.test.ts", self.plan([feed], check)[check]["argv"])
+
+    def test_desktop_authoring_batch_activation_covers_only_the_complete_guarded_cohort(self):
+        check = "headless-desktop-activation"
+        paths = list(catalog.HEADLESS_DESKTOP_AUTHORING_BATCH_SOURCES)
+        actual_guard = catalog._asset_bridge_only
+
+        def scoped_guard(root, names, guards):
+            return (set(names) == set(paths) if guards is catalog.HEADLESS_DESKTOP_AUTHORING_BATCH_GUARDS
+                    else actual_guard(root, names, guards))
+
+        with patch.object(catalog, "_asset_bridge_only", side_effect=scoped_guard):
+            selected = self.plan(paths, check)
+            self.assertEqual(set(selected), {"architecture", check})
+            self.assertEqual(selected[check]["argv"].count(catalog.HEADLESS_DESKTOP_AUTHORING_BATCH_VALIDATOR), 1)
+            routine = self.plan(paths, check, "documentation", "agent-support")
+            self.assertEqual(set(routine), {"architecture", "documentation", "agent-support", check})
+            unrelated_alias = self.plan(paths, check, "operational-ui")
+            self.assertIn("operational-ui", unrelated_alias)
+            self.assertIn("focused-tests", unrelated_alias)
+            self.assertIn("focused-tests", self.plan(paths))
+            self.assertIn("focused-tests", self.plan(paths[:-1], check))
+            self.assertIn("focused-tests", self.plan([catalog.HEADLESS_DESKTOP_AUTHORING_BATCH_COMPOSITION], check))
+            self.assertIn("focused-tests", self.plan(paths, check, "focused-tests"))
+            whole = self.plan(paths, check, "control-plane")
+            self.assertIn("focused-tests", whole)
+            self.assertEqual(whole["control-plane"]["argv"],
+                             [sys.executable, "-B", "dev-tools/helpers/run_control_plane_tests.py"])
+            fixture = "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-ui-takeover.e2e.spec.ts"
+            self.assertIn("focused-tests", self.plan([*paths, fixture], check))
+            self.assertIn("focused-tests", self.plan([*paths, "modules/unknown.ts"], check))
+
+        def rejected_guard(root, names, guards):
+            return guards is not catalog.HEADLESS_DESKTOP_AUTHORING_BATCH_GUARDS and actual_guard(root, names, guards)
+
+        with patch.object(catalog, "_asset_bridge_only", side_effect=rejected_guard):
+            self.assertIn("focused-tests", self.plan(paths, check))
+
+    def test_desktop_authoring_router_registration_keeps_explicit_and_unknown_checks(self):
+        paths = list(catalog.HEADLESS_DESKTOP_AUTHORING_ROUTING_SCOPE)
+        actual_guard = catalog._asset_bridge_only
+
+        def routing_guard(root, names, guards, **limits):
+            return (set(names) == set(paths) if guards is catalog.HEADLESS_DESKTOP_AUTHORING_ROUTING_GUARDS
+                    else actual_guard(root, names, guards, **limits))
+
+        original = [sys.executable, "-B", "dev-tools/helpers/run_control_plane_tests.py"]
+        with patch.object(catalog, "_asset_bridge_only", side_effect=routing_guard):
+            scoped = self.plan(paths, "documentation", "agent-support")
+            self.assertEqual(set(scoped), {"architecture", "documentation", "agent-support", "control-plane"})
+            self.assertEqual(scoped["control-plane"]["argv"], [sys.executable, "-B", "-m", "unittest",
+                *catalog.HEADLESS_DESKTOP_AUTHORING_ROUTING_TESTS])
+            for changed, required in ((paths, ("control-plane",)), (paths, ("focused-tests",)),
+                    (paths[:-1], ()), ([*paths, "modules/unknown.ts"], ())):
+                with self.subTest(paths=changed, required=required):
+                    self.assertEqual(self.plan(changed, *required)["control-plane"]["argv"], original)
+
+        def rejected_guard(root, names, guards, **limits):
+            return guards is not catalog.HEADLESS_DESKTOP_AUTHORING_ROUTING_GUARDS and actual_guard(root, names, guards, **limits)
+
+        with patch.object(catalog, "_asset_bridge_only", side_effect=rejected_guard):
+            self.assertEqual(self.plan(paths, "documentation")["control-plane"]["argv"], original)
 
     def test_mcp_checks_are_exact_and_preserve_other_transport_coverage(self):
         mcp = "modules/adapters/transport/headless-mcp/serveHeadlessMcpReadAdapter.mts"

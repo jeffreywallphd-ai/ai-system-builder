@@ -391,6 +391,22 @@ existing Vite asset declarations. It includes seven saved-view renderer journeys
 stale/mismatched reply denial, original manual state and focus checks, but no
 installed host, Managed activation, model accuracy or final roadmap pass.
 
+An explicit Desktop activation check covers the five-file Headless authoring
+batch when the exact validator, Asset definition reader port, shared System
+composition and their two tests change together. The fixed check runs the
+validator and paired Desktop authoring tests. All five files must match the
+reviewed normalized source. Only the routine architecture, documentation and
+agent-support checks can accompany this narrow selection. Partial, mixed,
+unknown, or other explicit check requests keep generic coverage. The packaged
+takeover specification uses its separate, explicitly selected packaged Desktop
+journey check.
+
+The exact three-file registration of this route uses the two dedicated routing
+tests and the focused-check controller tests. The catalog, routing test and this
+guide must match their reviewed bytes after line-ending normalization. The
+complete controller and Context checks remain available for other source changes
+and explicit broad checks. Final completion still uses the original controller.
+
 Native Asset component checks include all seven saved targets in connected
 DOMs, exact workspace/revision/time denial, bounded preparation retirement,
 literal source rendering and preservation of mounted manual input. They reuse
