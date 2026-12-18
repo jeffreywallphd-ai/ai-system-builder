@@ -136,6 +136,7 @@ describe("ImageGenerationFeature", () => {
       await Promise.resolve();
       await Promise.resolve();
     });
+    expect(c.querySelector(".image-generation-model-caption")).toBeNull();
     expect(
       c.querySelector('optgroup[label="Downloaded image models"]'),
     ).toBeTruthy();
@@ -193,7 +194,11 @@ describe("ImageGenerationFeature", () => {
       selection.record = { modelRecordId, lifecycleStatus };
       try {
         await act(async () => root.render(<ImageGenerationFeature />));
-        expect(c.querySelector<HTMLSelectElement>("#image-generation-model-record")?.value).toBe(modelRecordId);
+        const input = c.querySelector<HTMLSelectElement>("#image-generation-model-record")!;
+        expect(input.value).toBe(modelRecordId);
+        const caption = c.querySelector(".image-generation-model-caption");
+        expect(caption?.textContent).toBe(input.selectedOptions[0]?.textContent);
+        expect(caption?.getAttribute("aria-hidden")).toBe("true");
         const notes = Array.from(c.querySelectorAll('[role="note"]'), (note) => note.textContent);
         const suffix = reference ? " (reference only; download before generating)." : ".";
         expect(notes).toContain(`The server lists this model as ${lifecycleStatus}${suffix}`);

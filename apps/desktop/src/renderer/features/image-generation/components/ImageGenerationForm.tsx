@@ -59,6 +59,7 @@ export function ImageGenerationForm({
   modelLoadMessage,
 }: ImageGenerationFormProps) {
   const formId = useId();
+  const modelCaption = availableModels.find((model) => model.value === form.model)?.label;
   const faceHelpId = `${formId}-face-help`;
   const fieldId = (key: keyof ImageGenerationFormValues) => `${formId}-${key}`;
   const bindText = (key: keyof ImageGenerationFormValues) => ({
@@ -77,7 +78,7 @@ export function ImageGenerationForm({
         description="Choose the model and source imagery, then describe the image to create."
       >
         <div className="ui-workflow__field-grid ui-workflow__field-grid--wide">
-          <div className="ui-stack ui-stack--sm">
+          <div className="image-generation-model ui-stack ui-stack--sm">
             <ImageFieldLabel controlId={fieldId("model")} termId="model" text="Model/Checkpoint" />
             <select
               id={fieldId("model")}
@@ -97,6 +98,11 @@ export function ImageGenerationForm({
                 </option>
               ))}
             </select>
+            {modelCaption && (
+              <small className="image-generation-model-caption" aria-hidden="true">
+                {modelCaption}
+              </small>
+            )}
           </div>
           <div className="ui-stack ui-stack--sm">
             <ImageFieldLabel controlId={fieldId("latentSourceArtifactId")} termId="latentSourceArtifact" text="Latent Source" />

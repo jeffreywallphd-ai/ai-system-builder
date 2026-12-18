@@ -108,6 +108,12 @@ function WorkspaceImageGenerationFeature({
         feature.selectedModelRecord.lifecycleStatus,
       )
     : false;
+  const downloadedChoice = feature.downloadedImageGenerationModels.find(
+    (model) => model.modelRecordId === feature.selectedModelRecordId,
+  );
+  const chosenModel = downloadedChoice ?? feature.referenceOnlyImageGenerationModels.find(
+    (model) => model.modelRecordId === feature.selectedModelRecordId,
+  );
   const isBusy = ["starting", "queued", "running", "finalizing"].includes(
     feature.status,
   );
@@ -138,7 +144,7 @@ function WorkspaceImageGenerationFeature({
             description="Choose an available image model and the server runtime mode."
           >
             <div className="ui-workflow__field-grid ui-workflow__field-grid--wide">
-              <div className="ui-stack ui-stack--xs">
+              <div className="image-generation-model ui-stack ui-stack--xs">
                 <ImageFieldLabel controlId="image-generation-model-record" termId="modelInventory" text="Model (server inventory)" />
                 <select
                   className="ui-input"
@@ -177,6 +183,11 @@ function WorkspaceImageGenerationFeature({
                     </optgroup>
                   ) : null}
                 </select>
+                {chosenModel && (
+                  <small className="image-generation-model-caption" aria-hidden="true">
+                    {formatImageGenerationModelDropdownLabel(chosenModel, !downloadedChoice)}
+                  </small>
+                )}
               </div>
               <div className="ui-stack ui-stack--xs">
                 <ImageFieldLabel controlId="image-generation-runtime-mode" termId="runtime" text="Runtime mode" />

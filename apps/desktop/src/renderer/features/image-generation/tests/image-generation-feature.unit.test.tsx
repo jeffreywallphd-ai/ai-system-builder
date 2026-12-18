@@ -98,6 +98,46 @@ describe("ImageGenerationFeature", () => {
 });
 
 describe("ImageGenerationForm", () => {
+  it("repeats only the current option caption for a narrow model selector", async () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const setForm = vi.fn();
+    const onSubmit = vi.fn();
+    const choices = [
+      { modelRecordId: "a", label: "Model A", value: "internal-a" },
+      { modelRecordId: "b", label: "Model B", value: "internal-b" },
+    ];
+    try {
+      for (const model of ["", "internal-a", "internal-b", "unavailable", ""]) {
+        await act(async () => root.render(
+          <ImageGenerationForm
+            form={{ ...imageForm, model }}
+            setForm={setForm}
+            isStartDisabled={false}
+            onSubmit={onSubmit}
+            availableModels={choices}
+            modelLoadStatus="success"
+          />,
+        ));
+        const caption = container.querySelector(".image-generation-model-caption");
+        const selected = choices.find((choice) => choice.value === model);
+        if (selected) {
+          const select = container.querySelector<HTMLSelectElement>('select[id$="-model"]')!;
+          expect(select.value).toBe(model);
+          expect(caption?.textContent).toBe(select.selectedOptions[0]?.textContent);
+          expect(caption?.textContent).toBe(selected.label);
+          expect(caption?.getAttribute("aria-hidden")).toBe("true");
+        } else {
+          expect(caption).toBeNull();
+        }
+      }
+      expect(setForm).not.toHaveBeenCalled();
+      expect(onSubmit).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
   it.each([false, true])("names every field when FaceID is %s", async (faceIdEnabled) => {
     const container = document.createElement("div");
     document.body.append(container);
