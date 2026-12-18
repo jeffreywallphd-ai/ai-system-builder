@@ -17,6 +17,12 @@ import {
 import { makeSystemFoundationActivation, makeTempRoot, makeWorkspaceRecord } from "./local-workspace-test-helpers";
 
 const REPO_ROOT = process.cwd();
+const forbiddenLayer = /(?:^|\/)(?:hosts|apps|ui|api|ipc|preload|renderer|thin-client)(?=[/.-]|$)/i;
+const forbiddenFamily = /(?:runtime\/.*adapter|provider-client|huggingface|openai|InstallSystemAssetPackService)/i;
+
+function forbiddenWorkspacePersistenceImport(specifier: string): boolean {
+  return forbiddenLayer.test(specifier) || forbiddenFamily.test(specifier);
+}
 
 function read(relativePath: string): string {
   return readFileSync(join(REPO_ROOT, relativePath), "utf8");
@@ -70,8 +76,21 @@ describe("local workspace persistence paths and boundaries", () => {
   it("keeps workspace persistence adapters free of forbidden outer-layer imports and system-pack installer calls", () => {
     const source = combinedSource("modules/adapters/persistence/workspace");
 
-    assert.doesNotMatch(source, /from\s+["'][^"']*(?:hosts|apps|ui|api|ipc|preload|renderer|thin-client|runtime\/.*adapter|provider-client|huggingface|openai|InstallSystemAssetPackService)[^"']*["']/i);
+    const imports = [...source.matchAll(/\bfrom\s+["']([^"']+)["']/g)].map(match => match[1]);
+    assert.deepEqual(imports.filter(forbiddenWorkspacePersistenceImport), []);
     assert.doesNotMatch(source, /\b(?:InstallSystemAssetPackService|installSystemAssetPack|seedBuiltInAssetDefinitions|activateSystemPack|fetch\(|createRuntime|startRuntime)\b/i);
+  });
+
+  it("allows inner system-builder imports while rejecting forbidden outer layers and providers", () => {
+    for (const specifier of ["../../../application/ports/system-builder/headless-build-plan-review.port",
+      "../system-builder/createStructuredHeadlessOperationStore"]) {
+      assert.equal(forbiddenWorkspacePersistenceImport(specifier), false, specifier);
+    }
+    for (const specifier of ["../../../hosts/server/composition", "../../../apps/desktop/src", "../../../ui/shared",
+      "../../transport/api-express", "../../transport/ipc-electron", "../runtime/python/port-adapter",
+      "../../providers/provider-client", "@huggingface/hub", "openai", "../asset/InstallSystemAssetPackService"]) {
+      assert.equal(forbiddenWorkspacePersistenceImport(specifier), true, specifier);
+    }
   });
 
   it("does not create artifact, image, model, or data directories while persisting workspace records and activations", async () => {
