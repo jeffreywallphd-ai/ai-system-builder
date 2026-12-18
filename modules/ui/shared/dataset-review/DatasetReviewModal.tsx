@@ -65,6 +65,8 @@ export interface DatasetReviewNavigatorProps {
   readonly currentIndex: number;
   readonly decisions: Readonly<Record<string, ReviewDecision>>;
   readonly busy?: boolean;
+  readonly loadingPage?: boolean;
+  readonly itemError?: string;
   readonly message?: string;
   readonly approveLabel?: string;
   readonly rejectLabel?: string;
@@ -92,6 +94,8 @@ export function DatasetReviewNavigator({
   currentIndex,
   decisions,
   busy = false,
+  loadingPage = false,
+  itemError,
   message,
   approveLabel = "Approve",
   rejectLabel = "Reject",
@@ -111,14 +115,18 @@ export function DatasetReviewNavigator({
   onPrevious,
   onNext,
 }: DatasetReviewNavigatorProps) {
+  const itemTitleId = useId();
   const boundedIndex = Math.min(
     Math.max(0, currentIndex),
     Math.max(0, items.length - 1),
   );
   const item = items[boundedIndex];
-  if (message) return <p role="alert">{message}</p>;
+  const feedback = message || itemError;
+  const alert = feedback ? <p role="alert">{feedback}</p> : null;
+  if (message) return alert;
   if (!item) {
-    return <p className="ui-text-muted" role={busy ? "status" : undefined}>{busy ? "Loading review records..." : "There is nothing to review."}</p>;
+    const loading = busy || loadingPage;
+    return <p className="ui-text-muted" role={loading ? "status" : undefined}>{loading ? "Loading review records..." : "There is nothing to review."}</p>;
   }
   const decision =
     decisions[item.id] ?? (item.approvalLocked ? "approved" : undefined);
@@ -169,9 +177,11 @@ export function DatasetReviewNavigator({
       <article
         className="dataset-review__item ui-stack ui-stack--sm"
         aria-live="polite"
+        aria-labelledby={itemTitleId}
+        tabIndex={0}
       >
         <header>
-          <h3>{item.title}</h3>
+          <h3 id={itemTitleId}>{item.title}</h3>
           {item.summary ? (
             <p className="ui-text-muted">{item.summary}</p>
           ) : null}
@@ -179,6 +189,7 @@ export function DatasetReviewNavigator({
         <div className="dataset-review__item-content">{item.content}</div>
       </article>
       <div className="dataset-review__actions ui-actions">
+        {alert}
         {editing && onApproveChanges ? (
           <button
             className="ui-button"

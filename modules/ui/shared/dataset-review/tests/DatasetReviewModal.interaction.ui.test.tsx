@@ -28,6 +28,26 @@ describe("DatasetReviewModal", () => {
     await render(false);
     expect(document.body.textContent).toContain("There is nothing to review.");
   });
+  it("allows Escape during a pending read and keeps a committed save fenced", async () => {
+    const close = vi.fn();
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    const render = (busy: boolean) => act(async () => root?.render(
+      <DatasetReviewModal open title="Review data" onClose={close} items={[]} currentIndex={0}
+        decisions={{}} busy={busy} loadingPage={!busy}
+        onCurrentIndexChange={vi.fn()} onApprove={vi.fn()} onReject={vi.fn()} />,
+    ));
+    const escape = () => act(async () => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    await render(true);
+    await escape();
+    expect(close).not.toHaveBeenCalled();
+    await render(false);
+    await escape();
+    expect(close).toHaveBeenCalledTimes(1);
+  });
   it("moves through sections and reports exact approve and reject decisions", async () => {
     const approve = vi.fn();
     const reject = vi.fn();

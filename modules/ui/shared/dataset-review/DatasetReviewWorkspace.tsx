@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
   DatasetReviewDatasetGroup,
   DatasetReviewRowEditResult,
@@ -49,6 +49,8 @@ export function DatasetReviewWorkspace({
   readonly workspaceId: string;
   readonly service: DatasetReviewWorkspaceService;
 }) {
+  const reviewId = useId();
+  const rowTitleId = useId();
   const [groupState, setGroupState] = useState<{ workspaceId: string; service: DatasetReviewWorkspaceService; value: readonly DatasetReviewDatasetGroup[] }>({ workspaceId, service, value: [] });
   const groups = groupState.workspaceId === workspaceId && groupState.service === service ? groupState.value : [];
   const setGroups = useCallback((value: readonly DatasetReviewDatasetGroup[]) => setGroupState({ workspaceId, service, value }), [service, workspaceId]);
@@ -69,11 +71,12 @@ export function DatasetReviewWorkspace({
   const [mutationPending, setMutationPending] = useState(false);
   const busy = mutationPending ? "save" : activity;
   const [noticeState, setNoticeState] = useState<{ workspaceId: string; service: DatasetReviewWorkspaceService; value?: string }>();
-  const [errorState, setErrorState] = useState<typeof noticeState>();
+  const [errorState, setErrorState] = useState<NonNullable<typeof noticeState> & { itemId?: string }>();
   const notice = noticeState?.workspaceId === workspaceId && noticeState.service === service ? noticeState.value : undefined;
   const error = errorState?.workspaceId === workspaceId && errorState.service === service ? errorState.value : undefined;
   const setNotice = useCallback((value: string | undefined) => setNoticeState({ workspaceId, service, value }), [service, workspaceId]);
-  const setError = useCallback((value: string | undefined) => setErrorState({ workspaceId, service, value }), [service, workspaceId]);
+  const setError = useCallback((value: string | undefined, itemId?: string) =>
+    setErrorState({ workspaceId, service, value, itemId }), [service, workspaceId]);
   const mutationOwner = useRef<object | undefined>(undefined);
   const committedScope = useRef<{ workspaceId: string; service: DatasetReviewWorkspaceService } | undefined>(undefined);
   const groupRequest = useRef<object | undefined>(undefined);
@@ -126,13 +129,9 @@ export function DatasetReviewWorkspace({
           ? current
           : (next[0]?.groupId ?? ""),
       );
-    } catch (reason) {
+    } catch {
       if (!current()) return;
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "Workspace datasets could not be loaded.",
-      );
+      setError("Workspace datasets could not be loaded.");
     } finally {
       if (current()) setBusy(undefined);
     }
@@ -174,13 +173,8 @@ export function DatasetReviewWorkspace({
         );
         modalPageEntry.current = "first";
       })
-      .catch((reason) => {
-        if (current())
-          setError(
-            reason instanceof Error
-              ? reason.message
-              : "Dataset rows could not be loaded.",
-          );
+      .catch(() => {
+        if (current()) setError("Dataset rows could not be loaded.");
       })
       .finally(() => {
         if (current()) setBusy(value => value === "save" ? value : undefined);
@@ -304,13 +298,9 @@ export function DatasetReviewWorkspace({
       modalPageEntry.current = "first";
       setPageNumber(0);
       setCurrentIndex(0);
-    } catch (reason) {
+    } catch {
       if (!current()) return;
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "The selected row could not be rejected.",
-      );
+      setError("Could not confirm the row rejection. Check the latest version before trying again.", modalOpen ? item.id : undefined);
     } finally {
       if (mutationOwner.current === owner) {
         mutationOwner.current = undefined;
@@ -371,6 +361,7 @@ export function DatasetReviewWorkspace({
         reason instanceof Error
           ? reason.message
           : "The edited values could not be read.",
+        item.id,
       );
       return;
     }
@@ -411,13 +402,9 @@ export function DatasetReviewWorkspace({
         setSelectedVersionId(String(result.version.versionId));
       }
       setPageNumber(0);
-    } catch (reason) {
+    } catch {
       if (!current()) return;
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "The selected row could not be edited.",
-      );
+      setError("Could not confirm the edit. Check the latest version before trying again.", item.id);
     } finally {
       if (mutationOwner.current === owner) {
         mutationOwner.current = undefined;
@@ -431,6 +418,9 @@ export function DatasetReviewWorkspace({
     currentIndex,
     decisions,
     busy: busy === "save",
+    loadingPage: busy === "page",
+    message: !page && !busy && error ? "This page is unavailable. Close the dialog, switch to another Data Management tab, then return to Dataset Review and choose the version and page again." : undefined,
+    itemError: errorState?.itemId && errorState.itemId === items[currentIndex]?.id ? error : undefined,
     approveLabel: "Approve row",
     rejectLabel: "Reject row",
     editLabel: "Edit",
@@ -482,24 +472,29 @@ export function DatasetReviewWorkspace({
   return (
     <section
       className="dataset-review ui-stack ui-stack--lg"
-      aria-labelledby="dataset-review-title"
+      aria-labelledby={reviewId}
     >
       <header className="ui-stack ui-stack--sm">
-        <h2 id="dataset-review-title">Dataset Review</h2>
+        <h2 id={reviewId}>Dataset Review</h2>
         <p className="ui-text-muted">
           Review every row in a local workspace Parquet dataset. Rejecting or
           editing a row preserves the original and creates the next minor
           version.
         </p>
       </header>
-      {groups.length === 0 && busy !== "groups" ? (
+      {groups.length === 0 && busy === "groups" ? (
+        <p className="ui-text-muted">Loading workspace datasets...</p>
+      ) : groups.length === 0 && error ? (
+        <p className="ui-empty-state">To reload workspace datasets, switch to another Data Management tab and return to Dataset Review.</p>
+      ) : groups.length === 0 ? (
         <p className="ui-empty-state">
           No local Parquet datasets are available in this workspace. Localize a
           repository file before reviewing it.
         </p>
       ) : (
         <div className="dataset-review__card-grid">
-          {groups.map((group) => {
+          {groups.map((group, index) => {
+            const nameId = `${reviewId}-dataset-${index}`;
             const active = group.groupId === selectedGroupId;
             const version = active
               ? selectedVersion
@@ -509,11 +504,12 @@ export function DatasetReviewWorkspace({
                 className="ui-panel ui-stack ui-stack--sm"
                 key={group.groupId}
               >
-                <h3>{group.name}</h3>
+                <h3 id={nameId}>{group.name}</h3>
                 <label>
                   Version
                   <select
                     className="ui-input"
+                    aria-describedby={nameId}
                     disabled={mutationPending}
                     value={
                       active
@@ -551,7 +547,7 @@ export function DatasetReviewWorkspace({
                     ? "Row count available when opened"
                     : `${version.totalRows} rows`}
                 </p>
-                <div className="ui-actions">
+                <div className="ui-actions" role="group" aria-labelledby={nameId}>
                   <button
                     className="ui-button"
                     type="button"
@@ -605,15 +601,15 @@ export function DatasetReviewWorkspace({
       {selectedVersion ? (
         <section
           className="ui-panel ui-stack ui-stack--sm"
-          aria-labelledby="dataset-review-rows-title"
+          aria-labelledby={rowTitleId}
         >
           <div className="dataset-review__row-heading ui-cluster">
             <div>
-              <h3 id="dataset-review-rows-title">{selectedGroup?.name}</h3>
+              <h3 id={rowTitleId}>{selectedGroup?.name}</h3>
               <p className="ui-text-muted">
                 {page
                   ? `${page.totalRows} rows - Page ${page.page + 1}`
-                  : "Loading rows..."}
+                  : error && !busy ? "Rows unavailable" : "Loading rows..."}
               </p>
             </div>
             <button
@@ -658,11 +654,11 @@ export function DatasetReviewWorkspace({
           {busy === "page" ? (
             <p className="ui-text-muted">Loading dataset rows...</p>
           ) : page?.rows.length ? (
-            <div className="dataset-review__table-wrap">
+            <div className="dataset-review__table-wrap" role="region" tabIndex={0} aria-labelledby={rowTitleId}>
               <table className="dataset-review__table">
                 <thead>
                   <tr>
-                    <th scope="col">Row</th>
+                    <th id={`${reviewId}-row-label`} scope="col">Row</th>
                     {tableColumns.map((column) => (
                       <th scope="col" key={column}>
                         {column}
@@ -681,16 +677,17 @@ export function DatasetReviewWorkspace({
                         `${page.artifactKey}:${row.rowFingerprint}`,
                     );
                     if (!item) return null;
+                    const rowId = `${reviewId}-row-${row.rowIndex}`;
                     return (
                       <tr key={item.id}>
-                        <th scope="row">{row.rowIndex + 1}</th>
+                        <th id={rowId} scope="row">{row.rowIndex + 1}</th>
                         {tableColumns.map((column) => (
                           <td key={column}>
                             <pre>{formatValue(row.values[column])}</pre>
                           </td>
                         ))}
                         <td className="dataset-review__table-actions">
-                          <div className="ui-actions">
+                          <div className="ui-actions" role="group" aria-labelledby={`${reviewId}-row-label ${rowId}`}>
                             <DatasetReviewApproveButton
                               label="Approve"
                               locked
@@ -737,6 +734,8 @@ export function DatasetReviewWorkspace({
                 </tbody>
               </table>
             </div>
+          ) : !page && error ? (
+            <p className="ui-empty-state">Switch to another Data Management tab, then return to Dataset Review and choose the version and page again.</p>
           ) : (
             <p className="ui-empty-state">
               No rows are available on this page.
@@ -749,7 +748,10 @@ export function DatasetReviewWorkspace({
         title={
           selectedGroup ? `Review ${selectedGroup.name}` : "Review dataset"
         }
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          setErrorState(current => current?.itemId ? { ...current, itemId: undefined } : current);
+          setModalOpen(false);
+        }}
         {...navigatorProps}
       />
       <TransientNotificationPublisher

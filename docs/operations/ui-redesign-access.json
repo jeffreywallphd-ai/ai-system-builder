@@ -82,6 +82,14 @@
   ],
   "updatedReferences": [
     {
+      "source": "modules/ui/shared/dataset-review/tests/DatasetReviewModal.interaction.ui.test.tsx",
+      "scope": "Dataset review. Compare dismissal while reading with the locked state during an accepted save. Preserve explicit decisions and empty-state behavior."
+    },
+    {
+      "source": "modules/ui/shared/dataset-review/tests/DatasetReviewWorkspace.interaction.ui.test.tsx",
+      "scope": "Saved dataset rows. Check named target and row actions, pending and denied reads, retained drafts, inert text and bounded public errors with the original edit and rejection owners."
+    },
+    {
       "source": "modules/ui/shared/data-management/tests/GuidedIngestionTaskPanel.interaction.ui.test.tsx",
       "scope": "Local ingestion. Check that multiple selections and the native input keep their identity on an appearance change. Confirm transfer begins only through the existing user action."
     },
@@ -2385,12 +2393,13 @@
       ],
       "summary": {
         "DatasetReviewWorkspace.DatasetRowEditor(disabled,onChange)": 1,
-        "DatasetReviewWorkspace.select(disabled,onChange)": 1,
+        "DatasetReviewWorkspace.select(aria-describedby,disabled,onChange)": 1,
+        "DatasetReviewWorkspace.div[role=group]": 2,
         "DatasetReviewWorkspace.button[type=button](disabled,onClick)": 5,
         "DatasetReviewWorkspace.button[type=button](disabled,onClick=setModalOpen)": 1,
         "DatasetReviewWorkspace.DatasetReviewApproveButton(disabled,onClick=approve)": 1,
         "DatasetReviewWorkspace.button[type=button](disabled,onClick=reject)": 1,
-        "DatasetReviewWorkspace.DatasetReviewModal(onClose=setModalOpen)": 1,
+        "DatasetReviewWorkspace.DatasetReviewModal(onClose)": 1,
         "DatasetRowEditor.select(disabled,onChange=onChange)": 1,
         "DatasetRowEditor.input[type=number](disabled,onChange=onChange)": 1,
         "DatasetRowEditor.textarea(disabled,onChange=onChange)": 1

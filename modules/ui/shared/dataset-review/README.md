@@ -30,3 +30,22 @@ Python tests execute the real codec against the golden data. The provided source
 is setup data stored through the artifact port, not an upload UI claim. These
 checks do not qualify an actual sidecar, installed window, model/OCR/provider,
 native process or parent roadmap. Accepted model/OCR results remain closed.
+
+## Review feedback and keyboard access
+
+Saved-row review distinguishes a pending or unavailable read from a successful
+empty page in the table and dialog. A pending page read can still be dismissed.
+After a failed read, switch to another Data Management tab, return to Dataset
+Review and choose the version and page again. Reopening the dialog alone does
+not issue a request.
+A pending edit or rejection retains the existing single-action guard. Service
+exceptions use fixed public messages. Local validation explains how to correct
+an input without showing its contents in the notification. The active row dialog
+shows its own validation or unconfirmed decision alongside the controls while
+retaining the draft. The existing notification publisher remains the only one.
+Closing the dialog drops the row association without clearing that notification.
+
+Each version picker and group of review actions refers to the visible dataset
+or row heading. The row table has a named keyboard scroll region. Its labels
+use local element identifiers. The editor and mutation owner remain mounted
+when appearance changes.

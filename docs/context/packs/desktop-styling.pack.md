@@ -32,6 +32,7 @@
 - Keep feature/page styles near their application owner only when the rule cannot be reused by the other surface.
 - Keep namespaced and consistent class names (`ui-*` for shared renderer styles; feature-specific naming inside owned scopes).
 - Keep app-local route and feature availability unchanged when refactoring the shared shell; matching presentation does not imply matching capabilities.
+- In Dataset Review, name the scroll region and action groups using visible headings. Preserve edit guards and distinguish failed page loads from a confirmed empty page.
 - Keep the four preparation steps, optional settings and output hierarchy usable within the current page width. Preserve original focus order and disabled choices.
 - Keep the original task name and linked task help on each Dataset Preparation picker. Update the description when the task changes.
 - Scope the artifact palette to the owning panel and its two modal surfaces. Keep detail and selection controls usable at narrow widths.
