@@ -412,6 +412,37 @@
         "reviewDigest": "329176909a10e5f6ea9e5092d5cb08f99306ba57dbdff578e9395ab1a035f426",
         "workId": "ui-redesign-automation-consent-02"
       }
+    },
+    {
+      "areas": [
+        "Desktop and Managed Data Management headings and keyboard navigation",
+        "Local file selection, duplicate prevention and transfer progress",
+        "Cancellation, interruption, resume and retry with the existing upload owner"
+      ],
+      "chunkId": "files",
+      "completedAt": "2026-12-18T04:49:58Z",
+      "criteriaIds": [
+        "ingestion",
+        "security-content"
+      ],
+      "documentation": [
+        "Updated the shared data and styling guides, styling decision and desktop context. Recorded the changed ingestion test in the access inventory without changing the original census."
+      ],
+      "feedbackAddressed": [],
+      "id": "data-context-files",
+      "incrementId": "data-context",
+      "summary": "Data Management keeps the same four tabs and organizes Add data into three steps. Both hosts use the original native picker and existing transfer controls. Long filenames wrap, the selection survives appearance changes and a refused submission keeps the same files for a deliberate retry.",
+      "tests": [
+        "All 11 focused checks passed, including the Managed build, current access inventory, shared interface tests and the original upload and approval checks. Covered bounded transfers, ambiguous file denial, progress checkpoints, cancellation, resume, registration and cleanup.",
+        "Hidden Chrome with synthetic clients checked 288 states across both host shells at six widths from 320 to 1660 pixels. All 48 keyboard journeys reached Artifact Browser and returned to ingestion. Classic, Light and Dark included 12 forced-color cases. Switching presentation retained the same native picker and both selected files. Refusal and a deliberate retry used exactly two synthetic transfer attempts. No browser errors or external requests were observed.",
+        "Local checks cover synthetic transfers and the existing service tests. Remote input, installed-host and overall qualification remain separate."
+      ],
+      "title": "Upload and resume files",
+      "workProof": {
+        "receiptDigest": "6f3e949c897f33dafe7e830ce3539a851ad4f64b95dc37e0e10eb7746bd62f14",
+        "reviewDigest": "1eeac2eccc0c75984a6476276e88a9248615930beb521c533cd154534496acc4",
+        "workId": "ui-redesign-files"
+      }
     }
   ],
   "completion": null,
@@ -941,6 +972,13 @@
       "sequence": 41,
       "storyTaskRevisionDigest": "d24313fef23ba2bb53cfaaa8ff3307238144996c72b80c72f3d3f3c991f7456d",
       "type": "story-tasks-assigned"
+    },
+    {
+      "eventFingerprint": "92ea15b396c0b700df48794ebb31055d29bb77973b8818da682b932a619d898c",
+      "recordedAt": "2026-12-18T04:49:58Z",
+      "sequence": 42,
+      "taskCompletionDigest": "a5163da90d8c86991d1ad2893531a746317b2f9b372a9da4f82f4603e9cad365",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -1525,7 +1563,9 @@
       ],
       "allowPendingQualification": false,
       "completedAt": null,
-      "completedChunks": [],
+      "completedChunks": [
+        "files"
+      ],
       "deliverables": [
         "Upload and resume files (Acquire and inspect artifacts). Exercise single and multi-file selection, bounded progress, interruption, resume, cancel and retry. Preserve the selected source on failure and completed activity on success.",
         "Select provider files and website sources (Acquire and inspect artifacts). Retain public and private repository selection, revisions and credential prompts. Cover pages, sitemap, refresh, provenance, policy denial and unavailable network.",
@@ -2182,5 +2222,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T04:00:05Z"
+  "updatedAt": "2026-12-18T04:49:58Z"
 }
