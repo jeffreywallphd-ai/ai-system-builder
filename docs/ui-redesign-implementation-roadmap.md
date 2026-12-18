@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-18T16:29:47Z`
+- Updated: `2026-12-18T17:12:32Z`
 
 ## Objective
 
@@ -281,9 +281,9 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Find and manage models**: 2 of 2 tasks complete
   - Find and save references (`model-search`): complete
   - Observe downloads and manage inventory (`model-inventory`): complete
-- **Configure and follow training**: 1 of 2 tasks complete
+- **Configure and follow training**: 2 of 2 tasks complete
   - Choose compatible training inputs (`training-setup`): complete
-  - Follow and review training (`training-review`): planned
+  - Follow and review training (`training-review`): complete
 - **Generate and recover images**: 0 of 2 tasks complete
   - Configure an image task (`generation-input`): planned
   - Recover and inspect results (`generation-results`): planned

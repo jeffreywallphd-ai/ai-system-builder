@@ -730,6 +730,38 @@
         "reviewDigest": "e5bc95b935cd78f487a82650ef23c4984bb187283ee1894eebad022d7908cee9",
         "workId": "ui-redesign-training-setup"
       }
+    },
+    {
+      "areas": [
+        "Training status, rejected stop, task recovery and the original notification owner",
+        "Private review actions, keyboard order, explicit Save or Discard and unmatched acknowledgements"
+      ],
+      "chunkId": "training-review",
+      "completedAt": "2026-12-18T17:12:32Z",
+      "criteriaIds": [
+        "training",
+        "security-models"
+      ],
+      "documentation": [
+        "Updated the Desktop renderer guide and control inventory for the review group."
+      ],
+      "feedbackAddressed": [],
+      "id": "models-images-training-review",
+      "incrementId": "models-images",
+      "summary": "Desktop keeps a completed training result private until the user chooses Save or Discard. The review now names those actions together and explains the decision. A rejected stop leaves the current task open for observation.",
+      "tests": [
+        "Five scoped checks passed. Six additional Desktop and shared renderer files covered 132 cases with synthetic clients.",
+        "Offline Chrome covered 24 Desktop journeys and 144 states, including six forced-color journeys. All 48 Light and Dark geometry pairs matched. No outbound requests or page errors were observed.",
+        "A rejected Stop kept the simulated run under observation. After leaving and returning, a rejected Save or Discard kept the result available. Retrying the same choice resolved the review. The prior Stop notification remained visible during an immediate simulated completion at 320 pixels.",
+        "The initial inventory check failed after a census refresh. A separate reviewed fixture restored the original comparison. The same four Desktop and inventory files then passed all five checks.",
+        "No actual training job, model operation, file deletion or publication ran. Runtime, model quality and increment qualification remain separate."
+      ],
+      "title": "Follow and review training",
+      "workProof": {
+        "receiptDigest": "9d5ccbd0f44f104412dfe0d0bd9b267c0fdf7b2534b8c07d9201c1df3c047691",
+        "reviewDigest": "fd90f99c0e0394c87df1ce1650cb0d4c7cec4e90523b2341aee278ee8b51975a",
+        "workId": "ui-redesign-training-review-02"
+      }
     }
   ],
   "completion": null,
@@ -1444,6 +1476,13 @@
       "recordedAt": "2026-12-18T16:29:47Z",
       "sequence": 61,
       "taskCompletionDigest": "3b3ee7f915165a0dbbde045f72f96bca79ab0336b1ca03d2130cb9599fa8c89e",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "d587ed1a4c551a57d8b1c3aca3dfce641e61ac148d0515123b8f783eb05c5fc1",
+      "recordedAt": "2026-12-18T17:12:32Z",
+      "sequence": 62,
+      "taskCompletionDigest": "e46388079c5f06ad2bacf8851d972a4c14189b0dba6adcd785d13327cbbfa958",
       "type": "chunk-recorded"
     }
   ],
@@ -2332,7 +2371,8 @@
       "completedChunks": [
         "model-search",
         "model-inventory",
-        "training-setup"
+        "training-setup",
+        "training-review"
       ],
       "deliverables": [
         "Find and save references (Find and manage models). Restyle task and provider filters, supported paging, results and selection details. Verify empty, rejected, stale and retry states. Saving a reference must not download files.",
@@ -2908,5 +2948,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T16:29:47Z"
+  "updatedAt": "2026-12-18T17:12:32Z"
 }
