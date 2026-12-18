@@ -80,8 +80,8 @@
   Owned PostgreSQL transactions pin policy reads and scoped writes, close
   transaction views before the final synchronous check, and retire clients
   when commit or rollback cannot be confirmed.
-  PostgreSQL schema v3 indexes active System Builder records for an exact
-  bounded managed snapshot. SQLite retains its versioned local schema.
+  PostgreSQL schema v3 indexes active System Builder records for bounded snapshots.
+  PostgreSQL batches exact tenant reads for trusted assets. SQLite keeps its local schema.
 - In-memory roots and SQLite connections serialize all structured operations
   across their organization wrappers. Outside reads wait for committed state;
   unrelated acknowledged writes survive another transaction's failure. Use the

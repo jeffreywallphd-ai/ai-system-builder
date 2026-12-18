@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "../../../../testing/node-test";
-import { createInMemoryStructuredDocumentStore } from "../../../../adapters/persistence/shared";
+import { createInMemoryStructuredDocumentStore, type StructuredDocumentStore } from "../../../../adapters/persistence/shared";
 import { createWorkspaceId } from "../../../../contracts/workspace";
 import { normalizeAssetId } from "../../../../contracts/asset";
 import {
@@ -89,6 +89,27 @@ function createArtifacts(): AssetImplementationArtifactPort {
   };
 }
 
+function observeBatchReads(source: StructuredDocumentStore) {
+    const observed = {batches: [] as {namespace: string; size: number}[], pointReads: 0};
+    function withBatchRead(store: StructuredDocumentStore): StructuredDocumentStore {
+      return {
+        ...store,
+        async readDocument<T>(namespace: string, key: string) {
+          observed.pointReads += 1;
+          return store.readDocument<T>(namespace, key);
+        },
+        async readDocumentsByKeys<T>(namespace: string, keys: readonly string[]) {
+          observed.batches.push({namespace, size: keys.length});
+          return Promise.all(keys.map(key => store.readDocument<T>(namespace, key)));
+        },
+        runInTransaction<T>(work: (transaction: StructuredDocumentStore) => Promise<T>) {
+          return store.runInTransaction(transaction => work(withBatchRead(transaction)));
+        },
+      };
+    }
+    return {documents: withBatchRead(source), observed};
+}
+
 describe("asset implementation host composition", () => {
   it("resolves one trusted built-in release in desktop and server deployment profiles", async () => {
     for (const profile of ["local-desktop", "campus-server"] as const) {
@@ -120,6 +141,36 @@ describe("asset implementation host composition", () => {
       expect(result.status).toBe("ready");
       expect(result.selectedFacets[0]?.entryKey).toBe("foundation.feature");
     }
+  });
+
+  it("batches only fresh verified built-ins and refuses a changed binding", async () => {
+    const source = createInMemoryStructuredDocumentStore();
+    const {documents, observed} = observeBatchReads(source);
+    const seed = DEFAULT_TRUSTED_ASSET_IMPLEMENTATION_SEEDS[0];
+    const definition = SYSTEM_FOUNDATION_PACK_MANIFEST.assets.find(entry => entry.definition.definitionId === seed.definitionRef.id)?.definition;
+    if (!definition) throw new Error("Missing test foundation definition.");
+    const composition = composeAssetImplementationKernel({
+      documents, artifacts: createArtifacts(), trustedSeeds: [seed],
+      definitions: {...definitions, getDefinition: async () => definition},
+    });
+    await composition.ensureTrustedBuiltIns();
+    expect(observed.pointReads > 0).toBe(true);
+    observed.batches.length = 0;
+    observed.pointReads = 0;
+    await composition.ensureTrustedBuiltIns();
+    expect(observed.batches.map(batch => batch.namespace)).toEqual(["asset-implementation/releases", "asset-implementation/bindings", "asset-implementation/backing-resources"]);
+    expect(observed.pointReads).toBe(0);
+    const backing = await source.readDocument("asset-implementation/backing-resources", seed.releaseId);
+    if (!backing) throw new Error("Missing initialized test backing resource.");
+    await source.deleteDocument(backing.namespace, backing.key, backing.revision);
+    await composition.ensureTrustedBuiltIns();
+    expect(observed.pointReads > 0).toBe(true);
+    expect((await source.readDocument(backing.namespace, backing.key))?.value).toEqual(backing.value);
+    const binding = await source.readDocument<Record<string, unknown>>("asset-implementation/bindings", seed.bindingId);
+    if (!binding) throw new Error("Missing initialized test binding.");
+    await source.writeDocument(binding.namespace, binding.key, {...binding.value, status: "disabled"}, {expectedRevision: binding.revision});
+    await expect(composition.ensureTrustedBuiltIns()).rejects.toThrow("binding is incompatible");
+    expect((await source.readDocument<Record<string, unknown>>(binding.namespace, binding.key))?.value.status).toBe("disabled");
   });
 
   it("keeps unimplemented definitions visible as unavailable", async () => {
@@ -156,15 +207,21 @@ describe("asset implementation host composition", () => {
         byReference.get(`${reference.id}@${reference.version}`),
       listDefinitions: async () => ({ definitions: [...byReference.values()] }),
     };
+    const {documents, observed} = observeBatchReads(createInMemoryStructuredDocumentStore());
     const composition = composeAssetImplementationKernel({
-      documents: createInMemoryStructuredDocumentStore(),
+      documents,
       definitions: foundationDefinitions,
       artifacts: createArtifacts(),
       trustedSeeds: DEFAULT_TRUSTED_ASSET_IMPLEMENTATION_SEEDS,
       now: () => "2026-07-17T12:00:00.000Z",
     });
     await composition.ensureTrustedBuiltIns();
+    observed.batches.length = 0;
+    observed.pointReads = 0;
     await composition.ensureTrustedBuiltIns();
+    expect(observed.pointReads).toBe(0);
+    expect(observed.batches.length).toBe(3 * Math.ceil(DEFAULT_TRUSTED_ASSET_IMPLEMENTATION_SEEDS.length / 32));
+    expect(observed.batches.every(batch => batch.size <= 32)).toBe(true);
 
     const backingResources = await composition.backingResources.list(
       createWorkspaceId("workspace-a"),

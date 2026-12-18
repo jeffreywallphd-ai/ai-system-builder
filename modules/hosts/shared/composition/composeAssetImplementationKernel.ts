@@ -26,8 +26,9 @@ import {
 import {
   createStructuredAssetImplementationBackingResourceRepository,
   createStructuredAssetImplementationRepository,
+  readStructuredTrustedAssetSeedRecords,
 } from "../../../adapters/persistence/asset-implementation";
-import type { StructuredDocumentStore } from "../../../adapters/persistence/shared";
+import { MAX_STRUCTURED_DOCUMENT_READ_KEYS, type StructuredDocumentStore } from "../../../adapters/persistence/shared";
 import {
   normalizeAssetId,
   type AssetReference,
@@ -195,6 +196,35 @@ export function composeAssetImplementationKernel(
     const operationBacking = createStructuredAssetImplementationBackingResourceRepository(operationDocuments);
     const assertOwner = () => { if (options.documents.organizationId !== owner) throw new Error("Trusted initialization owner changed."); };
     const seeds = options.trustedSeeds ?? DEFAULT_TRUSTED_ASSET_IMPLEMENTATION_SEEDS;
+    if (seeds.length && operationDocuments.readDocumentsByKeys) {
+      const includeBackingResources = Boolean(options.artifacts);
+      // Keep every readiness check fresh. Only a complete matching set can
+      // avoid the existing initializer. Record writes stay outside this read.
+      const ready = await operationDocuments.runInTransaction(async reader => {
+        assertOwner();
+        if (reader.organizationId !== owner) {
+          throw new Error("Trusted asset verification owner changed.");
+        }
+        if (!reader.readDocumentsByKeys) return false;
+        for (let offset = 0; offset < seeds.length; offset += MAX_STRUCTURED_DOCUMENT_READ_KEYS) {
+          const batch = seeds.slice(offset, offset + MAX_STRUCTURED_DOCUMENT_READ_KEYS);
+          const records = await readStructuredTrustedAssetSeedRecords(reader,
+            batch.map(seed => seed.releaseId), batch.map(seed => seed.bindingId), includeBackingResources);
+          assertOwner();
+          if (!records || !batch.every((seed, index) => {
+            const release = records.releases[index];
+            const binding = records.bindings[index];
+            const backing = records.backing?.[index];
+            return release !== undefined && matchesTrustedSeedRelease(release, seed) &&
+              binding !== undefined && matchesTrustedSeedBinding(binding, seed) &&
+              (!includeBackingResources || (backing !== undefined && matchesTrustedSeedBackingResource(backing, seed)));
+          })) return false;
+        }
+        return true;
+      });
+      assertOwner();
+      if (ready) return;
+    }
     const existingReleases = new Map();
     const missing = [];
     for (const seed of seeds) {
@@ -410,6 +440,7 @@ function matchesTrustedSeedRelease(
   const facet = release.facets[0];
   const expectedFacet = trustedSeedFacet(seed);
   return (
+    release.releaseId === seed.releaseId &&
     release.workspaceId === undefined &&
     release.organizationId === undefined &&
     release.definitionRef.kind === seed.definitionRef.kind &&
@@ -447,6 +478,7 @@ function matchesTrustedSeedBinding(
   seed: TrustedBuiltInImplementationSeed,
 ): boolean {
   return (
+    binding.bindingId === seed.bindingId &&
     binding.workspaceId === undefined &&
     binding.organizationId === undefined &&
     binding.definitionRef.kind === seed.definitionRef.kind &&

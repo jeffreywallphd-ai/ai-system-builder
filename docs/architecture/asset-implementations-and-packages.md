@@ -172,6 +172,13 @@ composition preserves that immutable record and its artifact digest rather than
 attempting an in-place replacement. Missing release resources may still be
 materialized independently during an upgrade.
 
+On the managed PostgreSQL host, readiness can check existing trusted
+releases, bindings and backing resources with bounded exact-key reads in the
+current organization transaction. It checks the same identities and trust
+properties on every request. Missing or incompatible records enter the
+existing initialization path. Release resolution still checks current
+revocations and authorization.
+
 Preview classification and backing-resource enrichment do not change the
 identity fields of an already-published trusted implementation release. In
 particular, facet kind, runtime kind, entry key, compatibility, and deployment
