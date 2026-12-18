@@ -506,6 +506,38 @@
         "reviewDigest": "2b2dcac358438c3e1aaf0d775e3c227ec2fbc90c02687a1e72bedb73343ce1a7",
         "workId": "ui-redesign-artifact-browser"
       }
+    },
+    {
+      "areas": [
+        "Current task names, changing help and source retry",
+        "Preparation methods, scanned PDF choices and language input",
+        "Advanced rules, memory mode and desired output fields"
+      ],
+      "chunkId": "dataset-intent",
+      "completedAt": "2026-12-18T07:19:28Z",
+      "criteriaIds": [
+        "preparation",
+        "security-content"
+      ],
+      "documentation": [
+        "Updated the preparation and styling guidance, the existing desktop styling decision and the styling context pack. The same feature owners still handle source reads, preparation and permissions."
+      ],
+      "feedbackAddressed": [],
+      "id": "data-context-dataset-intent",
+      "incrementId": "data-context",
+      "summary": "Dataset Preparation now keeps four numbered steps readable at desktop and compact widths. Desktop and Managed retain their own task names, source choices and available settings. The output editor fits a narrow page and distinguishes unavailable actions.",
+      "tests": [
+        "Eleven focused checks passed, including dataset versions, the host memory fixture, renderer regressions, the action inventory and the Managed build.",
+        "Hidden Chrome completed 48 keyboard journeys with synthetic clients across Desktop and Managed at six widths from 320 to 1660 pixels. The 384 states included Classic, Light, Dark and 12 forced-color journeys. All 128 Light and Dark geometry pairs matched.",
+        "Both hosts exposed all nine task choices with changing help, kept submission disabled without a source, and retained the selected file, advanced rule and memory mode through display changes. A different preparation method hid the scanned PDF option. Document-structure sections exposed it unchecked for the selected PDF and accepted the test language after explicit selection.",
+        "The browser fixtures recorded no external requests or browser errors. These checks do not qualify OCR reader availability, model execution, training, installed hosts or final acceptance. Dataset review and approval remain separate."
+      ],
+      "title": "Choose task and output shape",
+      "workProof": {
+        "receiptDigest": "4663dd78b2136a61c556bfc6f0c6affc8b3542f22da71d4438f0f292fbdecc2e",
+        "reviewDigest": "ba73f33a30f6ea8cd77cf9b36b2ae8ad7a72c602a6de010d4b892a9050fce48a",
+        "workId": "ui-redesign-dataset-intent"
+      }
     }
   ],
   "completion": null,
@@ -1055,6 +1087,13 @@
       "recordedAt": "2026-12-18T06:31:09Z",
       "sequence": 44,
       "taskCompletionDigest": "a3b5fcce74847e2ab9b418e3dc09b1d72e20bffa04594775e65ba9eec0def750",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "fb46c139776efce1079168362e156f339dea929b225d97fdba75f0a61a3f0f38",
+      "recordedAt": "2026-12-18T07:19:28Z",
+      "sequence": 45,
+      "taskCompletionDigest": "6f284663b00e5bbf853163db79400f09ca902baa49841d5aae5d9fe51fc9d1fc",
       "type": "chunk-recorded"
     }
   ],
@@ -1643,7 +1682,8 @@
       "completedChunks": [
         "files",
         "remote-inputs",
-        "artifact-browser"
+        "artifact-browser",
+        "dataset-intent"
       ],
       "deliverables": [
         "Upload and resume files (Acquire and inspect artifacts). Exercise single and multi-file selection, bounded progress, interruption, resume, cancel and retry. Preserve the selected source on failure and completed activity on success.",
@@ -2301,5 +2341,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T06:31:09Z"
+  "updatedAt": "2026-12-18T07:19:28Z"
 }
