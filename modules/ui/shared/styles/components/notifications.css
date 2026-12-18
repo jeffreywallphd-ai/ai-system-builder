@@ -246,3 +246,164 @@
   .ui-notification__toast { transition: none; }
   .ui-notification__toast--fading { transform: none; }
 }
+
+.ui-shell[data-ui-theme] .ui-notification__badge {
+  min-inline-size: 1.125rem;
+  block-size: 1.125rem;
+  padding-inline: var(--space-3xs);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-shell[data-ui-theme] :is(.ui-notification__panel, .ui-notification__toasts) {
+  --notices-top: calc(var(--shell-header-height) + var(--space-xs));
+  inset-block-start: var(--notices-top);
+  max-block-size: min(40rem, calc(100dvh - var(--notices-top) - var(--space-sm)));
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .ui-notification__panel {
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .ui-notification__panel-header {
+  background: var(--color-bg-panel);
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+.ui-shell[data-ui-theme] .ui-notification__panel-header h2 {
+  margin-block-end: var(--space-2xs);
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.ui-shell[data-ui-theme] .ui-notification__panel-actions {
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .ui-notification__panel-actions .ui-button {
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  padding: var(--space-2xs);
+  white-space: normal;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .ui-notification__badge {
+    border-color: var(--shell-page);
+    background: var(--color-danger);
+    color: var(--color-bg-primary);
+  }
+
+  .ui-shell[data-ui-theme] .ui-notification__panel-actions .ui-button {
+    color: var(--color-text-primary);
+    background: var(--color-bg-panel);
+    border-color: var(--color-border);
+  }
+
+  .ui-shell[data-ui-theme] .ui-notification__panel-actions .ui-button:disabled {
+    opacity: 1;
+    color: var(--color-text-muted);
+    background: var(--color-bg-subtle);
+    border-color: var(--color-border-soft);
+  }
+
+  .ui-shell[data-ui-theme] .ui-notification__panel-actions .ui-button:enabled:hover {
+    background: var(--color-bg-hover);
+    border-color: var(--color-accent);
+  }
+
+  .ui-shell[data-ui-theme] .ui-notification__panel-actions .ui-button:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.ui-shell[data-ui-theme] .ui-notification__list {
+  padding: var(--space-sm);
+  overscroll-behavior: contain;
+}
+
+.ui-shell[data-ui-theme] .ui-notification__item {
+  margin: 0;
+  gap: var(--space-xs);
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .ui-notification__item + .ui-notification__item {
+  margin-block-start: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .ui-notification__item--unread {
+  background: var(--color-bg-hover);
+}
+
+.ui-shell[data-ui-theme] .ui-notification__item-heading {
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-xs);
+  font-weight: 400;
+}
+
+.ui-shell[data-ui-theme] .ui-notification__item-heading time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-shell[data-ui-theme] :is(.ui-notification__toast, .ui-notification__item) p {
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .ui-notification__progress {
+  display: flex;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-shell[data-ui-theme] .ui-notification__progress :is(progress, .ui-notification__progress-indeterminate) {
+  flex: 1 1 5rem;
+  min-inline-size: 0;
+  accent-color: var(--color-accent);
+}
+
+.ui-shell[data-ui-theme] .ui-notification__toasts {
+  overflow-y: auto;
+  padding: var(--space-2xs);
+  overscroll-behavior: contain;
+}
+
+.ui-shell[data-ui-theme] .ui-notification__toast {
+  background: var(--color-bg-panel);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 64rem) {
+  .ui-shell[data-ui-theme] :is(.ui-notification__panel, .ui-notification__toasts) {
+    --notices-top: calc(2 * var(--shell-header-height) + var(--space-xs));
+  }
+}
+
+@media (max-width: 54rem) {
+  .ui-shell[data-ui-theme] .ui-notification__panel + .ui-notification__toasts:focus-within {
+    inset-block-start: auto;
+  }
+}
+
+@media (max-height: 32rem) {
+  .ui-shell[data-ui-theme] .ui-notification__panel {
+    overflow-y: auto;
+  }
+
+  .ui-shell[data-ui-theme] .ui-notification__list {
+    overflow: visible;
+  }
+}

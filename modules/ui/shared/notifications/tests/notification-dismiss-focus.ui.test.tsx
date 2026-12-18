@@ -13,14 +13,16 @@ const publish = () => view.querySelector<HTMLButtonElement>("#publish-fixture-no
 const bell = () => view.querySelector<HTMLButtonElement>("#application-notification-bell")!;
 const toastDismiss = () => view.querySelector<HTMLButtonElement>('.ui-notification__toast [aria-label="Dismiss notification"]')!;
 
-function Fixture() {
+function Fixture({ theme }: { readonly theme?: "light" | "dark" }) {
   const notifications = useNotificationCenter();
   return <>
     <button id="publish-fixture-notification" type="button" onClick={() => notifications.publish({ message: "Sample saved.", tone: "success" })}>Publish</button>
     <button id="open-fixture-panel" type="button" onClick={() => notifications.setPanelOpen(true)}>Open panel</button>
     <button id="switch-fixture-workspace" type="button" onClick={() => notifications.setActiveWorkspaceId("other-workspace")}>Switch workspace</button>
-    <NotificationBell />
-    <NotificationViewport />
+    <main className="ui-shell" data-ui-theme={theme}>
+      <header className="ui-shell__header"><NotificationBell /></header>
+      <div className="ui-shell__main"><NotificationViewport /></div>
+    </main>
   </>;
 }
 
@@ -153,6 +155,60 @@ it("keeps live toast text while the narrow open panel owns the visible controls"
     expect(rules.find(rule => rule.selectorText === otherToast + " .ui-notification__icon-button")?.style.display).toBe("none");
     expect(rules.find(rule => rule.selectorText === adjacent + ":focus-within")?.style.getPropertyValue("inset-block-end")).toBe("var(--space-sm)");
     expect(rules.find(rule => rule.selectorText === adjacent + " .ui-notification__toast:focus-within")?.style.overflow).toBe("auto");
+  } finally {
+    sheet.remove();
+  }
+});
+
+it("leaves notification badge and action colors to the shared forced palette", () => {
+  const sheet = document.createElement("style");
+  sheet.textContent = readFileSync("modules/ui/shared/styles/components/notifications.css", "utf8");
+  document.head.appendChild(sheet);
+  try {
+    const badge = ".ui-shell[data-ui-theme] .ui-notification__badge";
+    const action = ".ui-shell[data-ui-theme] .ui-notification__panel-actions .ui-button";
+    const colors = (rules: CSSRuleList) => Array.from(rules)
+      .filter((rule): rule is CSSStyleRule => rule.type === CSSRule.STYLE_RULE)
+      .filter(rule => rule.selectorText === badge || rule.selectorText.startsWith(action))
+      .filter(rule => ["color", "background", "border-color", "opacity", "outline"]
+        .some(prop => rule.style.getPropertyValue(prop) !== ""))
+      .map(rule => rule.selectorText);
+    const all = sheet.sheet!.cssRules;
+    expect(colors(all)).toEqual([]);
+    const ordinary = Array.from(all)
+      .filter((rule): rule is CSSMediaRule => rule.type === CSSRule.MEDIA_RULE)
+      .filter(rule => rule.media.mediaText === "(forced-colors: none)")
+      .flatMap(rule => colors(rule.cssRules));
+    expect(ordinary).toEqual(expect.arrayContaining([
+      badge, action, action + ":disabled", action + ":enabled:hover", action + ":focus-visible",
+    ]));
+  } finally {
+    sheet.remove();
+  }
+});
+
+it("keeps one live region, focused controls and the same activity while changing appearance", async () => {
+  const sheet = document.createElement("style");
+  sheet.textContent = readFileSync("modules/ui/shared/styles/components/notifications.css", "utf8");
+  document.head.appendChild(sheet);
+  try {
+    await act(async () => bell().click());
+    const close = view.querySelector<HTMLButtonElement>('[aria-label="Close notifications"]')!;
+    const panel = view.querySelector<HTMLElement>(".ui-notification__panel")!;
+    const item = panel.querySelector<HTMLElement>("li")!;
+    const toast = view.querySelector<HTMLElement>('[role="status"]')!;
+    for (const theme of ["light", "dark", undefined] as const) {
+      await act(async () => root.render(<NotificationProvider><Fixture theme={theme} /></NotificationProvider>));
+      expect(view.querySelector(".ui-notification__panel")).toBe(panel);
+      expect(view.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
+      expect(view.querySelector('[role="status"]')).toBe(toast);
+      expect(document.activeElement).toBe(close);
+      expect(panel.querySelector("li")).toBe(item);
+      expect(getComputedStyle(panel).getPropertyValue("overflow-wrap")).toBe(theme ? "anywhere" : "");
+      expect(bell().getAttribute("aria-expanded")).toBe("true");
+    }
+    await act(async () => close.click());
+    expect(document.activeElement).toBe(bell());
   } finally {
     sheet.remove();
   }

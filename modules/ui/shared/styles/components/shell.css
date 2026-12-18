@@ -661,7 +661,7 @@
    Other pages, authored forms and dialogs keep their independent owners. */
 @media (forced-colors: none) {
   /* SavedWindowSurface wraps the manual page. Tint the empty canvas around
-     it without changing the palette of sibling views or notifications. */
+     it without changing the palette of sibling views. */
   .ui-shell[data-ui-theme="light"] {
     --shell-fill: #f2f6fd;
     --shell-page: #fff;
@@ -679,6 +679,7 @@
 
   .ui-shell[data-ui-theme="light"] :is(.ui-shell__header, .ui-shell__sidebar),
   .ui-shell[data-ui-theme="light"] :is(.workspace-gate, .home-page, .settings-page, .security-page, .ui-python-runtime-footer),
+  .ui-shell[data-ui-theme="light"] :is(.ui-notification__panel, .ui-notification__toasts),
   .ui-version-dialog--light {
     color-scheme: light;
     --color-bg-primary: #fff;
@@ -698,6 +699,7 @@
     --color-border-strong: #718099;
     --color-danger: #af2338;
     --color-success: #117442;
+    --color-warning: #944b07;
     --color-info: #084be6;
     --ui-nav-active: #d3e6ff;
     --mark-top: #318dff;
@@ -707,6 +709,7 @@
 
   .ui-shell[data-ui-theme="dark"] :is(.ui-shell__header, .ui-shell__sidebar),
   .ui-shell[data-ui-theme="dark"] :is(.workspace-gate, .home-page, .settings-page, .security-page, .ui-python-runtime-footer),
+  .ui-shell[data-ui-theme="dark"] :is(.ui-notification__panel, .ui-notification__toasts),
   .ui-version-dialog--dark {
     color-scheme: dark;
     --color-bg-primary: #131317;
@@ -726,6 +729,7 @@
     --color-border-strong: #848493;
     --color-danger: #ff8e9c;
     --color-success: #73eba9;
+    --color-warning: #f2c476;
     --color-info: #b49aff;
     --ui-nav-active: #48336e;
     --mark-top: #c69dff;
@@ -735,11 +739,17 @@
 
   .ui-shell[data-ui-theme] :is(.ui-shell__header, .ui-shell__sidebar),
   .ui-shell[data-ui-theme] :is(.workspace-gate, .home-page, .settings-page, .security-page, .ui-python-runtime-footer),
+  .ui-shell[data-ui-theme] .ui-notification__panel,
   .ui-version-dialog:is(.ui-version-dialog--light, .ui-version-dialog--dark) {
     --color-focus-ring: var(--color-accent);
     --color-border-inverse: var(--color-accent);
     color: var(--color-text-primary);
     background: var(--color-bg-subtle);
+  }
+
+  .ui-shell[data-ui-theme] .ui-notification__toasts {
+    --color-focus-ring: var(--color-accent);
+    color: var(--color-text-primary);
   }
 
   .ui-shell[data-ui-theme] .ui-shell__main:has(:is(.home-page, .settings-page, .security-page):not([inert] *)),

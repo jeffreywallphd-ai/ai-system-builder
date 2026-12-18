@@ -14,7 +14,8 @@ The collapsed sidebar retains its own control and accessible application title.
 
 The `data-ui-theme` attribute is present on the shell only for Redesigned.
 Scope its Light and Dark tokens to navigation, the chooser portal,
-the workspace gate, Home, Settings, Managed Security and the Desktop runtime footer. Label the active workspace while another choice is pending.
+the workspace gate, Home, Settings, Managed Security, the Desktop runtime
+footer and notifications. Label the active workspace while another choice is pending.
 The gate pairs its original selection and creation areas at wide widths and
 stacks them when space is limited. Keep the same provider, authorization
 checks, Foundation assets option and current error messages. Keep
@@ -144,3 +145,12 @@ its scroll regions and resize handle; narrow windows use the available width.
 Use the existing palette, spacing, focus and modal layers. Permission dialogs
 retain their original portal/focus behavior. Component checks and builds do not
 replace actual-host viewport and keyboard qualification.
+
+## Notification styles
+
+The notification panel and toast stack own their appearance independently of
+the active route. Keep long messages, activity progress, timestamps and
+dismissal controls reachable in compact windows. Preserve live announcements
+when the panel already displays the message. The existing notification owner
+filters records by workspace and retains running work. Cancellation and retry
+stay with the owning feature.
