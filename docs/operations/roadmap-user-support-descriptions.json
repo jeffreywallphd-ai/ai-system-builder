@@ -10285,6 +10285,69 @@
           "See the separate checks for the shared styling and the full Inventory task."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7880dfb533692ad3f232dc7215bb5fa2edc8106df35f8befbd62a9b359f5dfbc",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The official tool client found the operations listed in the capability map.",
+          "The focused tests checked how the software scores the timed workflows and refusals."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8f6facfe2c97b1f3e60d5a86587036c38f96a53544b53500de84b7a321f86636",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still check the workflows in both apps on the final source and run the final builds."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "10c2528141f07e5588eb79b26df7c3b8e9051642896eb289982ec94494cc05d9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Local tests with test identities and windows checked approval, scope, refusal and withdrawal for the server-based app.",
+          "They also checked how presentation and shared context end after withdrawal."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "c467394bc60a175360877e3e498e8ba211a7dc152b453587fa2bf441fbacd0ff",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still verify the live workflows on both apps."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "5cd2509f0de48bdc9953c40eb904dac848cdccaf1cca1ed4fb78d64147e56e24",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop check now identifies the exact saved System and revision.",
+          "The test checks that the loading screen is hidden while a paired client shows a saved view and returns when the user takes control back."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "46cd87559c7eb1e6ff314d7310418bb0c4bb71da73781629f09a7391107b02d9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still run the packaged app to measure the timing and verify cleanup on Windows."
+        ]
+      }
     }
   ]
 }

@@ -1489,6 +1489,51 @@
         "Synthetic clients only. No real file, deletion, model or account effects.",
         "Shared inventory styling and full task qualification remain separate."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "complete-capability-map",
+      "work_id": "headless-i13-final-capability-contract-20261218",
+      "work_criteria": [
+        "current-headless-capability-and-portfolio-contracts"
+      ],
+      "receipt_digest": "98b86285ebcb41fb42fe665b4ab1b164f2ac4ceb902a0418b43033b3faae1cb7",
+      "review_digest": "d377095c7b30a74a6005211ecd4ab8afc0f2bebd31154542096f65bf2a827f8c",
+      "scope": "Current source contract checks compared the published capability and tool list with actual official SDK discovery. The active portfolio timing and refusal rules passed their focused policy tests.",
+      "limitations": [
+        "The checks cover tool discovery and portfolio scoring. Live paired Desktop and server journeys and final builds require separate results."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "security-final-capability-review",
+      "work_id": "headless-i13-final-permission-controls-20261218",
+      "work_criteria": [
+        "authorized-window-and-client-boundaries"
+      ],
+      "receipt_digest": "372bf0140b284c75d09a98e94f413a79a79dd856ecb6c07a5fedc812a168a928",
+      "review_digest": "6fcba6a1662fd3b852c98d204991568c964d81d5090f30caa4e469a2b998b543",
+      "scope": "Current focused Managed permission and consent checks passed, including approved scope, denied grants, revocation, and presentation delivery and context controls.",
+      "limitations": [
+        "These are focused permission control checks. They do not claim live paired host or end-to-end final qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-desktop-saved-view-selector-recovery",
+      "work_criteria": [
+        "current-saved-system-test-fixture"
+      ],
+      "receipt_digest": "dc2175c1fb5035c17c25710141f66b7146a0f4d54cef1cfecb2b83873c11cff7",
+      "review_digest": "b0787279dcc29017f1f04856790c6fa6ee70793eb458e374369346de89427243",
+      "scope": "Current source checks verified both original packaged fixture definitions, strict types, the saved revision and loading-route assertions, and existing renderer test coverage.",
+      "limitations": [
+        "This work checked the fixture and renderer locally. Current Windows presentation times, owned shutdown, and paired host qualification require separate evidence."
+      ]
     }
   ]
 }
