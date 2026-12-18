@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useId, useState, type ComponentProps } from "react";
 
 import {
   ApplicationIcon,
@@ -95,6 +95,7 @@ function WorkspaceImageGenerationFeature({
   workspaceId?: string;
   workspaceName?: string;
 } = {}) {
+  const faceHelpId = useId();
   const feature = useImageGenerationFeature(
     undefined,
     () => onGenerated?.(),
@@ -117,12 +118,12 @@ function WorkspaceImageGenerationFeature({
 
   return (
     <section
-      className="ui-panel ui-panel--elevated ui-panel--sectioned"
+      className="image-generation-panel ui-panel ui-panel--elevated ui-panel--sectioned"
       aria-label="Image Generation"
     >
       <header className="ui-panel__section-header">
         <PanelHeading icon="image-generation" tone="violet">
-          Image Generation
+          Create images
         </PanelHeading>
       </header>
       <div className="ui-panel__section-body image-generation-workflow ui-stack ui-stack--sm">
@@ -235,11 +236,11 @@ function WorkspaceImageGenerationFeature({
             ) : null}
             {feature.selectedModelRecord ? (
               <p role="note">
-                Selected model status:{" "}
+                The server lists this model as{" "}
                 <strong>{feature.selectedModelRecord.lifecycleStatus}</strong>
                 {!selectedModelDownloaded
                   ? " (reference only; download before generating)."
-                  : " (available locally)."}
+                  : "."}
               </p>
             ) : null}
           </WorkflowStep>
@@ -289,6 +290,7 @@ function WorkspaceImageGenerationFeature({
             <div className="ui-workflow__checkbox-row">
               <input
                 id="image-generation-face-id-enabled"
+                aria-describedby={feature.form.faceIdEnabled ? faceHelpId : undefined}
                 type="checkbox"
                 checked={feature.form.faceIdEnabled}
                 onChange={(event) =>
@@ -302,9 +304,10 @@ function WorkspaceImageGenerationFeature({
             </div>
             {feature.form.faceIdEnabled ? (
               <div className="ui-workflow__subpanel ui-stack ui-stack--sm">
-                <p className="ui-text-muted">
-                  FaceID supports one to three image artifacts. The same
-                  artifact may be reused in multiple slots.
+                <p className="ui-text-muted" id={faceHelpId}>
+                  Choose one to three face references. You can reuse an image.
+                  If you leave the latent source empty, the default ComfyUI
+                  workflow uses the first face reference as the starting image.
                 </p>
                 <div className="ui-workflow__field-grid">
                   {[
@@ -321,6 +324,7 @@ function WorkspaceImageGenerationFeature({
                       <select
                         className="ui-input"
                         id={`image-generation-${key}`}
+                        aria-describedby={faceHelpId}
                         value={String(
                           feature.form[key as keyof typeof feature.form],
                         )}

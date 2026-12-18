@@ -10,6 +10,9 @@ const { secureFetchMock, formFixture } = vi.hoisted(() => ({
 vi.mock("../../../security/secureFetch", () => ({
   secureFetch: secureFetchMock,
 }));
+const selection = vi.hoisted(() => ({
+  record: undefined as { modelRecordId: string; lifecycleStatus: string } | undefined,
+}));
 vi.mock("../hooks/useImageGenerationFeature", () => ({
   useImageGenerationFeature: () => ({
     form: {
@@ -41,7 +44,7 @@ vi.mock("../hooks/useImageGenerationFeature", () => ({
     status: "failed",
     error: "boom",
     requestId: "r1",
-    results: [
+    results: selection.record ? [] : [
       {
         assetId: "a1",
         artifactId: "art1",
@@ -50,7 +53,7 @@ vi.mock("../hooks/useImageGenerationFeature", () => ({
         source: "generated",
       },
     ],
-    sessionGallery: [
+    sessionGallery: selection.record ? [] : [
       {
         id: "g1",
         createdAt: "2026-05-27T00:00:00.000Z",
@@ -81,7 +84,7 @@ vi.mock("../hooks/useImageGenerationFeature", () => ({
     isUnloadModelDisabled: false,
     createPreviewUrl: (k: string) =>
       `/api/artifact/media/view?storageKey=${encodeURIComponent(k)}`,
-    selectedModelRecordId: "",
+    selectedModelRecordId: selection.record?.modelRecordId ?? "",
     setSelectedModelRecordId: vi.fn(),
     refreshModelInventory: vi.fn(),
     modelInventoryLoading: false,
@@ -112,7 +115,7 @@ vi.mock("../hooks/useImageGenerationFeature", () => ({
         inferenceMode: "text-to-image",
       },
     ],
-    selectedModelRecord: undefined,
+    selectedModelRecord: selection.record,
   }),
 }));
 import { ImageGenerationFeature } from "../components/ImageGenerationFeature";
@@ -179,6 +182,30 @@ describe("ImageGenerationFeature", () => {
     expect(c.querySelectorAll(".ui-workflow__step").length).toBeGreaterThan(4);
   });
 
+  it.each(["downloaded", "generated", "validated", "registered"])(
+    "uses the server inventory status and retains the reference warning for %s",
+    async (lifecycleStatus) => {
+      const reference = lifecycleStatus === "registered";
+      const modelRecordId = reference ? "r1" : "d1";
+      const c = document.createElement("div");
+      const root = createRoot(c);
+      const reads = secureFetchMock.mock.calls.length;
+      selection.record = { modelRecordId, lifecycleStatus };
+      try {
+        await act(async () => root.render(<ImageGenerationFeature />));
+        expect(c.querySelector<HTMLSelectElement>("#image-generation-model-record")?.value).toBe(modelRecordId);
+        const notes = Array.from(c.querySelectorAll('[role="note"]'), (note) => note.textContent);
+        const suffix = reference ? " (reference only; download before generating)." : ".";
+        expect(notes).toContain(`The server lists this model as ${lifecycleStatus}${suffix}`);
+        expect(c.textContent).not.toContain("available locally");
+        expect(secureFetchMock.mock.calls).toHaveLength(reads);
+      } finally {
+        selection.record = undefined;
+        await act(async () => root.unmount());
+      }
+    },
+  );
+
   it.each([false, true])("associates every field with its label when FaceID is %s", async (faceIdEnabled) => {
     const c = document.createElement("div");
     document.body.appendChild(c);
@@ -212,6 +239,23 @@ describe("ImageGenerationFeature", () => {
         ["faceIdStructureStrength", "Face structure strength"],
         ["faceIdNoise", "Face noise"],
       );
+      const faceToggle = c.querySelector<HTMLInputElement>('#image-generation-face-id-enabled')!;
+      const helpId = faceToggle.getAttribute("aria-describedby");
+      expect(c.textContent).not.toContain("InstantID");
+      if (faceIdEnabled) {
+        expect(helpId).toBeTruthy();
+        const help = c.querySelector(`[id="${helpId}"]`);
+        expect(help?.textContent?.replace(/\s+/g, " ")).toContain(
+          "If you leave the latent source empty, the default ComfyUI workflow uses the first face reference as the starting image.",
+        );
+        for (const index of [1, 2, 3]) {
+          const choice = c.querySelector(`select[id$="-faceIdArtifactId${index}"]`)!;
+          expect(choice.getAttribute("aria-describedby")).toBe(helpId);
+        }
+      } else {
+        expect(helpId).toBeNull();
+        expect(c.textContent).not.toContain("first face reference");
+      }
       expect(c.querySelectorAll("input, select, textarea")).toHaveLength(fields.length);
       for (const [key, text] of fields) {
         const id = `image-generation-${key}`;

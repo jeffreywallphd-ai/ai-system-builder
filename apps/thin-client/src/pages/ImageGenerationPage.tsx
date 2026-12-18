@@ -6,10 +6,10 @@ export interface WorkspaceScopedImageGenerationPageProps { workspaceId: string; 
 
 export function ImageGenerationPage({ workspaceId, onGenerated, onNavigateToArtifacts, onNavigateToModels }: WorkspaceScopedImageGenerationPageProps) {
   return (
-    <section className="ui-stack ui-stack--sm">
+    <section className="image-generation-page ui-stack ui-stack--sm">
       <PageDashboardHeader
         title="Image Generation"
-        description="Run runtime-backed image generation tasks and track progress to finalized assets."
+        description="Choose a model, describe an image and review the results in this workspace."
         dashboard={
           <ThinClientPageDashboard
             kind="image-generation"
