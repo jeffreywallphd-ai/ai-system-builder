@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import { useId, type FormEvent } from "react";
 
 import type { useModelsFeature } from "../hooks/useModelsFeature";
 import {
@@ -27,13 +27,14 @@ const MODEL_TASK_OPTIONS = [
 
 export function BrowseModelsTab(props: { state: ModelsState }) {
   const s = props.state;
+  const resultsId = useId();
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void s.searchModels();
   };
 
   return (
-    <section className="ui-panel ui-panel--elevated ui-panel--sectioned">
+    <section className="model-catalog ui-panel ui-panel--elevated ui-panel--sectioned">
       <header className="ui-panel__section-header">
         <PanelHeading icon="browse" tone="violet">
           Find Models
@@ -43,18 +44,20 @@ export function BrowseModelsTab(props: { state: ModelsState }) {
         <p>Search Hugging Face for a model, then save its reference or download it for local use.</p>
         <form className="ui-stack ui-stack--sm" onSubmit={submitSearch}>
           <div className="ui-workflow__field-grid">
-            <label className="ui-stack ui-stack--sm">
-              <span><TermWithHint termId="modelSearch">Query</TermWithHint></span>
+            <div className="ui-stack ui-stack--sm">
+              <span className="ui-label"><TermWithHint termId="modelSearch"><label htmlFor={`${resultsId}-query`}>Query</label></TermWithHint></span>
               <input
+                id={`${resultsId}-query`}
                 className="ui-input"
                 value={s.browseQuery}
                 onChange={(event) => s.setBrowseQuery(event.target.value)}
                 placeholder="Model name or organization"
               />
-            </label>
-            <label className="ui-stack ui-stack--sm">
-              <span><TermWithHint termId="modelTaskTag">Task</TermWithHint></span>
+            </div>
+            <div className="ui-stack ui-stack--sm">
+              <span className="ui-label"><TermWithHint termId="modelTaskTag"><label htmlFor={`${resultsId}-task`}>Task</label></TermWithHint></span>
               <select
+                id={`${resultsId}-task`}
                 className="ui-input"
                 value={s.browseTaskTag}
                 onChange={(event) => s.setBrowseTaskTag(event.target.value)}
@@ -65,7 +68,7 @@ export function BrowseModelsTab(props: { state: ModelsState }) {
                 ))}
                 <option value="other">Other...</option>
               </select>
-            </label>
+            </div>
             {s.browseTaskTag === "other" ? (
               <label className="ui-stack ui-stack--sm">
                 <span>Other task tag</span>
@@ -78,9 +81,10 @@ export function BrowseModelsTab(props: { state: ModelsState }) {
                 />
               </label>
             ) : null}
-            <label className="ui-stack ui-stack--sm">
-              <span><TermWithHint termId="modelSearchLimit">Results per page</TermWithHint></span>
+            <div className="ui-stack ui-stack--sm">
+              <span className="ui-label"><TermWithHint termId="modelSearchLimit"><label htmlFor={`${resultsId}-limit`}>Results per page</label></TermWithHint></span>
               <select
+                id={`${resultsId}-limit`}
                 className="ui-input"
                 value={s.browseLimit}
                 onChange={(event) => s.setBrowseLimit(event.target.value)}
@@ -89,7 +93,7 @@ export function BrowseModelsTab(props: { state: ModelsState }) {
                 <option value="25">25</option>
                 <option value="50">50</option>
               </select>
-            </label>
+            </div>
           </div>
           <div className="ui-workflow__actions">
             <button className="ui-button" type="submit" disabled={s.browseState.status === "loading"}>
@@ -104,17 +108,17 @@ export function BrowseModelsTab(props: { state: ModelsState }) {
         ) : null}
 
         <section className="models-feature__card-grid" aria-label="Model search results">
-          {s.browseItems.map((item) => (
+          {s.browseItems.map((item, index) => (
             <article key={item.modelId} className="ui-panel ui-stack ui-stack--sm models-feature__card">
               <strong>{item.displayName}</strong>
-              <p className="models-feature__identifier">{item.modelId}</p>
+              <p className="models-feature__identifier" id={`${resultsId}-${index}`}>{item.modelId}</p>
               {item.description ? <p>{item.description}</p> : null}
               <small>{item.taskTags?.join(", ") ?? "No task tags provided"}</small>
               <small>Downloads: {item.downloads ?? "n/a"} | Likes: {item.likes ?? "n/a"} | License: {item.license ?? "n/a"}</small>
               <small>Inference: {item.inferenceMode ?? "unknown"} | Gated: {item.gated ? "yes" : "no"} | Private: {item.private ? "yes" : "no"}</small>
               <div className="ui-cluster models-feature__card-actions">
-                <button className="ui-button" type="button" disabled={s.saveState.status === "loading"} onClick={() => void s.saveModelReference(item)}>Save</button>
-                <button className="ui-button" type="button" disabled={s.downloadState.status === "loading"} onClick={() => void s.downloadModel(item)}>Download</button>
+                <button className="ui-button" type="button" aria-describedby={`${resultsId}-${index}`} disabled={s.saveState.status === "loading"} onClick={() => void s.saveModelReference(item)}>Save</button>
+                <button className="ui-button" type="button" aria-describedby={`${resultsId}-${index}`} disabled={s.downloadState.status === "loading"} onClick={() => void s.downloadModel(item)}>Download</button>
               </div>
             </article>
           ))}

@@ -9,10 +9,10 @@ export interface WorkspaceScopedPageProps {
 
 export function ModelsPage({ workspaceId }: WorkspaceScopedPageProps) {
   return (
-    <section className="ui-stack ui-stack--sm">
+    <section className="models-page ui-stack ui-stack--sm">
       <PageDashboardHeader
         title="Model Management"
-        description="Find remote model references, manage model asset records, and prepare future training workflows."
+        description="Find models, manage downloads and train a model with a workspace dataset."
         dashboard={
           <DesktopPageDashboard kind="models" workspaceId={workspaceId} />
         }

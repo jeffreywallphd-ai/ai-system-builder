@@ -285,6 +285,57 @@ describe("ModelsFeature", () => {
     expect(client.getModelDetails).not.toHaveBeenCalled();
   });
 
+  it("identifies each result's commands even when two models share a name", async () => {
+    const client = createClientDouble();
+    const ids = ["north/support", "south/support"];
+    client.browseModels.mockResolvedValue({
+      models: ids.map((modelId) => ({
+        provider: "huggingface",
+        modelId,
+        displayName: "Support",
+        description: "<em>Plain text</em>",
+      })),
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mountedRoot = root;
+    mountedContainer = container;
+    await act(async () => {
+      root.render(<ModelsFeature client={client as never} workspaceId="workspace-a" />);
+      await flushUi();
+    });
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      await flushUi();
+    });
+    const fields = Array.from(container.querySelectorAll<HTMLInputElement | HTMLSelectElement>(".model-catalog input, .model-catalog select"));
+    expect(fields.map(field => field.labels?.[0]?.textContent)).toEqual(["Query", "Task", "Results per page"]);
+    for (const field of fields) {
+      const label = field.labels![0]!;
+      expect(label.control).toBe(field);
+      expect(label.querySelector("button")).toBeNull();
+      expect(label.closest(".ui-glossary-term")?.querySelector("button")?.type).toBe("button");
+    }
+    const results = container.querySelectorAll(".model-catalog article");
+    expect(results).toHaveLength(2);
+    results.forEach((result, index) => {
+      const identifier = result.querySelector(".models-feature__identifier")!;
+      expect(identifier.textContent).toBe(ids[index]);
+      expect(result.textContent).toContain("<em>Plain text</em>");
+      expect(result.querySelector("em")).toBeNull();
+      const actions = Array.from(result.querySelectorAll("button"));
+      expect(actions.map((action) => action.textContent)).toEqual(["Save", "Download"]);
+      for (const action of actions) {
+        expect(document.getElementById(action.getAttribute("aria-describedby")!)).toBe(identifier);
+      }
+    });
+    expect(client.browseModels).toHaveBeenCalledTimes(1);
+    expect(client.downloadModel).not.toHaveBeenCalled();
+    expect(client.saveModelReference).not.toHaveBeenCalled();
+    expect(client.trainModel).not.toHaveBeenCalled();
+  });
+
   it("runs each browse search request", async () => {
     const client = createClientDouble();
     const container = document.createElement("div");

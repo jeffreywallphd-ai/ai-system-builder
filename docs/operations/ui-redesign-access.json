@@ -899,8 +899,8 @@
         "BrowseModelsTab.input(onChange=s.setBrowseOtherTaskTag,required)": 1,
         "BrowseModelsTab.select(onChange=s.setBrowseLimit)": 1,
         "BrowseModelsTab.button[type=submit](disabled)": 1,
-        "BrowseModelsTab.button[type=button](disabled,onClick=s.saveModelReference)": 1,
-        "BrowseModelsTab.button[type=button](disabled,onClick=s.downloadModel)": 1,
+        "BrowseModelsTab.button[type=button](aria-describedby,disabled,onClick=s.saveModelReference)": 1,
+        "BrowseModelsTab.button[type=button](aria-describedby,disabled,onClick=s.downloadModel)": 1,
         "BrowseModelsTab.button[type=button](disabled,onClick=s.searchPreviousPage)": 1,
         "BrowseModelsTab.span[feedback](aria-live)": 1,
         "BrowseModelsTab.button[type=button](disabled,onClick=s.searchNextPage)": 1

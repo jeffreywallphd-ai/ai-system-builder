@@ -77,6 +77,17 @@ Focused controller and native-event tests are in
 Vite checks qualify this feature; they do not qualify a complete real host,
 provider, model, OCR or the deferred combined roadmap suite.
 
+# Model search
+
+Use explicit labels for Query, Task and Results per page. Their glossary
+buttons have separate names and must never intercept a click on the caption.
+
+Build > Models opens Model Management for the selected workspace. Find Models,
+Manage Models and Train Model keep their existing tabs. Each search result uses
+its visible model ID as the accessible description for Save and Download so the
+same actions can be distinguished across repeated model names. An explicit
+action still uses the original result and workspace.
+
 # Training field labels
 
 Training inputs use stable per-form IDs and explicit native labels. Glossary
