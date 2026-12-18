@@ -877,12 +877,15 @@
         "images"
       ],
       "summary": {
-        "ImageGenerationResults.button[type=button](onClick=setMaximizedAsset)": 3,
+        "GeneratedPreview.p[role=alert]": 2,
+        "GeneratedPreview.button[type=button](onClick=setMaximized)": 1,
+        "GeneratedPreview.img(onError=setFailed)": 1,
+        "GeneratedPreview.ModalDialog(onClose=setMaximized)": 1,
+        "GeneratedPreview.img(onError=setZoomFailed)": 1,
         "ImageGenerationResults.details": 2,
         "ImageGenerationResults.summary": 2,
         "ImageGenerationResults.p[role=status]": 1,
-        "ImageGenerationResults.p[feedback]": 1,
-        "ImageGenerationResults.div[role=dialog]": 1
+        "ImageGenerationResults.p[feedback]": 1
       }
     },
     {

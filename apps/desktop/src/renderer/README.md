@@ -181,6 +181,12 @@ retired callbacks cannot replace it. The cache retains at most eight workspaces
 and 128 KiB of serialized known form fields per draft. It copies each snapshot
 and never caches task success, errors or preview URLs.
 
+Results use the already supplied object URL for the current and previous
+images. When the browser cannot display an image, only that preview becomes
+unavailable. The existing artifact metadata and task state remain accessible.
+The shared dialog displays the selected image without another service request.
+Closing it by button, backdrop or Escape returns focus to the preview button.
+
 The cache adds no prompt to browser or disk storage. Full reload retains the
 existing opaque task-ID recovery, which reads the actual task again. Unsent form
 text is not preserved after a process reload. The focused image-hook remount

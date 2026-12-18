@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+
+import { ModalDialog } from "../../../../../../../modules/ui/shared/components/ModalDialog";
 
 import { LoadingSpinner } from "../../../components/ui/LoadingSpinner";
 import type {
@@ -7,6 +9,89 @@ import type {
   ImageGenerationSessionGeneration,
   ImageGenerationUiStatus,
 } from "../hooks/useImageGenerationFeature";
+
+function GeneratedPreview({
+  src,
+  label,
+  style,
+}: {
+  src: string;
+  label: string;
+  style: CSSProperties;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const notice = useRef<HTMLParagraphElement>(null);
+  const restoreTrigger = useRef(false);
+  const [failed, setFailed] = useState<{ ownedFocus: boolean }>();
+  const [maximized, setMaximized] = useState<string>();
+  const [zoomFailed, setZoomFailed] = useState(false);
+
+  // Keep the trigger mounted so the shared dialog can return focus on replacement.
+  // Only the exact current image owns its decode state and expanded view.
+  useLayoutEffect(() => {
+    const previous = notice.current;
+    restoreTrigger.current = !!previous && previous.ownerDocument.activeElement === previous;
+    setFailed(undefined);
+    setZoomFailed(false);
+    setMaximized(undefined);
+  }, [src]);
+
+  // Wait for the shared dialog's focus cleanup. A different selection or modal wins.
+  useEffect(() => {
+    const restore = failed?.ownedFocus ?? restoreTrigger.current;
+    restoreTrigger.current = false;
+    const target = failed ? notice.current : trigger.current;
+    if (restore && target && !target.closest("[inert]") &&
+        target.ownerDocument.activeElement === target.ownerDocument.body) {
+      target.focus();
+    }
+  }, [failed]);
+
+  if (failed) {
+    return <p ref={notice} role="alert" tabIndex={-1}>Image preview could not be loaded.</p>;
+  }
+  return (
+    <>
+      <button
+        ref={trigger}
+        className="image-generation-result-card__preview"
+        type="button"
+        onClick={() => setMaximized(src)}
+      >
+        <img
+          key={src}
+          src={src}
+          alt={label}
+          style={style}
+          onError={event => setFailed({
+            ownedFocus: maximized === src || event.currentTarget.ownerDocument.activeElement === trigger.current,
+          })}
+        />
+      </button>
+      {maximized === src ? (
+        <ModalDialog
+          open
+          title="Generated image preview"
+          closeLabel="Close preview"
+          closeOnBackdrop
+          onClose={() => setMaximized(undefined)}
+          dialogClassName="image-generation-maximized__content"
+          bodyClassName="image-generation-maximized__body"
+        >
+          {zoomFailed ? (
+            <p role="alert">Image preview could not be loaded.</p>
+          ) : (
+            <img
+              src={src}
+              alt="Maximized generated result"
+              onError={() => setZoomFailed(true)}
+            />
+          )}
+        </ModalDialog>
+      ) : null}
+    </>
+  );
+}
 
 export function ImageGenerationResults({
   outputs,
@@ -27,9 +112,6 @@ export function ImageGenerationResults({
   previewHeight?: number;
   embedded?: boolean;
 }) {
-  const [maximizedAsset, setMaximizedAsset] = useState<
-    ImageGenerationFinalizedAssetReference | undefined
-  >();
   const isBusy =
     status === "starting" ||
     status === "queued" ||
@@ -47,24 +129,13 @@ export function ImageGenerationResults({
   const renderAssetFigure = (
     asset: ImageGenerationFinalizedAssetReference,
     label: string,
-    canMaximize: boolean,
   ) => (
     <figure
       key={`${asset.assetId}-${asset.artifactId}`}
       className="image-generation-result-card ui-stack ui-stack--xs"
     >
       {asset.previewUrl ? (
-        canMaximize ? (
-          <button
-            className="image-generation-result-card__preview"
-            type="button"
-            onClick={() => setMaximizedAsset(asset)}
-          >
-            <img src={asset.previewUrl} alt={label} style={previewStyle} />
-          </button>
-        ) : (
-          <img src={asset.previewUrl} alt={label} style={previewStyle} />
-        )
+        <GeneratedPreview src={asset.previewUrl} label={label} style={previewStyle} />
       ) : (
         <p>
           {asset.previewStatus === "loading" ? (
@@ -102,7 +173,7 @@ export function ImageGenerationResults({
       {finalizedAssets.length > 0 ? (
         <div className="image-generation-current-result ui-stack ui-stack--sm">
           {finalizedAssets.map((asset) =>
-            renderAssetFigure(asset, "Generated image", true),
+            renderAssetFigure(asset, "Generated image"),
           )}
         </div>
       ) : (
@@ -118,7 +189,7 @@ export function ImageGenerationResults({
                 className="image-generation-session-gallery__item ui-stack ui-stack--xs"
               >
                 {generation.assets.map((asset) =>
-                  renderAssetFigure(asset, "Previous generated image", true),
+                  renderAssetFigure(asset, "Previous generated image"),
                 )}
               </article>
             ))}
@@ -129,40 +200,6 @@ export function ImageGenerationResults({
           </p>
         )}
       </section>
-      {maximizedAsset?.previewUrl ? (
-        <div
-          className="image-generation-maximized"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Generated image preview"
-        >
-          <button
-            className="image-generation-maximized__backdrop"
-            type="button"
-            aria-label="Close preview"
-            onClick={() => setMaximizedAsset(undefined)}
-          />
-          <figure className="image-generation-maximized__content ui-stack ui-stack--sm">
-            <header className="ui-modal-header">
-              <figcaption>Generated image</figcaption>
-              <button
-                className="ui-modal-close"
-                type="button"
-                aria-label="Close preview"
-                onClick={() => setMaximizedAsset(undefined)}
-              >
-                x
-              </button>
-            </header>
-            <div className="image-generation-maximized__body">
-              <img
-                src={maximizedAsset.previewUrl}
-                alt="Maximized generated result"
-              />
-            </div>
-          </figure>
-        </div>
-      ) : null}
       <details>
         <summary>ComfyUI diagnostics</summary>
         <ul>
