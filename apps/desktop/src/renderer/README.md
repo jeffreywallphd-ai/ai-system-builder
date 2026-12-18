@@ -102,6 +102,19 @@ acknowledge the exact record and file choice.
 
 # Training field labels
 
+The Training datasets group lists available Parquet, JSONL, JSON and CSV
+artifacts. The existing file type checks and exact checkbox values still
+control selection. The Training task help follows the chosen task profile.
+Base model options show the current name and provider ID when available.
+The option falls back to the existing inventory record ID when the name
+and provider ID are missing. Duplicate captions also include the record ID
+so the choices remain distinct. Options never include local file paths.
+
+The method list reflects the same guard that controls Start Training. The five
+text tasks allow LoRA, QLoRA and full fine-tuning. Vision tasks allow LoRA and
+full fine-tuning. Diffusion allows LoRA. The selected method remains when
+compatible, and the existing effect selects LoRA after an incompatible change.
+
 Training inputs use stable per-form IDs and explicit native labels. Glossary
 help buttons sit beside each label. A help click does not select a different
 control or submit training. Normal, advanced and publication fields keep their

@@ -3,5 +3,6 @@
 @import "./components/python-runtime-footer.css";
 @import "./components/settings.css";
 @import "./components/dataset-preparation.css";
+@import "./components/model-training.css";
 
 @import "../../../../../modules/ui/shared/styles/forced-colors.css";

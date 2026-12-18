@@ -472,7 +472,10 @@ describe("ModelsFeature", () => {
       "Current backend support: LoRA, QLoRA, and full fine-tuning",
     );
     expect(container.textContent).toContain(
-      "Training datasets (Parquet artifacts)",
+      "Training datasets",
+    );
+    expect(container.textContent).toContain(
+      "Choose compatible Parquet, JSONL, JSON or CSV files.",
     );
     expect(
       container.querySelector(".model-training-workflow__datasets"),

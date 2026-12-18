@@ -25,6 +25,23 @@ function toDatasetOptionLabel(
 
 type ModelTrainingState = ReturnType<typeof useModelTrainingFeature>;
 
+function trainingModelOptions(models: ModelTrainingState["models"]) {
+  const counts = new Map<string, number>();
+  const options = models.map((model) => {
+    const name = model.displayName?.trim();
+    const providerId = model.modelId?.trim();
+    const label = name && providerId ? `${name} · ${providerId}` : name || providerId || model.modelRecordId;
+    const caption = `${label} · ${model.source} · ${model.lifecycleStatus}`.replace(/\s+/g, " ");
+    counts.set(caption, (counts.get(caption) ?? 0) + 1);
+    return { recordId: model.modelRecordId, caption };
+  });
+  return options.map(({ recordId, caption }) => ({
+    recordId,
+    caption,
+    repeated: (counts.get(caption) ?? 0) > 1,
+  }));
+}
+
 function TrainingFieldLabel({ controlId, termId, children }: {
   controlId: string;
   termId: GlossaryTermId;
@@ -41,9 +58,16 @@ function TrainingFieldLabel({ controlId, termId, children }: {
 export function TrainModelTab({ state: s }: { state: ModelTrainingState }) {
   const [showHuggingFaceDefaults, setShowHuggingFaceDefaults] = useState(false);
   const fieldId = useId();
+  const baseModels = trainingModelOptions(s.models);
+  const selectedDuplicate = baseModels.find(
+    (model) => model.repeated && model.recordId === s.baseModelRecordId,
+  );
+  const selectedTask = MODEL_TRAINING_TASK_PROFILE_OPTIONS.find(
+    (option) => option.taskType === s.trainingTask,
+  );
 
   return (
-    <section className="ui-panel ui-panel--elevated ui-panel--sectioned">
+    <section className="model-training ui-panel ui-panel--elevated ui-panel--sectioned">
       <header className="ui-panel__section-header">
         <PanelHeading icon="models" tone="cyan">
           Train Model
@@ -69,23 +93,34 @@ export function TrainModelTab({ state: s }: { state: ModelTrainingState }) {
                 onChange={(event) => s.setBaseModelRecordId(event.target.value)}
               >
                 <option value="">Select model</option>
-                {s.models.map((model) => (
-                  <option key={model.modelRecordId} value={model.modelRecordId}>
-                    {model.displayName} ·{" "}
-                    {model.modelId ?? model.localPath ?? "n/a"} · {model.source}{" "}
-                    · {model.lifecycleStatus}
+                {baseModels.map(({ recordId, caption, repeated }) => (
+                  <option key={recordId} value={recordId}>
+                    {repeated ? `${caption} · ${recordId}` : caption}
                   </option>
                 ))}
               </select>
+              {selectedDuplicate && (
+                <small className="ui-text-muted model-training-workflow__record">
+                  Selected record ID: {selectedDuplicate.recordId}
+                </small>
+              )}
             </div>
 
             <div className="ui-stack ui-stack--sm">
               <span>
                 <TermWithHint termId="trainingDataset">
-                  Training datasets (Parquet artifacts)
+                  <span id={`${fieldId}-datasets`}>Training datasets</span>
                 </TermWithHint>
               </span>
-              <div className="dataset-preparation__artifact-groups model-training-workflow__datasets">
+              <small id={`${fieldId}-formats`} className="ui-text-muted">
+                Choose compatible Parquet, JSONL, JSON or CSV files.
+              </small>
+              <div
+                className="dataset-preparation__artifact-groups model-training-workflow__datasets"
+                role="group"
+                aria-labelledby={`${fieldId}-datasets`}
+                aria-describedby={`${fieldId}-formats`}
+              >
                 <section className="dataset-preparation__artifact-group ui-stack ui-stack--sm">
                   <h4 className="dataset-preparation__group-title">
                     Available datasets
@@ -153,6 +188,7 @@ export function TrainModelTab({ state: s }: { state: ModelTrainingState }) {
                 <select
                   id={`${fieldId}-trainingTask`}
                   className="ui-input"
+                  aria-describedby={selectedTask ? `${fieldId}-task-help` : undefined}
                   value={s.trainingTask}
                   onChange={(event) =>
                     s.setTrainingTask(
@@ -166,12 +202,16 @@ export function TrainModelTab({ state: s }: { state: ModelTrainingState }) {
                     </option>
                   ))}
                 </select>
+                {selectedTask ? (
+                  <small className="ui-text-muted" id={`${fieldId}-task-help`}>{selectedTask.description}</small>
+                ) : null}
               </div>
               <div className="ui-stack ui-stack--sm">
                 <TrainingFieldLabel controlId={`${fieldId}-trainingMethod`} termId="trainingMethod">Method</TrainingFieldLabel>
                 <select
                   id={`${fieldId}-trainingMethod`}
                   className="ui-input"
+                  aria-describedby={!s.allowsQLoRA ? `${fieldId}-method-help` : undefined}
                   value={s.method}
                   onChange={(event) =>
                     s.setMethod(
@@ -180,9 +220,16 @@ export function TrainModelTab({ state: s }: { state: ModelTrainingState }) {
                   }
                 >
                   <option value="lora">LoRA</option>
-                  <option value="qlora">QLoRA</option>
-                  <option value="full-finetune">Full fine-tune</option>
+                  <option value="qlora" disabled={!s.allowsQLoRA}>QLoRA</option>
+                  <option value="full-finetune" disabled={!s.allowsFullTune}>Full fine-tune</option>
                 </select>
+                {!s.allowsQLoRA ? (
+                  <small className="ui-text-muted" id={`${fieldId}-method-help`}>
+                    {s.allowsFullTune
+                      ? "This task supports LoRA and full fine-tuning. QLoRA is unavailable."
+                      : "This task supports LoRA only."}
+                  </small>
+                ) : null}
               </div>
             </div>
           </WorkflowStep>
@@ -513,7 +560,7 @@ export function TrainModelTab({ state: s }: { state: ModelTrainingState }) {
               ) : null}
             </div>
             {s.result?.reviewPending ? (
-              <div className="ui-workflow__actions" aria-label="Trained model review actions">
+              <div className="ui-workflow__actions model-training-workflow__review" aria-label="Trained model review actions">
                 <button
                   className="ui-button"
                   type="button"

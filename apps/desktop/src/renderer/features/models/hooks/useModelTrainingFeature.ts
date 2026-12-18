@@ -233,11 +233,12 @@ export function useModelTrainingFeature(client?: DesktopModelsClient, workspaceI
     void refreshRuntimeModelStatus();
   }, [refreshRuntimeModelStatus]);
 
-  const isMethodSupported = trainingTask === "diffusion-lora"
-    ? method === "lora"
+  const supportsMethod = (choice: typeof method) => trainingTask === "diffusion-lora"
+    ? choice === "lora"
     : isVisionTrainingTask(trainingTask)
-      ? method === "lora" || method === "full-finetune"
+      ? choice === "lora" || choice === "full-finetune"
       : true;
+  const isMethodSupported = supportsMethod(method);
 
   const datasetArtifactIds = useMemo(() => selectedDatasetArtifactIds, [selectedDatasetArtifactIds]);
 
@@ -678,6 +679,8 @@ export function useModelTrainingFeature(client?: DesktopModelsClient, workspaceI
     reviewActionInFlight,
     saveTrainedModel,
     discardTrainedModel,
+    allowsQLoRA: supportsMethod("qlora"),
+    allowsFullTune: supportsMethod("full-finetune"),
     isMethodSupported,
     submitTraining,
   };

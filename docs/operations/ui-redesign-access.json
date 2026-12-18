@@ -86,6 +86,10 @@
       "scope": "Desktop model records. Verify a fresh confirmation clears file removal and the typed value. A pending acknowledgement must not affect a replacement dialog. Keep refusal, retry and exact record checks on synthetic clients."
     },
     {
+      "source": "apps/desktop/src/renderer/features/models/tests/model-training-observation.unit.test.tsx",
+      "scope": "Desktop training setup. Check each supported task, method and dataset selection, preserving the existing fallback and review controls without launching training."
+    },
+    {
       "source": "dev-tools/scripts/qualification/tests/context-ui-transports-storage.ui.test.tsx",
       "scope": "Context transports. Check the existing task owner during save and reopen through Desktop and browser clients. Verify the saved bytes and confirm the synthetic runtime leaves no pending or retrying tasks."
     },
@@ -966,9 +970,10 @@
       ],
       "summary": {
         "TrainModelTab.select(onChange=s.setBaseModelRecordId)": 1,
+        "TrainModelTab.div[role=group](aria-describedby)": 1,
         "TrainModelTab.input[type=checkbox](onChange=s.setSelectedDatasetArtifactIds)": 1,
-        "TrainModelTab.select(onChange=s.setTrainingTask)": 1,
-        "TrainModelTab.select(onChange=s.setMethod)": 1,
+        "TrainModelTab.select(aria-describedby,onChange=s.setTrainingTask)": 1,
+        "TrainModelTab.select(aria-describedby,onChange=s.setMethod)": 1,
         "TrainModelTab.input(onChange=s.setNumEpochs)": 1,
         "TrainModelTab.input(onChange=s.setMaxSteps)": 1,
         "TrainModelTab.input(onChange=s.setBatchSize)": 1,

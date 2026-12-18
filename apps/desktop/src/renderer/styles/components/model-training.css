@@ -1,0 +1,105 @@
+/* Desktop training fields retain their native order, visibility and action owners. */
+.ui-shell[data-ui-theme] .model-training-workflow :is(.ui-workflow__field-grid, .model-training-workflow__datasets) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .model-training-workflow__datasets .dataset-preparation__checkbox-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: var(--space-sm);
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .model-training-workflow .ui-glossary-term {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  align-items: start;
+}
+
+.ui-shell[data-ui-theme] .model-training-workflow .ui-glossary-term > .ui-workflow__checkbox-row {
+  min-inline-size: 0;
+  line-height: 1.5;
+}
+
+.ui-shell[data-ui-theme] .model-training-workflow :is(input.ui-input, select.ui-input) {
+  inline-size: 100%;
+  min-block-size: 2.625rem;
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .model-training-workflow .ui-workflow__status {
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .model-training-workflow .ui-workflow__actions {
+  padding: var(--space-md);
+  gap: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .model-training-workflow .ui-workflow__actions > p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+@container data-page (max-width: 28rem) {
+  .ui-shell[data-ui-theme] .model-training-workflow .ui-workflow__actions .ui-button {
+    flex: 1 1 100%;
+  }
+}
+
+.model-training-workflow .ui-workflow__step:has(.model-training-workflow__datasets) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.model-training-workflow .ui-workflow__step:has(.model-training-workflow__datasets) > .ui-stack > select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.model-training-workflow__record {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .model-training-workflow__datasets .ui-type-badge {
+    color: var(--color-accent);
+    background: var(--color-bg-panel);
+    border-color: currentColor;
+    box-shadow: none;
+  }
+
+  .ui-shell[data-ui-theme] .model-training-workflow__datasets .ui-type-badge--green {
+    color: var(--color-success);
+  }
+
+  .ui-shell[data-ui-theme] .model-training-workflow__datasets .ui-type-badge--amber {
+    color: var(--color-warning);
+  }
+
+  .ui-shell[data-ui-theme] .model-training-workflow .ui-workflow__actions > .ui-button:enabled {
+    color: var(--color-accent);
+    background: var(--color-bg-panel);
+    border-color: var(--color-accent);
+  }
+
+  .ui-shell[data-ui-theme] .model-training-workflow .ui-workflow__actions > .ui-button:enabled:hover {
+    background: var(--color-bg-hover);
+  }
+
+  .ui-shell[data-ui-theme] .model-training-workflow .ui-workflow__actions > .ui-button:first-of-type:enabled {
+    color: var(--color-text-inverse);
+    background: var(--color-bg-accent);
+  }
+  .ui-shell[data-ui-theme] .model-training-workflow .model-training-workflow__review > .ui-button:last-of-type:enabled {
+    color: var(--color-danger);
+    border-color: currentColor;
+    background: var(--color-bg-panel);
+  }
+}

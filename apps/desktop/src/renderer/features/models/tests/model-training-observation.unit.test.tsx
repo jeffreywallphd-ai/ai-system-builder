@@ -62,13 +62,18 @@ function TrainingProbe({ client, workspace = "workspace-a" }: { client: DesktopM
   return <NotificationTestHarness><TrainModelTab state={training} /></NotificationTestHarness>;
 }
 function TrainingShell(props: { client: DesktopModelsClient; workspace?: string }) { return <TaskObservationProvider><TrainingProbe {...props}/></TaskObservationProvider>; }
-async function mountTraining(client: DesktopModelsClient) {
+async function mountTraining(client: DesktopModelsClient, includeMoreFormats = false) {
   (window as any).desktopApi = {
     readApplicationSettings: async () => ({ ok: true, value: { values: [] } }),
     readPythonRuntimeStatus: async () => ({ ok: true, value: { healthy: true, activeTaskCount: 0 } }),
     browseArtifacts: vi.fn(async () => ({ ok: true, value: [
       { artifactId: "support-train", storageKey: "datasets/support-train.parquet", originalName: "support-train.parquet", artifactFamily: "dataset", mediaType: "application/vnd.apache.parquet" },
       { artifactId: "support-validation", storageKey: "datasets/support-validation.jsonl", originalName: "support-validation.jsonl", artifactFamily: "dataset", mediaType: "application/x-ndjson" },
+      ...(includeMoreFormats ? [
+        { artifactId: "examples-json", storageKey: "datasets/opaque", originalName: "examples", mediaType: "application/json" },
+        { artifactId: "examples-csv", storageKey: "datasets/examples.CSV", mediaType: "application/octet-stream" },
+        { artifactId: "unsupported", storageKey: "datasets/inert.png", mediaType: "image/png" },
+      ] : []),
     ] })),
   };
   container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
@@ -119,6 +124,132 @@ it("keeps native training label identities separate across mounted forms", async
     expect(document.getElementById(field.labels![0].htmlFor)).toBe(field);
   }
   expect(client.trainModel).not.toHaveBeenCalled();
+});
+
+it("keeps base model paths private and retains the exact selectable record identities", async () => {
+  const local = { ...baseModel, modelId: undefined, displayName: "Named base", localPath: "synthetic-private-location" };
+  const unnamed = { ...local, modelRecordId: "second-base", displayName: "" };
+  const client = trainingClient({ listModels: vi.fn(async () => [local, unnamed]) });
+  await mountTraining(client);
+  const field = trainingField("Base model", "select");
+  expect([...field.options].map(option => option.value)).toEqual(["", local.modelRecordId, unnamed.modelRecordId]);
+  expect(field.options[1]!.textContent).toContain("Named base");
+  expect(field.options[1]!.textContent).not.toContain(local.modelRecordId);
+  expect(field.options[2]!.textContent).toContain(unnamed.modelRecordId);
+  expect(field.textContent).not.toContain(local.localPath);
+  await act(async () => changeTraining(field, unnamed.modelRecordId));
+  expect(training.baseModelRecordId).toBe(unnamed.modelRecordId);
+  expect(field.parentElement?.querySelector(".model-training-workflow__record")).toBeNull();
+  expect(client.trainModel).not.toHaveBeenCalled();
+});
+
+it.each([undefined, "example/shared"])(
+  "disambiguates matching model captions for provider %s without exposing local paths",
+  async (modelId) => {
+    const models = ["first", "second"].map((key) => ({
+      ...baseModel,
+      displayName: "Same base",
+      modelRecordId: `record.${key}`,
+      modelId,
+      localPath: `private-location-${key}`,
+      metadata: { localDirectory: `private-location-${key}`, revision: key },
+    }));
+    const client = trainingClient({ listModels: vi.fn(async () => models) });
+    await mountTraining(client);
+    const field = trainingField("Base model", "select");
+    expect(Array.from(field.options, option => option.value)).toEqual(["", "record.first", "record.second"]);
+    expect(field.textContent).not.toContain("private-location");
+    for (const [index, row] of models.entries()) {
+      const caption = field.options[index + 1]!.textContent!;
+      expect(caption).toContain("Same base");
+      expect(caption).toContain(row.modelRecordId);
+      expect(caption).not.toContain(models[1 - index]!.modelRecordId);
+      await act(async () => changeTraining(field, row.modelRecordId));
+      expect(training.baseModelRecordId).toBe(row.modelRecordId);
+      expect(field.value).toBe(row.modelRecordId);
+      const selected = field.parentElement?.querySelector(".model-training-workflow__record");
+      expect(selected?.textContent).toBe(`Selected record ID: ${row.modelRecordId}`);
+      expect(selected?.textContent).not.toContain("private-location");
+    }
+    expect(client.trainModel).not.toHaveBeenCalled();
+  },
+);
+
+it("associates dataset formats and task guidance without changing selection or starting work", async () => {
+  const client = trainingClient();
+  await mountTraining(client);
+  const group = container!.querySelector<HTMLElement>('.model-training-workflow__datasets[role="group"]')!;
+  expect(document.getElementById(group.getAttribute("aria-labelledby")!)?.textContent).toBe("Training datasets");
+  expect(document.getElementById(group.getAttribute("aria-describedby")!)?.textContent).toContain("Parquet, JSONL, JSON or CSV");
+  const field = trainingField("Training task", "select");
+  expect(field.options.length).toBe(9);
+  const id = field.getAttribute("aria-describedby")!;
+  const descriptions = new Set<string>();
+  field.focus();
+  for (const option of Array.from(field.options)) {
+    await act(async () => changeTraining(field, option.value));
+    expect(document.activeElement).toBe(field);
+    expect(field.getAttribute("aria-describedby")).toBe(id);
+    expect(field.value).toBe(option.value);
+    const text = document.getElementById(id)?.textContent?.trim() ?? "";
+    expect(text.length).toBeGreaterThan(10);
+    descriptions.add(text);
+  }
+  expect(descriptions.size).toBe(9);
+  expect(training.selectedDatasetArtifactIds).toEqual([]);
+  expect(client.trainModel).not.toHaveBeenCalled();
+});
+
+it("preserves the supported formats and exact selected dataset identities", async () => {
+  const client = trainingClient();
+  await mountTraining(client, true);
+  const items = Array.from(container!.querySelectorAll<HTMLInputElement>('input[name="training-dataset"]'));
+  expect(items.map(item => item.value)).toEqual(["support-train", "support-validation", "examples-json", "examples-csv"]);
+  expect(items.every(item => !item.checked)).toBe(true);
+  await act(async () => { items[3]!.click(); items[2]!.click(); });
+  expect(training.selectedDatasetArtifactIds).toEqual(["examples-csv", "examples-json"]);
+  expect(trainingButton("Start Training").disabled).toBe(false);
+  expect(client.trainModel).not.toHaveBeenCalled();
+});
+
+it("keeps the stable task and method order and all supported combinations without starting work", async () => {
+  const client = trainingClient();
+  await mountTraining(client);
+  await selectTrainingInputs();
+  const task = trainingField("Training task", "select");
+  const method = trainingField("Method", "select");
+  expect(task.compareDocumentPosition(method) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(method.value).toBe("lora");
+  expect(task.value).toBe("llm-instruction");
+  const ids = Array.from(task.options, option => option.value);
+  expect(ids).toEqual(["llm-instruction", "llm-classification", "llm-extraction", "llm-embedding",
+    "llm-reranker", "diffusion-lora", "vision-classification", "vision-detection", "vision-segmentation"]);
+  const methods = ["lora", "qlora", "full-finetune"];
+  for (const id of ids) {
+    const allowed = id === "diffusion-lora" ? ["lora"] : id.startsWith("vision-") ? ["lora", "full-finetune"] : methods;
+    for (const previous of methods) {
+      await act(async () => changeTraining(task, "llm-instruction"));
+      await act(async () => changeTraining(method, previous));
+      expect(method.value).toBe(previous);
+      task.focus();
+      await act(async () => changeTraining(task, id));
+      expect(document.activeElement).toBe(task);
+      expect(Array.from(method.options, option => option.value)).toEqual(methods);
+      expect(Array.from(method.options).filter(option => !option.disabled).map(option => option.value)).toEqual(allowed);
+      expect(method.value).toBe(allowed.includes(previous) ? previous : "lora");
+      expect(training.method).toBe(method.value);
+      const helpId = method.getAttribute("aria-describedby");
+      if (allowed.length === methods.length) {
+        expect(helpId).toBeNull();
+      } else {
+        expect(document.getElementById(helpId!)?.textContent).toBe(allowed.length === 1
+          ? "This task supports LoRA only."
+          : "This task supports LoRA and full fine-tuning. QLoRA is unavailable.");
+      }
+      expect(trainingButton("Start Training").disabled).toBe(false);
+      expect(client.trainModel).not.toHaveBeenCalled();
+    }
+  }
 });
 
 it("opens field help without changing or submitting the training configuration", async () => {
