@@ -667,6 +667,38 @@
         "reviewDigest": "9cea692b387153c3d3b24d408e986b6da84caef6f601ec97903ab2edf8577b7f",
         "workId": "ui-redesign-model-search"
       }
+    },
+    {
+      "areas": [
+        "Current record identity, long names, unavailable files, filtered inventory and diagnostics",
+        "Explicit file reads, refusal, retry, validation, publication, download and stale responses",
+        "Typed confirmation on Desktop and record-only confirmation on Managed, keyboard traversal, compact dialogs and theme contrast"
+      ],
+      "chunkId": "model-inventory",
+      "completedAt": "2026-12-18T15:24:56Z",
+      "criteriaIds": [
+        "inventory",
+        "security-models"
+      ],
+      "documentation": [
+        "Updated the shared styling guide, Desktop styling decision and corresponding context pack. Earlier owner changes cover each host's record controls and the Desktop file choice. The Managed support reference remains separate from task qualification."
+      ],
+      "feedbackAddressed": [],
+      "id": "models-images-model-inventory",
+      "incrementId": "models-images",
+      "summary": "Desktop and Managed now identify each saved model next to its controls. All record details use the selected Light or Dark palette. Managed keeps file lookup and focus with the current model. Desktop starts every fresh file-removal confirmation unchecked.",
+      "tests": [
+        "Five focused checks passed. The eight additional renderer and client files covered 124 cases (29 Node and 95 Vitest), including current identity, acknowledgement, stale responses, denied actions, file availability and deliberate confirmation.",
+        "Offline Chrome ran 48 journeys across both hosts and 336 states from 320 to 1660 pixels. All 112 Light and Dark geometry pairs matched, including forced colors. There was no external request or page error.",
+        "Earlier rehearsals showed focus loss after a denied Managed file read and poor contrast in the Light dialog title. The final checks exercised file refusal, retry and keyboard recovery. The inventory dialogs passed 36 heading and 72 Close icon readings including hover. Six Desktop captions passed 72 contrast readings.",
+        "No real file, account, model, publication or deletion operation was run. Installed hosts, live services, model quality, training, image creation, increment qualification and final testing remain separate."
+      ],
+      "title": "Observe downloads and manage inventory",
+      "workProof": {
+        "receiptDigest": "e6a8b2015956d4a6b53457fa9fda4e97bac3e13d85d9a586ce6859ed3a70cde8",
+        "reviewDigest": "a08e314c80f90ab77ff974a204a18088e34364e6e069cbe91819e2fda3abbad9",
+        "workId": "ui-redesign-model-inventory"
+      }
     }
   ],
   "completion": null,
@@ -1367,6 +1399,13 @@
       "recordedAt": "2026-12-18T13:22:53Z",
       "sequence": 59,
       "taskCompletionDigest": "929a95164767bd3f36ed8cf55864be9df3fba270e74c8a4b46e348f5a95c2d58",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "a8120ec918ac8d86558653b0e9452ada8eaaf9b8b4eec414c3ffeda3d49ed82c",
+      "recordedAt": "2026-12-18T15:24:56Z",
+      "sequence": 60,
+      "taskCompletionDigest": "278b8de7259f6447ce3a2a5cde2f8799c03e06fca03118bef3879fb5a46e6097",
       "type": "chunk-recorded"
     }
   ],
@@ -2253,7 +2292,8 @@
       "allowPendingQualification": false,
       "completedAt": null,
       "completedChunks": [
-        "model-search"
+        "model-search",
+        "model-inventory"
       ],
       "deliverables": [
         "Find and save references (Find and manage models). Restyle task and provider filters, supported paging, results and selection details. Verify empty, rejected, stale and retry states. Saving a reference must not download files.",
@@ -2829,5 +2869,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T13:22:53Z"
+  "updatedAt": "2026-12-18T15:24:56Z"
 }
