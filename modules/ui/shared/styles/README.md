@@ -81,7 +81,9 @@ The native field keeps its label and value. Never display the underlying value.
 Both hosts retain their own prompt, sampler, reference, validation and action
 controls. Use `components/image-workspace.css` for the image form and existing
 result area. Keep readiness, server inventory and resource status distinct.
-Allow Desktop's existing enlarged preview to use up to 80rem.
+Allow Desktop's existing enlarged preview to use up to 80rem. Apply its palette
+to the shared dialog under the document body. Keep the gallery scrollable and
+avoid cropping. A decoding failure belongs only to the affected preview.
 
 Dataset Preparation keeps the four current stages in their original reading
 order. Share its numbered steps,

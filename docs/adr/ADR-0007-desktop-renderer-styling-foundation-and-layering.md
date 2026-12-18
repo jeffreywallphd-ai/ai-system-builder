@@ -78,6 +78,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 - The shared review dialog follows the redesigned host palette in its own portal. Keep controls and row content keyboard accessible at narrow widths. Keep row actions in the scrollable table without covering its data.
 - Link Dataset Review selectors and action groups to their visible dataset or row headers. Keep the table keyboard scrollable. Distinguish waiting for rows from saving edits so pending reads never lock dialog dismissal.
 - Keep dataset preparation in a single ordered sequence. Scope form layout and narrow output fields to the preparation panel without changing any control owner or mounting hidden choices.
+- Reuse the shared Desktop dialog for enlarged result images, with its original keyboard, focus and overlay ownership. Keep image loading and URL cleanup in the host-specific renderer.
 - Dataset Preparation keeps the stable host caption separate from the selected task description. Use local identifiers to connect both with the same picker.
 - The ingestion sequence keeps all three existing stages in one list. At wider widths the final actions can sit beside selection. Keep native file selection, status and task controls in the same source order at every width.
 - Remote source controls keep the original advanced disclosure, provider credential entry, selection and license labels. Use fixed error text for provider access and discovery failures.

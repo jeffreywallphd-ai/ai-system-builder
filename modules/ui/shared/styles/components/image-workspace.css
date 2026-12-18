@@ -107,3 +107,108 @@
     background: var(--color-bg-hover);
   }
 }
+
+/* Images stay bound to their model, session and artifact owners. */
+.ui-shell[data-ui-theme] .image-generation-page :is(.image-generation-current-result, .image-generation-session-gallery, .image-generation-result-card) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.ui-shell[data-ui-theme] .image-generation-page .image-generation-result-card {
+  padding: var(--space-md);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  gap: var(--space-sm);
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .image-generation-page .image-generation-result-card img {
+  max-block-size: min(42rem, 66vh);
+  max-inline-size: 100%;
+  object-fit: contain;
+  margin-inline: auto;
+  background: var(--color-bg-panel);
+  border-color: var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .image-generation-page .image-generation-result-card__preview {
+  min-inline-size: 0;
+  inline-size: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.ui-shell[data-ui-theme] .image-generation-page .image-generation-session-gallery img {
+  max-block-size: 18rem;
+  object-fit: contain;
+}
+
+/* Let the Desktop gallery scroll inside the results step, including in Classic. */
+.image-generation-page .ui-workflow__step:has(.image-generation-session-gallery:not(.image-generation-session-gallery--single)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.image-generation-page .image-generation-session-gallery:not(.image-generation-session-gallery--single) {
+  scrollbar-gutter: auto;
+  grid-auto-columns: minmax(min(100%, 14rem), min(100%, 20rem));
+}
+
+.ui-shell[data-ui-theme] .image-generation-page .image-generation-session-gallery:not(.image-generation-session-gallery--single) {
+  scroll-padding-inline: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .image-generation-page :is(.image-generation-result-card__preview, .image-generation-session-gallery):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay:has(> .image-generation-maximized__content) {
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(0.625rem, 2.5vw, 1.75rem);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .image-generation-maximized__content {
+  inline-size: min(80rem, 100%);
+  max-inline-size: 100%;
+  max-block-size: calc(100dvh - 3.5rem);
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+}
+
+body:has(.ui-shell[data-ui-theme]) .image-generation-maximized__content > .ui-modal-header {
+  padding: var(--space-md);
+  gap: var(--space-sm);
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: none) {
+  body:has(.ui-shell[data-ui-theme]) .image-generation-maximized__content > .ui-modal-header,
+  body:has(.ui-shell[data-ui-theme]) .image-generation-maximized__content > .ui-modal-header h2 {
+    color: var(--color-text-primary);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) .image-generation-maximized__content .ui-modal-close {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-text-secondary);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) .image-generation-maximized__content .ui-modal-close:hover:enabled {
+    background: var(--color-bg-hover);
+  }
+}
+
+body:has(.ui-shell[data-ui-theme]) .image-generation-maximized__body {
+  padding: var(--space-md);
+  align-items: center;
+}
+
+body:has(.ui-shell[data-ui-theme]) .image-generation-maximized__body img {
+  max-block-size: max(9rem, calc(100dvh - 12rem));
+  max-inline-size: 100%;
+  object-fit: contain;
+}
