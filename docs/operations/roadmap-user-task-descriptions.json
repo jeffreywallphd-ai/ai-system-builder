@@ -4668,6 +4668,141 @@
           "Explain missing dependencies or refused access and preserve the existing deletion confirmation."
         ]
       }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "record_id": "model-catalog",
+      "source_definition_digest": "2389fe0643881fb9e3c86e2309317d3cb81f128b8a6ec0cfb30a44d087ae1990",
+      "user_description": {
+        "title": "Find and manage models",
+        "purpose": "Choose the right model and keep track of the files you can use.",
+        "scope": [
+          "Search and inspect models, save a reference or start a download.",
+          "Check progress, warnings and the actions your current app supports."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "record_id": "desktop-training",
+      "source_definition_digest": "f7d0feab35716dc205656360938e5f690742b8fc1559fcfcfeb1a896acdb3eec",
+      "user_description": {
+        "title": "Configure and review training",
+        "purpose": "Set up a training run in Desktop and decide which result to keep.",
+        "scope": [
+          "Review the task, compatible model, dataset, schedule and output choices.",
+          "Follow an active run and explicitly choose whether to save or discard the result."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "record_id": "image-results",
+      "source_definition_digest": "1798741020323f4963f8506bc4d80617e0d98f7415c11baf1ba5f60f4d69d58f",
+      "user_description": {
+        "title": "Create and inspect images",
+        "purpose": "Configure an image request and return to the results saved in your workspace.",
+        "scope": [
+          "Check runtime availability and choose the prompt, model and references.",
+          "Follow progress and recover an unavailable result without starting a duplicate request."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "record_id": "model-search",
+      "source_definition_digest": "832906a61b6ae9ca50ec03eb881df96ceeefa843fe4d5e87e0fd3cc7b61da984",
+      "user_description": {
+        "title": "Find and save references",
+        "purpose": "Use the available filters and check the selected model before taking action.",
+        "scope": [
+          "Tell a failed lookup from a search with no matches.",
+          "Save a reference or download the selected model in a separate step."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "record_id": "model-inventory",
+      "source_definition_digest": "b5fcd3a03ce9e2789f4df98d541f6e4ca1d0bd4c609368d8f6ca010111706513",
+      "user_description": {
+        "title": "Follow model downloads",
+        "purpose": "Recognize the current model and see which actions are available.",
+        "scope": [
+          "Check transfer progress, validation warnings and the files held on this device or server.",
+          "Confirm the exact record before removal. A new Desktop confirmation starts with file removal unchecked."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "record_id": "training-setup",
+      "source_definition_digest": "4533df89ce09ba536e844ccc0464f7075dd079fddd8d0de357c1ad10d1d96031",
+      "user_description": {
+        "title": "Choose training inputs",
+        "purpose": "Set up a supported task with compatible models and data in Desktop.",
+        "scope": [
+          "Check the method, dataset format, training schedule and advanced options.",
+          "Review resource requirements and select an available destination."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "record_id": "training-review",
+      "source_definition_digest": "c8f6d41d45816bb3beaf0b113568640d1105eaf2ab603bd3729969c2b2884f66",
+      "user_description": {
+        "title": "Review a training run",
+        "purpose": "Keep track of the same run when you leave the training tab and return.",
+        "scope": [
+          "Check progress and whether a cancellation was accepted.",
+          "Inspect the private result, then save, retry or discard it explicitly."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "record_id": "generation-input",
+      "source_definition_digest": "6f4f9f34696a55013f15d00cdadc0c1719fa91912b4b19771d324ccd667e563d",
+      "user_description": {
+        "title": "Configure an image",
+        "purpose": "Choose an available model and set up the prompt and input images.",
+        "scope": [
+          "Check runtime requirements and how the selected reference images are used.",
+          "Review the dimensions, sampling settings, seed and output choices before starting."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "record_id": "generation-results",
+      "source_definition_digest": "87d6592c996fd72bc8fcb389713d46406e6982a69a25af3681188e02123f3aae",
+      "user_description": {
+        "title": "Recover and inspect results",
+        "purpose": "Track an image request and reopen the correct result.",
+        "scope": [
+          "Check progress, cancellation and recovery if saving an image fails.",
+          "Distinguish a broken preview from a missing image and return from the enlarged Desktop preview by keyboard."
+        ]
+      }
     }
   ]
 }

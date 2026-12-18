@@ -640,7 +640,7 @@
   "completion": null,
   "completionSuite": "standardande2e",
   "createdAt": "2026-12-17T14:57:18Z",
-  "currentIncrementId": null,
+  "currentIncrementId": "models-images",
   "decisions": [],
   "discovery": {
     "constraints": [
@@ -1304,6 +1304,31 @@
       "recordedAt": "2026-12-18T11:48:19Z",
       "sequence": 54,
       "type": "increment-completed"
+    },
+    {
+      "eventFingerprint": "aecde5e1ac15c8146cb5e26b6a1eae520206885fbe34c7e56a0b778b2978d081",
+      "recordedAt": "2026-12-18T12:38:04Z",
+      "sequence": 55,
+      "type": "increment-started"
+    },
+    {
+      "eventFingerprint": "18fa8c21674e62a613594996bc86e85b6326690f4bea7b7775bef94dbfd16b69",
+      "recordedAt": "2026-12-18T12:38:05Z",
+      "sequence": 56,
+      "type": "increment-research-recorded"
+    },
+    {
+      "eventFingerprint": "07dbfde62cf07bbab0d6901b79f5f35ac6bd53b7fcaabbf00aa0bf713a1f91ed",
+      "recordedAt": "2026-12-18T12:38:07Z",
+      "sequence": 57,
+      "type": "increment-plan-recorded"
+    },
+    {
+      "eventFingerprint": "6a6fc4ed835e2d666491216b83f09516bee06e3b2920294a4f2940c70fe4b70c",
+      "recordedAt": "2026-12-18T12:38:23Z",
+      "sequence": 58,
+      "storyTaskRevisionDigest": "a8998f9bc1d7768d4715d91bdc19767f16ae4fcf274be6ec4cfb597dd1f0e675",
+      "type": "story-tasks-assigned"
     }
   ],
   "increments": [
@@ -2206,11 +2231,175 @@
       "id": "models-images",
       "number": 4,
       "objective": "Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports.",
-      "plan": null,
-      "research": [],
+      "plan": {
+        "assumptions": [
+          "Classic remains the initial default. The UI version switch and separate choice of Light or Dark keep the existing feature mounted.",
+          "The live hosts define actual access and effects. Preserve authorization, transport, storage, runtime and contracts. Existing external model, device and native qualification remain separate."
+        ],
+        "chunks": [
+          {
+            "criteriaIds": [
+              "search",
+              "security-models"
+            ],
+            "id": "model-search",
+            "outcome": "Restyle task and provider filters, supported paging, results and selection details. Verify empty, rejected, stale and retry states. Saving a reference must not download files.",
+            "title": "Find and save references"
+          },
+          {
+            "criteriaIds": [
+              "inventory",
+              "security-models"
+            ],
+            "id": "model-inventory",
+            "outcome": "Keep progress, metadata, validation, warnings, supported files and folder actions, record deletion and diagnostics distinct. Test cancellation, unavailable files and denied changes.",
+            "title": "Observe downloads and manage inventory"
+          },
+          {
+            "criteriaIds": [
+              "training",
+              "security-models"
+            ],
+            "id": "training-setup",
+            "outcome": "Exercise every task family, input selection, approach, schedule, advanced settings, output and resource consent. Keep incompatible choices blocked.",
+            "title": "Choose compatible training inputs"
+          },
+          {
+            "criteriaIds": [
+              "training",
+              "security-models"
+            ],
+            "id": "training-review",
+            "outcome": "Exercise active work after navigation, observation on return, refused cancellation, private results, save, retry and discard. No automatic publish or registration.",
+            "title": "Follow and review training"
+          },
+          {
+            "criteriaIds": [
+              "generation",
+              "security-models"
+            ],
+            "id": "generation-input",
+            "outcome": "Check compatible checkpoints, references, latent inputs, prompts, dimensions, seed, sampling, schedule, output and dependency disclosures. Show unsupported inputs and unavailable runtime.",
+            "title": "Configure an image task"
+          },
+          {
+            "criteriaIds": [
+              "generation",
+              "security-models"
+            ],
+            "id": "generation-results",
+            "outcome": "Exercise queued and running states, navigation, cancel, finalization, preview, registration, retry and exact artifact handoff. Check corrupt output and late completion.",
+            "title": "Recover and inspect results"
+          }
+        ],
+        "completionTests": [
+          "Run both host model feature suites plus Desktop training observation and image interaction tests. Compare finite fixtures for every supported configuration and unsuccessful result. Check narrow and wide search selection, command reachability, keyboard and image decoding.",
+          "Check provider and runtime call counts, stale workspace response handling and missing dependencies without contacting providers or loading models. Existing physical execution and quality qualifications remain separate.",
+          "Bind the five original local criteria to a current candidate and independent review. Reserve the combined standard and end-to-end suite and repository completion gates for the approved final boundary."
+        ],
+        "documentation": [
+          "Update the appropriate renderer notes, shared styling rules, styling decision, context guidance, current action inventory and scoped task evidence."
+        ],
+        "fingerprint": "218a1215ab392370b6cdadffd976572c41dc36667872623c995a9b7723e9b05b",
+        "focusedTests": [
+          "Use controlled Desktop and Managed clients to cover the existing search filters, result navigation, empty and refused lookups, delayed replies and exact save or download requests.",
+          "Check progress after navigation, queued transfers, warnings, cancellation, authorized retry, validation, file visibility and denied actions. Exercise repeated confirmations without touching real files.",
+          "Compare all nine training task configurations, permitted methods, data formats, memory choices, explicit resource decisions and supported destinations. Retain pending work across navigation and verify private review, retry and discard.",
+          "Exercise image input, progress, rejection, cancellation, retry, finalization and existing artifact handoff. Check synthetic valid, corrupt, unavailable and replacement previews, image size, object URL cleanup and focus return.",
+          "Check keyboard access, control labels, compact and wide layout, forced colors, both manual themes, safe Classic fallback and unchanged external operation counts."
+        ],
+        "recordedAt": "2026-12-18T12:38:07Z",
+        "rollback": "Select Classic and restore affected list and workflow views. Keep current downloads, execution owners, task IDs, input and result references, cancellation and review states unchanged.",
+        "steps": [
+          "Clarify identity and action context in each real model browser. Restyle the existing search, filters, metadata and supported paging while keeping active tabs and local drafts.",
+          "Retain the original progress, warnings, ownership, folder and file controls. Verify that a fresh Desktop deletion dialog never inherits an earlier file choice.",
+          "Present compatible training choices, schedules, destinations and review actions in the original sequence. Keep model and dataset identity explicit and avoid exposing private paths.",
+          "Apply the workflow styling to both image pages. Keep current runtime choices, reference controls and explicit actions. Handle failed decodes and support the existing expanded Desktop preview through the shared dialog."
+        ],
+        "summary": "Carry the approved layout into model discovery, resource management, Desktop training and both image workspaces. Preserve exact selection, execution, review and recovery on each host."
+      },
+      "research": [
+        {
+          "recordedAt": "2026-12-18T12:38:05Z",
+          "risks": [
+            "Security-relevant. Preserve the current role, exact model, workspace and execution identities. Treat provider and task output as untrusted text. Avoid exposing private paths in selection captions or raw diagnostics in notices and evidence.",
+            "Display changes must not initiate a transfer, runtime check, file action, training, disclosure, approval or image task. Keep existing host authorization and user choices. Test every destructive path with synthetic records and isolated clients only.",
+            "A stale completion can replace another selection or clear a current draft. Check delayed refusals, exact record labels, existing retirement guards, explicit retry and disposal of temporary previews.",
+            "Dense settings, confirmations and result dialogs need keyboard access, restored focus, visible status and readable controls on compact screens. Keep Classic available and never infer a new capability from the mockups."
+          ],
+          "sources": [
+            {
+              "note": "The six tasks belong to the original three stories and five local criteria. Use the accepted visual direction and preserve capabilities not drawn in the static examples.",
+              "title": "Approved presentation scope",
+              "url": "docs/operations/ui-redesign-plan.json"
+            },
+            {
+              "note": "Use the mounted caller and command matrix for each host. Reconcile only actual source changes and retain all unsupported paths.",
+              "title": "Current owner inventory",
+              "url": "docs/operations/ui-redesign-access.json"
+            },
+            {
+              "note": "Extend the shared component rules and tokens. Preserve Classic and isolate the redesign from user-authored previews.",
+              "title": "Shared presentation",
+              "url": "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md"
+            },
+            {
+              "note": "Preserve the host decision and denial path. Keep private data and credentials out of messages, local preferences and evidence.",
+              "title": "Authorization",
+              "url": "docs/adr/ADR-0015-security-architecture-and-policy-boundaries.md"
+            },
+            {
+              "note": "Keep task and provider filters, page navigation, selection and the distinct actions to save a reference or download files.",
+              "title": "Desktop model browsing",
+              "url": "apps/desktop/src/renderer/features/models/components/BrowseModelsTab.tsx"
+            },
+            {
+              "note": "Keep model details, server file labels, active download indicators and the existing confirmation route. Do not offer Desktop training from this page.",
+              "title": "Managed inventory",
+              "url": "apps/thin-client/src/features/model-management/components/ModelManagementFeature.tsx"
+            },
+            {
+              "note": "Keep local file removal optional, separate from deleting the record. New confirmations must start with a fresh choice. Retain the active record, retry and late-response guards.",
+              "title": "Desktop records",
+              "url": "apps/desktop/src/renderer/features/models/hooks/useModelsFeature.ts"
+            },
+            {
+              "note": "Use supported task, method and dataset choices from the current client. Keep compatibility and schedule decisions with the same owner.",
+              "title": "Training configuration",
+              "url": "apps/desktop/src/renderer/features/models/hooks/useModelTrainingFeature.ts"
+            },
+            {
+              "note": "Follow the existing in-progress, stop, private review, save and discard flows. Preserve refusal and recovery on return.",
+              "title": "Training review",
+              "url": "apps/desktop/src/renderer/features/models/tests/model-training-observation.unit.test.tsx"
+            },
+            {
+              "note": "Retain explicit runtime actions and existing client-side lifecycle. Preserve current results, diagnostics and earlier session images.",
+              "title": "Desktop image workspace",
+              "url": "apps/desktop/src/renderer/features/image-generation/components/ImageGenerationFeature.tsx"
+            },
+            {
+              "note": "Keep the selected server inventory, workspace-bound authenticated preview reads, current cancellation and resource owner.",
+              "title": "Managed image workspace",
+              "url": "apps/thin-client/src/features/image-generation/components/ImageGenerationFeature.tsx"
+            },
+            {
+              "note": "The default workflow uses the first face reference for the starting image when no latent source is supplied. Describe that rule without changing the mapper, dependencies or request.",
+              "title": "Default image workflow",
+              "url": "modules/adapters/runtime/comfyui/comfyUiImageGenerationWorkflowMapper.ts"
+            },
+            {
+              "note": "Use the shared focus, backdrop and keyboard behavior for the existing Desktop image expansion. Keep the manual palette and large preview area.",
+              "title": "Modal ownership",
+              "url": "modules/ui/shared/components/ModalDialog.tsx"
+            }
+          ],
+          "summary": "Desktop owns Find Models, Manage Models and Train Model. Managed has its own browse results, server inventory, selected details, files and diagnostics. Both have Image Generation with different host controls, observation and preview paths. Apply the working shell and workflow styles without merging owners. Keep every approved request, resource decision, refusal and recovery route on its current host."
+        }
+      ],
       "rollback": "Select Classic and restore affected list and workflow views. Keep current downloads, execution owners, task IDs, input and result references, cancellation and review states unchanged.",
-      "startedAt": null,
-      "status": "pending",
+      "startedAt": "2026-12-18T12:38:04Z",
+      "status": "implementing",
       "title": "Find models, train on Desktop and generate images",
       "verification": [
         "Run both host model feature suites plus Desktop training observation and image interaction tests. Compare finite fixtures for every supported configuration and unsuccessful result. Check narrow and wide search selection, command reachability, keyboard and image decoding.",
@@ -2407,7 +2596,7 @@
   },
   "schemaVersion": 1,
   "slug": "ui-redesign",
-  "status": "ready",
+  "status": "executing",
   "storyTaskTracking": {
     "revisions": [
       {
@@ -2551,9 +2740,53 @@
         "recordedAt": "2026-12-18T04:00:05Z",
         "revision": 1,
         "storiesDigest": "e302104b60cb9b0e0d9cf856c74ea5462ca819b087479647194dc8be0b808b5a"
+      },
+      {
+        "approvedScopeDigest": "e028f24312a97719ecfd9e572b7b879ed82dc7c57813522d617cfc191195be48",
+        "assignments": [
+          {
+            "storyId": "model-catalog",
+            "taskDefinitionDigest": "832906a61b6ae9ca50ec03eb881df96ceeefa843fe4d5e87e0fd3cc7b61da984",
+            "taskId": "model-search"
+          },
+          {
+            "storyId": "model-catalog",
+            "taskDefinitionDigest": "b5fcd3a03ce9e2789f4df98d541f6e4ca1d0bd4c609368d8f6ca010111706513",
+            "taskId": "model-inventory"
+          },
+          {
+            "storyId": "desktop-training",
+            "taskDefinitionDigest": "4533df89ce09ba536e844ccc0464f7075dd079fddd8d0de357c1ad10d1d96031",
+            "taskId": "training-setup"
+          },
+          {
+            "storyId": "desktop-training",
+            "taskDefinitionDigest": "c8f6d41d45816bb3beaf0b113568640d1105eaf2ab603bd3729969c2b2884f66",
+            "taskId": "training-review"
+          },
+          {
+            "storyId": "image-results",
+            "taskDefinitionDigest": "6f4f9f34696a55013f15d00cdadc0c1719fa91912b4b19771d324ccd667e563d",
+            "taskId": "generation-input"
+          },
+          {
+            "storyId": "image-results",
+            "taskDefinitionDigest": "87d6592c996fd72bc8fcb389713d46406e6982a69a25af3681188e02123f3aae",
+            "taskId": "generation-results"
+          }
+        ],
+        "authorityRef": "ui-redesign-approved-rollout",
+        "eventFingerprint": "6a6fc4ed835e2d666491216b83f09516bee06e3b2920294a4f2940c70fe4b70c",
+        "incrementId": "models-images",
+        "planDigest": "8561aa654487faae55566dd862049d56894f6a2b567bfde4dded233a56deeab2",
+        "priorDigest": null,
+        "reason": "Map the six approved tasks to their original three stories while preserving every local criterion and the established host boundaries.",
+        "recordedAt": "2026-12-18T12:38:23Z",
+        "revision": 1,
+        "storiesDigest": "affd14e6f42bbf187f71c7550525ac29f0ba4d8b57ade4cc77deed8ec1cef248"
       }
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T11:48:19Z"
+  "updatedAt": "2026-12-18T12:38:23Z"
 }
