@@ -22,7 +22,7 @@ import {assistantAssetPortfolioGoal, checkAssistantAssetReleaseInventory, checkA
   verifyAssistantAssetRuntime} from "./headless-system-workflow-journey";
 import {readAssetSystemSourceIdentity, assertAssetSystemSourceIdentity} from "../asset-system-source-identity.mjs";
 import {startManagedReferenceHost} from "./managed-reference-host";
-import {createManagedSystemProgress} from "./managed-system-progress";
+import {createManagedSystemProgress, ManagedSystemProgressBudgetError} from "./managed-system-progress";
 import {resolveManagedContinuityNpm} from "./managed-system-continuity-journey";
 import {readManagedReferenceHttpFailure} from "./managed-reference-http-error";
 import {PORTFOLIO_FORM_NAME, readSelectedPortfolioAssets} from "./headless-system-portfolio";
@@ -58,7 +58,7 @@ export async function qualifyManagedAssistantWorkflow() {
     process.env.DOCKER_HOST = "npipe:////./pipe/dockerDesktopLinuxEngine";
     report("database"); databaseOperator = await import("./managed-reference-database.mjs");
     database = await databaseOperator.acquireDatabase(root);
-    report("provider-fixture"); providerFixture = await startAssistantWorkflowServer();
+    report("provider-fixture"); providerFixture = await startAssistantWorkflowServer({measureProviderRounds: true});
     const fixtureProtocol = providerFixture.protocol, state = async () => fixtureProtocol.snapshot();
     report("host"); fixture = await startManagedReferenceHost(database.database_reference, {
       headlessAgent: true, headlessBrowser: true, headlessPlanReview: true, headlessBrowserPresentation: true,
@@ -228,6 +228,16 @@ export async function qualifyManagedAssistantWorkflow() {
       }
       fixtureProtocol.tool(name, JSON.stringify(input));
       const next = await boundary(before.revision, deadline);
+      const round = providerFixture?.readRoundTiming(next.revision);
+      if (round) {
+        const category = approvedAssetStep === "edit" ? "approved_edit" : approvedAssetStep === "release-runtime" ? "runtime" :
+          name === "aisb_preview_build_plan" || name === "aisb_request_build_plan_approval" ||
+          name === "aisb_build_plan_approval_status" ? "plan" : name === "aisb_read_system" ? "system_read" : "other";
+        const prefix = "provider_round_" + category;
+        observations[prefix + "_samples"] = (observations[prefix + "_samples"] ?? 0) + 1;
+        for (const [phase, duration] of Object.entries(round))
+          observations[prefix + "_" + phase] = (observations[prefix + "_" + phase] ?? 0) + duration;
+      }
       return actualToolReply(next.result);
     };
     const originalCall: AssetToolCall = (name, input) => callOriginalTool(name, input);
@@ -662,6 +672,7 @@ export async function qualifyManagedAssistantWorkflow() {
   } catch (error) {
     failureKind = error instanceof Error && error.name === "AssertionError" ? "assertion" : "execution-error";
     failureCode = error === assetDurationExceeded ? "qualification.asset-portfolio-latency" :
+      error instanceof ManagedSystemProgressBudgetError ? "qualification.managed-dispatch-budget" :
       error === providerBoundaryTimeout ? "qualification.assistant-provider-boundary" :
       error instanceof AssetWorkflowDiagnosticError ? error.code : readManagedReferenceHttpFailure(error);
     try {await captureUiFailure?.();} catch { /* Bounded advisory facts never replace the original failure. */ }

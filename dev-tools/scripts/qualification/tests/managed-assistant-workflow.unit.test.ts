@@ -1,10 +1,48 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {EventEmitter} from "node:events";
+import {setTimeout as delay} from "node:timers/promises";
+import {startAssistantWorkflowServer} from "../visual-composer/desktop-assistant-workflow-profile";
 import {readManagedAssistantFixtureSelection, receiveManagedAssistantFixtureSelection,
   composeManagedAssistantQualificationFetch, MANAGED_ASSISTANT_WORKFLOW_ARGUMENTS,
   readManagedAssistantObservation, observeManagedAssistantOperation, managedAssistantObservationDeadline,
   type ManagedAssistantBootstrapChannel} from "../visual-composer/managed-assistant-workflow-profile";
+
+test("Managed loopback timing only measures the matching original provider continuation", async () => {
+  const fixture = await startAssistantWorkflowServer({measureProviderRounds: true});
+  const send = (input: unknown[]) => fetch(fixture.selection.url, {
+    method: "POST",
+    headers: {"content-type": "application/json", "x-aisb-qualification": fixture.selection.nonce},
+    body: JSON.stringify({input}), redirect: "error", signal: AbortSignal.timeout(3000),
+  });
+  const pending = async () => {
+    const deadline = performance.now() + 2000;
+    while (!fixture.protocol.snapshot().pending && performance.now() < deadline) await delay(5);
+    assert.ok(fixture.protocol.snapshot().pending);
+    return fixture.protocol.snapshot().revision;
+  };
+  try {
+    const request = send([{role: "user", content: "Read the synthetic fixture."}]);
+    void request.catch(() => {});
+    assert.equal(await pending(), 1);
+    fixture.protocol.tool("aisb_host_describe", "{}");
+    assert.match(await (await request).text(), /qualification-call-1/);
+    assert.equal(fixture.readRoundTiming(2), undefined);
+    await assert.rejects(send([{type: "function_call_output", call_id: "unmatched", output: "{}"}]));
+    assert.equal(fixture.readRoundTiming(2), undefined);
+    const next = send([{type: "function_call_output", call_id: "qualification-call-1", output: '{"ok":true}'}]);
+    void next.catch(() => {});
+    assert.equal(await pending(), 2);
+    assert.equal(fixture.readRoundTiming(3), undefined);
+    const sample = fixture.readRoundTiming(2);
+    assert.ok(sample);
+    assert.deepEqual(Object.keys(sample).sort(), ["continuationMs", "observerDelayMs", "responseFlushMs"]);
+    assert.ok(Object.values(sample).every(value => Number.isInteger(value) && value >= 0));
+    assert.equal(fixture.readRoundTiming(2), undefined);
+    fixture.protocol.text();
+    assert.match(await (await next).text(), /response.completed/);
+  } finally {await fixture.close();}
+});
 
 test("the Managed runtime observation uses the existing original turn cutoff", () => {
   assert.equal(managedAssistantObservationDeadline(10_000), 30_000);

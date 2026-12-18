@@ -4869,6 +4869,12 @@ their original chats. Ordinary provider waits retain the twenty-second
 limit. A timed-out action supplies no confirmation and is never retried.
 The private report also marks the original install owner's entry and return.
 These marks add no proof of delivery or cleanup.
+The private Managed assistant report also measures time to flush a local tool
+response, receive its original app continuation, and observe it in the test.
+The continuation interval includes local transfer and scheduling.
+Only decoded continuations that match the original tool call contribute to the
+numeric totals. The report identifies a stopped dispatch budget explicitly.
+The timed workload, original deadlines, and approval checks still apply.
 
 The Desktop image test observes its original app before it requires an image
 worker. An early refusal can retain bounded app-shutdown facts without claiming

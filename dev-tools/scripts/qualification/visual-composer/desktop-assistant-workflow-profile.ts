@@ -41,18 +41,44 @@ function readFixedAssistantInstallers() {
 export function readAssistantWorkflowInstaller(): typeof installAssistantWorkflowProtocol {return readFixedAssistantInstallers().protocol;}
 export function readAssistantWorkflowLoopbackInstaller(): typeof installAssistantWorkflowLoopback {return readFixedAssistantInstallers().loopback;}
 
+interface ProviderRoundSample {
+  readonly responseFlushMs: number;
+  readonly continuationMs: number;
+  readonly observerDelayMs: number;
+}
+
+interface PendingProviderRound {
+  readonly revision: number;
+  readonly releasedAt: number;
+  flushedAt?: number;
+  continuedAt?: number;
+}
+
 /** One bounded, owned local provider fixture. It has no app/tool executor.
  * Actual tool outputs arrive only in the app's next original provider request. */
-export async function startAssistantWorkflowServer(): Promise<{selection: AssistantWorkflowLoopbackSelection;
-  protocol: AssistantWorkflowProtocol; close(): Promise<void>}> {
+export async function startAssistantWorkflowServer(options: {measureProviderRounds?: boolean} = {}): Promise<{
+  selection: AssistantWorkflowLoopbackSelection;
+  protocol: AssistantWorkflowProtocol;
+  readRoundTiming(revision: number): ProviderRoundSample | undefined;
+  close(): Promise<void>;
+}> {
   const sandbox = {Response, Headers, AbortSignal, TextEncoder, console: {info() {}}} as unknown as AssistantWorkflowGlobal;
   new Script("(" + readAssistantWorkflowInstaller().toString() + ")()", {filename: "fixed-assistant-provider-fixture"})
     .runInNewContext(sandbox, {timeout: 1000});
   const originalProtocol = sandbox.__aisbAssistantQualification!, controlledFetch = sandbox.fetch;
   if (!originalProtocol || typeof controlledFetch !== "function") throw new Error("The controlled provider fixture is unavailable.");
+  const measure = options.measureProviderRounds === true;
+  let round: PendingProviderRound | undefined;
   const protocol: AssistantWorkflowProtocol = Object.freeze({
     snapshot() {return JSON.parse(JSON.stringify(originalProtocol.snapshot())) as ReturnType<AssistantWorkflowProtocol["snapshot"]>;},
-    tool(name: string, args: string) {originalProtocol.tool(name, args);}, text() {originalProtocol.text();},
+    tool(name: string, args: string) {
+      if (!measure) return originalProtocol.tool(name, args);
+      const revision = originalProtocol.snapshot().revision;
+      const releasedAt = performance.now();
+      originalProtocol.tool(name, args);
+      round = {revision, releasedAt};
+    },
+    text() {originalProtocol.text();},
     retireClosedToolTurn() {originalProtocol.retireClosedToolTurn();},
     close() {originalProtocol.close();}, enableDiagnostics() {originalProtocol.enableDiagnostics();},
   });
@@ -75,11 +101,21 @@ export async function startAssistantWorkflowServer(): Promise<{selection: Assist
           total += bytes.length; if (total > 256 * 1024) throw new Error("The fixed request bound was exceeded.");
           chunks.push(bytes);
         }
-        const result = await controlledFetch("https://api.openai.com/v1/responses", {method: "POST",
+        const result = controlledFetch("https://api.openai.com/v1/responses", {method: "POST",
           headers: {authorization: "Bearer synthetic-assistant-workflow-key"}, body: Buffer.concat(chunks).toString("utf8"), signal: control.signal});
-        const body = await result.text();
+        const providerState = measure ? originalProtocol.snapshot() : undefined;
+        if (round && providerState?.pending && providerState.revision === round.revision + 1 && providerState.result !== undefined)
+          round.continuedAt = performance.now();
+        const body = await (await result).text();
         if (Buffer.byteLength(body) > 64 * 1024 || control.signal.aborted) throw new Error("The fixed response is unavailable.");
-        response.writeHead(200, {"content-type": "text/event-stream", "cache-control": "no-store"}); response.end(body);
+        response.writeHead(200, {"content-type": "text/event-stream", "cache-control": "no-store"});
+        if (round && providerState?.pending && providerState.revision === round.revision) {
+          const completed = round;
+          response.once("finish", () => {
+            if (round === completed) completed.flushedAt = performance.now();
+          });
+        }
+        response.end(body);
       } catch {if (!response.destroyed) response.destroy();}
       finally {active = false; response.removeListener("close", abort);}
     })();
@@ -89,7 +125,20 @@ export async function startAssistantWorkflowServer(): Promise<{selection: Assist
   await new Promise<void>((resolve, reject) => {server.once("error", reject); server.listen(0, "127.0.0.1", () => {server.removeListener("error", reject); resolve();});});
   const address = server.address();
   if (!address || typeof address === "string") {server.close(); throw new Error("The owned provider listener is unavailable.");}
-  return {selection: Object.freeze({url: `http://127.0.0.1:${address.port}/provider`, nonce}), protocol,
+  return {
+    selection: Object.freeze({url: `http://127.0.0.1:${address.port}/provider`, nonce}), protocol,
+    readRoundTiming(revision) {
+      if (!round || revision !== round.revision + 1 || round.flushedAt === undefined || round.continuedAt === undefined) return;
+      const {releasedAt, flushedAt, continuedAt} = round;
+      round = undefined;
+      const seenAt = performance.now();
+      if (releasedAt > flushedAt || flushedAt > continuedAt || continuedAt > seenAt) return;
+      return Object.freeze({
+        responseFlushMs: Math.round(flushedAt - releasedAt),
+        continuationMs: Math.round(continuedAt - flushedAt),
+        observerDelayMs: Math.round(seenAt - continuedAt),
+      });
+    },
     async close() {
       if (closed) return;
       closed = true; protocol.close();
