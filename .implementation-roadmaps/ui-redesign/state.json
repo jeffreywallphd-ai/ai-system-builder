@@ -699,6 +699,37 @@
         "reviewDigest": "a08e314c80f90ab77ff974a204a18088e34364e6e069cbe91819e2fda3abbad9",
         "workId": "ui-redesign-model-inventory"
       }
+    },
+    {
+      "areas": [
+        "Six ordered steps, all nine task choices, supported methods, retained defaults and advanced controls",
+        "Base model records, compatible datasets, output naming and explicit destination choices"
+      ],
+      "chunkId": "training-setup",
+      "completedAt": "2026-12-18T16:29:47Z",
+      "criteriaIds": [
+        "training",
+        "security-models"
+      ],
+      "documentation": [
+        "Updated the Desktop renderer guide and control inventory for training inputs. The shared step styling has separate supporting evidence."
+      ],
+      "feedbackAddressed": [],
+      "id": "models-images-training-setup",
+      "incrementId": "models-images",
+      "summary": "Desktop training now shows all four accepted dataset formats and explains which methods each task supports. Repeated model names show a record ID so users can check their selection without exposing a file path.",
+      "tests": [
+        "Six scoped checks passed. The additional Desktop and shared renderer tests covered 132 cases across six files using synthetic clients.",
+        "Offline Chrome covered 24 Desktop journeys and 216 states, including six forced-color journeys. All 72 Light and Dark geometry pairs matched. No outbound requests or page errors were observed.",
+        "Earlier previews found poor badge contrast in Light and a clipped record identifier in Classic. The corrected layout showed the full duplicate record ID at 320 pixels and removed the note for unique selections. All 48 dataset format contrast readings passed.",
+        "No actual training job, model operation, file deletion or publication ran. Runtime, model quality and increment qualification remain separate."
+      ],
+      "title": "Choose compatible training inputs",
+      "workProof": {
+        "receiptDigest": "34cc3592875376061353744d56129d44da8d8c1ef4665ccfc69bb7e5ecd810b5",
+        "reviewDigest": "e5bc95b935cd78f487a82650ef23c4984bb187283ee1894eebad022d7908cee9",
+        "workId": "ui-redesign-training-setup"
+      }
     }
   ],
   "completion": null,
@@ -1406,6 +1437,13 @@
       "recordedAt": "2026-12-18T15:24:56Z",
       "sequence": 60,
       "taskCompletionDigest": "278b8de7259f6447ce3a2a5cde2f8799c03e06fca03118bef3879fb5a46e6097",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "6fd21ffd469386b7ed4162f66e08d3f4a6bbf20fca2a347f6202250ff52c49f1",
+      "recordedAt": "2026-12-18T16:29:47Z",
+      "sequence": 61,
+      "taskCompletionDigest": "3b3ee7f915165a0dbbde045f72f96bca79ab0336b1ca03d2130cb9599fa8c89e",
       "type": "chunk-recorded"
     }
   ],
@@ -2293,7 +2331,8 @@
       "completedAt": null,
       "completedChunks": [
         "model-search",
-        "model-inventory"
+        "model-inventory",
+        "training-setup"
       ],
       "deliverables": [
         "Find and save references (Find and manage models). Restyle task and provider filters, supported paging, results and selection details. Verify empty, rejected, stale and retry states. Saving a reference must not download files.",
@@ -2869,5 +2908,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T15:24:56Z"
+  "updatedAt": "2026-12-18T16:29:47Z"
 }
