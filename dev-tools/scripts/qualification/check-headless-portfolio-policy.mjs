@@ -58,10 +58,11 @@ export function validatePortfolioPolicy(policy) {
   requireCondition(Array.isArray(policy.journeys) && policy.journeys.length === journeyGuards.size, "Use exactly the three declared journeys.");
   const seen = new Set();
   for (const journey of policy.journeys) {
-    const managedAssistantBudget = journey?.id === "asset-to-workspace-release" &&
-      Object.hasOwn(journey, "managed_assistant_maximum_elapsed_ms");
+    const assistantBudgets = journey?.id === "asset-to-workspace-release"
+      ? hosts.filter(host => Object.hasOwn(journey, `${host}_assistant_maximum_elapsed_ms`))
+      : [];
     exactFields(journey, ["id", "goal", ...hostFields, "runtime_guard", "maximum_action_calls", "maximum_elapsed_ms", "outcome_checks", "denial_checks",
-      ...(managedAssistantBudget ? ["managed_assistant_maximum_elapsed_ms"] : [])],
+      ...assistantBudgets.map(host => `${host}_assistant_maximum_elapsed_ms`)],
       "A portfolio journey has unexpected fields.");
     requireCondition(journeyGuards.has(journey.id) && !seen.has(journey.id), "A portfolio journey is unknown or duplicated.");
     seen.add(journey.id);
@@ -72,9 +73,9 @@ export function validatePortfolioPolicy(policy) {
     requireCondition(integer(journey.maximum_action_calls, 1, 256) &&
       Object.values(journey.maximum_elapsed_ms).every(value => integer(value, 10_000, 690_000)),
       "A journey action or time budget is outside the supported range.");
-    requireCondition(!managedAssistantBudget ||
-      integer(journey.managed_assistant_maximum_elapsed_ms, journey.maximum_elapsed_ms.managed, 900_000),
-    "The Managed Asset assistant budget is outside the supported range.");
+    for (const host of assistantBudgets)
+      requireCondition(integer(journey[`${host}_assistant_maximum_elapsed_ms`], journey.maximum_elapsed_ms[host], 900_000),
+        "The Asset assistant budget is outside the supported range.");
     requireCondition(idList(journey.outcome_checks, 3, 8) && idList(journey.denial_checks, 3, 8),
       "A journey needs bounded positive and denial checks.");
     const checks = [...policy.common_checks, ...journey.outcome_checks, ...journey.denial_checks];
@@ -116,8 +117,8 @@ function assess(policy, journey, observation, expectedSourceDigest) {
   if (status === "unavailable") return "unavailable";
   if (!checksRequired.every(check => Object.hasOwn(checks, check) && checks[check] === true) || !observation.elapsed_ms ||
       !observation.action_calls || observation.status_polls === null || observation.clarification_count === null) return "pending";
-  const elapsedLimit = host === "managed" && transport === policy.protocol.assistant_transport
-    ? journey.managed_assistant_maximum_elapsed_ms ?? journey.maximum_elapsed_ms.managed
+  const elapsedLimit = transport === policy.protocol.assistant_transport
+    ? journey[`${host}_assistant_maximum_elapsed_ms`] ?? journey.maximum_elapsed_ms[host]
     : journey.maximum_elapsed_ms[host];
   if (observation.elapsed_ms > elapsedLimit || observation.action_calls > journey.maximum_action_calls ||
       observation.status_polls > policy.maximum_status_polls || observation.clarification_count > policy.maximum_clarifications) return "failed";

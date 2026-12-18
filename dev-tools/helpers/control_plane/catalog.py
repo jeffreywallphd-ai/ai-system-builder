@@ -64580,7 +64580,9 @@ HEADLESS_CAPABILITY_MAP_SCOPE = (*HEADLESS_CAPABILITY_MAP_GUARDS, HEADLESS_CAPAB
 HEADLESS_CAPABILITY_MAP_CHECKS = {"headless-capability-map-contract", "control-plane", "documentation", "agent-support"}
 HEADLESS_CAPABILITY_MAP_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.CapabilityMapRoutingTests"
 HEADLESS_PORTFOLIO_POLICY_GUARDS = {
-    "dev-tools/scripts/qualification/check-headless-portfolio-policy.mjs": ("06692e3723c889364371fcb557ebb611c06fbcfef977251e2bca7477ecca892d", ()),
+    # BEGIN DESKTOP ASSET TIMING POLICY
+    "dev-tools/scripts/qualification/check-headless-portfolio-policy.mjs": ("b05da226ddb0d9fc22d9d7bb74be1572d2dbec9459eda8ac7bc4321f6a1daa5b", ()),
+    # END DESKTOP ASSET TIMING POLICY
 }
 HEADLESS_PORTFOLIO_POLICY_TEST = "dev-tools/scripts/qualification/tests/headless-portfolio-policy.unit.test.mjs"
 HEADLESS_PORTFOLIO_POLICY_DATA = "docs/operations/headless-portfolio-qualification-policy.json"
@@ -64601,6 +64603,49 @@ MANAGED_ASSET_ASSISTANT_TIMING_SCOPE = (
 MANAGED_ASSET_ASSISTANT_TIMING_CHECKS = {
     *HEADLESS_PORTFOLIO_POLICY_CHECKS, "architecture", "managed-assistant-asset-timing-unit", "managed-assistant-journey-types",
 }
+# BEGIN DESKTOP ASSET TIMING SCOPE
+DESKTOP_ASSET_ASSISTANT_TIMING_CASE = "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts"
+DESKTOP_ASSET_ASSISTANT_TIMING_HELPER = "dev-tools/scripts/qualification/visual-composer/desktop-assistant-workflow-profile.ts"
+DESKTOP_ASSET_ASSISTANT_TIMING_TEST = "dev-tools/scripts/qualification/tests/desktop-assistant-workflow-profile.unit.test.ts"
+DESKTOP_ASSET_ASSISTANT_TIMING_SOURCE = "desktop-assistant-asset-timing-unit"
+DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY = "dev-tools/scripts/qualification/visual-composer/desktop-asset-assistant-check.ts"
+DESKTOP_ASSET_ASSISTANT_TIMING_SCOPE = {
+    DESKTOP_ASSET_ASSISTANT_TIMING_CASE, DESKTOP_ASSET_ASSISTANT_TIMING_HELPER,
+    DESKTOP_ASSET_ASSISTANT_TIMING_TEST, DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY,
+    "dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts",
+    MANAGED_ASSET_ASSISTANT_RUNNER, MANAGED_ASSET_ASSISTANT_TIMING_TEST,
+    "dev-tools/scripts/qualification/check-headless-portfolio-policy.mjs",
+    "dev-tools/scripts/qualification/tests/headless-portfolio-policy.unit.test.mjs",
+    "docs/operations/headless-portfolio-qualification-policy.json",
+    "docs/operations/headless-portfolio-qualification-policy.md",
+    "docs/operations/comprehensive-ui-automation-current-census.json",
+    "dev-tools/scripts/qualification/tests/meaningful-journey-reporting.unit.test.ts",
+    "dev-tools/helpers/control_plane/catalog.py",
+    "dev-tools/helpers/tests/test_control_plane_controller_environment.py",
+}
+
+
+def _desktop_asset_assistant_timing_catalog_only(root: Path) -> bool:
+    try:
+        with confined_path(root, "dev-tools/helpers/control_plane/catalog.py").open("rb") as stream:
+            data = stream.read(8 * 1024 * 1024 + 1)
+        if len(data) > 8 * 1024 * 1024:
+            return False
+        source = data.decode("utf-8").replace("\r\n", "\n")
+        for group, indent in (("POLICY", "    "), ("SCOPE", ""), ("PROFILES", "    "), ("ROUTING", "    ")):
+            start = indent + "# " + "BEGIN DESKTOP ASSET TIMING " + group + "\n"
+            end = indent + "# " + "END DESKTOP ASSET TIMING " + group + "\n"
+            if source.count(start) != 1 or source.count(end) != 1:
+                return False
+            before, _, rest = source.partition(start)
+            _, marker, after = rest.partition(end)
+            if not marker:
+                return False
+            source = before + after
+        return hashlib.sha256(source.encode("utf-8")).hexdigest() == "10f4c2a6b0902ab76b8bb7469f0cefad24b2b561c0b4acbc026bf8be65bbd344"
+    except (OSError, UnicodeError, ControlError):
+        return False
+# END DESKTOP ASSET TIMING SCOPE
 HEADLESS_RAG_PORTFOLIO_RUNNER = "dev-tools/scripts/qualification/visual-composer/headless-context-portfolio.mts"
 HEADLESS_RAG_PORTFOLIO_GUARDS = {
     HEADLESS_RAG_PORTFOLIO_RUNNER: ("7ffdf52719dc75d1d01cebd13ec17d5b8c67ca66c73d12e57d784b487f94fc9a", ()),
@@ -64814,6 +64859,18 @@ PUBLISHED_FORM_CHECKS.update({
             "packaged-desktop-ui-takeover.e2e.spec.ts"),
         "timeout": 720,
     },
+    # BEGIN DESKTOP ASSET TIMING PROFILES
+    DESKTOP_ASSET_ASSISTANT_TIMING_SOURCE: {
+        "sources": (DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY,),
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", DESKTOP_ASSET_ASSISTANT_TIMING_TEST),
+        "timeout": 120,
+    },
+    "desktop-assistant-asset-portfolio-actual": {
+        "sources": (),
+        "command": ("--import", "tsx", DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY),
+        "timeout": 1560,
+    },
+    # END DESKTOP ASSET TIMING PROFILES
     "managed-assistant-asset-portfolio-actual": {
         "sources": (MANAGED_ASSET_ASSISTANT_RUNNER,),
         "command": ("--import", "tsx", MANAGED_ASSET_ASSISTANT_RUNNER, "--asset-portfolio"),
@@ -70916,6 +70973,46 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             else:
                 covered[name] = sorted((set(covered[name]) & assistant_type_checks) | related)
 # END ASSISTANT TYPE CHECK ROUTING
+    # BEGIN DESKTOP ASSET TIMING ROUTING
+    # Source work for the explicit Desktop Asset timing profile must not start
+    # a new foreground app. Retain every other check, the complete fixture
+    # compiler, and the original host routes for separate qualification.
+    desktop_timing_source_checks = {"desktop-assistant-journey-protocol", "desktop-assistant-journey-types"}
+    desktop_timing_native_checks = {"desktop-assistant-journey-packaged", "desktop-assistant-asset-portfolio-actual"}
+    if ({DESKTOP_ASSET_ASSISTANT_TIMING_CASE, DESKTOP_ASSET_ASSISTANT_TIMING_TEST, DESKTOP_ASSET_ASSISTANT_TIMING_HELPER} <= set(paths)
+            and set(paths) <= DESKTOP_ASSET_ASSISTANT_TIMING_SCOPE
+            and desktop_timing_source_checks <= explicit_required
+            and desktop_timing_source_checks <= {check["id"] for check in selected}
+            and not (desktop_timing_native_checks | {"focused-tests", "control-plane"}) & explicit_required
+            and ("dev-tools/helpers/control_plane/catalog.py" not in paths or _desktop_asset_assistant_timing_catalog_only(root))
+            and _DeferredSupport(root, (DESKTOP_ASSET_ASSISTANT_TIMING_CASE, DESKTOP_ASSET_ASSISTANT_TIMING_TEST,
+                                        DESKTOP_ASSET_ASSISTANT_TIMING_HELPER, DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY))):
+        selected = [check for check in selected if check["id"] not in desktop_timing_native_checks]
+        if DESKTOP_ASSET_ASSISTANT_TIMING_SOURCE not in {check["id"] for check in selected}:
+            selected.append(next(check for check in checks if check["id"] == DESKTOP_ASSET_ASSISTANT_TIMING_SOURCE))
+        types = next(check for check in selected if check["id"] == "desktop-assistant-journey-types")
+        if DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY not in types["argv"]:
+            types["argv"] = [*types["argv"], DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY]
+        if "dev-tools/helpers/control_plane/catalog.py" in paths:
+            controller = next((check for check in selected if check["id"] == "control-plane"), None)
+            if controller is not None:
+                controller["argv"] = [sys.executable, "-B", "-m", "unittest", "discover", "-s", "dev-tools/helpers/tests",
+                    "-p", "test_control_plane*.py", "-k", "test_control_plane_controller_environment.",
+                    "-k", "test_control_plane_focused."]
+                controller["timeout"] = min(controller["timeout"], 1200)
+        for name in paths:
+            covered[name] = [identity for identity in covered[name] if identity not in desktop_timing_native_checks]
+        for name in (DESKTOP_ASSET_ASSISTANT_TIMING_CASE, DESKTOP_ASSET_ASSISTANT_TIMING_TEST, DESKTOP_ASSET_ASSISTANT_TIMING_HELPER):
+            covered[name] = sorted(set(covered[name]) | desktop_timing_source_checks | {DESKTOP_ASSET_ASSISTANT_TIMING_SOURCE})
+        if DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY in paths:
+            covered[DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY] = sorted(
+                set(covered[DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY]) | {"desktop-assistant-journey-types"})
+        exact_source_ids = {check["id"] for check in selected} - {"focused-tests"}
+        if all(exact_source_ids.intersection(covered[name]) for name in paths):
+            selected = [check for check in selected if check["id"] != "focused-tests"]
+            for name in paths:
+                covered[name] = [identity for identity in covered[name] if identity != "focused-tests"]
+    # END DESKTOP ASSET TIMING ROUTING
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

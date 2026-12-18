@@ -11,7 +11,9 @@ import {readHeadlessPlanReviewAgentResult, readHeadlessPlanStepResult, isHeadles
   readHeadlessSystemTestTaskResult} from "../../../../../modules/contracts/headless";
 import {ASSISTANT_WORKFLOW_SYNTHETIC_KEY, ASSISTANT_WORKFLOW_COMPLETION,
   createAssistantShutdownDiagnosticReader, type AssistantWorkflowLoopbackGlobal} from "../assistant-workflow-protocol";
-import {DESKTOP_ASSISTANT_WORKFLOW_TITLE, requireDesktopAssistantFocusConsent, readAssistantWorkflowLoopbackInstaller,
+import {DESKTOP_ASSISTANT_WORKFLOW_TITLE, DESKTOP_ASSET_ASSISTANT_WORKFLOW_TITLE,
+  requireDesktopAssistantFocusConsent, readAssistantWorkflowLoopbackInstaller,
+  createDesktopAssistantQualificationTiming, DesktopAssistantDispatchBudgetError,
   startAssistantWorkflowServer} from "../desktop-assistant-workflow-profile";
 import {prepareHeadlessDesktopProfile} from "./headless-desktop-fixture";
 import {createFormWorkspace} from "./form-composer-authoring-journey";
@@ -27,10 +29,9 @@ import {PORTFOLIO_FORM_NAME, readSelectedPortfolioAssets} from "../headless-syst
 
 test.use({trace: "off", screenshot: "off", video: "off"});
 
-test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
-  // Observed feature work can exceed 300 seconds on this host. Reserve room
-  // for the unchanged original cleanup proof and its 45-second report bound.
-  test.setTimeout(450_000);
+async function exerciseDesktopAssistantWorkflow(assetProviderPortfolio: boolean, extended: boolean) {
+  const timing = createDesktopAssistantQualificationTiming(assetProviderPortfolio, extended ? "1" : undefined);
+  test.setTimeout(timing.testTimeoutMs);
   let app: ElectronApplication | undefined;
   let launcher: ReturnType<ElectronApplication["process"]> | undefined, cleanupStarted = false;
   let providerFixture: Awaited<ReturnType<typeof startAssistantWorkflowServer>> | undefined;
@@ -43,8 +44,8 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
   const assetDurationExceeded = new Error("The original Asset portfolio exceeded its duration target.");
   let failureCode: string | undefined, failureLocation: string | undefined;
   const observations: Record<string, number> = {};
+  if (timing.dispatchBudgetMs !== undefined) observations.asset_assistant_dispatch_budget_ms = timing.dispatchBudgetMs;
   const processSignals = new Set<string>();
-  const assetProviderPortfolio = process.env.VISUAL_COMPOSER_ASSISTANT_ASSET_PORTFOLIO === "1";
   const evidence: Record<string, boolean> = {};
   const report = (value: string) => {
     assert.match(value, /^[a-z0-9.-]{1,80}$/); stage = value;
@@ -177,7 +178,8 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       await expect(dialog.getByRole("heading", {name: "Review what the assistant can send", exact: true})).toBeVisible();
       await expect(dialog.getByRole("region", {name: "Available app tools", exact: true})).toBeVisible();
       await focus();
-      await dialog.getByRole("button", {name: sharingMode === "whole-plan" ? "Approve within these limits" : "Approve this message only", exact: true}).click();
+      await dialog.getByRole("button", {name: sharingMode === "whole-plan" ? "Approve within these limits" : "Approve this message only", exact: true})
+        .click(timing.beforeDispatch());
       await expect(dialog).toBeHidden();
     };
     const boundary = async (after = 0) => {
@@ -196,7 +198,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       await expect(drawer.getByRole("button", {name: "Send message", exact: true})).toBeEnabled();
       const before = await state();
       turnStarted = performance.now();
-      await drawer.getByRole("button", {name: "Send message", exact: true}).click();
+      await drawer.getByRole("button", {name: "Send message", exact: true}).click(timing.beforeDispatch());
       await boundary(before.revision);
     };
     const actualToolReply = (raw: unknown): Awaited<ReturnType<AssetToolCall>> => {
@@ -214,6 +216,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       observations.last_tool_reply_received = 0;
       delete observations.last_tool_ok;
       const before = await state(); assert.equal(before.pending, true);
+      timing.beforeDispatch();
       fixtureProtocol.tool(name, JSON.stringify(input));
       const next = await boundary(before.revision);
       return actualToolReply(next.result);
@@ -263,6 +266,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       observations.last_tool_reply_received = 0;
       delete observations.last_tool_ok;
       const before = await state(); assert.equal(before.pending, true);
+      timing.beforeDispatch();
       fixtureProtocol.tool("aisb_run_approved_build_step", JSON.stringify(target));
       const deadline = performance.now() + 20_000;
       while (performance.now() < deadline) {
@@ -322,7 +326,8 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       report("plan-" + channel + "-focus");
       await focus();
       report("plan-" + channel + "-approve");
-      await surface.getByRole("button", {name: mode === "whole-plan" ? "Approve all changes" : "Approve change 1", exact: true}).click();
+      await surface.getByRole("button", {name: mode === "whole-plan" ? "Approve all changes" : "Approve change 1", exact: true})
+        .click(timing.beforeDispatch());
       await expect(surface.getByRole("button", {name: "Withdraw approval", exact: true})).toBeEnabled();
       await surface.getByRole("button", {name: channel === "popup" ? "Close plan review" : "Close plan approval chat", exact: true}).click();
     };
@@ -341,7 +346,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     const competeDeadline = performance.now() + 20_000;
     while (!await competingSend.isEnabled() && !await busyMessage.isVisible() && performance.now() < competeDeadline)
       await page.waitForTimeout(200);
-    if (await competingSend.isEnabled()) await competingSend.click();
+    if (await competingSend.isEnabled()) await competingSend.click(timing.beforeDispatch());
     // Opening/submitting is asynchronous. Wait for and decide the original
     // sharing request before expecting admission denial; do not resubmit.
     while (!await busyMessage.isVisible() && performance.now() < competeDeadline) {
@@ -363,7 +368,8 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     await freshChat();
     report("written-system-creation");
     if (assetProviderPortfolio) {
-      assetObservation = createAssistantAssetObservation("desktop");
+      assetObservation = createAssistantAssetObservation("desktop", undefined, timing.portfolioTiming);
+      observations.asset_portfolio_target_ms = assetObservation.maximumElapsedMs;
       call = assetObservation.countCall(originalCall);
     }
     await startTurn(assetProviderPortfolio ? assistantAssetPortfolioGoal : draft, "whole-plan");
@@ -629,6 +635,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     try {await captureUiFailure?.();} catch {observations.failure_ui_observation_unavailable = 1;}
     observations.launcher_exit_at_failure = launcher?.exitCode ?? -1;
     failureCode = error === assetDurationExceeded ? "qualification.asset-portfolio-latency"
+      : error instanceof DesktopAssistantDispatchBudgetError ? "qualification.asset-assistant-dispatch-budget"
       : error instanceof AssetWorkflowDiagnosticError ? error.code
       : error instanceof assert.AssertionError ? "qualification.assertion" : "qualification.execution-error";
     // Emit only this fixed test's numeric source location, never raw exception
@@ -711,4 +718,11 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     writeFileSync(path.join(runRoot, "desktop-assistant-workflow-evidence.json"), payload, {flag: "wx"});
   }
   assert.ok(passed, "The actual Desktop assistant workflow did not qualify. See its bounded stage evidence.");
-});
+}
+
+test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, () =>
+  exerciseDesktopAssistantWorkflow(process.env.VISUAL_COMPOSER_ASSISTANT_ASSET_PORTFOLIO === "1", false));
+
+if (process.env.VISUAL_COMPOSER_DESKTOP_ASSET_ASSISTANT_TIMING === "1") {
+  test(DESKTOP_ASSET_ASSISTANT_WORKFLOW_TITLE, () => exerciseDesktopAssistantWorkflow(true, true));
+}

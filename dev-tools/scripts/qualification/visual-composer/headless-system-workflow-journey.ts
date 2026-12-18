@@ -529,12 +529,13 @@ export function checkAssistantInventoryField(source: SystemBuilderRevision, upda
   assert.equal(field?.selectedConfiguration?.label, PORTFOLIO_FORM_FIELD);
 }
 
-export function createAssistantAssetObservation(host: "desktop" | "managed", now = () => performance.now(), extendedManagedTiming = false) {
+export function createAssistantAssetObservation(host: "desktop" | "managed", now = () => performance.now(), timingHost?: "desktop" | "managed") {
   const clock = createPortfolioObservationClock(now);
   const statusReads = new Set<string>();
-  const elapsedLimit = extendedManagedTiming && host === "managed"
-    ? assetJourney!.managed_assistant_maximum_elapsed_ms ?? assetJourney!.maximum_elapsed_ms.managed
-    : assetJourney!.maximum_elapsed_ms[host];
+  const assistantLimit = timingHost === host
+    ? assetJourney![`${host}_assistant_maximum_elapsed_ms`]
+    : undefined;
+  const elapsedLimit = assistantLimit ?? assetJourney!.maximum_elapsed_ms[host];
   let calls = 0;
   let clarificationCount = 0;
   return {

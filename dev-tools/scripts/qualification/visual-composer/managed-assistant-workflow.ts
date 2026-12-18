@@ -410,7 +410,7 @@ export async function qualifyManagedAssistantWorkflow() {
     await freshChat();
     report("written-system-creation");
     if (assetProviderPortfolio) {
-      assetObservation = createAssistantAssetObservation("managed", undefined, assetTimingProfile);
+      assetObservation = createAssistantAssetObservation("managed", undefined, assetTimingProfile ? "managed" : undefined);
       observations.asset_portfolio_elapsed_limit_ms = assetObservation.maximumElapsedMs;
       if (assetTimingProfile) observations.asset_portfolio_dispatch_stop_ms = MANAGED_ASSET_ASSISTANT_SOFT_STOP_MS;
       call = assetObservation.countCall(originalCall);

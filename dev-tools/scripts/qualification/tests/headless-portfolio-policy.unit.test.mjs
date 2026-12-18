@@ -44,26 +44,35 @@ test("independent host repetitions and protocol cases are required on each host"
   assert.equal(summary(cases).qualification, "pending");
 });
 
-test("only the Managed Asset assistant can use the revised time target", () => {
+test("only the Asset assistant paths can use their revised time targets", () => {
   const asset = policy.journeys.find(row => row.id === "asset-to-workspace-release");
   const managed = observation("managed", 15, policy.protocol.assistant_transport, asset);
   const desktop = observation("desktop", 16, policy.protocol.assistant_transport, asset);
   const maintained = observation("managed", 17, policy.protocol.maintained_client, asset);
+  const maintainedDesktop = observation("desktop", 18, policy.protocol.maintained_client, asset);
   const score = (row, selectedPolicy = policy) => summarizePortfolioJourney(selectedPolicy, asset.id, [row], source).results[0].result;
   assert.equal(score({...managed, elapsed_ms: 900_000}), "protocol-pass");
   assert.equal(score({...managed, elapsed_ms: 900_001}), "failed");
   assert.equal(score({...managed, elapsed_ms: 721_000, status: "failed"}), "failed");
   assert.equal(score({...managed, elapsed_ms: 721_000, checks: {...managed.checks, "withdrawal-denied": false}}), "failed");
-  assert.equal(score({...desktop, elapsed_ms: 360_001}), "failed");
+  assert.equal(score({...desktop, elapsed_ms: 900_000}), "protocol-pass");
+  assert.equal(score({...desktop, elapsed_ms: 900_001}), "failed");
+  assert.equal(score({...desktop, elapsed_ms: 721_000, checks: {...desktop.checks, "owned-cleanup": false}}), "failed");
   assert.equal(score({...maintained, elapsed_ms: 420_001}), "failed");
+  assert.equal(score({...maintainedDesktop, elapsed_ms: 360_001}), "failed");
 
   const original = structuredClone(policy);
   delete original.journeys[2].managed_assistant_maximum_elapsed_ms;
+  delete original.journeys[2].desktop_assistant_maximum_elapsed_ms;
+  assert.equal(score({...desktop, elapsed_ms: 360_001}, original), "failed");
   assert.equal(score({...managed, elapsed_ms: 420_001}, original), "failed");
   const bad = structuredClone(policy);
   bad.journeys[2].managed_assistant_maximum_elapsed_ms = 900_001;
-  assert.throws(() => validatePortfolioPolicy(bad), /Managed Asset assistant budget/);
+  assert.throws(() => validatePortfolioPolicy(bad), /Asset assistant budget/);
   bad.journeys[2].managed_assistant_maximum_elapsed_ms = 900_000;
+  bad.journeys[2].desktop_assistant_maximum_elapsed_ms = 900_001;
+  assert.throws(() => validatePortfolioPolicy(bad), /Asset assistant budget/);
+  bad.journeys[2].desktop_assistant_maximum_elapsed_ms = 900_000;
   bad.journeys[1].managed_assistant_maximum_elapsed_ms = 900_000;
   assert.throws(() => validatePortfolioPolicy(bad), /unexpected fields/);
 });

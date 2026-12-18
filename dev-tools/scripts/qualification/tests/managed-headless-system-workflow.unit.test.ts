@@ -345,10 +345,12 @@ test("the explicit Managed Asset assistant budget permits more time and still re
   assert.equal(fixture.frames().at(-1)!.evidence.original_host_closed, true);
 });
 
-test("the active assistant measures both sides of the revised target without widening Desktop", async () => {
+test("only the matching explicit Asset assistant uses the revised time target", async () => {
   for (const [host, revised, duration, expected] of [
-    ["managed", true, 900_000, true], ["managed", true, 900_001, false],
-    ["managed", false, 420_001, false], ["desktop", true, 360_001, false],
+    ["managed", "managed", 900_000, true], ["managed", "managed", 900_001, false],
+    ["desktop", "desktop", 900_000, true], ["desktop", "desktop", 900_001, false],
+    ["managed", undefined, 420_001, false], ["desktop", undefined, 360_001, false],
+    ["desktop", "managed", 360_001, false], ["managed", "desktop", 420_001, false],
   ] as const) {
     let now = 0;
     const observation = createAssistantAssetObservation(host, () => now, revised);

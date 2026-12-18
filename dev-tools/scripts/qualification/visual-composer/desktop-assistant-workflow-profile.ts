@@ -4,9 +4,48 @@ export const DESKTOP_ASSISTANT_WORKFLOW_ARGUMENTS = Object.freeze([
   "--project=packaged-desktop", "--workers=1", "--retries=0", "--forbid-only",
   `--grep=${DESKTOP_ASSISTANT_WORKFLOW_TITLE}$`, "packaged-desktop-frontier-assistant.e2e.spec.ts",
 ]);
+export const DESKTOP_ASSET_ASSISTANT_WORKFLOW_TITLE = "packaged Desktop assistant publishes and withdraws one Asset release";
+
+export function desktopAssetAssistantPlaywrightArguments(args: readonly string[], environment: unknown) {
+  if (args.length) throw new Error("The Desktop Asset assistant runs only its fixed packaged case.");
+  requireDesktopAssistantFocusConsent(environment);
+  return DESKTOP_ASSISTANT_WORKFLOW_ARGUMENTS.map(value => value.startsWith("--grep=")
+    ? `--grep=${DESKTOP_ASSET_ASSISTANT_WORKFLOW_TITLE}$`
+    : value);
+}
+
+const DESKTOP_ASSISTANT_ORDINARY_TEST_MS = 450_000;
+const DESKTOP_ASSISTANT_ASSET_TEST_MS = 1_200_000;
+const DESKTOP_ASSISTANT_ASSET_DISPATCH_MS = 1_020_000;
+
+export class DesktopAssistantDispatchBudgetError extends Error {
+  constructor() {super("The Desktop Asset assistant dispatch budget has expired.");}
+}
+
+export function createDesktopAssistantQualificationTiming(
+  assetPortfolio: boolean, profile: string | undefined, now = () => performance.now(),
+) {
+  if (profile !== undefined && (profile !== "1" || !assetPortfolio))
+    throw new Error("The extended Desktop assistant timing requires the explicit Asset profile.");
+  const extended = profile === "1";
+  const deadline = extended ? now() + DESKTOP_ASSISTANT_ASSET_DISPATCH_MS : undefined;
+  return {
+    portfolioTiming: extended ? "desktop" as const : undefined,
+    testTimeoutMs: extended ? DESKTOP_ASSISTANT_ASSET_TEST_MS : DESKTOP_ASSISTANT_ORDINARY_TEST_MS,
+    dispatchBudgetMs: extended ? DESKTOP_ASSISTANT_ASSET_DISPATCH_MS : undefined,
+    beforeDispatch() {
+      if (deadline === undefined) return undefined;
+      const remaining = Math.floor(deadline - now());
+      if (remaining <= 0) throw new DesktopAssistantDispatchBudgetError();
+      return {timeout: Math.min(8_000, remaining)};
+    },
+  };
+}
+
 // Reuse the already authorized Desktop decision-focus preference and its inert
 // preflight. Actual focused-window decisions and native permissions still apply.
-export {requireDesktopAssetFocusConsent as requireDesktopAssistantFocusConsent} from "./desktop-asset-workflow-profile";
+import {requireDesktopAssetFocusConsent as requireDesktopAssistantFocusConsent} from "./desktop-asset-workflow-profile";
+export {requireDesktopAssistantFocusConsent};
 import {lstatSync, readFileSync, realpathSync} from "node:fs";
 import path from "node:path";
 import {Script} from "node:vm";

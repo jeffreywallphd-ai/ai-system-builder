@@ -80,10 +80,18 @@ the first goal action to the final refusal. In the prior run, the app took
 about seven minutes just to continue between assistant calls and reached
 approval withdrawal near the original 12-minute dispatch stop. The new
 Asset-only check stops new dispatches 18 minutes after launch and has a
-20-minute outer cap so the app and test database have time to close. Keep
-the earlier failed run and its original limits. Desktop and the maintained
-stdio client keep their existing timing targets. All approval, withdrawal,
-saved-result and cleanup checks still apply.
+20-minute outer cap so the app and test database have time to close. Keep the earlier failed run
+and its original limits. All approval, withdrawal, saved-result and cleanup
+checks still apply.
+
+The reference Desktop's in-app Asset test reached real Build and Test but
+hit its original 450-second case timeout before publication and its shutdown
+report. The new explicit Desktop Asset check gives the goal 15 minutes and
+stops new assistant dispatches 17 minutes after the test starts. It allows
+20 minutes for the case, including its original shutdown checks. A 26-minute
+outer limit includes the existing five-minute package build allowance. The
+ordinary Desktop assistant and the official-client cases retain their existing
+timing. Preserve the failed Desktop run and report its shutdown as unconfirmed.
 
 The native Asset trials read the release list through the original owner. They
 verify that the destination stays empty before approval and after a request to

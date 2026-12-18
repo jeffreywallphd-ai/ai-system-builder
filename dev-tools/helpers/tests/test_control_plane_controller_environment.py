@@ -93,6 +93,54 @@ class ControllerEnvironmentRoutingTests(unittest.TestCase):
         other = "dev-tools/scripts/qualification/visual-composer/e2e/unrelated.e2e.spec.ts"
         self.assertIn("focused-tests", self.selected([path, other], (types,)))
 
+    def test_desktop_asset_assistant_timing_profile_is_explicit_and_preserves_ordinary_limit(self):
+        timed = "desktop-assistant-asset-portfolio-actual"
+        ordinary = "desktop-assistant-journey-packaged"
+        fixture = "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts"
+        original = self.selected([], (ordinary,))
+        extended = self.selected([], (timed,))
+        self.assertIn(ordinary, original)
+        self.assertNotIn(timed, original)
+        self.assertIn(timed, extended)
+        self.assertNotIn(ordinary, extended)
+        self.assertIn("packaged-desktop-frontier-assistant.e2e.spec.ts", original[ordinary]["argv"])
+        self.assertEqual(extended[timed]["argv"], ["node", "--import", "tsx", catalog.DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY])
+        self.assertEqual(original[ordinary]["timeout"], 900)
+        self.assertEqual(extended[timed]["timeout"], 1560)
+        self.assertNotIn(timed, self.selected([fixture]))
+
+    def test_source_only_desktop_asset_timing_keeps_native_checks_for_other_requests(self):
+        files = [catalog.DESKTOP_ASSET_ASSISTANT_TIMING_CASE, catalog.DESKTOP_ASSET_ASSISTANT_TIMING_TEST,
+                 catalog.DESKTOP_ASSET_ASSISTANT_TIMING_HELPER]
+        native = "desktop-assistant-journey-packaged"
+        source = ("desktop-assistant-journey-protocol", "desktop-assistant-journey-types")
+        self.assertIn(native, self.selected(files, ("desktop-assistant-journey-protocol",)))
+        scoped = self.selected(files, source)
+        self.assertNotIn(native, scoped)
+        self.assertTrue(set(source) <= set(scoped))
+        self.assertIn(catalog.DESKTOP_ASSET_ASSISTANT_TIMING_SOURCE, scoped)
+        self.assertEqual(scoped["desktop-assistant-journey-types"]["argv"][-1], catalog.DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY)
+        with_entry = self.selected([*files, catalog.DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY], source)
+        self.assertNotIn("focused-tests", with_entry)
+        self.assertNotIn(native, with_entry)
+        self.assertIn(native, self.selected(files, (*source, native)))
+        catalog_path = "dev-tools/helpers/control_plane/catalog.py"
+        with patch.object(catalog, "_desktop_asset_assistant_timing_catalog_only", return_value=False):
+            unowned = self.selected([*files, catalog_path], source)
+            self.assertIn(native, unowned)
+            self.assertNotIn("test_control_plane_controller_environment.", unowned["control-plane"]["argv"])
+        existing = catalog._DeferredSupport
+
+        def without_entry(root, names):
+            if catalog.DESKTOP_ASSET_ASSISTANT_TIMING_ENTRY in names:
+                return False
+            return existing(root, names)
+
+        with patch.object(catalog, "_DeferredSupport", side_effect=without_entry):
+            missing_entry = self.selected(files, source)
+            self.assertIn(native, missing_entry)
+        self.assertIn(native, self.selected([*files, "apps/desktop/src/main.ts"], source))
+
     def test_each_environment_owner_selects_the_complete_causal_profile(self):
         for source in catalog.CONTROLLER_ENVIRONMENT_SCOPE[:3]:
             self.assertIn("controller-environment-unit", self.selected([source]), source)

@@ -3,6 +3,8 @@ import test from "node:test";
 import {Script} from "node:vm";
 import {DESKTOP_ASSISTANT_WORKFLOW_TITLE, DESKTOP_ASSISTANT_WORKFLOW_ARGUMENTS,
   requireDesktopAssistantFocusConsent, readAssistantWorkflowLoopbackInstaller,
+  createDesktopAssistantQualificationTiming, DesktopAssistantDispatchBudgetError,
+  desktopAssetAssistantPlaywrightArguments, DESKTOP_ASSET_ASSISTANT_WORKFLOW_TITLE,
   startAssistantWorkflowServer} from "../visual-composer/desktop-assistant-workflow-profile";
 import {ASSISTANT_WORKFLOW_SYNTHETIC_KEY, ASSISTANT_WORKFLOW_COMPLETION,
   type AssistantWorkflowLoopbackGlobal} from "../visual-composer/assistant-workflow-protocol";
@@ -17,6 +19,41 @@ test("Desktop assistant qualification selects one actual app journey without aut
   assert.equal(match.test(DESKTOP_ASSISTANT_WORKFLOW_TITLE + " unrelated"), false);
   assert.throws(() => requireDesktopAssistantFocusConsent({}));
   requireDesktopAssistantFocusConsent({AISB_QUALIFICATION_ALLOW_ASSET_FOCUS: "1"});
+});
+
+test("the Asset entry requires focus permission and selects only its distinct case", () => {
+  const consent = {AISB_QUALIFICATION_ALLOW_ASSET_FOCUS: "1"};
+  assert.throws(() => desktopAssetAssistantPlaywrightArguments([], {}));
+  assert.throws(() => desktopAssetAssistantPlaywrightArguments(["--grep=.*"], consent), /fixed packaged case/);
+  const expected = DESKTOP_ASSISTANT_WORKFLOW_ARGUMENTS.map(value => value.startsWith("--grep=")
+    ? `--grep=${DESKTOP_ASSET_ASSISTANT_WORKFLOW_TITLE}$` : value);
+  const actual = desktopAssetAssistantPlaywrightArguments([], consent);
+  assert.deepEqual(actual, expected);
+  const selected = new RegExp(actual.find(value => value.startsWith("--grep="))!.slice(7));
+  assert.ok(selected.test(DESKTOP_ASSET_ASSISTANT_WORKFLOW_TITLE));
+  assert.ok(!selected.test(DESKTOP_ASSISTANT_WORKFLOW_TITLE));
+});
+
+test("the explicit Desktop Asset timing preserves the ordinary case and reserves cleanup time", () => {
+  const ordinary = createDesktopAssistantQualificationTiming(false, undefined, () => 0);
+  const originalAsset = createDesktopAssistantQualificationTiming(true, undefined, () => 0);
+  assert.equal(ordinary.testTimeoutMs, 450_000);
+  assert.equal(originalAsset.testTimeoutMs, 450_000);
+  assert.equal(originalAsset.portfolioTiming, undefined);
+  assert.throws(() => createDesktopAssistantQualificationTiming(false, "1"), /explicit Asset profile/);
+  assert.throws(() => createDesktopAssistantQualificationTiming(true, "0"), /explicit Asset profile/);
+
+  let now = 23;
+  const extended = createDesktopAssistantQualificationTiming(true, "1", () => now);
+  assert.equal(extended.testTimeoutMs, 1_200_000);
+  assert.equal(extended.portfolioTiming, "desktop");
+  assert.equal(extended.dispatchBudgetMs, 1_020_000);
+  assert.deepEqual(extended.beforeDispatch(), {timeout: 8_000});
+  now = 23 + 1_020_000 - 1;
+  assert.deepEqual(extended.beforeDispatch(), {timeout: 1});
+  ++now;
+  assert.throws(() => extended.beforeDispatch(), DesktopAssistantDispatchBudgetError);
+  originalAsset.beforeDispatch();
 });
 
 test("native loopback HTTP preserves the real provider codec, terminal witness and owned socket cleanup", async () => {
