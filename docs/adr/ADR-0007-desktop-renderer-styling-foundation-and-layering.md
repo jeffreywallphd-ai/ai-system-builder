@@ -67,6 +67,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 
 - The Data Management palette, heading, summary and four primary tabs stay on the persistent page when the body changes. Scope nested tab layouts to their own feature.
 - The ingestion sequence keeps all three existing stages in one list. At wider widths the final actions can sit beside selection. Keep native file selection, status and task controls in the same source order at every width.
+- Remote source controls keep the original advanced disclosure, provider credential entry, selection and license labels. Use fixed error text for provider access and discovery failures.
 - Ordered, multi-stage tasks reuse the shared `WorkflowSequence` and `WorkflowStep` components and `ui-workflow` styles for numbered sections, connecting rails, active-step emphasis, and responsive field groups.
 - Feature owners retain all behavior, state, validation, and side effects. The workflow primitive standardizes presentation and accessible section structure without moving domain logic into the shared UI layer.
 - Dataset Preparation, Image Generation, and model training use this shared structure so equivalent interaction patterns remain visually aligned instead of accumulating feature-local copies.

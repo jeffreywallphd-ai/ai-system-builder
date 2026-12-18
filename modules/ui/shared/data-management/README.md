@@ -35,7 +35,16 @@ datasets may. Selection asks for a user or organization, lists bounded
 datasets, and then lists importable files with checkboxes. Dataset rows show
 the provider's declared license. All data includes non-open and unknown
 licenses. Choose Open Creative Commons or Other open licenses to narrow the list.
-Changing filters clears the previous selection. Run
+Changing filters clears the previous selection.
+
+Provider credential status, saving, clearing and both browse operations use
+fixed failure text. Keep the selected namespace or repository available for
+a deliberate retry where the original owner allows it. Check the current
+credential in Settings after an unconfirmed change. Never display arbitrary
+exception content from these reads and writes. Website scope keeps the
+original page limit and the provider rules next to Advanced settings.
+
+Run
 `python dev-tools/helpers/run_focused_checks.py --profile headless-data-license-discovery`
 to check the provider adapter, host transports, and shared picker. The provider browser
 returns the immutable revision for every file; the guided task imports only

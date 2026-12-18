@@ -125,3 +125,159 @@ it("filters provider-declared licenses and clears checked files when the filter 
     vi.unstubAllGlobals();
   }
 });
+
+it("keeps provider access and browsing failures private and retries only the selected action", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const rejected = new Error("UNTRUSTED_PROVIDER_DETAIL");
+  const read = vi.fn(async () => ({ configured: true })).mockRejectedValueOnce(rejected);
+  const save = vi.fn(async (_input: { token: string }) => ({ configured: true })).mockRejectedValueOnce(rejected);
+  const clear = vi.fn(async () => ({ configured: false })).mockRejectedValueOnce(rejected);
+  const datasets = vi.fn(async (_input: { namespace: string }) => [
+    { namespace: "example", repository: "example/data", licenseIds: ["mit"] },
+  ]).mockRejectedValueOnce(rejected);
+  const files = vi.fn(async ({ repository }: { repository: string }) => [
+    { repository, path: "data/train.parquet", revision: "a".repeat(40) },
+  ]).mockRejectedValueOnce(rejected);
+  const execute = vi.fn(async () => { throw new Error("No import was selected."); });
+  const client = { execute };
+  const sourceBrowserClient = {
+    getHuggingFaceTokenStatus: read,
+    setHuggingFaceToken: save,
+    clearHuggingFaceToken: clear,
+    browseHuggingFaceNamespaceDatasets: datasets,
+    browseHuggingFaceDatasetParquetFiles: files,
+  };
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const render = async (workspaceId: string) => act(async () => root.render(
+    <GuidedIngestionTaskPanel workspaceId={workspaceId} client={client} sourceBrowserClient={sourceBrowserClient} />,
+  ));
+  const choose = async (label: string) => act(async () => {
+    const control = Array.from(container.querySelectorAll<HTMLInputElement>('input[name="ingestion-source"]'))
+      .find(input => input.parentElement?.textContent === label)!;
+    control.click();
+  });
+  const click = async (text: string) => act(async () => {
+    Array.from(container.querySelectorAll("button")).find(button => button.textContent === text)!.click();
+  });
+  const type = async (input: HTMLInputElement, value: string) => act(async () => {
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const refusal = (message: string) => {
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(message);
+    expect(container.textContent).not.toContain(rejected.message);
+    expect(execute).not.toHaveBeenCalled();
+  };
+  try {
+    await render("workspace-a");
+    expect(read).not.toHaveBeenCalled();
+    await choose("Hugging Face dataset");
+    refusal("Hugging Face settings could not be loaded.");
+    const field = container.querySelector<HTMLInputElement>('input[type="password"]')!;
+    await type(field, "synthetic-entry");
+    expect(save).not.toHaveBeenCalled();
+    await click("Save token");
+    refusal("The Hugging Face token could not be saved.");
+    expect(field.type).toBe("password");
+    expect(field.value).toBe("synthetic-entry");
+    expect(container.textContent).not.toContain(field.value);
+    await click("Save token");
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(container.querySelector('input[type="password"]')).toBeNull();
+    expect(clear).not.toHaveBeenCalled();
+    await click("Clear token");
+    refusal("The Hugging Face token could not be cleared.");
+    await choose("Files");
+    await choose("Hugging Face dataset");
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(clear).toHaveBeenCalledTimes(1);
+    await click("Clear token");
+    expect(clear).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain("Hugging Face access was cleared from Settings.");
+    const namespace = container.querySelector<HTMLInputElement>('input[placeholder="Hugging Face name"]')!;
+    await type(namespace, "example");
+    expect(datasets).not.toHaveBeenCalled();
+    await click("Find datasets");
+    refusal("Datasets could not be loaded.");
+    expect(namespace.value).toBe("example");
+    await click("Find datasets");
+    expect(datasets.mock.calls).toEqual([[{ namespace: "example" }], [{ namespace: "example" }]]);
+    const repository = container.querySelector<HTMLInputElement>('input[aria-label="example/data"]')!;
+    await act(async () => repository.click());
+    expect(files).not.toHaveBeenCalled();
+    await click("View files from selected datasets");
+    refusal("Dataset files could not be loaded.");
+    expect(repository.checked).toBe(true);
+    await click("View files from selected datasets");
+    expect(files.mock.calls).toEqual([[{ repository: "example/data" }], [{ repository: "example/data" }]]);
+    expect(container.textContent).toContain("data/train.parquet");
+    type Rows = Awaited<ReturnType<typeof datasets>>;
+    let finish!: (rows: Rows) => void;
+    datasets.mockImplementationOnce(async () => new Promise<Rows>(resolve => { finish = resolve; }));
+    await click("Find datasets");
+    expect(datasets).toHaveBeenCalledTimes(3);
+    expect(container.textContent).toContain("Finding datasets");
+    await render("workspace-b");
+    await choose("Hugging Face dataset");
+    await act(async () => finish([{ namespace: "example", repository: "example/retired", licenseIds: ["mit"] }]));
+    expect(container.textContent).not.toContain("example/retired");
+    expect(container.textContent).not.toContain("example/data");
+    expect(container.querySelector('input[type="password"]')).toBeNull();
+    expect(execute).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("preserves sitemap scope and the current page limit on a policy refusal", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const execute = vi.fn(async (_input: Parameters<GuidedIngestionTaskClient["execute"]>[0]) => {
+    throw new Error("The website is blocked by policy.");
+  });
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const change = async (selector: string, value: string) => act(async () => {
+    const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
+    const prototype = input instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+    Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  try {
+    await act(async () => root.render(<GuidedIngestionTaskPanel workspaceId="workspace-a" client={{ execute }} />));
+    const sources = container.querySelectorAll<HTMLInputElement>('input[name="ingestion-source"]');
+    await act(async () => sources[1].click());
+    const sitemap = container.querySelectorAll<HTMLInputElement>('input[name="website-scope"]')[1];
+    await act(async () => sitemap.click());
+    const address = "https://example.invalid/sitemap.xml";
+    await change("textarea", address);
+    await act(async () => container.querySelector("summary")!.click());
+    const maximum = container.querySelector<HTMLInputElement>('input[type="number"]')!;
+    expect(maximum.max).toBe("25");
+    await change('input[type="number"]', "41");
+    expect(maximum.value).toBe("25");
+    const add = Array.from(container.querySelectorAll("button")).find(button => button.textContent === "Add data")!;
+    expect(execute).not.toHaveBeenCalled();
+    for (const attempt of [1, 2]) {
+      await act(async () => add.click());
+      expect(execute).toHaveBeenCalledTimes(attempt);
+      expect(execute).toHaveBeenLastCalledWith({
+        workspaceId: "workspace-a",
+        command: { action: "create-website", scope: { kind: "sitemap", urls: [address], maximumPages: 25 } },
+      });
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe("The website is blocked by policy.");
+      expect(sitemap.checked).toBe(true);
+      expect(container.querySelector("textarea")?.value).toBe(address);
+      expect(container.querySelector("details")?.open).toBe(true);
+      expect(maximum.value).toBe("25");
+    }
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});

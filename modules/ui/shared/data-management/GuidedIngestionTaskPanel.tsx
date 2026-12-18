@@ -304,14 +304,11 @@ function ScopedIngestionTaskPanel({
           });
         }
       },
-      (reason) => {
+      () => {
         if (active) {
           setProviderTokenState({
             status: "error",
-            message: safeUiError(
-              reason,
-              "Hugging Face settings could not be loaded. You can still try a public dataset.",
-            ),
+            message: "Hugging Face settings could not be loaded. Check access in Settings and try again.",
           });
         }
       },
@@ -339,13 +336,10 @@ function ScopedIngestionTaskPanel({
           ? "Hugging Face access is now configured in Settings."
           : undefined,
       });
-    } catch (reason) {
+    } catch {
       setProviderTokenState({
         status: "error",
-        message: safeUiError(
-          reason,
-          "The Hugging Face token could not be saved. Check the token and try again.",
-        ),
+        message: "The Hugging Face token could not be saved. Check the token and try again.",
       });
     }
   }
@@ -361,13 +355,10 @@ function ScopedIngestionTaskPanel({
         status: "unconfigured",
         message: "Hugging Face access was cleared from Settings.",
       });
-    } catch (reason) {
+    } catch {
       setProviderTokenState({
         status: "error",
-        message: safeUiError(
-          reason,
-          "The Hugging Face token could not be cleared. Try again.",
-        ),
+        message: "The Hugging Face token could not be cleared. Check access in Settings before retrying.",
       });
     }
   }
@@ -443,14 +434,11 @@ function ScopedIngestionTaskPanel({
               message: "No datasets were found for that user or organization.",
             },
       );
-    } catch (reason) {
+    } catch {
       if (!current()) return;
       setProviderBrowseState({
         status: "error",
-        message: safeUiError(
-          reason,
-          "Datasets could not be loaded. Check the Hugging Face settings and try again.",
-        ),
+        message: "Datasets could not be loaded. Check the Hugging Face settings and try again.",
       });
     } finally {
       if (providerBrowseRef.current === request) providerBrowseRef.current = undefined;
@@ -500,14 +488,11 @@ function ScopedIngestionTaskPanel({
                 "No importable files were found in the selected datasets.",
             },
       );
-    } catch (reason) {
+    } catch {
       if (!current()) return;
       setProviderBrowseState({
         status: "error",
-        message: safeUiError(
-          reason,
-          "Dataset files could not be loaded. Check the selection and try again.",
-        ),
+        message: "Dataset files could not be loaded. Check the selection and try again.",
       });
     } finally {
       if (providerBrowseRef.current === request) providerBrowseRef.current = undefined;
@@ -902,7 +887,7 @@ function ScopedIngestionTaskPanel({
           </div>
         ) : null}
         {sourceKind === "website" ? (
-          <div className="ui-stack ui-stack--sm">
+          <div className="ui-stack ui-stack--sm data-ingestion__website">
             <fieldset className="ui-choice-group" disabled={working}>
               <legend className="ui-label">Website scope</legend>
               <div className="ui-choice-list">
@@ -967,7 +952,7 @@ function ScopedIngestionTaskPanel({
           </div>
         ) : null}
         {sourceKind === "hugging-face" ? (
-          <div className="ui-stack ui-stack--sm">
+          <div className="ui-stack ui-stack--sm data-ingestion__provider">
             {sourceBrowserClient?.getHuggingFaceTokenStatus ? (
               <section
                 className="ui-panel ui-stack ui-stack--sm settings-panel--compact"

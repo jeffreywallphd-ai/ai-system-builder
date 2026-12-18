@@ -310,3 +310,81 @@
     cursor: not-allowed;
   }
 }
+
+/* Remote sources use the same task owner and explicit actions as local files. */
+.ui-shell[data-ui-theme] :is(.data-ingestion__website, .data-ingestion__provider) {
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__website details {
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion summary {
+  padding-block: var(--space-xs);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion summary:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__website details[open] > :not(summary) {
+  margin-block-start: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__website input[type="number"] {
+  max-inline-size: 8rem;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__provider .ui-button {
+  align-self: start;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__provider .ui-row {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__provider .ui-choice-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__provider :is(.ui-panel, section) {
+  min-inline-size: 0;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__provider .ui-choice small {
+  display: block;
+  margin-block-start: var(--space-xs);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__provider ul {
+  padding: 0;
+  list-style: none;
+}
+
+.ui-shell[data-ui-theme] .data-ingestion__provider > section:not(.settings-panel--compact) {
+  border-block-start: 1px solid var(--color-border-soft);
+  padding-block-start: var(--space-md);
+}
+
+@container data-page (min-width: 36rem) {
+  .ui-shell[data-ui-theme] .data-ingestion__provider .ui-choice-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  }
+
+  .ui-shell[data-ui-theme] .data-ingestion__provider .ui-field:has(select) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(13rem, 2fr);
+    align-items: center;
+  }
+}

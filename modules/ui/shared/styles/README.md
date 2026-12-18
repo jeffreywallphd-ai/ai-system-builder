@@ -38,6 +38,11 @@ in their keyboard order. At wide widths the third step can sit alongside
 the first two. At narrow widths stack the steps and wrap the four tabs
 into two rows in their existing order. Retain the system palette and native focus cues.
 
+Keep remote access, repository names and license details in the same
+guided panel. Long names and file paths wrap inside each control. Keep
+the keyboard focus outline around Advanced settings. The picker owns the
+current loading, denial and selection states in both appearances.
+
 Settings uses the same manual page palette in both applications. Keep the
 current summary, sections, help and disabled controls visible. Pair labels
 and controls when space permits. Let long guidance and help text wrap in
