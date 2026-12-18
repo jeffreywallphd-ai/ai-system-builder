@@ -3,7 +3,7 @@
 # Headless Skills and Revocable UI Takeover Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-18T21:15:05Z`
+- Updated: `2026-12-18T22:07:52Z`
 
 ## Objective
 
@@ -146,7 +146,7 @@ The user selected both approval modes, available in chat and in the app. The hos
 | 10: Use a frontier assistant from a right-side chat drawer | Let a user configure a supported frontier provider key in Settings, choose the default provider/model, and ask a right-side assistant to plan and operate AI System Builder through the same finite headless broker, skills and approvals as external clients. Permit one automation and one model/tool call at a time. | compose-build-test-publish | `completed` |
 | 11: Answer chatbot questions with buttons and short forms | Let users supply required bounded inputs and exact approval decisions through clear interactive cards in the internal chatbot drawer. Keep one internal contract and original application authority while A2UI and existing app controls provide interchangeable presentation. | in-app-frontier-assistant | `completed` |
 | 12: Generate images and import reviewed outputs | Let an authorized headless client generate an image with an explicitly selected supported local model, review the exact result and separately approve its import. Qualify real execution on both hosts when a compatible image model is available. | models-training-and-generation, compose-build-test-publish | `completed` |
-| 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `implementing` |
+| 13: Qualify coverage across the app | Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests. | plan-from-written-request, data-acquisition-and-datasets, rag-and-context, models-training-and-generation, asset-selection-and-custom-creation, compose-build-test-publish, structured-chat-user-input, image-generation-and-output-import | `verifying` |
 
 ## Increment 1: Use chat tools to author systems and keep saved data synchronized
 
@@ -982,7 +982,7 @@ Disable delegated image tools/presentation while preserving headed functionality
 ## Increment 13: Qualify coverage across the app
 
 - Id: `workspace-controls-and-product-qualification`
-- Status: `implementing`
+- Status: `verifying`
 - Dependencies: `plan-from-written-request`, `data-acquisition-and-datasets`, `rag-and-context`, `models-training-and-generation`, `asset-selection-and-custom-creation`, `compose-build-test-publish`, `structured-chat-user-input`, `image-generation-and-output-import`
 
 Deliver consistent support, discovery and actionable handoffs across the major product areas on both hosts. Show users which work needs their input and prove the complete workflow with repeatable tests.
@@ -1008,12 +1008,12 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Account for every major feature**: 2 of 2 tasks complete
   - Define the format for the capability map (`capability-matrix-contract`): complete
   - Account for each advertised app capability (`complete-headless-capability-crosswalk`): complete
-- **Run complete representative journeys**: 4 of 5 tasks complete
+- **Run complete representative journeys**: 5 of 5 tasks complete
   - Define how the three written-goal tests will be scored (`portfolio-test-policy`): complete
   - Qualify complete RAG journeys from written goals (`rag-portfolio-journey`): complete
   - Verify the written-request training workflow (`training-portfolio-journey`): complete
   - Qualify asset reuse and publishing from written goals (`asset-publishing-portfolio-journey`): complete
-  - Prepare the final qualification candidate (`final-current-candidate-qualification`): planned
+  - Prepare the final qualification candidate (`final-current-candidate-qualification`): complete
 
 ### Deliverables
 
