@@ -115,6 +115,7 @@ export function ArtifactBrowserFeature({
   readContextConversionReadiness,
   onConvertToRag,
 }: ArtifactBrowserFeatureProps) {
+  const artifactListId = useId();
   const deleteConfirmationId = useId();
   const settings = useApplicationSettings({
     keys: useMemo(() => ["huggingface.defaultNamespace"], []),
@@ -400,32 +401,35 @@ export function ArtifactBrowserFeature({
             media.mediaType ?? detail.mediaType ?? "application/octet-stream",
         },
       );
-      const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download =
-        detail.originalName?.trim() ||
-        detail.locator.storageKey.split("/").pop() ||
-        "artifact";
-      anchor.style.display = "none";
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
+      const url = URL.createObjectURL(blob);
+      try {
+        anchor.href = url;
+        anchor.download =
+          detail.originalName?.trim() ||
+          detail.locator.storageKey.split("/").pop() ||
+          "artifact";
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+      } finally {
+        try {
+          anchor.remove();
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
       setDownloadState({ status: "idle" });
-    } catch (error) {
+    } catch {
       setDownloadState({
         status: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Failed to download artifact.",
+        message: "Failed to download artifact.",
       });
     }
   }, [content?.availability, detail, readArtifactMedia]);
 
   return (
-    <section className="ui-panel ui-panel--elevated ui-panel--sectioned">
+    <section className="ui-panel ui-panel--elevated ui-panel--sectioned artifact-browser">
       <header className="ui-panel__section-header">
         <PanelHeading icon="browse" tone="violet">
           Artifact Browser
@@ -507,6 +511,7 @@ export function ArtifactBrowserFeature({
           open={Boolean(pendingDeleteConfirmation)}
           title="Delete artifact"
           closeLabel="Close delete confirmation"
+          dialogClassName="artifact-browser__delete-dialog"
           stacked={isDetailPopupOpen}
           onClose={cancelPendingDelete}
         >
@@ -563,12 +568,12 @@ export function ArtifactBrowserFeature({
                   There are currently no uploaded artifacts in the workspace.
                 </p>
               ) : null}
-              {uploadedItems.map((item) => (
+              {uploadedItems.map((item, index) => (
                 <article
                   className="artifact-browser__artifact-card ui-stack ui-stack--sm"
                   key={item.storageKey}
                 >
-                  <div className="ui-stack ui-stack--sm">
+                  <div className="ui-stack ui-stack--sm" id={`${artifactListId}-uploaded-${index}`}>
                     <div className="ui-type-label">
                       <TypeBadge
                         value={
@@ -594,6 +599,7 @@ export function ArtifactBrowserFeature({
                   <button
                     className="ui-button"
                     type="button"
+                    aria-describedby={`${artifactListId}-uploaded-${index}`}
                     onClick={() => void openArtifactDetails(item.storageKey)}
                     disabled={
                       viewState.status === "loading" &&
@@ -616,12 +622,12 @@ export function ArtifactBrowserFeature({
                   There are currently no generated artifacts in the workspace.
                 </p>
               ) : null}
-              {generatedItems.map((item) => (
+              {generatedItems.map((item, index) => (
                 <article
                   className="artifact-browser__artifact-card ui-stack ui-stack--sm"
                   key={item.storageKey}
                 >
-                  <div className="ui-stack ui-stack--sm">
+                  <div className="ui-stack ui-stack--sm" id={`${artifactListId}-generated-${index}`}>
                     <div className="ui-type-label">
                       <TypeBadge
                         value={
@@ -647,6 +653,7 @@ export function ArtifactBrowserFeature({
                   <button
                     className="ui-button"
                     type="button"
+                    aria-describedby={`${artifactListId}-generated-${index}`}
                     onClick={() => void openArtifactDetails(item.storageKey)}
                     disabled={
                       viewState.status === "loading" &&
@@ -670,12 +677,12 @@ export function ArtifactBrowserFeature({
                   workspace.
                 </p>
               ) : null}
-              {otherItems.map((item) => (
+              {otherItems.map((item, index) => (
                 <article
                   className="artifact-browser__artifact-card ui-stack ui-stack--sm"
                   key={item.storageKey}
                 >
-                  <div className="ui-stack ui-stack--sm">
+                  <div className="ui-stack ui-stack--sm" id={`${artifactListId}-other-${index}`}>
                     <div className="ui-type-label">
                       <TypeBadge
                         value={
@@ -701,6 +708,7 @@ export function ArtifactBrowserFeature({
                   <button
                     className="ui-button"
                     type="button"
+                    aria-describedby={`${artifactListId}-other-${index}`}
                     onClick={() => void openArtifactDetails(item.storageKey)}
                     disabled={
                       viewState.status === "loading" &&
@@ -722,11 +730,11 @@ export function ArtifactBrowserFeature({
                     workspace.
                   </li>
                 ) : null}
-                {unregisteredItems.map((item) => (
+                {unregisteredItems.map((item, index) => (
                   <li key={item.storageKey}>
                     <p className="ui-type-label">
                       <TypeBadge value={item.mediaType ?? item.relativePath} />
-                      <span>{item.relativePath}</span>
+                      <span id={`${artifactListId}-unregistered-${index}`}>{item.relativePath}</span>
                     </p>
                     <small>
                       {item.mediaType ?? "unknown media type"} ·{" "}
@@ -736,6 +744,7 @@ export function ArtifactBrowserFeature({
                       <button
                         className="ui-button"
                         type="button"
+                        aria-describedby={`${artifactListId}-unregistered-${index}`}
                         onClick={() =>
                           void registerUnregisteredArtifact(item.storageKey)
                         }
@@ -745,6 +754,7 @@ export function ArtifactBrowserFeature({
                       <button
                         className="ui-button ui-button--destructive"
                         type="button"
+                        aria-describedby={`${artifactListId}-unregistered-${index}`}
                         onClick={() =>
                           requestDeleteUnregisteredArtifact(item.storageKey)
                         }

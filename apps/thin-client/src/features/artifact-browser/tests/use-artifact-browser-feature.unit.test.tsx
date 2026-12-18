@@ -515,6 +515,14 @@ describe("ArtifactBrowserFeature", () => {
     const [selectAllCheckbox, ...artifactCheckboxes] = Array.from(
       document.body.querySelectorAll("input[type='checkbox']"),
     ) as HTMLInputElement[];
+    const labels = artifactCheckboxes.map(checkbox => {
+      const id = checkbox.getAttribute("aria-labelledby");
+      const label = document.getElementById(id ?? "");
+      expect(label?.closest("li")).toBe(checkbox.closest("li"));
+      expect(Array.from(document.querySelectorAll("[id]")).filter(node => node.id === id)).toHaveLength(1);
+      return label?.textContent?.trim();
+    });
+    expect(labels).toEqual(["uploads/a.png", "uploads/b.png"]);
     expect(selectAllCheckbox?.checked).toBe(false);
     expect(artifactCheckboxes.map((checkbox) => checkbox.checked)).toEqual([
       false,

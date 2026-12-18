@@ -97,6 +97,7 @@ export function ArtifactBrowserFeature({
   readContextConversionReadiness,
   onConvertToRag,
 }: ArtifactBrowserFeatureProps) {
+  const artifactListId = useId();
   const deleteConfirmationId = useId();
   const bulkDeleteConfirmationId = useId();
   const [parquetPreview, setParquetPreview] = useState<ArtifactPreviewView>();
@@ -281,7 +282,7 @@ export function ArtifactBrowserFeature({
   }, [detail, readContextConversionReadiness]);
 
   return (
-    <section className="ui-panel ui-panel--elevated ui-panel--sectioned">
+    <section className="ui-panel ui-panel--elevated ui-panel--sectioned artifact-browser">
       <header className="ui-panel__section-header">
         <PanelHeading icon="browse" tone="violet">
           Artifact Browser
@@ -318,6 +319,7 @@ export function ArtifactBrowserFeature({
           open={Boolean(pendingDeleteStorageKey)}
           title="Delete artifact"
           closeLabel="Close delete confirmation"
+          dialogClassName="artifact-browser__delete-dialog"
           onClose={cancelPendingDelete}
         >
           <p>
@@ -567,7 +569,7 @@ export function ArtifactBrowserFeature({
           </section>
         ) : null}
 
-        <ul className="ui-stack ui-stack--sm">
+        <ul className="ui-stack ui-stack--sm artifact-browser__selection">
           <li className="ui-stack ui-stack--sm">
             <label>
               <input
@@ -621,11 +623,12 @@ export function ArtifactBrowserFeature({
               </button>
             </div>
           </li>
-          {items.map((item) => (
+          {items.map((item, index) => (
             <li key={item.storageKey}>
               <div className="ui-type-row">
                 <input
                   type="checkbox"
+                  aria-labelledby={`${artifactListId}-item-${index}`}
                   checked={selectedArtifactKeys.includes(item.storageKey)}
                   onChange={() => toggleSelectedArtifactKey(item.storageKey)}
                 />
@@ -642,7 +645,7 @@ export function ArtifactBrowserFeature({
                   }
                 >
                   <ApplicationIcon name="browse" />
-                  <span className="ui-button__label">
+                  <span className="ui-button__label" id={`${artifactListId}-item-${index}`}>
                     {item.originalName ?? item.storageKey}
                   </span>
                 </button>

@@ -44,6 +44,11 @@ function findArtifactDetailsButton(
     throw new Error(`Unable to find View Details button for ${storageKey}.`);
   }
 
+  const descriptionId = button.getAttribute("aria-describedby");
+  const description = document.getElementById(descriptionId ?? "");
+  expect(description?.textContent).toContain(storageKey);
+  expect(description?.closest("article")).toBe(button.closest("article"));
+  expect(Array.from(document.querySelectorAll("[id]")).filter(node => node.id === descriptionId)).toHaveLength(1);
   return button;
 }
 
@@ -86,14 +91,13 @@ describe("Desktop ArtifactBrowserFeature publish flow", () => {
     vi.unstubAllGlobals();
   });
 
-  it("opens the requested saved artifact in the detail dialog", async () => {
+  function savedArtifact(available = true, originalName = "support-tickets-2026.parquet") {
     const storageKey = "datasets/support-tickets-2026.parquet";
-    const onInitialSelectionHandled = vi.fn();
     const client = {
       browseArtifacts: vi.fn().mockResolvedValue([
         {
           storageKey,
-          originalName: "support-tickets-2026.parquet",
+          originalName,
           artifactFamily: "tabular" as const,
           mediaType: "application/vnd.apache.parquet",
           sourceKind: "runtime",
@@ -101,7 +105,7 @@ describe("Desktop ArtifactBrowserFeature publish flow", () => {
       ]),
       readArtifactDetail: vi.fn().mockResolvedValue({
         locator: { storageKey },
-        originalName: "support-tickets-2026.parquet",
+        originalName,
         artifactFamily: "tabular" as const,
         mediaType: "application/vnd.apache.parquet",
         sizeBytes: 4,
@@ -110,7 +114,7 @@ describe("Desktop ArtifactBrowserFeature publish flow", () => {
         locator: { storageKey },
         mediaType: "application/vnd.apache.parquet",
         sizeBytes: 4,
-        availability: "available" as const,
+        availability: available ? "available" : "unavailable",
         retrieval: "deferred" as const,
       }),
       createArtifactMediaViewUrl: vi.fn().mockResolvedValue(""),
@@ -125,6 +129,12 @@ describe("Desktop ArtifactBrowserFeature publish flow", () => {
       registerArtifactFromRepo: vi.fn(),
       localizeArtifactFromRepo: vi.fn(),
     };
+    return { client, storageKey };
+  }
+
+  it("opens the requested saved artifact in the detail dialog", async () => {
+    const { client, storageKey } = savedArtifact();
+    const onInitialSelectionHandled = vi.fn();
     const container = document.createElement("div");
     document.body.appendChild(container);
     mountedContainer = container;
@@ -150,6 +160,107 @@ describe("Desktop ArtifactBrowserFeature publish flow", () => {
     expect(document.body.textContent).toContain(storageKey);
     expect(onInitialSelectionHandled).toHaveBeenCalledOnce();
   });
+
+  it.each(["saved", "unavailable", "read denied", "click failed"])(
+    "keeps Desktop download scoped and disposes the temporary link and URL when %s",
+    async (outcome) => {
+      const { client, storageKey } = savedArtifact(
+        outcome !== "unavailable",
+        outcome === "click failed" ? "" : " exported-table.parquet ",
+      );
+      const fault = new Error("SYNTHETIC_INTERNAL_DETAIL");
+      const listApplicationSettingDefinitions = vi.fn().mockResolvedValue({ ok: true, value: { definitions: [] } });
+      const readApplicationSettings = vi.fn().mockResolvedValue({ ok: true, value: { values: [] } });
+      vi.stubGlobal("desktopApi", { listApplicationSettingDefinitions, readApplicationSettings });
+      const mediaType = "application/octet-stream";
+      if (outcome === "read denied") {
+        client.readArtifactMedia.mockRejectedValue(fault);
+      } else {
+        client.readArtifactMedia.mockResolvedValue({
+          mediaType,
+          bytes: new Uint8Array([1, 2, 3, 4]),
+        });
+      }
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      mountedContainer = container;
+      mountedRoot = createRoot(container);
+      await act(async () => {
+        mountedRoot?.render(
+          <NotificationTestHarness>
+            <ArtifactBrowserFeature
+              client={client}
+              workspaceId="workspace-a"
+              initialSelectedStorageKey={storageKey}
+              onInitialSelectionHandled={vi.fn()}
+            />
+          </NotificationTestHarness>,
+        );
+      });
+      const download = Array.from(document.querySelectorAll("button")).find(
+        (button) => button.textContent === "Download artifact",
+      );
+      if (!download) throw new Error("Missing download control");
+      expect(download.disabled).toBe(outcome === "unavailable");
+      expect(client.readArtifactMedia).not.toHaveBeenCalled();
+
+      const url = "blob:synthetic-download";
+      const createObjectURL = vi.fn((_blob: Blob) => url);
+      const revokeObjectURL = vi.fn();
+      vi.stubGlobal(
+        "URL",
+        Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }),
+      );
+      const clicked: { name: string; href: string; connected: boolean }[] = [];
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, "click")
+        .mockImplementation(function (this: HTMLAnchorElement) {
+          clicked.push({
+            name: this.download,
+            href: this.href,
+            connected: this.isConnected,
+          });
+          if (outcome === "click failed") throw fault;
+        });
+      try {
+        await act(async () => { download.click(); });
+      } finally {
+        click.mockRestore();
+      }
+      expect(client.readArtifactMedia.mock.calls).toEqual(
+        outcome === "unavailable" ? [] : [[{ storageKey }, { workspaceId: "workspace-a" }]],
+      );
+      const hasBlob = outcome === "saved" || outcome === "click failed";
+      expect(createObjectURL).toHaveBeenCalledTimes(hasBlob ? 1 : 0);
+      if (hasBlob) {
+        const [file] = createObjectURL.mock.calls[0]!;
+        expect(file).toMatchObject({ size: 4, type: mediaType });
+        const bytes = await new Promise<Uint8Array>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsArrayBuffer(file);
+        });
+        expect(Array.from(bytes)).toEqual([1, 2, 3, 4]);
+      }
+      const name = outcome === "click failed"
+        ? "support-tickets-2026.parquet"
+        : "exported-table.parquet";
+      expect(clicked).toEqual(hasBlob ? [{ name, href: url, connected: true }] : []);
+      expect(document.querySelector('a[download]')).toBeNull();
+      expect(revokeObjectURL.mock.calls).toEqual(hasBlob ? [[url]] : []);
+      const expectedSettings = [
+        [{ category: undefined, keys: ["huggingface.defaultNamespace"] }],
+        [{ category: undefined, keys: ["huggingface.token", "huggingface.defaultNamespace"] }],
+      ];
+      expect(listApplicationSettingDefinitions.mock.calls).toEqual(expectedSettings);
+      expect(readApplicationSettings.mock.calls).toEqual(expectedSettings);
+      expect(readNotificationMessages(container)).toEqual(
+        outcome === "read denied" || outcome === "click failed" ? ["Failed to download artifact."] : [],
+      );
+      expect(document.body.textContent).not.toContain(fault.message);
+    },
+  );
 
   it("enables Convert to RAG only after authoritative readiness and forwards the artifact id", async () => {
     const storageKey = "datasets/chunked-support.parquet";
@@ -745,6 +856,9 @@ describe("Desktop ArtifactBrowserFeature publish flow", () => {
       document.body.querySelectorAll("button"),
     ).find((button) => button.textContent === "Delete") as HTMLButtonElement;
     expect(deleteButton).toBeDefined();
+    const descriptionId = registerButton.getAttribute("aria-describedby");
+    expect(deleteButton.getAttribute("aria-describedby")).toBe(descriptionId);
+    expect(document.getElementById(descriptionId ?? "")?.textContent).toBe("orphan/report.pdf");
 
     await act(async () => {
       registerButton.click();
