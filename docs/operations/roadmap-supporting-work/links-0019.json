@@ -1396,6 +1396,99 @@
         "This covers the Managed search controls and existing client calls. Common styling and the complete task need separate evidence.",
         "The 96 browser states used synthetic data and an offline renderer. No installed host, live server, real provider, transfer, training or model quality is certified."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-managed-asset-assistant-timing-policy",
+      "work_criteria": [
+        "bounded-managed-asset-assistant-timing"
+      ],
+      "receipt_digest": "e04b565e822a90312ba5a7d3dc5c9d93c721a0f96c4c74d4df44d2f489bd7e17",
+      "review_digest": "fe9bc7c9012aae4fa0a470b42045e8002ae685c3bd2c2d264812e09873cb8e93",
+      "scope": "The explicit Managed Asset assistant check uses a 900-second observed goal allowance, 1080-second dispatch cutoff, and 1200-second process cap. Focused tests confirm both boundary conditions and the original scope of ordinary checks.",
+      "limitations": [
+        "The timing policy receipt supports the harness only. Original release, withdrawal, and cleanup still require their own real host evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-managed-asset-timing-actual-5189b1e71f3a",
+      "work_criteria": [
+        "current-managed-asset-assistant-run"
+      ],
+      "receipt_digest": "acf5aa37ce22d65ca33af4931a6a98af0ef44f45ab2c2cc6d10dfe76332f439d",
+      "review_digest": "b76541bc9bfb33e87f708f76357613f38399102ff8e6b8e48b8bbae4e5c9ca0b",
+      "scope": "One real server, hidden Chrome client and isolated PostgreSQL qualified the Managed assistant Asset workflow with a synthetic local provider. The workflow took 698.131 seconds against its 900-second goal. Publication, lifecycle, withdrawn replay, saved inventory and owned cleanup passed.",
+      "limitations": [
+        "This run covers the server-based app with its local test provider. Desktop assistant and current paired official client repetitions require separate evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-asset-managed-6b3e0c9038fa",
+      "work_criteria": [
+        "managed-asset-host-repetitions-observed"
+      ],
+      "receipt_digest": "37d4ffd263eb86828f5ea97d4c61068747db81b5514fc000ca6c1f18b7ee6dca",
+      "review_digest": "9b8a92e7fc3b3fa14852361a273b57ab8996aeb7671791ba73e87525bdfffca5",
+      "scope": "Two current Managed Asset portfolio runs used the official MCP client, the built thin client, and separate isolated PostgreSQL fixtures. Both verified the saved build, tested release, runtime, denial and cleanup results on the same source. Measured goal times were 289.360 and 281.612 seconds.",
+      "limitations": [
+        "The repeated Managed client results cover one source and do not establish the paired Desktop or overall portfolio result."
+      ]
+    },
+    {
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "criterion_id": "inventory",
+      "work_id": "ui-redesign-model-file-choice-02",
+      "work_criteria": [
+        "model-file-choice"
+      ],
+      "receipt_digest": "1bd489fc1f9adf9fc94d390657322fcf8513a28535d93e3752c588d596a70ad2",
+      "review_digest": "0da8f08e64a9c99c7930b0338e0727d0501d0d00a5fe871877475cdfe23cb0a7",
+      "scope": "Desktop model confirmations show the selected record and clear the optional local file choice on dismissal or fresh opening. Simulated refusals and late replies preserve the current confirmation and its choices.",
+      "limitations": [
+        "Synthetic client coverage only. No real record, file or model was changed.",
+        "The first inventory check failed on a changed test reference. The current inventory links the revised test. The rest of the inventory task and increment qualification remain separate."
+      ]
+    },
+    {
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "criterion_id": "inventory",
+      "work_id": "ui-redesign-desktop-model-actions",
+      "work_criteria": [
+        "desktop-model-actions"
+      ],
+      "receipt_digest": "cbbf906c31ad2e7f3ca507038e336d5f9864cb2186cecb3964898a13ff7c4b43",
+      "review_digest": "fcef6a5fd547c6d0ac35ccbe0b76229f289b4e5b1ef9fb805fa161138f17e58d",
+      "scope": "Desktop distinguishes repeated model names with a record ID beside Details and Delete Record. A local browser fixture checked the four filters, repository and confirmation labels, the selected record and focus return in 168 states.",
+      "limitations": [
+        "The test used synthetic records without any real file, removal or publication request.",
+        "This covers Desktop controls only. Managed file-list focus, shared inventory colors and full inventory qualification are separate."
+      ]
+    },
+    {
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "criterion_id": "inventory",
+      "work_id": "ui-redesign-managed-model-actions",
+      "work_criteria": [
+        "managed-model-actions"
+      ],
+      "receipt_digest": "cf51d05f9647c7f73425963fcf2db9b9fc0d2e855ded15349e383a78853eeb64",
+      "review_digest": "34cf4226cad7ceeb37b8d65d3b51887f97bf5891d695787b81c529daf649dd80",
+      "scope": "Managed Models associates each row with its record ID. A local browser checked 168 states with duplicate names, deliberate file reads, refusal and keyboard recovery. Focus returns to the current command without overriding a newer choice.",
+      "limitations": [
+        "Synthetic clients only. No real file, deletion, model or account effects.",
+        "Shared inventory styling and full task qualification remain separate."
+      ]
     }
   ]
 }

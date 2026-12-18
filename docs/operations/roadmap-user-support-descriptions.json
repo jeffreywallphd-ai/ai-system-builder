@@ -10126,6 +10126,165 @@
           "These 96 browser states used synthetic data offline. The installed app and real provider actions are separate checks."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "06e50e42f4121596ff68a7cffe6e8c60db3b211c5c60695fa5dc844b63ee8a4c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server-based Asset test has 15 minutes to finish the workflow.",
+          "It stops starting new work after 18 minutes and has a 20-minute limit to close the test."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "90395b3e1901b5ca71152c64e1f175fdb9a4a8601648704d31fed4d3ba3d1400",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Use the separate workflow results to verify the release, approval withdrawal, and cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "485da8ea10d3b34517182926a918e1624c89142cba247c8ea8b8f575c888957e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "In an isolated test with a local test provider, the server-based app published the tested release after a separate approval.",
+          "The test verified the release lifecycle.",
+          "The app refused to use the withdrawn approval again. The published release stayed as it was.",
+          "The workflow finished in 11 minutes and 38 seconds. All test resources closed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "3c92360060fa8782a3d66ab6044c6a4b053ef111a503facbb370b6acbbb2bc22",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must qualify the Desktop assistant and the official client runs on the final source."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "4b05c9f60b85f4d81db112d03cd8cf0931e52ae99825bfe2a61a29898f40566d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Two server-based tests used the official tool client. They verified the build, tested release, runtime and permission checks.",
+          "The tests took 4 minutes 49 seconds and 4 minutes 42 seconds to complete their goals.",
+          "Each test used a separate local database and confirmed that its resources closed."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "aafa701f75f83d227daaa9ac9ef2c4f1769844f1d2c569bf4957963b25b5b0ff",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still match these results with Desktop evidence on the final source."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "908cf4218b1b59f37ac9952945e0594c160b5e90552280139230449c13c3df34",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "A fresh Desktop confirmation clears the choice to remove local files. A late response from the previous request leaves the new confirmation as it was."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b796d039a775decbe367fc0622c9aa64736d8a53702f05e0b9d27442ebdb5f54",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test used synthetic model records and files."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b43889f95484f3563dfdfe8a57d77f2b698e60c6f8ad3b0b1eb31d603b7a8a57",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "An earlier inventory check failed because it used an outdated test reference.",
+          "The corrected check uses the updated test.",
+          "This result covers the Desktop confirmation. See the Inventory checks for the remaining coverage."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "3d7a846a1faa9aed03d3b624e770f8c1d0f168888ca988e8ef1a77a6e0bb1db3",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The Desktop model list identifies the exact record when names match. Local checks covered filter labels, focus, and the confirmation dialog."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "0688338a51b99196433a9fddb2fa97fc4c144bed56b9f3d55c28c58fb133cf3f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The tests used synthetic records."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "44d93ad4e0837a5eccec4038a58e3faec4a0e6c87dd8b9cf7d79f859a76a9592",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "See the separate checks for the server-based file dialog and shared inventory styling."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "7503de7b6078659fe0b60d4c718b753f5894db40677d2b47b8683457e8ae081a",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server-based model list identifies the exact record when names match.",
+          "Local browser tests checked file lookups, refused requests, and keyboard focus when the dialog stays open."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "ab4ece0fde977f2993ffda2088e0cee410f6f0d232430f2a4daa961e09cf7ecb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test used synthetic model records and file replies."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "280378b0dd1074640eb6614fa232ffecfea9da380a1ddb8fb8807f183624dd2b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "See the separate checks for the shared styling and the full Inventory task."
+        ]
+      }
     }
   ]
 }
