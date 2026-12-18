@@ -23,6 +23,76 @@ describe('ModelManagementFeature',()=>{
  }
  async function renderFeature(client:ModelManagementApiClient) {container=document.createElement('div');document.body.appendChild(container);root=createRoot(container);await act(async()=>root!.render(<NotificationTestHarness><ModelManagementFeature client={client} workspaceId="workspace-a"/></NotificationTestHarness>));}
 
+ it('keeps focus with the current model files request without stealing a later choice', async () => {
+   const models = ['record-north', 'record-south'].map(modelRecordId => ({
+     ...support, modelRecordId, source: 'huggingface' as const, artifactForm: 'full-model' as const,
+     lifecycleStatus: 'downloaded' as const, createdAt: '2026-01-01', localFilesAvailable: true,
+   }));
+   let deny!: (reason: Error) => void;
+   const listModelFiles = vi.fn().mockImplementation(() => new Promise((_, reject) => { deny = reject; }));
+   const client = fixtureClient({ listModels: vi.fn(async () => ({ models })), listModelFiles });
+   await renderFeature(client);
+   const entries = container!.querySelectorAll('.model-inventory > ul > li');
+   const first = button('Details', entries[0]!);
+   const second = button('Details', entries[1]!);
+   await act(async () => { first.focus(); first.click(); });
+   const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+   const files = button('Show model files', dialog);
+   const close = dialog.querySelector<HTMLButtonElement>('[aria-label="Close model details"]')!;
+   const request = async () => {
+     await act(async () => { files.focus(); files.click(); });
+     expect(files.disabled).toBe(true);
+     expect(document.activeElement).toBe(dialog);
+   };
+   const refuse = async () => act(async () => deny(new Error('private-file-list-refusal')));
+   await request();
+   await refuse();
+   expect(files.disabled).toBe(false);
+   expect(document.activeElement).toBe(files);
+   await request();
+   close.focus();
+   await refuse();
+   expect(document.activeElement).toBe(close);
+   await request();
+   await act(async () => close.click());
+   await act(async () => { second.focus(); second.click(); });
+   const current = button('Show model files', document.body);
+   current.focus();
+   await refuse();
+   expect(document.activeElement).toBe(current);
+   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('record-south');
+   expect(document.body.textContent).not.toContain('private-file-list-refusal');
+   expect(listModelFiles.mock.calls).toEqual(Array.from({ length: 3 }, () => [
+     { workspaceId: 'workspace-a', modelRecordId: 'record-north' },
+   ]));
+   expect(client.deleteModelRecord).not.toHaveBeenCalled();
+ });
+
+ it('identifies each inventory command by its server record for repeated names', async () => {
+   const models: ModelInventoryRecord[] = ['record-north', 'record-south'].map(modelRecordId => ({
+     ...support, modelRecordId, source: 'huggingface', artifactForm: 'full-model',
+     lifecycleStatus: 'saved-reference', createdAt: '2026-01-01',
+   }));
+   const client = fixtureClient({ listModels: vi.fn(async () => ({ models })) });
+   await renderFeature(client);
+   const inventory = [...container!.querySelectorAll('section')].find(value => value.querySelector('h3')?.textContent === 'Server model inventory')!;
+   const cards = [...inventory.querySelectorAll('li')];
+   expect(cards).toHaveLength(models.length);
+   for (const [index, card] of cards.entries()) {
+     expect(card.querySelector('strong')?.textContent).toBe(support.displayName);
+     for (const label of ['Details', 'Delete record']) {
+       const id = button(label, card).getAttribute('aria-describedby');
+       const record = id ? document.getElementById(id) : null;
+       expect(record?.textContent).toBe(`Record ID ${models[index]!.modelRecordId}`);
+       expect(card.contains(record)).toBe(true);
+     }
+   }
+   await act(async () => button('Details', cards[1]!).click());
+   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('record-south');
+   expect(client.deleteModelRecord).not.toHaveBeenCalled();
+   expect(client.listModelFiles).not.toHaveBeenCalled();
+ });
+
  it('reviews exact local image identity and file format without reading or downloading files',async()=>{
    const model:ModelInventoryRecord={modelRecordId:'synthetic-image-record',displayName:'Image qualification checkpoint',provider:'unknown',source:'local',artifactForm:'checkpoint',lifecycleStatus:'downloaded',createdAt:'2026-01-01',serializationFormat:'safetensors',taskTags:['text-to-image'],localPath:'synthetic-private-image-location'};
    const client=fixtureClient({listModels:vi.fn(async()=>({models:[model]}))});

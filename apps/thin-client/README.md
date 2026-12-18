@@ -270,6 +270,13 @@ result uses its visible model ID as the accessible description for Details,
 Save reference and Download. These labels do not start requests or change
 the existing action names. Training workflows elsewhere remain independent.
 
+The server inventory associates Details and Delete record with the displayed
+record ID, including when two entries share a model name. Showing model files
+still requires an explicit action. Keep focus inside the current details dialog
+while its file command is disabled. Restore focus to the same command only
+when the user has not moved on. Record removal still uses the existing
+browser prompt and cannot request local file deletion.
+
 Model browsing and inventory reset when the workspace or API client changes. Old
 replies cannot refresh the previous workspace, replace the current file dialog or
 publish a completion. Reference saves, downloads and record deletion share one

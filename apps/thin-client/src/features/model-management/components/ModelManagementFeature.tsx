@@ -1,4 +1,4 @@
-import { Fragment, useId } from "react";
+import { Fragment, useId, useLayoutEffect, useRef } from "react";
 import { TermWithHint } from "../../../../../../modules/ui/shared/glossary";
 import { TransientNotificationPublisher } from "../../../../../../modules/ui/shared/notifications/TransientNotificationPublisher";
 import { ModalDialog } from "../../../../../../modules/ui/shared/components/ModalDialog";
@@ -23,6 +23,27 @@ function formatFileSize(sizeBytes: number): string {
 export function ModelManagementFeature({ client, workspaceId }: { client?: ModelManagementApiClient; workspaceId?: string; workspaceName?: string }) {
   const vm = useModelManagementFeature(client, workspaceId);
   const resultsId = useId();
+  const inventoryId = useId();
+  const filesButton = useRef<HTMLButtonElement>(null);
+  const loadingRecord = useRef<typeof vm.selectedInventoryModel>(undefined);
+  useLayoutEffect(() => {
+    const button = filesButton.current;
+    const dialog = button?.closest<HTMLElement>('[role="dialog"]');
+    const selected = vm.selectedInventoryModel;
+    const previous = loadingRecord.current;
+    loadingRecord.current = undefined;
+    if (!button || !dialog || !selected || dialog.closest("[inert]")) return;
+    const active = button.ownerDocument.activeElement;
+    if (vm.modelFilesLoading) {
+      // Disabling the focused command can otherwise leave focus on the document body.
+      if (active === button || active === button.ownerDocument.body) {
+        loadingRecord.current = selected;
+        dialog.focus({ preventScroll: true });
+      }
+    } else if (previous === selected && active === dialog && !button.disabled) {
+      button.focus({ preventScroll: true });
+    }
+  }, [vm.modelFilesLoading, vm.selectedInventoryModel]);
   const emptyBrowseMessage = vm.status === "No model results found.";
   return <section className="models-managed ui-panel ui-panel--elevated ui-stack ui-stack--sm"><header className="ui-grid ui-grid--two"><h2>Models</h2><button className="ui-button" onClick={() => void vm.refreshInventory()} disabled={vm.inventoryLoading}>{vm.inventoryLoading ? "Refreshing..." : "Refresh"}</button></header>
     <TransientNotificationPublisher message={vm.error} title="Models need attention" tone="error" source="Models" workspaceId={workspaceId} />
@@ -47,11 +68,12 @@ export function ModelManagementFeature({ client, workspaceId }: { client?: Model
       <div className="ui-grid ui-grid--two"><button className="ui-button" aria-describedby={`${resultsId}-${index}`} onClick={() => void vm.viewDetails(m.modelId)} disabled={vm.loading}>Details</button><button className="ui-button" aria-describedby={`${resultsId}-${index}`} onClick={() => void vm.saveReference(m)} disabled={vm.loading}>Save reference</button><button className="ui-button" aria-describedby={`${resultsId}-${index}`} onClick={() => void vm.download(m)} disabled={vm.loading}>{vm.downloadingModelId === m.modelId ? "Downloading..." : "Download"}</button></div>
     </li>)}</ul></section>
 
-    <section className="ui-stack ui-stack--sm"><h3>Server model inventory</h3>
-      <ul className="ui-stack ui-stack--sm">{vm.inventory.map((m) => <li key={m.modelRecordId} className="ui-panel ui-stack ui-stack--sm">
+    <section className="model-inventory ui-stack ui-stack--sm"><h3>Server model inventory</h3>
+      <ul className="ui-stack ui-stack--sm">{vm.inventory.map((m, index) => <li key={m.modelRecordId} className="ui-panel ui-stack ui-stack--sm">
         <header className="ui-grid ui-grid--two"><strong>{m.displayName}</strong><span>{downloadStateLabel(m)}</span></header>
+        <small id={`${inventoryId}-${index}`} className="model-inventory__record">Record ID {m.modelRecordId}</small>
         <dl className="ui-grid ui-grid--two"><dt><TermWithHint termId="provider">Provider</TermWithHint></dt><dd>{m.provider}</dd><dt><TermWithHint termId="lifecycleStatus">Status</TermWithHint></dt><dd>{m.lifecycleStatus}</dd><dt><TermWithHint termId="modelId">Model ID</TermWithHint></dt><dd>{m.modelId || "n/a"}</dd><dt><TermWithHint termId="taskTags">Tasks</TermWithHint></dt><dd>{m.taskTags?.join(", ") || "n/a"}</dd></dl>
-        <div className="ui-grid ui-grid--two"><button className="ui-button" onClick={() => vm.showInventoryDetails(m)} disabled={vm.loading}>Details</button><button className="ui-button" onClick={() => void vm.deleteRecord(m.modelRecordId)} disabled={vm.deletingModelRecordId === m.modelRecordId}>{vm.deletingModelRecordId === m.modelRecordId ? "Deleting..." : "Delete record"}</button></div>
+        <div className="ui-grid ui-grid--two"><button className="ui-button" aria-describedby={`${inventoryId}-${index}`} onClick={() => vm.showInventoryDetails(m)} disabled={vm.loading}>Details</button><button className="ui-button ui-button--destructive" aria-describedby={`${inventoryId}-${index}`} onClick={() => void vm.deleteRecord(m.modelRecordId)} disabled={vm.deletingModelRecordId === m.modelRecordId}>{vm.deletingModelRecordId === m.modelRecordId ? "Deleting..." : "Delete record"}</button></div>
       </li>)}</ul>
     </section>
 
@@ -65,7 +87,7 @@ export function ModelManagementFeature({ client, workspaceId }: { client?: Model
           <div><dt>Status</dt><dd>{vm.selectedInventoryModel.lifecycleStatus}</dd></div>
           <div><dt>Local files</dt><dd>{vm.selectedInventoryModel.localFilesAvailable ? "Available" : "Not available"}</dd></div>
         </dl>
-        <button className="ui-button" type="button" onClick={() => void vm.showModelFiles()} disabled={!vm.selectedInventoryModel.localFilesAvailable || vm.modelFilesLoading}>{vm.modelFilesLoading ? "Loading model files..." : "Show model files"}</button>
+        <button ref={filesButton} className="ui-button" type="button" onClick={() => void vm.showModelFiles()} disabled={!vm.selectedInventoryModel.localFilesAvailable || vm.modelFilesLoading}>{vm.modelFilesLoading ? "Loading model files..." : "Show model files"}</button>
         {!vm.selectedInventoryModel.localFilesAvailable ? <p className="ui-text-muted">This model does not have local server files.</p> : null}
         {vm.modelFiles ? <section className="ui-stack ui-stack--xs" aria-label="Model files"><h3>Model files</h3>{vm.modelFiles.files.length > 0 ? <ul className="ui-stack ui-stack--xs">{vm.modelFiles.files.map((file) => <li key={file.relativePath} className="models-feature__file-row"><span>{file.relativePath}</span><span>{formatFileSize(file.sizeBytes)}</span></li>)}</ul> : <p>No model files were found.</p>}{vm.modelFiles.truncated ? <p role="status">Only the first 500 files are shown.</p> : null}</section> : null}
       </> : null}
