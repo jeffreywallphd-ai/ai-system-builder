@@ -2,8 +2,8 @@
 
 # Desktop and Managed UI redesign Implementation Roadmap
 
-- Status: `executing`
-- Updated: `2026-12-18T02:30:21Z`
+- Status: `ready`
+- Updated: `2026-12-18T03:25:16Z`
 
 ## Objective
 
@@ -71,7 +71,7 @@ No high-level decision has been recorded.
 | Increment | Outcome | Dependencies | Status |
 | --- | --- | --- | --- |
 | 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `completed` |
-| 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `verifying` |
+| 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `completed` |
 | 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `pending` |
 | 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `pending` |
 | 5: Design assets and systems with focused Layers | Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path. | models-images | `pending` |
@@ -135,7 +135,7 @@ Select Classic at once. If needed, disable the new presentation in the shared re
 ## Increment 2: Apply the design to the workspace and its controls
 
 - Id: `workspace-shell`
-- Status: `verifying`
+- Status: `completed`
 - Dependencies: `version-switch`
 
 Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules.
@@ -178,12 +178,12 @@ Task counts show implementation tracking. Technical qualification remains separa
 
 | Criterion | Qualification | Latest evidence |
 | --- | --- | --- |
-| `navigation`: Keep navigation and workspace access complete. Check every supported destination, menu group, shortcut, help hint and current-page indicator in both versions. Retain Home through the logo, sidebar collapse, compact menus, Desktop buttons and Managed history, aliases, reload and unknown paths. Distinguish the selected workspace from the active one. Check creation, change, clear, missing access, load failure, retry and stale replies. Inactive features must stay idle. Show only existing, workspace-scoped dashboard counts and destination cards. Keep unavailable, loading and partial states truthful. | local | not recorded |
-| `visual-contract`: Use the approved visual direction across screens. Keep the sidebar brand and workspace above navigation and the main header independent. Use one shared set of styles, sized line icons, spacing, headings, tabs, buttons, notices and input states. Compare deterministic screenshots and layout measurements for Classic, Redesigned Light and Redesigned Dark. Cover wide, collapsed and compact layouts, focus, hover, disabled and error states. Use optimized local artwork for real destination cards. Keep decoration out of assistive text. Reject placeholders, fake controls, catalog links and remote assets. | local | not recorded |
-| `operations`: Preserve settings and operational recovery. Exercise public setting types, help, reset, save, readback, failed updates and provider or model defaults. Check scoped masked secret entry and clearing. Keep Desktop software, runtime, installer and folder controls local. Keep Managed Security status and permitted server administration on that host. Passive display must never start, install, repair or restart anything. | local | not recorded |
-| `feedback`: Make work and errors visible once. Retain the notification control before Settings, five-second toasts, bounded history, task progress, unread counts and workspace filters. Preserve inline validation, blockers, retry and cancellation. Test dismissal, keyboard return, disconnect and navigation during work. Prevent duplicate completion messages and false success. | local | not recorded |
-| `assistance-ownership`: Preserve control over the assistant and automation. Exercise keyboard access, resize, drafts, settings return, approvals, questions, sharing, stop and retry on their existing hosts. Keep regular chat nonmodal. Preserve permission wording, save prompts, decline, revoke, suspended editors and read-only saved views. Verify focus and the same working draft return after control ends. | local | not recorded |
-| `security-workspace`: Prevent access or disclosure through a visual change. Compare blocked, revoked, foreign workspace and ordinary member outcomes with the original clients. Keep private values masked and untrusted output inert. Require no stale disclosure, implicit approval, duplicate operation or new access through navigation, dialogs or toasts. Check rollback and document residual risk. | local | not recorded |
+| `navigation`: Keep navigation and workspace access complete. Check every supported destination, menu group, shortcut, help hint and current-page indicator in both versions. Retain Home through the logo, sidebar collapse, compact menus, Desktop buttons and Managed history, aliases, reload and unknown paths. Distinguish the selected workspace from the active one. Check creation, change, clear, missing access, load failure, retry and stale replies. Inactive features must stay idle. Show only existing, workspace-scoped dashboard counts and destination cards. Keep unavailable, loading and partial states truthful. | local | passed (test) |
+| `visual-contract`: Use the approved visual direction across screens. Keep the sidebar brand and workspace above navigation and the main header independent. Use one shared set of styles, sized line icons, spacing, headings, tabs, buttons, notices and input states. Compare deterministic screenshots and layout measurements for Classic, Redesigned Light and Redesigned Dark. Cover wide, collapsed and compact layouts, focus, hover, disabled and error states. Use optimized local artwork for real destination cards. Keep decoration out of assistive text. Reject placeholders, fake controls, catalog links and remote assets. | local | passed (test) |
+| `operations`: Preserve settings and operational recovery. Exercise public setting types, help, reset, save, readback, failed updates and provider or model defaults. Check scoped masked secret entry and clearing. Keep Desktop software, runtime, installer and folder controls local. Keep Managed Security status and permitted server administration on that host. Passive display must never start, install, repair or restart anything. | local | passed (test) |
+| `feedback`: Make work and errors visible once. Retain the notification control before Settings, five-second toasts, bounded history, task progress, unread counts and workspace filters. Preserve inline validation, blockers, retry and cancellation. Test dismissal, keyboard return, disconnect and navigation during work. Prevent duplicate completion messages and false success. | local | passed (test) |
+| `assistance-ownership`: Preserve control over the assistant and automation. Exercise keyboard access, resize, drafts, settings return, approvals, questions, sharing, stop and retry on their existing hosts. Keep regular chat nonmodal. Preserve permission wording, save prompts, decline, revoke, suspended editors and read-only saved views. Verify focus and the same working draft return after control ends. | local | passed (test) |
+| `security-workspace`: Prevent access or disclosure through a visual change. Compare blocked, revoked, foreign workspace and ordinary member outcomes with the original clients. Keep private values masked and untrusted output inert. Require no stale disclosure, implicit approval, duplicate operation or new access through navigation, dialogs or toasts. Check rollback and document residual risk. | local | passed (test) |
 
 ### Verification
 

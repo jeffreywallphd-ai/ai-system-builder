@@ -417,7 +417,7 @@
   "completion": null,
   "completionSuite": "standardande2e",
   "createdAt": "2026-12-17T14:57:18Z",
-  "currentIncrementId": "workspace-shell",
+  "currentIncrementId": null,
   "decisions": [],
   "discovery": {
     "constraints": [
@@ -608,6 +608,72 @@
       "outcome": "passed",
       "recordedAt": "2026-12-17T17:56:36Z",
       "summary": "The independent review and current renderer tests covered invalid preferences, denied workspaces, overlapping automation, stale results and request counts. Twenty isolated browser profiles exercised unavailable, malformed or unwritable storage. Only two bounded display keys were used for switching, with unrelated preferences intact. Reset returns to Classic. If storage rejects removal, reset lasts for the session. Native behavior and actual host role differences still require later qualification. Exact first-increment Work ui-redesign-version-qualification used receipt 9be465d689ad37e8aefcb362c25259ba1a720455945609d56cbcf03b0eb454ed and review 56fa586456243b1731669296c898e472ffb7cf1270bc4b761f61c58bd2063af9."
+    },
+    {
+      "artifact": "dev-tools/scripts/qualification/tests/version-switch-hosts.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-workspace-qualification",
+      "criterionId": "navigation",
+      "id": "evidence-6",
+      "incrementId": "workspace-shell",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T03:24:44Z",
+      "summary": "Current shell and access checks covered the eight Desktop and nine Managed routes, workspace gates and original owners. Checked selected versus active workspace, creation and denied states, Home counts, sidebar and compact controls, deferred page load failure and deliberate retry. Nine additional Managed cases passed in all three presentations, including the existing path pushes, Asset alias, fresh mount, blocked route and unknown-path fallback. The client has no live Back or Forward listener. The first supplemental fixture expected a different heading and was corrected against the current page and tab labels."
+    },
+    {
+      "artifact": "dev-tools/scripts/qualification/tests/redesigned-home.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-workspace-qualification",
+      "criterionId": "visual-contract",
+      "id": "evidence-7",
+      "incrementId": "workspace-shell",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T03:24:46Z",
+      "summary": "Compared 288 offline renderer states across eight surfaces on both clients at six widths from 320 to 1660 pixels. All 96 Light and Dark pairs had identical measured geometry, with 14,040 boxes measured across the three appearances. After two earlier screenshot mismatches, the harness waited for hydration and requested full software rasterization. Repeated whole screenshots matched in every state and each appearance was distinct. Checked independent headers, six local decorative illustrations, the Managed Security card, real destinations and absence of unexpected remote requests. Classic remains the rollout default."
+    },
+    {
+      "artifact": "dev-tools/scripts/qualification/tests/redesigned-settings.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-workspace-qualification",
+      "criterionId": "operations",
+      "id": "evidence-8",
+      "incrementId": "workspace-shell",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T03:24:48Z",
+      "summary": "The existing Settings, status and recovery checks passed on the current source. They exercised supported controls, masked entry, reset and readback, failed changes and safe retry, model defaults, local folder choice, Desktop software and runtime controls, Managed listener and certificate status and the explicit restart request with acknowledgement. Passive display preserved original request ownership."
+    },
+    {
+      "artifact": "modules/ui/shared/notifications/tests/NotificationCenter.interaction.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-workspace-qualification",
+      "criterionId": "feedback",
+      "id": "evidence-9",
+      "incrementId": "workspace-shell",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T03:24:50Z",
+      "summary": "The current notification and task controls retained workspace filtering, bounded records, unread state, the five-second toast, keyboard dismissal and focus return. The tests covered cancellation and refusal, progress and completion, disconnected and stale state, inline blockers and duplicate feedback guards. Repeated browser runs left navigation and workspace mutation counts unchanged."
+    },
+    {
+      "artifact": "modules/ui/shared/assistant/tests/AssistantDrawer.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-workspace-qualification",
+      "criterionId": "assistance-ownership",
+      "id": "evidence-10",
+      "incrementId": "workspace-shell",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T03:24:52Z",
+      "summary": "Checked the existing nonmodal assistant, resize and draft handling, settings return, questions, plan review, sharing and task controls. The current takeover, saved view and handoff checks passed. In 48 additional overlapping review and consent sessions, veto or dismissal restored the exact underlying controls 96 times. No live client received a grant or a submitted message in that probe."
+    },
+    {
+      "artifact": "modules/ui/shared/takeover/tests/window-takeover-controls.interaction.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-workspace-qualification",
+      "criterionId": "security-workspace",
+      "id": "evidence-11",
+      "incrementId": "workspace-shell",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T03:24:54Z",
+      "summary": "All 39 selected checks passed on one unchanged candidate. Current role, workspace, stale result, masking, inert content, consent and revocation checks retained the original authority and rollback paths. Controlled clients and offline layouts do not establish installed-host behavior, external provider behavior, human acceptance or overall release readiness. These remain separate. Exact Work ui-redesign-workspace-qualification used receipt 08a9560cc0641070f4ddac5a1f6b347163a76e81dce7dbc7e3b4271c81fda3e3 and review 01e716653957ef1306af56f62ceb0ce38fb015a4c0e0abe84840a2d0d856f8d0."
     }
   ],
   "evidencePolicy": "control-plane-v1",
@@ -808,6 +874,48 @@
       "sequence": 30,
       "taskCompletionDigest": "24ddd6224e351baaaebccf953e88de0089c40ad95ceed2ebaa4b605df7642067",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "e7c1e73305db93697e244b12e9c056be7929ed7b888681051a8c2d0aec923d4f",
+      "recordedAt": "2026-12-18T03:24:44Z",
+      "sequence": 31,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "e1fb01291ed55039b067cd4a56108f7308d5da20d4ea56e28e3dc0afee140a9c",
+      "recordedAt": "2026-12-18T03:24:46Z",
+      "sequence": 32,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "d0dec833fbfd0f409a4682df3fa7746dafb91ae72edb37c3bc3fc4c43580c987",
+      "recordedAt": "2026-12-18T03:24:48Z",
+      "sequence": 33,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "c71a7062ee3b3c5241f706ad8cb959873d269b9a1feec42135bf967aed74e5d0",
+      "recordedAt": "2026-12-18T03:24:50Z",
+      "sequence": 34,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "f2a6903e85744c2c9998d703d452f8956132553b0d7c2104324af648e1a1147b",
+      "recordedAt": "2026-12-18T03:24:52Z",
+      "sequence": 35,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "30386fb9e22c20f56f879d05be27b51cc35ea818615be8b52eeffcb53df09e08",
+      "recordedAt": "2026-12-18T03:24:54Z",
+      "sequence": 36,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "b6a2e0fd8c047aad7ea42ed9928602439fda5bfb9b0baf717e7f8b133781ed97",
+      "recordedAt": "2026-12-18T03:25:16Z",
+      "sequence": 37,
+      "type": "increment-completed"
     }
   ],
   "increments": [
@@ -1064,7 +1172,7 @@
         }
       ],
       "allowPendingQualification": false,
-      "completedAt": null,
+      "completedAt": "2026-12-18T03:25:16Z",
       "completedChunks": [
         "split-shell",
         "lazy-recovery",
@@ -1076,6 +1184,7 @@
         "assistant-drawer",
         "automation-consent"
       ],
+      "completionSummary": "All nine workspace tasks and six local criteria passed current-source checks and independent review. Both clients retain their original navigation, status, assistant, task and consent owners. Classic remains the default. The current local evidence covers the two renderer clients with controlled data, including keyboard and visual comparisons. Installed and external behavior, remaining increments, final combined verification and rollout are separate.",
       "deliverables": [
         "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
         "Select the correct workspace (Navigate and select workspaces). Preserve create, select, explicit Change, clear and active workspace semantics. Exercise duplicate, unavailable, empty and failed requests plus late results after switching.",
@@ -1095,6 +1204,7 @@
       "id": "workspace-shell",
       "number": 2,
       "objective": "Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules.",
+      "pendingCriteria": [],
       "plan": {
         "assumptions": [
           "Classic stays the rollout default. The approved visual direction is independent of illustrative content. No new destinations, effects, activity queries, authentication, runtime actions or server authority are added.",
@@ -1336,7 +1446,7 @@
       ],
       "rollback": "Switch to Classic and revert only the affected presentation rules or markup. Keep the version switch, single original workspace and assistant trees, suspension, notification sources and permissions.",
       "startedAt": "2026-12-17T18:27:36Z",
-      "status": "verifying",
+      "status": "completed",
       "title": "Apply the design to the workspace and its controls",
       "verification": [
         "Exercise current shell, workspace gate, dashboard, notification, shared settings, assistant and takeover interaction tests with synthetic states and both host clients. Add keyboard, stale response, masked-state and screenshot comparisons.",
@@ -1686,7 +1796,7 @@
   },
   "schemaVersion": 1,
   "slug": "ui-redesign",
-  "status": "executing",
+  "status": "ready",
   "storyTaskTracking": {
     "revisions": [
       {
@@ -1785,5 +1895,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T02:30:21Z"
+  "updatedAt": "2026-12-18T03:25:16Z"
 }
