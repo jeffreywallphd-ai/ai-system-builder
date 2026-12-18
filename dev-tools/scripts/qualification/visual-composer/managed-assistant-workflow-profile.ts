@@ -1,5 +1,6 @@
 /** Private test-process bootstrap. No app request or deployment setting uses it. */
 import {types} from "node:util";
+import {observeOriginalHeadlessPromise} from "../../../../modules/hosts/shared/composition/originalHeadlessPromise";
 import type {AssistantWorkflowLoopbackSelection} from "./assistant-workflow-protocol";
 
 export const MANAGED_ASSISTANT_WORKFLOW_ARGUMENTS = Object.freeze([
@@ -41,6 +42,48 @@ export function composeManagedAssistantQualificationFetch(jwksAddress: unknown, 
     return provider(input, init);
   };
 }
+const observationStages = [
+  "edit-entered", "edit-committed", "edit-settled", "edit-threw", "close-entered", "close-returned", "close-threw",
+  "uncaughtException", "unhandledRejection",
+] as const;
+export type ManagedAssistantObservationStage = typeof observationStages[number];
+
+/** Only bounded advisory observations from the existing isolated child. */
+export function readManagedAssistantObservation(value: unknown): ManagedAssistantObservationStage | undefined {
+  try {
+    const fields = data(value, ["type", "stage"]);
+    const stage: unknown = fields.stage.value;
+    if (fields.type.value === "assistant-workflow-observation" &&
+        observationStages.some(allowed => stage === allowed)) return stage as ManagedAssistantObservationStage;
+  } catch { /* Unknown messages cannot add evidence. */ }
+}
+
+/** The original operation runs exactly once and keeps its result and Promise identity. */
+export function observeManagedAssistantEdit<A extends unknown[], R>(
+  operation: (this: unknown, ...args: A) => Promise<R>, report: (stage: ManagedAssistantObservationStage) => void,
+) {
+  const reportSafely = (stage: ManagedAssistantObservationStage) => {try {report(stage);} catch {}};
+  const field = (value: unknown, key: string): unknown => {
+    if (!value || typeof value !== "object" || types.isProxy(value)) return;
+    const selected = Object.getOwnPropertyDescriptor(value, key);
+    if (selected && "value" in selected) return selected.value;
+  };
+  return function(this: unknown, ...args: A): Promise<R> {
+    if (field(args[0], "operation") !== "systems.apply-edits") return Reflect.apply(operation, this, args);
+    reportSafely("edit-entered");
+    let result: Promise<R>;
+    try {
+      result = Reflect.apply(operation, this, args);
+    } catch (error) {reportSafely("edit-threw"); throw error;}
+    observeOriginalHeadlessPromise(result, reply => {
+      const committed = field(reply, "ok") === true && field(field(reply, "value"), "kind") === "committed";
+      reportSafely(committed ? "edit-committed" : "edit-settled");
+    }, () => reportSafely("edit-threw"));
+    return result;
+  };
+}
+
+
 export interface ManagedAssistantBootstrapChannel {
   once(event: "message" | "disconnect", listener: (message?: unknown) => void): unknown;
   removeListener(event: "message" | "disconnect", listener: (message?: unknown) => void): unknown;

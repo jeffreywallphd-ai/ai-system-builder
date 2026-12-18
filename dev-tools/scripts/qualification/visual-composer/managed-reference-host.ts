@@ -24,6 +24,7 @@ import { CONTEXT_FIXTURE_MODEL, CONTEXT_FIXTURE_MODEL_RECORD, installManagedCont
 import { assertIsolatedPostgresInspection, assertOwnedWorkerObservation, assertOwnedDatasetWorkerIdentity, closeOwnedManagedServer } from "./managed-reference-lifecycle.mjs";
 import {createManagedReferenceHttpFailure} from "./managed-reference-http-error";
 import {readManagedSystemReadObservation, type ManagedSystemReadObservation} from "./managed-system-read-observation";
+import {readManagedAssistantObservation, type ManagedAssistantObservationStage} from "./managed-assistant-workflow-profile";
 import {trackManagedTrainingController} from "./managed-training-portfolio-controller";
 import {ownFreshTrainingDirectory} from "./owned-training-profile-directory";
 import {takeManagedTrainingAdmission, type startAdmittedTrainingPortfolio} from "../headless-model-hosts/training-portfolio-admission.mjs";
@@ -465,7 +466,31 @@ export async function startManagedReferenceHost(databaseReference: string,
       else children[0] = child;
       const datasetObservations = new Set(["readiness-ready", "readiness-denied", "owner-accepted", "owner-unconfirmed", "owner-threw"]);
       let observationCount = 0;
+      const assistantObservations: {stage: ManagedAssistantObservationStage; elapsed_ms: number}[] = [];
+      const started = performance.now();
+      const observeAssistant = (stage: ManagedAssistantObservationStage) => {
+        const elapsed = Math.round(performance.now() - started);
+        if (!assistantFixture || delivery || child !== children[0] || assistantObservations.length >= 32 || elapsed < 0 || elapsed > 900_000) return;
+        assistantObservations.push({stage, elapsed_ms: elapsed});
+        checks.assistant_observations = assistantObservations;
+      };
+      const observeTerminal = (stage: "close_acknowledged" | "disconnected" | "exit_zero" | "exit_other") => {
+        const elapsed = Math.round(performance.now() - started);
+        const key = "assistant_" + stage + "_elapsed_ms";
+        if (assistantFixture && !delivery && child === children[0] && !Object.hasOwn(checks, key) && elapsed >= 0 && elapsed <= 900_000)
+          checks[key] = elapsed;
+      };
+      if (assistantFixture && !delivery) {
+        child.once("disconnect", () => observeTerminal("disconnected"));
+        child.once("exit", code => observeTerminal(code === 0 ? "exit_zero" : "exit_other"));
+      }
       child.on("message", message => {
+        if (assistantFixture && !delivery) {
+          const stage = readManagedAssistantObservation(message);
+          if (stage) observeAssistant(stage);
+          if (message && typeof message === "object" && Object.keys(message).length === 1 &&
+              "type" in message && message.type === "closed") observeTerminal("close_acknowledged");
+        }
         trainingController?.receive(message);
         if (systemPortfolio && child === children[0] && message && typeof message === "object" &&
             "type" in message && message.type === "system-portfolio-egress-final") {

@@ -4848,6 +4848,13 @@ Only this fixture's authenticated built-in-library GET has a 30-second setup
 bound; other fixture HTTP requests keep 10 seconds. Original finite HTTP failure
 codes are recorded without inspecting thrown messages or exposing response text.
 
+If the original Managed assistant stops waiting for an Asset edit, the private
+host report can show whether the authoring owner entered, committed, settled
+or threw. The exact child also reports close stages. The parent records the
+original close acknowledgement, disconnect and exit separately. A missing
+stage leaves the outcome unknown. These fixed stage labels and timings do not
+include request data and do not qualify an edit, tool reply or shutdown.
+
 The Desktop image test observes its original app before it requires an image
 worker. An early refusal can retain bounded app-shutdown facts without claiming
 that an image worker ran or exited. Missing worker, source or cleanup proof keeps

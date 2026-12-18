@@ -15,7 +15,9 @@ import {createManagedSystemReadObserver} from "./managed-system-read-observation
 import {ReadSystemWindowContentsUseCase} from "../../../../modules/application/use-cases/system-builder/read-system-window-contents.use-case";
 import {ReadSystemWindowEvidenceContentsUseCase} from "../../../../modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case";
 import {AuthorizeWorkspaceOperationService} from "../../../../modules/application/services/security/authorize-workspace-operation.service";
-import {receiveManagedAssistantFixtureSelection, composeManagedAssistantQualificationFetch} from "./managed-assistant-workflow-profile";
+import {receiveManagedAssistantFixtureSelection, composeManagedAssistantQualificationFetch,
+  observeManagedAssistantEdit, type ManagedAssistantObservationStage} from "./managed-assistant-workflow-profile";
+import {HeadlessSystemAuthoringUseCase} from "../../../../modules/application/use-cases/system-builder/headless-system-authoring.use-case";
 import {installAssistantWorkflowLoopback, type AssistantWorkflowLoopbackGlobal} from "./assistant-workflow-protocol";
 import {captureManagedImageServerProfile} from "./headless-managed-image-profile";
 import {readImageHostDeclaration} from "./headless-image-host-profile";
@@ -86,6 +88,10 @@ async function main() {
     globalThis.fetch = guardedFetch;
     observeSystemPortfolioEgress = () => globalThis.fetch === guardedFetch && !unexpectedRequest;
   }
+  const reportAssistant = (stage: ManagedAssistantObservationStage) => {
+    if (!assistantFixture || !process.connected) return;
+    try {process.send?.({type: "assistant-workflow-observation", stage}, () => {});} catch { /* Advisory. */ }
+  };
   if (assistantFixture) {
     if (process.env.NODE_ENV !== "test" || !process.connected || typeof process.send !== "function")
       throw new Error("The private assistant qualification parent is unavailable.");
@@ -97,6 +103,9 @@ async function main() {
     const originalFetch = globalThis.fetch.bind(globalThis);
     installAssistantWorkflowLoopback(undefined, selection);
     globalThis.fetch = composeManagedAssistantQualificationFetch(process.env.AI_SYSTEM_BUILDER_OIDC_JWKS_URI, originalFetch, globalThis.fetch);
+    const authoring = HeadlessSystemAuthoringUseCase.prototype;
+    authoring.execute = observeManagedAssistantEdit(authoring.execute, reportAssistant);
+    process.on("uncaughtExceptionMonitor", (_error, origin) => reportAssistant(origin));
     process.send({type: "assistant-workflow-installed"});
   }
   const systemConfiguration = takeManagedSystemQualificationConfiguration(process.env);
@@ -162,7 +171,10 @@ async function main() {
   let closing = false;
   async function close() {
     if (closing) return; closing = true;
-    await owned.close();
+    reportAssistant("close-entered");
+    try {await owned.close();}
+    catch (error) {reportAssistant("close-threw"); throw error;}
+    reportAssistant("close-returned");
     restoreTrainingObservation?.();
     restoreImageObservation?.();
     if (assistantFixture) (globalThis as AssistantWorkflowLoopbackGlobal).__aisbAssistantLoopbackQualification?.close();

@@ -3,6 +3,7 @@ import test from "node:test";
 import {EventEmitter} from "node:events";
 import {readManagedAssistantFixtureSelection, receiveManagedAssistantFixtureSelection,
   composeManagedAssistantQualificationFetch, MANAGED_ASSISTANT_WORKFLOW_ARGUMENTS,
+  readManagedAssistantObservation, observeManagedAssistantEdit,
   type ManagedAssistantBootstrapChannel} from "../visual-composer/managed-assistant-workflow-profile";
 
 const selection = Object.freeze({url: "http://127.0.0.1:34567/provider", nonce: "a".repeat(64)});
@@ -21,6 +22,46 @@ test("the fixed Managed assistant profile admits only copied loopback fixture da
     assert.throws(() => readManagedAssistantFixtureSelection(value), /transport is unavailable/);
   assert.equal(hooks, 0);
 });
+
+test("assistant edit marks retain original Promise identity and carry only finite metadata", async () => {
+  const message = {type: "assistant-workflow-observation", stage: "edit-entered"};
+  assert.equal(readManagedAssistantObservation(message), "edit-entered");
+  let getterCalls = 0, calls = 0;
+  const accessor = Object.defineProperty({type: message.type}, "stage", {get() {getterCalls++; return message.stage;}});
+  for (const invalid of [null, [], accessor, new Proxy(message, {}), {...message, extra: true}, {...message, stage: "private error"}])
+    assert.equal(readManagedAssistantObservation(invalid), undefined);
+
+  const marks: string[] = [], owner = Object.freeze({}), edit = Object.freeze({operation: "systems.apply-edits"});
+  const context = Object.freeze({});
+  const expected = Promise.resolve(Object.freeze({ok: true, value: {kind: "committed"}}));
+  const observed = observeManagedAssistantEdit(function(this: unknown, value: object, suppliedContext: object) {
+    assert.equal(this, owner); assert.equal(suppliedContext, context); assert.ok(value); calls++; return expected;
+  }, stage => {marks.push(stage); throw new Error("Advisory callback failed.");});
+  assert.equal(observed.call(owner, {operation: "systems.preview-edits"}, context), expected);
+  assert.equal(observed.call(owner, edit, context), expected);
+  await expected;
+  assert.deepEqual(marks, ["edit-entered", "edit-committed"]);
+  assert.equal(calls, 2);
+  const refused = Promise.resolve(Object.freeze({ok: false, code: "safely refused"}));
+  const denied = observeManagedAssistantEdit((_value: object) => refused, stage => {marks.push(stage);});
+  assert.equal(denied.call(owner, edit), refused);
+  await refused;
+  assert.deepEqual(marks.slice(-2), ["edit-entered", "edit-settled"]);
+
+  const failure = new Error("Private original failure");
+  const originalFailure = Promise.reject(failure);
+  const failing = observeManagedAssistantEdit((_value: object) => originalFailure, stage => {marks.push(stage);});
+  assert.equal(failing.call(owner, edit), originalFailure);
+  await assert.rejects(originalFailure, error => error === failure);
+  assert.deepEqual(marks.slice(-2), ["edit-entered", "edit-threw"]);
+  const custom = Promise.resolve("private result");
+  Object.defineProperty(custom, "constructor", {get() {getterCalls++; throw failure;}});
+  const unusual = observeManagedAssistantEdit((_value: object) => custom, stage => {marks.push(stage);});
+  assert.equal(unusual.call(owner, edit), custom);
+  assert.equal(marks.at(-1), "edit-entered");
+  assert.equal(getterCalls, 0);
+});
+
 
 function channel(action: (events: EventEmitter, done: (error?: Error | null) => void) => void) {
   const events = new EventEmitter();
