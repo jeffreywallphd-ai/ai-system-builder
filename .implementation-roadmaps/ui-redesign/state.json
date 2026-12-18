@@ -603,6 +603,38 @@
         "reviewDigest": "f99bea44792e437d08e06deea042de94f80768573451f413b34a8fa383cc194f",
         "workId": "ui-redesign-context-packs"
       }
+    },
+    {
+      "areas": [
+        "Database creation, device choice, source freshness and inspection of saved items",
+        "Retrieval refusal, empty results, ranked matches, citations and return to the selected source",
+        "Rebuild refusal, typed delete confirmation, cancellation and keyboard return through both dialogs"
+      ],
+      "chunkId": "context-databases",
+      "completedAt": "2026-12-18T10:57:04Z",
+      "criteriaIds": [
+        "context",
+        "security-content"
+      ],
+      "documentation": [
+        "Updated the shared styling guide, desktop styling decision and styling guidance. The existing clients retain ownership of source reads, queries, rebuilds and deletion."
+      ],
+      "feedbackAddressed": [],
+      "id": "data-context-context-databases",
+      "incrementId": "data-context",
+      "summary": "The saved Context browser now keeps source details, retrieval controls, numbered matches and confirmations readable inside their original dialogs on Desktop and Managed. Both themes use the same action area as the rest of Context.",
+      "tests": [
+        "All six scoped checks passed. A separate run of 16 local files passed 321 tests, including both controlled transports, temporary storage, scope changes, late replies, unavailable sources, denial, rebuild and confirmed removal of synthetic records.",
+        "Hidden Chrome completed 48 journeys and 480 states, including 12 forced-color journeys. The 160 Light and Dark layout pairs matched at widths from 320 to 1660 pixels. A preview exposed a Classic gray strip in Light mode. Both dialog action areas now use their own theme colors and the browser checks the rendered backgrounds.",
+        "The browser distinguished refusal from an empty result, preserved the query, checked source freshness, rendered two ranked matches and followed the first citation. It checked exact-case confirmation and returned focus first to Delete and then to the original item. No browser delete, unexpected operation, external request or page error occurred.",
+        "These results cover the local UI and controlled clients. The historical trained-runtime comparison remains unresolved. Real model, device, installed host and increment-level qualification remain separate."
+      ],
+      "title": "Inspect and query saved context",
+      "workProof": {
+        "receiptDigest": "20c1bfb1c7d0d0a8d93c56deeeaccbe093fcf189b59f74e3beda7ff657d34471",
+        "reviewDigest": "5eadb8ca72e000b7785632fd89784eb1a58c033e36952df2ded4c0346de9f5ed",
+        "workId": "ui-redesign-context-databases"
+      }
     }
   ],
   "completion": null,
@@ -1173,6 +1205,13 @@
       "recordedAt": "2026-12-18T10:01:44Z",
       "sequence": 47,
       "taskCompletionDigest": "b7e10cd22b6a082f98a9be68e39535336450da72824176f36aa41ca26f78ab19",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "0f3d0cfd7494c86d6010843926baf4b28bb53d8b55fc45e139770b8d493265a7",
+      "recordedAt": "2026-12-18T10:57:04Z",
+      "sequence": 48,
+      "taskCompletionDigest": "71e608634ac038f6db505b22e346af36f0a0be102b004a3c402c586a1aaff709",
       "type": "chunk-recorded"
     }
   ],
@@ -1764,7 +1803,8 @@
         "artifact-browser",
         "dataset-intent",
         "dataset-approval",
-        "context-packs"
+        "context-packs",
+        "context-databases"
       ],
       "deliverables": [
         "Upload and resume files (Acquire and inspect artifacts). Exercise single and multi-file selection, bounded progress, interruption, resume, cancel and retry. Preserve the selected source on failure and completed activity on success.",
@@ -2001,7 +2041,7 @@
       ],
       "rollback": "Return the affected views to Classic without changing accepted tasks, transfer identity, staged files, saved artifacts, immutable datasets, context indexes or approvals.",
       "startedAt": "2026-12-18T03:59:49Z",
-      "status": "implementing",
+      "status": "verifying",
       "title": "Prepare data and build context",
       "verification": [
         "Run focused host ingestion, artifact browser, preparation, review, Context and preview interactions. Drive success, refusal, retry and late results with controlled clients and compare exact original requests.",
@@ -2422,5 +2462,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T10:01:44Z"
+  "updatedAt": "2026-12-18T10:57:04Z"
 }
