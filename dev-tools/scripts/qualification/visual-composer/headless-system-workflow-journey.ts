@@ -7,7 +7,7 @@ import {HEADLESS_CONTRACT_VERSION, parseHeadlessBuildPlanProposal, readHeadlessP
   readHeadlessPreparedSystemBuild, readHeadlessSystemBuildPreparationRequest,
   HEADLESS_SYSTEM_TEST_PROFILE, readHeadlessSystemTestTaskRequest, readHeadlessSystemTestTaskResult,
   isHeadlessHostIncarnationId,
-  type HeadlessSystemLifecycleSelection, type HeadlessSystemTestTaskRequest} from "../../../../modules/contracts/headless";
+  type HeadlessPlanStepResult, type HeadlessSystemLifecycleSelection, type HeadlessSystemTestTaskRequest} from "../../../../modules/contracts/headless";
 import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
 import {readSystemBuilderModelBinding, SYSTEM_BUILDER_MODEL_BINDING_FIELD_ID} from "../../../../modules/contracts/system-builder";
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
@@ -16,6 +16,10 @@ import {assetObject, assetValue, assertAssetDenied, AssetWorkflowDiagnosticError
   type AssetToolCall, type AssetScope, type AssetApprovalUi} from "./headless-asset-workflow-journey";
 import {assertPortfolioAssetReuse, assertPortfolioReleaseDestinationDenied, PORTFOLIO_FORM_FIELD, PORTFOLIO_FORM_NAME,
   readSelectedPortfolioAssets} from "./headless-system-portfolio";
+
+import {HEADLESS_QUESTION_TOOL_NAME} from "../../../../modules/application/services/headless-user-input/headless-question-tool-broker";
+import {createPortfolioObservationClock} from "./headless-portfolio-observations";
+import policy from "../../../../docs/operations/headless-portfolio-qualification-policy.json";
 
 export const SYSTEM_WORKFLOW_CAPABILITIES = Object.freeze({allowLocalFileSave: false, allowSystemDesignChanges: true,
   allowSystemBuilds: true, allowSystemTests: true, allowSystemReleases: true, allowSystemOperations: true});
@@ -488,4 +492,169 @@ export async function runSystemBuildingJourney(input: SystemWorkflowInput) {
   const {fieldId, ...form} = await buildFormJourney(input, operations);
   const model = await buildModelJourney(input, operations);
   return {...form, ...model, fieldId};
+}
+
+const assetJourney = policy.journeys.find(journey => journey.id === "asset-to-workspace-release");
+assert.ok(assetJourney);
+export const assistantAssetPortfolioGoal = assetJourney.goal;
+
+export async function configureAssistantInventoryField(input: {
+  call: AssetToolCall;
+  scope: AssetScope;
+  form: ReturnType<typeof savedSystemReference>;
+  fieldId: string;
+  approveAndRun(step: Record<string, unknown>): Promise<Extract<HeadlessPlanStepResult, {ok: true}>["value"]>;
+}) {
+  const {call, scope, form, fieldId} = input;
+  const prepared = assetValue(await call("aisb_read_system", {...scope, designChange: {
+    systemId: form.systemId, baseRecordRevision: form.recordRevision, baseRevisionId: form.revisionId,
+    edits: [{kind: "configure", instanceId: fieldId, values: {label: PORTFOLIO_FORM_FIELD}}], idempotencyKey: randomUUID(),
+  }}));
+  const result = await input.approveAndRun(preparedSystemPlanStep(prepared, scope));
+  assert.ok(result.kind === "committed" && "reference" in result);
+  const saved = savedSystemReference(result.reference);
+  assert.equal(saved.systemId, form.systemId);
+  assert.equal(saved.recordRevision, form.recordRevision + 1);
+  assert.notEqual(saved.revisionId, form.revisionId);
+  return saved;
+}
+
+export function checkAssistantInventoryField(source: SystemBuilderRevision, updated: SystemBuilderRevision,
+  selected: Awaited<ReturnType<typeof readSelectedPortfolioAssets>>) {
+  assert.equal(updated.systemId, source.systemId);
+  assert.equal(updated.targetWorkspaceId, source.targetWorkspaceId);
+  assertPortfolioAssetReuse(updated, selected);
+  const field = updated.instances.find(instance => instance.instanceId === selected[0]?.instanceId);
+  assert.equal(field?.selectedConfiguration?.label, PORTFOLIO_FORM_FIELD);
+}
+
+export function createAssistantAssetObservation(host: "desktop" | "managed") {
+  const clock = createPortfolioObservationClock();
+  const statusReads = new Set<string>();
+  let calls = 0;
+  let clarificationCount = 0;
+  return {
+    action: clock.action,
+    poll: clock.poll,
+    countCall(call: AssetToolCall): AssetToolCall {
+      return (name, input) => {
+        calls++;
+        if (name === HEADLESS_QUESTION_TOOL_NAME) clarificationCount++;
+        const statusTarget = name === "aisb_build_plan_approval_status" && typeof input?.fingerprint === "string"
+          ? `plan:${input.fingerprint}` : name === "aisb_read_system" && input?.systemTest !== undefined
+            ? `test:${JSON.stringify(input.systemTest)}` : undefined;
+        if (statusTarget && statusReads.has(statusTarget)) clock.poll();
+        else {
+          clock.action();
+          if (statusTarget) statusReads.add(statusTarget);
+        }
+        return call(name, input);
+      };
+    },
+    finish() {
+      const observed = clock.finish();
+      assert.ok(calls > 0);
+      assert.ok(observed.elapsedMs && observed.elapsedMs <= assetJourney!.maximum_elapsed_ms[host]);
+      assert.ok(observed.actionCalls > 0 && observed.actionCalls <= assetJourney!.maximum_action_calls);
+      assert.ok(observed.statusPolls <= policy.maximum_status_polls);
+      assert.equal(clarificationCount, 0);
+      return {...observed, clarificationCount};
+    },
+  };
+}
+
+interface TestedFormBuild {
+  readonly systemId: string;
+  readonly revisionId: string;
+  readonly buildId: string;
+  readonly buildRevision: number;
+  readonly lockDigest: string;
+  readonly manifestDigest: string;
+}
+
+/** Use the provider's original tool session and the host-owned approval UI. */
+export async function publishAssistantAssetRelease(input: {
+  call: AssetToolCall;
+  scope: AssetScope;
+  build: TestedFormBuild;
+  test: {taskId: string; evidenceDigest: string};
+  foreignWorkspaceId: string;
+  startPublicationTurn(): Promise<void>;
+  approveAndRun(step: Record<string, unknown>): Promise<Extract<HeadlessPlanStepResult, {ok: true}>["value"]>;
+}) {
+  const {call, scope, build, test, foreignWorkspaceId} = input;
+  const {manifestDigest, ...buildTarget} = build;
+  const releaseRequest = {...buildTarget, testTaskId: test.taskId, idempotencyKey: randomUUID()};
+  await assertPortfolioReleaseDestinationDenied(call, scope, foreignWorkspaceId, releaseRequest);
+  await input.startPublicationTurn();
+  const originalRequest = readHeadlessSystemReleasePreparationRequest({version: HEADLESS_CONTRACT_VERSION,
+    operation: "systems.prepare-release", input: {...scope, ...releaseRequest}}, scope.hostIncarnationId);
+  assert.ok(originalRequest.ok);
+  const prepared = readHeadlessPreparedSystemRelease(
+    assetValue(await call("aisb_read_system", {...scope, releaseRequest})), originalRequest.request);
+  assert.equal(prepared.recordedTest?.manifestDigest, manifestDigest);
+  assert.equal(prepared.recordedTest?.evidenceDigest, test.evidenceDigest);
+  assert.equal(prepared.recordedTest?.passed, 8);
+
+  const approved = await input.approveAndRun(preparedSystemPlanStep(prepared, scope));
+  assert.ok(approved.kind === "committed" && "operation" in approved && approved.operation === "systems.approve-release");
+  const expected = prepared.proposal.request.input;
+  assert.equal(assetObject(approved.reference).releaseId, expected.releaseId);
+  const saved = await readSystemLifecycle(call, scope, {kind: "release", releaseId: expected.releaseId});
+  assert.ok(saved.kind === "release");
+  assert.equal(saved.systemId, build.systemId);
+  assert.equal(saved.revisionId, build.revisionId);
+  assert.equal(saved.sourceBuildId, build.buildId);
+  assert.equal(saved.lockDigest, build.lockDigest);
+  assert.equal(saved.releaseDigest, expected.releaseDigest);
+  return saved;
+}
+
+export function checkAssistantAssetReleaseInventory(raw: unknown, expected?: {
+  workspaceId: string; releaseId: string; systemId: string; revisionId: string;
+  sourceBuildId: string; lockDigest: string; releaseDigest: string;
+}) {
+  assert.ok(Array.isArray(raw));
+  if (!expected) {
+    assert.equal(raw.length, 0, "The fresh workspace must still have no saved release.");
+    return;
+  }
+  assert.equal(raw.length, 1, "The fresh workspace must retain one exact release.");
+  const saved = assetObject(raw[0]);
+  assert.equal(saved.targetWorkspaceId, expected.workspaceId);
+  assert.equal(saved.releaseId, expected.releaseId);
+  assert.equal(saved.systemId, expected.systemId);
+  assert.equal(saved.systemRevisionId, expected.revisionId);
+  assert.equal(saved.sourceBuildId, expected.sourceBuildId);
+  assert.equal(saved.lockDigest, expected.lockDigest);
+  assert.equal(saved.releaseDigest, expected.releaseDigest);
+}
+
+/** Run each short request within its original consent and provider-call limit. */
+export async function verifyAssistantAssetRuntime(input: {
+  call: AssetToolCall;
+  scope: AssetScope;
+  releaseId: string;
+  startTurn(action: "install" | "start" | "stop" | "uninstall"): Promise<void>;
+  endTurn(): Promise<void>;
+  approveAndRun(step: Record<string, unknown>): Promise<Extract<HeadlessPlanStepResult, {ok: true}>["value"]>;
+}) {
+  const {call, scope, releaseId} = input;
+  for (const [action, expectedState] of [["install", "active-stopped"], ["start", "running"],
+    ["stop", "active-stopped"], ["uninstall", "not-installed"]] as const) {
+    await input.startTurn(action);
+    const status = assetValue(await call("aisb_read_system", {...scope, publishedStatus: {releaseId}}));
+    assert.ok(typeof status.revision === "string" && Array.isArray(status.eligibleActions) && status.eligibleActions.includes(action));
+    const prepared = assetValue(await call("aisb_read_system", {...scope, operationRequest: {
+      releaseId, action, expectedRevision: status.revision, idempotencyKey: randomUUID(),
+    }}));
+    const result = await input.approveAndRun(preparedSystemPlanStep(prepared, scope));
+    assert.ok(result.kind === "completed" && result.operation === "systems.invoke-lifecycle");
+    assert.equal(result.reference.releaseId, releaseId);
+    assert.equal(result.reference.action, action);
+    assert.equal(result.reference.observation, "at-operation-completion");
+    assert.equal(result.reference.lifecycle.state, expectedState);
+    assert.equal(result.reference.lifecycle.operationalAuthority, "not-granted");
+    await input.endTurn();
+  }
 }

@@ -65,6 +65,15 @@ The separate protocol test covers a request that needs a destination. It verifie
 that an answer can return to the local provider and that publication still needs
 separate approval.
 
+The app-owned assistant fixtures can also run the Asset publication case. Use
+`VISUAL_COMPOSER_ASSISTANT_ASSET_PORTFOLIO=1` only with the existing isolated
+Desktop or Managed assistant test. Begin with the fixed written goal. Use the
+original app controls to approve separate actions, observe the tested release,
+and verify its lifecycle and withdrawal. Keep each new chat within the app's
+existing limits. Record the elapsed time, tool actions and status reads from
+the goal through the final refusal. Keep the original local provider and cleanup
+records with that run.
+
 The native Asset trials read the release list through the original owner. They
 verify that the destination stays empty before approval and after a request to
 publish elsewhere. They verify that only the exact approved release exists after

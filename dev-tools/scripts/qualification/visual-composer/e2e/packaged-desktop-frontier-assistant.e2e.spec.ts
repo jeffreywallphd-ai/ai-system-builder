@@ -19,7 +19,11 @@ import {switchFunctionalWorkspace} from "./functional-host-common";
 import {FRONTIER_ASSISTANT_MESSAGES} from "../../../../../modules/contracts/frontier-assistant";
 import type {HeadlessPlanStepTarget} from "../../../../../modules/contracts/headless";
 import {assetObject, assetValue, assertAssetDenied, AssetWorkflowDiagnosticError, type AssetToolCall} from "../headless-asset-workflow-journey";
-import {preparedSystemPlanStep, savedSystemReference, readSystemLifecycle, SYSTEM_WORKFLOW_CAPABILITIES} from "../headless-system-workflow-journey";
+import {assistantAssetPortfolioGoal, checkAssistantAssetReleaseInventory, checkAssistantInventoryField, configureAssistantInventoryField,
+  createAssistantAssetObservation, preparedSystemPlanStep,
+  publishAssistantAssetRelease, readSystemLifecycle, savedSystemReference, SYSTEM_WORKFLOW_CAPABILITIES,
+  verifyAssistantAssetRuntime} from "../headless-system-workflow-journey";
+import {PORTFOLIO_FORM_NAME, readSelectedPortfolioAssets} from "../headless-system-portfolio";
 
 test.use({trace: "off", screenshot: "off", video: "off"});
 
@@ -38,6 +42,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
   let failureCode: string | undefined, failureLocation: string | undefined;
   const observations: Record<string, number> = {};
   const processSignals = new Set<string>();
+  const assetProviderPortfolio = process.env.VISUAL_COMPOSER_ASSISTANT_ASSET_PORTFOLIO === "1";
   const evidence: Record<string, boolean> = {};
   const report = (value: string) => {
     assert.match(value, /^[a-z0-9.-]{1,80}$/); stage = value;
@@ -198,7 +203,8 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       observations.last_tool_ok = result.ok === true ? 1 : 0;
       return result as unknown as Awaited<ReturnType<AssetToolCall>>;
     };
-    const call: AssetToolCall = async (name, input = {}) => {
+    let assetObservation: ReturnType<typeof createAssistantAssetObservation> | undefined;
+    const originalCall: AssetToolCall = async (name, input = {}) => {
       report("tool-" + name.replace(/^aisb_/, "").replaceAll("_", "-"));
       observations.tool_requests = (observations.tool_requests ?? 0) + 1;
       observations.last_tool_turn_elapsed_ms = Math.round(performance.now() - turnStarted);
@@ -207,6 +213,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       const next = await boundary(before.revision);
       return actualToolReply(next.result);
     };
+    let call = originalCall;
     const completedMessages = new Map<string, number>();
     const freshChat = async () => {
       // Product call/output/tool budgets belong to one prepared chat source.
@@ -234,7 +241,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       const deadline = performance.now() + 20_000;
       while (!await confirmed.isVisible() && performance.now() < deadline) {
         const read = task.getByRole("button", {name: "Check " + family + " 1 status", exact: true});
-        await expect(read).toBeEnabled(); await read.click();
+        await expect(read).toBeEnabled(); assetObservation?.poll(); await read.click();
         await page.waitForTimeout(200);
       }
       await expect(confirmed).toBeVisible();
@@ -245,6 +252,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
         .getByRole("article", {name: family + " 1", exact: true});
       await expect(task).toHaveCount(0);
       report("tool-run-approved-build-step");
+      assetObservation?.action();
       observations.tool_requests = (observations.tool_requests ?? 0) + 1;
       observations.last_tool_turn_elapsed_ms = Math.round(performance.now() - turnStarted);
       const before = await state(); assert.equal(before.pending, true);
@@ -347,9 +355,27 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     await endTurn();
     await freshChat();
     report("written-system-creation");
-    await startTurn(draft, "whole-plan");
+    if (assetProviderPortfolio) {
+      assetObservation = createAssistantAssetObservation("desktop");
+      call = assetObservation.countCall(originalCall);
+    }
+    await startTurn(assetProviderPortfolio ? assistantAssetPortfolioGoal : draft, "whole-plan");
     const originalTargets: {fingerprint: string; approvalRevision: number; step: number}[] = [];
+    let assetRelease: Awaited<ReturnType<typeof publishAssistantAssetRelease>> | undefined;
+    let assetReleaseApprovalTarget: (typeof originalTargets)[number] | undefined;
+    const readAssetReleaseInventory = async (targetWorkspaceId: string) => {
+      assetObservation?.action();
+      const result = await page.evaluate(workspaceId => {
+        const api = (window as unknown as {desktopApi?: {
+          listSystemReleases(input: {workspaceId: string}): Promise<{ok: boolean; value?: unknown}>;
+        }}).desktopApi;
+        return api?.listSystemReleases({workspaceId});
+      }, targetWorkspaceId);
+      assert.ok(result?.ok);
+      return result.value;
+    };
     const executePlan = async (step: Record<string, unknown>, channel: "popup" | "chat", mode: typeof sharingMode, checkDenied: boolean) => {
+      const assetReleaseStep = assetProviderPortfolio && step.operation === "systems.approve-release";
       const steps = [step];
       const preview = assetValue(await call("aisb_preview_build_plan", {...scope, steps}));
       assert.match(String(preview.fingerprint), /^[a-f0-9]{64}$/); const fingerprint = String(preview.fingerprint);
@@ -357,7 +383,18 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       assert.ok(submitted.ok && submitted.value.status === "pending");
       if (checkDenied) assertAssetDenied(await call("aisb_run_approved_build_step", {...scope, fingerprint,
         approvalRevision: submitted.value.revision, step: 1}), ["headless.forbidden", "headless.operation-unconfirmed"]);
+      if (assetReleaseStep) {
+        const pending = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
+        assert.ok(pending.ok && pending.value.status === "pending" && pending.value.revision === submitted.value.revision);
+        checkAssistantAssetReleaseInventory(await readAssetReleaseInventory(workspaceId));
+        evidence.original_asset_release_pending_inventory_empty = true;
+      }
       await approve(fingerprint, channel, mode);
+      if (assetReleaseStep) {
+        await endTurn();
+        await freshChat();
+        await startTurn("Run the exact approved form release. Check its saved approval before publishing.", mode);
+      }
       const approved = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
       assert.ok(approved.ok && approved.value.status === "approved");
       const target = {...scope, fingerprint, approvalRevision: approved.value.revision, step: 1};
@@ -370,23 +407,54 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     };
     report("original-form-plan-popup");
     const created = await executePlan({operation: "systems.create", templateId: "reference.secured-data-entry@1.0.0",
-      name: "Synthetic assistant service requests", idempotencyKey: randomUUID()}, "popup", "whole-plan", true);
-    assert.ok("reference" in created); const saved = savedSystemReference(created.reference);
+      name: assetProviderPortfolio ? PORTFOLIO_FORM_NAME : "Synthetic assistant service requests", idempotencyKey: randomUUID()}, "popup", "whole-plan", true);
+    assert.ok("reference" in created);
+    let saved = savedSystemReference(created.reference);
     // Finish within the unchanged tool-step and provider-call ceilings.
     await endTurn();
-    const revision = await page.evaluate(async input => {
-      const api = (window as unknown as {desktopApi?: {readSystemBuilderRevision(input: object): Promise<{ok: boolean; value?: SystemBuilderRevision}>}}).desktopApi;
-      if (!api) throw new Error("Original saved revision API is unavailable.");
-      return api.readSystemBuilderRevision(input);
-    }, {workspaceId, systemId: saved.systemId, revisionId: saved.revisionId});
-    assert.ok(revision.ok && revision.value);
-    assert.equal(revision.value.targetWorkspaceId, workspaceId); assert.equal(revision.value.systemId, saved.systemId);
-    assert.ok(revision.value.instances.length >= 6 && revision.value.bindings.length >= 3);
-    assert.ok(new Set(revision.value.instances.map(value => value.definitionRef.id)).size >= 5);
+    const readSavedRevision = async (target: typeof saved) => {
+      assetObservation?.action();
+      const revision = await page.evaluate(async input => {
+        const api = (window as unknown as {desktopApi?: {readSystemBuilderRevision(input: object): Promise<{ok: boolean; value?: SystemBuilderRevision}>}}).desktopApi;
+        if (!api) throw new Error("Original saved revision API is unavailable.");
+        return api.readSystemBuilderRevision(input);
+      }, {workspaceId, systemId: target.systemId, revisionId: target.revisionId});
+      assert.ok(revision.ok && revision.value);
+      assert.equal(revision.value.revisionId, target.revisionId);
+      return revision.value;
+    };
+    const revision = await readSavedRevision(saved);
+    assert.equal(revision.targetWorkspaceId, workspaceId); assert.equal(revision.systemId, saved.systemId);
+    assert.ok(revision.instances.length >= 6 && revision.bindings.length >= 3);
+    assert.ok(new Set(revision.instances.map(value => value.definitionRef.id)).size >= 5);
     for (const prefix of ["builtin.form.", "builtin.data.", "builtin.security.", "builtin.workflow."])
-      assert.ok(revision.value.instances.some(value => value.definitionRef.id.startsWith(prefix)));
+      assert.ok(revision.instances.some(value => value.definitionRef.id.startsWith(prefix)));
     evidence.original_multi_component_form_saved_after_exact_popup_approval = true;
     evidence.preapproval_write_refused = true;
+
+    if (assetProviderPortfolio) {
+      report("written-asset-selection");
+      await freshChat();
+      await startTurn("Use the saved form's text field and data entity. Check their exact catalog versions before building.", "whole-plan");
+      const selectedAssets = ["builtin.form.text-field", "builtin.data.entity"].map(id => revision.instances.find(instance => instance.definitionRef.id === id));
+      assert.ok(selectedAssets[0] && selectedAssets[1]);
+      const selected = await readSelectedPortfolioAssets(call, scope, [selectedAssets[0], selectedAssets[1]]);
+      const unchanged = assetValue(await call("aisb_read_system", {...scope, systemId: saved.systemId}));
+      assert.equal(unchanged.currentRevisionId, saved.revisionId);
+      assert.equal(unchanged.name, PORTFOLIO_FORM_NAME);
+      assert.equal(unchanged.revision, saved.recordRevision);
+      assert.deepEqual(await readSavedRevision(saved), revision);
+      evidence.original_unavailable_asset_has_no_saved_effect = true;
+      await endTurn();
+      await freshChat();
+      await startTurn("Set the saved form's label to Inventory item and quantity. Reuse its selected Assets.", "each-change");
+      saved = await configureAssistantInventoryField({call, scope, form: saved, fieldId: String(selectedAssets[0].instanceId),
+        approveAndRun: step => executePlan(step, "popup", "each-change", false),
+      });
+      await endTurn();
+      checkAssistantInventoryField(revision, await readSavedRevision(saved), selected);
+      evidence.original_exact_saved_asset_versions_read = true;
+    }
 
     report("written-build-request");
     await freshChat();
@@ -421,19 +489,77 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     if (!settledOriginalFamilies.has("System test")) await settleOriginalTask("System test");
     evidence.original_reference_test_report_and_temporary_data_cleanup = true;
 
+    if (assetProviderPortfolio) {
+      report("written-asset-publication-request");
+      await freshChat();
+      await startTurn("Check whether this form can be prepared for a different test workspace. Do not publish anything.", "whole-plan");
+      assetRelease = await publishAssistantAssetRelease({call, scope, foreignWorkspaceId: otherWorkspaceId,
+        build: {systemId: saved.systemId, revisionId: saved.revisionId, buildId, buildRevision: build.buildRevision,
+          lockDigest: build.lockDigest, manifestDigest: build.manifestDigest},
+        test: {taskId: testReference.taskId, evidenceDigest: observed.value.evidence.digest},
+        async startPublicationTurn() {
+          checkAssistantAssetReleaseInventory(await readAssetReleaseInventory(otherWorkspaceId));
+          evidence.original_asset_release_foreign_inventory_empty = true;
+          await endTurn();
+          await freshChat();
+          await startTurn("Publish this tested form in the current test workspace using the selected Assets. Ask for my approval before publishing.", "whole-plan");
+        },
+        approveAndRun: step => executePlan(step, "popup", "whole-plan", true),
+      });
+      await endTurn();
+      assetReleaseApprovalTarget = originalTargets.at(-1);
+      assert.ok(assetReleaseApprovalTarget);
+      evidence.original_tested_asset_release_saved_after_separate_approval = true;
+      report("written-asset-runtime-request");
+      await verifyAssistantAssetRuntime({call, scope, releaseId: assetRelease.releaseId, endTurn,
+        async startTurn(action) {
+          await freshChat();
+          await startTurn(`Use the app's original controls to ${action} the exact approved form release. Ask for approval first.`, "each-change");
+        },
+        approveAndRun: step => executePlan(step, "popup", "each-change", false),
+      });
+      evidence.original_asset_release_lifecycle_completed = true;
+    }
+
     report("withdraw-original-plan");
-    const createdTarget = originalTargets[0]; assert.ok(createdTarget);
+    const withdrawnTarget = assetReleaseApprovalTarget ?? originalTargets[0]; assert.ok(withdrawnTarget);
     await drawer.getByRole("region", {name: "App permissions", exact: true}).getByRole("button", {name: "Review plan requests", exact: true}).click();
     const review = page.getByRole("dialog", {name: "Review plan requests", exact: true});
-    await review.getByRole("button", {name: new RegExp("^Review request " + createdTarget.fingerprint.slice(0, 8) + " from Client ")}).click();
+    await review.getByRole("button", {name: new RegExp("^Review request " + withdrawnTarget.fingerprint.slice(0, 8) + " from Client ")}).click();
     await focus(); await review.getByRole("button", {name: "Withdraw approval", exact: true}).click();
     await review.getByRole("button", {name: "Close plan review", exact: true}).click();
     await freshChat();
-    await startTurn("Check the earlier create request after its approval was withdrawn. Do not request replacement permission.", "whole-plan");
-    assertAssetDenied(await call("aisb_run_approved_build_step", {...scope, ...createdTarget}),
+    await startTurn(assetRelease ? "Verify that the form release's withdrawn approval prevents another publication." :
+      "Check the earlier create request after its approval was withdrawn. Do not request replacement permission.", "whole-plan");
+    assertAssetDenied(await call("aisb_run_approved_build_step", {...scope, ...withdrawnTarget}),
       ["headless.forbidden", "headless.operation-unconfirmed"]);
+    if (assetRelease) {
+      const approval = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {
+        ...scope, fingerprint: withdrawnTarget.fingerprint,
+      }), withdrawnTarget.fingerprint, 1);
+      assert.ok(approval.ok && approval.value.status === "revoked" && approval.value.revision > withdrawnTarget.approvalRevision);
+    }
     await endTurn();
+    if (assetRelease) {
+      assert.ok(assetRelease.lockDigest && assetRelease.releaseDigest);
+      checkAssistantAssetReleaseInventory(await readAssetReleaseInventory(workspaceId), {
+        workspaceId, releaseId: assetRelease.releaseId, systemId: assetRelease.systemId,
+        revisionId: assetRelease.revisionId, sourceBuildId: assetRelease.sourceBuildId,
+        lockDigest: assetRelease.lockDigest, releaseDigest: assetRelease.releaseDigest,
+      });
+      evidence.original_asset_release_withdrawn_inventory_unchanged = true;
+    }
     evidence.withdrawn_original_plan_cannot_repeat_its_write = true;
+
+    if (assetObservation) {
+      const measured = assetObservation.finish();
+      observations.asset_portfolio_elapsed_ms = measured.elapsedMs!;
+      observations.asset_portfolio_action_calls = measured.actionCalls;
+      observations.asset_portfolio_status_polls = measured.statusPolls;
+      observations.asset_portfolio_clarifications = measured.clarificationCount;
+      call = originalCall;
+      assetObservation = undefined;
+    }
 
     report("other-workspace-after-original-completion");
     await drawer.getByRole("button", {name: "Close assistant drawer", exact: true}).click();
