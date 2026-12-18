@@ -373,3 +373,127 @@
     opacity: 1;
   }
 }
+
+/* Reuse the artifact detail and confirmation surfaces for saved Context items. */
+.ui-shell[data-ui-theme] .context-studio .artifact-browser__uploaded-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+.ui-shell[data-ui-theme] .context-studio .artifact-browser__artifact-card {
+  gap: var(--space-md);
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .context-studio .artifact-browser__artifact-card .ui-type-label {
+  min-inline-size: 0;
+  align-items: start;
+}
+
+.ui-shell[data-ui-theme] .context-studio .artifact-browser__artifact-card .ui-button {
+  min-block-size: 2.625rem;
+  max-inline-size: 100%;
+  border-radius: var(--radius-md);
+  white-space: normal;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .context-studio__detail-dialog {
+  inline-size: min(46rem, 100%);
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog .ui-modal-body > section {
+  min-inline-size: 0;
+  padding-block-start: var(--space-md);
+  border-block-start: 1px solid var(--color-border-soft);
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog .ui-modal-body :is(h3, h4, p, ul, ol) {
+  margin-block: 0;
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog section > :is(ul, ol) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  margin-block-start: var(--space-sm);
+  padding: 0;
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog section > ol.context-studio__preview-list {
+  list-style: decimal outside;
+  padding-inline-start: 2.5rem;
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog section > ol.context-studio__preview-list > li {
+  display: list-item;
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog section > ol.context-studio__preview-list > li::marker {
+  font-weight: 700;
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog section > ol.context-studio__preview-list > li > :is(small, .ui-button) {
+  display: block;
+  margin-block-start: var(--space-sm);
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog section > ul {
+  list-style: none;
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog section > ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+  overflow-wrap: anywhere;
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog .context-studio__preview-list > li {
+  padding: var(--space-md);
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-sm);
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog .context-studio__preview-list small {
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog pre {
+  max-inline-size: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog :is(li, section) > .ui-button {
+  justify-self: start;
+  align-self: start;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.context-studio__detail-dialog, .context-studio__delete-dialog) .ui-workflow__actions {
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-block-start: var(--space-sm);
+  background: var(--color-bg-subtle);
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.context-studio__detail-dialog, .context-studio__delete-dialog) label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xs);
+  min-inline-size: 0;
+  font-weight: 600;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.context-studio__detail-dialog, .context-studio__delete-dialog) :is(input, select) {
+  min-inline-size: 0;
+  min-block-size: 2.625rem;
+  font-weight: 400;
+}
+
+@media (forced-colors: none) {
+  body:has(.ui-shell[data-ui-theme]) .context-studio__detail-dialog select:disabled {
+    opacity: 1;
+    color: var(--color-text-muted);
+    background: var(--color-bg-subtle);
+  }
+}

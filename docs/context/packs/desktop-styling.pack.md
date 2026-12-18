@@ -33,6 +33,7 @@
 - Keep namespaced and consistent class names (`ui-*` for shared renderer styles; feature-specific naming inside owned scopes).
 - Keep app-local route and feature availability unchanged when refactoring the shared shell; matching presentation does not imply matching capabilities.
 - Keep the Context dashboard, tabs and selected mode stable across appearances. Preserve the existing hidden panels, active dialog and inert output.
+- Keep saved Context items on the shared artifact card and modal styles. Preserve retrieval choices, source navigation, safe excerpts, stacked focus and the exact delete check.
 - Keep the Context pack editor name stable and link changing guidance separately. Connect each saved Context action to its heading and preserve the original dialog and service ownership.
 - Keep review dialogs readable and provide room for row actions inside the redesigned table at every supported width. Preserve system colors and Classic presentation.
 - In Dataset Review, name the scroll region and action groups using visible headings. Preserve edit guards and distinguish failed page loads from a confirmed empty page.

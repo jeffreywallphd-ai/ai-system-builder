@@ -54,6 +54,10 @@ Context uses the same persistent dashboard and tab styling as Data Management.
 The shared studio remains the only workflow owner on both hosts. Scope its
 palette to the direct page container and its existing review portal. Leave
 all three tabs mounted with their original visibility and focus rules.
+Saved Context details and typed delete confirmations share the artifact
+dialog surfaces. Limit Context-specific styling to the matching cards,
+citation lists, retrieval fields and actions. Leave the modal stack,
+source links, retrieval settings and deletion decisions with their owners.
 
 Dataset Review uses a named scrollable table and the shared review dialog.
 Keep all row actions available on narrow pages in the redesigned view.
