@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-18T04:49:58Z`
+- Updated: `2026-12-18T05:24:01Z`
 
 ## Objective
 
@@ -216,9 +216,9 @@ Carry the shared design from acquisition through review and retrieval. Keep ever
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Acquire and inspect artifacts**: 1 of 3 tasks complete
+- **Acquire and inspect artifacts**: 2 of 3 tasks complete
   - Upload and resume files (`files`): complete
-  - Select provider files and website sources (`remote-inputs`): planned
+  - Select provider files and website sources (`remote-inputs`): complete
   - Inspect, publish and remove artifacts (`artifact-browser`): planned
 - **Prepare and review datasets**: 0 of 2 tasks complete
   - Choose task and output shape (`dataset-intent`): planned

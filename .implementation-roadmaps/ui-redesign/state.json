@@ -443,6 +443,37 @@
         "reviewDigest": "1eeac2eccc0c75984a6476276e88a9248615930beb521c533cd154534496acc4",
         "workId": "ui-redesign-files"
       }
+    },
+    {
+      "areas": [
+        "Hugging Face access, license filtering, exact file selection and explicit retry",
+        "Website page and sitemap selection, page limit and policy refusal",
+        "Keyboard access and compact layout across both host pages"
+      ],
+      "chunkId": "remote-inputs",
+      "completedAt": "2026-12-18T05:24:01Z",
+      "criteriaIds": [
+        "ingestion",
+        "security-content"
+      ],
+      "documentation": [
+        "Updated the shared data and styling guides, the styling decision and the desktop styling pack. No source policy, API or permission changes."
+      ],
+      "feedbackAddressed": [],
+      "id": "data-context-remote-inputs",
+      "incrementId": "data-context",
+      "summary": "Desktop and Managed now present website pages, sitemaps and Hugging Face datasets in the existing Add data workflow. Credentials stay masked after a refused save. Access and file-discovery failures use fixed guidance. Choices, exact revisions and the page limit remain with the original clients.",
+      "tests": [
+        "Seven focused checks passed. Covered refused access and deliberate retry, immutable provider revision and license provenance, exact sitemap submission and the original 25-page limit. A listing that finished after the workspace changed could not restore the previous choices or start a transfer.",
+        "The two host pages ran with synthetic clients in hidden Chrome. Across six widths from 320 to 1660 pixels, 48 journeys checked 576 states including Classic, Light, Dark and 12 forced-color journeys. All 192 Light and Dark geometry comparisons matched. The local scenarios retained the chosen file or sitemap after refusal and never issued an unexpected request. No browser errors or external requests were observed.",
+        "These checks cover controlled clients and existing policy responses. They do not establish external provider access, data transfer to live services, installed-host behavior or final qualification."
+      ],
+      "title": "Select provider files and website sources",
+      "workProof": {
+        "receiptDigest": "fda9cdcd60a38e0ba0da190a172d28300d15f47d91603749346197044b7d7b8b",
+        "reviewDigest": "2f32fff3d616a37e8e45051fd389b61ed19ce93229908bcdbed39c8016475d84",
+        "workId": "ui-redesign-remote-inputs"
+      }
     }
   ],
   "completion": null,
@@ -978,6 +1009,13 @@
       "recordedAt": "2026-12-18T04:49:58Z",
       "sequence": 42,
       "taskCompletionDigest": "a5163da90d8c86991d1ad2893531a746317b2f9b372a9da4f82f4603e9cad365",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "6982eba8a41d1eecee7170720d3dc12677d6bb699ea065f499bbb7f762da5f17",
+      "recordedAt": "2026-12-18T05:24:01Z",
+      "sequence": 43,
+      "taskCompletionDigest": "74b2aa7f71a57ec822086a9c6991a595b8d3f65436ba6b4023cce8d5f5e168cc",
       "type": "chunk-recorded"
     }
   ],
@@ -1564,7 +1602,8 @@
       "allowPendingQualification": false,
       "completedAt": null,
       "completedChunks": [
-        "files"
+        "files",
+        "remote-inputs"
       ],
       "deliverables": [
         "Upload and resume files (Acquire and inspect artifacts). Exercise single and multi-file selection, bounded progress, interruption, resume, cancel and retry. Preserve the selected source on failure and completed activity on success.",
@@ -2222,5 +2261,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T04:49:58Z"
+  "updatedAt": "2026-12-18T05:24:01Z"
 }
