@@ -3599,8 +3599,12 @@ can wait within the original bound. Exact full selection, readiness and clean dr
 state are still required. A 32-row detached diagnostic tail contains only view
 indexes, finite result/action/view/evidence-kind labels and match booleans. It is
 not a read quota. The original observation-exhaustion code remains visible.
-The saved-build hook regression now exercises actual context publication after
-mount, in addition to delivery and acknowledgment. Native evidence remains separate.
+Each of the six saved views also validates its original renewal. The reply must
+confirm the same active lease. The report shows the elapsed time of each renewal
+in order and distinguishes a closed failure code, an ended or missing lease, a different
+lease and a malformed response. The journey stops on the first failed renewal.
+The saved-build hook regression exercises actual context publication after mount,
+delivery and acknowledgment. Native evidence remains separate.
 
 
 ### Exact Managed saved-view permission aliases

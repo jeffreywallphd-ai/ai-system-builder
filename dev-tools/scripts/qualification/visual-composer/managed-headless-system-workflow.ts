@@ -4,9 +4,12 @@ import {lstatSync, realpathSync} from "node:fs";
 import {writeFile} from "node:fs/promises";
 import path from "node:path";
 import {spawnSync} from "node:child_process";
+import {isDeepStrictEqual} from "node:util";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
 import {chromium, expect, type Browser} from "@playwright/test";
+import {readHeadlessWindowResult, readUiControlLeaseTarget, sameUiControlLease,
+  type HeadlessWindowResult, type UiControlLeaseTarget} from "../../../../modules/contracts/headless";
 import type {SystemBuilderRevision} from "../../../../modules/contracts/system-builder";
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
 import {copyHeadlessAssetPlanningData} from "../../../../modules/application/use-cases/asset/headless-asset-planning-data";
@@ -77,6 +80,31 @@ export async function measureManagedSystemStep<T>(run: () => Promise<T>, times: 
   }
 }
 
+type WindowRenewalFailure = "qualification.window-renewal-shape" | "qualification.window-renewal-ended" |
+  "qualification.window-renewal-missing-lease" | "qualification.window-renewal-target-mismatch";
+export class ManagedSystemWindowRenewalError extends Error {
+  constructor(readonly code: WindowRenewalFailure) {
+    super("The original Managed saved-view renewal did not confirm the same active lease.");
+    this.name = "ManagedSystemWindowRenewalError";
+  }
+}
+
+export function assertManagedSystemWindowRenewal(raw: unknown, expectedLease: UiControlLeaseTarget): void {
+  let parsed: HeadlessWindowResult | undefined;
+  try {
+    const captured = copyHeadlessAssetPlanningData(raw);
+    parsed = readHeadlessWindowResult(captured);
+    if (!isDeepStrictEqual(captured, parsed)) parsed = undefined;
+  } catch { /* Active or oversized values are malformed. */ }
+  if (!parsed) throw new ManagedSystemWindowRenewalError("qualification.window-renewal-shape");
+  if (!parsed.ok) throw new AssetWorkflowDiagnosticError(parsed.code, {receivedOk: false, denialShapeValid: true});
+  if (parsed.value.kind === "ended") throw new ManagedSystemWindowRenewalError("qualification.window-renewal-ended");
+  if (parsed.value.kind !== "request") throw new ManagedSystemWindowRenewalError("qualification.window-renewal-shape");
+  if (!parsed.value.lease) throw new ManagedSystemWindowRenewalError("qualification.window-renewal-missing-lease");
+  if (!sameUiControlLease(parsed.value.lease, expectedLease))
+    throw new ManagedSystemWindowRenewalError("qualification.window-renewal-target-mismatch");
+}
+
 /** Original server/PostgreSQL/MCP/browser qualification. Form is the default;
  * the separate Model case uses verified installed files. Runtime capability
  * still comes from the controlled no-weight worker: no inference or quality claim. */
@@ -103,6 +131,7 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
   let progress: ReturnType<typeof createManagedSystemProgress> | undefined;
   const clients: Client[] = [], evidence: Record<string, boolean> = {};
   const stepResponseTimes: number[] = [];
+  const windowRenewalTimes: number[] = [];
   const contextDiagnostics = createManagedSystemContextDiagnostics();
   const preparations: SystemPreparationObservation[] = [];
   const dataReads: ({operation: "create" | "verify"} & ReturnType<typeof normalSystemDataStatus>)[] = [];
@@ -300,7 +329,8 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
       const windowTarget = assetObject(requested.request).target;
       await page.getByRole("dialog", {name: "Automation takeover request", exact: true})
         .getByRole("button", {name: "Accept automation takeover", exact: true}).click();
-      const lease = await observeSystemState(async () => assetValue(await pollPresentation("aisb_window_status", {target: windowTarget})).lease);
+      const lease = await observeSystemState(async () => readUiControlLeaseTarget(
+        assetValue(await pollPresentation("aisb_window_status", {target: windowTarget})).lease));
       const source = {systemId: result.form.systemId, revisionId: result.form.revisionId};
       const historical = {systemId: result.firstBuild.systemId, revisionId: result.firstBuild.revisionId};
       const intents = [
@@ -318,7 +348,8 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
       for (const [index, item] of intents.entries()) {
         const prefix = `saved-browser-view-${index + 1}`;
         report(`${prefix}-renew`);
-        assert.equal((await present("aisb_renew_window", {target: lease})).ok, true);
+        const renewal = await measureManagedSystemStep(() => present("aisb_renew_window", {target: lease}), windowRenewalTimes);
+        assertManagedSystemWindowRenewal(renewal, lease);
         const command = {target: lease, commandId: randomUUID(), intent: item.intent};
         report(`${prefix}-present`);
         assert.equal(assetObject(assetValue(await present("aisb_present_in_window", command)).receipt).commandId, command.commandId);
@@ -363,7 +394,8 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
   } catch (error) {
     failureKind = error instanceof assert.AssertionError ? "assertion" : "execution-error";
     failureCode = error instanceof AssetWorkflowDiagnosticError || error instanceof ManagedSystemProgressBudgetError ||
-      error instanceof ManagedSystemContextShapeError || error instanceof SystemWorkflowObservationError ? error.code : readManagedReferenceHttpFailure(error);
+      error instanceof ManagedSystemContextShapeError || error instanceof ManagedSystemWindowRenewalError ||
+      error instanceof SystemWorkflowObservationError ? error.code : readManagedReferenceHttpFailure(error);
     if (error instanceof AssetWorkflowDiagnosticError) failureMetadata = {
       received_ok: error.receivedOk, denial_shape_valid: error.denialShapeValid, tool_code: error.toolCode};
     throw error;
@@ -395,7 +427,7 @@ export async function qualifyManagedSystemWorkflow(selectedCase: "form" | "pretr
       status: passed && !cleanupFailed ? "passed" : "failed", stage, failure_kind: failureKind ?? null,
       failure_code: failureCode ?? null, failure_metadata: failureMetadata ?? null, cleanup_failed: cleanupFailed, evidence,
       preparations, readiness, data_reads: dataReads, step_response_times_ms: stepResponseTimes,
-      context_observations: contextDiagnostics.snapshot(),
+      context_observations: contextDiagnostics.snapshot(), window_renewal_response_times_ms: windowRenewalTimes,
       ...(measured ? {portfolio: {...measured, peakHostMiB}, model_started: false} : {}),
       model_execution: "not-qualified", parent_qualification: "not-asserted",
       registered_client_withdrawal: "separate-original-managed-asset-journey",

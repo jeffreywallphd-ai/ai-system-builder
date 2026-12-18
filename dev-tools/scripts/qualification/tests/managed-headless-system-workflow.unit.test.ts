@@ -13,10 +13,12 @@ import {createOidcBearerTokenVerifierAdapter} from "../../../../modules/adapters
 import {createOidcBearerConfig} from "../../../../modules/contracts/security";
 import {resolveManagedHeadlessClientPolicy} from "../../../../modules/hosts/server/security/resolveManagedHeadlessClientPolicy";
 import {readManagedSystemQualificationConfiguration, takeManagedSystemQualificationConfiguration} from "../visual-composer/managed-system-runtime-configuration";
-import {normalSystemReadiness, normalSystemDataStatus, measureManagedSystemStep} from "../visual-composer/managed-headless-system-workflow";
+import {assertManagedSystemWindowRenewal, ManagedSystemWindowRenewalError,
+  normalSystemReadiness, normalSystemDataStatus, measureManagedSystemStep} from "../visual-composer/managed-headless-system-workflow";
 import {createManagedReferenceHttpFailure, readManagedReferenceHttpFailure} from "../visual-composer/managed-reference-http-error";
 import {managedFormOperatorPolicyEdits, observeSystemState} from "../visual-composer/headless-system-workflow-journey";
 import {createManagedSystemContextDiagnostics, ManagedSystemContextShapeError} from "../visual-composer/managed-system-context-observation";
+import {isHeadlessHostIncarnationId} from "../../../../modules/contracts/headless";
 import {AssetWorkflowDiagnosticError} from "../visual-composer/headless-asset-workflow-journey";
 import {SystemBuilderReferenceTemplateRegistry} from "../../../../modules/application/services/system-builder";
 import {parseSystemDataManifest} from "../../../../modules/application/services/system-data/system-data-manifest-parser.service";
@@ -422,6 +424,52 @@ test("Managed request classification executes no getters, coercion or Proxy trap
   assert.equal(traps, 0);
 });
 
+
+const renewalHost = "10000000-0000-4000-8000-000000000000";
+assert.ok(isHeadlessHostIncarnationId(renewalHost));
+const renewalAttempt = {
+  hostIncarnationId: renewalHost,
+  workspaceId: createWorkspaceId("workspace.renewal"),
+  windowId: "10000000-0000-4000-8000-000000000001",
+  uiIncarnationId: "10000000-0000-4000-8000-000000000002",
+  requestId: "10000000-0000-4000-8000-000000000003",
+  attemptId: "10000000-0000-4000-8000-000000000004",
+} as const;
+const renewalTarget = {...renewalAttempt, leaseId: "10000000-0000-4000-8000-000000000005", generation: 1};
+const renewalRequest = {target: renewalAttempt, status: "active", expiresAt: 1,
+  agentSessionId: "10000000-0000-4000-8000-000000000006", taskId: "10000000-0000-4000-8000-000000000007"};
+const exactRenewal = {ok: true, value: {kind: "request", request: renewalRequest, lease: renewalTarget}};
+
+test("saved view renewals require the same active lease and preserve an exact denial", () => {
+  assert.doesNotThrow(() => assertManagedSystemWindowRenewal(exactRenewal, renewalTarget));
+  for (const code of ["headless.unavailable", "headless.forbidden", "headless.operation-capacity", "headless.operation-unconfirmed"] as const) {
+    assert.throws(() => assertManagedSystemWindowRenewal({ok: false, code}, renewalTarget), error =>
+      error instanceof AssetWorkflowDiagnosticError && error.code === code && error.receivedOk === false &&
+      error.denialShapeValid === true);
+  }
+  for (const [reply, code] of [
+    [{ok: true, value: {kind: "ended"}}, "qualification.window-renewal-ended"],
+    [{ok: true, value: {kind: "request", request: renewalRequest}}, "qualification.window-renewal-missing-lease"],
+    [{...exactRenewal, value: {...exactRenewal.value, lease: {...renewalTarget, generation: 2}}}, "qualification.window-renewal-target-mismatch"],
+    [{ok: false, code: "headless.unavailable", unexpected: true}, "qualification.window-renewal-shape"],
+    [{ok: true, value: {kind: "context"}}, "qualification.window-renewal-shape"],
+  ] as const) {
+    assert.throws(() => assertManagedSystemWindowRenewal(reply, renewalTarget), error =>
+      error instanceof ManagedSystemWindowRenewalError && error.code === code);
+  }
+});
+
+test("saved view renewal diagnostics do not invoke active input or expose private fields", () => {
+  let traps = 0;
+  const active = () => {traps++; throw Error("PRIVATE");};
+  const proxy = new Proxy({}, {get: active, ownKeys: active, getPrototypeOf: active});
+  for (const invalid of [proxy, Object.defineProperty({}, "ok", {get: active}), {...exactRenewal, privatePayload: "PRIVATE"}]) {
+    assert.throws(() => assertManagedSystemWindowRenewal(invalid, renewalTarget), error =>
+      error instanceof ManagedSystemWindowRenewalError && error.code === "qualification.window-renewal-shape" &&
+      !JSON.stringify(error).includes("PRIVATE") && !error.message.includes("PRIVATE"));
+  }
+  assert.equal(traps, 0);
+});
 
 const observedBuildIntent = {action: "show-system-evidence", evidenceTarget: {systemId: "system.saved",
   revisionId: "revision.saved", kind: "build", buildId: "build.saved", expectedBuildRevision: 1}};

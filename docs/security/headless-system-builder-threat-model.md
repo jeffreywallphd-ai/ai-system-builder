@@ -2396,7 +2396,11 @@ lease discards queued work and pending context.
 The server presentation composition rechecks workspace policy for each saved
 resource and requires runtime or artifact read access where applicable. It
 compares the revision against the currently saved system before returning
-display metadata. The lease gates separate command, acknowledgment and context
+display metadata. The qualification harness checks the closed response and exact
+active lease for every renewal. It records at most six elapsed times and fixed
+failure codes without retaining a response body, lease ID or error text. A failed
+renewal ends the journey. The harness neither repeats that call nor extends its test deadline.
+The lease gates separate command, acknowledgment and context
 operations. The browser can never return fresh context for a retired lease.
 
 The browser delivery and context routes use separate fixed request schemas.
