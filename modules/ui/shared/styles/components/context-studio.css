@@ -171,3 +171,205 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Light and Dark share the existing three-panel studio and its mounted workflows. */
+.ui-shell[data-ui-theme] section:has(> .context-studio) > .page-dashboard-header .page-dashboard__metric {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+
+.ui-shell[data-ui-theme] .context-studio {
+  min-inline-size: 0;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .context-studio > .ui-tabbed-panel > .ui-tabbed-panel__panel,
+.ui-shell[data-ui-theme] .context-studio .ui-panel--sectioned,
+.ui-shell[data-ui-theme] .context-studio .ui-panel__section-header,
+.ui-shell[data-ui-theme] .context-studio .ui-panel__section-body {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.ui-shell[data-ui-theme] .context-studio .ui-panel__section-header {
+  padding-block: var(--space-lg) var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .context-studio .ui-panel-heading__icon {
+  color: var(--color-accent);
+  background: var(--color-bg-hover);
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .context-studio .ui-workflow {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 1.5vw, 1.5rem);
+}
+
+.ui-shell[data-ui-theme] .context-studio .ui-workflow::before {
+  border-color: var(--color-border);
+}
+
+.ui-shell[data-ui-theme] .context-studio :is(.context-studio__mode-selector, .ui-workflow__step) {
+  --context-inset: clamp(0.875rem, 1.6vw, 1.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--context-inset);
+  gap: var(--space-md);
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .context-studio .ui-workflow__step::before {
+  display: grid;
+  inset-block-start: var(--context-inset);
+  inset-inline-start: var(--context-inset);
+  border-radius: var(--radius-sm);
+  color: var(--color-accent);
+  background: var(--color-bg-hover);
+  border: 0;
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .context-studio .ui-workflow__step-title {
+  display: flex;
+  align-items: center;
+  padding-inline-start: 2.5rem;
+  min-block-size: 1.8rem;
+  font-size: 1.2rem;
+}
+
+.ui-shell[data-ui-theme] .context-studio .context-studio__mode-card {
+  align-content: start;
+  gap: var(--space-sm);
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .context-studio .context-studio__mode-card:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.ui-shell[data-ui-theme] .context-studio .context-studio__artifact-groups {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.ui-shell[data-ui-theme] .context-studio .context-studio__artifact-group {
+  min-block-size: auto;
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .context-studio :is(.ui-grid, .ui-stack, label, fieldset, .ui-input, details, summary, select, textarea, input) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .context-studio textarea {
+  padding: var(--space-md);
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.ui-shell[data-ui-theme] .context-studio :is(.ui-workflow__actions, .context-browser__heading) {
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .context-studio :is(.ui-workflow__actions, .ui-workflow__subpanel, .ui-workflow__status) {
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .context-studio .context-studio__readiness {
+  gap: var(--space-sm);
+  margin-block-start: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .context-studio :is(.context-studio__advanced, .context-studio__advanced-rules) {
+  margin-block: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .context-studio details[open] > summary {
+  margin-block-end: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .context-studio progress {
+  accent-color: var(--color-accent);
+  inline-size: 100%;
+}
+
+.ui-shell[data-ui-theme] .context-studio .context-studio__message {
+  position: static;
+  margin: 0;
+  padding: var(--space-md);
+  color: var(--color-text-primary);
+  background: var(--color-bg-panel);
+  border-inline-start: 3px solid var(--color-accent);
+}
+
+.ui-shell[data-ui-theme] .context-studio .context-studio__preview-list {
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .context-studio .context-studio__preview-list li {
+  padding-inline-start: var(--space-md);
+}
+
+@container data-page (max-width: 44rem) {
+  .ui-shell[data-ui-theme] section.context-studio > .ui-tabbed-panel > .ui-tabbed-panel__tablist {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-xs);
+  }
+
+  .ui-shell[data-ui-theme] .context-studio :is(.context-studio__mode-grid, .ui-grid--two, .ui-grid--three) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container data-page (max-width: 24rem) {
+  .ui-shell[data-ui-theme] section.context-studio > .ui-tabbed-panel > .ui-tabbed-panel__tablist {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .context-studio .context-studio__mode-card {
+    color: var(--color-text-primary);
+    background: var(--color-bg-panel);
+    border-color: var(--color-border);
+    box-shadow: none;
+  }
+
+  .ui-shell[data-ui-theme] .context-studio .context-studio__mode-card[aria-pressed="true"],
+  .ui-shell[data-ui-theme] .context-studio .context-studio__mode-card:hover:enabled {
+    color: var(--color-accent);
+    border-color: currentColor;
+    background: var(--color-bg-hover);
+  }
+
+  .ui-shell[data-ui-theme] .context-studio .context-studio__mode-card[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+
+  .ui-shell[data-ui-theme] .context-studio :is(.ui-button, .context-studio__mode-card):disabled {
+    color: var(--color-text-muted);
+    border-color: var(--color-border-soft);
+    background: var(--color-bg-subtle);
+    cursor: not-allowed;
+    opacity: 1;
+  }
+}

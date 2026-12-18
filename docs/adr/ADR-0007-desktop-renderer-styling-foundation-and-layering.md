@@ -69,6 +69,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 ### Guided workflows
 
 - The Data Management palette, heading, summary and four primary tabs stay on the persistent page when the body changes. Scope nested tab layouts to their own feature.
+- Scope the Context dashboard and tab layout to the persistent wrapper around Context Studio. Keep the current mounted panels, Markdown renderer and model readiness states. Share the same Data Management dashboard rules across both hosts.
 - Use local IDs for Context pack instructions and repeated saved-item actions. Distinguish pending and unavailable detail in the existing modal. Keep context retrieval, review, confirmation and source identity with their current owners.
 - The shared review dialog follows the redesigned host palette in its own portal. Keep controls and row content keyboard accessible at narrow widths. Keep row actions in the scrollable table without covering its data.
 - Link Dataset Review selectors and action groups to their visible dataset or row headers. Keep the table keyboard scrollable. Distinguish waiting for rows from saving edits so pending reads never lock dialog dismissal.

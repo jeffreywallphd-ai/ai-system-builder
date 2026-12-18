@@ -674,13 +674,13 @@
 
   .ui-shell[data-ui-theme]:has(.ui-window-saved-system:not([hidden]), .ui-window-resource),
   .ui-shell[data-ui-theme] .ui-shell__main:has(.ui-window-saved-system:not([hidden]), .ui-window-resource),
-  .ui-shell[data-ui-theme]:has(.ui-shell__content :is(.workspace-gate, .home-page, .settings-page, .security-page, .artifacts-page):not([inert] *)),
+  .ui-shell[data-ui-theme]:has(.ui-shell__content :is(.workspace-gate, .home-page, .settings-page, .security-page, .artifacts-page, .context-studio):not([inert] *)),
   .ui-shell[data-ui-theme] .ui-shell__main:has(.workspace-gate:not([inert] *)) {
     background: var(--shell-fill);
   }
 
   .ui-shell[data-ui-theme="light"] :is(.ui-shell__header, .ui-shell__sidebar),
-  .ui-shell[data-ui-theme="light"] :is(.workspace-gate, .home-page, .settings-page, .security-page, .artifacts-page, .ui-python-runtime-footer),
+  .ui-shell[data-ui-theme="light"] :is(.workspace-gate, .home-page, .settings-page, .security-page, .artifacts-page, section:has(> .context-studio), .ui-python-runtime-footer),
   .ui-shell[data-ui-theme="light"] :is(.ui-notification__panel, .ui-notification__toasts),
   :where(body):has(.ui-shell[data-ui-theme="light"]) > .ui-assistant-drawer,
   .ui-shell[data-ui-theme="light"] :is(.ui-window-takeover-controls, .ui-window-resource),
@@ -715,7 +715,7 @@
   }
 
   .ui-shell[data-ui-theme="dark"] :is(.ui-shell__header, .ui-shell__sidebar),
-  .ui-shell[data-ui-theme="dark"] :is(.workspace-gate, .home-page, .settings-page, .security-page, .artifacts-page, .ui-python-runtime-footer),
+  .ui-shell[data-ui-theme="dark"] :is(.workspace-gate, .home-page, .settings-page, .security-page, .artifacts-page, section:has(> .context-studio), .ui-python-runtime-footer),
   .ui-shell[data-ui-theme="dark"] :is(.ui-notification__panel, .ui-notification__toasts),
   :where(body):has(.ui-shell[data-ui-theme="dark"]) > .ui-assistant-drawer,
   .ui-shell[data-ui-theme="dark"] :is(.ui-window-takeover-controls, .ui-window-resource),
@@ -750,7 +750,7 @@
   }
 
   .ui-shell[data-ui-theme] :is(.ui-shell__header, .ui-shell__sidebar),
-  .ui-shell[data-ui-theme] :is(.workspace-gate, .home-page, .settings-page, .security-page, .artifacts-page, .ui-python-runtime-footer),
+  .ui-shell[data-ui-theme] :is(.workspace-gate, .home-page, .settings-page, .security-page, .artifacts-page, section:has(> .context-studio), .ui-python-runtime-footer),
   .ui-shell[data-ui-theme] .ui-notification__panel,
   :where(body):has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer,
   .ui-shell[data-ui-theme] :is(.ui-window-takeover-controls, .ui-window-resource),
@@ -769,8 +769,8 @@
     color: var(--color-text-primary);
   }
 
-  .ui-shell[data-ui-theme] .ui-shell__main:has(:is(.home-page, .settings-page, .security-page, .artifacts-page):not([inert] *)),
-  .ui-shell[data-ui-theme] :is(.home-page, .settings-page, .security-page, .artifacts-page) {
+  .ui-shell[data-ui-theme] .ui-shell__main:has(:is(.home-page, .settings-page, .security-page, .artifacts-page, .context-studio):not([inert] *)),
+  .ui-shell[data-ui-theme] :is(.home-page, .settings-page, .security-page, .artifacts-page, section:has(> .context-studio)) {
     background: var(--shell-page);
   }
 

@@ -14,7 +14,7 @@ The collapsed sidebar retains its own control and accessible application title.
 
 The `data-ui-theme` attribute is present on the shell only for Redesigned.
 Scope its Light and Dark tokens to navigation, the chooser portal,
-the workspace gate, Home, Data Management, Settings, Managed Security, the Desktop runtime
+the workspace gate, Home, Data Management, Context, Settings, Managed Security, the Desktop runtime
 footer, notifications, the assistant, plan and takeover consent portals, the revoke control and read-only saved summaries. Label the active workspace while another choice is pending.
 The gate pairs its original selection and creation areas at wide widths and
 stacks them when space is limited. Keep the same provider, authorization
@@ -49,6 +49,11 @@ and preserve the separate inline and dialog detail views. Restrict modal
 tokens to the existing detail and typed confirmation portals. Long names
 can wrap. Keep the original preview bounds, focus order, confirmation and
 workspace retirement behavior.
+
+Context uses the same persistent dashboard and tab styling as Data Management.
+The shared studio remains the only workflow owner on both hosts. Scope its
+palette to the direct page container and its existing review portal. Leave
+all three tabs mounted with their original visibility and focus rules.
 
 Dataset Review uses a named scrollable table and the shared review dialog.
 Keep all row actions available on narrow pages in the redesigned view.
