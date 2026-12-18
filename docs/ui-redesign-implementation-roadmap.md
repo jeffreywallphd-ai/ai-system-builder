@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-18T12:38:23Z`
+- Updated: `2026-12-18T13:22:53Z`
 
 ## Objective
 
@@ -278,8 +278,8 @@ Apply a consistent search, details and guided workflow layout while preserving t
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Find and manage models**: 0 of 2 tasks complete
-  - Find and save references (`model-search`): planned
+- **Find and manage models**: 1 of 2 tasks complete
+  - Find and save references (`model-search`): complete
   - Observe downloads and manage inventory (`model-inventory`): planned
 - **Configure and follow training**: 0 of 2 tasks complete
   - Choose compatible training inputs (`training-setup`): planned

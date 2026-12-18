@@ -635,6 +635,38 @@
         "reviewDigest": "5eadb8ca72e000b7785632fd89784eb1a58c033e36952df2ded4c0346de9f5ed",
         "workId": "ui-redesign-context-databases"
       }
+    },
+    {
+      "areas": [
+        "Host-specific search fields and glossary help, duplicate display names and current model identities",
+        "Rejected, empty, current and delayed searches, explicit retry, Save and Download",
+        "Keyboard travel, compact results, manual appearance changes and forced colors"
+      ],
+      "chunkId": "model-search",
+      "completedAt": "2026-12-18T13:22:53Z",
+      "criteriaIds": [
+        "search",
+        "security-models"
+      ],
+      "documentation": [
+        "Updated the shared styling guide, Desktop styling decision and the corresponding context pack. The earlier host changes document exact field labels, model IDs and deferred requests in the renderer guides."
+      ],
+      "feedbackAddressed": [],
+      "id": "models-images-model-search",
+      "incrementId": "models-images",
+      "summary": "Desktop and Managed now use the same Light and Dark treatments for model search, filters and results. Each result action identifies the current model by its visible ID. Desktop keeps its task and paging controls. Managed keeps the provider selector and model details.",
+      "tests": [
+        "All nine scoped checks passed. Eight additional host and client files passed 98 tests. They covered delayed responses, clearing the search, request ownership and the separate reference and download calls.",
+        "Offline Chrome completed 48 journeys across both hosts and 384 states at widths from 320 to 1660 pixels. All 128 Light and Dark comparisons matched for control widths, heights and horizontal positions, including forced colors. No external request or script error occurred.",
+        "The first preview revealed a glossary button inside each label. A later preview exposed the wrong background behind Search. The final checks exercised real label clicks, keyboard help and return, pending and retry controls, plus 96 Search button contrast readings across normal, hover, focus and disabled states. A quick Managed retry can show the previous dismissible notice while current results are available.",
+        "Tests used synthetic results and controlled refusals. Live providers, real model transfers, installed hosts, training and model quality require separate evidence. Inventory, generation and the increment criteria remain separate."
+      ],
+      "title": "Find and save references",
+      "workProof": {
+        "receiptDigest": "db15071351f26e905dc41a7cc782aa7e3aa00c7673e5b6a495b8047034ecd19f",
+        "reviewDigest": "9cea692b387153c3d3b24d408e986b6da84caef6f601ec97903ab2edf8577b7f",
+        "workId": "ui-redesign-model-search"
+      }
     }
   ],
   "completion": null,
@@ -1329,6 +1361,13 @@
       "sequence": 58,
       "storyTaskRevisionDigest": "a8998f9bc1d7768d4715d91bdc19767f16ae4fcf274be6ec4cfb597dd1f0e675",
       "type": "story-tasks-assigned"
+    },
+    {
+      "eventFingerprint": "51d07e6d2a3a7ad73eaf10498335fa787396c345a4c03fe441c8670a889a0168",
+      "recordedAt": "2026-12-18T13:22:53Z",
+      "sequence": 59,
+      "taskCompletionDigest": "929a95164767bd3f36ed8cf55864be9df3fba270e74c8a4b46e348f5a95c2d58",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -2213,7 +2252,9 @@
       ],
       "allowPendingQualification": false,
       "completedAt": null,
-      "completedChunks": [],
+      "completedChunks": [
+        "model-search"
+      ],
       "deliverables": [
         "Find and save references (Find and manage models). Restyle task and provider filters, supported paging, results and selection details. Verify empty, rejected, stale and retry states. Saving a reference must not download files.",
         "Observe downloads and manage inventory (Find and manage models). Keep progress, metadata, validation, warnings, supported files and folder actions, record deletion and diagnostics distinct. Test cancellation, unavailable files and denied changes.",
@@ -2788,5 +2829,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T12:38:23Z"
+  "updatedAt": "2026-12-18T13:22:53Z"
 }
