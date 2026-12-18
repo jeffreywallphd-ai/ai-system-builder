@@ -1,8 +1,9 @@
-/* One sequence and one focus order across the two hosts, including saved settings. */
+/* Preserve the original order and focus path of each preparation and training workflow. */
+.ui-shell[data-ui-theme] .models-page .ui-tabbed-panel__panel:has(> .model-training),
 .ui-shell[data-ui-theme] .artifacts-page .ui-tabbed-panel__panel:has(> .data-preparation),
-.ui-shell[data-ui-theme] .data-preparation,
-.ui-shell[data-ui-theme] .data-preparation > .ui-panel__section-body,
-.ui-shell[data-ui-theme] .data-preparation > .ui-panel__section-header {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training),
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) > .ui-panel__section-body,
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) > .ui-panel__section-header {
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -11,11 +12,11 @@
   overflow: visible;
 }
 
-.ui-shell[data-ui-theme] .data-preparation > .ui-panel__section-header {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) > .ui-panel__section-header {
   padding-block: var(--space-lg) var(--space-md);
 }
 
-.ui-shell[data-ui-theme] .data-preparation .ui-panel-heading__icon {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) .ui-panel-heading__icon {
   color: var(--color-accent);
   background: var(--color-bg-hover);
   border: 0;
@@ -23,21 +24,21 @@
   box-shadow: none;
 }
 
-.ui-shell[data-ui-theme] .data-preparation :is(.ui-workflow, .dataset-preparation__form) {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) :is(.ui-workflow, .dataset-preparation__form) {
   gap: clamp(1rem, 1.75vw, 1.5rem);
   min-inline-size: 0;
 }
 
-.ui-shell[data-ui-theme] .data-preparation .ui-workflow {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) .ui-workflow {
   grid-template-columns: minmax(0, 1fr);
   padding-block-start: var(--space-md);
 }
 
-.ui-shell[data-ui-theme] .data-preparation .ui-workflow::before {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) .ui-workflow::before {
   border-color: var(--color-border);
 }
 
-.ui-shell[data-ui-theme] .data-preparation .ui-workflow > .ui-workflow__step {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) .ui-workflow > .ui-workflow__step {
   --step-inset: clamp(0.875rem, 1.6vw, 1.5rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -49,7 +50,7 @@
   box-shadow: none;
 }
 
-.ui-shell[data-ui-theme] .data-preparation .ui-workflow > .ui-workflow__step::before {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) .ui-workflow > .ui-workflow__step::before {
   display: grid;
   inset-block-start: var(--step-inset);
   inset-inline-start: var(--step-inset);
@@ -63,7 +64,7 @@
   box-shadow: none;
 }
 
-.ui-shell[data-ui-theme] .data-preparation .ui-workflow__step-title {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) .ui-workflow__step-title {
   display: flex;
   align-items: center;
   min-block-size: 2rem;
@@ -71,16 +72,16 @@
   font-size: 1.25rem;
 }
 
-.ui-shell[data-ui-theme] .data-preparation .ui-workflow__step-description {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) .ui-workflow__step-description {
   font-size: var(--font-size-sm);
 }
 
-.ui-shell[data-ui-theme] .data-preparation :is(.ui-grid > *, .ui-stack, .ui-workflow__step > *, .dataset-preparation__section, .dataset-output-shape-editor__control) {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) :is(.ui-grid > *, .ui-stack, .ui-workflow__step > *, .dataset-preparation__section, .dataset-output-shape-editor__control) {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-.ui-shell[data-ui-theme] .data-preparation :is(.dataset-preparation__saved-settings, .dataset-preparation__artifact-group, .dataset-preparation__quick-download, .ui-workflow__subpanel, .ui-workflow__actions, .ui-panel--collapsible, .dataset-output-shape-editor__purposes) {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) :is(.dataset-preparation__saved-settings, .dataset-preparation__artifact-group, .dataset-preparation__quick-download, .ui-workflow__subpanel, .ui-workflow__actions, .ui-panel--collapsible, .dataset-output-shape-editor__purposes) {
   min-inline-size: 0;
   border-color: var(--color-border-soft);
   border-radius: var(--radius-md);
@@ -88,21 +89,21 @@
   box-shadow: none;
 }
 
-.ui-shell[data-ui-theme] .data-preparation .dataset-preparation__artifact-groups {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) .dataset-preparation__artifact-groups {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 }
 
-.ui-shell[data-ui-theme] .data-preparation :is(input, select, textarea, .ui-button, .ui-panel__toggle, progress) {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) :is(input, select, textarea, .ui-button, .ui-panel__toggle, progress) {
   min-inline-size: 0;
   max-inline-size: 100%;
 }
 
-.ui-shell[data-ui-theme] .data-preparation :is(select, .ui-button) {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) :is(select, .ui-button) {
   min-block-size: 2.625rem;
   border-radius: var(--radius-md);
 }
 
-.ui-shell[data-ui-theme] .data-preparation .ui-button {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) .ui-button {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -148,7 +149,7 @@
   cursor: pointer;
 }
 
-.ui-shell[data-ui-theme] .data-preparation :is(.ui-panel__toggle, summary):focus-visible {
+.ui-shell[data-ui-theme] :is(.data-preparation, .model-training) :is(.ui-panel__toggle, summary):focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;
 }
@@ -170,7 +171,7 @@
 }
 
 @media (forced-colors: none) {
-  .ui-shell[data-ui-theme] .data-preparation {
+  .ui-shell[data-ui-theme] :is(.data-preparation, .model-training) {
     --color-accent-strong: var(--color-bg-accent);
   }
 
@@ -184,7 +185,7 @@
     background: var(--color-bg-hover);
   }
 
-  .ui-shell[data-ui-theme] .data-preparation :is(.ui-button, .dataset-output-shape-editor button):disabled {
+  .ui-shell[data-ui-theme] :is(.data-preparation, .model-training) :is(.ui-button, .dataset-output-shape-editor button):disabled {
     opacity: 1;
     background: var(--color-bg-subtle);
     color: var(--color-text-muted);

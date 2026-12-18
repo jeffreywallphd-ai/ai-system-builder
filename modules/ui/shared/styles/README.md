@@ -76,7 +76,10 @@ reachable when long content, magnification or limited height require scrolling.
 Apply dialog colors only to this portal and honor system contrast settings.
 
 Dataset Preparation keeps the four current stages in their original reading
-order. Restrict its shared appearance to the preparation panel. Let grouped
+order. Share its numbered steps,
+focus styling and field geometry with the Desktop training workflow.
+`components/preparation-workspace.css` owns the shared sequence, while the
+Desktop renderer owns its model-specific fields and review presentation. Let grouped
 files, local saved settings, optional tuning and the output shape editor
 wrap with the width of the Data Management page. Preserve native inputs,
 current task help, pending and disabled states and the separate review and

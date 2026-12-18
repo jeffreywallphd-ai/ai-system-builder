@@ -68,6 +68,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 
 ### Guided workflows
 
+- Use one responsive WorkflowSequence treatment across Dataset Preparation and Desktop model training. Leave training-only fields, output selection and decision styling to the Desktop layer. Expose supported methods using the original training task guard.
 - Inventory keeps the authorized record ID close to each action. Reuse the common model card and details dialog styles. Keep the Desktop file choice and the Managed record-only prompt separate.
 - Models shares the persistent dashboard style and uses the host's existing page layout. Preserve Desktop tabs, Managed sections and native command names. Let search results wrap without changing provider requests or starting a transfer.
 - The Data Management palette, heading, summary and four primary tabs stay on the persistent page when the body changes. Scope nested tab layouts to their own feature.
