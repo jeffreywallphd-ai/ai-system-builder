@@ -1781,6 +1781,7 @@ const pendingSavedViewClientCensus=Object.freeze({
 // This exact working loader is prospective source evidence, not a UI pass.
 // Historical-only reconstruction preserves the complete committed parent map.
 const pendingFinalRegressionCensus=Object.freeze({
+  sourceCommit:"c7c622c9ae9fa32c369a5b4a405254de8761a06e",
   priorCommit:"aa6f4de22c22f0c13c0a70b1bfd6ee40eff66a1b",
   priorMap:"576a4dc9ee61021848b5c1b860253ecc0b5793004a6d902bcd027401200c3311",
   currentMap:"e228d172bed5d5dc4f845e9ac66e673cef0f82add9c52189b77efefea90fb1c0",
@@ -1833,7 +1834,7 @@ function finalRegressionCensusLegacyView(map,result){
   assert.equal(rows[0].committed_sha256,old[0].committed_sha256);
   assert.equal(old[0].facts.sha256,pin.previous);assert.equal(rows[0].facts.sha256,pin.candidate);
   assert.deepEqual(old[0].facts,sourceFacts(pin.path,historicalSource(pin.priorCommit,pin.path)));
-  assert.deepEqual(rows[0].facts,sourceFacts(pin.path,repositoryReader(process.cwd())(pin.path)));
+  assert.deepEqual(rows[0].facts,sourceFacts(pin.path,historicalSource(pin.sourceCommit,pin.path)));
   assert.equal(sha(JSON.stringify(rows[0].facts)),pin.facts);
   assert.deepEqual(rows[0].facts.cases.map(row=>row.name),old[0].facts.cases.map(row=>row.name));
   assert.equal(rows[0].facts.assertionCount,old[0].facts.assertionCount);
@@ -2161,8 +2162,21 @@ function assertCompleteCurrentSourceDrift(map,result){
   assertBrowserReferenceSourceDrift(historical.map,historical.result);
 }
 
+const preExpansionCensusCommit = "b6b2a82e43b763caa845b8e72bfeec693d3cf00f";
+const addedDesktopDefinitions = Object.freeze([
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-assets.e2e.spec.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-images.e2e.spec.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-training.e2e.spec.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-questions.e2e.spec.ts"
+]);
+function readPreExpansionCensus() {
+  return JSON.parse(historicalSource(preExpansionCensusCommit, censusDocument));
+}
+
 test("Model tool discovery facts preserve actual pins, prior census and qualification gaps",()=>{
-  const current=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+  const current=readPreExpansionCensus();
   const {map,result}=controllerRepairCensusLegacyView(current,{gaps:sourceDrift(current)}),pin=pendingModelMetadataCensus;
   const prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
   const restored=modelMetadataCensusLegacyView(map,result);
@@ -2180,7 +2194,7 @@ test("Model tool discovery facts preserve actual pins, prior census and qualific
 });
 
 test("paging census admits only four exact prospective facts and preserves original pins and history",()=>{
-  const published=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+  const published=readPreExpansionCensus();
   const {map,result}=recoveryAssertionCensusLegacyView(published,{gaps:sourceDrift(published)});
   const prior=JSON.parse(historicalSource(pendingReviewPaginationCensus.priorCommit,censusDocument));
   const restored=reviewPaginationCensusLegacyView(map,result);
@@ -2203,7 +2217,7 @@ test("paging census admits only four exact prospective facts and preserves origi
 });
 
 test("recovery observation facts retain every pending gap and reject future or altered definitions",()=>{
-  const current=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+  const current=readPreExpansionCensus();
   const {map,result}=controllerRepairCensusLegacyView(current,{gaps:sourceDrift(current)});
   const prior=JSON.parse(historicalSource(pendingReviewRecoveryCensus.priorCommit,censusDocument));
   const restored=recoveryAssertionCensusLegacyView(map,result);
@@ -2223,7 +2237,7 @@ test("recovery observation facts retain every pending gap and reject future or a
 });
 
 test("dual-module Studio loader facts preserve every case, assertion and all45 pending gaps",()=>{
-  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingFinalRegressionCensus;
+  const map=readPreExpansionCensus(),pin=pendingFinalRegressionCensus;
   const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-loader-pending.unit.test.ts"};
   const result={gaps:[other,...sourceDrift(map)],executed_tests:0,parent_qualification_granted:false};
   const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
@@ -2253,7 +2267,7 @@ test("dual-module Studio loader facts preserve every case, assertion and all45 p
 });
 
 test("console visibility facts retain all45 gaps and authenticate only the exact prior census",()=>{
-  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingConsoleVisibilityCensus;
+  const map=readPreExpansionCensus(),pin=pendingConsoleVisibilityCensus;
   const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-console-pending.unit.test.ts"};
   const result={gaps:[other,...sourceDrift(map)],executed_tests:0,parent_qualification_granted:false};
   const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
@@ -2284,14 +2298,14 @@ test("console visibility facts retain all45 gaps and authenticate only the exact
 });
 
 test("merged Native UI facts retain all45 live gaps and reject altered or promoted witnesses",()=>{
-  const map=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingNativeUiOwnerCensus;
+  const published=readPreExpansionCensus(),pin=pendingNativeUiOwnerCensus;
   const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-native-pending.unit.test.ts"};
-  const result={gaps:[other,...sourceDrift(map)],executed_tests:0,parent_qualification_granted:false};
+  const {map,result}=consoleVisibilityCensusLegacyView(published,{gaps:[other,...sourceDrift(published)],executed_tests:0,parent_qualification_granted:false});
   const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
   assert.equal(sourceDrift(map).length,45);assert.equal(sourceDrift(prior).length,44);
-  const read=repositoryReader(process.cwd());
   for(const definition of pendingNativeUiOwnerDefinitions){
-    assert.deepEqual(map.sources.find(row=>row.path===definition.path).facts,sourceFacts(definition.path,read(definition.path)));
+    assert.deepEqual(map.sources.find(row=>row.path===definition.path).facts,
+      sourceFacts(definition.path,historicalSource(pendingNativeUiOwnerCensus.sourceCommit,definition.path)));
     for(const mutate of [row=>{row.facts.sha256="0".repeat(64);},row=>{row.facts.assertionCount++;},
         row=>{row.facts.cases.pop();},row=>{row.committed_sha256="0".repeat(64);}]){
       const changed=structuredClone(map);mutate(changed.sources.find(row=>row.path===definition.path));
@@ -2320,12 +2334,12 @@ test("merged Native UI facts retain all45 live gaps and reject altered or promot
 });
 
 test("merged saved-view facts retain all44 prior gaps and reject altered or promoted witnesses",()=>{
-  const published=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingSavedViewClientCensus;
+  const published=readPreExpansionCensus(),pin=pendingSavedViewClientCensus;
   const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-pending.unit.test.ts"};
   const {map,result}=nativeUiOwnerCensusLegacyView(published,{gaps:[other,...sourceDrift(published)],executed_tests:0,parent_qualification_granted:false});
   const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
   assert.equal(sourceDrift(map).length,44);assert.equal(sourceDrift(prior).length,43);
-  assert.deepEqual(map.sources.find(row=>row.path===pin.path).facts,sourceFacts(pin.path,repositoryReader(process.cwd())(pin.path)));
+  assert.deepEqual(map.sources.find(row=>row.path===pin.path).facts,sourceFacts(pin.path,historicalSource(pin.sourceCommit,pin.path)));
   const restored=savedViewClientCensusLegacyView(map,result);
   assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,{...result,gaps:[other,...sourceDrift(prior)]});
   assert.doesNotThrow(()=>assertCompleteCurrentSourceDrift(map,result));
@@ -2351,7 +2365,7 @@ test("merged saved-view facts retain all44 prior gaps and reject altered or prom
 });
 
 test("controller QA timeout facts preserve43 gaps and reject future or promoted witnesses",()=>{
-  const published=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingControllerQaBudgetCensus;
+  const published=readPreExpansionCensus(),pin=pendingControllerQaBudgetCensus;
   const {map,result}=savedViewClientCensusLegacyView(published,{gaps:sourceDrift(published),executed_tests:0,parent_qualification_granted:false});
   const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
   const restored=controllerQaBudgetCensusLegacyView(map,result);
@@ -2384,13 +2398,13 @@ test("controller QA timeout facts preserve43 gaps and reject future or promoted 
 });
 
 test("actual QA consumer facts preserve original cases, current source and both authenticated prior maps",()=>{
-  const published=JSON.parse(fs.readFileSync(censusDocument,"utf8")),pin=pendingControllerQaConsumerCensus;
+  const published=readPreExpansionCensus(),pin=pendingControllerQaConsumerCensus;
   const {map,result}=savedViewClientCensusLegacyView(published,{gaps:sourceDrift(published),executed_tests:0,parent_qualification_granted:false});
   const original=JSON.stringify({map,result}),prior=JSON.parse(historicalSource(pin.priorCommit,censusDocument));
   const restored=controllerQaConsumerCensusLegacyView(map,result);
   assert.deepEqual(restored.map,prior);assert.deepEqual(restored.result,result);
   assert.deepEqual(published.sources.find(row=>row.path===pin.path).facts,
-    sourceFacts(pin.path,repositoryReader(process.cwd())(pin.path)));
+    sourceFacts(pin.path,historicalSource(pendingConsoleVisibilityCensus.sourceCommit,pin.path)));
   assert.deepEqual(map.sources.find(row=>row.path===pin.path).facts,
     sourceFacts(pin.path,historicalSource(pendingConsoleVisibilityCensus.priorCommit,pin.path)));
   assert.equal(sha(JSON.stringify(controllerQaBudgetCensusLegacyView(map,result).map)),pendingControllerQaBudgetCensus.priorMap);
@@ -2410,7 +2424,7 @@ test("actual QA consumer facts preserve original cases, current source and both 
 });
 
 test("controller repair facts preserve all43 historical gaps and authentic historical definitions",()=>{
-  const published=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+  const published=readPreExpansionCensus();
   const {map}=savedViewClientCensusLegacyView(published,{gaps:sourceDrift(published)});
   const other={kind:"declared-test-modifier",source:"dev-tools/synthetic-pending.unit.test.ts"};
   const result={gaps:[...sourceDrift(map),other],executed_tests:0,parent_qualification_granted:false};
@@ -2599,6 +2613,25 @@ test("caches and budgets every distinct test and inventory source together",()=>
   }
   assert.throws(()=>run(f));
 });
+test("admits the exact combined definition and inventory count and refuses one more read", () => {
+  const f = fixture();
+  const extraFiles = CENSUS_LIMITS.sourceInputs - f.bytes.size;
+  for (let index = 0; index <= extraFiles; index++) {
+    const name = `dev-tools/generated-census-${index}.ts`;
+    f.map.sources.push({path: name, facts: sourceFacts(name, code), committed_sha256: sha(code)});
+    f.bytes.set(name, code);
+    if (index === extraFiles - 1) assert.equal(run(f).unique_source_inputs, CENSUS_LIMITS.sourceInputs);
+  }
+  assert(f.map.sources.length <= CENSUS_LIMITS.files);
+  let reads = 0;
+  assert.throws(() => validateCensus({
+    mapText: JSON.stringify(f.map), ledgerText: JSON.stringify(f.ledger), discoveryText: JSON.stringify(f.discovery),
+    hostSpecPaths: f.hostSpecPaths,
+    readSource(name) { reads++; return f.bytes.get(name); },
+  }), /invalid or incomplete/);
+  assert.equal(reads, CENSUS_LIMITS.sourceInputs);
+});
+
 test("keeps free task text out of the safe summary",()=>{
   const f=fixture();f.map.scenarios[0].pending_feature_checks=["synthetic-private-token"];
   const result=run(f);assert.equal(JSON.stringify(result).includes("synthetic-private-token"),false);
@@ -2615,16 +2648,78 @@ test("reads only bounded regular owned fixture bytes and refuses links, traversa
     for(const p of [link,large,target])if(fs.existsSync(p))fs.unlinkSync(p);fs.rmdirSync(path.join(root,"docs"));fs.rmdirSync(root);
   }
 });
+test("authenticates the historical addition of the six Desktop Headless definitions", () => {
+  const earlier = readPreExpansionCensus();
+  const fromSnapshot = name => historicalSource(preExpansionCensusCommit, name);
+  for (const name of [
+  "apps/desktop/src/renderer/features/models/tests/desktop-model-boundaries.ui.test.tsx",
+  "apps/desktop/src/renderer/features/models/tests/model-training-observation.unit.test.tsx",
+  "apps/desktop/src/renderer/features/settings/tests/settings-page.unit.test.tsx",
+  "apps/desktop/src/renderer/tests/app-lazy-pages.ui.test.tsx",
+  "apps/desktop/src/renderer/tests/page-section-loading.unit.test.tsx",
+  "apps/desktop/tests/forge-packaging-boundaries.unit.test.ts",
+  "apps/thin-client/src/features/model-management/tests/model-management-feature.unit.test.tsx",
+  "apps/thin-client/src/features/model-management/tests/model-reference-http.ui.test.tsx",
+  "dev-tools/scripts/qualification/tests/context-ui-transports-storage.ui.test.tsx",
+  "dev-tools/scripts/qualification/tests/sanitized-qualification-reporter.unit.test.mjs",
+  "modules/ui/shared/asset-authoring/tests/AssetDerivedCustomizationEditor.interaction.ui.test.tsx",
+  "modules/ui/shared/asset-studio/tests/UnifiedAssetStudio.unit.test.tsx",
+  "modules/ui/shared/context-management/tests/ContextStudio.interaction.ui.test.tsx",
+  "modules/ui/shared/data-management/tests/GuidedIngestionTaskPanel.interaction.ui.test.tsx",
+  "modules/ui/shared/dataset-review/tests/DatasetReviewModal.interaction.ui.test.tsx",
+  "modules/ui/shared/dataset-review/tests/DatasetReviewWorkspace.interaction.ui.test.tsx",
+  "modules/ui/shared/settings/tests/SettingField.unit.test.tsx",
+  "modules/hosts/shared/resolveComfyUiAutoInstall.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/image-host-input-records.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/image-host-preview.unit.test.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/image-generation-host-journey.ts"
+]) {
+    const row = earlier.sources.find(source => source.path === name);
+    assert(row);
+    row.facts = sourceFacts(name, fromSnapshot(name));
+  }
+  for (const name of addedDesktopDefinitions) {
+    const facts = sourceFacts(name, fromSnapshot(name));
+    earlier.sources.push({path: name, facts, committed_sha256: "0".repeat(64)});
+  }
+  earlier.host_spec_files = [...earlier.host_spec_files, ...addedDesktopDefinitions].sort();
+  for (const name of [
+  "apps/desktop/src/renderer/pages/ArtifactsPage.tsx",
+  "apps/thin-client/src/pages/ArtifactsPage.tsx",
+  "modules/ui/shared/context-management/ContextStudio.tsx"
+]) {
+    const bytes = fromSnapshot(name);
+    for (const row of earlier.inventories.filter(inventory => inventory.source === name)) {
+      assert.deepEqual(literalInventory(row.source, bytes, row.declaration, row.property), row.values);
+      row.sha256 = sha(bytes.toString("utf8").replace(/\r\n/g, "\n"));
+    }
+  }
+  assert.equal(sha(JSON.stringify(earlier)), "6faf12624ede6624b083ba6e26df3a5a77af01afe831326c6e1a0e023915bd94");
+});
+
 test("checks the current repository map against original scope and actual source declarations",()=>{
   const read=repositoryReader(process.cwd()), folder="dev-tools/scripts/qualification/visual-composer/e2e/";
   const hostSpecPaths=fs.readdirSync(folder).filter(n=>n.endsWith(".e2e.spec.ts")).map(n=>folder+n).sort();
   const result=validateCensus({mapText:read("docs/operations/comprehensive-ui-automation-current-census.json").toString(),
     ledgerText:read("docs/operations/comprehensive-ui-automation-coverage.json").toString(),
     discoveryText:read("docs/operations/comprehensive-ui-automation-discovery.json").toString(),readSource:read,hostSpecPaths});
-  assert.equal(result.scenario_count,39);assert.equal(result.behavior_links,131);assert.equal(result.current_host_spec_files,33);
+  assert.equal(result.scenario_count,39);assert.equal(result.behavior_links,131);assert.equal(result.current_host_spec_files,39);assert.equal(result.unique_source_inputs,202);
   assert.equal(result.inventory_groups,16);assert.equal(result.executed_tests,0);assert.equal(result.parent_qualification_granted,false);
-  const map=JSON.parse(read("docs/operations/comprehensive-ui-automation-current-census.json"));
-  const committedHistory=committedCensusLegacyView(map,result);
+  const current = JSON.parse(read(censusDocument));
+  const map = readPreExpansionCensus();
+  assert.deepEqual(current.scenarios, map.scenarios);
+  assert.deepEqual(current.surfaces, map.surfaces);
+  assert.deepEqual(current.host_spec_files.filter(name => !map.host_spec_files.includes(name)), addedDesktopDefinitions);
+  assert.deepEqual(current.sources.map(row => row.path).sort(),
+    [...map.sources.map(row => row.path), ...addedDesktopDefinitions].sort());
+  for (const row of current.sources) {
+    const predecessor = map.sources.find(item => item.path === row.path);
+    assert.equal(row.committed_sha256, predecessor?.committed_sha256 ?? "0".repeat(64));
+  }
+  const priorResult = {...result, gaps: [
+    ...result.gaps.filter(gap => gap.kind !== "unreviewed-source-drift"), ...sourceDrift(map),
+  ]};
+  const committedHistory=committedCensusLegacyView(map,priorResult);
   const workspaceLegacy=workspaceSwitchLegacyView(committedHistory.map,committedHistory.result);
   const legacy=privateProviderLegacyView(workspaceLegacy.map,workspaceLegacy.result);
   assertSettingsNavigationSourceDrift(legacy.map,legacy.result);
@@ -2651,7 +2746,7 @@ test("checks the current repository map against original scope and actual source
     }
   }
   assert(!result.gaps.some(g=>g.kind==="host-definition-not-mapped"));
-  assertCompleteCurrentSourceDrift(map,result);
+  assertCompleteCurrentSourceDrift(map,priorResult);
   assert.equal(result.gaps.filter(g=>g.kind==="actual-host-not-run-by-census").length,39);
   assert.equal(result.actual_host_pass,false);
   assert.deepEqual(map.scenarios.find(s=>s.id==="security-status-and-auth-boundaries").host_definitions,["dev-tools/scripts/qualification/visual-composer/e2e/thin-client-operational-ui.e2e.spec.ts"]);
@@ -2764,7 +2859,7 @@ test("pending review-source binding rejects forged commit pins, future facts and
 
 
 test("pending tiny-training bindings reject forged, future, missing and unrelated source drift",()=>{
-  const current = JSON.parse(fs.readFileSync("docs/operations/comprehensive-ui-automation-current-census.json"));
+  const current = readPreExpansionCensus();
   const paths = [...pendingTrainingDefinitions.map(p=>p.path), pendingReviewSiteDefinition.source];
   const map = {source_baseline: pendingTrainingDefinitions[0].baseline, sources: current.sources.filter(row=>paths.includes(row.path)).map(row=>{
     const pending=pendingTrainingDefinitions.find(p=>p.path===row.path);
@@ -2841,7 +2936,7 @@ function assertCurrentReintroducedSources(map,archive){
 }
 
 test("preserves exact historical versions without inheriting their current coverage or qualification",()=>{
-  const read=repositoryReader(process.cwd()),map=JSON.parse(read("docs/operations/comprehensive-ui-automation-current-census.json"));
+  const read=repositoryReader(process.cwd()),map=readPreExpansionCensus();
   const bytes=read("docs/operations/comprehensive-ui-automation-census-source-history.json");
   assert(bytes.byteLength<=64*1024);const archive=JSON.parse(bytes);
   assert.equal(archive.schema_version,"historical-ui-census-sources-v1");
@@ -2866,7 +2961,7 @@ test("preserves exact historical versions without inheriting their current cover
 });
 
 test("reintroduced oracle coverage refuses old, missing, duplicate, future or unrelated versions",()=>{
-  const map=JSON.parse(fs.readFileSync("docs/operations/comprehensive-ui-automation-current-census.json"));
+  const map=readPreExpansionCensus();
   const archive=JSON.parse(fs.readFileSync("docs/operations/comprehensive-ui-automation-census-source-history.json"));
   const name="dev-tools/scripts/qualification/visual-composer/model-training-oracles.ts";
   const row=m=>m.sources.find(value=>value.path===name);
@@ -2887,7 +2982,7 @@ test("reintroduced oracle coverage refuses old, missing, duplicate, future or un
 });
 
 test("reintroduced review guard cannot replay archived facts or bypass the earlier archive owner",()=>{
-  const map=JSON.parse(fs.readFileSync("docs/operations/comprehensive-ui-automation-current-census.json"));
+  const map=readPreExpansionCensus();
   const archive=JSON.parse(fs.readFileSync("docs/operations/comprehensive-ui-automation-census-source-history.json"));
   const name="dev-tools/scripts/qualification/visual-composer/review-site-oracles.ts",old=archive.sources.filter(entry=>entry.row.path===name);
   assert.equal(old.length,1);assertCurrentReintroducedSources(map,archive);
@@ -2899,7 +2994,7 @@ test("reintroduced review guard cannot replay archived facts or bypass the earli
 });
 
 test("prospective training form binding rejects forged future missing and extra drift",()=>{
-  const current=JSON.parse(fs.readFileSync("docs/operations/comprehensive-ui-automation-current-census.json"));
+  const current=readPreExpansionCensus();
   const map=JSON.parse(historicalSource("9585fe7f30a89b616fc8c3121da3080d02ebf6d5","docs/operations/comprehensive-ui-automation-current-census.json")),pending=pendingTrainingFormDefinition;
   const target=m=>m.sources.find(row=>row.path===pending.source);
   target(map).committed_sha256=pending.committed;
@@ -2955,7 +3050,7 @@ test("pending training-start definitions reject forged missing duplicate and unr
 });
 
 test("pending asynchronous training diagnostics refuse forged future missing duplicate and extra facts",()=>{
-  const current=JSON.parse(fs.readFileSync("docs/operations/comprehensive-ui-automation-current-census.json"));
+  const current=readPreExpansionCensus();
   const currentResult={gaps:current.sources.filter(row=>row.facts.sha256!==row.committed_sha256).map(row=>({kind:"unreviewed-source-drift",source:row.path}))};
   assert.doesNotThrow(()=>assertCompleteCurrentSourceDrift(current,currentResult));
   // Test pending-only denials against their own real history after legitimate binding.
@@ -2991,7 +3086,7 @@ test("pending asynchronous training diagnostics refuse forged future missing dup
 });
 
 test("pending adapter-format definitions refuse forged future missing duplicate and extra facts",()=>{
-  const current=JSON.parse(fs.readFileSync("docs/operations/comprehensive-ui-automation-current-census.json"));
+  const current=readPreExpansionCensus();
   const currentResult={gaps:current.sources.filter(row=>row.facts.sha256!==row.committed_sha256).map(row=>({kind:"unreviewed-source-drift",source:row.path}))};
   assert.doesNotThrow(()=>assertCompleteCurrentSourceDrift(current,currentResult));
   const map=JSON.parse(historicalSource("9585fe7f30a89b616fc8c3121da3080d02ebf6d5","docs/operations/comprehensive-ui-automation-current-census.json"));map.source_baseline=pendingTrainingAdapterDefinitions[0].baseline;
@@ -3336,7 +3431,7 @@ test("pending notification definitions preserve raw gaps and every earlier sourc
 });
 
 test("current published form checkpoint preserves its complete source gaps and original notification witness",()=>{
-  const published=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+  const published=readPreExpansionCensus();
   const publishedResult={gaps:sourceDrift(published)};
   const {map}=browserTakeoverCensusLegacyView(published,publishedResult);
   const result={gaps:sourceDrift(map)};
@@ -3451,7 +3546,7 @@ test("current published form checkpoint preserves its complete source gaps and o
 });
 
 test("the browser controls checkpoint retains its unqualified source drift and exact prior census",()=>{
-  const current=JSON.parse(fs.readFileSync(censusDocument,"utf8"));
+  const current=readPreExpansionCensus();
   const result={gaps:sourceDrift(current)};
   const candidate=browserTakeoverCensusLegacyView(current,result);
   assert.equal(sha(JSON.stringify(candidate.map)),browserTakeoverCensus.before);
@@ -3463,7 +3558,7 @@ test("the browser controls checkpoint retains its unqualified source drift and e
 });
 
 test("the Data status catalog witness preserves the complete previous census and every pending gap", () => {
-  const map = JSON.parse(fs.readFileSync(censusDocument, "utf8"));
+  const map = readPreExpansionCensus();
   const result = {gaps: sourceDrift(map)};
   assert.doesNotThrow(() => assertCompleteCurrentSourceDrift(map, result));
   assert.throws(() => assertCompleteCurrentSourceDrift(map, {gaps: result.gaps.filter(row => row.source !== headlessPackagedSpec)}));
@@ -3491,7 +3586,7 @@ test("the reviewed Desktop step definitions keep the same scope and qualificatio
 });
 
 test("the dedicated Context registration preserves the entire prior census and its qualification gaps", () => {
-  const map = JSON.parse(fs.readFileSync(censusDocument, "utf8")), result = {gaps: sourceDrift(map)};
+  const map = readPreExpansionCensus(), result = {gaps: sourceDrift(map)};
   const serialized = JSON.stringify({map, result});
   assert.doesNotThrow(() => assertCompleteCurrentSourceDrift(map, result));
   assert.equal(map.host_spec_files.length, 33);
@@ -3513,7 +3608,7 @@ test("the dedicated Context registration preserves the entire prior census and i
 });
 
 test("native cleanup definition facts retain authentic prior sources and reject forged future or missing gaps", () => {
-  const map = JSON.parse(fs.readFileSync(censusDocument, "utf8")), result = {gaps: sourceDrift(map)};
+  const map = readPreExpansionCensus(), result = {gaps: sourceDrift(map)};
   const before = JSON.stringify({map, result});
   // The current-map positive check above already walks the complete history.
   for (const path of ["dev-tools/scripts/qualification/visual-composer/e2e/desktop-task-cleanup.ts","dev-tools/scripts/qualification/tests/desktop-owned-cleanup-failures.unit.test.ts"]) {

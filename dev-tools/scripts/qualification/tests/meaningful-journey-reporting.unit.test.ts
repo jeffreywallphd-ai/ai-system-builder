@@ -186,10 +186,26 @@ async function censusBundle() {
     hostSpecPaths:fs.readdirSync(path.join(root,folder)).filter(name=>name.endsWith(".e2e.spec.ts")).map(name=>folder+name).sort()};
 }
 type CensusBundle=Awaited<ReturnType<typeof censusBundle>>;
+const expandedDesktopCensusSource = "b6b2a82e43b763caa845b8e72bfeec693d3cf00f";
+const expandedDesktopCensusSpecs = new Set([
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-frontier-assistant.e2e.spec.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-assets.e2e.spec.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-images.e2e.spec.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-systems.e2e.spec.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless-training.e2e.spec.ts",
+  "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-questions.e2e.spec.ts"
+]);
 function originalCensusRows(bundle:CensusBundle,map:CensusMap) {
   // Later host definitions retain their exact Git witnesses and remain visible
   // as drift against the original baseline.
   return map.sources.filter(row=>{
+    if (map.source_baseline === originalDefinitionBaseline && expandedDesktopCensusSpecs.has(row.path)) {
+      if (row.committed_sha256 !== "0".repeat(64) ||
+          jsonSha(row.facts) !== jsonSha(bundle.api.sourceFacts(row.path, gitSource(expandedDesktopCensusSource, row.path)))) {
+        throw new Error("UI definition Git pin does not match the added Desktop test source.");
+      }
+      return false;
+    }
     if(map.source_baseline===originalDefinitionBaseline && row.path===packagedTakeoverSource) {
       if(row.committed_sha256!=="0".repeat(64)||!packagedTakeoverVersions.some(commit=>
         jsonSha(row.facts)===jsonSha(bundle.api.sourceFacts(row.path,gitSource(commit,row.path))))) {
@@ -219,6 +235,7 @@ function originalCensusRows(bundle:CensusBundle,map:CensusMap) {
             "e0bf28e6f84706bcf55d47457174fdc31946f415e5938ad852143556b38658de",
             "eff2c4bcec59a0555daeafe0edb50e49543a7587861f8e7995b546cee37dab16",
             "e01271428f783a8f80816f953cbe22324bfc195877c0dd041fe37e35d1a7d10b",
+            jsonSha(bundle.api.sourceFacts(row.path, gitSource(expandedDesktopCensusSource, row.path))),
             jsonSha(bundle.api.sourceFacts(row.path,gitSource(packagedTakeoverOriginalCommit,row.path)))].includes(jsonSha(row.facts))) {
         throw new Error("UI definition Git pin does not match its reviewed Headless source version.");
       }
@@ -452,7 +469,7 @@ function historicalWorkspaceSwitchMap() {
 }
 it("keeps current coverage definitions bound to real source and preserves unrun qualification",async()=>{
   const bundle=await censusBundle(),result=checkedCensus(bundle,bundle.map);
-  expect(result).toMatchObject({scenario_count:39,behavior_links:131,source_files:185,current_host_spec_files:33,inventory_groups:16,
+  expect(result).toMatchObject({scenario_count:39,behavior_links:131,source_files:191,current_host_spec_files:39,inventory_groups:16,
     definition_map_valid:true,executed_tests:0,actual_host_pass:false,parent_qualification_granted:false,full_testing_status:"deferred-by-user"});
   expect(result.gaps.filter(gap=>gap.kind === "actual-host-not-run-by-census")).toHaveLength(39);
   expect(result.gaps.some(gap=>gap.kind === "declared-test-modifier")).toBe(true);

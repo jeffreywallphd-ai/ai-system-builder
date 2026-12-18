@@ -6,7 +6,7 @@ import {createHash} from "node:crypto";
 import ts from "typescript";
 
 // Fixed input inventory includes the desktop takeover spec.
-export const CENSUS_LIMITS = Object.freeze({documentBytes: 512 * 1024, sourceBytes: 512 * 1024, files: 196, totalBytes: 32 * 1024 * 1024});
+export const CENSUS_LIMITS = Object.freeze({documentBytes: 512 * 1024, sourceBytes: 512 * 1024, files: 196, sourceInputs: 202, totalBytes: 32 * 1024 * 1024});
 export const REQUIRED_CENSUS_INVENTORIES = Object.freeze([
   ["apps/desktop/src/renderer/routes/desktopPages.ts", "DesktopPageKey", null, "desktopRouteKeys"],
   ["apps/thin-client/src/routes/thinClientPages.ts", "ThinClientPageKey", null, "thinClientRouteKeys"],
@@ -124,7 +124,7 @@ export function validateCensus({mapText, ledgerText, discoveryText, readSource, 
   function loadSource(name) {
     censusPath(name);
     if (!cache.has(name)) {
-      if (cache.size >= CENSUS_LIMITS.files) fail();
+      if (cache.size >= CENSUS_LIMITS.sourceInputs) fail();
       const bytes = readSource(name);
       if (!(bytes instanceof Uint8Array) || bytes.byteLength > CENSUS_LIMITS.sourceBytes) fail();
       totalBytes += bytes.byteLength; if (totalBytes > CENSUS_LIMITS.totalBytes) fail();
