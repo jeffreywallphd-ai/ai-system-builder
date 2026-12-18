@@ -76,3 +76,36 @@ it("recovers a malformed successful HTTP source response through the real client
   expect(fetchMock).toHaveBeenCalledTimes(2);
   for (const [, init] of fetchMock.mock.calls) expect(JSON.parse(init.body).workspaceId).toBe("workspace-a");
 });
+
+it("keeps a stable task name and current guidance when changing the training goal", async () => {
+  const pending = deferred<any[]>();
+  const client = { browseArtifacts: vi.fn(() => pending.promise) };
+  await render(client);
+  const title = "Training goal";
+  const picker = Array.from(container.querySelectorAll<HTMLSelectElement>(".data-preparation select"))
+    .find(node => document.getElementById(node.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() === title)!;
+  expect(picker).toBeInstanceOf(HTMLSelectElement);
+  expect(picker.disabled).toBe(false);
+  const caption = picker.getAttribute("aria-labelledby")!;
+  const hint = picker.getAttribute("aria-describedby")!;
+  expect(document.getElementById(hint)?.textContent).toContain("Creates practice prompts");
+  expect(Array.from(picker.options, option => option.value).sort()).toEqual([
+    "diffusion-lora", "llm-classification", "llm-embedding", "llm-extraction", "llm-instruction",
+    "llm-reranker", "vision-classification", "vision-detection", "vision-segmentation",
+  ]);
+  picker.focus();
+  await act(async () => {
+    picker.value = "llm-classification";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(document.activeElement).toBe(picker);
+  expect(picker.getAttribute("aria-labelledby")).toBe(caption);
+  expect(document.getElementById(caption)?.textContent?.trim()).toBe(title);
+  expect(picker.getAttribute("aria-describedby")).toBe(hint);
+  expect(document.getElementById(hint)?.textContent).toContain("Creates labeled text examples");
+  expect(container.textContent).toContain("Loading source files");
+  await act(async () => pending.resolve([]));
+  expect(picker.value).toBe("llm-classification");
+  expect(client.browseArtifacts).toHaveBeenCalledTimes(1);
+  expect(preparation.start).not.toHaveBeenCalled();
+});

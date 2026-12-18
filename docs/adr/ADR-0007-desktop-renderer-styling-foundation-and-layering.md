@@ -69,6 +69,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 ### Guided workflows
 
 - The Data Management palette, heading, summary and four primary tabs stay on the persistent page when the body changes. Scope nested tab layouts to their own feature.
+- Dataset Preparation keeps the stable host caption separate from the selected task description. Use local identifiers to connect both with the same picker.
 - The ingestion sequence keeps all three existing stages in one list. At wider widths the final actions can sit beside selection. Keep native file selection, status and task controls in the same source order at every width.
 - Remote source controls keep the original advanced disclosure, provider credential entry, selection and license labels. Use fixed error text for provider access and discovery failures.
 - Ordered, multi-stage tasks reuse the shared `WorkflowSequence` and `WorkflowStep` components and `ui-workflow` styles for numbered sections, connecting rails, active-step emphasis, and responsive field groups.

@@ -22,6 +22,9 @@ task dispatch. A user can explicitly turn off the checked option while the
 output shape is valid; invalid shapes keep the control disabled. Existing live
 memory checks and notification-center shortfall messages remain authoritative.
 
+Keep the Training task label stable. Connect the selected task description
+with `aria-describedby` so it can change without renaming the picker.
+
 Keep each control accessible by its visible title. A label that contains a help
 button before a select does not reliably name that select. The Saved training
 settings select therefore has an explicit accessible name that matches its

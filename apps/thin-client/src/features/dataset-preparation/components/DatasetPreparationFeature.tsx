@@ -519,6 +519,8 @@ function WorkspaceDatasetPreparationFeature({
   onPrepared,
   replayHandoff,
 }: DatasetPreparationFeatureProps) {
+  const trainingGoalCaptionId = useId();
+  const trainingGoalHelpId = useId();
   const preparationMethodCaptionId = useId();
   const preparationMethodHelpId = useId();
   const allowedLabelsId = useId();
@@ -1531,7 +1533,7 @@ function WorkspaceDatasetPreparationFeature({
   };
 
   return (
-    <section className="ui-panel ui-panel--elevated ui-panel--sectioned"
+    <section className="ui-panel ui-panel--elevated ui-panel--sectioned data-preparation"
       onInputCapture={cancelReplay} onChangeCapture={cancelReplay} onClickCapture={cancelReplay}>
       <div className="ui-panel__section-body ui-stack ui-stack--sm">
         <WorkflowSequence ariaLabel="Dataset preparation workflow">
@@ -1540,9 +1542,11 @@ function WorkspaceDatasetPreparationFeature({
             description="Choose the training goal first, then select compatible existing datasets or source material."
           >
             <label className="ui-stack ui-stack--sm">
-              <span>Training goal</span>
+              <span id={trainingGoalCaptionId}>Training goal</span>
               <select
                 className="ui-input"
+                aria-labelledby={trainingGoalCaptionId}
+                aria-describedby={trainingGoalHelpId}
                 value={taskType}
                 disabled={status.kind === "loading"}
                 onChange={(event) => {
@@ -1559,7 +1563,7 @@ function WorkspaceDatasetPreparationFeature({
                   </option>
                 ))}
               </select>
-              <small className="ui-text-muted">{taskOption.description}</small>
+              <small id={trainingGoalHelpId} className="ui-text-muted">{taskOption.description}</small>
             </label>
             {sourceLoadStatus === "loading" ? (
               <p role="status">Loading source files…</p>

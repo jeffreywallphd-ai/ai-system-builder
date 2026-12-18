@@ -301,6 +301,7 @@ function WorkspaceDatasetPreparationFeature({
 
   const trainingTaskControlId = useId();
   const trainingTaskCaptionId = useId();
+  const trainingTaskHelpId = useId();
   const preparationMethodCaptionId = useId();
   const preparationMethodHelpId = useId();
   const allowedLabelsId = useId();
@@ -480,7 +481,7 @@ function WorkspaceDatasetPreparationFeature({
   );
 
   return (
-    <section className="ui-panel ui-panel--elevated ui-panel--sectioned">
+    <section className="ui-panel ui-panel--elevated ui-panel--sectioned data-preparation">
       <header className="ui-panel__section-header">
         <PanelHeading icon="dataset" tone="blue">
           Dataset Preparation
@@ -584,6 +585,7 @@ function WorkspaceDatasetPreparationFeature({
                     <select
                       id={trainingTaskControlId}
                       aria-labelledby={trainingTaskCaptionId}
+                      aria-describedby={trainingTaskHelpId}
                       className="ui-input"
                       value={taskType}
                       onChange={(event) =>
@@ -603,7 +605,7 @@ function WorkspaceDatasetPreparationFeature({
                       )}
                     </select>
                   </div>
-                  <p className="dataset-preparation__section-description ui-text-muted">
+                  <p id={trainingTaskHelpId} className="dataset-preparation__section-description ui-text-muted">
                     {selectedTaskProfile.description}
                   </p>
                 </section>

@@ -82,6 +82,10 @@ in the global notification dropdown, and scrolls the page viewport to the top.
 Failed and cancelled attempts keep their form state so the user can correct or
 retry them. The reset does not clear the host-owned Hugging Face credential.
 
+Desktop names its task picker Training task. Managed uses Training goal.
+Keep these names independent of the changing task help. Connect the current
+explanation with the original select in both hosts.
+
 Dataset preparation uses the same four ordered steps in desktop and thin
 client. Shared presenter copy translates the contract-owned adaptive plan into
 plain-language input intents, methods, tasks, inspected surfaces, and honest
