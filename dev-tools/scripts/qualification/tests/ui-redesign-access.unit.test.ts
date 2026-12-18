@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { lstatSync, readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -16,7 +17,8 @@ interface SourceReader {
 const sources = import(pathToFileURL(path.resolve("dev-tools/helpers/ui_coverage_census.mjs")).href) as Promise<SourceReader>;
 const planPath = "docs/operations/ui-redesign-plan.json";
 const accessPath = "docs/operations/ui-redesign-access.json";
-const previousPath = "docs/operations/comprehensive-ui-automation-current-census.json";
+const discoveryPath = "docs/operations/ui-redesign-discovery-census.json";
+const censusPath = "docs/operations/comprehensive-ui-automation-current-census.json";
 const coveragePath = "docs/operations/comprehensive-ui-automation-coverage.json";
 const hostDir = "dev-tools/scripts/qualification/visual-composer/e2e";
 const roots = ["apps/desktop/src/renderer", "apps/thin-client/src", "modules/ui/shared"];
@@ -40,7 +42,7 @@ type Inventory = {
   additionalChecks: { name: string; plannedTasks: string[]; sourceAndTestRefs?: string[] }[];
   literalGroups: { source: string; declaration: string; property: string | null; values: string[] }[];
   illustrativeViews: { key: string; plannedTasks: string[] }[];
-  discoveryDrift: { changedSourceDigests: string[]; addedHostSpecs: string[] };
+  discoveryDrift: { earlierSourceFiles: number; changedSourceDigests: string[]; addedHostSpecs: string[] };
 };
 type Plan = { inventory: Inventory; taskOutlines: { tasks: { taskId: string }[] }[] };
 type Previous = {
@@ -339,9 +341,28 @@ test("control declarations have owner, host scope and access checks or an explic
   assert.deepEqual([...recorded.keys()], []);
 });
 
+// The redesign plan was published at c14d8282c90afc00a7213047c3d9490edcfee830.
+// Verify its immutable census separately from the independently refreshed one.
+function publishedCensus(raw: Buffer): Previous {
+  // The original single-line JSON has one final LF. A checkout can make it CRLF.
+  const bytes = raw.subarray(-2).equals(Buffer.from("\r\n"))
+    ? Buffer.concat([raw.subarray(0, -2), Buffer.from("\n")])
+    : raw;
+  assert.equal(bytes.length, 411_263);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"),
+    "b659d65da827f31445859207f8fab9b2e54d51d873a2adb0abde75bc0d60b5c9");
+  return JSON.parse(bytes.toString("utf8")) as Previous;
+}
+
+test("the discovery comparison rejects truncated and substituted census bytes", () => {
+  assert.throws(() => publishedCensus(Buffer.alloc(0)), assert.AssertionError);
+  assert.throws(() => publishedCensus(Buffer.alloc(411_263)), assert.AssertionError);
+});
+
 test("all 39 original scenarios remain linked, with changed assertions and additional host specs flagged", async () => {
   const { api, read, plan, access } = await load();
-  const history = JSON.parse(read(previousPath).toString("utf8")) as Previous;
+  const history = publishedCensus(read(discoveryPath));
+  const current = JSON.parse(read(censusPath).toString("utf8")) as Previous;
   const ledger = JSON.parse(read(coveragePath).toString("utf8")) as { scenarios: { id: string; required_behavior: string[] }[] };
   const hostSpecs = readdirSync(hostDir).filter(file => file.endsWith(".e2e.spec.ts")).map(file => hostDir + "/" + file);
   const changed: string[] = [];
@@ -353,6 +374,12 @@ test("all 39 original scenarios remain linked, with changed assertions and addit
   }
   assert.deepEqual(changed.sort(), [...plan.inventory.discoveryDrift.changedSourceDigests, ...access.updatedReferences.map(row => row.source)].sort());
   assert.deepEqual(hostSpecs.sort(), [...history.host_spec_files, ...plan.inventory.discoveryDrift.addedHostSpecs].sort());
+  assert.equal(sources.size, plan.inventory.discoveryDrift.earlierSourceFiles);
+  assert.deepEqual(current.host_spec_files.slice().sort(), hostSpecs);
+  assert.deepEqual(current.sources.map(s => s.path).sort(), [...sources, ...plan.inventory.discoveryDrift.addedHostSpecs].sort());
+  const owners = ({ id, hosts, host_definitions, behavior_links }: Previous["scenarios"][number]) =>
+    ({ id, hosts, host_definitions, behavior_links });
+  assert.deepEqual(current.scenarios.map(owners), history.scenarios.map(owners));
   const ids = plan.inventory.scenarios.map(s => s.scenarioId);
   assert.equal(ids.length, 39);
   assert.equal(new Set(ids).size, 39);
