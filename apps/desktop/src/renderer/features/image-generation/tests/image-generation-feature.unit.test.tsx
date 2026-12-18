@@ -132,6 +132,23 @@ describe("ImageGenerationForm", () => {
         HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
       >("input, textarea, select"));
       expect(controls).toHaveLength(names.length);
+      const faceToggle = container.querySelector<HTMLInputElement>('input[id$="-faceIdEnabled"]')!;
+      const helpId = faceToggle.getAttribute("aria-describedby");
+      expect(container.textContent).not.toContain("InstantID");
+      if (faceIdEnabled) {
+        expect(helpId).toBeTruthy();
+        const help = container.querySelector(`[id="${helpId}"]`);
+        expect(help?.textContent?.replace(/\s+/g, " ")).toContain(
+          "If you leave the latent source empty, the default ComfyUI workflow uses the first face reference as the starting image.",
+        );
+        for (const index of [1, 2, 3]) {
+          const choice = container.querySelector(`select[id$="-faceIdArtifactId${index}"]`)!;
+          expect(choice.getAttribute("aria-describedby")).toBe(helpId);
+        }
+      } else {
+        expect(helpId).toBeNull();
+        expect(container.textContent).not.toContain("first face reference");
+      }
       expect(new Set(controls.map(control => control.id)).size).toBe(controls.length);
       for (const [index, control] of controls.entries()) {
         const name = names[index];

@@ -37,10 +37,10 @@ function WorkspaceImageGenerationFeature(
   );
 
   return (
-    <section className="ui-panel ui-panel--elevated ui-panel--sectioned">
+    <section className="image-generation-panel ui-panel ui-panel--elevated ui-panel--sectioned">
       <header className="ui-panel__section-header">
         <PanelHeading icon="image-generation" tone="violet">
-          Image Generation
+          Create images
         </PanelHeading>
       </header>
       <div className="ui-panel__section-body image-generation-workflow ui-stack ui-stack--sm">

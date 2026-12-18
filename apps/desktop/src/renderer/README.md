@@ -167,6 +167,13 @@ provider, native offload, actual-host accessibility or the deferred full suite.
 
 # Image form navigation drafts
 
+When FaceID is enabled, its toggle and reference controls share guidance.
+The first reference is required and the other two are optional.
+The default ComfyUI workflow uses the first reference as its starting image
+only if the user leaves the latent source empty. See
+`modules/adapters/runtime/comfyui/comfyUiImageGenerationWorkflowMapper.ts`.
+Model availability, runtime checks and repair retain their existing owners.
+
 Leaving Image Generation and returning to the same workspace restores the form
 within the current renderer session. The draft belongs to the image, model and
 artifact client context. Another workspace or client has a separate draft;

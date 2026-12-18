@@ -857,11 +857,12 @@
       ],
       "summary": {
         "ImageGenerationForm.select(disabled,onChange=setText)": 1,
-        "ImageGenerationForm.select(onChange=setText)": 2,
+        "ImageGenerationForm.select(onChange=setText)": 1,
+        "ImageGenerationForm.select(aria-describedby,onChange=setText)": 1,
         "ImageGenerationForm.p[feedback]": 1,
         "ImageGenerationForm.p[feedback][role=alert]": 2,
         "ImageGenerationForm.textarea(onChange=setText)": 2,
-        "ImageGenerationForm.input[type=checkbox](onChange=setForm)": 1,
+        "ImageGenerationForm.input[type=checkbox](aria-describedby,onChange=setForm)": 1,
         "ImageGenerationForm.input[type=number]": 9,
         "ImageGenerationForm.input": 3,
         "ImageGenerationForm.button[type=button](disabled,onClick=onSubmit)": 1

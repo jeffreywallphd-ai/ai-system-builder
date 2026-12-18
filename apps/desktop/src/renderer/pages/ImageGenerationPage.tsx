@@ -9,10 +9,10 @@ export interface WorkspaceScopedPageProps {
 
 export function ImageGenerationPage({ workspaceId }: WorkspaceScopedPageProps) {
   return (
-    <section className="ui-stack ui-stack--sm">
+    <section className="image-generation-page ui-stack ui-stack--sm">
       <PageDashboardHeader
         title="Image Generation"
-        description="Run runtime-backed image generation tasks and track progress to finalized assets."
+        description="Choose a model, describe an image and review the results in this workspace."
         dashboard={
           <DesktopPageDashboard
             kind="image-generation"

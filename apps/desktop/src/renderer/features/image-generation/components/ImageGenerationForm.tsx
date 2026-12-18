@@ -59,6 +59,7 @@ export function ImageGenerationForm({
   modelLoadMessage,
 }: ImageGenerationFormProps) {
   const formId = useId();
+  const faceHelpId = `${formId}-face-help`;
   const fieldId = (key: keyof ImageGenerationFormValues) => `${formId}-${key}`;
   const bindText = (key: keyof ImageGenerationFormValues) => ({
     id: fieldId(key),
@@ -161,6 +162,7 @@ export function ImageGenerationForm({
         <div className="ui-workflow__checkbox-row">
           <input
             id={fieldId("faceIdEnabled")}
+            aria-describedby={form.faceIdEnabled ? faceHelpId : undefined}
             type="checkbox"
             checked={form.faceIdEnabled}
             onChange={(event) =>
@@ -176,9 +178,10 @@ export function ImageGenerationForm({
         </div>
         {form.faceIdEnabled ? (
           <div className="ui-workflow__subpanel ui-stack ui-stack--sm">
-            <p className="ui-text-muted">
-              FaceID requires ComfyUI InstantID custom nodes and models. The
-              runtime will attempt setup when required.
+            <p className="ui-text-muted" id={faceHelpId}>
+              Choose one to three face references. If you leave the latent source
+              empty, the default ComfyUI workflow uses the first face reference
+              as the starting image.
             </p>
             <div className="ui-workflow__field-grid">
               {([
@@ -194,6 +197,7 @@ export function ImageGenerationForm({
                   />
                   <select
                     id={fieldId(key)}
+                    aria-describedby={faceHelpId}
                     className="ui-input"
                     value={String(form[key])}
                     onChange={(event) => setText(key, event.target.value)}
