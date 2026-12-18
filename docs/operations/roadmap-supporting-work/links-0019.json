@@ -1135,6 +1135,205 @@
       "limitations": [
         "Desktop functional checks passed on the same source. The Desktop launcher memory sample still requires a corrected measurement from the owning Electron app before cross-host qualification."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-close-rejected-release-preflight-current",
+      "work_criteria": [
+        "release-preparation-refusal-settles-before-owner-entry"
+      ],
+      "receipt_digest": "81706dbb96b452724fefe45c9e9c4692a985a383f694398c443abf9444a6d5b2",
+      "review_digest": "5d7a50cc10a8e3129a0516bda5683286f5373796a07c511b27847606bffac768",
+      "scope": "An out-of-workspace release preparation request ends before the connected app enters its owner for that request.",
+      "limitations": [
+        "This scoped source and fixture evidence does not confirm Asset publication, real host cleanup or either host qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-observe-managed-asset-edit",
+      "work_criteria": [
+        "managed-asset-edit-diagnostics-retain-original-owner"
+      ],
+      "receipt_digest": "39cdf6c83b6e1ad4c0caaf64abe7b5dc61f25ba02552d757174cb2d212241cc5",
+      "review_digest": "33e8d70577bce939b4f4acb4d9e610272c457564ce366080de7e229b1c3a565c",
+      "scope": "The isolated Managed test records fixed edit and shutdown stages and preserves original owner behavior.",
+      "limitations": [
+        "This scoped source and unit evidence does not close the unanswered edit, prove an original reply or supply cleanup or parent qualification."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-exact-release-runtime-window",
+      "work_criteria": [
+        "asset-runtime-rechecks-owner-and-keeps-latency-gap"
+      ],
+      "receipt_digest": "30f89446a25d44856c8c317ab89995d34fbdd872b9885957f6f08d1244d98ef3",
+      "review_digest": "cc695d30b6a5865141726588c55f8424ad958c32198f910fbe180205b5ba1dd4",
+      "scope": "The fixture gives approved release actions a fresh chat, reuses the prior successful revision as an expectation and retains measured timing.",
+      "limitations": [
+        "This verifies fixture behavior only. Actual release runtime results, host timing and parent qualification still require evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-observe-release-install-within-app-turn",
+      "work_criteria": [
+        "managed-install-keeps-original-deadline-and-owner"
+      ],
+      "receipt_digest": "d4f0ad66b7f4406296576f9aa26cf51aedcb3e611a982d0a625230dce9f4a42c",
+      "review_digest": "26f44f7147faba59799d5560aa0437415859a9cab8f2290ade224ac4a44211c3",
+      "scope": "The Managed fixture observes the exact approved release action within its original chat deadline and records whether the install owner enters and returns.",
+      "limitations": [
+        "This covers local source checks only. Actual original owner delivery, graceful shutdown, end-to-end timing and parent qualification still require evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-observe-approved-managed-form-edit",
+      "work_criteria": [
+        "managed-approved-edit-keeps-its-original-deadline"
+      ],
+      "receipt_digest": "f1bb8670e2818b3ed0895844b4f81f7f907a9ecdf55cf03cbefd01dfa09ff1b5",
+      "review_digest": "7ba499e7df874ce50f0285c8b92a6fa89297f45baef93851f23710d3cb626acf",
+      "scope": "The isolated Managed test waits within the original chat deadline for the exact saved and approved form edit.",
+      "limitations": [
+        "This verifies the fixture source and existing deadlines. The original host must still confirm delivery, cleanup, and the full journey timing."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-measure-managed-assistant-rounds",
+      "work_criteria": [
+        "managed-local-timing-correlates-the-original-provider-round"
+      ],
+      "receipt_digest": "91fd0323080825898a8fb173cde163b26fcf4cec54cf1455ca82b146f3c12cff",
+      "review_digest": "cb9d08ed1b3af3c50a4fa7fe770bea087cc8fb05210045d76e83e1cda59ce4ec",
+      "scope": "Local checks verify that the Managed fixture measures its matching provider response and continuation.",
+      "limitations": [
+        "This is a source-only timing diagnostic. The original app latency and full journey remain separate."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-managed-assistant-baseline-0c21bd7ddf47",
+      "work_criteria": [
+        "managed-assistant-form-baseline-current"
+      ],
+      "receipt_digest": "2d0d6b7f879e6ef5bd79248055bcb9d0b71c2955d0ba5f1d9a47a93052f92422",
+      "review_digest": "50cea4009ffc4b078f8366639c4a6d836b8635bf0db1b08a42123688942fec40",
+      "scope": "The original server app assistant completed the approved Form, Build and eight reference tests in 291.897 seconds. It closed the browser, app, local provider and database and recorded 20 matching provider round trips.",
+      "limitations": [
+        "The scope is the original Managed Form workflow. The complete Asset release timing, Desktop and parent qualification need their own evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-asset-managed-b402e97fc6a1",
+      "work_criteria": [
+        "managed-asset-host-repetitions-observed"
+      ],
+      "receipt_digest": "b24d9c7af592768cdfb212ed3e47c03b5f9bc6ffab356b68139b15870e444fd9",
+      "review_digest": "d4e490e1ad083f07fcf466824a5f9a0587a7794095479178a0b79421d6f7577f",
+      "scope": "Two server-based maintained-client Asset journeys passed in 287.5 and 287.8 seconds. Both used the exact saved release, verified all four runtime actions and closed their local test resources.",
+      "limitations": [
+        "This proof covers the maintained client on this server. The in-app assistant timing and final qualification remain separate."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-asset-desktop-b402e97fc6a1",
+      "work_criteria": [
+        "desktop-asset-host-repetitions-observed"
+      ],
+      "receipt_digest": "a877bdb3c72f9fb6fb47ac9f6c43b167c16208aa7cdc71a1c954ab5289191890",
+      "review_digest": "1b99fd885255f819739110ae90271860b2189e203675fd77adf581e4b27fc37d",
+      "scope": "Two Desktop maintained-client Asset journeys passed in 73.2 and 72.3 seconds. Both verified the exact release, retained saved data and closed and removed their app test profiles.",
+      "limitations": [
+        "This proof covers the maintained client on Desktop. The separate revoke timing cohort, in-app assistant and final qualification remain pending."
+      ]
+    },
+    {
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "criterion_id": "ingestion",
+      "work_id": "ui-redesign-data-hosts-02",
+      "work_criteria": [
+        "data-host-access"
+      ],
+      "receipt_digest": "3d200ae761a59f2ac687e08308e9137c156ab7960d4a8924641787dadc6de74f",
+      "review_digest": "93c0e43be8217a7e88d7b045231e98d81bc5c78cbb47cd207fa0cfc2ec17ff2f",
+      "scope": "Named the existing Data Management regions and verified keyboard navigation, focus, the targeted panel and absence of task or publication requests on both hosts. Desktop dismisses the selected artifact dialog before moving between tabs.",
+      "limitations": [
+        "This proof covers Data Management keyboard navigation. The completed local file selection and transfer task has its own evidence.",
+        "The page replay fixtures use synthetic clients and do not claim installed-host behavior, provider transfer or parent qualification."
+      ]
+    },
+    {
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "criterion_id": "artifacts",
+      "work_id": "ui-redesign-artifact-controls",
+      "work_criteria": [
+        "artifact-controls"
+      ],
+      "receipt_digest": "2ef7993f2b432c9aa2f81a8394beb5073b8822bd85859634a94b59343e7beb4b",
+      "review_digest": "5666cb1c7fd69a9d37daf53ff49ef07d4532e20689605553b6c5c4022500da65",
+      "scope": "Identified Desktop card actions and Managed selections by the existing visible file name. Verified the exact authorized Desktop content read, saved bytes and filename, unavailable and refused reads, and cleanup when a browser activation fails.",
+      "limitations": [
+        "Only the existing renderer commands and synthetic browser download controls were exercised. No live storage, transfer, provider publication, native qualification, deletion or permission result is claimed.",
+        "The separate Artifact Browser task covers layout, preview content and keyboard confirmation."
+      ]
+    },
+    {
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "criterion_id": "preparation",
+      "work_id": "ui-redesign-preparation-choices",
+      "work_criteria": [
+        "preparation-captions"
+      ],
+      "receipt_digest": "cd474ab380d6014b139fcb1ea1a1a472b5c80aa39a8cfb483f089819b19d6a6e",
+      "review_digest": "2b6018937b7b1572a8a8a6a95a678c12b0308a9c70c52187eb12426d94d7bfe2",
+      "scope": "Connected the existing Desktop and Managed task selectors to stable names and their current guidance. Verified the exact list of nine choices, changing a selection while sources load, retained focus and a single source read with no preparation dispatch.",
+      "limitations": [
+        "Only preparation captions, changing help and their existing controls are covered. Layout, preparation and review outcomes need the separate task records.",
+        "Synthetic local checks do not qualify real model generation, OCR reader availability, native hosts or external services."
+      ]
+    },
+    {
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "criterion_id": "preparation",
+      "work_id": "ui-redesign-review-rows",
+      "work_criteria": [
+        "row-feedback"
+      ],
+      "receipt_digest": "b2fb8f0732f95cdd9358509c3fd91e7a2fd2b1e86c25a5533c2023d5a1c970ad",
+      "review_digest": "b086784beb42e15bd3a1288b1e7c909322e9b44e7e82790d255bb77a30dbf643",
+      "scope": "Distinguished a pending Dataset Review read from an empty page or a failed read. Verified bounded failure messages, recovery after a tab change, retained row edits, blocked duplicate saves and the original notification owner.",
+      "limitations": [
+        "Only shared row controls and related access and denial checks are covered. Approval, version lineage, review layout and preparation require their task and increment evidence.",
+        "Synthetic checks do not certify real data, model execution, installed hosts or external services."
+      ]
     }
   ]
 }

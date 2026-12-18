@@ -9700,6 +9700,328 @@
           "The earlier memory reading came from the process that opened the app."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "48398024d95268283d4ff840cde98e74a4cdae3580370e1b90193ca5ef0da00c",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "A request to prepare a release for another workspace stops before the app begins preparing it."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "397965afd47449775ac70035717e4bdd9b46eb4ee7eaa2dae3708b34691ee14e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This check used test data.",
+          "The agent still needs to verify real release, cleanup and host results."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "c7b4bf77ca76a43a68b29a1f7f2464d9dd0d320c2b0873ab5bb2eb3478994aa7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server-based app test now records which stage the edit and shutdown reached."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "b153000fa52b02c859f1e7f9481cbc01af3febc1d8613e64c3286b5445a928e5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs to verify the app reply and cleanup in the full journey."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "fc68c53a935f7143f6afc8896de9e96b177f28384f619b309e2356e7736ef58e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test starts an approved release action in a new chat and checks the exact saved version.",
+          "It keeps the measured times."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "00bd2d42ae28a14bfdfe54a224309605f49e8f7257845ffc9da1d6b3082cc540",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checks the test setup.",
+          "The agent still needs to verify the release actions and time on the app."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "664748b564cee1f249d6b10feed643bb42ff83cdfa09373ea844d9bf742afdd8",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server-based test waits for the approved install within the existing chat limit.",
+          "It records when the app starts and returns from the install."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9f07a0882438c3d818f743b6ecb29aad37a4be8a554281f7c90b4300314569ff",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs a real app run to verify the install response, cleanup and journey time."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "1a5c857730518b4eec44e41b5aed13ca7d565adc3e1cf7c5a03f1b6376df1ed9",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server-based test waits for the exact approved form change within the existing chat limit."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1af0235110458c890cb3268076d8e35b8dc68af9dd228cefb30611690ccd7b41",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs to verify that the app receives the change, closes cleanly and meets the journey time."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "1cba57c8eddc00bbab5a3910980d58f16fc4f06e8ec273f9ec10b30a57a49fd7",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The test records the time between a reply from the local test provider and the next matching request from the app."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "1cf5028aeab8ff2c97c406ced49a9be0ba09914cab53b9aa7337a7a5be87b541",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This checks how the timing is measured.",
+          "The agent still needs to measure the app journey."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "57ec00b1541c7f70287468b09e93668998eff224ff18b8109d7e3684dd4f21be",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server-based assistant passed the approved Form, Build and eight reference tests in 4 minutes 52 seconds.",
+          "It closed all test resources and recorded timing for 20 matching exchanges with the local test provider."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4ada248d7f43caf37b203a2ba91605dc412ea668dc3584f364f3f48abc6fd26b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs to measure the full Asset release, verify the corresponding Desktop assistant workflow and qualify the parent roadmap."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "ed8549995b280421021ff1c6299bd25efc2694bc06aa231dd88d80a8a0360a38",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The local chat client passed two server-based Asset release tests in 287.5 and 287.8 seconds.",
+          "Both checked the exact saved release, all four release actions and test cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "8919714b18abfceedaa2aadda2e37f00a8cd707bdebb1c1cbf20441a0e704c69",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests cover the local chat client.",
+          "The agent still needs to qualify the in-app assistant and the full roadmap."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "69a3a0f2498c0c678414f45ece5a1c162fad26ba867d18f920e311b1858fe9ba",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The local chat client passed two Desktop Asset release tests in 73.2 and 72.3 seconds.",
+          "Both checked the exact saved release, saved data and test profile cleanup."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "7ba7d993110048f4c7f4260d5c96fca75eef736123b8dbc7db61ba4993e0e8e6",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent still needs to test the in-app assistant and measure how quickly Desktop returns control after a user revokes it.",
+          "Full roadmap qualification remains pending."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "fb8c8158761bd5b8db45a8a1bd0d7b3873c1ebb0ae789ea0ecdc1ab8fb0c6c6b",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Keyboard tests reached the expected Data Management sections and kept focus in both apps.",
+          "Navigation left preparation and publication idle."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f32f096ac9d49edc05643bdb42cfca8a6e4cc834239f6e796beca26dc292e457",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Separate tests cover local file selection and transfer."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "341afa3519059cacfdd5dfdd16907e61a71a3141362105084976e2ef7340fab5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This used test data and simulated connections.",
+          "Installation and transfers to an external provider need their own evidence."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d5cf761763f2b1e4d9da0103def460693b856d63cdefd177b0a84816ccd284d8",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Tests identified the correct file in both apps.",
+          "Desktop's simulated download used the expected filename and bytes.",
+          "The test also checked cleanup when the browser could not start a download."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "05d846f390515017c09fdbe5f5db14953ca28b1ee4258525706fc150fa1927c4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These tests used simulated browser download controls.",
+          "They cover no live storage, provider transfer, file deletion or authorization change."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "9296c41f5b394cc2f0a450b4c9955e06c48ba6bf9dd27d94b9f7e1ea2da3dcf5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Separate Artifact Browser tests cover the layout, file preview and keyboard confirmation."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "d37f42439c27881256950016517930cf6926e6c8bab3c80c1c6b084ac85c025e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Both apps show the same nine preparation options and their current help.",
+          "Tests changed options while sources loaded and kept keyboard focus.",
+          "Selecting an option left preparation idle."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "74d4b18eaa5adcc4e51bb3d12c3655ee05e33e789d1f803e2aa7b738b18ba391",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This covers the preparation selector and its help.",
+          "Layout, processing and review outcomes need separate task evidence."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "d34a7b3754aea63db3a2b0df9bd5011dceee68170842f2c97a295caaa7e1b82f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This used simulated local connections.",
+          "Models, text recognition, installed apps and external services need their own evidence."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "c84262556409501b6dc4025d0c39bc28e3230fdaace3d3666cf21f99ce0432cb",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Dataset Review now distinguishes loading, empty and failed reads.",
+          "Tests checked recovery after a tab change, preserved row edits, refusal of duplicate saves and the existing notifications."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f19f3e0ddbe12c49bd0aef46ad3edfae7d9a76cc5cdd8461ba8a7b2b3f84ac1e",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "This covers the shared row controls and their failure paths.",
+          "Approval, version history, layouts and preparation need separate evidence."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "ddc486da83ea6d6a198cc334dc94f3b23cd656fba8e428d7630fe1689316a73f",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The tests used simulated data.",
+          "Actual model runs, installed apps and external services need their own evidence."
+        ]
+      }
     }
   ]
 }
