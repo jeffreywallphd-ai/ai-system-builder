@@ -349,6 +349,8 @@ export function ModalDialog({
       isTopmostModal(instanceId) &&
       event.target === event.currentTarget
     ) {
+      // The native mousedown would otherwise blur the opener after focus returns.
+      event.preventDefault();
       onClose();
     }
   };

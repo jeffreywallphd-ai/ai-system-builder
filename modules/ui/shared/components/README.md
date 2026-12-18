@@ -25,6 +25,9 @@ Code-native presentation primitives used by both React surfaces belong here. `Ap
 `WorkflowSequence` and `WorkflowStep` provide the shared numbered-card and connecting-rail treatment for guided, multi-step tasks. The sequence is exposed as a named list and each step as a list item. Features own their fields, validation, state transitions, and commands; the workflow components supply only accessible grouping and consistent presentation.
 
 `ModalDialog` owns the shared modal interaction contract as well as the existing modal surface classes: visible accessible naming, initial focus, contained Tab and Shift+Tab movement, topmost-only Escape handling for stacked dialogs, a visible close control, and focus restoration. Callers own open state and task-specific confirmation rules; backdrop close stays opt-in.
+Only a press on the backdrop of the topmost dismissible dialog cancels the
+browser's default focus change. This keeps the opener focused after dismissal.
+Clicks inside the dialog keep their normal focus behavior.
 
 `LoadingSpinner` provides the shared, host-neutral loading wheel. Callers supply a concise accessible label and keep task-specific loading copy beside the indicator.
 

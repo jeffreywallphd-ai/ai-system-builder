@@ -127,6 +127,41 @@ describe("ModalDialog", () => {
     expect(document.activeElement).toBe(lastAction);
   });
 
+  it("prevents native focus loss only on an admitted backdrop press", async () => {
+    const onClose = testDouble.fn();
+    function fixture(enabled: boolean, disabled = false, stacked = false) {
+      return (
+        <ModalDialog open title="Review" closeOnBackdrop={enabled} closeDisabled={disabled} onClose={onClose}>
+          <button type="button">Keep editing</button>
+          {stacked && (
+            <ModalDialog open title="Details" stacked onClose={onClose}>
+              <button type="button">Show more</button>
+            </ModalDialog>
+          )}
+        </ModalDialog>
+      );
+    }
+    function press(target: Element) {
+      const event = new dom.window.MouseEvent("mousedown", { bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event.defaultPrevented;
+    }
+
+    await render(fixture(false));
+    const overlay = document.querySelector(".ui-modal-overlay")!;
+    expect(press(overlay)).toBe(false);
+    await act(async () => root?.render(fixture(true, true)));
+    expect(press(overlay)).toBe(false);
+    await act(async () => root?.render(fixture(true, false, true)));
+    expect(document.querySelectorAll('[role="dialog"]').length).toBe(2);
+    expect(press(overlay)).toBe(false);
+    await act(async () => root?.render(fixture(true)));
+    expect(press(overlay.querySelector(".ui-modal-body button")!)).toBe(false);
+    expect(onClose).toHaveBeenCalledTimes(0);
+    expect(press(overlay)).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("closes only the topmost dialog on Escape and restores focus", async () => {
     function Harness() {
       const [parentOpen, setParentOpen] = useState(false);
