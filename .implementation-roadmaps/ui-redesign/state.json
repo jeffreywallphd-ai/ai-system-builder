@@ -794,6 +794,39 @@
         "reviewDigest": "37a80957b5d30a3b7fdfdcf32025aea260a99c686b190e87660385d9f5897ddf",
         "workId": "ui-redesign-image-setup-02"
       }
+    },
+    {
+      "areas": [
+        "Current result, session gallery and the Desktop enlarged preview",
+        "Managed image access, rejected reads, decoding, image replacement and cleanup"
+      ],
+      "chunkId": "generation-results",
+      "completedAt": "2026-12-18T21:53:07Z",
+      "criteriaIds": [
+        "generation",
+        "security-models"
+      ],
+      "documentation": [
+        "Updated the shared renderer guide and styling references for preview ownership and keyboard access."
+      ],
+      "feedbackAddressed": [],
+      "id": "models-images-generation-results",
+      "incrementId": "models-images",
+      "summary": "Desktop users can enlarge a generated image, then close it to return to its original control. If the focused thumbnail fails, its notice takes focus. Both hosts keep the other images accessible.",
+      "tests": [
+        "Six scoped checks passed. The related tests covered 182 cases across 21 files.",
+        "Offline Chrome covered 48 Desktop and Managed journeys and 432 states, including 12 forced-color journeys. All 144 Light and Dark geometry pairs matched. The browser observed no page errors or outbound requests.",
+        "Synthetic landscape and portrait images decoded to the expected pixels. The tests covered corrupted data, a refused read and replacement during an open dialog. All 12 title and 24 Close icon contrast readings passed.",
+        "All 24 Desktop sessions checked keyboard focus after a thumbnail failure with its enlarged view open. A failure confined to the enlarged image left the thumbnail usable.",
+        "A four-image test exposed clipping in the Classic Desktop gallery. After the layout correction, the last image was reachable by keyboard in all 12 compact gallery cases. Desktop restored focus to that image. Managed read four previews per case. Both hosts released all 48 temporary URLs.",
+        "No live model, external provider or installed host was qualified. Real generation quality and full increment qualification remain separate."
+      ],
+      "title": "Recover and inspect results",
+      "workProof": {
+        "receiptDigest": "26758c0418c59731833683108fcac530b7658adda4a669c9de019c571088de24",
+        "reviewDigest": "b9a30493af41bef7dead0eb3eceb194ecbdb42a7d1e374d61248c29c39d79ed3",
+        "workId": "ui-redesign-image-results"
+      }
     }
   ],
   "completion": null,
@@ -1522,6 +1555,13 @@
       "recordedAt": "2026-12-18T19:53:13Z",
       "sequence": 63,
       "taskCompletionDigest": "17095bcd0ba24287b959178a0bf86518e0967ddbc07c9763dad2f02238264124",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "8afe69f091b6c6ca379915f1503495b36411d8aa8136b856fda774497e2c89a2",
+      "recordedAt": "2026-12-18T21:53:07Z",
+      "sequence": 64,
+      "taskCompletionDigest": "ed2c36562778a1ccdc92ed39fddc47e5c5aff46dae655fa0fe3f5029b32c0389",
       "type": "chunk-recorded"
     }
   ],
@@ -2412,7 +2452,8 @@
         "model-inventory",
         "training-setup",
         "training-review",
-        "generation-input"
+        "generation-input",
+        "generation-results"
       ],
       "deliverables": [
         "Find and save references (Find and manage models). Restyle task and provider filters, supported paging, results and selection details. Verify empty, rejected, stale and retry states. Saving a reference must not download files.",
@@ -2599,7 +2640,7 @@
       ],
       "rollback": "Select Classic and restore affected list and workflow views. Keep current downloads, execution owners, task IDs, input and result references, cancellation and review states unchanged.",
       "startedAt": "2026-12-18T12:38:04Z",
-      "status": "implementing",
+      "status": "verifying",
       "title": "Find models, train on Desktop and generate images",
       "verification": [
         "Run both host model feature suites plus Desktop training observation and image interaction tests. Compare finite fixtures for every supported configuration and unsuccessful result. Check narrow and wide search selection, command reachability, keyboard and image decoding.",
@@ -2988,5 +3029,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T19:53:13Z"
+  "updatedAt": "2026-12-18T21:53:07Z"
 }

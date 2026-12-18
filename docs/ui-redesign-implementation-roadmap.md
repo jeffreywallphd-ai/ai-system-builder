@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-18T19:53:13Z`
+- Updated: `2026-12-18T21:53:07Z`
 
 ## Objective
 
@@ -73,7 +73,7 @@ No high-level decision has been recorded.
 | 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `completed` |
 | 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `completed` |
 | 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `completed` |
-| 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `implementing` |
+| 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `verifying` |
 | 5: Design assets and systems with focused Layers | Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path. | models-images | `pending` |
 | 6: Verify both clients and make the redesign the default | After current host parity is demonstrated, start users who have no explicit preference in Redesigned. Respect saved choices, retain Classic and prove a safe return path. | build-systems | `pending` |
 
@@ -263,7 +263,7 @@ Return the affected views to Classic without changing accepted tasks, transfer i
 ## Increment 4: Find models, train on Desktop and generate images
 
 - Id: `models-images`
-- Status: `implementing`
+- Status: `verifying`
 - Dependencies: `data-context`
 
 Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports.
@@ -284,9 +284,9 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Configure and follow training**: 2 of 2 tasks complete
   - Choose compatible training inputs (`training-setup`): complete
   - Follow and review training (`training-review`): complete
-- **Generate and recover images**: 1 of 2 tasks complete
+- **Generate and recover images**: 2 of 2 tasks complete
   - Configure an image task (`generation-input`): complete
-  - Recover and inspect results (`generation-results`): planned
+  - Recover and inspect results (`generation-results`): complete
 
 ### Deliverables
 
