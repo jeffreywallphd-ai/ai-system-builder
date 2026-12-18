@@ -10022,6 +10022,110 @@
           "Actual model runs, installed apps and external services need their own evidence."
         ]
       }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "c8b6ad7a87a752ed052020336a428f3ee554f352b2bf680dc2220f3d434bdd69",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The database can read several requested Asset records together. It checks that each record belongs to the right organization and matches its requested key.",
+          "Tests exercised missing and invalid records. The protected release path still uses its existing checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "cf63b1bb3971ffc68bb2d8522974fea4daeca190bd522eb069caca8dd1a4d36d",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The agent must still check the full release process and its timing in both apps."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "cd3d67a7d8264b4dc97e9e89050c2d168fd449fcea407bc9b9906475156e1bed",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The server checks that the built-in Assets are ready with fewer database requests.",
+          "Tests verified that the server repairs missing records and still refuses disabled bindings. A Form run used 21% fewer queries and checked out a database connection 26% fewer times."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "68af1caf2ea779f2697a7ff1146f41359369d205c9abd15687a023e064ed62c5",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The measured Form run took longer. The agent must still check the release deadline in both apps."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "a6c662d0ed371776035986271b1e8d541518d710ca822c715eb371e647695392",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Model search captions in the Desktop app now move focus to the matching fields.",
+          "Local tests selected the correct model when two results had the same name. They also checked keyboard help, retry, and that the search settings stay in place."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "846a82c085c79570c15f7b2b85c6972676711705af51241d44b3bb448c0cc6d4",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The shared light and dark styling and the complete Search Models task still need their own tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "4799bb305d34e9c44b3b8d303ddef351fa088da1495b2380221edad54e4dbcc1",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These 96 browser states used synthetic data offline. The installed app and real provider actions are separate checks."
+        ]
+      }
+    },
+    {
+      "kind": "support-scope",
+      "source_text_sha256": "e912d77c69146fb6e40aaeb52f60088b3e522aa636b06afff548202b0bd4c9be",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "Model search captions in the server-based app now move focus to the matching fields.",
+          "Local tests selected the correct model when two results had the same name. They also checked keyboard help, retry, and that the search settings stay in place."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "f8ca0da78d5b55210b32268620f76feca24e1b2452a8fee07c720c4f2c100c58",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "The shared light and dark styling and the complete Search Models task still need their own tests."
+        ]
+      }
+    },
+    {
+      "kind": "support-limitation",
+      "source_text_sha256": "eab8eef199fb82d6584d52615d29ed1c2915049956d9893b424f011a9384f651",
+      "user_description": {
+        "owner": "agent",
+        "sentences": [
+          "These 96 browser states used synthetic data offline. The installed app and real provider actions are separate checks."
+        ]
+      }
     }
   ]
 }

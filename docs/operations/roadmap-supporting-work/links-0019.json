@@ -1334,6 +1334,68 @@
         "Only shared row controls and related access and denial checks are covered. Approval, version lineage, review layout and preparation require their task and increment evidence.",
         "Synthetic checks do not certify real data, model execution, installed hosts or external services."
       ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-bounded-current-asset-persistence-reads",
+      "work_criteria": [
+        "bounded-asset-persistence-reads-exact-current-keys"
+      ],
+      "receipt_digest": "33bba7a0ed25a674eb3add64715d50cbd0b153898825958b4f17bea3cc74ab92",
+      "review_digest": "118d5ef81e0188e7e50e6971f3cc37a0831b1a328e4f71fa1aaea913941dc31f",
+      "scope": "PostgreSQL reads bounded exact Asset keys inside the existing tenant transaction. The adapter tests distinguish absent records from invalid or misbound rows. Protected publication keeps its existing interface.",
+      "limitations": [
+        "The full release workflow timing and the Desktop app still require separate evidence."
+      ]
+    },
+    {
+      "roadmap_id": "headless-skills-ui-takeover",
+      "increment_id": "workspace-controls-and-product-qualification",
+      "criterion_id": "portfolio-qualification",
+      "work_id": "headless-i13-verify-trusted-asset-readiness-with-records-profile",
+      "work_criteria": [
+        "asset-readiness-checks-fresh-trusted-records"
+      ],
+      "receipt_digest": "f55ceb209d2e1d4739bcb407dd11164d0854e1f2024096f9daf2a76aa67f52f5",
+      "review_digest": "13e841ccb1fcb26289f1b0888e6d07ba60d4dc774de1aa001cf2614f48e94b10",
+      "scope": "The server reads current trusted Asset readiness records in batches. Focused host checks exercise missing records, changes to bindings, and fallback to the existing initializer. The older isolated Form comparison found fewer database operations.",
+      "limitations": [
+        "The isolated Form took longer with the new code. The release deadline, the Desktop app, and overall qualification still require separate evidence."
+      ]
+    },
+    {
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "criterion_id": "search",
+      "work_id": "ui-redesign-model-search-desktop",
+      "work_criteria": [
+        "model-search-desktop"
+      ],
+      "receipt_digest": "56865b53ecd5ca1a58078153c4a3e60aa1d79a50b8821a754bf09b85a912ebf9",
+      "review_digest": "709fb44845207a34d5213118909ba08f8c51acf2a6a9b6d5b9b8112b144be751",
+      "scope": "The Desktop model search captions reach their fields without opening help. Save and Download identify the exact visible model ID even when result names match. Local tests checked keyboard navigation, rejected requests, retry and retained criteria in all three appearances.",
+      "limitations": [
+        "Only the Desktop search controls and existing client calls are covered. Managed search, common styling and the complete task have separate evidence.",
+        "The 96 browser states used synthetic data and an offline renderer. No installed host, real provider, transfer, training or model quality is certified."
+      ]
+    },
+    {
+      "roadmap_id": "ui-redesign",
+      "increment_id": "models-images",
+      "criterion_id": "search",
+      "work_id": "ui-redesign-model-search-managed",
+      "work_criteria": [
+        "model-search-managed"
+      ],
+      "receipt_digest": "dbd5c597709a09aa90e7511ba06fd23cda0f8162149435a2b75c18a42e9056a1",
+      "review_digest": "01f52b3144cfb8cd6f258a743a275a63018ac27f41ce5ea4aab7a5b98ee58cac",
+      "scope": "Managed search captions now lead to the correct fields. Details, Save reference and Download identify the exact visible model ID for same-name results. Local tests checked keyboard access, denied requests, retry and retained criteria in all three appearances.",
+      "limitations": [
+        "This covers the Managed search controls and existing client calls. Common styling and the complete task need separate evidence.",
+        "The 96 browser states used synthetic data and an offline renderer. No installed host, live server, real provider, transfer, training or model quality is certified."
+      ]
     }
   ]
 }
