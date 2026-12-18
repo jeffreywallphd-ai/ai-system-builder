@@ -11,7 +11,7 @@ import type {InAppAssistantCaller} from "../../../../application/ports/frontier-
 
 test("a completed original System task read must qualify its new original broker frame", {timeout: 60_000}, async t => {
   const f = await publicSystemTestFixture(t, "Desktop", "Core");
-  let selected: ReturnType<typeof composeDesktopHeadlessPlanReview> | undefined;
+  let selected: Pick<ReturnType<typeof composeDesktopHeadlessPlanReview>, "closeSystemBuildAdmission" | "waitForSystemBuildIdle"> | undefined;
   try {
     assert.ok((await f.submit()).ok);
     assert.ok((await f.decide({kind: "approve", mode: "whole-plan"}, "app-popup")).ok);
@@ -35,13 +35,16 @@ test("a completed original System task read must qualify its new original broker
     const capture = {retainOriginalInvocation(invocation: HeadlessAutomationInvocation<unknown>) {
       captures++; return originals.retainOriginalInvocation(invocation);
     }};
-    selected = composeDesktopHeadlessPlanReview({...f.configuration, identity: f.identity, isOpen: f.current,
+    const planReview = composeDesktopHeadlessPlanReview({...f.configuration, identity: f.identity, isOpen: f.current,
       originalModelInvocationCapture: capture});
+    selected = planReview;
+    const {allowModelImageGeneration, allowModelImageImport, ...systemPlanReview} = planReview;
+    assert.ok(!allowModelImageGeneration && !allowModelImageImport, "The original System task fixture has no image grant.");
     const caller: InAppAssistantCaller = {key: Object.freeze({}), hostIncarnationId: f.host,
       organizationId: f.identity.organizationId, principalId: f.identity.principalId,
       workspaceId: f.scope.workspaceId, registeredClientId: f.grant.registeredClientId, isCurrent: f.current,
       async authorize() {assert.fail("This characterization uses the original fixture's pre-bound grant, not a new policy callback.");}};
-    const app = composeInAppHeadlessForward({planReview: selected,
+    const app = composeInAppHeadlessForward({planReview: Object.freeze(systemPlanReview),
       async read() {assert.fail("The special System task route must not use ordinary appRead.");},
       async resolveGrant(actual) {assert.equal(actual, caller); return f.getGrant();}});
     dispatch = originals.bindOriginalForward((...args) => app(caller, ...args));

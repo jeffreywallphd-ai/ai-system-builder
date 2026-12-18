@@ -502,6 +502,13 @@ fixed module/case identifiers, counts, stages, timing, collection hash, cleanup
 facts and allowlisted error codes, without raw error text or worker payloads.
 The result supplies the summary's path, byte count and SHA-256. Confirmed cleanup
 still removes only fresh fixture trees; the small failure summary remains.
+The Desktop and Managed Assistant source type checks resolve the shared JSON
+policy under strict TypeScript settings. The type-check maintenance scope runs
+both published compiler profiles and the original owners of the two composition
+fixtures. If the checked scope or catalog changes, or a request includes a full
+controller or host check, the planner keeps the original wider plan. This
+checkpoint provides source evidence only.
+
 This is a cooperative repository test boundary, not native/model execution
 authority or a sandbox for untrusted commands. The public CLI accepts fixed
 profiles only. The optional `controller-repair` profile executes its source-owned

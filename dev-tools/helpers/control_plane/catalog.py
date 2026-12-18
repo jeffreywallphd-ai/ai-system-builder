@@ -61597,6 +61597,7 @@ PUBLISHED_FORM_CHECKS.update({'desktop-assistant-journey-protocol': {'sources': 
                                                  '--moduleResolution',
                                                  'node',
                                                  '--esModuleInterop',
+                                                 '--resolveJsonModule',
                                                  '--lib',
                                                  'ES2024,DOM',
                                                  'dev-tools/scripts/qualification/visual-composer/assistant-workflow-protocol.ts',
@@ -61681,7 +61682,7 @@ SYSTEM_CONTROL_FOREGROUND_GUARDS = {'modules/hosts/shared/composition/composeOri
                                                                            ()),
  'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts': ('06ff1f765958662877704dd65e5a9c7c2876f3eb8a5f8b2233a14f0ae0ef7ddc',
                                                                                          ()),
- 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts': ('4d09b6fc135430630d5b9759dc9df55dcb303acba7034f073d8c2cb6e50c7bf2',
+ 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts': ('947f5d1c86f56d6a4bc67890cc3fdd7818edbdba1213386b079c9cb458e2269a',
                                                                                     ()),
  'modules/hosts/desktop/composition/tests/desktop-assistant-plan-io.unit.test.ts': ('1c21de7e0d8139f8d2edb8c0d04a5c41c38c7d2ef5f918edd06c605b54f990c3',
                                                                                     ()),
@@ -61892,7 +61893,7 @@ DESKTOP_ASSISTANT_JOURNEY_GUARDS = {'apps/desktop/src/main/desktopFrontierAssist
                                                                                                          ()),
  'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts': ('06ff1f765958662877704dd65e5a9c7c2876f3eb8a5f8b2233a14f0ae0ef7ddc',
                                                                                          ()),
- 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts': ('4d09b6fc135430630d5b9759dc9df55dcb303acba7034f073d8c2cb6e50c7bf2',
+ 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts': ('947f5d1c86f56d6a4bc67890cc3fdd7818edbdba1213386b079c9cb458e2269a',
                                                                                     ()),
  'modules/hosts/desktop/composition/tests/desktop-assistant-plan-io.unit.test.ts': ('1c21de7e0d8139f8d2edb8c0d04a5c41c38c7d2ef5f918edd06c605b54f990c3',
                                                                                     ()),
@@ -62143,7 +62144,7 @@ DESKTOP_ASSISTANT_JOURNEY_GUARDS = {'apps/desktop/src/main/desktopFrontierAssist
                                                                                                          ()),
  'modules/hosts/shared/composition/tests/original-headless-read-lifetime.unit.test.ts': ('06ff1f765958662877704dd65e5a9c7c2876f3eb8a5f8b2233a14f0ae0ef7ddc',
                                                                                          ()),
- 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts': ('4d09b6fc135430630d5b9759dc9df55dcb303acba7034f073d8c2cb6e50c7bf2',
+ 'modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts': ('947f5d1c86f56d6a4bc67890cc3fdd7818edbdba1213386b079c9cb458e2269a',
                                                                                     ()),
  'modules/hosts/desktop/composition/tests/desktop-assistant-plan-io.unit.test.ts': ('1c21de7e0d8139f8d2edb8c0d04a5c41c38c7d2ef5f918edd06c605b54f990c3',
                                                                                     ()),
@@ -62981,7 +62982,7 @@ PUBLISHED_FORM_CHECKS.update({
         "companion_to": "managed-assistant-journey-node", "timeout": 240},
     "managed-assistant-journey-types": {"sources": MANAGED_ASSISTANT_JOURNEY_SCOPE,
         "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs", "--jsx", "react-jsx", "--target", "ES2022",
-            "--module", "ES2022", "--moduleResolution", "node", "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable",
+            "--module", "ES2022", "--moduleResolution", "node", "--esModuleInterop", "--resolveJsonModule", "--lib", "ES2024,DOM,DOM.Iterable",
             *tuple(dict.fromkeys((*MANAGED_ASSISTANT_JOURNEY_SCOPE[:7], *MANAGED_ASSISTANT_JOURNEY_NODE_TESTS,
                 *MANAGED_ASSISTANT_JOURNEY_OWNER_TESTS, *MANAGED_ASSISTANT_JOURNEY_VITEST_TESTS))),
             "apps/desktop/src/main/forge-env.d.ts"), "companion_to": "managed-assistant-journey-node", "timeout": 180},
@@ -65221,6 +65222,52 @@ def _ui_version_shell_routing_only(root: Path) -> bool:
     except (OSError, UnicodeError, ControlError):
         return False
 # END UI VERSION SHELL PROFILES
+# BEGIN ASSISTANT TYPE CHECK MAINTENANCE
+ASSISTANT_TYPE_CHECK_REPAIR_IDS = frozenset({"desktop-assistant-journey-types", "managed-assistant-journey-types"})
+ASSISTANT_TYPE_CHECK_REPAIR_FIXTURES = {
+    "modules/hosts/desktop/composition/tests/desktop-system-control-io.unit.test.ts": (
+        "desktop-assistant-journey-types", "system-control-foreground-node",
+        "947f5d1c86f56d6a4bc67890cc3fdd7818edbdba1213386b079c9cb458e2269a"),
+    "modules/hosts/shared/composition/tests/headless-model-download-host-review.unit.test.ts": (
+        "managed-assistant-journey-types", "headless-model-download-public-unit",
+        "dc9bd7e7b3e2326a40f3e03e69108f24cbe0c39d504afe11590837878ea62f17"),
+}
+ASSISTANT_TYPE_CHECK_REPAIR_TEST = "dev-tools/helpers/tests/test_control_plane_assistant_type_check_repair.py"
+ASSISTANT_TYPE_CHECK_REPAIR_CATALOG = "dev-tools/helpers/control_plane/catalog.py"
+ASSISTANT_TYPE_CHECK_REPAIR_DOC = "docs/diagnostics/ai-development-control-plane.md"
+ASSISTANT_TYPE_CHECK_REPAIR_CATALOG_DIGEST = "b1597d9414640687e403ac0c3578da9fd1c3b7a98dfd51e6f47b013b5db796d9"
+ASSISTANT_TYPE_CHECK_REPAIR_SCOPE = frozenset({
+    *ASSISTANT_TYPE_CHECK_REPAIR_FIXTURES, ASSISTANT_TYPE_CHECK_REPAIR_CATALOG,
+    ASSISTANT_TYPE_CHECK_REPAIR_TEST, ASSISTANT_TYPE_CHECK_REPAIR_DOC,
+})
+
+
+def _assistant_type_check_repair_only(root: Path) -> bool:
+    pins = {name: (checksum, ()) for name, (_, _, checksum) in ASSISTANT_TYPE_CHECK_REPAIR_FIXTURES.items()}
+    if (not _DeferredSupport(root, ASSISTANT_TYPE_CHECK_REPAIR_SCOPE)
+            or not _asset_bridge_only(root, list(pins), pins)):
+        return False
+    try:
+        with confined_path(root, ASSISTANT_TYPE_CHECK_REPAIR_CATALOG).open("rb") as stream:
+            data = stream.read(8 * 1024 * 1024 + 1)
+        if len(data) > 8 * 1024 * 1024:
+            return False
+        source = data.decode("utf-8").replace("\r\n", "\n")
+        for label in ("MAINTENANCE", "ROUTING"):
+            start, end = ("# " + marker + " ASSISTANT TYPE CHECK " + label + "\n" for marker in ("BEGIN", "END"))
+            if source.count(start) != 1 or source.count(end) != 1:
+                return False
+            before, _, rest = source.partition(start)
+            _, marker, after = rest.partition(end)
+            if not marker:
+                return False
+            source = before + after
+        return hashlib.sha256(source.encode("utf-8")).hexdigest() == ASSISTANT_TYPE_CHECK_REPAIR_CATALOG_DIGEST
+    except (OSError, UnicodeError, ControlError):
+        return False
+# END ASSISTANT TYPE CHECK MAINTENANCE
+
+
 def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> dict:
     checks = definitions(root)
     generic_controller = next(check for check in checks if check["id"] == "control-plane")
@@ -70783,6 +70830,35 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             covered[name] = [check for check in covered[name] if check in routing_checks]
 # END UI VERSION SHELL ROUTING
+# BEGIN ASSISTANT TYPE CHECK ROUTING
+    # This source-only checkpoint repairs two test profiles and their fixtures.
+    # Whole-host and explicit generic requests keep their original coverage.
+    assistant_type_gates = {"architecture", "agent-support", "documentation"}
+    if (len(paths) == len(ASSISTANT_TYPE_CHECK_REPAIR_SCOPE)
+            and set(paths) == ASSISTANT_TYPE_CHECK_REPAIR_SCOPE
+            and ASSISTANT_TYPE_CHECK_REPAIR_IDS <= explicit_required <= ASSISTANT_TYPE_CHECK_REPAIR_IDS | assistant_type_gates
+            and _assistant_type_check_repair_only(root)):
+        owner_ids = {owner for _, owner, _ in ASSISTANT_TYPE_CHECK_REPAIR_FIXTURES.values()}
+        assistant_type_roots = {argument for check in checks if check["id"] in ASSISTANT_TYPE_CHECK_REPAIR_IDS | owner_ids
+            for argument in check["argv"] if argument.startswith(("apps/", "dev-tools/", "modules/")) and argument.endswith(".ts")}
+        assistant_type_checks = ASSISTANT_TYPE_CHECK_REPAIR_IDS | assistant_type_gates | owner_ids | {"control-plane"}
+    else:
+        assistant_type_roots = set()
+    if assistant_type_roots and _DeferredSupport(root, assistant_type_roots):
+        selected = [dict(check) for check in checks if check["id"] in assistant_type_checks]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest",
+            "dev-tools.helpers.tests.test_control_plane_assistant_type_check_repair"]
+        controller["timeout"] = 120
+        for name in paths:
+            related = {"control-plane"} if name.endswith(".py") else {"documentation"}
+            if name in ASSISTANT_TYPE_CHECK_REPAIR_FIXTURES:
+                type_check, owner_check, _ = ASSISTANT_TYPE_CHECK_REPAIR_FIXTURES[name]
+                related = {type_check, owner_check, "architecture"}
+                covered[name] = sorted(related)
+            else:
+                covered[name] = sorted((set(covered[name]) & assistant_type_checks) | related)
+# END ASSISTANT TYPE CHECK ROUTING
     value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
     value["plan_digest"] = digest(value)
     return value

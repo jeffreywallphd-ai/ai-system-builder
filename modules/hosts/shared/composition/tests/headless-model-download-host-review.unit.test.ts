@@ -22,7 +22,7 @@ import {createWorkspaceId} from "../../../../contracts/workspace";
 import {createTenantPlacementConfig} from "../../../../contracts/config";
 import {readModelDownloadSource, type ModelInventoryRecord} from "../../../../contracts/model";
 import {HEADLESS_CONTRACT_VERSION, HEADLESS_READ_OPERATIONS, parseHeadlessBuildPlanProposal, readHeadlessPlanReviewAgentRequest, readDesktopPlanApprovalView,
-  type HeadlessHostIncarnationId, type HeadlessReadRequest} from "../../../../contracts/headless";
+  type HeadlessHostIncarnationId, type HeadlessModelDownloadPlanRequest, type HeadlessReadRequest} from "../../../../contracts/headless";
 import {prepareHeadlessModelDownloadReviews} from "../headlessModelDownloadReview";
 import {prepareHeadlessModelReferenceSaveReviews} from "../headlessModelReferenceSave";
 import {ModelDownloadTasksUseCase} from "../../../../application/use-cases/model/model-download-tasks.use-case";
@@ -347,10 +347,11 @@ test("prepared host bindings reject changed target, step/order, name or duration
   assert.deepEqual(await bind(), [{step: 1, manifestDigest: f.input.steps[0].sourceManifest.manifestDigest}]);
   assert.equal(await bind({...f.target, fingerprint: "f".repeat(64)}), undefined);
   assert.equal(await bind({...f.target, scope: {...f.scope, registeredClientId: randomUUID()}}), undefined);
+  const [request] = f.parsed.requests;
+  assert.ok(f.parsed.requests.length === 1 && request?.operation === "models.download");
   for (const change of [{name: "Changed name"}, {maximumDurationSeconds: 1}]) {
-    const requests = f.parsed.requests.map(request => request.operation === "models.download"
-      ? {...request, input: {...request.input, ...change}} : request);
-    assert.equal(await bind(f.target, requests), undefined);
+    const changed: HeadlessModelDownloadPlanRequest = {...request, input: {...request.input, ...change}};
+    assert.equal(await bind(f.target, [changed]), undefined);
   }
   assert.equal(f.state.inspections, 1); assert.equal(f.state.sourceResolutions, 1);
   f.state.current = false; assert.equal(await bind(), undefined);
