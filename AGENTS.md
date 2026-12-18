@@ -37,6 +37,12 @@ See `docs/diagnostics/token-usage-tracking.md`.
   `docs/diagnostics/ai-development-control-plane.md`, run
   `python dev-tools/helpers/development_control_plane.py review-site start`,
   and provide the returned, verified review-site link to the user before work.
+- Use the host's native approval prompt when it supports the required decision.
+  For required user authorization without a native form, send a standalone chat
+  message headed **Approval needed**. State the exact action, its scope and
+  visible effect, and how to approve or decline. Wait for explicit authorization
+  before that action and continue independent authorized work. Use question
+  forms for optional preferences. Follow sandbox, tool, and managed policy checks.
 - The review site reads versioned JSON and refreshes dynamically. Markdown is
   generated documentation; the site is read-only and grants no approval.
 - Use the same CLI for scoped outcomes, claims, check plans, executed receipts,
