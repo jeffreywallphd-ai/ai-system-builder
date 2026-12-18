@@ -200,6 +200,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     const actualToolReply = (raw: unknown): Awaited<ReturnType<AssetToolCall>> => {
       const result = assetObject(raw);
       assert.equal(typeof result.ok, "boolean", "The actual broker returned no bounded result.");
+      observations.last_tool_reply_received = 1;
       observations.last_tool_ok = result.ok === true ? 1 : 0;
       return result as unknown as Awaited<ReturnType<AssetToolCall>>;
     };
@@ -208,6 +209,8 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       report("tool-" + name.replace(/^aisb_/, "").replaceAll("_", "-"));
       observations.tool_requests = (observations.tool_requests ?? 0) + 1;
       observations.last_tool_turn_elapsed_ms = Math.round(performance.now() - turnStarted);
+      observations.last_tool_reply_received = 0;
+      delete observations.last_tool_ok;
       const before = await state(); assert.equal(before.pending, true);
       fixtureProtocol.tool(name, JSON.stringify(input));
       const next = await boundary(before.revision);
@@ -255,6 +258,8 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       assetObservation?.action();
       observations.tool_requests = (observations.tool_requests ?? 0) + 1;
       observations.last_tool_turn_elapsed_ms = Math.round(performance.now() - turnStarted);
+      observations.last_tool_reply_received = 0;
+      delete observations.last_tool_ok;
       const before = await state(); assert.equal(before.pending, true);
       fixtureProtocol.tool("aisb_run_approved_build_step", JSON.stringify(target));
       const deadline = performance.now() + 20_000;
@@ -376,6 +381,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
     };
     const executePlan = async (step: Record<string, unknown>, channel: "popup" | "chat", mode: typeof sharingMode, checkDenied: boolean) => {
       const assetReleaseStep = assetProviderPortfolio && step.operation === "systems.approve-release";
+      const assetConfigurationStep = assetProviderPortfolio && step.operation === "systems.apply-edits";
       const steps = [step];
       const preview = assetValue(await call("aisb_preview_build_plan", {...scope, steps}));
       assert.match(String(preview.fingerprint), /^[a-f0-9]{64}$/); const fingerprint = String(preview.fingerprint);
@@ -390,6 +396,14 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
         evidence.original_asset_release_pending_inventory_empty = true;
       }
       await approve(fingerprint, channel, mode);
+      if (assetConfigurationStep) {
+        // Reuse the saved approval in a fresh bounded conversation. The edit
+        // is dispatched once, after the previous conversation has retired.
+        report("asset-configuration-execution-chat");
+        await endTurn();
+        await freshChat();
+        await startTurn("Apply the exact approved inventory label edit. Check its saved approval and keep the other settings.", mode);
+      }
       if (assetReleaseStep) {
         await endTurn();
         await freshChat();
@@ -397,6 +411,12 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
       }
       const approved = readHeadlessPlanReviewAgentResult(await call("aisb_build_plan_approval_status", {...scope, fingerprint}), fingerprint, 1);
       assert.ok(approved.ok && approved.value.status === "approved");
+      if (assetConfigurationStep) {
+        assert.equal(approved.value.mode, mode);
+        assert.equal(approved.value.approvedSteps, 1);
+        assert.ok(approved.value.revision > submitted.value.revision);
+        evidence.original_asset_configuration_rechecked_in_fresh_chat = true;
+      }
       const target = {...scope, fingerprint, approvalRevision: approved.value.revision, step: 1};
       originalTargets.push(target);
       const family = step.operation === "systems.request-build" ? "System build" : step.operation === "systems.test-build" ? "System test" : undefined;
@@ -452,6 +472,7 @@ test(DESKTOP_ASSISTANT_WORKFLOW_TITLE, async () => {
         approveAndRun: step => executePlan(step, "popup", "each-change", false),
       });
       await endTurn();
+      report("verify-saved-asset-configuration");
       checkAssistantInventoryField(revision, await readSavedRevision(saved), selected);
       evidence.original_exact_saved_asset_versions_read = true;
     }
