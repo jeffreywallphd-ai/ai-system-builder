@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {test} from "node:test";
-import {HEADLESS_CONTRACT_VERSION as version, HEADLESS_READ_OPERATIONS, parseHeadlessBuildPlanProposal,
+import {HEADLESS_CONTRACT_VERSION as version, HEADLESS_READ_OPERATIONS, parseHeadlessBuildPlanProposal, parseHeadlessReadRequest,
   type HeadlessHostIncarnationId, type HeadlessPlanStepResult} from "../../../../contracts/headless";
 import {createOrganizationId} from "../../../../contracts/organization";
 import {createWorkspaceId} from "../../../../contracts/workspace";
@@ -29,9 +29,11 @@ function fixture() {
       assert.ok(await fresh());
       state.reads++;
       await state.onRead();
-      if (request.operation === "settings.readiness") {
-        assert.deepEqual(request.input, {hostIncarnationId, workspaceId});
-        return state.settingsReply ?? {ok: true, operation: request.operation, value: {hostIncarnationId, workspaceId: state.settingsResultWorkspace,
+      const parsed = parseHeadlessReadRequest(request, hostIncarnationId);
+      assert.ok(parsed.ok);
+      if (parsed.request.operation === "settings.readiness") {
+        assert.deepEqual(parsed.request.input, {hostIncarnationId, workspaceId});
+        return state.settingsReply ?? {ok: true, operation: parsed.request.operation, value: {hostIncarnationId, workspaceId: state.settingsResultWorkspace,
           pythonDevice: "cpu", pythonDtype: "auto", imageGpuType: "auto", pythonRuntimeStatus: "not-checked"}};
       }
       return {ok: false, code: "headless.not-found"};

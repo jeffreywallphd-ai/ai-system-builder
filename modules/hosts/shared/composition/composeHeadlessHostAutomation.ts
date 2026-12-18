@@ -4,6 +4,7 @@ import {randomUUID} from "node:crypto";
 import {hasFrozenOwnDataValues} from "./frozenSourceRecord";
 import {AsyncLocalStorage} from "node:async_hooks";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
+import {readHeadlessSystemReleasePreparationRequest} from "../../../contracts/headless";
 import type {HeadlessToolBrokerPort, HeadlessToolCallContext} from "../../../application/ports/headless-tools";
 import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
 import {originalModelMethod, originalModelPositive} from "../../../application/use-cases/model/original-model-task-support";
@@ -220,6 +221,13 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
         if (app) return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
         try {return rootTool.forward(...args);}
         finally {if (dispatch && rootTool.didEnterForward()) dispatch.forwarded = true;}
+      }
+      if (app && dispatch && !dispatch.forwarded && !dispatch.questionEntered && args[0].operation === "systems.prepare-release") {
+        const parsed = readHeadlessSystemReleasePreparationRequest(args[0], app.caller.hostIncarnationId);
+        // The connected app cannot read another workspace. Refuse this exact
+        // case before entering its original owner so the empty frame can settle.
+        if (parsed.ok && parsed.request.input.workspaceId !== app.caller.workspaceId)
+          return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
       }
       if (dispatch) dispatch.forwarded = true;
       if (app) return app.forward(...args);

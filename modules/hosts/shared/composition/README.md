@@ -6,6 +6,14 @@ decision permission, policy, clocks, mutable children and mutable/class-backed
 methods stay freshly checked before and after callbacks and waits. No permission,
 protected-content result or native settlement is cached.
 
+## Release preparation scope
+
+The connected assistant can prepare a release only in its active workspace.
+When a valid request names another workspace, the broker returns the usual
+refusal before it calls a release owner. The original invocation guard confirms
+that no work started before it returns the refusal. Requests in the active
+workspace go through the existing read and approval checks.
+
 ## Private external image connection
 
 Only the captured original Root can create `createRootExternalImages`. It uses

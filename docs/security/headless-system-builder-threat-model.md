@@ -78,6 +78,13 @@ different workspace points the user to the existing Workspace chooser. Retire
 the earlier scope when the browser document changes and require a new approval
 before another workspace can receive an effect.
 
+Release preparation on either in-app host uses the connected app workspace.
+The private broker refuses a valid request for a different workspace before it
+marks release owner entry. The original invocation guard can settle this
+refusal only when no participant owns work. Requests that reached an owner still
+require the owner to confirm settlement. Keep the existing denial response and
+check current read and approval authority for requests in the active workspace.
+
 An independent Managed connector requires explicit opt-in at both the server
 and the tool catalog. The server requires its separate verified plan client and
 current organization role. The connector keeps the configured HTTPS origin,

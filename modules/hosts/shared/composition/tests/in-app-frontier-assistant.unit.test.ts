@@ -36,12 +36,22 @@ function fixture(planTools = false) {
   const credentials = composeAssistantCredentialOwner({async getSecret() {state.keyReads++; return "synthetic-openai-key";},
     async hasSecret() {return true;}, async setSecret() {}, async clearSecret() {}}, {currentScope: () => f.owner.organizationId});
   let tool = {name: "aisb_host_describe", args: "{}"}, rootForward: HeadlessCatalogForward | undefined;
+  let observeToolOutput: ((output: unknown) => void) | undefined;
   const assembly = composeHeadlessHostAutomation({...f.options,
     catalog: {...(planTools ? {enablePlanReview: true, enableModelTaskControl: true} : {}),
       async forward() {state.externalCalls++; return {ok: false, code: "headless.forbidden"};}},
     assistant: {credentials, containsProtectedContent: text => text.includes("synthetic-private-source"), policy: async () => state.allowed && state.externalPolicyAllowed,
       async requestReview() {state.reviews++; assert.fail("App approval must not use the external channel.");},
-      fetch: async () => {state.providerCalls++; return stream(state.useTool && state.providerCalls === 1, state.text, state.providerCalls, tool);}}});
+      fetch: async (_url, init) => {
+        state.providerCalls++;
+        if (observeToolOutput && state.providerCalls === 2) {
+          const body = JSON.parse(String(init?.body)) as {input: Array<{type: string; output?: string}>};
+          const output = body.input.find(item => item.type === "function_call_output")?.output;
+          assert.ok(output && output.length <= 256);
+          observeToolOutput(JSON.parse(output));
+        }
+        return stream(state.useTool && state.providerCalls === 1, state.text, state.providerCalls, tool);
+      }}});
   const original = captureOriginalHeadlessHostAssembly({headlessHostAutomation: {assembly, registeredClientId: randomUUID()}}, f.options.host.documents)!;
   original.bindOriginalOwners(Object.freeze({async observeOriginalSettlement() {return true;}, isCurrent: () => true}));
   const caller: InAppAssistantCaller = Object.freeze({key: {}, hostIncarnationId: f.owner.hostIncarnationId,
@@ -65,7 +75,8 @@ function fixture(planTools = false) {
   const decide = (view: FrontierAssistantView) => {assert.ok(view.approval); return execute({kind: "decide", sessionId: view.sessionId,
     fingerprint: view.approval.fingerprint, expectedRevision: view.approval.revision, decision: {kind: "approve", mode: "whole-plan"}});};
   return {f, state, original, options, service, execute, caller, readUntil, decide, originals: assembly.originals,
-    setTool(value: typeof tool) {tool = value;}, setRootForward(value: HeadlessCatalogForward) {rootForward = value;}};
+    setTool(value: typeof tool) {tool = value;}, setRootForward(value: HeadlessCatalogForward) {rootForward = value;},
+    observeToolOutput(value: (output: unknown) => void) {observeToolOutput = value;}};
 }
 
 test("the app uses the original controller, outbound review, provider and Root-forward scope", {timeout: 10000}, async t => {
@@ -80,6 +91,30 @@ test("the app uses the original controller, outbound review, provider and Root-f
   assert.equal((await f.execute({kind: "submit", sessionId, turnId, text: "Describe this app."})).ok, true);
   assert.equal(f.state.providerCalls, 2); assert.equal(await f.service.observeOriginalSettlement(), true);
 });
+
+for (const sameWorkspace of [false, true])
+  test(`release preparation settles through the original scope: same workspace ${sameWorkspace}`, {timeout: 90_000}, async t => {
+    const f = fixture(true); t.after(() => f.service.close());
+    const outputs: unknown[] = [];
+    f.observeToolOutput(output => outputs.push(output));
+    f.setRootForward(async () => ({ok: false, code: "headless.not-found"}));
+    f.setTool({name: "aisb_read_system", args: JSON.stringify({hostIncarnationId: f.caller.hostIncarnationId,
+      workspaceId: sameWorkspace ? f.caller.workspaceId : "workspace.other-synthetic",
+      releaseRequest: {systemId: "system.example", revisionId: "revision.example", buildId: "build.example",
+        buildRevision: 3, lockDigest: `sha256:${"1".repeat(64)}`, idempotencyKey: randomUUID()}})});
+    const opened = await f.execute({kind: "open"}); assert.ok(opened.ok);
+    const {sessionId} = opened.value;
+    const submitted = await f.execute({kind: "submit", sessionId, turnId: randomUUID(), text: "Check the saved test release."});
+    assert.ok(submitted.ok);
+    const pending = await f.readUntil(sessionId, "approval-required");
+    assert.equal((await f.decide(pending)).ok, true);
+    await f.readUntil(sessionId, "idle");
+    assert.equal(f.state.providerCalls, 2);
+    assert.deepEqual(outputs, [{ok: false, code: sameWorkspace ? "headless.not-found" : "headless.forbidden"}]);
+    assert.equal(f.state.appCalls, sameWorkspace ? 1 : 0);
+    assert.equal(f.state.externalCalls, 0);
+    assert.equal(await f.service.observeOriginalSettlement(), true);
+  });
 
 test("production refuses qualification fetch and app authority cannot impersonate another caller", async t => {
   const f = fixture(); t.after(() => f.service.close());
