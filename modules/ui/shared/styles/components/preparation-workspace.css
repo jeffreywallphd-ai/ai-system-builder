@@ -1,0 +1,200 @@
+/* One sequence and one focus order across the two hosts, including saved settings. */
+.ui-shell[data-ui-theme] .artifacts-page .ui-tabbed-panel__panel:has(> .data-preparation),
+.ui-shell[data-ui-theme] .data-preparation,
+.ui-shell[data-ui-theme] .data-preparation > .ui-panel__section-body,
+.ui-shell[data-ui-theme] .data-preparation > .ui-panel__section-header {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  min-inline-size: 0;
+  overflow: visible;
+}
+
+.ui-shell[data-ui-theme] .data-preparation > .ui-panel__section-header {
+  padding-block: var(--space-lg) var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .data-preparation .ui-panel-heading__icon {
+  color: var(--color-accent);
+  background: var(--color-bg-hover);
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .data-preparation :is(.ui-workflow, .dataset-preparation__form) {
+  gap: clamp(1rem, 1.75vw, 1.5rem);
+  min-inline-size: 0;
+}
+
+.ui-shell[data-ui-theme] .data-preparation .ui-workflow {
+  grid-template-columns: minmax(0, 1fr);
+  padding-block-start: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .data-preparation .ui-workflow::before {
+  border-color: var(--color-border);
+}
+
+.ui-shell[data-ui-theme] .data-preparation .ui-workflow > .ui-workflow__step {
+  --step-inset: clamp(0.875rem, 1.6vw, 1.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  padding: var(--step-inset);
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .data-preparation .ui-workflow > .ui-workflow__step::before {
+  display: grid;
+  inset-block-start: var(--step-inset);
+  inset-inline-start: var(--step-inset);
+  inline-size: 2rem;
+  block-size: 2rem;
+  color: var(--color-accent);
+  background: var(--color-bg-hover);
+  border-color: transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-md);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .data-preparation .ui-workflow__step-title {
+  display: flex;
+  align-items: center;
+  min-block-size: 2rem;
+  padding-inline-start: calc(2rem + var(--space-sm));
+  font-size: 1.25rem;
+}
+
+.ui-shell[data-ui-theme] .data-preparation .ui-workflow__step-description {
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .data-preparation :is(.ui-grid > *, .ui-stack, .ui-workflow__step > *, .dataset-preparation__section, .dataset-output-shape-editor__control) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .data-preparation :is(.dataset-preparation__saved-settings, .dataset-preparation__artifact-group, .dataset-preparation__quick-download, .ui-workflow__subpanel, .ui-workflow__actions, .ui-panel--collapsible, .dataset-output-shape-editor__purposes) {
+  min-inline-size: 0;
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .data-preparation .dataset-preparation__artifact-groups {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.ui-shell[data-ui-theme] .data-preparation :is(input, select, textarea, .ui-button, .ui-panel__toggle, progress) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.ui-shell[data-ui-theme] .data-preparation :is(select, .ui-button) {
+  min-block-size: 2.625rem;
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .data-preparation .ui-button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .data-preparation label:not([class]):has(> input[type="checkbox"]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-sm);
+  line-height: 1.5;
+}
+
+.ui-shell[data-ui-theme] .data-preparation label:not([class]) > input[type="checkbox"] {
+  margin: 0.25em 0 0;
+}
+
+.ui-shell[data-ui-theme] .data-preparation .dataset-output-shape-editor__heading > button {
+  flex-shrink: 0;
+}
+
+.ui-shell[data-ui-theme] .data-preparation .dataset-output-shape-editor button {
+  max-inline-size: 100%;
+  min-block-size: 2.5rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .data-preparation .dataset-output-shape-editor__grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.ui-shell[data-ui-theme] .data-preparation :is(.dataset-output-shape-editor__field, .dataset-output-shape-editor__tree) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ui-shell[data-ui-theme] .data-preparation .dataset-output-shape-editor__preview pre {
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .data-preparation summary {
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.ui-shell[data-ui-theme] .data-preparation :is(.ui-panel__toggle, summary):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+@container data-page (max-width: 40rem) {
+  .ui-shell[data-ui-theme] .data-preparation .ui-grid--two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-shell[data-ui-theme] .data-preparation .dataset-output-shape-editor__field[data-depth] {
+    margin-inline-start: 0;
+    padding: var(--space-xs);
+  }
+
+  .ui-shell[data-ui-theme] .data-preparation .dataset-output-shape-editor__heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .data-preparation {
+    --color-accent-strong: var(--color-bg-accent);
+  }
+
+  .ui-shell[data-ui-theme] .data-preparation .dataset-output-shape-editor button:enabled {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    background: var(--color-bg-panel);
+  }
+
+  .ui-shell[data-ui-theme] .data-preparation .dataset-output-shape-editor button:hover:enabled {
+    background: var(--color-bg-hover);
+  }
+
+  .ui-shell[data-ui-theme] .data-preparation :is(.ui-button, .dataset-output-shape-editor button):disabled {
+    opacity: 1;
+    background: var(--color-bg-subtle);
+    color: var(--color-text-muted);
+    border-color: var(--color-border-soft);
+    cursor: not-allowed;
+  }
+
+  .ui-shell[data-ui-theme] .data-preparation .ui-button--destructive:enabled {
+    color: var(--color-danger);
+    background: var(--color-bg-panel);
+    border-color: currentColor;
+  }
+}

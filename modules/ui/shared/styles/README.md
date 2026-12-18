@@ -50,6 +50,13 @@ tokens to the existing detail and typed confirmation portals. Long names
 can wrap. Keep the original preview bounds, focus order, confirmation and
 workspace retirement behavior.
 
+Dataset Preparation keeps the four current stages in their original reading
+order. Restrict its shared appearance to the preparation panel. Let grouped
+files, local saved settings, optional tuning and the output shape editor
+wrap with the width of the Data Management page. Preserve native inputs,
+current task help, pending and disabled states and the separate review and
+approval actions.
+
 Settings uses the same manual page palette in both applications. Keep the
 current summary, sections, help and disabled controls visible. Pair labels
 and controls when space permits. Let long guidance and help text wrap in
