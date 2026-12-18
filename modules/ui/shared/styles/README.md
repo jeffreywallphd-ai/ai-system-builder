@@ -54,6 +54,9 @@ Models shares the persistent page and dashboard treatment in
 `components/data-workspace.css`. Desktop retains its tabbed layout while
 Managed keeps browse results, inventory and diagnostics together. Apply
 `components/model-workspace.css` to the existing filters and result cards.
+Keep record IDs with inventory actions. Both hosts use a shared details dialog
+style. Match the existing Desktop typed confirmation with the same palette.
+The Managed browser confirmation keeps its original native appearance.
 Keep result identifiers adjacent to their associated commands. Long model
 names and inert provider text wrap within the current panel.
 
