@@ -28,6 +28,52 @@ class ControllerEnvironmentRoutingTests(unittest.TestCase):
             self.assertNotIn("--native-abi", row["argv"])
             self.assertNotIn("--native-feature-child", row["argv"])
 
+    def test_census_node_sources_run_through_the_node_owner(self):
+        sources = [
+            "dev-tools/helpers/ui_coverage_census.mjs",
+            "dev-tools/helpers/tests/ui-coverage-census.unit.test.mjs",
+        ]
+        owner = "headless-composer-draft-witnesses"
+        for source in sources:
+            rows = self.selected([source], (owner,))
+            self.assertIn(owner, rows)
+            self.assertIn(sources[1], rows[owner]["argv"])
+            self.assertNotIn("control-plane", rows)
+        ordinary = self.selected([sources[1]])
+        self.assertIn(owner, ordinary)
+        self.assertNotIn("control-plane", ordinary)
+        self.assertIn("control-plane", self.selected(sources, ("control-plane",)))
+        self.assertIn("control-plane", self.selected([
+            sources[1], "dev-tools/helpers/tests/test_control_plane_approved_system_operation_owner.py",
+        ]))
+
+    def test_packaged_saved_system_runs_only_when_explicitly_selected(self):
+        spec = "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-ui-takeover.e2e.spec.ts"
+        exact = "headless-packaged-desktop-saved-view"
+        default = "headless-packaged-desktop-journey"
+        root = ROOT
+        plan = catalog.plan(root, [], [exact], "a" * 64)
+        self.assertEqual([row["id"] for row in plan["selected"]], [exact])
+        row = plan["selected"][0]
+        self.assertEqual(row["timeout"], 720)
+        self.assertEqual(row["argv"][1:], [
+            "node_modules/@playwright/test/cli.js", "test",
+            "--config=dev-tools/config/playwright.visual-composer.config.ts", "--project=packaged-desktop",
+            "--workers=1", "--retries=0", "--forbid-only",
+            "--grep=a real paired client presents a saved Windows resource and the user revokes before continuing saved work$", "packaged-desktop-ui-takeover.e2e.spec.ts",
+        ])
+        self.assertNotIn(exact, self.selected([spec]))
+        self.assertIn("focused-tests", self.selected([spec], (exact,)))
+        self.assertIn("focused-tests", self.selected([spec, "modules/contracts/headless/unrelated.ts"], (exact,)))
+        legacy = catalog.plan(root, [], [default], "a" * 64)["selected"]
+        self.assertEqual([entry["id"] for entry in legacy], [default])
+        self.assertEqual(legacy[0]["timeout"], 720)
+        self.assertEqual(legacy[0]["argv"][1:], [
+            "node_modules/@playwright/test/cli.js", "test",
+            "--config=dev-tools/config/playwright.visual-composer.config.ts", "--project=packaged-desktop",
+            "packaged-desktop-headless.e2e.spec.ts", "packaged-desktop-ui-takeover.e2e.spec.ts",
+        ])
+
     def test_each_environment_owner_selects_the_complete_causal_profile(self):
         for source in catalog.CONTROLLER_ENVIRONMENT_SCOPE[:3]:
             self.assertIn("controller-environment-unit", self.selected([source]), source)
