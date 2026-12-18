@@ -832,7 +832,7 @@
   "completion": null,
   "completionSuite": "standardande2e",
   "createdAt": "2026-12-17T14:57:18Z",
-  "currentIncrementId": "models-images",
+  "currentIncrementId": null,
   "decisions": [],
   "discovery": {
     "constraints": [
@@ -1144,6 +1144,61 @@
       "outcome": "passed",
       "recordedAt": "2026-12-18T11:47:53Z",
       "summary": "The local checks covered active markup as inert text, blocked destinations, missing credentials, retired requests, workspace separation and bounded media lifetimes. Eight offline browser suites covered 2,844 states with Classic and both manual themes, including 928 matching Light and Dark layouts. No unexpected external calls were observed. These results exclude installed hosts, external providers and trained runtime comparison. The earlier trained-Context comparison still fails because four worker files differ from the recorded baseline. Exact Work ui-redesign-data-context-qualification used receipt d727d0c44c4c2d6d759c5b61dc935679f5893746d98de37706ca5d57cd243752 and review 7a39d0dabf67d5432f24e4c82ea48e1b5c3b1198eb018bb83c9fa22d05acf41c."
+    },
+    {
+      "artifact": "apps/thin-client/src/features/model-management/tests/model-management-feature.unit.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-models-images-qualification",
+      "criterionId": "search",
+      "id": "evidence-17",
+      "incrementId": "models-images",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T22:47:41Z",
+      "summary": "On Desktop, people can move between Find Models, Manage Models and Train Model by keyboard. Managed keeps provider filters, model details and its own server inventory, with no training tab. Both views distinguish a failed lookup from a successful empty search. Tests checked paging, repeated display names, delayed replies and the exact selected model for Save and Download. The 384 renderer states included both manual themes and Classic. All 96 Search contrast readings met the tested thresholds. A quick Managed retry briefly left the prior dismissible notice beside the new results. Search controls were exercised in 48 offline journeys. Exact Work ui-redesign-models-images-qualification used receipt 83d48b2ff589a57f503d3b20d07faca52c4fa6db8cd5ac59cdb2d2adc26caeae and review e544c823dc24fc4c5039ba414e1c91215a024cd625ed5dd1ea091d878f368fea."
+    },
+    {
+      "artifact": "apps/desktop/src/renderer/features/models/tests/desktop-model-boundaries.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-models-images-qualification",
+      "criterionId": "inventory",
+      "id": "evidence-18",
+      "incrementId": "models-images",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T22:47:43Z",
+      "summary": "The local clients retained download progress after page changes and returned to the right workspace. They kept a refused start and a failed task out of completed inventory and allowed explicit retry. The renderer checks distinguished Desktop folders from Managed files and retained the selected record through validation, warnings and details. Fresh Desktop removal prompts left local files unchecked. A refusal retained the current choice, while dismissal cleared it. A record acknowledgement alone never confirmed file removal. Controlled tests covered denied access and a late reply for a replaced model. Both app renderers passed 336 checked states. Exact Work ui-redesign-models-images-qualification used receipt 83d48b2ff589a57f503d3b20d07faca52c4fa6db8cd5ac59cdb2d2adc26caeae and review e544c823dc24fc4c5039ba414e1c91215a024cd625ed5dd1ea091d878f368fea."
+    },
+    {
+      "artifact": "apps/desktop/src/renderer/features/models/tests/model-training-observation.unit.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-models-images-qualification",
+      "criterionId": "training",
+      "id": "evidence-19",
+      "incrementId": "models-images",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T22:47:44Z",
+      "summary": "Desktop retained all nine training profiles, compatible method and dataset choices, resource review, advanced options, scheduling and destination controls. Same-name model choices remained distinct without displaying local paths. Local fixtures continued observation after navigation and kept an unconfirmed stop separate from completion. A completed run stayed private until the user selected Save or Discard. Failed registration allowed a retry with the same output. At 320 pixels, the Stop refusal notice remained visible when the simulated run finished immediately afterward. These checks did not start live training. Setup and review passed 360 Desktop states. Exact Work ui-redesign-models-images-qualification used receipt 83d48b2ff589a57f503d3b20d07faca52c4fa6db8cd5ac59cdb2d2adc26caeae and review e544c823dc24fc4c5039ba414e1c91215a024cd625ed5dd1ea091d878f368fea."
+    },
+    {
+      "artifact": "apps/thin-client/src/features/image-generation/tests/image-http-storage.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-models-images-qualification",
+      "criterionId": "generation",
+      "id": "evidence-20",
+      "incrementId": "models-images",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T22:47:46Z",
+      "summary": "Each renderer kept its supported settings for image models, runtime, dependencies, references, prompts, samplers, seeds, size, scheduling and output. The local clients retained their drafts. Transport tests recovered the exact stored bytes and retried failed registration without copying or registering a second image. Corrupt previews, denied reads and refused cancellation stayed distinct from success. Desktop restored focus after enlarged preview, including a fallback when a focused thumbnail failed. All twelve compact four-image gallery checks reached the final item by keyboard and released all 48 temporary URLs. This included the previously clipped Classic Desktop gallery. The checks used synthetic image content. The two image suites passed 672 renderer states. Exact Work ui-redesign-models-images-qualification used receipt 83d48b2ff589a57f503d3b20d07faca52c4fa6db8cd5ac59cdb2d2adc26caeae and review e544c823dc24fc4c5039ba414e1c91215a024cd625ed5dd1ea091d878f368fea."
+    },
+    {
+      "artifact": "apps/thin-client/src/features/model-management/tests/model-reference-http.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-models-images-qualification",
+      "criterionId": "security-models",
+      "id": "evidence-21",
+      "incrementId": "models-images",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T22:47:47Z",
+      "summary": "The local tests used untrusted provider metadata, malformed references, denied actions, retired requests and foreign workspaces. Exact client and permission checks kept display changes separate from downloads, runtime setup, training and approvals. The active search page returned to Classic through the existing chooser. The renderer controls retained host-specific file behavior, explicit resource decisions and bounded diagnostics. Current automated evidence covers the tested local owners and fixture transports. Installed hosts, external providers, real workloads, model quality and hardware behavior need separate qualification. The six browser suites recorded no script errors or external requests. Exact Work ui-redesign-models-images-qualification used receipt 83d48b2ff589a57f503d3b20d07faca52c4fa6db8cd5ac59cdb2d2adc26caeae and review e544c823dc24fc4c5039ba414e1c91215a024cd625ed5dd1ea091d878f368fea."
     }
   ],
   "evidencePolicy": "control-plane-v1",
@@ -1563,6 +1618,42 @@
       "sequence": 64,
       "taskCompletionDigest": "ed2c36562778a1ccdc92ed39fddc47e5c5aff46dae655fa0fe3f5029b32c0389",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "881922644d8357ea3867d968a3c708053ee8324e6050d612a0d873fbcde55fbe",
+      "recordedAt": "2026-12-18T22:47:41Z",
+      "sequence": 65,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "08988833e7a3c4ccefac4fef64efa65b795059454c59a1cfad449e541ec382c5",
+      "recordedAt": "2026-12-18T22:47:43Z",
+      "sequence": 66,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "706146bcda7128424ccb399a94b51c5f7d041ca09bbe1b8dd0959d9129052441",
+      "recordedAt": "2026-12-18T22:47:44Z",
+      "sequence": 67,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "bff43a88480d79601d21b7b1d5f957fb756d3e997136409ddcce3b12572b713b",
+      "recordedAt": "2026-12-18T22:47:46Z",
+      "sequence": 68,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "4c11039f6730981f14c2f12e79282a0fab7f62eec87ac14760a15fac3da1ff46",
+      "recordedAt": "2026-12-18T22:47:47Z",
+      "sequence": 69,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "da5553607f2351420f36900a7d423b84a723ba5dd3c2b121a15c305790764207",
+      "recordedAt": "2026-12-18T22:48:10Z",
+      "sequence": 70,
+      "type": "increment-completed"
     }
   ],
   "increments": [
@@ -2446,7 +2537,7 @@
         }
       ],
       "allowPendingQualification": false,
-      "completedAt": null,
+      "completedAt": "2026-12-18T22:48:10Z",
       "completedChunks": [
         "model-search",
         "model-inventory",
@@ -2455,6 +2546,7 @@
         "generation-input",
         "generation-results"
       ],
+      "completionSummary": "After all six Models and Images tasks were complete, all five local criteria passed on one reviewed revision. The 15 registered checks and 449 cases across 39 related files covered renderer, transport and authorization behavior. Six offline suites exercised 1,752 states, including 60 forced-color journeys. The 584 Light and Dark control comparisons matched. The runs retained 80 screenshots. Twelve additional compact keyboard checks covered four-image galleries. The review retains the earlier Managed retry and refused Stop notice observations. Classic remains the default. Installed hosts, real model and hardware behavior and final qualification remain separate.",
       "deliverables": [
         "Find and save references (Find and manage models). Restyle task and provider filters, supported paging, results and selection details. Verify empty, rejected, stale and retry states. Saving a reference must not download files.",
         "Observe downloads and manage inventory (Find and manage models). Keep progress, metadata, validation, warnings, supported files and folder actions, record deletion and diagnostics distinct. Test cancellation, unavailable files and denied changes.",
@@ -2472,6 +2564,7 @@
       "id": "models-images",
       "number": 4,
       "objective": "Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports.",
+      "pendingCriteria": [],
       "plan": {
         "assumptions": [
           "Classic remains the initial default. The UI version switch and separate choice of Light or Dark keep the existing feature mounted.",
@@ -2640,7 +2733,7 @@
       ],
       "rollback": "Select Classic and restore affected list and workflow views. Keep current downloads, execution owners, task IDs, input and result references, cancellation and review states unchanged.",
       "startedAt": "2026-12-18T12:38:04Z",
-      "status": "verifying",
+      "status": "completed",
       "title": "Find models, train on Desktop and generate images",
       "verification": [
         "Run both host model feature suites plus Desktop training observation and image interaction tests. Compare finite fixtures for every supported configuration and unsuccessful result. Check narrow and wide search selection, command reachability, keyboard and image decoding.",
@@ -2837,7 +2930,7 @@
   },
   "schemaVersion": 1,
   "slug": "ui-redesign",
-  "status": "executing",
+  "status": "ready",
   "storyTaskTracking": {
     "revisions": [
       {
@@ -3029,5 +3122,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T21:53:07Z"
+  "updatedAt": "2026-12-18T22:48:10Z"
 }

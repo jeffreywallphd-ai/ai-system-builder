@@ -2,8 +2,8 @@
 
 # Desktop and Managed UI redesign Implementation Roadmap
 
-- Status: `executing`
-- Updated: `2026-12-18T21:53:07Z`
+- Status: `ready`
+- Updated: `2026-12-18T22:48:10Z`
 
 ## Objective
 
@@ -73,7 +73,7 @@ No high-level decision has been recorded.
 | 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `completed` |
 | 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `completed` |
 | 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `completed` |
-| 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `verifying` |
+| 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `completed` |
 | 5: Design assets and systems with focused Layers | Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path. | models-images | `pending` |
 | 6: Verify both clients and make the redesign the default | After current host parity is demonstrated, start users who have no explicit preference in Redesigned. Respect saved choices, retain Classic and prove a safe return path. | build-systems | `pending` |
 
@@ -263,7 +263,7 @@ Return the affected views to Classic without changing accepted tasks, transfer i
 ## Increment 4: Find models, train on Desktop and generate images
 
 - Id: `models-images`
-- Status: `verifying`
+- Status: `completed`
 - Dependencies: `data-context`
 
 Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports.
@@ -301,11 +301,11 @@ Task counts show implementation tracking. Technical qualification remains separa
 
 | Criterion | Qualification | Latest evidence |
 | --- | --- | --- |
-| `search`: Retain the supported ways to find models. Keep Desktop Find Models, Manage Models and Train Model. Keep Managed browse, results, server inventory, details, files and diagnostics. Do not expose Desktop training on Managed. Compare current host filters, search, result metadata, supported paging and selected details. Distinguish an unavailable lookup from empty results. An explicit save or download must use exactly the chosen model. | local | not recorded |
-| `inventory`: Keep lifecycle and ownership visible. Check queue, progress, return after navigation, supported retry, validation, warnings, detail and metadata controls on each host. Keep server files distinct from Desktop folders. Never describe record deletion as confirmed file removal. Preserve confirmation and unavailable actions. | local | not recorded |
-| `training`: Preserve Desktop training and review. Exercise all nine task configurations, compatible model and dataset choices, schedule, advanced controls, resource approval and supported destinations. Compare observation after leaving and returning, progress, cancellation, failure, private review and explicit save or discard. A refused stop cannot appear complete. Do not publish results automatically. | local | not recorded |
-| `generation`: Keep the image workflow and real previews. Exercise all existing model, runtime, reference, dependency, prompt, sampler, seed, dimension, schedule and output choices where supported. Keep the exact task and draft through navigation, cancellation and retry. Reopen a decoded result through the current artifact route. An unavailable runtime, corrupted result or failed save must not show false success or duplicate registration. | local | not recorded |
-| `security-models`: Preserve the boundary between viewing and executing. Use inert provider metadata and check invalid references, blocked operations, late replies and foreign workspaces. No automatic launch, transfer, setup or approval may follow a display change. Retain host-owned resource and path decisions, sanitized diagnostics and explicit consent in both versions. Verify rollback and document residual exposure. | local | not recorded |
+| `search`: Retain the supported ways to find models. Keep Desktop Find Models, Manage Models and Train Model. Keep Managed browse, results, server inventory, details, files and diagnostics. Do not expose Desktop training on Managed. Compare current host filters, search, result metadata, supported paging and selected details. Distinguish an unavailable lookup from empty results. An explicit save or download must use exactly the chosen model. | local | passed (test) |
+| `inventory`: Keep lifecycle and ownership visible. Check queue, progress, return after navigation, supported retry, validation, warnings, detail and metadata controls on each host. Keep server files distinct from Desktop folders. Never describe record deletion as confirmed file removal. Preserve confirmation and unavailable actions. | local | passed (test) |
+| `training`: Preserve Desktop training and review. Exercise all nine task configurations, compatible model and dataset choices, schedule, advanced controls, resource approval and supported destinations. Compare observation after leaving and returning, progress, cancellation, failure, private review and explicit save or discard. A refused stop cannot appear complete. Do not publish results automatically. | local | passed (test) |
+| `generation`: Keep the image workflow and real previews. Exercise all existing model, runtime, reference, dependency, prompt, sampler, seed, dimension, schedule and output choices where supported. Keep the exact task and draft through navigation, cancellation and retry. Reopen a decoded result through the current artifact route. An unavailable runtime, corrupted result or failed save must not show false success or duplicate registration. | local | passed (test) |
+| `security-models`: Preserve the boundary between viewing and executing. Use inert provider metadata and check invalid references, blocked operations, late replies and foreign workspaces. No automatic launch, transfer, setup or approval may follow a display change. Retain host-owned resource and path decisions, sanitized diagnostics and explicit consent in both versions. Verify rollback and document residual exposure. | local | passed (test) |
 
 ### Verification
 
