@@ -4,10 +4,10 @@ import { ThinClientPageDashboard } from "../features/page-dashboard/ThinClientPa
 export interface WorkspaceScopedPageProps { workspaceId: string; workspaceName: string; }
 export function ModelsPage({ workspaceId }: WorkspaceScopedPageProps) {
   return (
-    <section className="ui-stack ui-stack--sm">
+    <section className="models-page ui-stack ui-stack--sm">
       <PageDashboardHeader
         title="Model Management"
-        description="Find remote model references, manage model asset records, and train workspace models."
+        description="Find models, save references and manage the server inventory for this workspace."
         dashboard={
           <ThinClientPageDashboard kind="models" workspaceId={workspaceId} />
         }

@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useId } from "react";
 import { TermWithHint } from "../../../../../../modules/ui/shared/glossary";
 import { TransientNotificationPublisher } from "../../../../../../modules/ui/shared/notifications/TransientNotificationPublisher";
 import { ModalDialog } from "../../../../../../modules/ui/shared/components/ModalDialog";
@@ -22,22 +22,29 @@ function formatFileSize(sizeBytes: number): string {
 
 export function ModelManagementFeature({ client, workspaceId }: { client?: ModelManagementApiClient; workspaceId?: string; workspaceName?: string }) {
   const vm = useModelManagementFeature(client, workspaceId);
+  const resultsId = useId();
   const emptyBrowseMessage = vm.status === "No model results found.";
-  return <section className="ui-panel ui-panel--elevated ui-stack ui-stack--sm"><header className="ui-grid ui-grid--two"><h2>Models</h2><button className="ui-button" onClick={() => void vm.refreshInventory()} disabled={vm.inventoryLoading}>{vm.inventoryLoading ? "Refreshing..." : "Refresh"}</button></header>
+  return <section className="models-managed ui-panel ui-panel--elevated ui-stack ui-stack--sm"><header className="ui-grid ui-grid--two"><h2>Models</h2><button className="ui-button" onClick={() => void vm.refreshInventory()} disabled={vm.inventoryLoading}>{vm.inventoryLoading ? "Refreshing..." : "Refresh"}</button></header>
     <TransientNotificationPublisher message={vm.error} title="Models need attention" tone="error" source="Models" workspaceId={workspaceId} />
     <TransientNotificationPublisher message={!emptyBrowseMessage ? vm.status : undefined} title="Models updated" tone="success" source="Models" workspaceId={workspaceId} />
 
-    <section className="ui-stack ui-stack--sm"><h3>Browse models</h3>
-      <label className="ui-stack ui-stack--xs"><span className="ui-label"><TermWithHint termId="modelSearch">Search</TermWithHint></span><input className="ui-input" value={vm.query} placeholder="Search models" onChange={(e) => vm.setQuery(e.target.value)} /></label>
-      <label className="ui-stack ui-stack--xs"><span className="ui-label"><TermWithHint termId="provider">Provider</TermWithHint></span><select className="ui-input" value={vm.provider} onChange={(e) => vm.setProvider(e.target.value as "huggingface")}><option value="huggingface">Hugging Face</option></select></label>
+    <section className="model-catalog ui-stack ui-stack--sm"><h3>Browse models</h3>
+      <div className="ui-stack ui-stack--xs">
+        <span className="ui-label"><TermWithHint termId="modelSearch"><label htmlFor={`${resultsId}-query`}>Search</label></TermWithHint></span>
+        <input id={`${resultsId}-query`} className="ui-input" value={vm.query} placeholder="Search models" onChange={(e) => vm.setQuery(e.target.value)} />
+      </div>
+      <div className="ui-stack ui-stack--xs">
+        <span className="ui-label"><TermWithHint termId="provider"><label htmlFor={`${resultsId}-provider`}>Provider</label></TermWithHint></span>
+        <select id={`${resultsId}-provider`} className="ui-input" value={vm.provider} onChange={(e) => vm.setProvider(e.target.value as "huggingface")}><option value="huggingface">Hugging Face</option></select>
+      </div>
       <div className="ui-grid ui-grid--two"><button className="ui-button" onClick={() => void vm.browse()} disabled={vm.browsing}>Browse models</button><button className="ui-button" onClick={vm.clear} disabled={vm.loading}>Clear</button></div>
       {vm.query.trim().length === 0 ? <p className="ui-text-muted">Enter a search term to browse models.</p> : null}
     </section>
 
-    <section className="ui-stack ui-stack--sm"><h3>Browse results</h3>{emptyBrowseMessage ? <p className="ui-text-muted" role="status">{vm.status}</p> : null}<ul className="ui-stack ui-stack--sm">{vm.browseResults.map((m: ModelBrowseItem) => <li key={m.modelId} className="ui-panel ui-stack ui-stack--sm">
-      <header className="ui-grid ui-grid--two"><strong>{m.displayName}</strong><span>{m.modelId}</span></header>
+    <section className="model-results ui-stack ui-stack--sm"><h3>Browse results</h3>{emptyBrowseMessage ? <p className="ui-text-muted" role="status">{vm.status}</p> : null}<ul className="ui-stack ui-stack--sm">{vm.browseResults.map((m: ModelBrowseItem, index) => <li key={m.modelId} className="ui-panel ui-stack ui-stack--sm">
+      <header className="ui-grid ui-grid--two"><strong>{m.displayName}</strong><span id={`${resultsId}-${index}`}>{m.modelId}</span></header>
       <dl className="ui-grid ui-grid--two"><dt><TermWithHint termId="provider">Provider</TermWithHint></dt><dd>{m.provider}</dd><dt><TermWithHint termId="taskTags">Tasks</TermWithHint></dt><dd>{m.taskTags?.join(", ") || "n/a"}</dd><dt><TermWithHint termId="inference">Inference</TermWithHint></dt><dd>{m.inferenceMode || "n/a"}</dd></dl>
-      <div className="ui-grid ui-grid--two"><button className="ui-button" onClick={() => void vm.viewDetails(m.modelId)} disabled={vm.loading}>Details</button><button className="ui-button" onClick={() => void vm.saveReference(m)} disabled={vm.loading}>Save reference</button><button className="ui-button" onClick={() => void vm.download(m)} disabled={vm.loading}>{vm.downloadingModelId === m.modelId ? "Downloading..." : "Download"}</button></div>
+      <div className="ui-grid ui-grid--two"><button className="ui-button" aria-describedby={`${resultsId}-${index}`} onClick={() => void vm.viewDetails(m.modelId)} disabled={vm.loading}>Details</button><button className="ui-button" aria-describedby={`${resultsId}-${index}`} onClick={() => void vm.saveReference(m)} disabled={vm.loading}>Save reference</button><button className="ui-button" aria-describedby={`${resultsId}-${index}`} onClick={() => void vm.download(m)} disabled={vm.loading}>{vm.downloadingModelId === m.modelId ? "Downloading..." : "Download"}</button></div>
     </li>)}</ul></section>
 
     <section className="ui-stack ui-stack--sm"><h3>Server model inventory</h3>

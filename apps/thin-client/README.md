@@ -261,6 +261,15 @@ retried through public fetch. Public status reads retain their existing policy.
 
 ## Browser model action ownership
 
+Use explicit labels for Search and Provider. Their glossary buttons have
+separate names and leave the visible captions linked to their controls.
+
+Build > Models opens Model Management for the selected workspace. The page
+offers browsing, server inventory, model information and diagnostics. Each
+result uses its visible model ID as the accessible description for Details,
+Save reference and Download. These labels do not start requests or change
+the existing action names. Training workflows elsewhere remain independent.
+
 Model browsing and inventory reset when the workspace or API client changes. Old
 replies cannot refresh the previous workspace, replace the current file dialog or
 publish a completion. Reference saves, downloads and record deletion share one

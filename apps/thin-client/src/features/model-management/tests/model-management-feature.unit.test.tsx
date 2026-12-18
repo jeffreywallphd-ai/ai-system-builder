@@ -37,6 +37,39 @@ describe('ModelManagementFeature',()=>{
    expect(client.listModelFiles).not.toHaveBeenCalled(); expect(client.downloadModel).not.toHaveBeenCalled();
  });
 
+ it('identifies each browse action by the visible model ID without fetching details',async()=>{
+   const ids=['north/support','south/support'];
+   const client=fixtureClient({browseModels:vi.fn(async()=>({
+     models:ids.map(modelId=>({...support,modelId,displayName:'<em>Support</em>'})),
+   }))});
+   await renderFeature(client);
+   await search();
+   const fields = Array.from(container!.querySelectorAll<HTMLInputElement | HTMLSelectElement>(".model-catalog input, .model-catalog select"));
+   expect(fields.map(field => field.labels?.[0]?.textContent)).toEqual(["Search", "Provider"]);
+   for (const field of fields) {
+     const label = field.labels![0]!;
+     expect(label.control).toBe(field);
+     expect(label.querySelector("button")).toBeNull();
+     expect(label.closest(".ui-glossary-term")?.querySelector("button")?.type).toBe("button");
+   }
+   const results=container!.querySelectorAll('.model-results li');
+   expect(results).toHaveLength(2);
+   results.forEach((result,index)=>{
+     const identifier=result.querySelector('header > span')!;
+     expect(identifier.textContent).toBe(ids[index]);
+     expect(result.textContent).toContain('<em>Support</em>');
+     expect(result.querySelector('em')).toBeNull();
+     for(const label of ['Details','Save reference','Download']){
+       const action=button(label,result);
+       expect(document.getElementById(action.getAttribute('aria-describedby')!)).toBe(identifier);
+     }
+   });
+   expect(client.browseModels).toHaveBeenCalledTimes(1);
+   expect(client.getModelDetails).not.toHaveBeenCalled();
+   expect(client.downloadModel).not.toHaveBeenCalled();
+   expect(client.saveModelReference).not.toHaveBeenCalled();
+ });
+
  it('keeps real API failure content out of rendered diagnostics and notifications',async()=>{
    const warn=vi.spyOn(console,'warn').mockImplementation(()=>{});
    vi.stubGlobal('fetch',vi.fn(async(url:RequestInfo|URL)=>({status:String(url).endsWith('/model/list')?200:400,headers:{get:()=> 'application/json'},json:async()=>String(url).endsWith('/model/list')?{ok:true,value:{models:[]}}:{ok:false,error:{message:'private-api-provider-payload',code:'private-api-provider-code',details:{secret:'private-api-provider-detail'}}}})));
