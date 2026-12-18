@@ -15,7 +15,7 @@ The collapsed sidebar retains its own control and accessible application title.
 The `data-ui-theme` attribute is present on the shell only for Redesigned.
 Scope its Light and Dark tokens to navigation, the chooser portal,
 the workspace gate, Home, Settings, Managed Security, the Desktop runtime
-footer, notifications and the existing assistant and plan review portals. Label the active workspace while another choice is pending.
+footer, notifications, the assistant, plan and takeover consent portals, the revoke control and read-only saved summaries. Label the active workspace while another choice is pending.
 The gate pairs its original selection and creation areas at wide widths and
 stacks them when space is limited. Keep the same provider, authorization
 checks, Foundation assets option and current error messages. Keep
@@ -137,12 +137,21 @@ Use system foreground/background pairs. Do not opt out of forced colors or weake
 the accessibility audit. Source and selector tests check structure and state
 contracts; real host checks must still verify native painting, contrast and focus.
 
+## Automation consent and saved views
+
+Keep the existing consent dialog above other dialogs. Allow keyboard scrolling
+through the full permissions and keep Decline in initial focus. For a dirty
+draft, return focus to Cancel before offering the explicit save decision.
+Leave the current presentation owner in control of the saved view, its hidden
+staging wrapper and manual draft. Keep revoke reachable. Scope the saved
+System palette to its read-only summary and keep editor styles independent.
+
 ## Assistant drawer styles
 
 `components/assistant-drawer.css` styles the shared fixed portal below the shell
 header. It does not resize or remount Canvas/manual contents. The drawer owns
 its scroll regions and resize handle. Narrow windows use the available width.
-Only the drawer and its sharing and plan review dialogs inherit the current
+The drawer and its sharing and plan review dialogs inherit the current
 shell appearance across the portal boundary. Keep the nonmodal drawer separate
 from the explicit modal review of permissions or plans.
 Use the existing palette, spacing, focus and modal layers. Permission dialogs

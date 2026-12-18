@@ -89,6 +89,10 @@ test("stacks an out-of-flow consent dialog over an ordinary dialog and restores 
     assert.equal(consent.parentElement?.parentElement, document.body);
     assert.equal(app.querySelector("[role='dialog']"), null);
     assert.match(consent.textContent!, /Fixture workspace/);
+    const permissions = document.getElementById(consent.getAttribute("aria-describedby")!);
+    assert.ok(permissions && consent.contains(permissions));
+    assert.equal(permissions.tabIndex, 0);
+    assert.deepEqual([...permissions.querySelectorAll("code")].map(item => item.textContent), [id(6), id(7)]);
     const assetPermissions = consent.querySelector('[aria-label="Saved Asset views permitted"]');
     assert.ok(assetPermissions); assert.equal(assetPermissions.querySelectorAll("li").length, 3);
     const systemPermissions = consent.querySelector('[aria-label="Saved System views permitted"]');
@@ -185,6 +189,58 @@ test("Escape declines the exact request and returns focus without accepting it",
     assert.equal(document.querySelector("[role='dialog'] h2")?.textContent, "Late ordinary dialog");
     assert.equal(document.activeElement?.textContent, "Late dialog action");
     assert.deepEqual(declined, [target, next]);
+  } finally {
+    await act(async () => root.unmount());
+    controller.close();
+  }
+});
+
+test("a dirty draft focuses Cancel before an explicit save and keeps both decisions available", async () => {
+  const target = readUiControlAttempt({ hostIncarnationId: id(21), windowId: id(22), uiIncarnationId: id(23),
+    workspaceId: "example", requestId: id(24), attemptId: id(25) });
+  assert.ok(target);
+  const actions: string[] = [];
+  let dirty = true;
+  const controller = createWindowTakeoverController({
+    now: () => 0, readDraft: () => dirty ? {status: "dirty", save: async () => {actions.push("save"); dirty = false; return true;}} : {status: "clean"},
+    port: {
+      async accept(attempt) { actions.push("accept"); return {target: {...attempt, leaseId: id(28), generation: 1}, remainingMs: 2_000}; },
+      async ready(lease) { actions.push("ready"); return {target: lease, remainingMs: 2_000}; },
+      async revoke() { actions.push("revoke"); return true; },
+    },
+  });
+  const root = createRoot(document.getElementById("app")!);
+  const button = (label: string) => {
+    const item = [...document.querySelectorAll("button")].find(element => element.textContent === label);
+    assert.ok(item);
+    return item;
+  };
+  try {
+    await act(async () => root.render(<WindowTakeoverProvider control={{controller, registerDraft: () => () => {}}}>
+      <WindowTakeoverControls />
+    </WindowTakeoverProvider>));
+    for (const save of [false, true]) {
+      const attempt = save ? {...target, requestId: id(29), attemptId: id(30)} : target;
+      await act(async () => controller.update({target: attempt, status: "pending", agentSessionId: id(26), taskId: id(27), expiresAt: 1000}));
+      assert.equal(document.activeElement, button("Decline"));
+      const accept = button("Accept automation takeover");
+      await act(async () => {accept.focus(); accept.click();});
+      assert.equal(controller.getSnapshot().status, "confirm-save");
+      assert.equal(document.activeElement?.textContent, "Cancel takeover");
+      assert.equal(document.querySelectorAll('[role="region"] li').length, 6);
+      assert.equal(actions.length, 0);
+      if (!save) {
+        await act(async () => (document.activeElement as HTMLButtonElement).click());
+        assert.equal(controller.getSnapshot().status, "manual");
+        assert.deepEqual(actions.splice(0), ["revoke"]);
+      } else {
+        await act(async () => button("Save changes and accept takeover").click());
+        assert.equal(controller.getSnapshot().status, "active");
+        assert.deepEqual(actions, ["save", "accept", "ready"]);
+        await act(async () => button("Revoke automation takeover").click());
+        assert.equal(controller.getSnapshot().status, "manual");
+      }
+    }
   } finally {
     await act(async () => root.unmount());
     controller.close();

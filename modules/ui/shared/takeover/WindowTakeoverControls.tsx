@@ -1,4 +1,4 @@
-import { useEffect, useId } from "react";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { ModalDialog } from "../components/ModalDialog";
 import { useOptionalNotificationCenter } from "../notifications/NotificationProvider";
 import { RevokeWindowTakeoverButton, useWindowTakeover } from "./WindowTakeoverContext";
@@ -15,9 +15,14 @@ export function WindowTakeoverControls({ workspaceLabel }: { workspaceLabel?: st
   useEffect(() => {
     if (message) notify?.({ title: "Automation takeover", message, dedupeKey: "window-takeover-ended" });
   }, [message, notify]);
+  const decline = useRef<HTMLButtonElement>(null);
+  const save = state.status === "confirm-save";
+  useLayoutEffect(() => {
+    // Enter on Accept must not carry straight through to saving a draft.
+    if (save) decline.current?.focus();
+  }, [save]);
   if (!controller) return null;
   const prompt = state.status === "pending" || state.status === "confirm-save" ? state : undefined;
-  const save = prompt?.status === "confirm-save";
   return (
     <>
       <ModalDialog
@@ -30,11 +35,11 @@ export function WindowTakeoverControls({ workspaceLabel }: { workspaceLabel?: st
         bodyClassName="ui-window-takeover-consent"
       >
         {prompt ? <>
-          <div id={descriptionId} className="ui-stack ui-stack--sm">
+          <div key={prompt.status} id={descriptionId} role="region" aria-label="Requested permissions" tabIndex={0} className="ui-stack ui-stack--sm">
+            {save ? <p><strong>Save your draft before giving automation control of this window.</strong></p> : null}
             <p>Chat session <code>{prompt.request.agentSessionId}</code> requests control of this window.</p>
             <p>Task <code>{prompt.request.taskId}</code> in {workspaceLabel ?? prompt.request.target.workspaceId}.</p>
-            <p>{save ? "Save your draft before giving automation control of this window." :
-              "This lets the chat client show saved resources in this window. You can take back control at any time."}</p>
+            {!save ? <p>This lets the chat client show saved resources in this window. You can take back control at any time.</p> : null}
             <p>Permission: show saved systems, components, validation, runs, artifacts, Models, Data sources, dataset versions, accepted Data tasks, saved Context, accepted Context tasks and Context search summaries.
               Share only their identifiers and the current view with this chat client. This does not permit editing, importing, processing, saving or publishing data.</p>
             <p>Read-only saved Asset views:</p>
@@ -53,7 +58,7 @@ export function WindowTakeoverControls({ workspaceLabel }: { workspaceLabel?: st
             <p>Showing these views does not edit, build, test, publish, install or run a System. Model and Artifact read permissions still apply.</p>
           </div>
           <div className="ui-actions">
-            <button type="button" className="ui-button ui-button--outline" data-modal-initial-focus onClick={controller.revoke}>
+            <button type="button" className="ui-button ui-button--outline" ref={decline} data-modal-initial-focus onClick={controller.revoke}>
               {save ? "Cancel takeover" : "Decline"}
             </button>
             <button type="button" className="ui-button ui-button--primary" onClick={save ? controller.saveAndAccept : controller.accept}>

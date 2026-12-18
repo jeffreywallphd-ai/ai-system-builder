@@ -672,6 +672,8 @@
     --shell-page: #131317;
   }
 
+  .ui-shell[data-ui-theme]:has(.ui-window-saved-system:not([hidden]), .ui-window-resource),
+  .ui-shell[data-ui-theme] .ui-shell__main:has(.ui-window-saved-system:not([hidden]), .ui-window-resource),
   .ui-shell[data-ui-theme]:has(.ui-shell__content :is(.workspace-gate, .home-page, .settings-page, .security-page):not([inert] *)),
   .ui-shell[data-ui-theme] .ui-shell__main:has(.workspace-gate:not([inert] *)) {
     background: var(--shell-fill);
@@ -681,6 +683,9 @@
   .ui-shell[data-ui-theme="light"] :is(.workspace-gate, .home-page, .settings-page, .security-page, .ui-python-runtime-footer),
   .ui-shell[data-ui-theme="light"] :is(.ui-notification__panel, .ui-notification__toasts),
   :where(body):has(.ui-shell[data-ui-theme="light"]) > .ui-assistant-drawer,
+  .ui-shell[data-ui-theme="light"] :is(.ui-window-takeover-controls, .ui-window-resource),
+  .ui-shell[data-ui-theme="light"] .ui-window-saved-system:not([hidden]) > .ui-panel > :is(header, p, dl, section:not(.system-composition-preview)),
+  :where(body):has(.ui-shell[data-ui-theme="light"]) > .ui-window-takeover-consent-overlay > .ui-modal-dialog,
   :where(body):has(.ui-shell[data-ui-theme="light"]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)),
   .ui-version-dialog--light {
     color-scheme: light;
@@ -713,6 +718,9 @@
   .ui-shell[data-ui-theme="dark"] :is(.workspace-gate, .home-page, .settings-page, .security-page, .ui-python-runtime-footer),
   .ui-shell[data-ui-theme="dark"] :is(.ui-notification__panel, .ui-notification__toasts),
   :where(body):has(.ui-shell[data-ui-theme="dark"]) > .ui-assistant-drawer,
+  .ui-shell[data-ui-theme="dark"] :is(.ui-window-takeover-controls, .ui-window-resource),
+  .ui-shell[data-ui-theme="dark"] .ui-window-saved-system:not([hidden]) > .ui-panel > :is(header, p, dl, section:not(.system-composition-preview)),
+  :where(body):has(.ui-shell[data-ui-theme="dark"]) > .ui-window-takeover-consent-overlay > .ui-modal-dialog,
   :where(body):has(.ui-shell[data-ui-theme="dark"]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)),
   .ui-version-dialog--dark {
     color-scheme: dark;
@@ -745,6 +753,9 @@
   .ui-shell[data-ui-theme] :is(.workspace-gate, .home-page, .settings-page, .security-page, .ui-python-runtime-footer),
   .ui-shell[data-ui-theme] .ui-notification__panel,
   :where(body):has(.ui-shell[data-ui-theme]) > .ui-assistant-drawer,
+  .ui-shell[data-ui-theme] :is(.ui-window-takeover-controls, .ui-window-resource),
+  .ui-shell[data-ui-theme] .ui-window-saved-system:not([hidden]) > .ui-panel > :is(header, p, dl, section:not(.system-composition-preview)),
+  :where(body):has(.ui-shell[data-ui-theme]) > .ui-window-takeover-consent-overlay > .ui-modal-dialog,
   :where(body):has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.ui-assistant-plan-review, .ui-modal-dialog:has(> .ui-modal-body > .ui-assistant-sharing)),
   .ui-version-dialog:is(.ui-version-dialog--light, .ui-version-dialog--dark) {
     --color-focus-ring: var(--color-accent);
@@ -1413,4 +1424,199 @@
 .ui-shell[data-ui-theme] .workspace-gate .ui-glossary-hint__button:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
+}
+
+/* Keep the existing consent portal above ordinary dialogs. Only the permission
+   list scrolls when room is tight, leaving a visible way to refuse. */
+body:has(.ui-shell[data-ui-theme]) > .ui-window-takeover-consent-overlay {
+  padding: clamp(0.5rem, 2vw, var(--space-lg));
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-window-takeover-consent-overlay .ui-modal-dialog {
+  inline-size: min(43rem, 100%);
+  max-block-size: calc(100dvh - 2 * clamp(0.5rem, 2vw, var(--space-lg)));
+  border-radius: calc(var(--radius-md) + var(--space-2xs));
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-window-takeover-consent-overlay .ui-modal-header {
+  padding: var(--space-md);
+  background: var(--color-bg-panel);
+  border-color: var(--color-border-soft);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-window-takeover-consent-overlay h2 {
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.015em;
+}
+
+body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent {
+  padding: 0;
+  gap: 0;
+}
+
+body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent > [role="region"] {
+  overflow: auto;
+  min-block-size: 4rem;
+  padding: var(--space-md);
+  gap: var(--space-sm);
+  line-height: 1.5;
+}
+
+body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent :is(p, ul) {
+  margin: 0;
+}
+
+body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent ul {
+  padding: var(--space-sm) var(--space-md);
+  padding-inline-start: calc(var(--space-md) + 1em);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent p:has(+ ul) {
+  font-weight: 600;
+}
+
+body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent > .ui-actions {
+  flex-shrink: 0;
+  justify-content: end;
+  padding: var(--space-sm) var(--space-md);
+  border-block-start: 1px solid var(--color-border-soft);
+}
+
+/* Both hosts mount revoke next to a different shell child. Reserve room
+   below the last item so keyboard users can reveal it above the bar. */
+html:has(.ui-shell[data-ui-theme] .ui-window-takeover-controls) {
+  scroll-padding-block-end: 8rem;
+}
+
+.ui-shell[data-ui-theme]:has(.ui-window-takeover-controls) .ui-shell__main {
+  padding-block-end: 8rem;
+}
+
+.ui-shell[data-ui-theme] .ui-window-takeover-controls {
+  padding: var(--space-xs);
+  gap: var(--space-xs);
+  border-inline-start: 0.25rem solid var(--color-accent);
+  border-radius: calc(var(--radius-md) + var(--space-2xs));
+  max-block-size: calc(100dvh - 2 * var(--space-md));
+  overflow: auto;
+}
+
+.ui-shell[data-ui-theme] .ui-window-takeover-controls .ui-button,
+body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent .ui-button {
+  min-block-size: 2.5rem;
+  block-size: auto;
+  transition: none;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-window-takeover-consent-overlay :is(button, [role="region"]):focus-visible,
+.ui-shell[data-ui-theme] .ui-window-takeover-controls button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent > [role="region"]:focus-visible {
+  outline-offset: -3px;
+}
+
+.ui-shell[data-ui-theme] .ui-window-resource {
+  display: grid;
+  gap: var(--space-sm);
+  overflow-wrap: anywhere;
+  padding: var(--space-lg);
+  border-color: var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .ui-window-resource :is(h2, p) {
+  margin: 0;
+}
+
+.ui-shell[data-ui-theme] .ui-window-saved-system:not([hidden]) > .ui-panel > :is(header, p, dl, section:not(.system-composition-preview)) {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  overflow-wrap: anywhere;
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .ui-window-saved-system:not([hidden]) > .ui-panel > header.ui-panel__section-header {
+  background: var(--color-bg-subtle);
+  border-color: var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .ui-window-saved-system > .ui-panel > dl,
+.ui-shell[data-ui-theme] .ui-window-saved-system > .ui-panel > section:not(.system-composition-preview) > dl {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .ui-window-saved-system > .ui-panel > :is(dl, section:not(.system-composition-preview)) dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.ui-shell[data-ui-theme] .ui-window-saved-system:not([hidden]) > .ui-panel > section:not(.system-composition-preview) pre {
+  white-space: pre-wrap;
+}
+
+/* Let the shared system palette distinguish available and disabled controls. */
+@media (forced-colors: none) {
+  body:has(.ui-shell[data-ui-theme]) > .ui-window-takeover-consent-overlay .ui-modal-close {
+    background: var(--color-bg-panel);
+    color: var(--color-text-primary);
+    border-color: var(--color-border);
+  }
+
+  .ui-shell[data-ui-theme] .ui-window-takeover-controls .ui-button,
+  body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent .ui-button {
+    border-color: var(--color-border);
+    color: var(--color-text-primary);
+    background: var(--color-bg-panel);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent .ui-button--primary {
+    color: var(--color-text-inverse);
+    background: var(--color-bg-accent);
+    border-color: var(--color-bg-accent);
+  }
+
+  .ui-shell[data-ui-theme] .ui-window-takeover-controls button:hover,
+  body:has(.ui-shell[data-ui-theme]) > .ui-window-takeover-consent-overlay button:hover {
+    background: var(--color-bg-hover);
+    border-color: var(--color-accent);
+    color: var(--color-text-primary);
+  }
+}
+
+@media (max-width: 32rem), (max-height: 28rem) {
+  .ui-shell[data-ui-theme] .ui-window-takeover-controls {
+    inset-inline-start: var(--space-xs);
+    inset-block-end: var(--space-xs);
+    max-inline-size: calc(100% - 2 * var(--space-xs));
+    padding: var(--space-xs);
+    gap: var(--space-2xs);
+    font-size: var(--font-size-sm);
+  }
+
+  .ui-shell[data-ui-theme] .ui-window-takeover-controls .ui-button {
+    flex: auto;
+    font-size: inherit;
+  }
+}
+
+@media (max-width: 32rem) {
+  body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent > .ui-actions .ui-button {
+    inline-size: 100%;
+  }
+}
+
+@media (max-height: 28rem) {
+  body:has(.ui-shell[data-ui-theme]) > .ui-window-takeover-consent-overlay .ui-modal-header,
+  body:has(.ui-shell[data-ui-theme]) .ui-window-takeover-consent > .ui-actions {
+    padding: var(--space-xs) var(--space-sm);
+  }
 }

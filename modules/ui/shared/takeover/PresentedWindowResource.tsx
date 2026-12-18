@@ -12,7 +12,7 @@ export function PresentedWindowResource({ intent, detail, elementRef }: {
   const resourceId = "modelRecordId" in intent ? intent.modelRecordId : "reference" in intent ? intent.reference.contextId : "runId" in intent ? intent.runId :
     "artifactId" in intent ? intent.artifactId : "versionId" in intent ? intent.versionId : intent.taskId;
   return (
-    <section ref={elementRef} className="ui-panel ui-panel--compact" aria-label="Resource shown by automation">
+    <section ref={elementRef} className="ui-panel ui-panel--compact ui-window-resource" aria-label="Resource shown by automation">
       <h2>{detail.title}</h2>
       {detail.summary ? <p>{detail.summary}</p> : null}
       <code>{resourceId}</code>

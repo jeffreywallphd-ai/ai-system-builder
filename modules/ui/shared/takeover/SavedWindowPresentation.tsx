@@ -25,7 +25,7 @@ function StagedView({view, active, staging}: {
   // stage must not look like a replacement read or retire that presentation.
   const systemView = useMemo(() => isSavedSystemWindowContents(contents) ? {...view, contents} : undefined, [view, contents]);
   const assetView = useMemo(() => !isSavedSystemWindowContents(contents) ? {...view, contents} : undefined, [view, contents]);
-  return <div ref={attach} hidden={!active} inert={!active || undefined} aria-label="Saved view shown by automation">
+  return <div ref={attach} className={systemView ? "ui-window-saved-system" : undefined} hidden={!active} inert={!active || undefined} aria-label="Saved view shown by automation">
     <NativeViewBoundary onUnavailable={unavailable}>{systemView
       ? <NativeSystemWindow view={systemView} onReady={ready} onUnavailable={unavailable}/>
       : assetView ? <NativeAssetWindow view={assetView} onReady={ready} onUnavailable={unavailable}/> : null}</NativeViewBoundary>
