@@ -24,10 +24,32 @@ checks the installed interpreter binaries. The extraction and virtual
 environment live under `.local-codex/desktop-prerequisites`.
 Other platforms need a compatible Python with `venv` and `pip` already installed.
 
-The setup lock serializes writes across launchers. A normal failure releases the
-lock. After a forced stop, confirm the setup processes have exited, then remove
-only the empty `setup.lock` directory in that checkout and retry. Setup publishes
-a worker only after its installed dependencies pass the check.
+The prerequisite owner holds one operating-system lock per local checkout. If
+its launching console closes during setup, the original owner finishes in the
+background. A retry reports that setup is still running while that owner can
+write. Run `npm run dev:desktop` again after setup finishes. Forge starts only
+from the foreground launcher that received a completed setup result. Each
+installer keeps its existing timeout. At that limit, setup requests a hard stop
+of the original installer command and preserves any uncertainty about its children.
+
+The regular `setup.lock` file is part of this mechanism. It remains after a
+successful setup. Its presence alone does not prevent startup. If the setup
+owner itself stops during an installer and cannot record its completion, the
+launcher reports that the installer status is uncertain and preserves its staged
+files. After confirming
+that all setup and installer processes for the checkout have exited, remove only
+the `setup.installing` marker, then retry. Keep the regular `setup.lock` file. If an older version left a `setup.lock` directory, confirm all setup and
+installer processes have exited and remove only that empty directory. Keep the
+worker environment and other setup files in place. Setup publishes a worker
+only after its installed dependencies pass the check. The recovery guarantee covers
+interruption of a running process on a local filesystem.
+
+To return to an older launcher, first verify that all original setup and
+installer processes for this checkout have exited. Resolve any pending
+`setup.installing` marker using the procedure above. Confirm that the remaining
+`setup.lock` is a regular, empty file at the exact setup location before
+removing it for the older launcher. Keep any unrecognized setup files for
+inspection. Ordinary retries keep the lock file in place.
 
 The Desktop host checks the selected worker script and its Python environment
 before opening the application shell.

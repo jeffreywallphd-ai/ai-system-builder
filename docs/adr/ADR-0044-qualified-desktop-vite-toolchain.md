@@ -27,6 +27,12 @@ Electron's approved installer with the checksums bundled in the locked
 package. It then verifies the selected Python environment and hands that
 command to the Desktop main process. The bootstrap owns development setup and
 keeps the existing Forge packaging and renderer boundaries.
+A hidden prerequisite owner holds a checkout-scoped native lock through setup.
+It can finish its bounded work after the foreground launcher exits. Forge still
+starts from the foreground launcher after a successful setup handoff. A durable
+marker prevents a new setup when the original owner stopped before it recorded
+installer completion. See the [Desktop setup guide](../../dev-tools/scripts/bootstrap/README.md)
+for local recovery.
 
 Build one self-contained CJS main and two independent, single-file CJS preloads.
 Keep product and published-runtime renderers separate, with relative packaged

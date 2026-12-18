@@ -1,6 +1,6 @@
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createWriteStream, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, createWriteStream, fstatSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -22,23 +22,114 @@ export function requireCheckoutDirectory(directory) {
   }
 }
 
+const SETUP_LOCK_CONTENDED = "Another Desktop setup is running or finishing in the background. Wait for it to finish, then retry.";
+const SETUP_LOCK_LEGACY = "An older Desktop setup lock is present. Confirm there are no setup or installer processes, remove only the empty setup.lock directory, then retry.";
+const SETUP_LOCK_UNCONFIRMED = "An earlier Desktop setup ended during an installer. Confirm the setup and its installers have stopped before clearing the setup.installing marker and retrying.";
+const SETUP_LOCK_UNAVAILABLE = "The checkout's Desktop setup lock could not be verified. Use a writable local checkout that supports file locking.";
+const SETUP_LOCK_RUNTIME_UNAVAILABLE = "Desktop setup requires the built-in SQLite module from Node 24. Check the Node installation and retry.";
+
+function requireSetupLockPaths(lock) {
+  const main = lstatSync(lock, { throwIfNoEntry: false });
+  if (main?.isDirectory()) throw new DesktopPrerequisiteFailure(SETUP_LOCK_LEGACY);
+  if (main && (!main.isFile() || main.nlink !== 1 || main.size !== 0)) {
+    throw new DesktopPrerequisiteFailure(SETUP_LOCK_UNAVAILABLE);
+  }
+  // This is an empty, lock-only SQLite handle. Existing shared or rollback
+  // sidecars are foreign inputs, so refuse before SQLite can recover them.
+  for (const suffix of ["-wal", "-shm", "-journal"]) {
+    if (lstatSync(`${lock}${suffix}`, { throwIfNoEntry: false })) throw new DesktopPrerequisiteFailure(SETUP_LOCK_UNAVAILABLE);
+  }
+}
+
+function setupInstallers(marker) {
+  let active;
+  function begin() {
+    if (active) throw new DesktopPrerequisiteFailure(SETUP_LOCK_UNCONFIRMED);
+    // The native lock serializes marker creation and removal. Flush the
+    // exact newly created marker before letting the external installer enter.
+    const file = openSync(marker, "wx", 0o600);
+    try {
+      active = fstatSync(file, { bigint: true });
+      if (!active.isFile() || active.ino <= 0n || active.nlink !== 1n || active.size !== 0n) {
+        throw new DesktopPrerequisiteFailure(SETUP_LOCK_UNAVAILABLE);
+      }
+      fsyncSync(file);
+    } finally {
+      closeSync(file);
+    }
+  }
+  function finish() {
+    const current = lstatSync(marker, { bigint: true, throwIfNoEntry: false });
+    if (!active || !current?.isFile() || current.dev !== active.dev || current.ino !== active.ino ||
+        current.nlink !== 1n || current.size !== 0n) {
+      throw new DesktopPrerequisiteFailure(SETUP_LOCK_UNCONFIRMED);
+    }
+    unlinkSync(marker);
+    active = undefined;
+  }
+  return Object.freeze({
+    isUnconfirmed() { return active !== undefined; },
+    spawnSync(command, args, options) {
+      begin();
+      const child = spawnSync(command, args, { ...options, killSignal: "SIGKILL" });
+      if ((!child.error && Number.isInteger(child.status) && child.signal === null) ||
+          (child.pid === 0 && child.error?.code === "ENOENT")) finish();
+      return child;
+    },
+    execFile(command, args, options, callback) {
+      begin();
+      return execFile(command, args, { ...options, killSignal: "SIGKILL" }, (error, stdout, stderr) => {
+        try {
+          if (!error || (Number.isInteger(error.code) && !error.killed && !error.signal) || error.code === "ENOENT") finish();
+        } catch (fenceError) {
+          callback(fenceError, stdout, stderr);
+          return;
+        }
+        callback(error, stdout, stderr);
+      });
+    },
+  });
+}
+
 export async function withDesktopSetupLock(root, prepare) {
   const local = path.join(root, ".local-codex");
   requireCheckoutDirectory(local);
   const home = path.join(local, "desktop-prerequisites");
   requireCheckoutDirectory(home);
   const lock = path.join(home, "setup.lock");
+  const marker = path.join(home, "setup.installing");
+  // Import only after the launcher verifies the required Node version.
+  let DatabaseSync;
   try {
-    mkdirSync(lock);
-  } catch (error) {
-    if (error?.code !== "EEXIST") throw error;
-    throw new DesktopPrerequisiteFailure("Another Desktop setup is running. If setup was interrupted, close any setup processes and remove the empty .local-codex/desktop-prerequisites/setup.lock directory before retrying.");
+    ({ DatabaseSync } = await import("node:sqlite"));
+  } catch {
+    throw new DesktopPrerequisiteFailure(SETUP_LOCK_RUNTIME_UNAVAILABLE);
   }
+  let database;
   try {
-    return await prepare(home);
+    try {
+      requireSetupLockPaths(lock);
+      database = new DatabaseSync(lock, { timeout: 0 });
+      // MEMORY mode avoids a file journal even when the process exits during
+      // a transaction. No schema, pages, or other SQLite state are written.
+      const { journal_mode: journalMode } = database.prepare("PRAGMA journal_mode = MEMORY").get();
+      if (journalMode !== "memory") throw new DesktopPrerequisiteFailure(SETUP_LOCK_UNAVAILABLE);
+      database.exec("BEGIN EXCLUSIVE");
+      requireSetupLockPaths(lock);
+      if (lstatSync(marker, { throwIfNoEntry: false })) throw new DesktopPrerequisiteFailure(SETUP_LOCK_UNCONFIRMED);
+    } catch (error) {
+      if (error instanceof DesktopPrerequisiteFailure) throw error;
+      // SQLite's SQLITE_BUSY result means another connection holds the lock.
+      throw new DesktopPrerequisiteFailure(error?.errcode === 5 ? SETUP_LOCK_CONTENDED : SETUP_LOCK_UNAVAILABLE);
+    }
+    const installers = setupInstallers(marker);
+    try {
+      return await prepare(home, installers);
+    } finally {
+      if (installers.isUnconfirmed()) throw new DesktopPrerequisiteFailure(SETUP_LOCK_UNCONFIRMED);
+    }
   } finally {
-    // The directory itself is the exclusive claim. Never remove its contents.
-    rmdirSync(lock);
+    database?.close();
   }
 }
 
@@ -68,8 +159,8 @@ export function windowsPythonArtifact(platform = process.platform, arch = proces
   return platform === artifact.platform && arch === artifact.arch ? artifact : undefined;
 }
 
-function run(command, args, options) {
-  const result = spawnSync(command, args, { ...options, stdio: "ignore", timeout: SETUP_TIMEOUT, windowsHide: true });
+function run(command, args, options, runCommand = spawnSync) {
+  const result = runCommand(command, args, { ...options, stdio: "ignore", timeout: SETUP_TIMEOUT, windowsHide: true });
   return result.status === 0 && !result.error;
 }
 
@@ -83,7 +174,7 @@ function portableBinariesMatch(directory, specification) {
     });
 }
 
-async function installPortablePython({ home, env, platform, arch }) {
+async function installPortablePython({ home, env, platform, arch, installers, report }) {
   const specification = windowsPythonArtifact(platform, arch);
   if (!specification) {
     throw new DesktopPrerequisiteFailure("Install a compatible Python 3.10–3.14 interpreter with venv and pip, then retry. Automatic Python setup is available for Windows x64.");
@@ -100,11 +191,11 @@ async function installPortablePython({ home, env, platform, arch }) {
 
   const stage = mkdtempSync(path.join(home, "python-download-"));
   try {
-    console.log("Installing the approved portable Python runtime.");
+    report("Installing the approved portable Python runtime.");
     const archive = path.join(stage, "python.nupkg");
     await downloadVerifiedPythonArchive(specification, archive);
     const tar = path.join(env.SystemRoot ?? env.SYSTEMROOT ?? "C:\\Windows", "System32", "tar.exe");
-    if (!run(tar, ["-xf", archive, "-C", stage, "tools"], { env })) {
+    if (!run(tar, ["-xf", archive, "-C", stage, "tools"], { env }, installers?.spawnSync)) {
       throw new DesktopPrerequisiteFailure("Windows could not extract the verified Python package.");
     }
     const tools = path.join(stage, "tools");
@@ -116,7 +207,8 @@ async function installPortablePython({ home, env, platform, arch }) {
     renameSync(tools, base);
     return interpreter;
   } finally {
-    rmSync(stage, { recursive: true, force: true });
+    // A timed-out extractor can still own descendants writing this stage.
+    if (!installers?.isUnconfirmed()) rmSync(stage, { recursive: true, force: true });
   }
 }
 
@@ -145,7 +237,8 @@ function readActiveWorker(home, platform, configuredSource) {
     lstatSync(executable, { throwIfNoEntry: false })?.isFile() ? executable : undefined;
 }
 
-export async function prepareDesktopPython({ home, launch, env, platform = process.platform, arch = process.arch }, runtime) {
+export async function prepareDesktopPython({ home, launch, env, platform = process.platform, arch = process.arch,
+  installers, report = console.log }, runtime) {
   const { command, cwd } = launch;
   const check = command => runtime.check({ command, cwd, env });
   const configured = Boolean(env.PYTHON_RUNTIME_COMMAND?.trim());
@@ -164,15 +257,15 @@ export async function prepareDesktopPython({ home, launch, env, platform = proce
     if (configured) {
       throw new DesktopPrerequisiteFailure("The configured Python command is missing or unsupported. Choose a supported interpreter or remove the override, then retry.");
     }
-    base = await installPortablePython({ home, env, platform, arch });
+    base = await installPortablePython({ home, env, platform, arch, installers, report });
   }
   const directory = mkdtempSync(path.join(home, "worker-"));
   const executable = workerExecutable(directory, platform);
   const pointer = path.join(home, path.basename(directory) + ".active");
   let verified = false;
   try {
-    console.log("Preparing the Python worker packages in the checkout.");
-    if (!run(base, ["-I", "-B", "-m", "venv", "--copies", directory], { cwd, env })) {
+    report("Preparing the Python worker packages in the checkout.");
+    if (!run(base, ["-I", "-B", "-m", "venv", "--copies", directory], { cwd, env }, installers?.spawnSync)) {
       throw new DesktopPrerequisiteFailure("Python could not create the checkout-local worker environment. Make sure the selected interpreter includes venv and pip.");
     }
     try {
@@ -187,7 +280,10 @@ export async function prepareDesktopPython({ home, launch, env, platform = proce
     verified = true;
     return executable;
   } finally {
-    rmSync(pointer, { force: true });
-    if (!verified) rmSync(directory, { recursive: true, force: true });
+    // Leave the exact provisional output when a subprocess cannot prove it stopped.
+    if (!installers?.isUnconfirmed()) {
+      rmSync(pointer, { force: true });
+      if (!verified) rmSync(directory, { recursive: true, force: true });
+    }
   }
 }
