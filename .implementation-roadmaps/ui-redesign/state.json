@@ -570,6 +570,39 @@
         "reviewDigest": "9e784cef0e3863876b6b906afdd999a52fecb2373a3f2577a555dcf5a18f575a",
         "workId": "ui-redesign-dataset-approval"
       }
+    },
+    {
+      "areas": [
+        "Manual Markdown entry, line count, review, save and discard",
+        "Source choice, cleaning, summary controls, unavailable models and safe preview",
+        "Keyboard navigation and return to the exact source in Data Management"
+      ],
+      "chunkId": "context-packs",
+      "completedAt": "2026-12-18T10:01:44Z",
+      "criteriaIds": [
+        "context",
+        "security-content"
+      ],
+      "documentation": [
+        "Updated the shared styling guide, desktop styling decision and context pack. Both hosts retain the original three mounted panels, data clients and action owners."
+      ],
+      "feedbackAddressed": [],
+      "id": "data-context-context-packs",
+      "incrementId": "data-context",
+      "summary": "Context Packs now uses the same dashboard, spacing and tab layout as Data Management. Both manual Markdown entry and source-based preparation retain the current selections and draft across appearance changes.",
+      "tests": [
+        "All six scoped checks passed. A separate run across 16 local files passed 321 tests, including both Context connections and their temporary storage. These checks exercised explicit review, save, discard, rejection, task cleanup and source navigation.",
+        "View source opens the exact item in Data Management when the host provides that action. Desktop retains the original Artifact Browser download action. Managed retains its existing preview. There is no additional download action in Context.",
+        "Hidden Chrome completed 48 journeys and 240 states on Desktop and Managed at widths from 320 to 1660 pixels. The tests covered Classic, Light, Dark and 12 forced-color journeys. A compact screenshot exposed misaligned dashboard counts. The corrected layout passed the added alignment check and all 80 Light and Dark geometry pairs matched.",
+        "The same editor and draft survived version and tab changes. The unavailable-model path retained the selected source without a request to download or substitute a model. The browser reported no external requests or errors.",
+        "These are local renderer and controlled-client results. The earlier trained runtime comparison remains unresolved. Installed apps, external providers, live workers, database management and parent qualification remain separate."
+      ],
+      "title": "Author manual and source packs",
+      "workProof": {
+        "receiptDigest": "90aa944029f9ec04528c24a74d30bcc705156f2535c9608356185f87e5183f2b",
+        "reviewDigest": "f99bea44792e437d08e06deea042de94f80768573451f413b34a8fa383cc194f",
+        "workId": "ui-redesign-context-packs"
+      }
     }
   ],
   "completion": null,
@@ -1133,6 +1166,13 @@
       "recordedAt": "2026-12-18T08:35:54Z",
       "sequence": 46,
       "taskCompletionDigest": "ad1857910fa7db22d372fc7fa15cbf7c0b4a5c98b2dd58d1c8558e21e000fb6c",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "b1527cb119f26bdb599fdc648ad2ab79dbdb5e845de8e457e658a719b6783a9a",
+      "recordedAt": "2026-12-18T10:01:44Z",
+      "sequence": 47,
+      "taskCompletionDigest": "b7e10cd22b6a082f98a9be68e39535336450da72824176f36aa41ca26f78ab19",
       "type": "chunk-recorded"
     }
   ],
@@ -1723,7 +1763,8 @@
         "remote-inputs",
         "artifact-browser",
         "dataset-intent",
-        "dataset-approval"
+        "dataset-approval",
+        "context-packs"
       ],
       "deliverables": [
         "Upload and resume files (Acquire and inspect artifacts). Exercise single and multi-file selection, bounded progress, interruption, resume, cancel and retry. Preserve the selected source on failure and completed activity on success.",
@@ -2381,5 +2422,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T08:35:54Z"
+  "updatedAt": "2026-12-18T10:01:44Z"
 }
