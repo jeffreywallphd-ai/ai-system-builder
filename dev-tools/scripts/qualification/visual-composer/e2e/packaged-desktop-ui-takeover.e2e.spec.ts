@@ -187,7 +187,10 @@ async function withModelsPageLoading(app: ElectronApplication, page: Page, exerc
         resume = undefined;
       };
       deadline = setTimeout(release, 15_000);
-      requests.onBeforeRequest({ urls: ["file:///*"] }, (details, callback) => {
+      requests.onBeforeRequest({ urls: ["file:///*"] }, (
+        details: Electron.OnBeforeRequestListenerDetails,
+        callback: (response: Electron.CallbackResponse) => void,
+      ) => {
         if (details.webContentsId === contents.id && details.url.startsWith(assetPrefix) &&
             /^ModelsPage-[a-zA-Z0-9_-]+\.js$/.test(details.url.slice(assetPrefix.length)) && !resume) {
           resume = callback;
@@ -198,7 +201,8 @@ async function withModelsPageLoading(app: ElectronApplication, page: Page, exerc
     try {
       await page.getByRole("button", { name: "Models", exact: true }).click();
       await expect.poll(() => gate.evaluate(probe => probe.held())).toBe(true);
-      await expect(page.getByRole("status", { name: "Page loading", exact: true })).toBeVisible();
+      await expect(page.getByRole("status", { name: "Page loading", exact: true }),
+        "Loading is visible before the first saved reveal.").toBeVisible();
       await exercise();
       expect(await gate.evaluate(probe => probe.held()), "The module stayed held through the measured revokes.").toBe(true);
     } finally {
@@ -301,13 +305,15 @@ test("a real paired client presents a saved Windows resource and the user revoke
     expect(contested).toEqual({ ok: false, code: "headless.operation-capacity" });
     expect(readHeadlessWindowResult(await call(secondAgent, "aisb_window_context", { target: lease })))
       .toEqual({ ok: false, code: "headless.forbidden" });
-    const panel = page.getByRole("region", { name: "Resource shown by automation", exact: true });
+    const panel = page.getByRole("region", { name: "Saved System composition", exact: true });
+    const savedHeading = panel.filter({has: page.getByText(saved!.revisionId, {exact: true})})
+      .getByRole("heading", { name: "Saved System composition: Saved before takeover", exact: true });
     const effect = { target: lease, commandId: randomUUID(), intent: {
       action: "open-system", systemId: saved!.systemId, revisionId: saved!.revisionId,
     } };
     const submit = () => call(agent, "aisb_present_in_window", effect).then(readHeadlessWindowResult);
     expect((await submit()).ok).toBe(true);
-    await expect(panel.getByRole("heading", { name: "Saved before takeover", exact: true })).toBeVisible();
+    await expect(savedHeading).toBeVisible();
     await expect.poll(async () => {
       const result = await submit();
       return result.ok && result.value.kind === "command" ? result.value.receipt.status : undefined;
@@ -341,6 +347,8 @@ test("a real paired client presents a saved Windows resource and the user revoke
     const loadingRevokeTimes: number[] = [];
     const warmEffect = { action: "open-system", systemId: saved!.systemId, revisionId: saved!.revisionId };
     const windowTarget = listed.value.windows[0];
+    const manualWorkspace = page.locator('[aria-label="Manual workspace"]');
+    const loadingSurface = manualWorkspace.locator('[role="status"][aria-label="Page loading"]');
     const mainLayout = () => page.locator(".ui-shell__main").evaluate(element => {
       const { x, y, width, height } = element.getBoundingClientRect();
       return { x, y, width, height };
@@ -350,6 +358,9 @@ test("a real paired client presents a saved Windows resource and the user revoke
       // through the 60-second retry window. Exercise normal admission
       // without bypassing retention or extending the workload's time limit.
       if (index > 0 && index % 30 === 0) await new Promise(resolve => setTimeout(resolve, 61_000));
+      if (mode === "loading") {
+        await expect(loadingSurface, "The manual route is still loading before presenting the saved view.").toBeVisible();
+      }
       const modalSample = mode === "dialog";
       const preview = page.getByRole("dialog", { name: "Saved before takeover UI preview", exact: true });
       if (modalSample) {
@@ -382,12 +393,23 @@ test("a real paired client presents a saved Windows resource and the user revoke
         target: active, commandId: randomUUID(), intent: warmEffect,
       }));
       expect(command.ok).toBe(true);
-      await expect(panel.getByRole("heading", { name: "Saved before takeover", exact: true })).toBeVisible();
+      await expect(savedHeading).toBeVisible();
       (mode === "loading" ? loadingRevealTimes : revealTimes).push(performance.now() - started);
-      if (mode === "loading") await expect(page.getByRole("status", { name: "Page loading", exact: true })).toBeVisible();
+      if (mode === "loading") {
+        // The manual route stays mounted while the saved view suspends it.
+        await expect(loadingSurface, "The loading page remains attached behind the saved view.").toBeAttached();
+        await expect(loadingSurface).toBeHidden();
+        await expect(manualWorkspace).toHaveAttribute("aria-hidden", "true");
+        await expect(manualWorkspace).toHaveJSProperty("inert", true);
+      }
       const restored = await measureRevocation(page, modalSample);
       revokeTimes.push(restored);
-      if (mode === "loading") loadingRevokeTimes.push(restored);
+      if (mode === "loading") {
+        loadingRevokeTimes.push(restored);
+        await expect(loadingSurface, "Revocation restores the still-loading manual page.").toBeVisible();
+        await expect(manualWorkspace).not.toHaveAttribute("aria-hidden", "true");
+        await expect(manualWorkspace).toHaveJSProperty("inert", false);
+      }
       await expect(panel).toHaveCount(0);
       if (modalSample) {
         modalRevokeTimes.push(restored);

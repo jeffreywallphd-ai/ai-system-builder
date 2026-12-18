@@ -94,6 +94,10 @@
       "scope": "Context transports. Check the existing task owner during save and reopen through Desktop and browser clients. Verify the saved bytes and confirm the synthetic runtime leaves no pending or retrying tasks."
     },
     {
+      "source": "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-ui-takeover.e2e.spec.ts",
+      "scope": "Desktop saved views. Verify that the manual loading route suspends while a paired client presents a saved view and returns after revocation. Retain both existing cases and the independent File menu window check."
+    },
+    {
       "source": "modules/ui/shared/context-management/tests/ContextStudio.interaction.ui.test.tsx",
       "scope": "Context packs and saved detail. Verify the editor caption and line count, action identity, unavailable detail, delayed reply retirement and absence of unintended generation or retry."
     },

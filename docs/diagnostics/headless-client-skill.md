@@ -369,6 +369,17 @@ It writes a bounded observation with Windows version, sample counts and
 latency distributions. The approved conversation fixture checks that an
 already running operation continues after window revoke and that its owned
 worker exits. The fixture uses a deterministic local runtime.
+
+Request `headless-packaged-desktop-saved-view` explicitly to run the saved
+System reveal and revoke scenario in the packaged Desktop fixture. Use the
+verified offline launcher and confirm permission for its test window to take
+foreground focus. The check retains the existing 720-second limit. The
+separate `headless-packaged-desktop-journey` check runs both original packaged
+test files. A saved-view run supplies evidence for its own scenario.
+
+For a source-only check, request `headless-packaged-desktop-takeover-fixture-types`.
+It checks the complete takeover fixture with strict TypeScript and opens no app.
+
 ## Managed server
 
 The same stdio adapter supports an explicitly configured HTTPS managed
