@@ -22,13 +22,16 @@ import {assistantAssetPortfolioGoal, checkAssistantAssetReleaseInventory, checkA
   verifyAssistantAssetRuntime} from "./headless-system-workflow-journey";
 import {readAssetSystemSourceIdentity, assertAssetSystemSourceIdentity} from "../asset-system-source-identity.mjs";
 import {startManagedReferenceHost} from "./managed-reference-host";
-import {createManagedSystemProgress, ManagedSystemProgressBudgetError} from "./managed-system-progress";
+import {createManagedSystemProgress, MANAGED_ASSET_ASSISTANT_SOFT_STOP_MS, ManagedSystemProgressBudgetError} from "./managed-system-progress";
 import {resolveManagedContinuityNpm} from "./managed-system-continuity-journey";
 import {readManagedReferenceHttpFailure} from "./managed-reference-http-error";
 import {PORTFOLIO_FORM_NAME, readSelectedPortfolioAssets} from "./headless-system-portfolio";
 
 export async function qualifyManagedAssistantWorkflow() {
-  assert.equal(process.platform, "win32"); assert.equal(process.argv.length, 2);
+  assert.equal(process.platform, "win32");
+  const [mode, ...extra] = process.argv.slice(2);
+  assert.ok(!extra.length && (mode === undefined || mode === "--asset-portfolio"));
+  const assetTimingProfile = mode === "--asset-portfolio";
   const root = realpathSync(process.cwd()), started = performance.now(), source = await readAssetSystemSourceIdentity(root);
   const base = path.join(root, "artifacts/qualification/visual-composer/d");
   assert.ok(lstatSync(base).isDirectory() && realpathSync(base) === base);
@@ -45,9 +48,10 @@ export async function qualifyManagedAssistantWorkflow() {
   const assetDurationExceeded = new Error("The original Asset portfolio exceeded its duration target.");
   let failureCode: string | undefined;
   const providerBoundaryTimeout = new Error("The original provider loop did not reach its controlled boundary.");
-  const assetProviderPortfolio = process.env.VISUAL_COMPOSER_ASSISTANT_ASSET_PORTFOLIO === "1";
+  const assetProviderPortfolio = assetTimingProfile || process.env.VISUAL_COMPOSER_ASSISTANT_ASSET_PORTFOLIO === "1";
   const evidence: Record<string, boolean> = {}, observations: Record<string, number> = {};
-  const progress = createManagedSystemProgress(root, output, source, started);
+  const progress = createManagedSystemProgress(root, output, source, started, undefined, assetTimingProfile ? "asset-assistant" : "standard");
+  const dispatchTimeout = (timeout = 10_000) => ({timeout: Math.min(timeout, progress.beforeDispatch())});
   const report = (value: string) => {stage = value; progress.record(stage, [], evidence); progress.beforeDispatch();};
   try {
     report("build");
@@ -165,7 +169,8 @@ export async function qualifyManagedAssistantWorkflow() {
       await expect(dialog.getByRole("region", {name: "Available app tools", exact: true})).toBeVisible(remaining());
       remaining();
       await focus();
-      await dialog.getByRole("button", {name: sharingMode === "whole-plan" ? "Approve within these limits" : "Approve this message only", exact: true}).click(remaining());
+      await dialog.getByRole("button", {name: sharingMode === "whole-plan" ? "Approve within these limits" : "Approve this message only", exact: true})
+        .click(assetTimingProfile ? dispatchTimeout(remaining().timeout) : remaining());
       await expect(dialog).toBeHidden(remaining());
     };
     const boundary = async (after = 0, deadline?: number) => {
@@ -200,7 +205,7 @@ export async function qualifyManagedAssistantWorkflow() {
       await expect(drawer.getByRole("button", {name: "Send message", exact: true})).toBeEnabled();
       const before = await state();
       turnStarted = performance.now();
-      await drawer.getByRole("button", {name: "Send message", exact: true}).click();
+      await drawer.getByRole("button", {name: "Send message", exact: true}).click(assetTimingProfile ? dispatchTimeout() : undefined);
       await boundary(before.revision);
     };
     const actualToolReply = (raw: unknown): Awaited<ReturnType<AssetToolCall>> => {
@@ -226,6 +231,7 @@ export async function qualifyManagedAssistantWorkflow() {
         observations[measurement] = Math.max(0, Math.floor(deadline - now));
         if (now >= deadline) throw providerBoundaryTimeout;
       }
+      if (assetTimingProfile) progress.beforeDispatch();
       fixtureProtocol.tool(name, JSON.stringify(input));
       const next = await boundary(before.revision, deadline);
       const round = providerFixture?.readRoundTiming(next.revision);
@@ -286,6 +292,7 @@ export async function qualifyManagedAssistantWorkflow() {
       observations.last_tool_reply_received = 0;
       delete observations.last_tool_ok;
       const before = await state(); assert.equal(before.pending, true);
+      if (assetTimingProfile) progress.beforeDispatch();
       fixtureProtocol.tool("aisb_run_approved_build_step", JSON.stringify(target));
       // Managed original policy/publication can outlast the Desktop ACK wait.
       // Observe the same single dispatch inside the unchanged 60-second chat.
@@ -349,7 +356,8 @@ export async function qualifyManagedAssistantWorkflow() {
       report("plan-" + channel + "-focus");
       await focus();
       report("plan-" + channel + "-approve");
-      await surface.getByRole("button", {name: mode === "whole-plan" ? "Approve all changes" : "Approve change 1", exact: true}).click();
+      await surface.getByRole("button", {name: mode === "whole-plan" ? "Approve all changes" : "Approve change 1", exact: true})
+        .click(assetTimingProfile ? dispatchTimeout() : undefined);
       await expect(surface.getByRole("button", {name: "Withdraw approval", exact: true})).toBeEnabled();
       await surface.getByRole("button", {name: channel === "popup" ? "Close plan review" : "Close plan approval chat", exact: true}).click();
     };
@@ -380,7 +388,7 @@ export async function qualifyManagedAssistantWorkflow() {
     const competeDeadline = performance.now() + 20_000;
     while (!await competingSend.isEnabled() && !await busyMessage.isVisible() && performance.now() < competeDeadline)
       await originalPage.waitForTimeout(200);
-    if (await competingSend.isEnabled()) await competingSend.click();
+    if (await competingSend.isEnabled()) await competingSend.click(assetTimingProfile ? dispatchTimeout() : undefined);
     // Opening/submitting is asynchronous. Wait for and decide the original
     // sharing request before expecting admission denial; do not resubmit.
     while (!await busyMessage.isVisible() && performance.now() < competeDeadline) {
@@ -402,7 +410,9 @@ export async function qualifyManagedAssistantWorkflow() {
     await freshChat();
     report("written-system-creation");
     if (assetProviderPortfolio) {
-      assetObservation = createAssistantAssetObservation("managed");
+      assetObservation = createAssistantAssetObservation("managed", undefined, assetTimingProfile);
+      observations.asset_portfolio_elapsed_limit_ms = assetObservation.maximumElapsedMs;
+      if (assetTimingProfile) observations.asset_portfolio_dispatch_stop_ms = MANAGED_ASSET_ASSISTANT_SOFT_STOP_MS;
       call = assetObservation.countCall(originalCall);
     }
     await startTurn(assetProviderPortfolio ? assistantAssetPortfolioGoal : draft, "whole-plan");

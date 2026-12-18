@@ -6,6 +6,7 @@ import {types} from "node:util";
 import {readStrictPassiveRecord} from "../../../../modules/contracts/shared";
 
 export const MANAGED_SYSTEM_SOFT_STOP_MS = 720_000;
+export const MANAGED_ASSET_ASSISTANT_SOFT_STOP_MS = 1_080_000;
 export const MANAGED_SYSTEM_PROGRESS_BYTES = 32 * 1024;
 const FLAGS = ["fixed_data_tests_and_report_cleanup", "original_and_revised_release_sources_preserved",
   "original_data_retained_through_uninstall_and_reinstall", "unsupported_rollback_refused",
@@ -62,7 +63,9 @@ function directory(value: string) {
 /** Private fixed-case evidence, never an application log or permission grant.
  * Alternating fsynced slots preserve the preceding frame if a write is killed. */
 export function createManagedSystemProgress(root: string, profile: string, source: string,
-  started: number, clock: () => number = () => performance.now()) {
+  started: number, clock: () => number = () => performance.now(), budget: "standard" | "asset-assistant" = "standard") {
+  if (budget !== "standard" && budget !== "asset-assistant") throw fail();
+  const dispatchLimit = budget === "asset-assistant" ? MANAGED_ASSET_ASSISTANT_SOFT_STOP_MS : MANAGED_SYSTEM_SOFT_STOP_MS;
   const files: {fd: number; name: string; dev: number; ino: number}[] = [];
   let closed = false, stopped = false, sequence = 0, previousElapsed = 0;
   const phases: {stage: string; elapsed_ms: number}[] = [];
@@ -143,9 +146,10 @@ export function createManagedSystemProgress(root: string, profile: string, sourc
       if (closed) throw fail();
       if (stopped) throw new ManagedSystemProgressBudgetError();
       const value = elapsed();
-      if (value >= MANAGED_SYSTEM_SOFT_STOP_MS) {
+      if (value >= dispatchLimit) {
         stopped = true; write("budget-soft-stop", value); throw new ManagedSystemProgressBudgetError();
       }
+      return dispatchLimit - value;
     },
     close() {
       if (closed) return; closed = true; let failed = false;

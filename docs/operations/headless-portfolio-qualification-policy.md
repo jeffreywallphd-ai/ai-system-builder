@@ -75,6 +75,16 @@ the edit once. Keep each chat within the app's existing limits. Record the elaps
 the goal through the final refusal. Keep the original local provider and cleanup
 records with that run.
 
+On the reference PC, the Managed Asset assistant has up to 15 minutes from
+the first goal action to the final refusal. In the prior run, the app took
+about seven minutes just to continue between assistant calls and reached
+approval withdrawal near the original 12-minute dispatch stop. The new
+Asset-only check stops new dispatches 18 minutes after launch and has a
+20-minute outer cap so the app and test database have time to close. Keep
+the earlier failed run and its original limits. Desktop and the maintained
+stdio client keep their existing timing targets. All approval, withdrawal,
+saved-result and cleanup checks still apply.
+
 The native Asset trials read the release list through the original owner. They
 verify that the destination stays empty before approval and after a request to
 publish elsewhere. They verify that only the exact approved release exists after

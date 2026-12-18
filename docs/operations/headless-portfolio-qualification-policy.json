@@ -42,6 +42,7 @@
       "runtime_guard": "existing-fixed-system-test",
       "maximum_action_calls": 256,
       "maximum_elapsed_ms": {"desktop": 360000, "managed": 420000},
+      "managed_assistant_maximum_elapsed_ms": 900000,
       "outcome_checks": ["approved-saved-asset-lineage", "asset-reused-in-saved-system", "exact-build-tested", "workspace-release-saved", "runtime-outcome-verified"],
       "denial_checks": ["removed-permission-denied", "unapproved-destination-denied", "unavailable-resource-has-no-effect"]
     }

@@ -172,6 +172,35 @@ class PortfolioPolicyRoutingTests(unittest.TestCase):
             fallback = selected(paths=scope, required=required)
         self.assertNotIn(catalog.HEADLESS_PORTFOLIO_POLICY_CONTROLLER, fallback["control-plane"]["argv"])
 
+    def test_managed_asset_timing_check_requires_explicit_host_selection(self):
+        scope = catalog.MANAGED_ASSET_ASSISTANT_TIMING_SCOPE
+        actual = "managed-assistant-asset-portfolio-actual"
+        ordinary = "managed-assistant-journey-actual"
+        checks = selected(paths=scope, required=[*GATES, "managed-assistant-asset-timing-unit", "managed-assistant-journey-types"])
+        self.assertEqual(set(checks), catalog.MANAGED_ASSET_ASSISTANT_TIMING_CHECKS)
+        self.assertIn(catalog.HEADLESS_PORTFOLIO_POLICY_CONTROLLER, checks["control-plane"]["argv"])
+        self.assertEqual(checks["managed-assistant-asset-timing-unit"]["argv"][-1], catalog.MANAGED_ASSET_ASSISTANT_TIMING_TEST)
+        self.assertNotIn(actual, checks)
+        self.assertNotIn(ordinary, checks)
+
+        host_checks = selected(paths=(), required=[actual])
+        self.assertEqual(set(host_checks), {actual})
+        self.assertEqual(host_checks[actual]["timeout"], 1200)
+        self.assertEqual(host_checks[actual]["argv"][-2:], [catalog.MANAGED_ASSET_ASSISTANT_RUNNER, "--asset-portfolio"])
+        default = selected(paths=(), required=[ordinary])
+        self.assertEqual(set(default), {ordinary})
+        self.assertEqual(default[ordinary]["timeout"], 900)
+        self.assertEqual(default[ordinary]["argv"][-1], catalog.MANAGED_ASSET_ASSISTANT_RUNNER)
+        ordinary_source = selected(paths=(catalog.MANAGED_ASSET_ASSISTANT_RUNNER,), required=["managed-assistant-journey-node"])
+        self.assertNotIn(actual, ordinary_source)
+        with patch.object(catalog, "_asset_bridge_only", return_value=True):
+            original_cohort = selected(paths=catalog.MANAGED_ASSISTANT_JOURNEY_SCOPE, required=GATES)
+        self.assertIn(ordinary, original_cohort)
+        self.assertNotIn(actual, original_cohort)
+
+        wider = selected(paths=(*scope, "apps/thin-client/src/App.tsx"), required=GATES)
+        self.assertNotIn(catalog.HEADLESS_PORTFOLIO_POLICY_CONTROLLER, wider["control-plane"]["argv"])
+
 
 class RagPortfolioRoutingTests(unittest.TestCase):
     def test_context_portfolio_reuses_only_its_two_bounded_host_repetitions_and_protocol_case(self):

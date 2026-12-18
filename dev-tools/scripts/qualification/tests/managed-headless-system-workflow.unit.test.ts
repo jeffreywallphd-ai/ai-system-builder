@@ -4,8 +4,9 @@ import test, {type TestContext} from "node:test";
 import * as fs from "node:fs";
 import mutableFs from "node:fs";
 import os from "node:os";
-import {createManagedSystemProgress, decodeManagedSystemProgress, MANAGED_SYSTEM_PROGRESS_BYTES, MANAGED_SYSTEM_SOFT_STOP_MS,
+import {createManagedSystemProgress, decodeManagedSystemProgress, MANAGED_ASSET_ASSISTANT_SOFT_STOP_MS, MANAGED_SYSTEM_PROGRESS_BYTES, MANAGED_SYSTEM_SOFT_STOP_MS,
   ManagedSystemProgressBudgetError} from "../visual-composer/managed-system-progress";
+import {createAssistantAssetObservation} from "../visual-composer/headless-system-workflow-journey";
 import {generateKeyPair, jwtVerify} from "jose";
 import {issueManagedReferenceAccessToken} from "../visual-composer/managed-reference-host";
 import {createOidcBearerTokenVerifierAdapter} from "../../../../modules/adapters/security/oidc/createOidcBearerTokenVerifierAdapter";
@@ -282,14 +283,14 @@ test("foreign, contradictory, unknown and active readiness values never become d
   assert.equal(traps, 0);
 });
 
-function progressFixture(t: TestContext, initialize = true) {
+function progressFixture(t: TestContext, initialize = true, budget?: Parameters<typeof createManagedSystemProgress>[5]) {
   const parent = fs.realpathSync(os.tmpdir()), root = fs.realpathSync(fs.mkdtempSync(path.join(parent, "managed-progress-")));
   const profile = path.join(root, "artifacts/qualification/visual-composer/d/managed-" + "a".repeat(32));
   fs.mkdirSync(profile, {recursive: true});
   let progress: ReturnType<typeof createManagedSystemProgress> | undefined;
   t.after(() => {progress?.close(); assert.ok(root.startsWith(parent + path.sep + "managed-progress-")); fs.rmSync(root, {recursive: true});});
   let now = 0;
-  const create = () => createManagedSystemProgress(root, profile, "source." + "a".repeat(64), 0, () => now);
+  const create = () => createManagedSystemProgress(root, profile, "source." + "a".repeat(64), 0, () => now, budget);
   progress = initialize ? create() : undefined;
   const slots = [0, 1].map(slot => path.join(profile, `managed-system-progress-${slot}.json`));
   const frames = () => slots.flatMap(file => {try {const frame = decodeManagedSystemProgress(fs.readFileSync(file, "utf8")); return frame ? [frame] : [];} catch {return [];}});
@@ -329,6 +330,32 @@ test("Managed soft stop refuses a new dispatch without interrupting work or prev
   f.setNow(0); assert.throws(() => f.progress!.beforeDispatch(), ManagedSystemProgressBudgetError);
   f.setNow(MANAGED_SYSTEM_SOFT_STOP_MS + 1); f.progress!.record("cleanup", [], {original_host_closed: true});
   f.progress!.close(); f.progress!.close(); assert.throws(() => f.progress!.beforeDispatch(), /progress is unavailable/);
+});
+
+test("the explicit Managed Asset assistant budget permits more time and still retires cleanly", t => {
+  const fixture = progressFixture(t, true, "asset-assistant");
+  fixture.setNow(MANAGED_SYSTEM_SOFT_STOP_MS);
+  assert.equal(fixture.progress!.beforeDispatch(), MANAGED_ASSET_ASSISTANT_SOFT_STOP_MS - MANAGED_SYSTEM_SOFT_STOP_MS);
+  fixture.setNow(MANAGED_ASSET_ASSISTANT_SOFT_STOP_MS - 1);
+  assert.equal(fixture.progress!.beforeDispatch(), 1);
+  fixture.setNow(MANAGED_ASSET_ASSISTANT_SOFT_STOP_MS);
+  assert.throws(() => fixture.progress!.beforeDispatch(), ManagedSystemProgressBudgetError);
+  fixture.setNow(MANAGED_ASSET_ASSISTANT_SOFT_STOP_MS + 1);
+  fixture.progress!.record("cleanup", [], {original_host_closed: true});
+  assert.equal(fixture.frames().at(-1)!.evidence.original_host_closed, true);
+});
+
+test("the active assistant measures both sides of the revised target without widening Desktop", async () => {
+  for (const [host, revised, duration, expected] of [
+    ["managed", true, 900_000, true], ["managed", true, 900_001, false],
+    ["managed", false, 420_001, false], ["desktop", true, 360_001, false],
+  ] as const) {
+    let now = 0;
+    const observation = createAssistantAssetObservation(host, () => now, revised);
+    await observation.countCall(async () => ({ok: true}))("aisb_host_describe");
+    now = duration;
+    assert.equal(observation.finish(result => assert.equal(result.elapsedMs, duration)), expected);
+  }
 });
 
 test("Managed progress refuses existing files, foreign profiles and active diagnostic fields", t => {

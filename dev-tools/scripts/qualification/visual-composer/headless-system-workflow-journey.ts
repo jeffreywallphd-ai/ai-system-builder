@@ -529,12 +529,16 @@ export function checkAssistantInventoryField(source: SystemBuilderRevision, upda
   assert.equal(field?.selectedConfiguration?.label, PORTFOLIO_FORM_FIELD);
 }
 
-export function createAssistantAssetObservation(host: "desktop" | "managed", now = () => performance.now()) {
+export function createAssistantAssetObservation(host: "desktop" | "managed", now = () => performance.now(), extendedManagedTiming = false) {
   const clock = createPortfolioObservationClock(now);
   const statusReads = new Set<string>();
+  const elapsedLimit = extendedManagedTiming && host === "managed"
+    ? assetJourney!.managed_assistant_maximum_elapsed_ms ?? assetJourney!.maximum_elapsed_ms.managed
+    : assetJourney!.maximum_elapsed_ms[host];
   let calls = 0;
   let clarificationCount = 0;
   return {
+    maximumElapsedMs: elapsedLimit,
     action: clock.action,
     poll: clock.poll,
     countCall(call: AssetToolCall): AssetToolCall {
@@ -559,7 +563,7 @@ export function createAssistantAssetObservation(host: "desktop" | "managed", now
       assert.ok(observed.actionCalls > 0 && observed.actionCalls <= assetJourney!.maximum_action_calls);
       assert.ok(observed.statusPolls <= policy.maximum_status_polls);
       assert.equal(clarificationCount, 0);
-      return observed.elapsedMs !== null && observed.elapsedMs <= assetJourney!.maximum_elapsed_ms[host];
+      return observed.elapsedMs !== null && observed.elapsedMs <= elapsedLimit;
     },
   };
 }

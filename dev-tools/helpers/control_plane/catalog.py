@@ -64580,7 +64580,7 @@ HEADLESS_CAPABILITY_MAP_SCOPE = (*HEADLESS_CAPABILITY_MAP_GUARDS, HEADLESS_CAPAB
 HEADLESS_CAPABILITY_MAP_CHECKS = {"headless-capability-map-contract", "control-plane", "documentation", "agent-support"}
 HEADLESS_CAPABILITY_MAP_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.CapabilityMapRoutingTests"
 HEADLESS_PORTFOLIO_POLICY_GUARDS = {
-    "dev-tools/scripts/qualification/check-headless-portfolio-policy.mjs": ("89115bb2f55c02364a71c52834fd69325d0a919ae87191e26bf3ddfdef600143", ()),
+    "dev-tools/scripts/qualification/check-headless-portfolio-policy.mjs": ("06692e3723c889364371fcb557ebb611c06fbcfef977251e2bca7477ecca892d", ()),
 }
 HEADLESS_PORTFOLIO_POLICY_TEST = "dev-tools/scripts/qualification/tests/headless-portfolio-policy.unit.test.mjs"
 HEADLESS_PORTFOLIO_POLICY_DATA = "docs/operations/headless-portfolio-qualification-policy.json"
@@ -64589,6 +64589,18 @@ HEADLESS_PORTFOLIO_POLICY_SCOPE = (*HEADLESS_PORTFOLIO_POLICY_GUARDS, HEADLESS_P
     "dev-tools/helpers/control_plane/catalog.py", "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py")
 HEADLESS_PORTFOLIO_POLICY_CHECKS = {"headless-portfolio-policy", "control-plane", "documentation", "agent-support"}
 HEADLESS_PORTFOLIO_POLICY_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.PortfolioPolicyRoutingTests"
+MANAGED_ASSET_ASSISTANT_RUNNER = "dev-tools/scripts/qualification/visual-composer/managed-assistant-workflow.ts"
+MANAGED_ASSET_ASSISTANT_TIMING_TEST = "dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts"
+MANAGED_ASSET_ASSISTANT_TIMING_SCOPE = (
+    *HEADLESS_PORTFOLIO_POLICY_SCOPE,
+    MANAGED_ASSET_ASSISTANT_RUNNER,
+    MANAGED_ASSET_ASSISTANT_TIMING_TEST,
+    "dev-tools/scripts/qualification/visual-composer/headless-system-workflow-journey.ts",
+    "dev-tools/scripts/qualification/visual-composer/managed-system-progress.ts",
+)
+MANAGED_ASSET_ASSISTANT_TIMING_CHECKS = {
+    *HEADLESS_PORTFOLIO_POLICY_CHECKS, "architecture", "managed-assistant-asset-timing-unit", "managed-assistant-journey-types",
+}
 HEADLESS_RAG_PORTFOLIO_RUNNER = "dev-tools/scripts/qualification/visual-composer/headless-context-portfolio.mts"
 HEADLESS_RAG_PORTFOLIO_GUARDS = {
     HEADLESS_RAG_PORTFOLIO_RUNNER: ("7ffdf52719dc75d1d01cebd13ec17d5b8c67ca66c73d12e57d784b487f94fc9a", ()),
@@ -64777,6 +64789,16 @@ PUBLISHED_FORM_CHECKS.update({
         "sources": HEADLESS_PORTFOLIO_POLICY_SCOPE,
         "command": ("--test", "--test-concurrency=1", "--", HEADLESS_PORTFOLIO_POLICY_TEST),
         "timeout": 60,
+    },
+    "managed-assistant-asset-timing-unit": {
+        "sources": MANAGED_ASSET_ASSISTANT_TIMING_SCOPE,
+        "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", MANAGED_ASSET_ASSISTANT_TIMING_TEST),
+        "companion_to": "headless-portfolio-policy", "timeout": 120,
+    },
+    "managed-assistant-asset-portfolio-actual": {
+        "sources": (MANAGED_ASSET_ASSISTANT_RUNNER,),
+        "command": ("--import", "tsx", MANAGED_ASSET_ASSISTANT_RUNNER, "--asset-portfolio"),
+        "timeout": 1200,
     },
     "headless-context-portfolio-replies": {
         "sources": HEADLESS_RAG_PORTFOLIO_SCOPE,
@@ -70654,6 +70676,22 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
             else:
                 related = {"headless-capability-map-contract"}
             covered[name] = sorted(set(covered[name]) & HEADLESS_CAPABILITY_MAP_CHECKS | related)
+    if ({HEADLESS_PORTFOLIO_POLICY_DATA, MANAGED_ASSET_ASSISTANT_RUNNER, MANAGED_ASSET_ASSISTANT_TIMING_TEST} <= set(paths)
+            and set(paths) <= set(MANAGED_ASSET_ASSISTANT_TIMING_SCOPE)
+            and not {"control-plane", "focused-tests"}.intersection(explicit_required)
+            and explicit_required <= MANAGED_ASSET_ASSISTANT_TIMING_CHECKS
+            and _DeferredSupport(root, MANAGED_ASSET_ASSISTANT_TIMING_SCOPE)
+            and _asset_bridge_only(root, list(HEADLESS_PORTFOLIO_POLICY_GUARDS), HEADLESS_PORTFOLIO_POLICY_GUARDS)):
+        selected = [check for check in checks if check["id"] in MANAGED_ASSET_ASSISTANT_TIMING_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_PORTFOLIO_POLICY_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            if name in HEADLESS_PORTFOLIO_POLICY_SCOPE:
+                related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-portfolio-policy"}
+            else:
+                related = {"managed-assistant-asset-timing-unit", "managed-assistant-journey-types"}
+            covered[name] = sorted(set(covered[name]) & MANAGED_ASSET_ASSISTANT_TIMING_CHECKS | related)
     if (HEADLESS_PORTFOLIO_POLICY_DATA in paths and set(paths) <= set(HEADLESS_PORTFOLIO_POLICY_SCOPE)
             and explicit_required <= HEADLESS_PORTFOLIO_POLICY_CHECKS - {"control-plane"}
             and _DeferredSupport(root, HEADLESS_PORTFOLIO_POLICY_SCOPE)
