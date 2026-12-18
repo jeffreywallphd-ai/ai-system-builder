@@ -140,6 +140,15 @@ no execution or save permission.
   RAG Databases, Context Packs, and Context Browser host-neutral. Manual and
   source-derived packs share the same safe formatted Markdown review. Context
   Browser follows Artifact Browser cards and View Details modal conventions.
+  Link each card to its own detail action, keep the pack editor caption stable
+  as its line count changes, and distinguish delayed and failed detail reads
+  in the open dialog. Preserve current request and dismissal ownership.
+  Place query, rebuild and typed-delete refusals inside the current dialog
+  using the renderer's fixed safe text. Preserve the existing page fallback
+  after dismissal. A successful query with no matches should say so.
+  Tie a failed detail notice to its requested item. Clear it after a successful
+  explicit reopen of that item, and do not show it after a different detail.
+  A late failure cannot replace the active dialog's feedback.
   The shell bridge owns authoritative generation/retrieval task progress;
   save, discard, and delete publish terminal outcomes, while validation,
   blocking diagnostics, loading, empty results, and routine reads stay inline.

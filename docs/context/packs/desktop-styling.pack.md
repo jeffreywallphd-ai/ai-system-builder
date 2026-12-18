@@ -32,6 +32,7 @@
 - Keep feature/page styles near their application owner only when the rule cannot be reused by the other surface.
 - Keep namespaced and consistent class names (`ui-*` for shared renderer styles; feature-specific naming inside owned scopes).
 - Keep app-local route and feature availability unchanged when refactoring the shared shell; matching presentation does not imply matching capabilities.
+- Keep the Context pack editor name stable and link changing guidance separately. Connect each saved Context action to its heading and preserve the original dialog and service ownership.
 - Keep review dialogs readable and provide room for row actions inside the redesigned table at every supported width. Preserve system colors and Classic presentation.
 - In Dataset Review, name the scroll region and action groups using visible headings. Preserve edit guards and distinguish failed page loads from a confirmed empty page.
 - Keep the four preparation steps, optional settings and output hierarchy usable within the current page width. Preserve original focus order and disabled choices.

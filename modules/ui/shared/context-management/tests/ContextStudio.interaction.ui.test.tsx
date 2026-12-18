@@ -258,6 +258,10 @@ describe("ContextStudio scoped actions", () => {
     await act(async () => button("Rebuild").click());
     expect(document.querySelector(".artifact-browser__detail-dialog")).not.toBeNull();
     expect(container!.textContent).toContain("This context artifact could not be rebuilt.");
+    expect(document.querySelector(".context-studio__detail-dialog [role=alert]")?.textContent)
+      .toBe("This context artifact could not be rebuilt.");
+    expect(container!.querySelector<HTMLElement>(".context-studio__message")?.hidden).toBe(true);
+    expect(document.body.textContent).not.toContain("private transport failure");
     expect(container!.textContent).not.toContain("private transport failure");
     await act(async () => document.querySelector<HTMLButtonElement>(".artifact-browser__detail-dialog [aria-label='Close context detail and preview']")!.click());
     await act(async () => button("Context Packs").click());
@@ -443,7 +447,11 @@ describe("ContextStudio scoped actions", () => {
     await renderStudio(client);
     await act(async () => button("Context Browser").click());
     const detailButtons = () => [...container!.querySelectorAll<HTMLButtonElement>("button")].filter(value => value.textContent?.trim() === "View Details");
+    const labels = detailButtons().map(control => control.getAttribute("aria-describedby")!);
+    expect(new Set(labels).size).toBe(2);
+    expect(labels.map(id => document.getElementById(id)?.textContent?.trim())).toEqual([savedItem.name, other.name]);
     await act(async () => detailButtons()[0].click());
+    expect(document.querySelector('.context-studio__detail-dialog [role="status"]')?.textContent).toBe("Opening saved context...");
     await act(async () => document.querySelector<HTMLButtonElement>("button[aria-label='Close context detail and preview']")!.click());
     await act(async () => detailButtons()[1].click());
     await act(async () => second.resolve({ action: "browser-detail", detail: savedContextDetail(other) }));
@@ -461,7 +469,149 @@ describe("ContextStudio scoped actions", () => {
     await act(async () => setInput(query, "What is the policy?"));
     await act(async () => button("Run test query").click());
     expect(document.body.textContent).not.toContain("foreign private excerpt");
+    expect(document.querySelector(".context-studio__detail-dialog [role=alert]")?.textContent)
+      .toBe("The Context response was invalid. Run the query again.");
     expect(vi.mocked(client.execute).mock.calls.some(([input]) => input.command.action === "browser-query" && input.command.request.artifactId === savedItem.artifactId)).toBe(true);
+  });
+
+  it("shows refusal in the active dialog and distinguishes an empty retrieval on deliberate retry", async () => {
+    let attempts = 0;
+    const client = browserContextClient(async command => {
+      if (command.action !== "browser-query") return undefined;
+      if (++attempts === 1) throw new Error("synthetic-query-detail");
+      return { action: "browser-query", result: { artifactId: savedItem.artifactId, matches: [] } };
+    });
+    await renderStudio(client);
+    await openScopedBrowser();
+    const dialog = document.querySelector<HTMLElement>(".context-studio__detail-dialog")!;
+    const query = dialog.querySelector<HTMLInputElement>("input")!;
+    await act(async () => setInput(query, "How do I open the report?"));
+    const submit = button("Run test query");
+    await act(async () => submit.click());
+    expect(attempts).toBe(1);
+    expect(dialog.querySelector('[role="alert"]')?.textContent)
+      .toBe("The RAG test query could not be completed.");
+    expect(document.body.textContent).not.toContain("synthetic-query-detail");
+    expect(query.value).toBe("How do I open the report?");
+    expect(submit.disabled).toBe(false);
+    await act(async () => submit.click());
+    expect(attempts).toBe(2);
+    expect(dialog.querySelector('[role="alert"]')).toBeNull();
+    expect(dialog.textContent).toContain("No matches found.");
+    expect(document.querySelector(".context-studio__message")).toBeNull();
+    expect(dialog.querySelector("ol")).toBeNull();
+    const requests = vi.mocked(client.execute).mock.calls
+      .filter(([input]) => input.command.action === "browser-query");
+    const expected = {
+      workspaceId: "workspace-a",
+      command: {
+        action: "browser-query",
+        request: { artifactId: savedItem.artifactId, query: query.value, maximumResults: 5 },
+      },
+    };
+    expect(requests).toEqual([[expected], [expected]]);
+  });
+
+  it("keeps a denial until that detail is explicitly reopened successfully", async () => {
+    const retry = deferredContextValue();
+    let opens = 0;
+    const client = browserContextClient(async command => {
+      if (command.action !== "browser-detail") return undefined;
+      if (++opens === 1) throw new Error("synthetic-context-error");
+      return retry.promise;
+    });
+    await renderStudio(client);
+    await openScopedBrowser();
+    const dialog = document.querySelector<HTMLElement>(".context-studio__detail-dialog")!;
+    expect(dialog.querySelector('[role="status"]')?.textContent).toContain("could not be opened");
+    expect(document.body.innerHTML).not.toContain("synthetic-context-error");
+    expect(dialog.textContent).not.toContain("Confirm delete");
+    const close = dialog.querySelector<HTMLButtonElement>('[aria-label="Close context detail and preview"]')!;
+    await act(async () => close.click());
+    expect(document.querySelector(".context-studio__detail-dialog")).toBeNull();
+    expect(button("View Details").disabled).toBe(false);
+    expect(vi.mocked(client.execute).mock.calls.filter(([input]) => input.command.action === "browser-detail")).toHaveLength(1);
+    const notice = () => document.querySelector<HTMLElement>(".context-studio__message");
+    expect(notice()?.hidden).toBe(false);
+    expect(notice()?.textContent).toBe("Context detail could not be opened.");
+    await act(async () => button("View Details").click());
+    expect(opens).toBe(2);
+    expect(notice()?.hidden).toBe(true);
+    expect(notice()?.textContent).toBe("Context detail could not be opened.");
+    await act(async () => retry.resolve({ action: "browser-detail", detail: savedContextDetail(savedItem) }));
+    expect(document.querySelector(".context-studio__detail-dialog")?.textContent).toContain(savedItem.name);
+    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="Close context detail and preview"]')!.click());
+    expect(notice()).toBeNull();
+    expect(opens).toBe(2);
+  });
+
+  it("keeps a mismatched detail private and does not attribute its refusal to the next item", async () => {
+    const other = { ...savedItem, artifactId: "generated/context/other.zip", storageKey: "generated/context/other.zip", name: "other-context" };
+    const unrequested = { ...savedItem, artifactId: "generated/context/absent.zip", storageKey: "generated/context/absent.zip", name: "unrequested-content" };
+    const client = browserContextClient(async command => {
+      if (command.action === "browser-detail" && command.artifactId === savedItem.artifactId) {
+        return { action: "browser-detail", detail: savedContextDetail(unrequested) };
+      }
+      return undefined;
+    }, [savedItem, other]);
+    await renderStudio(client);
+    await act(async () => button("Context Browser").click());
+    const actions = () => Array.from(container!.querySelectorAll<HTMLButtonElement>("button"))
+      .filter(item => item.textContent?.trim() === "View Details");
+    const dialog = () => document.querySelector<HTMLElement>(".context-studio__detail-dialog")!;
+    const close = () => dialog().querySelector<HTMLButtonElement>('[aria-label="Close context detail and preview"]')!;
+    await act(async () => actions()[0].click());
+    expect(dialog().querySelector('[role="status"]')?.textContent).toContain("could not be opened");
+    expect(document.body.innerHTML).not.toMatch(/unrequested-content|absent\.zip/);
+    expect(dialog().textContent).not.toMatch(/Run test query|Rebuild|Delete/);
+    await act(async () => close().click());
+    expect(container!.textContent).toContain("The Context response did not match the requested action or item.");
+    await act(async () => actions()[1].click());
+    expect(dialog().textContent).toContain(other.name);
+    await act(async () => close().click());
+    expect(document.querySelector(".context-studio__message")).toBeNull();
+    const commands = vi.mocked(client.execute).mock.calls.map(([input]) => input.command);
+    expect(commands).toEqual([
+      { action: "browser-list" },
+      { action: "browser-detail", artifactId: savedItem.artifactId },
+      { action: "browser-detail", artifactId: other.artifactId },
+    ]);
+  });
+
+  it("ignores an earlier detail refusal while a later item shows its own query feedback", async () => {
+    const held = deferredContextValue();
+    const other = { ...savedItem, artifactId: "generated/context/second.zip", storageKey: "generated/context/second.zip", name: "second-context" };
+    const client = browserContextClient(async command => {
+      if (command.action === "browser-detail" && command.artifactId === savedItem.artifactId) {
+        await held.promise;
+        throw new Error("synthetic-retired-refusal");
+      }
+      if (command.action === "browser-query") throw new Error("synthetic-query-error");
+      return undefined;
+    }, [savedItem, other]);
+    await renderStudio(client);
+    await act(async () => button("Context Browser").click());
+    const actions = () => Array.from(container!.querySelectorAll<HTMLButtonElement>("button"))
+      .filter(item => item.textContent?.trim() === "View Details");
+    await act(async () => actions()[0].click());
+    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="Close context detail and preview"]')!.click());
+    await act(async () => actions()[1].click());
+    const dialog = document.querySelector<HTMLElement>(".context-studio__detail-dialog")!;
+    const field = dialog.querySelector<HTMLInputElement>("input")!;
+    await act(async () => setInput(field, "How do I open a report?"));
+    await act(async () => button("Run test query").click());
+    const failure = () => dialog.querySelector('[role="alert"]')?.textContent;
+    expect(failure()).toBe("The RAG test query could not be completed.");
+    await act(async () => held.resolve({ action: "browser-detail", detail: savedContextDetail(savedItem) }));
+    expect(dialog.textContent).toContain(other.name);
+    expect(failure()).toBe("The RAG test query could not be completed.");
+    expect(document.body.innerHTML).not.toMatch(/synthetic-retired-refusal|synthetic-query-error|Context detail could not be opened/);
+    const requests = vi.mocked(client.execute).mock.calls.map(([input]) => input.command);
+    expect(requests.filter(command => command.action === "browser-detail")).toEqual([
+      { action: "browser-detail", artifactId: savedItem.artifactId },
+      { action: "browser-detail", artifactId: other.artifactId },
+    ]);
+    expect(requests.filter(command => command.action === "browser-query")).toHaveLength(1);
   });
 
   it("refresh errors are handled without exposing transport payloads", async () => {
@@ -510,6 +660,16 @@ describe("ContextStudio scoped actions", () => {
     expect(vi.mocked(client.execute).mock.calls.filter(([input]) => input.command.action === "browser-list")).toHaveLength(1);
     expect(document.querySelector(".artifact-browser__detail-dialog")!.textContent).toContain("support-rag");
     expect(document.querySelector<HTMLInputElement>("input[placeholder='Delete']")!.value).toBe("Delete");
+    expect(document.querySelector(".context-studio__delete-dialog [role=alert]")?.textContent)
+      .toContain("Its deletion is not confirmed.");
+    expect(document.querySelector(".context-studio__detail-dialog [role=alert]")).toBeNull();
+    expect(vi.mocked(client.execute).mock.calls.filter(([input]) => input.command.action === "browser-delete")).toHaveLength(1);
+    await act(async () => button("Cancel").click());
+    expect(document.querySelector(".context-studio__detail-dialog [role=alert]")?.textContent)
+      .toContain("Its deletion is not confirmed.");
+    await act(async () => button("Delete").click());
+    expect(document.querySelector(".context-studio__delete-dialog [role=alert]")).toBeNull();
+    expect(button("Confirm delete").disabled).toBe(true);
     expect(container!.textContent).not.toContain("was deleted from Context Browser");
   });
 
@@ -1125,11 +1285,19 @@ describe("ContextStudio", () => {
       (input) => input.placeholder === "product-support-context",
     )!;
     const manual = visiblePanel.querySelector<HTMLTextAreaElement>("textarea")!;
+    const title = document.getElementById(manual.getAttribute("aria-labelledby")!)!;
+    const guidance = document.getElementById(manual.getAttribute("aria-describedby")!)!;
+    expect(title.textContent).toBe("Pack contents");
+    expect(guidance.textContent).toContain("Markdown is stored as entered");
+    manual.focus();
     await act(async () => {
       setInput(manual, "# Broken\n\n```text\nnot closed");
       setInput(saveName, "manual-pack");
     });
     expect(mounted.textContent).toContain("4 lines");
+    expect(document.activeElement).toBe(manual);
+    expect(guidance.textContent).toContain("4 lines");
+    expect(startedCommand).toBeUndefined();
     await act(async () => button("Prepare context pack").click());
     expect(mounted.textContent).toContain("unclosed fenced code block");
     expect(startedCommand).toBeUndefined();
@@ -1137,6 +1305,9 @@ describe("ContextStudio", () => {
       setInput(manual, "# Release policy\n\nUse **passing** reviews.");
     });
     expect(mounted.textContent).toContain("3 lines");
+    expect(title.textContent).toBe("Pack contents");
+    expect(guidance.textContent).toContain("3 lines");
+    expect(visiblePanel.querySelector("textarea")).toBe(manual);
     expect(mounted.textContent).not.toContain("Semantic chunking");
     expect(button("Prepare context pack").disabled).toBe(false);
     await act(async () => button("Prepare context pack").click());

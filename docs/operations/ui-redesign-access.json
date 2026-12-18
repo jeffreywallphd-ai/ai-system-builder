@@ -82,6 +82,14 @@
   ],
   "updatedReferences": [
     {
+      "source": "dev-tools/scripts/qualification/tests/context-ui-transports-storage.ui.test.tsx",
+      "scope": "Context transports. Check the existing task owner during save and reopen through Desktop and browser clients. Verify the saved bytes and confirm the synthetic runtime leaves no pending or retrying tasks."
+    },
+    {
+      "source": "modules/ui/shared/context-management/tests/ContextStudio.interaction.ui.test.tsx",
+      "scope": "Context packs and saved detail. Verify the editor caption and line count, action identity, unavailable detail, delayed reply retirement and absence of unintended generation or retry."
+    },
+    {
       "source": "modules/ui/shared/dataset-review/tests/DatasetReviewModal.interaction.ui.test.tsx",
       "scope": "Dataset review. Compare dismissal while reading with the locked state during an accepted save. Preserve explicit decisions and empty-state behavior."
     },
@@ -2235,7 +2243,8 @@
         "ScopedContextStudio.input(onChange=setDeleteConfirmation)": 1,
         "ScopedContextStudio.button[type=button](disabled,onClick=deleteSelected)": 1,
         "ScopedContextStudio.button[type=button](onClick)": 1,
-        "ScopedContextStudio.p[role=status]": 4,
+        "ScopedContextStudio.p[role=status](hidden)": 1,
+        "ScopedContextStudio.p[role=status]": 5,
         "ScopedContextStudio.select(disabled,onChange=setSourceStorageFilter)": 1,
         "ScopedContextStudio.input[type=checkbox](disabled,onChange)": 5,
         "ScopedContextStudio.p[feedback](aria-live)": 2,
@@ -2251,20 +2260,20 @@
         "ScopedContextStudio.input[type=number](onChange=setOverlapCharacters)": 1,
         "ScopedContextStudio.input[type=number](onChange=setMaximumTokensPerChunk)": 1,
         "ScopedContextStudio.input[type=number](onChange=setTopicBoundarySensitivity)": 1,
-        "ScopedContextStudio.p[role=alert]": 6,
+        "ScopedContextStudio.p[role=alert]": 9,
         "ScopedContextStudio.button[type=button](disabled,onClick=startGeneration)": 3,
         "ScopedContextStudio.button[type=button](disabled,onClick=stopGeneration)": 2,
         "ScopedContextStudio.button[type=button](disabled,onClick)": 3,
         "ScopedContextStudio.button[type=button](disabled,onClick=finishGeneration)": 4,
         "ScopedContextStudio.button[type=button](aria-pressed,disabled,onClick)": 2,
         "ScopedContextStudio.input(disabled,onChange=setName)": 2,
-        "ScopedContextStudio.textarea(disabled,onChange=setManualContent)": 1,
+        "ScopedContextStudio.textarea(aria-describedby,disabled,onChange=setManualContent)": 1,
         "ScopedContextStudio.select(disabled,onChange=setPackCleaningPreset)": 1,
         "ScopedContextStudio.select(disabled,onChange=setPackMethod)": 1,
         "ScopedContextStudio.select(disabled,onChange=setPackModel)": 1,
         "ScopedContextStudio.input[type=number](disabled,onChange=setSummaryLines)": 1,
         "ScopedContextStudio.select(onChange=setSourceStorageFilter)": 1,
-        "ScopedContextStudio.button[type=button](disabled,onClick=selectBrowserItem)": 1,
+        "ScopedContextStudio.button[type=button](aria-describedby,disabled,onClick=selectBrowserItem)": 1,
         "ScopedContextStudio.button[type=button](disabled,onClick=refreshBrowser)": 1,
         "ScopedContextStudio.button[type=button](onClick=onViewSource)": 2,
         "ScopedContextStudio.select(disabled,onChange=setQueryEmbeddingDevice)": 1,

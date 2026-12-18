@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useState, useRef } from "react";
 
 import type {
   ContextChunkCitation,
@@ -107,6 +107,7 @@ function ScopedContextStudio({
   onInitialArtifactHandled,
   onViewSource,
 }: ContextStudioProps) {
+  const studioId = useId();
   const mountedRef = useRef(true);
   useLayoutEffect(() => {
     mountedRef.current = true;
@@ -214,7 +215,22 @@ function ScopedContextStudio({
     setGenerationState(value);
     return true;
   }
-  const [message, setMessage] = useState<string>();
+  const [message, setMessage] = useState<
+    | string
+    | { action: "detail"; artifactId: string; text: string }
+    | { action: "query" | "rebuild" | "delete"; text: string }
+  >();
+  const [lastDetailId, setLastDetailId] = useState<string>();
+  const dialogFailure = typeof message === "object" ? message : undefined;
+  const noticeBelongsToCurrentItem =
+    dialogFailure?.action !== "detail" || dialogFailure.artifactId === lastDetailId;
+  function clearDialogFailure() {
+    setMessage((previous) =>
+      typeof previous === "string" || previous?.action === "detail"
+        ? previous
+        : undefined,
+    );
+  }
   const [outcome, setOutcome] = useState<{
     readonly title: string;
     readonly message: string;
@@ -730,8 +746,21 @@ function ScopedContextStudio({
     if (owner === undefined) return;
     try {
       await readBrowserItem(artifactId, owner);
+      if (ownsAction(owner)) {
+        setMessage((previous) =>
+          typeof previous === "object" &&
+          previous.action === "detail" &&
+          previous.artifactId === artifactId
+            ? undefined
+            : previous,
+        );
+      }
     } catch (error) {
-      if (ownsAction(owner)) setMessage(safeMessage(error, "Context detail could not be opened."));
+      if (ownsAction(owner)) setMessage({
+        action: "detail",
+        artifactId,
+        text: safeMessage(error, "Context detail could not be opened."),
+      });
     } finally {
       endAction(owner);
     }
@@ -746,6 +775,8 @@ function ScopedContextStudio({
   }
 
   async function readBrowserItem(artifactId: string, owner: number) {
+    clearDialogFailure();
+    setLastDetailId(artifactId);
     setSelectedBrowserId(artifactId);
     setBrowserDetailOpen(true);
     setDetail(undefined);
@@ -763,6 +794,7 @@ function ScopedContextStudio({
     if (!selectedBrowserId) return;
     const owner = beginAction("query");
     if (owner === undefined) return;
+    clearDialogFailure();
     setQueryResult(undefined);
     try {
       const result = await client.execute({
@@ -777,9 +809,10 @@ function ScopedContextStudio({
         throw new ContextUiError("Context query response was invalid.");
       if (ownsAction(owner)) setQueryResult(result.result);
     } catch (error) {
-      if (ownsAction(owner)) setMessage(
-        safeMessage(error, "The RAG test query could not be completed."),
-      );
+      if (ownsAction(owner)) setMessage({
+        action: "query",
+        text: safeMessage(error, "The RAG test query could not be completed."),
+      });
     } finally {
       endAction(owner);
     }
@@ -789,6 +822,7 @@ function ScopedContextStudio({
     if (!selectedBrowserId || !detail?.rebuildAllowed || activeRequestRef.current) return;
     const owner = beginAction("rebuild");
     if (owner === undefined) return;
+    clearDialogFailure();
     try {
       const result = await client.execute({
         workspaceId,
@@ -817,9 +851,10 @@ function ScopedContextStudio({
       );
       notifications?.setPanelOpen(true);
     } catch (error) {
-      if (ownsAction(owner)) setMessage(
-        safeMessage(error, "This context artifact could not be rebuilt."),
-      );
+      if (ownsAction(owner)) setMessage({
+        action: "rebuild",
+        text: safeMessage(error, "This context artifact could not be rebuilt."),
+      });
     } finally {
       endAction(owner);
     }
@@ -829,12 +864,16 @@ function ScopedContextStudio({
     if (!pendingDeleteId || deleteConfirmation !== "Delete") return;
     const target = detail?.item;
     if (!target || target.artifactId !== pendingDeleteId) {
-      setMessage("The selected context artifact changed. Close this confirmation and open the artifact again.");
+      setMessage({
+        action: "delete",
+        text: "The selected context artifact changed. Close this confirmation and open the artifact again.",
+      });
       return;
     }
     const deletedName = target.name;
     const owner = beginAction("delete");
     if (owner === undefined) return;
+    clearDialogFailure();
     try {
       const result = await client.execute({
         workspaceId,
@@ -857,9 +896,10 @@ function ScopedContextStudio({
         dedupeKey: `browser-delete:${pendingDeleteId}`,
       });
     } catch (error) {
-      setMessage(
-        safeMessage(error, "The context artifact could not be deleted."),
-      );
+      setMessage({
+        action: "delete",
+        text: safeMessage(error, "The context artifact could not be deleted."),
+      });
     } finally {
       endAction(owner);
     }
@@ -968,6 +1008,7 @@ function ScopedContextStudio({
       packMethod,
       packCleaningPreset,
       packModel,
+      pendingDeleteId,
       modelOptions,
       modelStatus,
       query,
@@ -1057,6 +1098,7 @@ function ScopedContextStudio({
         open={Boolean(pendingDeleteId)}
         title="Delete context artifact"
         closeLabel="Close delete confirmation"
+        dialogClassName="artifact-browser__delete-dialog context-studio__delete-dialog"
         stacked={browserDetailOpen}
         onClose={() => {
           setPendingDeleteId(undefined);
@@ -1068,6 +1110,9 @@ function ScopedContextStudio({
           its local backing data.
         </p>
         <p className="ui-text-muted">Artifact: {pendingDeleteId}</p>
+        {dialogFailure?.action === "delete" ? (
+          <p role="alert">{dialogFailure.text}</p>
+        ) : null}
         <label>
           Confirmation
           <input
@@ -1099,9 +1144,13 @@ function ScopedContextStudio({
           </button>
         </div>
       </ModalDialog>
-      {message ? (
-        <p className="context-studio__message" role="status">
-          {message}
+      {message && noticeBelongsToCurrentItem ? (
+        <p
+          className="context-studio__message"
+          role="status"
+          hidden={Boolean(dialogFailure && browserDetailOpen)}
+        >
+          {typeof message === "string" ? message : message.text}
         </p>
       ) : null}
     </section>
@@ -1913,8 +1962,10 @@ function ScopedContextStudio({
                   />
                 </label>
                 <label className="ui-stack ui-stack--sm">
-                  <span>Pack contents</span>
+                  <span id={`${studioId}-contents`}>Pack contents</span>
                   <textarea
+                    aria-labelledby={`${studioId}-contents`}
+                    aria-describedby={`${studioId}-lines`}
                     className="ui-input"
                     value={manualContent}
                     maxLength={200_000}
@@ -1922,7 +1973,7 @@ function ScopedContextStudio({
                     disabled={Boolean(requestId) || Boolean(busyAction)}
                     onChange={(event) => setManualContent(event.target.value)}
                   />
-                  <small className="ui-text-muted">
+                  <small id={`${studioId}-lines`} className="ui-text-muted">
                     Markdown is stored as entered ·{" "}
                     {formatLineCount(manualContent)}
                   </small>
@@ -2209,6 +2260,7 @@ function ScopedContextStudio({
     return (
       <div className="ui-stack ui-stack--sm">
         <progress
+          aria-label="Context preparation"
           max={generation?.progress?.total ?? 1}
           value={generation?.progress?.current ?? 0}
         >
@@ -2239,7 +2291,7 @@ function ScopedContextStudio({
                 No saved {title.toLowerCase()} are available in this workspace.
               </p>
             ) : null}
-            {items.map((item) => (
+            {items.map((item, index) => (
               <article
                 className="artifact-browser__artifact-card ui-stack ui-stack--sm"
                 key={item.artifactId}
@@ -2247,7 +2299,7 @@ function ScopedContextStudio({
                 <div className="ui-stack ui-stack--sm">
                   <div className="ui-type-label">
                     <TypeBadge value={item.mediaType} />
-                    <h4 className="artifact-browser__artifact-card-title">
+                    <h4 id={`${studioId}-${kind}-${index}`} className="artifact-browser__artifact-card-title">
                       {item.name}
                     </h4>
                   </div>
@@ -2261,6 +2313,7 @@ function ScopedContextStudio({
                 <button
                   className="ui-button"
                   type="button"
+                  aria-describedby={`${studioId}-${kind}-${index}`}
                   disabled={
                     busyAction === "detail" &&
                     selectedBrowserId === item.artifactId
@@ -2303,7 +2356,7 @@ function ScopedContextStudio({
             open={browserDetailOpen}
             title="Detail & preview"
             closeLabel="Close context detail and preview"
-            dialogClassName="artifact-browser__detail-dialog"
+            dialogClassName="artifact-browser__detail-dialog context-studio__detail-dialog"
             onClose={() => {
               if (actionOwnerRef.current?.kind === "detail" || actionOwnerRef.current?.kind === "query") {
                 actionOwnerRef.current = undefined;
@@ -2316,8 +2369,10 @@ function ScopedContextStudio({
             }}
           >
             {!detail ? (
-              <p className="ui-text-muted">
-                Select a saved context artifact to inspect it.
+              <p className="ui-text-muted" role="status">
+                {busyAction
+                  ? "Opening saved context..."
+                  : "This saved context could not be opened. Close the dialog to return to the list."}
               </p>
             ) : (
               <>
@@ -2412,7 +2467,12 @@ function ScopedContextStudio({
                     >
                       Run test query
                     </button>
-                    {queryResult ? (
+                    {dialogFailure?.action === "query" ? (
+                      <p role="alert">{dialogFailure.text}</p>
+                    ) : null}
+                    {queryResult?.matches.length === 0 ? (
+                      <p role="status">No matches found. Try a different query.</p>
+                    ) : queryResult ? (
                       <ol className="context-studio__preview-list">
                         {queryResult.matches.map((match) => (
                           <li key={match.id}>
@@ -2454,6 +2514,7 @@ function ScopedContextStudio({
                     type="button"
                     disabled={busyAction === "delete"}
                     onClick={() => {
+                      clearDialogFailure();
                       setPendingDeleteId(selectedBrowserId);
                       setDeleteConfirmation("");
                     }}
@@ -2461,6 +2522,10 @@ function ScopedContextStudio({
                     Delete
                   </button>
                 </div>
+                {dialogFailure?.action === "rebuild" ||
+                (dialogFailure?.action === "delete" && !pendingDeleteId) ? (
+                  <p role="alert">{dialogFailure.text}</p>
+                ) : null}
                 {!detail.rebuildAllowed && detail.rebuildAction ? (
                   <p role="status">{detail.rebuildAction}</p>
                 ) : null}
