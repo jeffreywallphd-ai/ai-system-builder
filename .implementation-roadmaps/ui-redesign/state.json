@@ -474,6 +474,38 @@
         "reviewDigest": "2f32fff3d616a37e8e45051fd389b61ed19ce93229908bcdbed39c8016475d84",
         "workId": "ui-redesign-remote-inputs"
       }
+    },
+    {
+      "areas": [
+        "Desktop details and Managed selections, file identity and destinations",
+        "Bounded text, table, image and PDF previews",
+        "Typed delete confirmation, keyboard containment, cancellation and return to the same control"
+      ],
+      "chunkId": "artifact-browser",
+      "completedAt": "2026-12-18T06:31:09Z",
+      "criteriaIds": [
+        "artifacts",
+        "security-content"
+      ],
+      "documentation": [
+        "Updated the shared preview and styling guides, the styling decision and the desktop styling pack. Both apps keep their current storage, publication and permission owners."
+      ],
+      "feedbackAddressed": [],
+      "id": "data-context-artifact-browser",
+      "incrementId": "data-context",
+      "summary": "The Artifact Browser now adapts to narrow and wide displays. Desktop keeps grouped cards, details and its download control. Managed keeps inline selection and previews. Download guidance appears only on the host with that action.",
+      "tests": [
+        "Eleven focused checks passed. They include existing artifact confirmation and destination tests, dataset versions, the command inventory, renderer regressions and the Managed build.",
+        "Hidden Chrome ran the two host pages with synthetic clients in 48 keyboard journeys across six widths from 320 to 1660 pixels. The 240 states included Classic, Light, Dark and 12 forced-color journeys. All 80 Light and Dark geometry comparisons matched. Typing 'delete' kept the button disabled. Typing 'Delete' enabled it. Escape returned focus without deleting a file.",
+        "A second check covered ten file formats in 60 synthetic cases. Text stayed inert, table samples stayed bounded and 12 image or first-page PDF samples decoded with the expected pixels. All 18 temporary URLs were released. Both fixtures verified host-specific guidance with no external requests or browser errors.",
+        "These are local renderer and fixture checks. They do not establish live storage or provider operations, installed-host behavior or final qualification."
+      ],
+      "title": "Inspect, publish and remove artifacts",
+      "workProof": {
+        "receiptDigest": "5e98870ca7ddef6229095d6dba5528dbd937db8e4e633d82c49fa42eb3c228d6",
+        "reviewDigest": "2b2dcac358438c3e1aaf0d775e3c227ec2fbc90c02687a1e72bedb73343ce1a7",
+        "workId": "ui-redesign-artifact-browser"
+      }
     }
   ],
   "completion": null,
@@ -1016,6 +1048,13 @@
       "recordedAt": "2026-12-18T05:24:01Z",
       "sequence": 43,
       "taskCompletionDigest": "74b2aa7f71a57ec822086a9c6991a595b8d3f65436ba6b4023cce8d5f5e168cc",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "f7cdc06d88c9403b38a8c01a975a68ac89c6f76afa34a71101dd986394048586",
+      "recordedAt": "2026-12-18T06:31:09Z",
+      "sequence": 44,
+      "taskCompletionDigest": "a3b5fcce74847e2ab9b418e3dc09b1d72e20bffa04594775e65ba9eec0def750",
       "type": "chunk-recorded"
     }
   ],
@@ -1603,7 +1642,8 @@
       "completedAt": null,
       "completedChunks": [
         "files",
-        "remote-inputs"
+        "remote-inputs",
+        "artifact-browser"
       ],
       "deliverables": [
         "Upload and resume files (Acquire and inspect artifacts). Exercise single and multi-file selection, bounded progress, interruption, resume, cancel and retry. Preserve the selected source on failure and completed activity on success.",
@@ -2261,5 +2301,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T05:24:01Z"
+  "updatedAt": "2026-12-18T06:31:09Z"
 }
