@@ -99,6 +99,7 @@ Current scope:
 - Security restart examples preserve whitespace and wrap long commands inside the panel, including at narrow widths.
 - Image Generation fields use labels tied to their controls. The help buttons beside those labels remain separate controls.
 - The FaceID toggle and three references share guidance when enabled. The default ComfyUI workflow uses the first face reference as the starting image only if the user leaves the latent source empty. See `modules/adapters/runtime/comfyui/comfyUiImageGenerationWorkflowMapper.ts`.
+- A fetched generation preview can still fail to display. Only the affected image reports the failure. The original preview owner releases its URL on replacement or unmount. The task and artifact remain separate from preview availability.
 - Data Management tab content uses the shared sectioned panel header style for Data Artifact Ingester and Artifact Browser; panel headers stay title-only, with actions such as Artifact Browser refresh placed in the body.
 - Dataset Preparation colocates its optional meaningful save name with final approval; one approval saves the complete curated ready set and opens the exact saved dataset in Artifact Browser, without a post-save Saved versions section. Dataset Review persists rejections and approved edits as immutable minor versions.
 - Saved versions offer **Use this setup again**. The page waits for current source

@@ -1606,6 +1606,7 @@
       "summary": {
         "GeneratedImagePreview.p[role=alert]": 1,
         "GeneratedImagePreview.p[role=status]": 1,
+        "GeneratedImagePreview.img(onError=setFailed)": 1,
         "WorkspaceImageGenerationFeature.select(onChange=feature.setSelectedModelRecordId)": 1,
         "WorkspaceImageGenerationFeature.select(onChange=feature.setRuntimeMode)": 1,
         "WorkspaceImageGenerationFeature.button[type=button](disabled,onClick=feature.refreshModelInventory)": 1,

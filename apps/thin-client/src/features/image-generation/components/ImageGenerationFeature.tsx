@@ -62,7 +62,7 @@ function GeneratedImagePreview({ src, alt }: { src: string; alt: string }) {
     );
   }
 
-  return <img src={objectUrl} alt={alt} />;
+  return <img src={objectUrl} alt={alt} onError={() => setFailed(true)} />;
 }
 
 function ImageFieldLabel({ controlId, termId, text }: {
@@ -607,6 +607,7 @@ function WorkspaceImageGenerationFeature({
                     className="image-generation-result-card ui-stack ui-stack--xs"
                   >
                     <GeneratedImagePreview
+                      key={asset.storageKey}
                       src={feature.createPreviewUrl(asset.storageKey)}
                       alt={`Generated image ${asset.assetId}`}
                     />
@@ -635,7 +636,7 @@ function WorkspaceImageGenerationFeature({
                     >
                       {generation.assets.map((asset) => (
                         <GeneratedImagePreview
-                          key={`${generation.id}-${asset.assetId}`}
+                          key={JSON.stringify([generation.id, asset.assetId, asset.storageKey])}
                           src={feature.createPreviewUrl(asset.storageKey)}
                           alt={`Previous generated image ${asset.assetId}`}
                         />

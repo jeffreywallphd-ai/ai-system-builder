@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NotificationTestHarness, readNotificationMessages } from "../../../../../../modules/ui/shared/notifications/tests/NotificationTestHarness";
 const { secureFetchMock, formFixture } = vi.hoisted(() => ({
   secureFetchMock: vi.fn(),
-  formFixture: { faceIdEnabled: false },
+  formFixture: { faceIdEnabled: false, previewKey: "key/1" },
 }));
 vi.mock("../../../security/secureFetch", () => ({
   secureFetch: secureFetchMock,
@@ -48,7 +48,7 @@ vi.mock("../hooks/useImageGenerationFeature", () => ({
       {
         assetId: "a1",
         artifactId: "art1",
-        storageKey: "key/1",
+        storageKey: formFixture.previewKey,
         mediaType: "image/png",
         source: "generated",
       },
@@ -155,6 +155,67 @@ describe("ImageGenerationFeature", () => {
     expect(c.textContent).not.toContain("boom");
     await act(async () => root.unmount());
     URL.createObjectURL = originalCreateObjectUrl;
+  });
+
+  it("retains one retrieval owner and retires a failed preview when its source changes", async () => {
+    const create = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+    const revoke = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+    const created: string[] = [];
+    const retired: string[] = [];
+    secureFetchMock.mockReset().mockResolvedValue({
+      ok: true,
+      blob: async () => new Blob(["synthetic"], { type: "image/png" }),
+    });
+    const c = document.createElement("div");
+    const root = createRoot(c);
+    const render = async (path: string) => {
+      formFixture.previewKey = path;
+      await act(async () => {
+        root.render(<ImageGenerationFeature />);
+        await Promise.resolve();
+      });
+    };
+    try {
+      Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => {
+        const url = `blob:synthetic-${created.length}`;
+        created.push(url);
+        return url;
+      } });
+      Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: (url: string) => retired.push(url) });
+      await render("key/1");
+      const current = c.querySelector(".image-generation-current-result")!;
+      const gallery = c.querySelector(".image-generation-session-gallery img")!;
+      const before = current.querySelector("img")!;
+      expect(secureFetchMock).toHaveBeenCalledTimes(2);
+      await act(async () => { before.dispatchEvent(new Event("error")); });
+      expect(current.querySelector('[role="alert"]')?.textContent).toBe("Image preview could not be loaded.");
+      expect(current.querySelector("img")).toBeNull();
+      expect(c.querySelector(".image-generation-session-gallery img")).toBe(gallery);
+      expect(secureFetchMock).toHaveBeenCalledTimes(2);
+      await render("key/2");
+      const old = current.querySelector("img")!;
+      await render("key/3");
+      const replacement = current.querySelector("img")!;
+      expect(replacement).not.toBe(old);
+      await act(async () => { old.dispatchEvent(new Event("error")); });
+      expect(current.querySelector('[role="alert"]')).toBeNull();
+      expect(current.querySelector("img")).toBe(replacement);
+      expect(c.querySelector(".image-generation-session-gallery img")).toBe(gallery);
+      expect(secureFetchMock).toHaveBeenCalledTimes(4);
+      expect(secureFetchMock.mock.calls.map(([url]) => url).sort()).toEqual(
+        ["0", "1", "2", "3"].map(id => `/api/artifact/media/view?storageKey=key%2F${id}`),
+      );
+      expect(retired.sort()).toEqual([before.getAttribute("src"), old.getAttribute("src")].sort());
+    } finally {
+      await act(async () => root.unmount());
+      formFixture.previewKey = "key/1";
+      if (create) Object.defineProperty(URL, "createObjectURL", create);
+      else Reflect.deleteProperty(URL, "createObjectURL");
+      if (revoke) Object.defineProperty(URL, "revokeObjectURL", revoke);
+      else Reflect.deleteProperty(URL, "revokeObjectURL");
+    }
+    expect(created).toHaveLength(4);
+    expect(retired.sort()).toEqual(created.slice().sort());
   });
 
   it("uses textarea prompts, a denoise slider, and shared workflow steps", async () => {
