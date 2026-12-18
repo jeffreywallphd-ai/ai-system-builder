@@ -640,7 +640,7 @@
   "completion": null,
   "completionSuite": "standardande2e",
   "createdAt": "2026-12-17T14:57:18Z",
-  "currentIncrementId": "data-context",
+  "currentIncrementId": null,
   "decisions": [],
   "discovery": {
     "constraints": [
@@ -897,6 +897,61 @@
       "outcome": "passed",
       "recordedAt": "2026-12-18T03:24:54Z",
       "summary": "All 39 selected checks passed on one unchanged candidate. Current role, workspace, stale result, masking, inert content, consent and revocation checks retained the original authority and rollback paths. Controlled clients and offline layouts do not establish installed-host behavior, external provider behavior, human acceptance or overall release readiness. These remain separate. Exact Work ui-redesign-workspace-qualification used receipt 08a9560cc0641070f4ddac5a1f6b347163a76e81dce7dbc7e3b4271c81fda3e3 and review 01e716653957ef1306af56f62ceb0ce38fb015a4c0e0abe84840a2d0d856f8d0."
+    },
+    {
+      "artifact": "dev-tools/scripts/qualification/tests/provider-ingestion-transports.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-data-context-qualification",
+      "criterionId": "ingestion",
+      "id": "evidence-12",
+      "incrementId": "data-context",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T11:47:47Z",
+      "summary": "Desktop and Managed kept four data tabs and the chosen sources through failures. Controlled file selection, pinned provider files and website pages covered progress, interruption, cancel, resume, refresh and retry. A failed file could be retried without registering successful files again. Blocked sources and rejected requests retained the original restrictions and safe messages. A retry alert placed the button partly or fully below the viewport in 20 of 48 cases. Keyboard navigation returned focus to the visible button in all 48. Measuring in document coordinates confirmed equal layouts after the initial viewport comparison differed."
+    },
+    {
+      "artifact": "dev-tools/scripts/qualification/tests/artifact-browser-http.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-data-context-qualification",
+      "criterionId": "artifacts",
+      "id": "evidence-13",
+      "incrementId": "data-context",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T11:47:48Z",
+      "summary": "The browser retained its filters, paging, details, provenance and supported host actions. Controlled exports, publication options and repository creation used existing choices and approval. Local previews covered text and structured data, PDF, images, Parquet and unavailable content. Typed confirmation, denied requests and partial retries protected mismatched, unselected or foreign data."
+    },
+    {
+      "artifact": "dev-tools/scripts/qualification/tests/dataset-capability-variants.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-data-context-qualification",
+      "criterionId": "preparation",
+      "id": "evidence-14",
+      "incrementId": "data-context",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T11:47:50Z",
+      "summary": "Both hosts exercised all 65 supported format and goal combinations across ten source formats, three input modes and nine tasks. Checks included OCR availability, output shape, model and memory controls. Review kept accepted and set-aside rows separate. Editing, rejection, cancellation, duplicate submission and approval preserved the original version, intended split and lineage. Delayed or mismatched replies did not authorize a save."
+    },
+    {
+      "artifact": "dev-tools/scripts/qualification/tests/context-ui-transports-storage.ui.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-data-context-qualification",
+      "criterionId": "context",
+      "id": "evidence-15",
+      "incrementId": "data-context",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T11:47:52Z",
+      "summary": "Both hosts exercised all three tabs, manual and source-based packs, processing choices, private review, save, discard, reopen, citations and exact source navigation. Database checks covered freshness, ranked retrieval, rebuild, typed deletion and recovery from missing sources, models or devices. View source opens Data Management. The existing Artifact Browser download remains Desktop-only."
+    },
+    {
+      "artifact": "modules/ui/shared/artifact-preview/tests/SafeMarkdownPreview.unit.test.tsx",
+      "command": "python dev-tools/helpers/development_control_plane.py verify ui-redesign-data-context-qualification",
+      "criterionId": "security-content",
+      "id": "evidence-16",
+      "incrementId": "data-context",
+      "kind": "test",
+      "outcome": "passed",
+      "recordedAt": "2026-12-18T11:47:53Z",
+      "summary": "The local checks covered active markup as inert text, blocked destinations, missing credentials, retired requests, workspace separation and bounded media lifetimes. Eight offline browser suites covered 2,844 states with Classic and both manual themes, including 928 matching Light and Dark layouts. No unexpected external calls were observed. These results exclude installed hosts, external providers and trained runtime comparison. The earlier trained-Context comparison still fails because four worker files differ from the recorded baseline. Exact Work ui-redesign-data-context-qualification used receipt d727d0c44c4c2d6d759c5b61dc935679f5893746d98de37706ca5d57cd243752 and review 7a39d0dabf67d5432f24e4c82ea48e1b5c3b1198eb018bb83c9fa22d05acf41c."
     }
   ],
   "evidencePolicy": "control-plane-v1",
@@ -1213,6 +1268,42 @@
       "sequence": 48,
       "taskCompletionDigest": "71e608634ac038f6db505b22e346af36f0a0be102b004a3c402c586a1aaff709",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "8a4360d7c44a4e2d0c9c39370966836216e72ae2144ece243044c1ee1a5ae2d8",
+      "recordedAt": "2026-12-18T11:47:47Z",
+      "sequence": 49,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "61bb1439b342a5cdcd4a8381643b3639e2f359c5579fb25b678a9b102ba24b36",
+      "recordedAt": "2026-12-18T11:47:48Z",
+      "sequence": 50,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "071303a544d324091a72852372a5a358b8739eefc0ae0e70d9fae213169ba0f1",
+      "recordedAt": "2026-12-18T11:47:50Z",
+      "sequence": 51,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "cb63f7fa4fc525a1df8bd50e2c033c8a0fd9111d773582314465191507574dd2",
+      "recordedAt": "2026-12-18T11:47:52Z",
+      "sequence": 52,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "18accd6c7f8f298bda1044d247473564e5b5194c8a9ff36f426d694bbd42c8cc",
+      "recordedAt": "2026-12-18T11:47:53Z",
+      "sequence": 53,
+      "type": "evidence-recorded"
+    },
+    {
+      "eventFingerprint": "28e5389164e85cea25d0163385775ce1fccf9c08440580317f0b5a437ecd8f49",
+      "recordedAt": "2026-12-18T11:48:19Z",
+      "sequence": 54,
+      "type": "increment-completed"
     }
   ],
   "increments": [
@@ -1796,7 +1887,7 @@
         }
       ],
       "allowPendingQualification": false,
-      "completedAt": null,
+      "completedAt": "2026-12-18T11:48:19Z",
       "completedChunks": [
         "files",
         "remote-inputs",
@@ -1806,6 +1897,7 @@
         "context-packs",
         "context-databases"
       ],
+      "completionSummary": "All seven reviewed task records are retained. One current checkout passed the five local Data and Context criteria. Fourteen governed checks, 937 test executions across 70 related files and eight offline browser suites covered Desktop and Managed. Classic remains the default. The earlier trained runtime comparison failure remains open. Installed hosts, external qualification and final roadmap checks are separate.",
       "deliverables": [
         "Upload and resume files (Acquire and inspect artifacts). Exercise single and multi-file selection, bounded progress, interruption, resume, cancel and retry. Preserve the selected source on failure and completed activity on success.",
         "Select provider files and website sources (Acquire and inspect artifacts). Retain public and private repository selection, revisions and credential prompts. Cover pages, sitemap, refresh, provenance, policy denial and unavailable network.",
@@ -1824,6 +1916,7 @@
       "id": "data-context",
       "number": 3,
       "objective": "Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host.",
+      "pendingCriteria": [],
       "plan": {
         "assumptions": [
           "Classic stays the rollout default. Only the approved presentation and renderer accessibility may change. The same original clients own requests, storage, approvals and security.",
@@ -2041,7 +2134,7 @@
       ],
       "rollback": "Return the affected views to Classic without changing accepted tasks, transfer identity, staged files, saved artifacts, immutable datasets, context indexes or approvals.",
       "startedAt": "2026-12-18T03:59:49Z",
-      "status": "verifying",
+      "status": "completed",
       "title": "Prepare data and build context",
       "verification": [
         "Run focused host ingestion, artifact browser, preparation, review, Context and preview interactions. Drive success, refusal, retry and late results with controlled clients and compare exact original requests.",
@@ -2314,7 +2407,7 @@
   },
   "schemaVersion": 1,
   "slug": "ui-redesign",
-  "status": "executing",
+  "status": "ready",
   "storyTaskTracking": {
     "revisions": [
       {
@@ -2462,5 +2555,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T10:57:04Z"
+  "updatedAt": "2026-12-18T11:48:19Z"
 }

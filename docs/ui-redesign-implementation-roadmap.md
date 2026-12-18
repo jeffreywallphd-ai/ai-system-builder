@@ -2,8 +2,8 @@
 
 # Desktop and Managed UI redesign Implementation Roadmap
 
-- Status: `executing`
-- Updated: `2026-12-18T10:57:04Z`
+- Status: `ready`
+- Updated: `2026-12-18T11:48:19Z`
 
 ## Objective
 
@@ -72,7 +72,7 @@ No high-level decision has been recorded.
 | --- | --- | --- | --- |
 | 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `completed` |
 | 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `completed` |
-| 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `verifying` |
+| 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `completed` |
 | 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `pending` |
 | 5: Design assets and systems with focused Layers | Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path. | models-images | `pending` |
 | 6: Verify both clients and make the redesign the default | After current host parity is demonstrated, start users who have no explicit preference in Redesigned. Respect saved choices, retain Classic and prove a safe return path. | build-systems | `pending` |
@@ -201,7 +201,7 @@ Switch to Classic and revert only the affected presentation rules or markup. Kee
 ## Increment 3: Prepare data and build context
 
 - Id: `data-context`
-- Status: `verifying`
+- Status: `completed`
 - Dependencies: `workspace-shell`
 
 Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host.
@@ -241,11 +241,11 @@ Task counts show implementation tracking. Technical qualification remains separa
 
 | Criterion | Qualification | Latest evidence |
 | --- | --- | --- |
-| `ingestion`: Retain source selection and progress. Keep all four Data or Artifacts tabs and existing files, provider and website flows. Check actual file selection, exact revisions, progress, cancellation, interruption, resume, refresh and retry. Prevent duplicate registration. Preserve the original source choices on failure and report policy blocks without suggesting a bypass. | local | not recorded |
-| `artifacts`: Preserve artifact actions and visibility. Check search, filter, paging, detail, provenance and bounded text, structured, PDF, image, Parquet and unsupported previews. Keep markup inert and internal metadata hidden. Exercise authorized export and publication with the exact destination and visibility choice. Retain repository creation approval, typed deletion, backing state, refusal and retry. | local | not recorded |
-| `preparation`: Protect the full preparation and review workflow. Cover all ten source formats, three input modes and nine task types against the current capability matrix. Exercise compatible controls, unavailable OCR, output shape, advanced model settings and memory choices. Retain checks, row review, correction, rejection, quarantine, explicit approval and supported split, version and lineage views. Stale changes, duplicate submission and cancellation cannot save an unintended version. | local | not recorded |
-| `context`: Keep every Context tab and handoff accessible. Exercise RAG Databases, Context Packs and Context Browser. Retain both manual and source-based authoring, processing choices, review, citation navigation, save, discard, reopen and supported downloads. Verify database creation, source freshness, query, rebuild, confirmed deletion and return to the exact artifact. Preserve draft and failure behavior when sources, models or devices are unavailable. | local | not recorded |
-| `security-content`: Keep source data within its approved scope. Test unsafe content, blocked destinations, missing credentials, cross-workspace switches and stale results in each affected workflow. Verify exact approved operations, bounded previews, disposal of temporary display resources and no extra external calls. Keep private rows and prompts out of evidence. Record remaining risks and check Classic fallback. | local | not recorded |
+| `ingestion`: Retain source selection and progress. Keep all four Data or Artifacts tabs and existing files, provider and website flows. Check actual file selection, exact revisions, progress, cancellation, interruption, resume, refresh and retry. Prevent duplicate registration. Preserve the original source choices on failure and report policy blocks without suggesting a bypass. | local | passed (test) |
+| `artifacts`: Preserve artifact actions and visibility. Check search, filter, paging, detail, provenance and bounded text, structured, PDF, image, Parquet and unsupported previews. Keep markup inert and internal metadata hidden. Exercise authorized export and publication with the exact destination and visibility choice. Retain repository creation approval, typed deletion, backing state, refusal and retry. | local | passed (test) |
+| `preparation`: Protect the full preparation and review workflow. Cover all ten source formats, three input modes and nine task types against the current capability matrix. Exercise compatible controls, unavailable OCR, output shape, advanced model settings and memory choices. Retain checks, row review, correction, rejection, quarantine, explicit approval and supported split, version and lineage views. Stale changes, duplicate submission and cancellation cannot save an unintended version. | local | passed (test) |
+| `context`: Keep every Context tab and handoff accessible. Exercise RAG Databases, Context Packs and Context Browser. Retain both manual and source-based authoring, processing choices, review, citation navigation, save, discard, reopen and supported downloads. Verify database creation, source freshness, query, rebuild, confirmed deletion and return to the exact artifact. Preserve draft and failure behavior when sources, models or devices are unavailable. | local | passed (test) |
+| `security-content`: Keep source data within its approved scope. Test unsafe content, blocked destinations, missing credentials, cross-workspace switches and stale results in each affected workflow. Verify exact approved operations, bounded previews, disposal of temporary display resources and no extra external calls. Keep private rows and prompts out of evidence. Record remaining risks and check Classic fallback. | local | passed (test) |
 
 ### Verification
 
