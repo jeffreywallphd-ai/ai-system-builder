@@ -16,6 +16,7 @@ import { createApiArtifactBrowserClient } from "../../../../apps/thin-client/src
 import { createDesktopPreloadApi } from "../../../../apps/desktop/src/preload/exposedApi";
 import { composeDesktopArtifactFeature } from "../../../../modules/hosts/desktop/composition/composeDesktopArtifactFeature";
 import { composeDesktopContextManagementFeature } from "../../../../modules/hosts/desktop/composition/composeDesktopContextManagementFeature";
+import { createOwnedTaskReconciler } from "../../../../modules/hosts/shared/createOwnedTaskReconciler";
 import { registerContextManagementIpc } from "../../../../modules/adapters/transport/ipc-electron/context-management/registerContextManagementIpc";
 import { registerContextManagementApiRoutes } from "../../../../modules/adapters/transport/api-express/context-management/registerContextManagementApiRoutes";
 import { registerArtifactBrowserIpc } from "../../../../modules/adapters/transport/ipc-electron/artifact-browser";
@@ -41,6 +42,8 @@ const manual = "# Harbor Transit\n\nLine A leaves Harbor Station at 08:00. Bring
 const sourceText = "# Harbor Transit source\n\nLine A connects Harbor Station and the Museum.\n\nA valid day pass covers both stops.";
 let root: Root | undefined, container: HTMLDivElement | undefined, server: Server | undefined;
 let directory: string | undefined, identity: { dev: bigint; ino: bigint } | undefined;
+let taskReconciler: ReturnType<typeof createOwnedTaskReconciler> | undefined;
+let stopFixtureRuntime: (() => void) | undefined;
 let client: ContextManagementClient, artifacts: ReturnType<typeof composeDesktopArtifactFeature>, feature: ReturnType<typeof composeDesktopContextManagementFeature>;
 let environment: { act?: PropertyDescriptor; api?: PropertyDescriptor; token: string | null; sessions: Map<string, string | null> } | undefined;
 let calls = 0, runtimeCalls = 0, runtimeReads = 0, outputMismatch = false, gate: Promise<void> | undefined, release: (() => void) | undefined;
@@ -86,8 +89,11 @@ async function compose(host: Host) {
   for (const key of environment.sessions.keys()) sessionStorage.removeItem(key);
   directory = await mkdtemp(path.join(await realpath(tmpdir()), "context-composed-ui-")); const info = await lstat(directory, { bigint: true }); identity = { dev: info.dev, ino: info.ino }; expect(info.ino !== 0n).toBe(true);
   artifacts = composeDesktopArtifactFeature({ storageRootDirectory: directory, loggingPort: { log: async () => {} }, workspaceShell: {}, now: () => now });
+  let fixtureRuntimeStopped = false;
+  stopFixtureRuntime = () => { fixtureRuntimeStopped = true; };
   const registry: RuntimeTaskRegistryPort = {
     async startTask(request) {
+      if (fixtureRuntimeStopped) throw new Error("The synthetic Context runtime has stopped.");
       expect(++runtimeCalls).toBeLessThanOrEqual(20); const requestId = request.requestId ?? randomUUID(); expect(typeof requestId === "string" && requestId.length > 0).toBe(true);
       const payload = request.payload as any; await rememberStage(payload.runtime.runtimeWorkingDirectory);
       if (request.taskType === TaskType.CONTEXT_GENERATION && runtimeStartFault) throw new Error(`${privateStartMarker} ${payload.runtime.runtimeWorkingDirectory}`);
@@ -126,7 +132,8 @@ async function compose(host: Host) {
     async cancelTask(requestId) { expect(tasks.has(requestId)).toBe(true); return { requestId, cancelled: true, status: "cancelled" }; },
     async listTasks() { return { tasks: [] }; },
   };
-  feature = composeDesktopContextManagementFeature({ artifacts, runtime: { runtimeTaskRegistry: registry, taskPowerLifecycle: { startTask: async (id: string) => { powerStarts.push(id); }, completeTask: async (id: string) => { powerEnds.push(id); } } }, now: () => now });
+  taskReconciler = createOwnedTaskReconciler();
+  feature = composeDesktopContextManagementFeature({ artifacts, runtime: { runtimeTaskRegistry: registry, taskReconciler, taskPowerLifecycle: { startTask: async (id: string) => { powerStarts.push(id); }, completeTask: async (id: string) => { powerEnds.push(id); } } }, now: () => now });
   const facade = { executeCommand: (command: ContextManagementTransportCommand, requestContext: any) => track((async () => { expect(++calls).toBeLessThanOrEqual(100); commands.push(command); scopes.push({ action: command.action, workspaceId: requestContext.workspaceId }); if (command.action === "generation-save") await gate; if (command.action === "generation-start") generationStartFault?.(); const result = await feature.contextManagement.executeCommand(command, requestContext);
     // Declared post-application acknowledgement fault: production task output
     // validation is tested separately by runtime-malformed. This seam exercises
@@ -271,10 +278,20 @@ afterEach(async () => {
     await act(async () => { release?.(); await Promise.allSettled([...flights]); });
     for (const id of requestIds) await feature.generation.discard(id, context);
     if (server) { const owned = server; await new Promise<void>((resolve, reject) => owned.close(error => error ? reject(error) : resolve())); expect(owned.listening).toBe(false); server = undefined; }
+    if (taskReconciler) {
+      await taskReconciler.cancelAndReconcile();
+      // The synthetic registry is synchronous and all original UI flights have settled.
+      // An unacknowledged start still retains its reservation until the fixture runtime closes.
+      expect([...tasks.values()].every(task => task.status === "succeeded" || task.status === "failed" || task.status === "cancelled")).toBe(true);
+      stopFixtureRuntime?.();
+      taskReconciler.stopObservation();
+      await taskReconciler.settleAfterRuntimeStop(["python"]);
+      expect(taskReconciler.status).toEqual({ pending: 0, retrying: 0 });
+    }
     restoreEnvironment();
     for (const owned of stages.keys()) { let present = false; try { await lstat(owned); present = true; } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; } expect(present).toBe(false); }
     if (directory) { const owned = directory, info = await lstat(owned, { bigint: true }); expect({ dev: info.dev, ino: info.ino }).toEqual(identity); expect(info.isDirectory() && !info.isSymbolicLink() && await realpath(owned) === owned && path.dirname(owned) === await realpath(tmpdir())).toBe(true); let entries = 0, bytes = 0; async function inspect(parent: string) { for (const name of await readdir(parent)) { const file = path.join(parent, name), value = await lstat(file); expect(++entries).toBeLessThanOrEqual(256); expect(value.isSymbolicLink()).toBe(false); if (value.isDirectory()) await inspect(file); else { expect(value.isFile() && value.nlink === 1).toBe(true); bytes += value.size; expect(bytes).toBeLessThanOrEqual(1024 * 1024); } } } await inspect(owned); await rm(owned, { recursive: true }); }
-  } finally { restoreEnvironment(); environment = undefined; directory = undefined; identity = undefined; gate = undefined; release = undefined; generationStartFault = undefined; runtimeStartFault = false; queryFault = queryAckFault = "none"; queryInputs.length = 0; calls = runtimeCalls = runtimeReads = 0; outputMismatch = false; commands.length = scopes.length = requestIds.length = powerStarts.length = powerEnds.length = wireResponses.length = 0; tasks.clear(); results.clear(); stages.clear(); flights.clear(); }
+  } finally { taskReconciler?.stopObservation(); taskReconciler = undefined; stopFixtureRuntime?.(); stopFixtureRuntime = undefined; restoreEnvironment(); environment = undefined; directory = undefined; identity = undefined; gate = undefined; release = undefined; generationStartFault = undefined; runtimeStartFault = false; queryFault = queryAckFault = "none"; queryInputs.length = 0; calls = runtimeCalls = runtimeReads = 0; outputMismatch = false; commands.length = scopes.length = requestIds.length = powerStarts.length = powerEnds.length = wireResponses.length = 0; tasks.clear(); results.clear(); stages.clear(); flights.clear(); }
 });
 for (const host of ["desktop", "browser"] as const) {
   it(`${host}: reviews manual context privately then saves exact bytes and reopens durable records`, async () => {
@@ -283,7 +300,9 @@ for (const host of ["desktop", "browser"] as const) {
     // Closing a review is not consent to save.
     const close = document.querySelector<HTMLButtonElement>('[role="dialog"] [aria-label="Close dialog"]'); expect(Boolean(close)).toBe(true); await act(async () => close!.click());
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+    const beforeSave = runtimeCalls;
     const row = await saveAndOpenDetail(), output = results.get(requestIds[0]!)!; expect(row.checksum?.value).toBe(digest(output.bytes).slice(7));
+    expect(runtimeCalls).toBeGreaterThan(beforeSave);
     const reopened = createFilesystemArtifactObjectStorageAdapter({ rootDirectory: directory! }); const bytes = await reopened.retrieveArtifact(createRetrieveArtifactRequest(row.storageKey), context); expect(bytes.ok).toBe(true); if (!bytes.ok) throw new Error("Synthetic saved bytes unavailable."); expect(Buffer.from(bytes.value.content).equals(Buffer.from(output.bytes))).toBe(true);
     const binding = await createLocalArtifactStorageBindingAdapter({ rootDirectory: directory! }).readArtifactStorageBindings({ workspaceId, artifactId: row.storageKey }, context); expect(binding.ok).toBe(true);
     if (binding.ok) expect(binding.value.bindings).toEqual([{ workspaceId, artifactId: row.storageKey, backing: { kind: "artifact-object", provider: "local-filesystem", locator: row.storageKey }, role: "primary", createdAt: now }]);
