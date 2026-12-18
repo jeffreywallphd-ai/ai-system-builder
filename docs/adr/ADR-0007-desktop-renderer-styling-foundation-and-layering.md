@@ -69,6 +69,7 @@ Desktop and thin-client renderer styling is token-first, layered, and shared by 
 ### Guided workflows
 
 - The Data Management palette, heading, summary and four primary tabs stay on the persistent page when the body changes. Scope nested tab layouts to their own feature.
+- The shared review dialog follows the redesigned host palette in its own portal. Keep controls and row content keyboard accessible at narrow widths. Keep row actions in the scrollable table without covering its data.
 - Link Dataset Review selectors and action groups to their visible dataset or row headers. Keep the table keyboard scrollable. Distinguish waiting for rows from saving edits so pending reads never lock dialog dismissal.
 - Keep dataset preparation in a single ordered sequence. Scope form layout and narrow output fields to the preparation panel without changing any control owner or mounting hidden choices.
 - Dataset Preparation keeps the stable host caption separate from the selected task description. Use local identifiers to connect both with the same picker.

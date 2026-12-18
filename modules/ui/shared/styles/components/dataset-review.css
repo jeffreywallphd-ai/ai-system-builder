@@ -187,3 +187,237 @@
   .dataset-review__locked-approval-hint {
   display: block;
 }
+
+/* Retain a real table and a separate dialog for the existing row decisions. */
+.ui-shell[data-ui-theme] .artifacts-page .ui-tabbed-panel__panel:has(> .dataset-review) {
+  min-inline-size: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .dataset-review {
+  min-inline-size: 0;
+  gap: var(--space-lg);
+  padding-block-start: var(--space-lg);
+}
+
+.ui-shell[data-ui-theme] .dataset-review > header {
+  max-inline-size: 70ch;
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .dataset-review :is(.ui-panel, .ui-empty-state) {
+  min-inline-size: 0;
+  padding: clamp(0.875rem, 1.6vw, 1.5rem);
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .dataset-review__card-grid > article {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  align-items: start;
+}
+
+.ui-shell[data-ui-theme] .dataset-review__card-grid label {
+  display: grid;
+  gap: var(--space-xs);
+  font-weight: 600;
+}
+
+.ui-shell[data-ui-theme] .dataset-review__card-grid select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-weight: 400;
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table-wrap {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  scroll-padding-inline: var(--space-sm);
+  border-radius: var(--radius-md);
+  border-color: var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table-wrap:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table {
+  inline-size: max-content;
+  min-inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table :is(th, td) {
+  vertical-align: top;
+  padding: var(--space-md);
+  border-color: var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table th {
+  background: var(--color-bg-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table th:first-child {
+  white-space: nowrap;
+  min-inline-size: 4rem;
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table th:not(:first-child, :last-child) {
+  max-inline-size: 28rem;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table td pre {
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table-actions {
+  display: table-cell;
+  inline-size: 1%;
+  min-inline-size: 0;
+  border-inline-start: 1px solid var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table-actions .ui-actions {
+  min-inline-size: max-content;
+  flex-wrap: nowrap;
+}
+
+.ui-shell[data-ui-theme] .dataset-review__table-actions button {
+  white-space: nowrap;
+}
+
+@container data-page (max-width: 56rem) {
+  .ui-shell[data-ui-theme] .dataset-review__table-actions {
+    position: static;
+  }
+
+  .ui-shell[data-ui-theme] .dataset-review__table-actions .ui-actions {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr);
+    gap: var(--space-xs);
+  }
+
+  .ui-shell[data-ui-theme] .dataset-review__locked-approval > button {
+    inline-size: 100%;
+  }
+}
+
+/* The review owner also opens from a preparation report or Context. */
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay:has(> .dataset-review__modal) {
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(0.625rem, 2.5vw, 1.75rem);
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__modal {
+  inline-size: min(54rem, 100%);
+  min-inline-size: 0;
+  max-block-size: calc(100dvh - 3.5rem);
+  border-color: var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+  overflow-wrap: anywhere;
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__modal > .ui-modal-header {
+  padding: var(--space-md) clamp(0.75rem, 2vw, 1.5rem);
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+  min-block-size: 0;
+  max-block-size: 30dvh;
+  overflow: auto;
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__modal .ui-modal-body {
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  overflow: auto;
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__modal .dataset-review__navigator {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(13rem, 1fr) auto;
+  min-block-size: 100%;
+  gap: var(--space-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__item {
+  grid-template-rows: auto auto;
+  align-content: start;
+  padding-inline-end: var(--space-xs);
+  overflow: auto;
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__item:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__item-content {
+  block-size: auto;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__values > div {
+  padding: var(--space-md);
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__values dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__editor :is(.ui-input, label) {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+body:has(.ui-shell[data-ui-theme]) .dataset-review__actions {
+  border-block-start: 1px solid var(--color-border-soft);
+  padding-block-start: var(--space-md);
+}
+
+@media (forced-colors: none) {
+  body:has(.ui-shell[data-ui-theme]) :is(.dataset-review, .dataset-review__modal) .ui-button:disabled {
+    opacity: 1;
+    color: var(--color-text-muted);
+    background: var(--color-bg-subtle);
+    border-color: var(--color-border-soft);
+    cursor: not-allowed;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.dataset-review, .dataset-review__modal) .ui-button--danger:enabled {
+    color: var(--color-danger);
+    background: var(--color-bg-panel);
+    border-color: currentColor;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.dataset-review, .dataset-review__modal) .ui-button--danger:enabled:hover {
+    background: var(--color-bg-subtle);
+    text-decoration: underline;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) .dataset-review__modal .ui-modal-close:enabled {
+    color: var(--color-text-primary);
+    border-color: var(--color-border);
+    background: var(--color-bg-panel);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) .dataset-review__modal .ui-modal-close:enabled:hover {
+    background: var(--color-bg-hover);
+  }
+}

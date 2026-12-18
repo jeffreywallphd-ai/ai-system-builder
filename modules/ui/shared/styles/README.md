@@ -50,6 +50,12 @@ tokens to the existing detail and typed confirmation portals. Long names
 can wrap. Keep the original preview bounds, focus order, confirmation and
 workspace retirement behavior.
 
+Dataset Review uses a named scrollable table and the shared review dialog.
+Keep all row actions available on narrow pages in the redesigned view.
+The table scrolls within its own region. The reading area and controls remain
+reachable when long content, magnification or limited height require scrolling.
+Apply dialog colors only to this portal and honor system contrast settings.
+
 Dataset Preparation keeps the four current stages in their original reading
 order. Restrict its shared appearance to the preparation panel. Let grouped
 files, local saved settings, optional tuning and the output shape editor
