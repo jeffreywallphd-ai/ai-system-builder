@@ -2,8 +2,8 @@
 
 # Desktop and Managed UI redesign Implementation Roadmap
 
-- Status: `ready`
-- Updated: `2026-12-18T03:25:16Z`
+- Status: `executing`
+- Updated: `2026-12-18T04:00:05Z`
 
 ## Objective
 
@@ -72,7 +72,7 @@ No high-level decision has been recorded.
 | --- | --- | --- | --- |
 | 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `completed` |
 | 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `completed` |
-| 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `pending` |
+| 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `implementing` |
 | 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `pending` |
 | 5: Design assets and systems with focused Layers | Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path. | models-images | `pending` |
 | 6: Verify both clients and make the redesign the default | After current host parity is demonstrated, start users who have no explicit preference in Redesigned. Respect saved choices, retain Classic and prove a safe return path. | build-systems | `pending` |
@@ -201,7 +201,7 @@ Switch to Classic and revert only the affected presentation rules or markup. Kee
 ## Increment 3: Prepare data and build context
 
 - Id: `data-context`
-- Status: `pending`
+- Status: `implementing`
 - Dependencies: `workspace-shell`
 
 Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host.
@@ -211,6 +211,21 @@ Carry the shared design from acquisition through review and retrieval. Keep ever
 - **Acquire and inspect artifacts** (`source-artifacts`): Users can import supported sources, follow work, inspect provenance and choose an authorized destination.
 - **Prepare and review datasets** (`dataset-versions`): Users can configure each compatible task, correct rows and save approved versions.
 - **Build and inspect context** (`context-resources`): Users can create, inspect, query and maintain their existing packs and databases.
+
+### Tasks by story
+
+Task counts show implementation tracking. Technical qualification remains separate.
+
+- **Acquire and inspect artifacts**: 0 of 3 tasks complete
+  - Upload and resume files (`files`): planned
+  - Select provider files and website sources (`remote-inputs`): planned
+  - Inspect, publish and remove artifacts (`artifact-browser`): planned
+- **Prepare and review datasets**: 0 of 2 tasks complete
+  - Choose task and output shape (`dataset-intent`): planned
+  - Curate and save datasets (`dataset-approval`): planned
+- **Build and inspect context**: 0 of 2 tasks complete
+  - Author manual and source packs (`context-packs`): planned
+  - Inspect and query saved context (`context-databases`): planned
 
 ### Deliverables
 

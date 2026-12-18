@@ -4518,6 +4518,156 @@
           "Restore focus and preserve the existing draft and saved view restrictions."
         ]
       }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "record_id": "source-artifacts",
+      "source_definition_digest": "f11c058df0c7e679b9486855f6ba9dc3c249c1783e2a23268a07ec4eee45e7b3",
+      "user_description": {
+        "title": "Add and inspect data",
+        "purpose": "Bring supported sources into the current workspace and choose what happens to each artifact.",
+        "scope": [
+          "Follow transfer progress, recover an interrupted import and inspect where each item came from.",
+          "Keep publication, export and removal tied to the current permissions and exact destination."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "record_id": "dataset-versions",
+      "source_definition_digest": "a370451bc6d76f5f660b35cf3c96ea0ab88f336b57eac26289db0c72bd93cbf1",
+      "user_description": {
+        "title": "Prepare and review datasets",
+        "purpose": "Choose compatible inputs, correct rows and save the version you approve.",
+        "scope": [
+          "Keep the available preparation and memory choices for each task.",
+          "Review flagged rows and compare saved versions before taking another action."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "record_id": "context-resources",
+      "source_definition_digest": "07bf7afcae6ec66818ade9279bf6e6d91ff47ffde2e9690f1afc2707b4108cfe",
+      "user_description": {
+        "title": "Build and search context",
+        "purpose": "Create packs and searchable databases from trusted workspace sources.",
+        "scope": [
+          "Keep manual authoring, source review and citation links available.",
+          "Check freshness, update a database when allowed and return to the original source."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "record_id": "files",
+      "source_definition_digest": "2d8aba8ab6074b34fd2743213a5922eaf7e076881b158a18ca8d96067fb2c21d",
+      "user_description": {
+        "title": "Choose files and resume uploads",
+        "purpose": "Select one or more files, follow progress and recover an interrupted upload.",
+        "scope": [
+          "Keep the selection available after a failure and preserve the current task across appearance changes.",
+          "Check cancellation, retry and completion without registering the same upload twice."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "record_id": "remote-inputs",
+      "source_definition_digest": "b0517318fab8ce7efa6ea43d0224a10875878c5dce345330c238d6fca8ee0be4",
+      "user_description": {
+        "title": "Choose provider files or website pages",
+        "purpose": "Select specific repository files, pages or a sitemap with the existing source controls.",
+        "scope": [
+          "Keep credential prompts, license filters, selected versions and page limits in place.",
+          "Show a safe explanation when the host refuses a request or the source is unavailable."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "record_id": "artifact-browser",
+      "source_definition_digest": "342689275edcf44babe510559cf2bef0041d5564fd81e3cefee142aabdf24a80",
+      "user_description": {
+        "title": "Review and manage artifacts",
+        "purpose": "Find an artifact, check its source and preview only the supported content.",
+        "scope": [
+          "Retain filtering, paging, details, local availability and permitted exports.",
+          "Keep destination, visibility, repository creation and typed deletion choices explicit."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "record_id": "dataset-intent",
+      "source_definition_digest": "2f4919b3bb3596db4b4dc0f832cf4fd1989ff3668c6d144219f7365eca49f678",
+      "user_description": {
+        "title": "Choose inputs and output fields",
+        "purpose": "Set up a supported preparation task and check its output before starting.",
+        "scope": [
+          "Preserve each valid file type, creation mode, task field and model option.",
+          "Show missing requirements and incompatible choices without starting work."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "record_id": "dataset-approval",
+      "source_definition_digest": "41d97eea1afdccfc86dcaccda344d92ea296023390a632304031dc5f17117a19",
+      "user_description": {
+        "title": "Review rows and approve a version",
+        "purpose": "Inspect checks and correct or reject rows before saving an approved version.",
+        "scope": [
+          "Keep progress, flagged rows, splits, previous versions and source history accessible.",
+          "A failed, repeated or outdated submission must leave the prior saved version intact."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "record_id": "context-packs",
+      "source_definition_digest": "25004ec891ed4fa8d576c712d5fe28b8faf66ee55c3f69e8773a87a7de2b2924",
+      "user_description": {
+        "title": "Write and review context packs",
+        "purpose": "Create a pack by hand or use a source already in the workspace.",
+        "scope": [
+          "Keep processing choices, citations, model selection and a safe review of the content.",
+          "Retain save, discard, reopen and supported downloads."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "data-context",
+      "record_id": "context-databases",
+      "source_definition_digest": "87d45888784eae3599c91c36b21f60682f8632c38f399b44d689eca2c018378e",
+      "user_description": {
+        "title": "Inspect and query saved context",
+        "purpose": "Use a database, check where a result came from and return to the exact source.",
+        "scope": [
+          "Keep embedding choices, search, freshness checks and approved updates available.",
+          "Explain missing dependencies or refused access and preserve the existing deletion confirmation."
+        ]
+      }
     }
   ]
 }

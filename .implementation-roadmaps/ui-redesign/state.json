@@ -417,7 +417,7 @@
   "completion": null,
   "completionSuite": "standardande2e",
   "createdAt": "2026-12-17T14:57:18Z",
-  "currentIncrementId": null,
+  "currentIncrementId": "data-context",
   "decisions": [],
   "discovery": {
     "constraints": [
@@ -916,6 +916,31 @@
       "recordedAt": "2026-12-18T03:25:16Z",
       "sequence": 37,
       "type": "increment-completed"
+    },
+    {
+      "eventFingerprint": "ac3687125da03b167d2f46b2dfaafb2b429e412e237b23735cf5cccda0ae814a",
+      "recordedAt": "2026-12-18T03:59:49Z",
+      "sequence": 38,
+      "type": "increment-started"
+    },
+    {
+      "eventFingerprint": "379c5af8136aa05555b26180b54b6e47bc5ae498f89c4cb31d0c7f2eac3a9298",
+      "recordedAt": "2026-12-18T03:59:50Z",
+      "sequence": 39,
+      "type": "increment-research-recorded"
+    },
+    {
+      "eventFingerprint": "9115501fd9ff42e10164372842be1b380c55e5f68b96b6b8eee87084ebc5eeb0",
+      "recordedAt": "2026-12-18T03:59:52Z",
+      "sequence": 40,
+      "type": "increment-plan-recorded"
+    },
+    {
+      "eventFingerprint": "9acf03c20506043d1c38eba3cd8a00b80b02db327767e120c2c22c30ae990a64",
+      "recordedAt": "2026-12-18T04:00:05Z",
+      "sequence": 41,
+      "storyTaskRevisionDigest": "d24313fef23ba2bb53cfaaa8ff3307238144996c72b80c72f3d3f3c991f7456d",
+      "type": "story-tasks-assigned"
     }
   ],
   "increments": [
@@ -1519,11 +1544,224 @@
       "id": "data-context",
       "number": 3,
       "objective": "Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host.",
-      "plan": null,
-      "research": [],
+      "plan": {
+        "assumptions": [
+          "Classic stays the rollout default. Only the approved presentation and renderer accessibility may change. The same original clients own requests, storage, approvals and security.",
+          "The source identities and operation lists are bounded by current production wiring. Additional options drawn in the static reference remain illustrative."
+        ],
+        "chunks": [
+          {
+            "criteriaIds": [
+              "ingestion",
+              "security-content"
+            ],
+            "id": "files",
+            "outcome": "Exercise single and multi-file selection, bounded progress, interruption, resume, cancel and retry. Preserve the selected source on failure and completed activity on success.",
+            "title": "Upload and resume files"
+          },
+          {
+            "criteriaIds": [
+              "ingestion",
+              "security-content"
+            ],
+            "id": "remote-inputs",
+            "outcome": "Retain public and private repository selection, revisions and credential prompts. Cover pages, sitemap, refresh, provenance, policy denial and unavailable network.",
+            "title": "Select provider files and website sources"
+          },
+          {
+            "criteriaIds": [
+              "artifacts",
+              "security-content"
+            ],
+            "id": "artifact-browser",
+            "outcome": "Check search, filters, paging, preview formats, detail, backing, export, explicit repository destinations, private choice and typed deletion. Reject stale detail, unauthorized writes and invalid previews.",
+            "title": "Inspect, publish and remove artifacts"
+          },
+          {
+            "criteriaIds": [
+              "preparation",
+              "security-content"
+            ],
+            "id": "dataset-intent",
+            "outcome": "Compare all supported task and source combinations, merge and creation modes, task-specific fields, generation settings, adaptive constraints and opt-in memory choices. Expose invalid combinations before work starts.",
+            "title": "Choose task and output shape"
+          },
+          {
+            "criteriaIds": [
+              "preparation",
+              "security-content"
+            ],
+            "id": "dataset-approval",
+            "outcome": "Exercise progress, Standard and Strict checks, quarantine, row editing, approval, split output and review of saved versions. Verify cancellation, failed save and stale approval leave prior versions unchanged.",
+            "title": "Curate and save datasets"
+          },
+          {
+            "criteriaIds": [
+              "context",
+              "security-content"
+            ],
+            "id": "context-packs",
+            "outcome": "Retain cleaning, chunking, installed-model choices, topics, citations, review, save, discard, reopen and download. Reject active content and stale sources.",
+            "title": "Author manual and source packs"
+          },
+          {
+            "criteriaIds": [
+              "context",
+              "security-content"
+            ],
+            "id": "context-databases",
+            "outcome": "Exercise source handoff, embedding settings, chunk review, search, citations, freshness, rebuild and confirmed removal in the browser. Show missing dependencies and rejected access accurately.",
+            "title": "Inspect and query saved context"
+          }
+        ],
+        "completionTests": [
+          "Run focused host ingestion, artifact browser, preparation, review, Context and preview interactions. Drive success, refusal, retry and late results with controlled clients and compare exact original requests.",
+          "Cross-check the task and format registries and supported output oracles. Use synthetic fixtures, keyboard, responsive and visual comparisons on both clients. Real storage, model and provider execution stays with its existing owner.",
+          "Repeat the relevant checks on one current candidate and obtain independent review of all five criteria. Keep repository-wide and combined standard and end-to-end coverage for the final roadmap boundary."
+        ],
+        "documentation": [
+          "Maintain the shared UI guidance, renderer notes, applicable styling ADR and context, access map, scoped task proof and explicit security limits."
+        ],
+        "fingerprint": "42a814d46fbbcf08b1b0963cfcd6cb3e6c062483a3acd449097d79f69e74ca29",
+        "focusedTests": [
+          "Exercise real Desktop and Managed wrappers with synthetic clients in Classic and both Redesigned appearances. Check compact and wide geometry, horizontal tabs, keyboard, focus, forced colors and original control identity.",
+          "Check one and multiple native file selections, interruption, resume, cancellation and retry. Preserve exact provider revisions, website limits, masked settings and refused paths. Observe every issued request and registration.",
+          "Exercise current artifact detail, bounded and unsupported previews, disposal, private destinations, explicit publication, export and typed deletion. Keep active markup inert and reject foreign and retired results.",
+          "Compare all ten supported formats, three modes and nine task types with current capabilities. Test invalid combinations, OCR refusal, output settings, review, quarantine, split, lineage, stale or repeated saves and cancellation.",
+          "Exercise the three Context tabs with manual and source-based input, review, citations, approved save, discard, reopen, query, rebuild, removal and source return. Include stale sources and missing dependencies."
+        ],
+        "recordedAt": "2026-12-18T03:59:52Z",
+        "rollback": "Return the affected views to Classic without changing accepted tasks, transfer identity, staged files, saved artifacts, immutable datasets, context indexes or approvals.",
+        "steps": [
+          "Apply the shared presentation to the two Data Management wrappers and their current three-step acquisition workflow. Keep native file selection, website controls, provider discovery and existing task identity.",
+          "Restyle browsing, preview and destination controls while preserving source provenance, explicit permissions and refusal paths.",
+          "Cover compatible dataset settings, row review, approval, split output and version history without affecting task execution.",
+          "Carry the same presentation through creation and inspection of Context packs and databases, with exact source return and failure handling."
+        ],
+        "summary": "Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host."
+      },
+      "research": [
+        {
+          "recordedAt": "2026-12-18T03:59:50Z",
+          "risks": [
+            "Security-relevant. A stale response can reveal another workspace or send the wrong file. Preserve selection identity, retirement guards, bounded reads, explicit retries and the existing permission owner. Use synthetic local inputs.",
+            "Keep passwords masked, markup inert and private source material out of evidence. Respect media limits and release temporary preview resources. UI switches cannot trigger collection, publication, deletion, model work or approval.",
+            "Small screens, active dialogs and forced colors can obscure a choice. Test original tab order, dismissal, exact focus return and existing draft retention on Desktop and Managed. Keep an immediate path back to Classic.",
+            "Original host behavior and supported registries are authoritative. Stop and refer any required contract or permission change to the owning work. Existing coverage and mockups are planning inputs only."
+          ],
+          "sources": [
+            {
+              "note": "Keep the seven tasks and the original three stories. Treat static controls as illustrations unless the live client owns them.",
+              "title": "Approved data scope",
+              "url": "docs/operations/ui-redesign-plan.json"
+            },
+            {
+              "note": "Use the mounted caller and command matrix for each host. Reconcile only actual source changes and retain all unsupported paths.",
+              "title": "Current owner inventory",
+              "url": "docs/operations/ui-redesign-access.json"
+            },
+            {
+              "note": "Extend the shared component rules and tokens. Preserve Classic and isolate the redesign from user-authored previews.",
+              "title": "Shared presentation",
+              "url": "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md"
+            },
+            {
+              "note": "Preserve the host decision and denial path. Keep private data and credentials out of messages, local preferences and evidence.",
+              "title": "Authorization",
+              "url": "docs/adr/ADR-0015-security-architecture-and-policy-boundaries.md"
+            },
+            {
+              "note": "Preserve the dashboard, current four tabs, the runtime footer and exact selected storage key through preparation, review and Context.",
+              "title": "Desktop Data Management",
+              "url": "apps/desktop/src/renderer/pages/ArtifactsPage.tsx"
+            },
+            {
+              "note": "Retain current API clients, permitted capabilities, dataset replay and artifact handoff without mounting inactive tasks.",
+              "title": "Managed Data Management",
+              "url": "apps/thin-client/src/pages/ArtifactsPage.tsx"
+            },
+            {
+              "note": "Both hosts mount the guided three-step sequence. The original file input, provider revision, explicit task owner and paired chat path control submission.",
+              "title": "Shared ingestion",
+              "url": "modules/ui/shared/data-management/GuidedIngestionTaskPanel.tsx"
+            },
+            {
+              "note": "Keep bounded transfer, resume, cancellation, stale replies, provider prompts and failure fixtures. Extend focus and passive appearance checks.",
+              "title": "Acquisition interactions",
+              "url": "modules/ui/shared/data-management/tests/GuidedIngestionTaskPanel.interaction.ui.test.tsx"
+            },
+            {
+              "note": "Follow the existing input, task and output matrix including source limitations, compatible models, constrained output and explicit memory choices.",
+              "title": "Equipment and source choices",
+              "url": "modules/ui/shared/data-management/README.md"
+            },
+            {
+              "note": "Retain actual detail, export, backing state, private destination and deletion approval. Keep the current host callbacks.",
+              "title": "Desktop artifacts",
+              "url": "apps/desktop/src/renderer/features/artifact-browser/components/ArtifactBrowserFeature.tsx"
+            },
+            {
+              "note": "Respect existing visibility and server refusal. Keep all valid operations available without adding local-only capabilities.",
+              "title": "Managed artifacts",
+              "url": "apps/thin-client/src/features/artifact-browser/components/ArtifactBrowserFeature.tsx"
+            },
+            {
+              "note": "Keep sampled text, structured data and supported media in the existing view. Reject unsupported display and keep remote content inert.",
+              "title": "Bounded preview",
+              "url": "modules/ui/shared/artifact-preview/ArtifactPreviewPanel.tsx"
+            },
+            {
+              "note": "Keep the task-specific field and shape restrictions. Maintain the distinction between a saved preference and current device readiness.",
+              "title": "Preparation editor",
+              "url": "modules/ui/shared/data-management/DatasetPreparationOutputShapeEditor.tsx"
+            },
+            {
+              "note": "Maintain initial source load, failure and retry ownership. Preserve saved workflows and current model choices without extra probes.",
+              "title": "Desktop preparation",
+              "url": "apps/desktop/src/renderer/features/dataset-preparation/README.md"
+            },
+            {
+              "note": "Keep the current Managed workflow, role constraints and selected artifact service. No change to generation, model or storage behavior.",
+              "title": "Managed preparation",
+              "url": "apps/thin-client/src/features/dataset-preparation/components/DatasetPreparationFeature.tsx"
+            },
+            {
+              "note": "Preserve a single accepted edit or rejection and existing retry behavior. Keep inactive, pending and failed states distinct.",
+              "title": "Saved row review",
+              "url": "modules/ui/shared/dataset-review/README.md"
+            },
+            {
+              "note": "Retain original list, comparison, reproduction, approval and publication actions on the correct dataset.",
+              "title": "Approved versions",
+              "url": "modules/ui/shared/dataset-version/DatasetVersionPanel.tsx"
+            },
+            {
+              "note": "Keep the workspace-scoped client, dashboard, runtime footer and return to the original artifact.",
+              "title": "Desktop Context",
+              "url": "apps/desktop/src/renderer/pages/ContextPage.tsx"
+            },
+            {
+              "note": "Preserve existing page client, dashboard and initial artifact callbacks.",
+              "title": "Managed Context",
+              "url": "apps/thin-client/src/pages/ContextPage.tsx"
+            },
+            {
+              "note": "Keep RAG Databases, Context Packs and Context Browser. Preserve processing choices, safe review, task progress, citation validation and explicit save or discard.",
+              "title": "Shared Context",
+              "url": "modules/ui/shared/context-management/ContextStudio.tsx"
+            },
+            {
+              "note": "Follow bounded previews, modal focus, contextual errors and original notification ownership. Keep the same behavior in both themes.",
+              "title": "Shared UI guidance",
+              "url": "modules/ui/shared/README.md"
+            }
+          ],
+          "summary": "Desktop and Managed already use four Data Management tabs, a shared three-step acquisition workflow and the same Context studio. Keep all host services and current handoffs, including file staging for chat, dataset replay, explicit publication and exact source return. The live components define the available actions. Extend the workspace design using responsive shared styles, local icons, current headings and named regions. Separate host wrappers from the shared source workflow for focused review."
+        }
+      ],
       "rollback": "Return the affected views to Classic without changing accepted tasks, transfer identity, staged files, saved artifacts, immutable datasets, context indexes or approvals.",
-      "startedAt": null,
-      "status": "pending",
+      "startedAt": "2026-12-18T03:59:49Z",
+      "status": "implementing",
       "title": "Prepare data and build context",
       "verification": [
         "Run focused host ingestion, artifact browser, preparation, review, Context and preview interactions. Drive success, refusal, retry and late results with controlled clients and compare exact original requests.",
@@ -1796,7 +2034,7 @@
   },
   "schemaVersion": 1,
   "slug": "ui-redesign",
-  "status": "ready",
+  "status": "executing",
   "storyTaskTracking": {
     "revisions": [
       {
@@ -1891,9 +2129,58 @@
         "recordedAt": "2026-12-17T18:27:50Z",
         "revision": 1,
         "storiesDigest": "50795d63a82a071f01e43c210ee03b8f679bcfc2030e00b3eb7ed425b762142a"
+      },
+      {
+        "approvedScopeDigest": "e028f24312a97719ecfd9e572b7b879ed82dc7c57813522d617cfc191195be48",
+        "assignments": [
+          {
+            "storyId": "source-artifacts",
+            "taskDefinitionDigest": "2d8aba8ab6074b34fd2743213a5922eaf7e076881b158a18ca8d96067fb2c21d",
+            "taskId": "files"
+          },
+          {
+            "storyId": "source-artifacts",
+            "taskDefinitionDigest": "b0517318fab8ce7efa6ea43d0224a10875878c5dce345330c238d6fca8ee0be4",
+            "taskId": "remote-inputs"
+          },
+          {
+            "storyId": "source-artifacts",
+            "taskDefinitionDigest": "342689275edcf44babe510559cf2bef0041d5564fd81e3cefee142aabdf24a80",
+            "taskId": "artifact-browser"
+          },
+          {
+            "storyId": "dataset-versions",
+            "taskDefinitionDigest": "2f4919b3bb3596db4b4dc0f832cf4fd1989ff3668c6d144219f7365eca49f678",
+            "taskId": "dataset-intent"
+          },
+          {
+            "storyId": "dataset-versions",
+            "taskDefinitionDigest": "41d97eea1afdccfc86dcaccda344d92ea296023390a632304031dc5f17117a19",
+            "taskId": "dataset-approval"
+          },
+          {
+            "storyId": "context-resources",
+            "taskDefinitionDigest": "25004ec891ed4fa8d576c712d5fe28b8faf66ee55c3f69e8773a87a7de2b2924",
+            "taskId": "context-packs"
+          },
+          {
+            "storyId": "context-resources",
+            "taskDefinitionDigest": "87d45888784eae3599c91c36b21f60682f8632c38f399b44d689eca2c018378e",
+            "taskId": "context-databases"
+          }
+        ],
+        "authorityRef": "ui-redesign-approved-rollout",
+        "eventFingerprint": "9acf03c20506043d1c38eba3cd8a00b80b02db327767e120c2c22c30ae990a64",
+        "incrementId": "data-context",
+        "planDigest": "bfe288d3d023d736d3d31e86861018872171d397a24fa2abea967c1dd181a829",
+        "priorDigest": null,
+        "reason": "Use the seven approved tasks under their original three stories. Preserve all five local criteria and keep checks and submission ownership with the current clients.",
+        "recordedAt": "2026-12-18T04:00:05Z",
+        "revision": 1,
+        "storiesDigest": "e302104b60cb9b0e0d9cf856c74ea5462ca819b087479647194dc8be0b808b5a"
       }
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T03:25:16Z"
+  "updatedAt": "2026-12-18T04:00:05Z"
 }
