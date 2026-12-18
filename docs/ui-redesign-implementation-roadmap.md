@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-18T01:43:52Z`
+- Updated: `2026-12-18T02:30:21Z`
 
 ## Objective
 
@@ -71,7 +71,7 @@ No high-level decision has been recorded.
 | Increment | Outcome | Dependencies | Status |
 | --- | --- | --- | --- |
 | 1: Switch versions without leaving the current page | Offer a visible Classic or Redesigned choice on both hosts first. Keep Classic as the starting view during rollout and demonstrate the new presentation on the version control and current shell. | None | `completed` |
-| 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `implementing` |
+| 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `verifying` |
 | 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `pending` |
 | 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `pending` |
 | 5: Design assets and systems with focused Layers | Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path. | models-images | `pending` |
@@ -135,7 +135,7 @@ Select Classic at once. If needed, disable the new presentation in the shared re
 ## Increment 2: Apply the design to the workspace and its controls
 
 - Id: `workspace-shell`
-- Status: `implementing`
+- Status: `verifying`
 - Dependencies: `version-switch`
 
 Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules.
@@ -158,10 +158,10 @@ Task counts show implementation tracking. Technical qualification remains separa
 - **Manage settings and read status**: 2 of 2 tasks complete
   - Update Settings without exposing secrets (`preferences-and-secrets`): complete
   - Retain host-specific status and recovery (`host-status`): complete
-- **Work with notifications and assistance**: 2 of 3 tasks complete
+- **Work with notifications and assistance**: 3 of 3 tasks complete
   - Follow current jobs and notifications (`activity`): complete
   - Keep chat, plans and questions accessible (`assistant-drawer`): complete
-  - Show the full automation request (`automation-consent`): planned
+  - Show the full automation request (`automation-consent`): complete
 
 ### Deliverables
 

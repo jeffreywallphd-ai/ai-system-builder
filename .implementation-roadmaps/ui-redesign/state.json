@@ -380,6 +380,38 @@
         "reviewDigest": "e02d95d76542cb2c17d86f0e3bb43892aa744c7a0d5afcc7a856dbb4db141b6a",
         "workId": "ui-redesign-assistant-drawer-committed"
       }
+    },
+    {
+      "areas": [
+        "Consent disclosure, keyboard focus and explicit confirmation",
+        "Read-only saved resource summaries and revoke controls",
+        "Draft retention and restoration of overlapping review dialogs"
+      ],
+      "chunkId": "automation-consent",
+      "completedAt": "2026-12-18T02:30:21Z",
+      "criteriaIds": [
+        "assistance-ownership",
+        "security-workspace"
+      ],
+      "documentation": [
+        "Updated shared styling guidance, the styling decision and the desktop styling context with the limits of the takeover and saved-summary styles."
+      ],
+      "feedbackAddressed": [],
+      "id": "workspace-shell-automation-consent",
+      "incrementId": "workspace-shell",
+      "summary": "The consent dialog keeps the full permission list in a named, scrollable region and opens on Decline. When a draft needs saving, focus moves to Cancel. Saving and accepting still require an explicit choice. The saved summary and revoke controls follow the chosen appearance without changing the authored preview or Asset editor.",
+      "tests": [
+        "All 25 original focused checks passed on the new candidate. The prior failure was reproduced on the clean baseline and retained. The separate correction to the published tool profile test restored its current six-profile expectation. The eight UI files were replayed byte for byte.",
+        "Four renderer and interaction test roots passed strict type checks. All 28 paired-host interactions passed. Hidden Chrome covered 192 layouts and 24 keyboard and forced-color cases with 336 control checks. Across 564 text contrast samples the lowest ratio exceeded 5.8 to 1. Twelve system-palette sessions verified 60 focused controls.",
+        "A pending takeover interrupted 24 sharing reviews and 24 plan reviews. Escape or Cancel revoked only the pending attempt. All 48 modal keyboard boundaries and 96 original control returns passed with the same draft retained, no unexpected approval or save, no page errors and no HTTP requests.",
+        "These checks use controlled local clients, synthetic drafts and renderer fixtures. No live grant was created. Installed host and whole-roadmap qualification remain separate."
+      ],
+      "title": "Show the full automation request",
+      "workProof": {
+        "receiptDigest": "a057c6844890a87be32463f703694682020525253dbc87a37c3304ff204e7888",
+        "reviewDigest": "329176909a10e5f6ea9e5092d5cb08f99306ba57dbdff578e9395ab1a035f426",
+        "workId": "ui-redesign-automation-consent-02"
+      }
     }
   ],
   "completion": null,
@@ -769,6 +801,13 @@
       "sequence": 29,
       "taskCompletionDigest": "1885c613907a003eac564708075085411b25cd73ed2cf3bdf92690a49cd1f912",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "c6ab95379e7fe6f793d9b57c0c43d84d2c81a039bda7866f10fc86ae694e962f",
+      "recordedAt": "2026-12-18T02:30:21Z",
+      "sequence": 30,
+      "taskCompletionDigest": "24ddd6224e351baaaebccf953e88de0089c40ad95ceed2ebaa4b605df7642067",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -1034,7 +1073,8 @@
         "preferences-and-secrets",
         "host-status",
         "activity",
-        "assistant-drawer"
+        "assistant-drawer",
+        "automation-consent"
       ],
       "deliverables": [
         "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
@@ -1296,7 +1336,7 @@
       ],
       "rollback": "Switch to Classic and revert only the affected presentation rules or markup. Keep the version switch, single original workspace and assistant trees, suspension, notification sources and permissions.",
       "startedAt": "2026-12-17T18:27:36Z",
-      "status": "implementing",
+      "status": "verifying",
       "title": "Apply the design to the workspace and its controls",
       "verification": [
         "Exercise current shell, workspace gate, dashboard, notification, shared settings, assistant and takeover interaction tests with synthetic states and both host clients. Add keyboard, stale response, masked-state and screenshot comparisons.",
@@ -1745,5 +1785,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T01:43:52Z"
+  "updatedAt": "2026-12-18T02:30:21Z"
 }
