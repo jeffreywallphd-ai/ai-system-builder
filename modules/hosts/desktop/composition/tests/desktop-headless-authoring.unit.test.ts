@@ -92,6 +92,7 @@ test("a paired writer saves through the real pinned connector and SQLite after t
     const authorization = { async authorizeWorkspaceOperation(input: { requiredScopes: readonly string[] }) {
       if (!allowed && input.requiredScopes.includes("asset:write")) throw new Error("Fixture permission revoked.");
     } };
+    const scopeBatches: number[] = [];
     const systems = composeSystemBuilder({
       documents, definitions: { readExactDefinition: findDefinition },
       assetRegistryRead: {
@@ -100,6 +101,14 @@ test("a paired writer saves through the real pinned connector and SQLite after t
           assert.equal(options?.workspaceId, workspaceId);
           const definition = await findDefinition(reference);
           return definition ? { definition, builtIn: true } : undefined;
+        },
+        async readDefinitionDetails(references, options) {
+          assert.equal(options?.workspaceId, workspaceId);
+          scopeBatches.push(references.length);
+          return Promise.all(references.map(async (reference) => {
+            const definition = await findDefinition(reference);
+            return definition ? { definition, builtIn: true } : undefined;
+          }));
         },
       },
       generateSystemId: () => `fixture-system-${++id}`,
@@ -153,6 +162,7 @@ test("a paired writer saves through the real pinned connector and SQLite after t
     const committing = post(writer.address, "author", command, writer.credential);
     try {
       await Promise.race([admitted.promise, committing.then(() => { throw new Error("The save did not reach its transaction."); })]);
+      assert.deepEqual(scopeBatches, [33]);
       assert.equal((await systems.useCases.list.execute({ workspaceId })).length, 0);
       assert.equal(control.authority.revoke(lease, interactiveOwner).status, "ok");
       assert.equal((await control.authority.agentStatus(prompted.value.target, agent)).status, "ended");

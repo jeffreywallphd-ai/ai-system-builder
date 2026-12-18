@@ -2,7 +2,7 @@ import type { AssetDefinitionVersionReaderPort } from "../../../application/port
 import type { AssetRegistryDefinitionReadPort } from "../../../application/ports/asset";
 import type { WorkspaceAssetAccessPort } from "../../../application/ports/asset/workspace-asset-access.port";
 import type { HeadlessOperationStorePort } from "../../../application/ports/system-builder";
-import type { AssetReference } from "../../../contracts/asset";
+import type { AssetDefinition, AssetReference } from "../../../contracts/asset";
 import { isOrganizationId } from "../../../contracts/organization";
 import type { WorkspaceId } from "../../../contracts/workspace";
 import type { ModelRegistryPort } from "../../../application/ports/model";
@@ -85,14 +85,19 @@ export function composeSystemBuilder(options: ComposeSystemBuilderOptions) {
     generateSystemId: options.generateSystemId,
     now: options.now,
   };
-  const readWorkspaceDefinition = async (workspaceId: WorkspaceId, reference: AssetReference) => {
+  const exactWorkspaceDefinition = (reference: AssetReference, definition?: AssetDefinition) => {
     if (reference.kind !== "asset-definition-version" || !reference.version) return undefined;
-    const detail = await options.assetRegistryRead.readDefinitionDetail(reference, {
-      workspaceId, includeConfigurationSchema: true, includePorts: true, includeRequirements: true, includeMetadata: true,
-    });
-    const definition = detail?.definition;
     return definition?.definitionId === reference.id && definition.version === reference.version ? definition : undefined;
   };
+  const workspaceReadOptions = (workspaceId: WorkspaceId) => ({
+    workspaceId, includeConfigurationSchema: true, includePorts: true, includeRequirements: true, includeMetadata: true,
+  });
+  const readWorkspaceDefinition = async (workspaceId: WorkspaceId, reference: AssetReference) => {
+    if (reference.kind !== "asset-definition-version" || !reference.version) return undefined;
+    const detail = await options.assetRegistryRead.readDefinitionDetail(reference, workspaceReadOptions(workspaceId));
+    return exactWorkspaceDefinition(reference, detail?.definition);
+  };
+  const readWorkspaceDetails = options.assetRegistryRead.readDefinitionDetails?.bind(options.assetRegistryRead);
   return {
     repository,
     validator,
@@ -114,6 +119,13 @@ export function composeSystemBuilder(options: ComposeSystemBuilderOptions) {
         } },
         validator: (workspaceId) => new ValidateSystemBuilderRevisionService({
           readExactDefinition: (reference) => readWorkspaceDefinition(workspaceId, reference),
+          ...(readWorkspaceDetails ? {
+            async readExactDefinitions(references) {
+              const details = await readWorkspaceDetails(references, workspaceReadOptions(workspaceId));
+              if (details.length !== references.length) throw new Error("Workspace definition read returned an incomplete batch.");
+              return references.map((reference, index) => exactWorkspaceDefinition(reference, details[index]?.definition));
+            },
+          } : {}),
         }, options.now, modelAuthority),
       });
     },

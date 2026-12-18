@@ -29,6 +29,7 @@ import type { SystemBuilderModelAuthorityService } from "./system-builder-model-
 
 const MAX_ISSUES = 200;
 export const MAX_SYSTEM_BUILDER_INSTANCES = 513;
+const MAX_BATCHED_DEFINITIONS = 64;
 export const MAX_SYSTEM_BUILDER_BINDINGS = 1_024;
 export const MAX_SYSTEM_BUILDER_PLACEMENT_REFERENCES = 512;
 
@@ -157,6 +158,13 @@ export class ValidateSystemBuilderRevisionService {
     issues: AssetValidationIssue[],
   ): Promise<Map<string, AssetDefinition>> {
     const definitions = new Map<string, AssetDefinition>();
+    const exactReferences = instances.map(({ definitionRef }) => definitionRef)
+      .filter(({ kind, version }) => kind === "asset-definition-version" && version);
+    const batch = exactReferences.length > 1 && exactReferences.length <= MAX_BATCHED_DEFINITIONS
+      ? await this.definitionReader.readExactDefinitions?.(exactReferences)
+      : undefined;
+    if (batch && batch.length !== exactReferences.length) throw new Error("Asset definition read returned an incomplete batch.");
+    let batchIndex = 0;
     for (const [index, instance] of instances.entries()) {
       const reference = instance.definitionRef;
       if (reference.kind !== "asset-definition-version" || !reference.version) {
@@ -170,10 +178,10 @@ export class ValidateSystemBuilderRevisionService {
         });
         continue;
       }
-      const definition =
-        await this.definitionReader.readExactDefinition(reference);
+      const definition = batch ? batch[batchIndex++] : await this.definitionReader.readExactDefinition(reference);
       if (
         !definition ||
+        definition.definitionId !== reference.id ||
         String(definition.version) !== String(reference.version)
       ) {
         issues.push({

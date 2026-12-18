@@ -41,6 +41,41 @@ describe("ValidateSystemBuilderRevisionService", () => {
     expect(result.issues).toEqual([]);
   });
 
+  it("uses one ordered exact batch for a small composition and rejects a mismatched asset", async () => {
+    const instances = [instance("one", "source"), instance("two", "target")];
+    const bindings = [binding("edge", "one", "two")];
+    const request = { composition: composition(instances, bindings), instances, bindings };
+    let batches = 0;
+    let swap = false;
+    const validator = new ValidateSystemBuilderRevisionService({
+      async readExactDefinition() { throw new Error("An eligible composition must use one bounded read."); },
+      async readExactDefinitions(references) {
+        batches++;
+        expect(references).toEqual([exactRef("source"), exactRef("target")]);
+        return (swap ? references.slice().reverse() : references).map(({ id }) => definitions.get(String(id)));
+      },
+    });
+
+    expect((await validator.execute(request)).status).toBe("valid");
+    swap = true;
+    const denied = await validator.execute(request);
+    expect(denied.status).toBe("invalid");
+    expect(denied.issues.some(({ message }) => message.includes("exact asset definition version is not available"))).toBe(true);
+    expect(batches).toBe(2);
+  });
+
+  it("keeps individual reads when a composition exceeds the batch bound", async () => {
+    const instances = Array.from({length: 65}, (_, index) => instance(`instance-${index}`, "source"));
+    let reads = 0;
+    const validator = new ValidateSystemBuilderRevisionService({
+      async readExactDefinition(reference) { reads++; return definitions.get(String(reference.id)); },
+      async readExactDefinitions() { throw new Error("A large composition must retain bounded individual reads."); },
+    });
+
+    await validator.execute({composition: composition(instances, []), instances, bindings: []});
+    expect(reads).toBe(instances.length);
+  });
+
   it("fails closed for unpinned definitions, missing endpoints, cardinality, and dependency cycles", async () => {
     const instances = [instance("one", "source"), { ...instance("two", "target"), definitionRef: { kind: "asset-definition", id: normalizeAssetId("target") } as AssetReference }];
     const bindings = [binding("forward", "one", "missing", "dependency"), binding("back", "two", "one", "dependency")];
