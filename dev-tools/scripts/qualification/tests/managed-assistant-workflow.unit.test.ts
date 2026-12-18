@@ -3,8 +3,30 @@ import test from "node:test";
 import {EventEmitter} from "node:events";
 import {readManagedAssistantFixtureSelection, receiveManagedAssistantFixtureSelection,
   composeManagedAssistantQualificationFetch, MANAGED_ASSISTANT_WORKFLOW_ARGUMENTS,
-  readManagedAssistantObservation, observeManagedAssistantEdit,
+  readManagedAssistantObservation, observeManagedAssistantOperation, managedAssistantObservationDeadline,
   type ManagedAssistantBootstrapChannel} from "../visual-composer/managed-assistant-workflow-profile";
+
+test("the Managed runtime observation uses the existing original turn cutoff", () => {
+  assert.equal(managedAssistantObservationDeadline(10_000), 30_000);
+  assert.equal(managedAssistantObservationDeadline(20_000, 10_000), 70_000);
+  assert.equal(managedAssistantObservationDeadline(65_000, 10_000), 70_000);
+  assert.equal(managedAssistantObservationDeadline(73_000, 10_000), 70_000);
+});
+
+test("the Managed install observer keeps the owner Promise and fixed refusal label", async () => {
+  const result = Promise.resolve({ok: false, code: "synthetic private detail"});
+  const marks: string[] = [];
+  const call = observeManagedAssistantOperation("install", (_command: object) => result, stage => {marks.push(stage);});
+  assert.equal(call({action: "start"}), result);
+  assert.equal(call({action: "install"}), result);
+  await result;
+  assert.deepEqual(marks, ["install-owner-entered", "install-owner-refused"]);
+  const unknown = Promise.resolve({private: true});
+  const unknownInstall = observeManagedAssistantOperation("install", (_command: object) => unknown, stage => {marks.push(stage);});
+  assert.equal(unknownInstall({action: "install"}), unknown);
+  await unknown;
+  assert.deepEqual(marks, ["install-owner-entered", "install-owner-refused", "install-owner-entered"]);
+});
 
 const selection = Object.freeze({url: "http://127.0.0.1:34567/provider", nonce: "a".repeat(64)});
 test("the fixed Managed assistant profile admits only copied loopback fixture data", () => {
@@ -34,7 +56,7 @@ test("assistant edit marks retain original Promise identity and carry only finit
   const marks: string[] = [], owner = Object.freeze({}), edit = Object.freeze({operation: "systems.apply-edits"});
   const context = Object.freeze({});
   const expected = Promise.resolve(Object.freeze({ok: true, value: {kind: "committed"}}));
-  const observed = observeManagedAssistantEdit(function(this: unknown, value: object, suppliedContext: object) {
+  const observed = observeManagedAssistantOperation("edit", function(this: unknown, value: object, suppliedContext: object) {
     assert.equal(this, owner); assert.equal(suppliedContext, context); assert.ok(value); calls++; return expected;
   }, stage => {marks.push(stage); throw new Error("Advisory callback failed.");});
   assert.equal(observed.call(owner, {operation: "systems.preview-edits"}, context), expected);
@@ -43,20 +65,20 @@ test("assistant edit marks retain original Promise identity and carry only finit
   assert.deepEqual(marks, ["edit-entered", "edit-committed"]);
   assert.equal(calls, 2);
   const refused = Promise.resolve(Object.freeze({ok: false, code: "safely refused"}));
-  const denied = observeManagedAssistantEdit((_value: object) => refused, stage => {marks.push(stage);});
+  const denied = observeManagedAssistantOperation("edit", (_value: object) => refused, stage => {marks.push(stage);});
   assert.equal(denied.call(owner, edit), refused);
   await refused;
   assert.deepEqual(marks.slice(-2), ["edit-entered", "edit-settled"]);
 
   const failure = new Error("Private original failure");
   const originalFailure = Promise.reject(failure);
-  const failing = observeManagedAssistantEdit((_value: object) => originalFailure, stage => {marks.push(stage);});
+  const failing = observeManagedAssistantOperation("edit", (_value: object) => originalFailure, stage => {marks.push(stage);});
   assert.equal(failing.call(owner, edit), originalFailure);
   await assert.rejects(originalFailure, error => error === failure);
   assert.deepEqual(marks.slice(-2), ["edit-entered", "edit-threw"]);
   const custom = Promise.resolve("private result");
   Object.defineProperty(custom, "constructor", {get() {getterCalls++; throw failure;}});
-  const unusual = observeManagedAssistantEdit((_value: object) => custom, stage => {marks.push(stage);});
+  const unusual = observeManagedAssistantOperation("edit", (_value: object) => custom, stage => {marks.push(stage);});
   assert.equal(unusual.call(owner, edit), custom);
   assert.equal(marks.at(-1), "edit-entered");
   assert.equal(getterCalls, 0);

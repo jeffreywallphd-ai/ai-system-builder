@@ -44,6 +44,7 @@ export function composeManagedAssistantQualificationFetch(jwksAddress: unknown, 
 }
 const observationStages = [
   "edit-entered", "edit-committed", "edit-settled", "edit-threw", "close-entered", "close-returned", "close-threw",
+  "install-owner-entered", "install-owner-returned", "install-owner-refused", "install-owner-threw",
   "uncaughtException", "unhandledRejection",
 ] as const;
 export type ManagedAssistantObservationStage = typeof observationStages[number];
@@ -59,8 +60,8 @@ export function readManagedAssistantObservation(value: unknown): ManagedAssistan
 }
 
 /** The original operation runs exactly once and keeps its result and Promise identity. */
-export function observeManagedAssistantEdit<A extends unknown[], R>(
-  operation: (this: unknown, ...args: A) => Promise<R>, report: (stage: ManagedAssistantObservationStage) => void,
+export function observeManagedAssistantOperation<A extends unknown[], R>(
+  kind: "edit" | "install", operation: (this: unknown, ...args: A) => Promise<R>, report: (stage: ManagedAssistantObservationStage) => void,
 ) {
   const reportSafely = (stage: ManagedAssistantObservationStage) => {try {report(stage);} catch {}};
   const field = (value: unknown, key: string): unknown => {
@@ -69,20 +70,34 @@ export function observeManagedAssistantEdit<A extends unknown[], R>(
     if (selected && "value" in selected) return selected.value;
   };
   return function(this: unknown, ...args: A): Promise<R> {
-    if (field(args[0], "operation") !== "systems.apply-edits") return Reflect.apply(operation, this, args);
-    reportSafely("edit-entered");
+    const install = kind === "install";
+    if (install ? field(args[0], "action") !== "install" : field(args[0], "operation") !== "systems.apply-edits")
+      return Reflect.apply(operation, this, args);
+    const threw = install ? "install-owner-threw" : "edit-threw";
+    reportSafely(install ? "install-owner-entered" : "edit-entered");
     let result: Promise<R>;
     try {
       result = Reflect.apply(operation, this, args);
-    } catch (error) {reportSafely("edit-threw"); throw error;}
+    } catch (error) {reportSafely(threw); throw error;}
     observeOriginalHeadlessPromise(result, reply => {
-      const committed = field(reply, "ok") === true && field(field(reply, "value"), "kind") === "committed";
-      reportSafely(committed ? "edit-committed" : "edit-settled");
-    }, () => reportSafely("edit-threw"));
+      const ok = field(reply, "ok");
+      if (install) {
+        if (ok === true) reportSafely("install-owner-returned");
+        if (ok === false) reportSafely("install-owner-refused");
+      } else reportSafely(ok === true && field(field(reply, "value"), "kind") === "committed" ? "edit-committed" : "edit-settled");
+    }, () => reportSafely(threw));
     return result;
   };
 }
 
+
+// The composed in-app assistant gives each turn 60 seconds. The transport
+// contract's larger upper bound is not this profile's allowed turn.
+const MANAGED_ASSISTANT_TURN_LIMIT_MS = 60_000;
+/** Use the original chat deadline only to observe an approved release action. */
+export function managedAssistantObservationDeadline(now: number, originalTurnStarted?: number): number {
+  return originalTurnStarted === undefined ? now + 20_000 : originalTurnStarted + MANAGED_ASSISTANT_TURN_LIMIT_MS;
+}
 
 export interface ManagedAssistantBootstrapChannel {
   once(event: "message" | "disconnect", listener: (message?: unknown) => void): unknown;

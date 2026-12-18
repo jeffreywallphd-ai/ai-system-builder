@@ -16,8 +16,9 @@ import {ReadSystemWindowContentsUseCase} from "../../../../modules/application/u
 import {ReadSystemWindowEvidenceContentsUseCase} from "../../../../modules/application/use-cases/system-builder/read-system-window-evidence-contents.use-case";
 import {AuthorizeWorkspaceOperationService} from "../../../../modules/application/services/security/authorize-workspace-operation.service";
 import {receiveManagedAssistantFixtureSelection, composeManagedAssistantQualificationFetch,
-  observeManagedAssistantEdit, type ManagedAssistantObservationStage} from "./managed-assistant-workflow-profile";
+  observeManagedAssistantOperation, type ManagedAssistantObservationStage} from "./managed-assistant-workflow-profile";
 import {HeadlessSystemAuthoringUseCase} from "../../../../modules/application/use-cases/system-builder/headless-system-authoring.use-case";
+import {InvokeSystemPublishedLifecycleUseCase} from "../../../../modules/application/use-cases/system-deployment/system-published-lifecycle.use-cases";
 import {installAssistantWorkflowLoopback, type AssistantWorkflowLoopbackGlobal} from "./assistant-workflow-protocol";
 import {captureManagedImageServerProfile} from "./headless-managed-image-profile";
 import {readImageHostDeclaration} from "./headless-image-host-profile";
@@ -104,7 +105,9 @@ async function main() {
     installAssistantWorkflowLoopback(undefined, selection);
     globalThis.fetch = composeManagedAssistantQualificationFetch(process.env.AI_SYSTEM_BUILDER_OIDC_JWKS_URI, originalFetch, globalThis.fetch);
     const authoring = HeadlessSystemAuthoringUseCase.prototype;
-    authoring.execute = observeManagedAssistantEdit(authoring.execute, reportAssistant);
+    authoring.execute = observeManagedAssistantOperation("edit", authoring.execute, reportAssistant);
+    const lifecycle = InvokeSystemPublishedLifecycleUseCase.prototype;
+    lifecycle.execute = observeManagedAssistantOperation("install", lifecycle.execute, reportAssistant);
     process.on("uncaughtExceptionMonitor", (_error, origin) => reportAssistant(origin));
     process.send({type: "assistant-workflow-installed"});
   }

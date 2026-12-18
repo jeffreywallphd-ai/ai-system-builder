@@ -13,6 +13,7 @@ import {readHeadlessPlanReviewAgentResult, readHeadlessPlanStepResult, isHeadles
 import {FRONTIER_ASSISTANT_MESSAGES, FRONTIER_ASSISTANT_VERSION, createFrontierAssistantRequest} from "../../../../modules/contracts/frontier-assistant";
 import {ASSISTANT_WORKFLOW_SYNTHETIC_KEY, ASSISTANT_WORKFLOW_COMPLETION} from "./assistant-workflow-protocol";
 import {startAssistantWorkflowServer} from "./desktop-assistant-workflow-profile";
+import {managedAssistantObservationDeadline} from "./managed-assistant-workflow-profile";
 import {switchFunctionalWorkspace} from "./e2e/functional-host-common";
 import {assetObject, assetValue, assertAssetDenied, AssetWorkflowDiagnosticError, type AssetToolCall} from "./headless-asset-workflow-journey";
 import {assistantAssetPortfolioGoal, checkAssistantAssetReleaseInventory, checkAssistantInventoryField, configureAssistantInventoryField,
@@ -146,30 +147,40 @@ export async function qualifyManagedAssistantWorkflow() {
     evidence.synthetic_key_saved_by_original_protected_settings = true;
 
     let sharingMode: "whole-plan" | "each-change" = "whole-plan";
-    const share = async () => {
+    const share = async (deadline?: number) => {
+      const remaining = () => {
+        if (deadline === undefined) return {};
+        const timeout = Math.floor(deadline - performance.now());
+        if (timeout <= 0) throw providerBoundaryTimeout;
+        return {timeout};
+      };
+      remaining();
       const dialog = originalPage.getByRole("dialog", {name: "Review what the assistant can send", exact: true});
       const review = drawer.getByRole("button", {name: "Review sharing permission", exact: true});
       if (!await dialog.isVisible()) {
         if (!await review.isVisible() || !await review.isEnabled()) return;
-        await review.click();
+        await review.click(remaining());
       }
-      await expect(dialog.getByRole("heading", {name: "Review what the assistant can send", exact: true})).toBeVisible();
-      await expect(dialog.getByRole("region", {name: "Available app tools", exact: true})).toBeVisible();
+      await expect(dialog.getByRole("heading", {name: "Review what the assistant can send", exact: true})).toBeVisible(remaining());
+      await expect(dialog.getByRole("region", {name: "Available app tools", exact: true})).toBeVisible(remaining());
+      remaining();
       await focus();
-      await dialog.getByRole("button", {name: sharingMode === "whole-plan" ? "Approve within these limits" : "Approve this message only", exact: true}).click();
-      await expect(dialog).toBeHidden();
+      await dialog.getByRole("button", {name: sharingMode === "whole-plan" ? "Approve within these limits" : "Approve this message only", exact: true}).click(remaining());
+      await expect(dialog).toBeHidden(remaining());
     };
-    const boundary = async (after = 0) => {
-      const waiting = performance.now(), until = waiting + 20_000;
+    const boundary = async (after = 0, deadline?: number) => {
+      const waiting = performance.now(), until = deadline ?? managedAssistantObservationDeadline(waiting);
       let sharingMs = 0;
       try {
         while (performance.now() < until) {
           const current = await state();
+          if (deadline !== undefined && performance.now() >= until) break;
           if (current.revision > after && current.pending) return current;
           const sharingStarted = performance.now();
-          try {await share();}
+          try {await share(deadline);}
           finally {sharingMs += performance.now() - sharingStarted;}
-          await originalPage.waitForTimeout(200);
+          const wait = deadline === undefined ? 200 : Math.min(200, Math.floor(until - performance.now()));
+          if (wait > 0) await originalPage.waitForTimeout(wait);
         }
         throw providerBoundaryTimeout;
       } finally {
@@ -200,17 +211,24 @@ export async function qualifyManagedAssistantWorkflow() {
       return result as unknown as Awaited<ReturnType<AssetToolCall>>;
     };
     let assetObservation: ReturnType<typeof createAssistantAssetObservation> | undefined;
-    const originalCall: AssetToolCall = async (name, input = {}) => {
+    const callOriginalTool = async (name: string, input: Record<string, unknown> = {}, runtimeTurnStarted?: number) => {
       report("tool-" + name.replace(/^aisb_/, "").replaceAll("_", "-"));
       observations.tool_requests = (observations.tool_requests ?? 0) + 1;
       observations.last_tool_turn_elapsed_ms = Math.round(performance.now() - turnStarted);
       observations.last_tool_reply_received = 0;
       delete observations.last_tool_ok;
       const before = await state(); assert.equal(before.pending, true);
+      const now = performance.now();
+      const deadline = runtimeTurnStarted === undefined ? undefined : managedAssistantObservationDeadline(now, runtimeTurnStarted);
+      if (deadline !== undefined) {
+        observations.last_runtime_boundary_limit_ms = Math.max(0, Math.floor(deadline - now));
+        if (now >= deadline) throw providerBoundaryTimeout;
+      }
       fixtureProtocol.tool(name, JSON.stringify(input));
-      const next = await boundary(before.revision);
+      const next = await boundary(before.revision, deadline);
       return actualToolReply(next.result);
     };
+    const originalCall: AssetToolCall = (name, input) => callOriginalTool(name, input);
     let call = originalCall;
     const completedMessages = new Map<string, number>();
     const freshChat = async () => {
@@ -442,7 +460,9 @@ export async function qualifyManagedAssistantWorkflow() {
       if (family) evidence.original_plan_rechecked_in_fresh_execution_chat = true;
       const target = {...scope, fingerprint, approvalRevision: approved.value.revision, step: 1};
       originalTargets.push(target);
-      const actual = family ? await callOriginalNativeStep(target, family, mode) : await call("aisb_run_approved_build_step", target);
+      const execute = assetRuntimeStep && assetObservation
+        ? assetObservation.countCall((name, input) => callOriginalTool(name, input, turnStarted)) : call;
+      const actual = family ? await callOriginalNativeStep(target, family, mode) : await execute("aisb_run_approved_build_step", target);
       const saved = readHeadlessPlanStepResult(actual, target, SYSTEM_WORKFLOW_CAPABILITIES);
       if (!saved.ok) throw new AssetWorkflowDiagnosticError(saved.code);
       return saved.value;

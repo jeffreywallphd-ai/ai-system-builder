@@ -4863,7 +4863,11 @@ eligibility before any approval or effect. If the measured journey completes
 over its duration target, the report keeps the measurement and fails after
 the existing terminal checks. The Managed fixture also records time spent
 waiting for the local provider boundary and sharing controls. The original
-time targets and per-chat limits apply.
+time targets and per-chat limits apply. The Managed fixture observes its original release action through
+the remaining chat time. Ordinary provider waits retain the twenty-second
+limit. A timed-out action supplies no confirmation and is never retried.
+The private report also marks the original install owner's entry and return.
+These marks add no proof of delivery or cleanup.
 
 The Desktop image test observes its original app before it requires an image
 worker. An early refusal can retain bounded app-shutdown facts without claiming
