@@ -348,6 +348,38 @@
         "reviewDigest": "f9b58418b5b0dd1c84c8786ddafdd423630bacc0ab0ee9d6c08b9937879e600a",
         "workId": "ui-redesign-activity"
       }
+    },
+    {
+      "areas": [
+        "Assistant drawer, editor continuity and interaction tests",
+        "Separate sharing dialog and app plan reviews from Settings and chat",
+        "Compact layout and forced colors"
+      ],
+      "chunkId": "assistant-drawer",
+      "completedAt": "2026-12-18T01:43:52Z",
+      "criteriaIds": [
+        "assistance-ownership",
+        "security-workspace"
+      ],
+      "documentation": [
+        "Documented the scope of the portal styles and unchanged client, review and decision owners in shared guidance, the styling decision and context pack."
+      ],
+      "feedbackAddressed": [],
+      "id": "workspace-shell-assistant-drawer",
+      "incrementId": "workspace-shell",
+      "summary": "The redesigned assistant drawer and plan reviews now use the shared appearance. The regular chat stays nonmodal. Keyboard users can inspect a plan or a sharing request, dismiss the review and return to the same control without losing an unsent message.",
+      "tests": [
+        "The original 15 Drawer checks passed before the source commit. Committing the class additions changed the selector while leaving the verified source digest unchanged. The roadmap rejected the stale plan. A new verification of the committed source passed all 15 check IDs. Both original shell commands were repeated in full, including the five Vitest and sixteen Node test files that the clean selector omits.",
+        "Hidden Chrome covered 192 layouts and 24 keyboard and forced-color cases. Across 948 text contrast readings the lowest ratio exceeded 5.8 to 1. Twelve sharing reviews retained focus within the dialog and returned it to the original control with the draft intact. Enabled, disabled and field colors matched the browser system palette.",
+        "Across both hosts, 32 sessions exercised 64 available plans and 64 unavailable requests in Settings and the drawer. All 64 modal boundary checks and 128 returns to the original trigger passed. These inspections dispatched no decision.",
+        "Synthetic offline clients exercised the real renderer controls. The checks did not use an external provider, pair a live client or qualify an installed host."
+      ],
+      "title": "Keep chat, plans and questions accessible",
+      "workProof": {
+        "receiptDigest": "b01ef0e4e03b1cec4a9a1424ef3b80f7e97f13d73490dbb26c32fd0fbbc2229b",
+        "reviewDigest": "e02d95d76542cb2c17d86f0e3bb43892aa744c7a0d5afcc7a856dbb4db141b6a",
+        "workId": "ui-redesign-assistant-drawer-committed"
+      }
     }
   ],
   "completion": null,
@@ -730,6 +762,13 @@
       "sequence": 28,
       "taskCompletionDigest": "4a9cb4ded85fe6d2543126e7ff93aabe8f8d8dc0e5f34d05c59402b9e774f83f",
       "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "a4a1cd0d88b3790caf79a1c814c16708ec169855a3ad013d2819952f32708a8b",
+      "recordedAt": "2026-12-18T01:43:52Z",
+      "sequence": 29,
+      "taskCompletionDigest": "1885c613907a003eac564708075085411b25cd73ed2cf3bdf92690a49cd1f912",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -994,7 +1033,8 @@
         "home-destinations",
         "preferences-and-secrets",
         "host-status",
-        "activity"
+        "activity",
+        "assistant-drawer"
       ],
       "deliverables": [
         "Separate the two headers (Navigate and select workspaces). Make a persistent wide sidebar with its own brand and workspace header and an independent workspace toolbar. Preserve menu dismissal, collapsed groups, labels, skip links, browser history and current route. Exercise a rejected lazy load and retry.",
@@ -1705,5 +1745,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T00:05:27Z"
+  "updatedAt": "2026-12-18T01:43:52Z"
 }
