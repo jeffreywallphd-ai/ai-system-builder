@@ -1,4 +1,5 @@
 import express from "express";
+import {installContextPortfolioFetch} from "./context-portfolio-egress";
 import path from "node:path";
 import childProcesses from "node:child_process";
 import {syncBuiltinESMExports} from "node:module";
@@ -88,6 +89,18 @@ async function main() {
       });
     globalThis.fetch = guardedFetch;
     observeSystemPortfolioEgress = () => globalThis.fetch === guardedFetch && !unexpectedRequest;
+  }
+  let observeContextPortfolioEgress: (() => boolean) | undefined;
+  if (process.env.MANAGED_REFERENCE_CONTEXT_PORTFOLIO === "1") {
+    if (process.env.NODE_ENV !== "test" || !process.connected || typeof process.send !== "function" ||
+        process.env.MANAGED_REFERENCE_PROVIDED_DATASETS !== "1" || process.env.MANAGED_REFERENCE_SYSTEM_WORKFLOW === "1" ||
+        observeSystemPortfolioEgress || training || imageProfile || assistantFixture)
+      throw new Error("The private Context qualification parent is unavailable.");
+    const witness = installContextPortfolioFetch(undefined, {
+      host: "managed", runtimeBase: process.env.PYTHON_RUNTIME_BASE_URL!,
+      jwksAddress: process.env.AI_SYSTEM_BUILDER_OIDC_JWKS_URI!,
+    });
+    observeContextPortfolioEgress = witness.verify;
   }
   const reportAssistant = (stage: ManagedAssistantObservationStage) => {
     if (!assistantFixture || !process.connected) return;
@@ -182,6 +195,7 @@ async function main() {
     restoreImageObservation?.();
     if (assistantFixture) (globalThis as AssistantWorkflowLoopbackGlobal).__aisbAssistantLoopbackQualification?.close();
     if (observeSystemPortfolioEgress) process.send?.({type: "system-portfolio-egress-final", noProviderRequests: observeSystemPortfolioEgress()});
+    if (observeContextPortfolioEgress) process.send?.({type: "context-portfolio-egress-final", noProviderRequests: observeContextPortfolioEgress()});
     process.send?.({type: "closed"}, () => process.disconnect?.());
   }
   process.on("message", message => {

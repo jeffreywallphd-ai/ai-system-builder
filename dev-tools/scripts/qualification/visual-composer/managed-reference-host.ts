@@ -380,7 +380,8 @@ export async function startManagedReferenceHost(databaseReference: string,
     });
     if (systemPortfolio) Object.assign(environment, {MANAGED_REFERENCE_SYSTEM_PORTFOLIO: "1"});
     Object.assign(environment, {MANAGED_REFERENCE_ASSISTANT_WORKFLOW: assistantFixture ? "1" : "0",
-      MANAGED_REFERENCE_TRAINING_PORTFOLIO: trainingPortfolio ? "1" : undefined});
+      MANAGED_REFERENCE_TRAINING_PORTFOLIO: trainingPortfolio ? "1" : undefined,
+      MANAGED_REFERENCE_CONTEXT_PORTFOLIO: options.headlessContext ? "1" : undefined});
     if (options.headlessProvidedDatasets) {
       await assertCurrentProvidedDatasetWorker(root);
       checks.provided_dataset_entry_and_mapper_match_current_source = true;
@@ -495,6 +496,11 @@ export async function startManagedReferenceHost(databaseReference: string,
         if (systemPortfolio && child === children[0] && message && typeof message === "object" &&
             "type" in message && message.type === "system-portfolio-egress-final") {
           checks.system_portfolio_no_provider_requests = checks.system_portfolio_no_provider_requests === undefined &&
+            Object.keys(message).length === 2 && "noProviderRequests" in message && message.noProviderRequests === true;
+        }
+        if (options.headlessContext && child === children[0] && message && typeof message === "object" &&
+            "type" in message && message.type === "context-portfolio-egress-final") {
+          checks.context_portfolio_no_provider_requests = checks.context_portfolio_no_provider_requests === undefined &&
             Object.keys(message).length === 2 && "noProviderRequests" in message && message.noProviderRequests === true;
         }
         if (options.headlessSystemWorkflow) {

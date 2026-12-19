@@ -218,6 +218,34 @@ class RagPortfolioRoutingTests(unittest.TestCase):
         self.assertNotIn(catalog.HEADLESS_RAG_PORTFOLIO_CONTROLLER, fallback["control-plane"]["argv"])
 
 
+    def test_exact_context_egress_stage_preserves_opt_in_host_checks_and_full_fallback(self):
+        scope = tuple(catalog.HEADLESS_RAG_EGRESS_GUARDS)
+        required = ["headless-context-portfolio-replies", *GATES]
+        with patch.object(catalog, "_asset_bridge_only", return_value=True) as guard:
+            planned = catalog.plan(ROOT, list(scope), required, "a" * 64)
+            checks = {row["id"]: row for row in planned["selected"]}
+            self.assertEqual(set(checks), catalog.HEADLESS_RAG_EGRESS_CHECKS)
+            self.assertTrue(set(checks).isdisjoint(planned["deferred"]))
+            self.assertTrue(any(call.args[2] is catalog.HEADLESS_RAG_EGRESS_GUARDS for call in guard.call_args_list))
+            self.assertEqual(checks["headless-context-portfolio-replies"]["argv"][-len(catalog.HEADLESS_RAG_EGRESS_UNIT_FILES):],
+                             list(catalog.HEADLESS_RAG_EGRESS_UNIT_FILES))
+            self.assertEqual(checks["headless-context-portfolio-egress-types"]["argv"][-len(catalog.HEADLESS_RAG_EGRESS_TYPE_FILES):],
+                             list(catalog.HEADLESS_RAG_EGRESS_TYPE_FILES))
+            self.assertIn(catalog.HEADLESS_RAG_PORTFOLIO_CONTROLLER, checks["control-plane"]["argv"])
+            for host in ("desktop", "managed"):
+                name = "headless-context-portfolio-" + host
+                paired = selected(paths=scope, required=[*required, name])
+                self.assertEqual(set(paired), catalog.HEADLESS_RAG_EGRESS_CHECKS | {name})
+                self.assertEqual(paired[name]["argv"][-3:], [catalog.HEADLESS_RAG_PORTFOLIO_RUNNER, host, "--repeat"])
+            for paths, aliases in ((scope[:-1], required), (scope + ("apps/thin-client/src/App.tsx",), required),
+                                   (scope, [*required, "focused-tests"]), (scope, [*required, "control-plane"])):
+                baseline = selected(paths=paths, required=aliases)
+                self.assertNotIn(catalog.HEADLESS_RAG_PORTFOLIO_CONTROLLER, baseline.get("control-plane", {}).get("argv", ()))
+        with patch.object(catalog, "_asset_bridge_only", return_value=False):
+            baseline = selected(paths=scope, required=required)
+        self.assertNotIn(catalog.HEADLESS_RAG_PORTFOLIO_CONTROLLER, baseline["control-plane"]["argv"])
+
+
 class TrainingPortfolioRoutingTests(unittest.TestCase):
     def test_training_observation_runs_existing_workflow_tests_and_types_without_a_model_host(self):
         scope = catalog.HEADLESS_TRAINING_PORTFOLIO_SCOPE

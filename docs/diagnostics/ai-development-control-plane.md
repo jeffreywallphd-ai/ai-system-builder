@@ -609,6 +609,20 @@ No model, physical runtime, accuracy or full-system command is selected. A pass
 is private preparation support, never public write, approval, replay, owned
 transaction, app journey or parent qualification.
 
+## Focused Context provider-transport witness
+
+The exact qualification-only transport checkpoint keeps the original Context
+reply, denial and fallback checks. It adds isolated Desktop and Managed guard
+tests, the default-port contract, shared Managed lifecycle, database and
+other controlled fetch fixtures, and strict types for the affected owners.
+The exact file hashes and distinct false-scope controller cases guard this
+selection. A partial, drifted, mixed or explicitly broad request retains its
+usual plan. Native repetitions use the existing named Desktop and Managed
+portfolio checks under separate current qualification. The Desktop observation
+captures the app's fetch results through the journey. The guard stays in place
+until exit. The Managed observation also covers its original shutdown. A
+successful source checkpoint grants no native, runtime or parent evidence.
+
 ## Focused public Headless preview checks
 
 The finite `headless-asset-composition-public-unit` check executes the complete

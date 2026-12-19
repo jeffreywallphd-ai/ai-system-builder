@@ -105,6 +105,8 @@ export async function runManagedContextJourney(databaseReference: string) {
     try { await browser?.close(); } catch (error) { failures.push(error); }
     for (const client of clients) { try { await client.close(); } catch (error) { failures.push(error); } }
     try { await fixture.stop(); cleanupPassed = true; } catch (error) { failures.push(error); }
+    const noProviderRequests = fixture.report.checks.context_portfolio_no_provider_requests === true;
+    if (journeyPassed && !noProviderRequests) failures.push(new Error("Original Managed Context provider transport was unconfirmed."));
     if (journeyPassed && !contextHostMetricsWithinPolicy("managed", measured, peakHostMiB)) {
       phase = "portfolio-measurements";
       failures.push(new Error("The Managed Context measurements require review."));
@@ -112,7 +114,7 @@ export async function runManagedContextJourney(databaseReference: string) {
     const evidence = {schema_version: "headless-context-managed-observation-v1", source_revision: fixture.sourceRevision,
       status: journeyPassed && cleanupPassed && !failures.length ? "passed" : "failed", phase, facts,
       journeyPassed, cleanupPassed, workerStarted, workerObservation: "dispatch-requested-not-physical-proof",
-      portfolio: {...measured, peakHostMiB, ...portfolioFacts},
+      portfolio: {...measured, peakHostMiB, ...portfolioFacts, noProviderRequests},
       failures: failures.map(safeQualificationFailureType),
       failureDetails: failures.map(error => error instanceof ContextPortfolioWireError ? {wireStage: error.stage} : {wireStage: null}),
       failureLocations: failures.map(error => error instanceof Error ? [...error.stack?.matchAll(

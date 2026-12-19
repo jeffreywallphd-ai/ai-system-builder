@@ -3,6 +3,7 @@ import path from "node:path";
 import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { _electron as electron, type ElectronApplication } from "playwright";
+import { installContextPortfolioFetch } from "../context-portfolio-egress";
 import { assetApplicationLifetime } from "../asset-experience-oracles";
 import { contextFixtureRuntimeEndpoint, installContextFixtureModel, readContextFixtureStartupFailures } from "../headless-context-fixture";
 import { closeDesktopAndQualifyOwnedWorkers } from "./desktop-task-cleanup";
@@ -44,9 +45,11 @@ export async function runHeadlessContextDesktopJourney() {
   expect(typeof python === "string" && path.isAbsolute(python)).toBe(true);
   // The existing wrapper records its own PID, then runs unchanged packaged main.py.
   // It does not replace handlers, vectors, model loading, results or authorization.
+  const wrapper = path.join(root, "dev-tools/scripts/qualification/visual-composer/headless-dataset-runtime-worker.py");
+  const workerRoot = path.join(root, "out/ai-system-builder-win32-x64/resources/worker");
   const env = {...profile.env, ...endpoint, NODE_ENV: "test", PYTHON_RUNTIME_COMMAND: python!,
-    PYTHON_RUNTIME_ARGS: "-u " + path.join(root, "dev-tools/scripts/qualification/visual-composer/headless-dataset-runtime-worker.py"),
-    PYTHON_RUNTIME_WORKER_DIR: path.join(root, "out/ai-system-builder-win32-x64/resources/worker"),
+    PYTHON_RUNTIME_ARGS: "-u " + wrapper,
+    PYTHON_RUNTIME_WORKER_DIR: workerRoot,
     AISB_HEADLESS_DATASET_QUALIFICATION: "1", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", HF_DATASETS_OFFLINE: "1", PIP_NO_INDEX: "1"};
   if (endpointProfile === "os-selected-default") {
     for (const key of ["PYTHON_RUNTIME_HOST", "PYTHON_RUNTIME_PORT", "PYTHON_RUNTIME_BASE_URL"]) delete (env as NodeJS.ProcessEnv)[key];
@@ -62,9 +65,17 @@ export async function runHeadlessContextDesktopJourney() {
   const clock = createPortfolioObservationClock(), portfolioFacts = contextPortfolioFacts();
   const startedAfter = Date.now();
   let peakHostMiB: number | null = null;
+  let verifyEgress: (() => Promise<boolean>) | undefined;
+  let noProviderRequests = false;
   try {
     app = await lifetime.launch(() => electron.launch({executablePath: profile.executablePath, env,
       args: ["--user-data-dir=" + profile.dataRoot, "--disable-gpu"], timeout: 60_000}));
+    if (endpointProfile === "os-selected-default") {
+      const witness = await app.evaluateHandle(installContextPortfolioFetch, {
+        host: "desktop" as const, dataRoot: profile.dataRoot, python: python!, workerRoot, wrapper,
+      });
+      verifyEgress = () => witness.evaluate(value => value.verify());
+    }
     const originalClose = app.close.bind(app); let closeFlight: Promise<void> | undefined;
     app.close = () => closeFlight ??= originalClose();
     const page = await app.firstWindow({timeout: 60_000});
@@ -126,6 +137,10 @@ export async function runHeadlessContextDesktopJourney() {
       try { peakHostMiB = await readOwnedPortfolioMemory(await app.evaluate(() => process.pid), startedAfter); }
       catch { /* An unavailable sample stays absent. */ }
     }
+    if (endpointProfile === "os-selected-default") {
+      noProviderRequests = await verifyEgress?.().catch(() => false) === true;
+      if (journeyPassed && !noProviderRequests) failures.push(new Error("Original Desktop Context provider transport was unconfirmed."));
+    }
     try { await Promise.all([client?.close(), display?.close()]); } catch (error) { failures.push(error); }
     try {
       if (app && workerStarted) {
@@ -148,7 +163,8 @@ export async function runHeadlessContextDesktopJourney() {
     const observation = {
       schemaVersion: "headless-context-desktop-observation-v2", sourceRevision: process.env.VISUAL_COMPOSER_QUALIFICATION_SOURCE_REVISION,
       endpointProfile, journeyPassed, cleanupPassed, phase, facts, failures: failures.map(safeQualificationFailureType), startupFailures, runtimeFailure,
-      portfolio: {...measured, peakHostMiB, ...portfolioFacts},
+      portfolio: {...measured, peakHostMiB, ...portfolioFacts,
+        ...(endpointProfile === "os-selected-default" ? {noProviderRequests} : {})},
       model: "pinned-installed-MiniLM", worker: "unchanged-packaged-main",
       managedHost: "pending", physicalFailedBuild: facts.failedBuildObserved && facts.failedBuildReplayed && facts.savedContextPreservedAfterFailure ? "observed" : "pending", parentQualification: "pending"};
     try {

@@ -64753,6 +64753,29 @@ HEADLESS_RAG_PORTFOLIO_SCOPE = (*HEADLESS_RAG_PORTFOLIO_GUARDS, HEADLESS_RAG_POR
 HEADLESS_RAG_PORTFOLIO_PROFILES = {"headless-context-portfolio-replies", "headless-context-portfolio-desktop", "headless-context-portfolio-managed"}
 HEADLESS_RAG_PORTFOLIO_CHECKS = HEADLESS_RAG_PORTFOLIO_PROFILES | {"control-plane", "documentation", "agent-support"}
 HEADLESS_RAG_PORTFOLIO_CONTROLLER = "dev-tools.helpers.tests.test_control_plane_frontier_tasks.RagPortfolioRoutingTests"
+
+# The provider-transport witness is an exact qualification fixture checkpoint.
+HEADLESS_RAG_EGRESS_CATALOG_SHA256 = "73e64d357255f190f96880139c3cf4511ee9f5fc4c27ffad97d5fdf9c0febccb"
+_HEADLESS_RAG_EGRESS_CATALOG_ASSIGNMENT = "HEADLESS_RAG_EGRESS_CATALOG_SHA256 = "
+HEADLESS_RAG_EGRESS_GUARDS = {
+    "dev-tools/helpers/control_plane/catalog.py": (
+        HEADLESS_RAG_EGRESS_CATALOG_SHA256,
+        ((_HEADLESS_RAG_EGRESS_CATALOG_ASSIGNMENT + '"' + HEADLESS_RAG_EGRESS_CATALOG_SHA256 + '"',
+          _HEADLESS_RAG_EGRESS_CATALOG_ASSIGNMENT + '"' + "0" * 64 + '"'),),
+    ),
+    "dev-tools/helpers/tests/test_control_plane_frontier_tasks.py": ("9bb3c3f8ba7d3b48d1cce51cf03a8b5bcdbe049aecbee2bedbc4ae2de4f00946", ()),
+    "dev-tools/scripts/qualification/tests/context-portfolio-egress.unit.test.ts": ("11f22b2540681f782c0fd9a8adbe2ab8250620e0746d9b49e36d05d7bbcb15a9", ()),
+    "dev-tools/scripts/qualification/visual-composer/context-portfolio-egress.ts": ("9f04e51910627fcca6ebc73e144aae754f96ae94a758eb78e2757ab00a88d75b", ()),
+    "dev-tools/scripts/qualification/visual-composer/e2e/headless-context-journey.ts": ("198f2685829d9072bbc2cd4c398bee77ddd638b585261d5e2fe913482353f183", ()),
+    "dev-tools/scripts/qualification/visual-composer/managed-headless-context.ts": ("871f3c9e5d88439bd3a6c3e274f342fa6d4f7b7280e2d57867448cf0eb448957", ()),
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-host.ts": ("366e9fdc9663eae5977b5f2fe3e7b87db3cb754921324ccf3c4452079795e6c0", ()),
+    "dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts": ("fbcc7ef6456856b1cf31bbd7c225255f12c8ca7d43c9130cf0eb3b1e79555e23", ()),
+    "docs/diagnostics/ai-development-control-plane.md": ("7bf9ce259523c7d177e62fcfb0d830260c98f8eb6cf7e44da2f52d64d1db94fd", ()),
+}
+HEADLESS_RAG_EGRESS_UNIT_FILES = ('dev-tools/scripts/qualification/tests/context-portfolio-egress.unit.test.ts', 'dev-tools/scripts/qualification/tests/headless-context-default-port.unit.test.mjs', 'dev-tools/scripts/qualification/tests/managed-reference-lifecycle.unit.test.mjs', 'dev-tools/scripts/qualification/tests/managed-reference-database.unit.test.mjs', 'dev-tools/scripts/qualification/tests/managed-assistant-workflow.unit.test.ts', 'dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts', 'dev-tools/scripts/qualification/tests/managed-training-portfolio-controller.unit.test.ts')
+HEADLESS_RAG_EGRESS_TYPE_FILES = ('dev-tools/scripts/qualification/tests/context-portfolio-egress.unit.test.ts', 'dev-tools/scripts/qualification/visual-composer/e2e/headless-context-journey.ts', 'dev-tools/scripts/qualification/visual-composer/managed-headless-context.ts', 'dev-tools/scripts/qualification/visual-composer/managed-reference-server-entry.ts')
+HEADLESS_RAG_EGRESS_CHECKS = {"headless-context-portfolio-replies", "headless-context-portfolio-egress-types",
+                             "control-plane", "documentation", "architecture", "agent-support"}
 HEADLESS_TRAINING_PORTFOLIO_DIR = "dev-tools/scripts/qualification/headless-model-hosts"
 HEADLESS_TRAINING_PORTFOLIO_OBSERVATION = f"{HEADLESS_TRAINING_PORTFOLIO_DIR}/headless-training-portfolio-observation.ts"
 HEADLESS_TRAINING_PORTFOLIO_WORKFLOW = f"{HEADLESS_TRAINING_PORTFOLIO_DIR}/public-training-workflow.ts"
@@ -64972,6 +64995,13 @@ PUBLISHED_FORM_CHECKS.update({
         "command": ("--import", "tsx", "--test", "--test-concurrency=1", "--", HEADLESS_RAG_PORTFOLIO_TEST,
                     HEADLESS_RAG_MANAGED_COMPATIBILITY_TEST,
                     "dev-tools/scripts/qualification/tests/headless-context-failure-oracles.unit.test.ts"),
+        "timeout": 90,
+    },
+    "headless-context-portfolio-egress-types": {
+        "sources": tuple(HEADLESS_RAG_EGRESS_GUARDS),
+        "command": ("node_modules/typescript/bin/tsc", "--noEmit", "--strict", "--skipLibCheck", "--allowJs",
+                    "--allowImportingTsExtensions", "--target", "ES2022", "--module", "ES2022", "--moduleResolution", "bundler",
+                    "--esModuleInterop", "--lib", "ES2024,DOM,DOM.Iterable", "--jsx", "react-jsx", *HEADLESS_RAG_EGRESS_TYPE_FILES),
         "timeout": 90,
     },
     "headless-context-portfolio-desktop": {
@@ -70875,6 +70905,25 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
         for name in paths:
             related = {"documentation"} if name.endswith(".md") else {"control-plane"} if name.endswith(".py") else {"headless-portfolio-policy"}
             covered[name] = sorted(set(covered[name]) & HEADLESS_PORTFOLIO_POLICY_CHECKS | related)
+    rag_egress_selected = HEADLESS_RAG_EGRESS_CHECKS | (explicit_required & HEADLESS_RAG_PORTFOLIO_PROFILES)
+    if (set(paths) == set(HEADLESS_RAG_EGRESS_GUARDS)
+            and {"headless-context-portfolio-replies", "documentation", "architecture", "agent-support"} <= explicit_required
+            and explicit_required <= rag_egress_selected - {"control-plane"}
+            and _asset_bridge_only(root, paths, HEADLESS_RAG_EGRESS_GUARDS, maximum_bytes=8 * 1024 * 1024)):
+        selected = [dict(check) for check in checks if check["id"] in rag_egress_selected]
+        replies = next(check for check in selected if check["id"] == "headless-context-portfolio-replies")
+        replies["argv"] = [*replies["argv"], *HEADLESS_RAG_EGRESS_UNIT_FILES]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", HEADLESS_RAG_PORTFOLIO_CONTROLLER]
+        controller["timeout"] = min(controller["timeout"], 60)
+        for name in paths:
+            if name.endswith(".py"):
+                covered[name] = ["control-plane"]
+            elif name.endswith(".md"):
+                covered[name] = ["documentation"]
+            else:
+                covered[name] = sorted({"headless-context-portfolio-replies", "headless-context-portfolio-egress-types"} |
+                                       (set(covered[name]) & rag_egress_selected))
     if (HEADLESS_RAG_PORTFOLIO_RUNNER in paths and set(paths) <= set(HEADLESS_RAG_PORTFOLIO_SCOPE)
             and explicit_required <= HEADLESS_RAG_PORTFOLIO_CHECKS - {"control-plane"}
             and _DeferredSupport(root, HEADLESS_RAG_PORTFOLIO_SCOPE)
