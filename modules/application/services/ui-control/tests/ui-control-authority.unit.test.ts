@@ -186,3 +186,30 @@ test("a held first submission cannot allocate after the same request was admitte
   assert.equal((await original).status, "unavailable");
   assert.equal(authority.readPending(target, owner), undefined);
 });
+
+test("an unaccepted request expires at the configured deadline and its retry cannot revive it", async () => {
+  const { authority, owner, agent, elapse } = fixture();
+  assert.equal(limits.requestMs, 60_000);
+  assert.equal(limits.retryMs, 60_000);
+  const request = input(20);
+  const pending = expectOk(await authority.request(request, agent));
+  assert.equal(pending.status, "pending");
+  assert.equal(pending.expiresAt, 4_000 + limits.requestMs);
+
+  elapse(limits.requestMs - 1);
+  assert.deepEqual(authority.readPending(target, owner), pending);
+  assert.deepEqual(expectOk(await authority.request(request, agent)), pending);
+  elapse(1);
+  assert.equal(authority.readPending(target, owner), undefined);
+  assert.equal(authority.readAgentLease(pending.target, agent), undefined);
+  assert.equal((await authority.accept(pending.target, owner)).status, "ended");
+  assert.equal((await authority.request(request, agent)).status, "ended");
+
+  const replacement = expectOk(await authority.request(input(21), agent));
+  assert.notDeepEqual(replacement.target, pending.target);
+  elapse(limits.retryMs - 1);
+  assert.equal((await authority.agentStatus(pending.target, agent)).status, "ended");
+  assert.deepEqual(authority.readPending(target, owner), replacement);
+  elapse(1);
+  assert.equal((await authority.agentStatus(pending.target, agent)).status, "denied");
+});
