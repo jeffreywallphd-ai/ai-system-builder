@@ -172,7 +172,9 @@ no execution or save permission.
   deterministic and contract-owned, perform its Blob download locally, keep file
   reading in the surface client, put package parsing and trust decisions behind
   application use cases, require exact capability consent, and reuse the shared
-  ordered-workflow surface in desktop and thin clients.
+  ordered-workflow surface in desktop and thin clients. Show a valid inspected
+  package ID alongside a distinct name. Keep eligibility separate from the
+  capability review, and link each installed action to its own visible version.
 - Functional system-default previews live in `modules/ui/shared/foundation-assets`.
   They consume the closed data-only functional catalog, remain side-effect
   free, and never accept definition-provided components or source.

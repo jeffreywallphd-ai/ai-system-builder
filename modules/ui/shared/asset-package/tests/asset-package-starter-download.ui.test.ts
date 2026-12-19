@@ -189,10 +189,63 @@ describe("Package explicit lifecycle and capability consent", () => {
     await act(async () => packageButton(panel, "Activate").click()); expect(calls).toBe(0);
   });
 
+  it("identifies the exact package and distinguishes eligibility from capability approval", async () => {
+    let admissions = 0;
+    const { panel } = await mountPackage(packageClient({
+      inspect: async () => ({ ok: true, value: {
+        ...packageInspection("workspace-a", ["artifact.read"]), displayName: "<b>Widgets</b>",
+      } }),
+      admit: async () => { admissions++; return { ok: true, value: packageRecord() }; },
+    }));
+    const install = packageButton(panel, "Install package");
+    expect(install.hasAttribute("aria-describedby")).toBe(false);
+    await choosePackage(panel);
+    const summary = panel.querySelector(".asset-package-manager__summary")!;
+    expect(summary.textContent).toContain("<b>Widgets</b>");
+    expect(summary.querySelector("b")).toBeNull();
+    expect(summary.textContent).toContain("tests.account-widgets");
+    const decision = document.getElementById(install.getAttribute("aria-describedby")!)!;
+    expect(decision.textContent).toContain("approve each requested capability");
+    expect(install.disabled).toBe(true);
+    const choice = panel.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    await act(async () => choice.click());
+    expect(decision.textContent).toContain("request installation for this workspace");
+    expect(install.disabled).toBe(false);
+    await act(async () => choice.click());
+    expect(install.disabled).toBe(true);
+    expect(decision.textContent).toContain("approve each requested capability");
+    expect(admissions).toBe(0);
+  });
+
+  it("describes repeated lifecycle buttons with their own package and version", async () => {
+    const { panel } = await mountPackage(packageClient({ list: async () => ({ ok: true, value: [
+      packageRecord("workspace-a", "package.first"),
+      { ...packageRecord("workspace-a", "package.second", "active"), version: "2.0.0", previousActiveRecordId: "package.first" },
+      { ...packageRecord("workspace-a", "package.third"), packageId: "tests.more-widgets", version: "3.0.0" },
+    ] }) }));
+    const controls = [...panel.querySelectorAll<HTMLButtonElement>(".asset-package-manager__record-actions button")];
+    expect(controls.map(control => control.textContent?.trim())).toEqual(["Activate", "Disable", "Rollback", "Activate"]);
+    const descriptions = controls.map(control => {
+      const description = document.getElementById(control.getAttribute("aria-describedby")!)!;
+      expect(control.closest("li")!.contains(description)).toBe(true);
+      return description.textContent;
+    });
+    expect(descriptions[0]).toContain("tests.account-widgets · v1.0.0");
+    expect(descriptions[1]).toContain("tests.account-widgets · v2.0.0");
+    expect(descriptions[2]).toBe(descriptions[1]);
+    expect(descriptions[3]).toContain("tests.more-widgets · v3.0.0");
+  });
+
   it("keeps an ineligible inspection uninstalled even after all capability checkboxes are selected", async () => {
     let calls = 0; const client = packageClient({ inspect: async () => ({ ok: true, value: { ...packageInspection("workspace-a", ["artifact.read"]), eligibleForAdmission: false } }), admit: async () => { calls++; return { ok: true, value: packageRecord() }; } });
     const { panel } = await mountPackage(client); await choosePackage(panel); await act(async () => panel.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-    expect(packageButton(panel, "Install package").disabled).toBe(true); await act(async () => packageButton(panel, "Install package").click()); expect(calls).toBe(0);
+    const install = packageButton(panel, "Install package");
+    const refusal = document.getElementById(install.getAttribute("aria-describedby")!)!;
+    expect(refusal.textContent).toContain("not eligible for installation");
+    expect(panel.querySelector(".ui-status--success")).toBeNull();
+    expect(install.disabled).toBe(true);
+    await act(async () => install.click());
+    expect(calls).toBe(0);
   });
 });
 
@@ -262,6 +315,25 @@ describe("Package rendered-summary and list consistency", () => {
     expect(panel.querySelector<HTMLInputElement>('input[type="file"]')!.disabled).toBe(false);
     expect(readNotificationMessages(panel).join(" ")).toContain("could not be read or inspected");
   });
+
+  for (const displayName of ["Order forms", undefined]) {
+    it(`withholds invalid package fields ${displayName ? "beside a name" : "as a fallback"}`, async () => {
+      const summary = {
+        ...packageInspection(), eligibleForAdmission: false, displayName,
+        packageId: "demo/order/private.json", version: "demo/order/private.md",
+        issues: [
+          { severity: "error" as const, code: "package.identity.invalid", message: "Package ID is invalid." },
+          { severity: "error" as const, code: "package.version.invalid", message: "Package version is invalid." },
+        ],
+      };
+      const { panel } = await mountPackage(packageClient({ inspect: async () => ({ ok: true, value: summary }) }));
+      await choosePackage(panel);
+      expect(panel.textContent).toContain(displayName ?? "Unknown");
+      expect(panel.textContent).not.toContain("demo/order/");
+      expect(panel.textContent).toContain("Package ID is invalid.");
+      expect(packageButton(panel, "Install package").disabled).toBe(true);
+    });
+  }
 
   it("still displays an ineligible inspection without optional package identity", async () => {
     const summary = { ...packageInspection(), eligibleForAdmission: false, packageId: undefined, version: undefined, issues: [{ severity: "error" as const, code: "invalid-manifest", message: "The manifest needs a valid package identity." }] };

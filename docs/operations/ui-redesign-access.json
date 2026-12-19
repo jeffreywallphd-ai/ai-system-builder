@@ -90,6 +90,10 @@
       "scope": "Desktop training setup. Check each supported task, method and dataset selection, preserving the existing fallback and review controls without launching training."
     },
     {
+      "source": "modules/ui/shared/asset-package/tests/asset-package-starter-download.ui.test.ts",
+      "scope": "Asset packages. Check identity and eligibility for repeated package and version actions. Keep invalid package identifiers out of captions and preserve explicit capability approval."
+    },
+    {
       "source": "apps/desktop/src/renderer/features/asset-library/tests/asset-library-feature.unit.test.tsx",
       "scope": "Assets. Exercise the two keyboard views, exact list request counts and links from Customize to each definition and version."
     },
@@ -1991,12 +1995,12 @@
       "summary": {
         "ScopedAssetPackageManager.button[type=button](onClick=downloadAssetPackageStarter)": 1,
         "ScopedAssetPackageManager.input[type=file](disabled,onChange)": 1,
-        "ScopedAssetPackageManager.p[feedback]": 1,
+        "ScopedAssetPackageManager.p[feedback][role=status]": 1,
         "ScopedAssetPackageManager.input[type=checkbox](onChange=setApprovedCapabilities)": 1,
-        "ScopedAssetPackageManager.button[type=button](disabled,onClick=admit)": 1,
+        "ScopedAssetPackageManager.button[type=button](aria-describedby,disabled,onClick=admit)": 1,
         "ScopedAssetPackageManager.button[type=button](disabled,onClick=loadPackages)": 1,
         "ScopedAssetPackageManager.p[role=status]": 1,
-        "ScopedAssetPackageManager.button[type=button](disabled,onClick=mutate)": 3
+        "ScopedAssetPackageManager.button[type=button](aria-describedby,disabled,onClick=mutate)": 3
       }
     },
     {

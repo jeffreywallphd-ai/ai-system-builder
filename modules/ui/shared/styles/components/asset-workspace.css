@@ -200,3 +200,170 @@ body:has(.ui-shell[data-ui-theme]) .asset-mutation-dialog__actions > .ui-button 
     border-color: currentColor;
   }
 }
+
+/* Import Assets keeps the existing ordered review and explicit decisions. */
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager {
+  overflow-wrap: anywhere;
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager > :is(.ui-panel__section-header, .ui-panel__section-body) {
+  min-inline-size: 0;
+  padding: clamp(0.75rem, 1.75vw, 1.5rem);
+  border-color: var(--color-border-soft);
+  background: transparent;
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager .ui-panel-heading__icon {
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-hover);
+  color: var(--color-accent);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-panel-heading, .ui-panel-heading > div, .ui-stack, .asset-package-manager__starter-intro > div, legend) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-panel__title, .ui-panel-heading p, .ui-status) {
+  margin: 0;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-workflow, .ui-workflow__step) {
+  gap: var(--space-md);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-workflow, .ui-workflow__step)::before {
+  display: none;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-workflow__step, .ui-workflow__subpanel) {
+  min-inline-size: 0;
+  padding: clamp(0.75rem, 1.4vw, 1.25rem);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager .ui-workflow__step {
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager .ui-workflow__step-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 1.125rem;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager .ui-workflow__step-title::before {
+  content: counter(workflow-step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-hover);
+  color: var(--color-accent);
+  font-size: var(--font-size-md);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager__authoring-steps li,
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager__summary > div {
+  background: var(--color-bg-panel);
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-base);
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager__summary {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager__summary dd {
+  color: var(--color-text-primary);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager__issues {
+  display: grid;
+  padding-inline-start: var(--space-lg);
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager .ui-workflow__checkbox-row {
+  min-block-size: 2.5rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(button, .asset-package-manager__file) {
+  min-inline-size: 0;
+  min-block-size: 2.625rem;
+  max-inline-size: 100%;
+  justify-self: start;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(button, .asset-package-manager__file) .ui-app-icon {
+  flex: none;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-package-manager__records > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+@container data-page (max-width: 43.99rem) {
+  .ui-shell[data-ui-theme] .assets-page .asset-package-manager__starter-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container data-page (min-width: 40rem) {
+  .ui-shell[data-ui-theme] .assets-page .asset-package-manager__summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-package-manager__records > li {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-status, .ui-type-badge) {
+    background: var(--color-bg-hover);
+    color: var(--color-accent);
+    border-color: var(--color-border-soft);
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-package-manager :is([data-severity="error"], .ui-status--error) {
+    color: var(--color-danger);
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-package-manager [data-severity="warning"] {
+    color: var(--color-warning);
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-package-manager .ui-status--success {
+    color: var(--color-success);
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(button:disabled, .asset-package-manager__file:has(input:disabled)) {
+    color: var(--color-text-muted);
+    border-color: var(--color-border);
+    background: var(--color-bg-subtle);
+    opacity: 1;
+    cursor: not-allowed;
+  }
+}

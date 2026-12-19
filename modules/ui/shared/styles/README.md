@@ -192,6 +192,9 @@ Assets keeps a persistent page header and one tab list through all five
 sections. In Browse, keep filter order, card identity, source cues and
 version links. Scope detail and confirmation rules to the two manual
 dialogs mounted under the body. Preserve the separate saved window.
+In Import Assets, keep the starter, package inspection, evidence, exact
+capability review and installed records readable at narrow widths. Use
+the current decision as text independently of the issue colors.
 
 Asset card/detail headers wrap their title and source badge when space is tight.
 Badges keep intrinsic width; long titles can break within the available width.

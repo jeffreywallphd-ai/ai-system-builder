@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { isAssetPackId } from "../../../contracts/asset";
 import type {
   AssetPackageInspectionSummary,
   AssetPackageRecord,
@@ -134,6 +135,8 @@ export function AssetPackageManager(props: AssetPackageManagerProps) {
 }
 
 function ScopedAssetPackageManager({ workspaceId, client }: AssetPackageManagerProps) {
+  const packageListId = useId();
+  const decisionId = useId();
   const [inspection, setInspection] = useState<AssetPackageInspectionSummary>();
   const [packages, setPackages] = useState<readonly AssetPackageRecord[]>([]);
   const [approvedCapabilities, setApprovedCapabilities] = useState<readonly string[]>([]);
@@ -294,6 +297,15 @@ function ScopedAssetPackageManager({ workspaceId, client }: AssetPackageManagerP
     } finally { endAction(owner); }
   }
 
+  const packageLabel =
+    inspection?.packageId &&
+    isAssetPackId(inspection.packageId) &&
+    !inspection.issues.some((issue) => issue.code === "package.identity.invalid")
+      ? inspection.packageId
+      : undefined;
+  const invalidVersion = inspection?.issues.some(
+    (issue) => issue.code === "package.version.invalid",
+  );
   const allCapabilitiesApproved =
     inspection?.requestedCapabilities.every((capability) =>
       approvedCapabilities.includes(capability),
@@ -403,10 +415,12 @@ function ScopedAssetPackageManager({ workspaceId, client }: AssetPackageManagerP
                   <div>
                     <dt>Package</dt>
                     <dd>
-                      {inspection.displayName ??
-                        inspection.packageId ??
-                        "Unknown"}{" "}
-                      {inspection.version ? `v${inspection.version}` : ""}
+                      {inspection.displayName || packageLabel || "Unknown"}{" "}
+                      {inspection.version && !invalidVersion ? `v${inspection.version}` : ""}
+                      {packageLabel && inspection.displayName &&
+                      inspection.displayName !== packageLabel ? (
+                        <div className="ui-text-muted">{packageLabel}</div>
+                      ) : null}
                     </dd>
                   </div>
                   <div>
@@ -444,11 +458,7 @@ function ScopedAssetPackageManager({ workspaceId, client }: AssetPackageManagerP
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="ui-status ui-status--success">
-                    No inspection issues were found.
-                  </p>
-                )}
+                ) : null}
                 <fieldset className="ui-workflow__subpanel" disabled={busy}>
                   <legend>Requested capabilities</legend>
                   {inspection.requestedCapabilities.length ? (
@@ -479,6 +489,26 @@ function ScopedAssetPackageManager({ workspaceId, client }: AssetPackageManagerP
                     </p>
                   )}
                 </fieldset>
+                <p
+                  id={decisionId}
+                  role="status"
+                  className={
+                    !inspection.eligibleForAdmission
+                      ? "ui-status ui-status--error"
+                      : allCapabilitiesApproved
+                        ? "ui-status ui-status--success"
+                        : "ui-status"
+                  }
+                >
+                  {inspection.eligibleForAdmission && !inspection.issues.length
+                    ? "No inspection issues were found. "
+                    : null}
+                  {!inspection.eligibleForAdmission
+                    ? "This package is not eligible for installation."
+                    : allCapabilitiesApproved
+                      ? "You can now request installation for this workspace."
+                      : "Review and approve each requested capability before installing."}
+                </p>
               </div>
             )}
           </WorkflowStep>
@@ -494,6 +524,7 @@ function ScopedAssetPackageManager({ workspaceId, client }: AssetPackageManagerP
                 !inspection?.eligibleForAdmission ||
                 !allCapabilitiesApproved
               }
+              aria-describedby={inspection ? decisionId : undefined}
               onClick={() => void admit()}
             >
               <ApplicationIcon name="save" />
@@ -523,9 +554,9 @@ function ScopedAssetPackageManager({ workspaceId, client }: AssetPackageManagerP
             />
           ) : (
             <ul className="asset-package-manager__records">
-              {packages.map((record) => (
+              {packages.map((record, index) => (
                 <li key={record.recordId} className="ui-workflow__subpanel">
-                  <div>
+                  <div id={`${packageListId}-record-${index}`}>
                     <strong>{record.displayName}</strong>{" "}
                     <span className="ui-type-badge ui-type-badge--violet">
                       {record.status.toUpperCase()}
@@ -540,6 +571,7 @@ function ScopedAssetPackageManager({ workspaceId, client }: AssetPackageManagerP
                       <button
                         type="button"
                         disabled={busy || !["installed", "disabled"].includes(record.status)}
+                        aria-describedby={`${packageListId}-record-${index}`}
                         onClick={() => void mutate(record, "activate")}
                       >
                         <ApplicationIcon name="play" />
@@ -550,6 +582,7 @@ function ScopedAssetPackageManager({ workspaceId, client }: AssetPackageManagerP
                         type="button"
                         className="ui-button ui-button--outline"
                         disabled={busy}
+                        aria-describedby={`${packageListId}-record-${index}`}
                         onClick={() => void mutate(record, "disable")}
                       >
                         <ApplicationIcon name="close" />
@@ -561,6 +594,7 @@ function ScopedAssetPackageManager({ workspaceId, client }: AssetPackageManagerP
                         type="button"
                         className="ui-button ui-button--outline"
                         disabled={busy}
+                        aria-describedby={`${packageListId}-record-${index}`}
                         onClick={() => void mutate(record, "rollback")}
                       >
                         <ApplicationIcon name="refresh" />
