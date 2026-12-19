@@ -2,8 +2,8 @@
 
 # Desktop and Managed UI redesign Implementation Roadmap
 
-- Status: `ready`
-- Updated: `2026-12-18T22:48:10Z`
+- Status: `executing`
+- Updated: `2026-12-19T00:50:14Z`
 
 ## Objective
 
@@ -74,7 +74,7 @@ No high-level decision has been recorded.
 | 2: Apply the design to the workspace and its controls | Make Home, navigation, feedback, settings and assistance consistent in both clients while keeping their actual workspace and access rules. | version-switch | `completed` |
 | 3: Prepare data and build context | Carry the shared design from acquisition through review and retrieval. Keep every supported input, output, approval and handoff available on its original host. | workspace-shell | `completed` |
 | 4: Find models, train on Desktop and generate images | Apply a consistent search, details and guided workflow layout while preserving the model and generation options each host actually supports. | data-context | `completed` |
-| 5: Design assets and systems with focused Layers | Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path. | models-images | `pending` |
+| 5: Design assets and systems with focused Layers | Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path. | models-images | `implementing` |
 | 6: Verify both clients and make the redesign the default | After current host parity is demonstrated, start users who have no explicit preference in Redesigned. Respect saved choices, retain Classic and prove a safe return path. | build-systems | `pending` |
 
 ## Increment 1: Switch versions without leaving the current page
@@ -323,7 +323,7 @@ Select Classic and restore affected list and workflow views. Keep current downlo
 ## Increment 5: Design assets and systems with focused Layers
 
 - Id: `build-systems`
-- Status: `pending`
+- Status: `implementing`
 - Dependencies: `models-images`
 
 Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path.
@@ -333,6 +333,25 @@ Restyle the whole authoring journey from asset selection to publishing. Show onl
 - **Browse and author assets** (`asset-authoring`): Users can inspect, import, edit, customize and review through the existing asset lifecycle.
 - **Edit one layer at a time** (`composer`): Users can navigate the full system, focus a page, container or field and edit through the existing controls.
 - **Manage and publish systems** (`build-release`): Users retain all current lifecycle, build, approval, published form and runtime entry controls.
+
+### Tasks by story
+
+Task counts show implementation tracking. Technical qualification remains separate.
+
+- **Browse and author assets**: 0 of 4 tasks complete
+  - Browse definitions and resources (`asset-browse`): planned
+  - Inspect before importing (`package-trust`): planned
+  - Edit and review saved work (`asset-studio`): planned
+  - Customize an exact base (`customizations`): planned
+- **Edit one layer at a time**: 0 of 4 tasks complete
+  - Focus a page, container or field (`layers`): planned
+  - Change the real hierarchy (`structure`): planned
+  - Edit properties and connections (`inspector`): planned
+  - Edit forms in context (`form-composer`): planned
+- **Manage and publish systems**: 0 of 3 tasks complete
+  - Find and maintain systems (`system-management`): planned
+  - Build and test an exact revision (`build-checks`): planned
+  - Manage a published system (`published-actions`): planned
 
 ### Deliverables
 

@@ -832,7 +832,7 @@
   "completion": null,
   "completionSuite": "standardande2e",
   "createdAt": "2026-12-17T14:57:18Z",
-  "currentIncrementId": null,
+  "currentIncrementId": "build-systems",
   "decisions": [],
   "discovery": {
     "constraints": [
@@ -1654,6 +1654,31 @@
       "recordedAt": "2026-12-18T22:48:10Z",
       "sequence": 70,
       "type": "increment-completed"
+    },
+    {
+      "eventFingerprint": "910f561dc69c7bbd3582d60c703e3506f2be4b998ae8478f1ffbe3aa29069978",
+      "recordedAt": "2026-12-19T00:49:56Z",
+      "sequence": 71,
+      "type": "increment-started"
+    },
+    {
+      "eventFingerprint": "b8654c4508e37256befb5a862bba77d2934aab21dda13bca2b915193f769571b",
+      "recordedAt": "2026-12-19T00:49:57Z",
+      "sequence": 72,
+      "type": "increment-research-recorded"
+    },
+    {
+      "eventFingerprint": "bb9aa26751cea72d54aeda0e169f235610fd4d31a7fbd43cd564d521853c867a",
+      "recordedAt": "2026-12-19T00:49:58Z",
+      "sequence": 73,
+      "type": "increment-plan-recorded"
+    },
+    {
+      "eventFingerprint": "94721646c6394d5a487ab01f33de0a240b476f196cdebf0faf97c2bd82f924ff",
+      "recordedAt": "2026-12-19T00:50:14Z",
+      "sequence": 74,
+      "storyTaskRevisionDigest": "d35fd0b7b0ff11e167603d7b745936ddb95b71febc4f8a7449faf86c5506e9a2",
+      "type": "story-tasks-assigned"
     }
   ],
   "increments": [
@@ -2815,11 +2840,249 @@
       "id": "build-systems",
       "number": 5,
       "objective": "Restyle the whole authoring journey from asset selection to publishing. Show only the current editable layer on the canvas while keeping the original hierarchy, behavior and return path.",
-      "plan": null,
-      "research": [],
+      "plan": {
+        "assumptions": [
+          "Desktop and Managed retain the same capabilities, including differences in runtime entry. The original clients and domain owners continue to enforce trust, scope, validation and approval.",
+          "The approved visual examples guide layout and artwork only. Preserve Classic as the rollout default, with the independent Light and Dark choices in Redesigned.",
+          "Technical qualification here covers local renderer and controlled-client behavior. Installed-host and broader release qualification remain separate."
+        ],
+        "chunks": [
+          {
+            "criteriaIds": [
+              "assets",
+              "security-authoring"
+            ],
+            "id": "asset-browse",
+            "outcome": "Exercise packs, exact search, help, filters, paging, safe descriptors and detail. Check sparse results, late detail and read-only bases.",
+            "title": "Browse definitions and resources"
+          },
+          {
+            "criteriaIds": [
+              "assets",
+              "security-authoring"
+            ],
+            "id": "package-trust",
+            "outcome": "Exercise the starter download, package selection, issues, provenance and capability review. Keep explicit installation distinct from trust and reject malformed or denied packages.",
+            "title": "Inspect before importing"
+          },
+          {
+            "criteriaIds": [
+              "assets",
+              "security-authoring"
+            ],
+            "id": "asset-studio",
+            "outcome": "Keep all Studio sections, resource selection, validation, save, reopen, immutable snapshot review and publication. Check invalid review and legacy draft recovery.",
+            "title": "Edit and review saved work"
+          },
+          {
+            "criteriaIds": [
+              "assets",
+              "security-authoring"
+            ],
+            "id": "customizations",
+            "outcome": "Keep sparse overrides, comparison, save, review, publish, history, reopen and discard choices. Reject changed bases and stale writes.",
+            "title": "Customize an exact base"
+          },
+          {
+            "criteriaIds": [
+              "systems",
+              "security-authoring"
+            ],
+            "id": "system-management",
+            "outcome": "Check blank and template creation, search, filters, paging, preview, opening, duplicate, archive, restore and revision refresh. Keep concurrent drafts safe.",
+            "title": "Find and maintain systems"
+          },
+          {
+            "criteriaIds": [
+              "focus",
+              "security-authoring"
+            ],
+            "id": "layers",
+            "outcome": "Reuse current selection, visual tree and breadcrumb. Focus existing nodes and move up or back to overview without changing the draft. Handle a deleted, hidden or stale selection safely.",
+            "title": "Focus a page, container or field"
+          },
+          {
+            "criteriaIds": [
+              "focus",
+              "authoring",
+              "security-authoring"
+            ],
+            "id": "structure",
+            "outcome": "Keep layout, candidate filtering, modal search, compatibility, insertion, reorder, move, reparent, removal and undo or redo. Verify an invalid move has no effect and a hidden sibling survives saving.",
+            "title": "Change the real hierarchy"
+          },
+          {
+            "criteriaIds": [
+              "authoring",
+              "security-authoring"
+            ],
+            "id": "inspector",
+            "outcome": "Exercise every mounted property group, styling, supported resource assignments, validation, event or connection controls, preview and migration. Reject unsupported references and unsafe input.",
+            "title": "Edit properties and connections"
+          },
+          {
+            "criteriaIds": [
+              "authoring",
+              "security-authoring"
+            ],
+            "id": "form-composer",
+            "outcome": "Keep actual dynamic pages, direct fields, field and element configuration, buttons, messages, routing, action mapping and preview. Verify invalid paths, save, reopen and unsaved navigation behavior.",
+            "title": "Edit forms in context"
+          },
+          {
+            "criteriaIds": [
+              "release",
+              "security-authoring"
+            ],
+            "id": "build-checks",
+            "outcome": "Preserve save, revision choice, dependency readiness, validation diagnostics, preview, Build and test entry, report and explicit approval. Block dirty, archived and stale targets.",
+            "title": "Build and test an exact revision"
+          },
+          {
+            "criteriaIds": [
+              "release",
+              "security-authoring"
+            ],
+            "id": "published-actions",
+            "outcome": "Exercise explicit publication, mounted lifecycle choices, published Forms and host-specific runtime entry. Verify denied and stale effects, target identity and no duplicate launch.",
+            "title": "Manage a published system"
+          }
+        ],
+        "completionTests": [
+          "Run focused shared Asset Library, Studio, customization, System management, Composer structure, inspector, Form, build modal and publication tests with both host wrappers.",
+          "Replay nested edits, invalid placements, unsaved navigation, validation failure, stale dependencies, review conflicts and denied release. Compare exact serialized outputs and effect counts before and after a version switch.",
+          "Use automated tree, breadcrumb and keyboard checks, approved page, container and field screenshots, narrow reflow and preview isolation. Confirm existing runtime entry without modifying the standalone runtime.",
+          "Recheck keyboard reachability, Light and Dark geometry, compact controls, system palettes and Classic fallback on both hosts. Require current source-bound evidence and separate review for all six criteria. Preserve full combined testing for the final roadmap boundary."
+        ],
+        "documentation": [
+          "Update current route and action inventory, renderer and styling notes, relevant UI decisions, context guidance and task evidence."
+        ],
+        "fingerprint": "08bda6ac96441cbfb756e75d14e2d510a722054f9e82fbfb1dfe9667fc56833a",
+        "focusedTests": [
+          "Exercise exact asset search, switches, metadata, safe detail, version selection, package refusal, review, cancellation and denied changes on Desktop and Managed.",
+          "Follow draft and saved edits, versioned overrides, invalid review, history and discard with synthetic resources. Verify late results, guarded retries and workspace replacement.",
+          "Use a nested page, container and field to compare the visual and keyboard scope with the full tree. Exercise selection, fallback, navigation, invalid placement, undo and save. Verify hidden siblings survive reopen.",
+          "Check supported property groups, styling, form migration, triggers, preview isolation and connection ownership. Compare complete saved data, command arguments and counts against Classic.",
+          "Check exact revision builds, diagnostics, guarded approval and publication, stale lifecycle requests and supported runtime entry. Keep the standalone runtime unchanged."
+        ],
+        "recordedAt": "2026-12-19T00:49:58Z",
+        "rollback": "Return to Classic on the same draft and active system. Remove the focused projection and presentation changes only. Preserve the original history, placements, versions, saved builds, approvals and release clients.",
+        "steps": [
+          "Present the full catalog and its supported resources, package inspection, Studio, saved work and customizations in the existing five sections.",
+          "Retain the current Systems list, filters, exact revision choices, workspace ownership and unsaved navigation checks.",
+          "Focus the selected page, container or field on the original canvas. Keep full context in the tree and breadcrumb, preserve inspector groups and support return to the parent or full canvas.",
+          "Check edits against the full draft, including hidden siblings, form controls, routing, appearance, schema and connections. Keep undo, redo and save semantics intact.",
+          "Present current build and release evidence with its exact revision and existing approval. Preserve every supported published action and host-specific runtime entry."
+        ],
+        "summary": "Use one visual language for the existing Assets and Systems workflows. Scope the redesigned canvas to the layer being edited and retain the original hierarchy, editor state, review and release behavior."
+      },
+      "research": [
+        {
+          "recordedAt": "2026-12-19T00:49:57Z",
+          "risks": [
+            "Security-relevant. Treat all user-authored labels, forms, styling, imported packages and generated content as untrusted. Preserve current authorization, validation, preview isolation and explicit review. Never include private data or unsafe diagnostics in proof.",
+            "Reparenting, hidden branches and deleted selections must never remove unrelated nodes, lose edits or change the current command target. Compare complete serialized drafts, validation and history across appearance switches.",
+            "Delayed replies, stale revisions and workspace changes can confuse the selected item. Exercise denial, explicit retry and guarded confirmations with controlled clients. Do not mutate real assets or releases.",
+            "Nested controls require clear keyboard return paths and readable focus, especially when a dialog stacks over another. Keep all supported actions available through compact layouts and system palettes."
+          ],
+          "sources": [
+            {
+              "note": "The eleven approved tasks, original three stories and six local criteria retain the same order and scope. The existing apps define every operation.",
+              "title": "Approved presentation scope",
+              "url": "docs/operations/ui-redesign-plan.json"
+            },
+            {
+              "note": "Use the mounted caller and command matrix for each host. Reconcile only actual source changes and retain all unsupported paths.",
+              "title": "Current owner inventory",
+              "url": "docs/operations/ui-redesign-access.json"
+            },
+            {
+              "note": "Extend the shared component rules and tokens. Preserve Classic and isolate the redesign from user-authored previews.",
+              "title": "Shared presentation",
+              "url": "docs/adr/ADR-0007-desktop-renderer-styling-foundation-and-layering.md"
+            },
+            {
+              "note": "Preserve the host decision and denial path. Keep private data and credentials out of messages, local preferences and evidence.",
+              "title": "Authorization",
+              "url": "docs/adr/ADR-0015-security-architecture-and-policy-boundaries.md"
+            },
+            {
+              "note": "Retain Browse, Import Assets, Studio, Saved and Customizations. Preserve exact selected versions and workspace scope.",
+              "title": "Asset browser",
+              "url": "apps/desktop/src/renderer/pages/AssetLibraryPage.tsx"
+            },
+            {
+              "note": "Keep current browser clients and their existing read, package, draft and review permissions.",
+              "title": "Managed asset sections",
+              "url": "apps/thin-client/src/pages/AssetLibraryPage.tsx"
+            },
+            {
+              "note": "Keep current query, filters, selected version, detail retirement and explicit validation. Reuse the shared keyboard tabs without changing requests.",
+              "title": "Shared library state",
+              "url": "modules/ui/shared/asset-library/assetLibraryBrowser.ts"
+            },
+            {
+              "note": "Keep the starter download, current package chooser, inspection, issue disclosure and explicit installation separate.",
+              "title": "Package verification",
+              "url": "modules/ui/shared/asset-package/AssetPackageManager.tsx"
+            },
+            {
+              "note": "Keep the original working copy, validation, explicit draft save and snapshot review. Do not expose any unpublished data across workspaces.",
+              "title": "Draft editing",
+              "url": "modules/ui/shared/asset-studio/UnifiedAssetStudio.tsx"
+            },
+            {
+              "note": "Keep source identity, history, changed fields, explicit publication and existing discard restrictions.",
+              "title": "Base version and overrides",
+              "url": "modules/ui/shared/asset-authoring/AssetDerivedCustomizationEditor.tsx"
+            },
+            {
+              "note": "Keep search, supported status filters, revision selection, preview and original lifecycle commands.",
+              "title": "Systems list",
+              "url": "modules/ui/shared/system-builder/SystemManagementWorkspace.tsx"
+            },
+            {
+              "note": "Preserve full draft state, placement, history, unsaved navigation and existing save, build and release owners.",
+              "title": "Draft, history and selection",
+              "url": "modules/ui/shared/system-builder/SystemBuilderWorkspace.tsx"
+            },
+            {
+              "note": "Use the current branch display with a safe full overview. Retain tree, parent navigation, nested keyboard selection and the original placement commands.",
+              "title": "Canvas and tree",
+              "url": "modules/ui/shared/system-builder/SystemComposerClickEditor.tsx"
+            },
+            {
+              "note": "Keep active groups, dependencies, placement constraints, event configuration and original validation.",
+              "title": "Properties and appearance",
+              "url": "modules/ui/shared/system-builder/SystemComposerInspector.tsx"
+            },
+            {
+              "note": "Keep the existing field and action editors. A preview stays separate from the published form.",
+              "title": "Form controls",
+              "url": "modules/ui/shared/system-builder/SystemFormComposerView.tsx"
+            },
+            {
+              "note": "Retain current revision, status, diagnostics, evidence, approval and failed-build recovery.",
+              "title": "Build review",
+              "url": "modules/ui/shared/system-builder/SystemBuildTestModal.tsx"
+            },
+            {
+              "note": "Keep original publish and lifecycle requests, current release identity and existing application routes.",
+              "title": "Publication",
+              "url": "modules/ui/shared/system-builder/SystemPublishWorkspace.tsx"
+            },
+            {
+              "note": "Keep actual published form access and confirmation distinct from preview. Retain every supported result and refusal.",
+              "title": "Published forms",
+              "url": "modules/ui/shared/system-builder/SystemPublishedFormDialog.tsx"
+            }
+          ],
+          "summary": "Both hosts share the Assets and Systems workflows but use separate application clients. Keep current filters, identity, confirmations and release paths. Extend only the display and keyboard behavior of the existing selected branch. Preserve the full draft, existing tree and command owners, and the Classic editing fallback."
+        }
+      ],
       "rollback": "Return to Classic on the same draft and active system. Remove the focused projection and presentation changes only. Preserve the original history, placements, versions, saved builds, approvals and release clients.",
-      "startedAt": null,
-      "status": "pending",
+      "startedAt": "2026-12-19T00:49:56Z",
+      "status": "implementing",
       "title": "Design assets and systems with focused Layers",
       "verification": [
         "Run focused shared Asset Library, Studio, customization, System management, Composer structure, inspector, Form, build modal and publication tests with both host wrappers.",
@@ -2930,7 +3193,7 @@
   },
   "schemaVersion": 1,
   "slug": "ui-redesign",
-  "status": "ready",
+  "status": "executing",
   "storyTaskTracking": {
     "revisions": [
       {
@@ -3118,9 +3381,78 @@
         "recordedAt": "2026-12-18T12:38:23Z",
         "revision": 1,
         "storiesDigest": "affd14e6f42bbf187f71c7550525ac29f0ba4d8b57ade4cc77deed8ec1cef248"
+      },
+      {
+        "approvedScopeDigest": "e028f24312a97719ecfd9e572b7b879ed82dc7c57813522d617cfc191195be48",
+        "assignments": [
+          {
+            "storyId": "asset-authoring",
+            "taskDefinitionDigest": "f9931460560e1e0090331d51213e45dcf99640f9730496906c5113ba786b8338",
+            "taskId": "asset-browse"
+          },
+          {
+            "storyId": "asset-authoring",
+            "taskDefinitionDigest": "c68bf00ef34ea689e17293a8ff2fe7b1cdcd55c1411b99e2186aaeb8b5792179",
+            "taskId": "package-trust"
+          },
+          {
+            "storyId": "asset-authoring",
+            "taskDefinitionDigest": "2e22f336952b59546a303ef640cc4da6f8795944940b4f4861ad16b3ee9d7605",
+            "taskId": "asset-studio"
+          },
+          {
+            "storyId": "asset-authoring",
+            "taskDefinitionDigest": "74435d88abe27a4aae2c1e0a50c5d723f8f54ab559220eeae88702f374ed0974",
+            "taskId": "customizations"
+          },
+          {
+            "storyId": "build-release",
+            "taskDefinitionDigest": "b544642a8886103c51a27d599b59ddee2340f70d8801dbc041c0a0f49a50f6c1",
+            "taskId": "system-management"
+          },
+          {
+            "storyId": "composer",
+            "taskDefinitionDigest": "c7feae58b7320b86cc9ee62daf4f7a19aa8f760a132f010dc5c22379effd3ae8",
+            "taskId": "layers"
+          },
+          {
+            "storyId": "composer",
+            "taskDefinitionDigest": "8dbe9180ab693dd0146646f589dc2872caa3130a61113d0decae9c27b9e0ae9d",
+            "taskId": "structure"
+          },
+          {
+            "storyId": "composer",
+            "taskDefinitionDigest": "8208ca5d77199f85c6c8004052527760cf451f8cd6c3832fcb39b8e386de6442",
+            "taskId": "inspector"
+          },
+          {
+            "storyId": "composer",
+            "taskDefinitionDigest": "ab44d0f34e2eb575a240c930c9d4fcf414b839cff457052e7169924c72a4526f",
+            "taskId": "form-composer"
+          },
+          {
+            "storyId": "build-release",
+            "taskDefinitionDigest": "bc231c7a2e99fb9f7e278b7eddf9f92d26018e6eeb5b914d05a89da206abc34b",
+            "taskId": "build-checks"
+          },
+          {
+            "storyId": "build-release",
+            "taskDefinitionDigest": "d80df0cfada9119ca46430de51304c24d1bf169276635b1fcb88502a1003a01d",
+            "taskId": "published-actions"
+          }
+        ],
+        "authorityRef": "ui-redesign-approved-rollout",
+        "eventFingerprint": "94721646c6394d5a487ab01f33de0a240b476f196cdebf0faf97c2bd82f924ff",
+        "incrementId": "build-systems",
+        "planDigest": "80854c30cb23dcfb21a0113c07a683cc3c372fb02e0ee71451665e1d30a6bb99",
+        "priorDigest": null,
+        "reason": "Keep the eleven approved task definitions bound to the original three stories and six local criteria.",
+        "recordedAt": "2026-12-19T00:50:14Z",
+        "revision": 1,
+        "storiesDigest": "3e6b602c2ee3482a0900f8ad3c25b665833de97c8b49a0f578862c6372776cb4"
       }
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-18T22:48:10Z"
+  "updatedAt": "2026-12-19T00:50:14Z"
 }

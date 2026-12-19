@@ -4803,6 +4803,216 @@
           "Distinguish a broken preview from a missing image and return from the enlarged Desktop preview by keyboard."
         ]
       }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "asset-authoring",
+      "source_definition_digest": "d8e99c59a500c5c9c1ff120661c51c45cd023af8f3c0c35cea6829617fa122cb",
+      "user_description": {
+        "title": "Browse and author assets",
+        "purpose": "Choose reusable assets and review changes before publishing them.",
+        "scope": [
+          "Inspect definitions, resources and packages, including their versions and trust requirements.",
+          "Edit a draft, reopen it and review changes to an existing version."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "composer",
+      "source_definition_digest": "68787ebbae880f411e8dd1951091b26698237fea947d5560add5b5ea0f0d60fc",
+      "user_description": {
+        "title": "Edit one layer at a time",
+        "purpose": "Focus the canvas on the selected item while keeping the complete system within reach.",
+        "scope": [
+          "Move between a page, a container and a field using the tree or keyboard.",
+          "Edit structure, appearance and form actions without losing work elsewhere in the system."
+        ]
+      }
+    },
+    {
+      "record_type": "story",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "build-release",
+      "source_definition_digest": "1a53e8e11567e2c1427446687fe63016df06f84bacce714ffbaebad717d60bc1",
+      "user_description": {
+        "title": "Manage and publish systems",
+        "purpose": "Follow a system from its saved revision to an approved release.",
+        "scope": [
+          "Locate the right system and check which revision is ready to test.",
+          "Review build evidence and use the available publish and runtime actions."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "asset-browse",
+      "source_definition_digest": "f9931460560e1e0090331d51213e45dcf99640f9730496906c5113ba786b8338",
+      "user_description": {
+        "title": "Browse definitions and resources",
+        "purpose": "Find an asset and check its details before using it.",
+        "scope": [
+          "Search the existing library and switch between definitions and resource views with the keyboard.",
+          "Check the source, version and available actions, including read-only and unavailable states."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "package-trust",
+      "source_definition_digest": "c68bf00ef34ea689e17293a8ff2fe7b1cdcd55c1411b99e2186aaeb8b5792179",
+      "user_description": {
+        "title": "Inspect before importing",
+        "purpose": "Understand what an asset package contains and what it requires.",
+        "scope": [
+          "Download the starter package or choose a file and inspect any issues.",
+          "Review trust and access before making a separate installation decision."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "asset-studio",
+      "source_definition_digest": "2e22f336952b59546a303ef640cc4da6f8795944940b4f4861ad16b3ee9d7605",
+      "user_description": {
+        "title": "Edit and review saved work",
+        "purpose": "Return to an asset draft and check it before publication.",
+        "scope": [
+          "Work through the existing Studio sections and recover a saved draft.",
+          "Check validation, review the exact saved version and publish only after approval."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "customizations",
+      "source_definition_digest": "74435d88abe27a4aae2c1e0a50c5d723f8f54ab559220eeae88702f374ed0974",
+      "user_description": {
+        "title": "Customize an exact base",
+        "purpose": "Check which version you are changing and how your edits differ from it.",
+        "scope": [
+          "Compare your edits with the source and reopen saved changes.",
+          "Review history, discard changes or publish after checking the base is still current."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "system-management",
+      "source_definition_digest": "b544642a8886103c51a27d599b59ddee2340f70d8801dbc041c0a0f49a50f6c1",
+      "user_description": {
+        "title": "Find and maintain systems",
+        "purpose": "Create or locate a system and choose the saved revision to work on.",
+        "scope": [
+          "Use the existing templates, filters, duplicate and preview actions.",
+          "Open, archive or restore the intended system while protecting unsaved work."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "layers",
+      "source_definition_digest": "c7feae58b7320b86cc9ee62daf4f7a19aa8f760a132f010dc5c22379effd3ae8",
+      "user_description": {
+        "title": "Focus a page, container or field",
+        "purpose": "Show the selected item and its contents on the canvas.",
+        "scope": [
+          "Keep the full hierarchy and parent path visible next to the editor.",
+          "Return to the parent or the full canvas without changing the saved layout."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "structure",
+      "source_definition_digest": "8dbe9180ab693dd0146646f589dc2872caa3130a61113d0decae9c27b9e0ae9d",
+      "user_description": {
+        "title": "Change the real hierarchy",
+        "purpose": "Add, arrange and remove items in the current system.",
+        "scope": [
+          "Use search and available positions to place each item where it is supported.",
+          "Check undo, redo, save and reopen with other branches outside the current view."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "inspector",
+      "source_definition_digest": "8208ca5d77199f85c6c8004052527760cf451f8cd6c3832fcb39b8e386de6442",
+      "user_description": {
+        "title": "Edit properties and connections",
+        "purpose": "Edit the selected item with the controls it supports.",
+        "scope": [
+          "Inspect its properties, styling, resources and connections.",
+          "Keep warnings and unsupported settings visible before saving."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "form-composer",
+      "source_definition_digest": "ab44d0f34e2eb575a240c930c9d4fcf414b839cff457052e7169924c72a4526f",
+      "user_description": {
+        "title": "Edit forms in context",
+        "purpose": "Configure a form and preview the user journey safely.",
+        "scope": [
+          "Work with pages, fields, messages, routing and actions.",
+          "Keep previews separate from real submissions and preserve changes when saving."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "build-checks",
+      "source_definition_digest": "bc231c7a2e99fb9f7e278b7eddf9f92d26018e6eeb5b914d05a89da206abc34b",
+      "user_description": {
+        "title": "Build and test an exact revision",
+        "purpose": "Know which saved revision you are checking and what still needs attention.",
+        "scope": [
+          "Review readiness, diagnostics and the existing test results.",
+          "Keep approval separate and prevent duplicate or stale requests."
+        ]
+      }
+    },
+    {
+      "record_type": "task",
+      "roadmap_id": "ui-redesign",
+      "increment_id": "build-systems",
+      "record_id": "published-actions",
+      "source_definition_digest": "d80df0cfada9119ca46430de51304c24d1bf169276635b1fcb88502a1003a01d",
+      "user_description": {
+        "title": "Manage a published system",
+        "purpose": "Use the actions available for the current release.",
+        "scope": [
+          "Check the exact release before changing its state.",
+          "Open a published form or conversation when the current host supports it."
+        ]
+      }
     }
   ]
 }
