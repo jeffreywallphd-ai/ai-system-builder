@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readUiControlLeaseTarget, UI_PRESENTATION_LIMITS, type UiPresentationSubmission } from "../../../../contracts/headless";
+import { readUiControlLeaseTarget, readUiPresentationContext, readUiPresentationSubmission,
+  UI_PRESENTATION_LIMITS, type UiPresentationSubmission } from "../../../../contracts/headless";
 import { createUiControlDelivery } from "../ui-control-delivery.service";
 import {normalizeAssetId} from "../../../../contracts/asset";
 
@@ -102,6 +103,58 @@ test("context stores only an exact detached projection and retires it with the l
   live = true;
   assert.equal(delivery.publishContext(target, context), false);
   assert.equal(delivery.readContext(target), undefined);
+});
+
+test("the shared delivery byte ceiling denies an oversized command before changing its queue", t => {
+  assert.equal(UI_PRESENTATION_LIMITS.commandBytes, 8 * 1024);
+  const candidate = command(1);
+  const canonical = readUiPresentationSubmission(candidate);
+  assert.ok(canonical);
+  const serialized = JSON.stringify(canonical);
+  const originalEncode = TextEncoder.prototype.encode;
+  let measuredBytes = UI_PRESENTATION_LIMITS.commandBytes + 1;
+  // The public schema already bounds each field. Exercise the shared byte
+  // check separately by varying the measured length of one canonical value.
+  const encode = t.mock.method(TextEncoder.prototype, "encode", function(this: TextEncoder, input?: string) {
+    return input === serialized ? new Uint8Array(measuredBytes) : originalEncode.call(this, input);
+  });
+  const audit: unknown[] = [];
+  const delivery = createUiControlDelivery({target, now: () => 1, isCurrent: () => true,
+    audit: (...event) => audit.push(event)});
+  assert.deepEqual(delivery.submit(candidate), {status: "denied"});
+  assert.equal(delivery.readSubmission(candidate), undefined);
+  assert.deepEqual(delivery.next(target, 1), {status: "empty"});
+  assert.deepEqual(audit, []);
+  measuredBytes = UI_PRESENTATION_LIMITS.commandBytes;
+  assert.deepEqual(delivery.submit(candidate), {status: "accepted",
+    receipt: {sequence: 1, commandId: candidate.commandId, status: "accepted"}});
+  assert.equal(delivery.next(target, 1).status, "delivered");
+  assert.equal(delivery.acknowledge(target, 1, candidate.commandId, "applied")?.status, "applied");
+  assert.deepEqual(audit, [["delivered", candidate.commandId, 1], ["applied", candidate.commandId, 1]]);
+  assert.equal(encode.mock.calls.filter(row => row.arguments[0] === serialized).length, 2);
+});
+
+test("the shared context byte ceiling denies a replacement without changing saved context", t => {
+  assert.equal(UI_PRESENTATION_LIMITS.contextBytes, 4 * 1024);
+  const initial = {view: "run", ready: true, dirtyNavigationBlocked: false,
+    selection: {action: "show-run", runId: "run.1"}};
+  const replacement = {...initial, selection: {action: "show-run", runId: "run.2"}};
+  const canonical = readUiPresentationContext(replacement);
+  assert.ok(canonical);
+  const serialized = JSON.stringify(canonical);
+  const originalEncode = TextEncoder.prototype.encode;
+  let measuredBytes = UI_PRESENTATION_LIMITS.contextBytes + 1;
+  const encode = t.mock.method(TextEncoder.prototype, "encode", function(this: TextEncoder, input?: string) {
+    return input === serialized ? new Uint8Array(measuredBytes) : originalEncode.call(this, input);
+  });
+  const delivery = createUiControlDelivery({target, now: () => 1, isCurrent: () => true});
+  assert.equal(delivery.publishContext(target, initial), true);
+  assert.equal(delivery.publishContext(target, replacement), false);
+  assert.deepEqual(delivery.readContext(target), initial);
+  measuredBytes = UI_PRESENTATION_LIMITS.contextBytes;
+  assert.equal(delivery.publishContext(target, replacement), true);
+  assert.deepEqual(delivery.readContext(target), replacement);
+  assert.equal(encode.mock.calls.filter(row => row.arguments[0] === serialized).length, 2);
 });
 
 test("private read proof requires actual delivery at the exact first unfinished position", () => {
