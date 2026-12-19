@@ -1669,3 +1669,102 @@ body:has(.system-publish-confirmation) > #root {
     padding-inline: var(--space-2xs);
   }
 }
+
+/* Keep exact choices legible inside a narrow Layers panel or picker. */
+.system-composer__move-path,
+.system-composer__asset-picker-card > small {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-xs);
+}
+
+.system-composer__move-path {
+  margin-block: 0;
+}
+
+.ui-shell[data-ui-theme] .system-composer__actions :is(label, select, dd, .ui-inline-actions) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .system-composer__actions .ui-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .system-composer__actions .ui-inline-actions .system-composer__flat-control {
+  flex: 1 1 auto;
+  min-block-size: var(--control-height-md);
+  white-space: nowrap;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.system-composer__asset-picker-dialog, .system-composer__remove-dialog) > .ui-modal-header {
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-panel);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .system-composer__asset-picker-dialog .system-composer__asset-picker-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+  gap: var(--space-md);
+  align-items: stretch;
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .system-composer__asset-picker-dialog .system-composer__asset-picker-card {
+  block-size: 100%;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .system-composer__asset-picker-dialog .system-composer__asset-picker-card > small {
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 36rem) {
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .system-composer__asset-picker-dialog .system-composer__asset-picker-grid {
+    gap: var(--space-sm);
+  }
+}
+
+@media (forced-colors: none) {
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.system-composer__asset-picker-dialog, .system-composer__remove-dialog) > .ui-modal-header {
+    background: var(--color-bg-panel);
+    color: var(--color-text-primary);
+    box-shadow: none;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.system-composer__asset-picker-dialog, .system-composer__remove-dialog) > .ui-modal-header h2 {
+    color: inherit;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.system-composer__asset-picker-dialog, .system-composer__remove-dialog) > .ui-modal-header .ui-modal-close {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-text-secondary);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .system-composer__remove-dialog .ui-workflow__actions {
+    background: var(--color-bg-subtle);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .system-composer__remove-dialog .ui-workflow__actions .ui-button:enabled {
+    background: var(--color-bg-panel);
+    color: var(--color-text-primary);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .system-composer__remove-dialog .ui-workflow__actions .ui-button--destructive:enabled {
+    border-color: currentColor;
+    color: var(--color-danger);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .system-composer__remove-dialog .ui-workflow__actions .ui-button:enabled:hover {
+    background: var(--color-bg-hover);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.system-composer__asset-picker-dialog, .system-composer__remove-dialog) > .ui-modal-header .ui-modal-close:hover:enabled {
+    background: var(--color-bg-hover);
+  }
+}

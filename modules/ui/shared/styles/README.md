@@ -215,6 +215,10 @@ The redesigned Canvas follows the selected visual layer. Keep the full
 hierarchy in Layers, mark the active path in the breadcrumb and show keyboard
 focus inside the visible branch. Preserve the responsive and collapsed panel
 states. Classic retains its original full view and focus command.
+Give the Layers destination enough room to wrap, including an exact caption
+for a repeated parent or region name. Apply the same manual palette to the
+existing Add element and removal dialogs. Keep the picker and its actions
+within the current viewport.
 
 Asset card/detail headers wrap their title and source badge when space is tight.
 Badges keep intrinsic width; long titles can break within the available width.

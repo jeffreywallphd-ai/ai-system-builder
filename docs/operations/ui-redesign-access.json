@@ -99,7 +99,7 @@
     },
     {
       "source": "modules/ui/shared/system-builder/tests/SystemComposerStructureEditor.interaction.ui.test.tsx",
-      "scope": "Composer Layers. Check the selected branch, complete hierarchy, parent path, keyboard focus and fallback with the original draft and edit actions."
+      "scope": "Composer Layers. Check the selected branch, complete hierarchy, parent path, keyboard focus and fallback with the original draft and edit actions. Check repeated region captions and compatible definitions or unassigned elements against their exact move and add commands."
     },
     {
       "source": "apps/desktop/src/renderer/features/asset-library/tests/asset-library-feature.unit.test.tsx",
@@ -2774,7 +2774,7 @@
         "SystemComposerStructureEditor.ul[role=tree](aria-describedby)": 1,
         "SystemComposerStructureEditor.TreeNode(onKeyDown=moveTreeFocus,onSelect=onSelect,onToggle=setCollapsedInstanceIds)": 1,
         "SystemComposerStructureEditor.SystemResourceItem(onSelect=onSelect)": 1,
-        "SystemComposerStructureEditor.select(onChange=setMoveTargetKey)": 1,
+        "SystemComposerStructureEditor.select(aria-describedby,onChange=setMoveTargetKey)": 1,
         "SystemComposerStructureEditor.button[type=button](disabled,onClick)": 1,
         "SystemComposerStructureEditor.button[type=button](disabled,onClick=onPlace)": 2,
         "SystemComposerStructureEditor.p[feedback]": 1,

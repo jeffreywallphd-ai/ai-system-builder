@@ -456,6 +456,156 @@ describe("SystemComposerStructureEditor interactions", () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 
+  it("keeps a long native destination readable in Redesigned without changing the selected option", async () => {
+    const system = composerAsset("builtin.system.system", ["application-shell"]);
+    const shell = applicationLayout("builtin.layout.application.standard", ["content"], [["content"]], "single");
+    const group = composerAsset("builtin.container.card", ["body"]);
+    const item = composerAsset("builtin.ui.prose", []);
+    const draft: SystemComposerDraft = {
+      instances: [
+        instance("root", system.definitionId, "Root"),
+        instance("shell", shell.definitionId, "Dashboard"),
+        instance("north", group.definitionId, "Northern customer correspondence and instructions"),
+        instance("note", item.definitionId, "Note"),
+      ],
+      placements: [
+        placement("root", "application-shell", "shell"),
+        placement("shell", "content", "north"),
+        { ...placement("shell", "content", "note"), order: 1 },
+      ],
+      bindings: [],
+    };
+    const place = vi.fn();
+    // Switch only presentation. A replacement catalog intentionally resets the move target.
+    const screen = (
+      <SystemComposerStructureEditor
+        draft={draft}
+        rootInstanceRefs={[{ kind: "asset-instance", id: normalizeAssetId("root") }]}
+        selectedInstanceId="note" catalog={[system, shell, group, item]}
+        protectedInstanceIds={new Set(["root", "shell"])}
+        canUndo={false} canRedo={false} onAdd={vi.fn()} onPlace={place}
+        onSelect={vi.fn()} onRemove={vi.fn()} onUndo={vi.fn()} onRedo={vi.fn()}
+      />
+    );
+    const editor = (version: "classic" | "redesigned") => (
+      <InterfaceVersionContext.Provider value={version}>{screen}</InterfaceVersionContext.Provider>
+    );
+    render(editor("classic"));
+    await click(button("Layers"));
+    const move = container!.querySelector<HTMLSelectElement>("#system-composer-layers-panel select")!;
+    await act(async () => {
+      move.value = "north|body";
+      move.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const label = "Northern customer correspondence and instructions / body";
+    expect(move.selectedOptions[0]?.textContent).toBe(label);
+    expect(container!.querySelector(".system-composer__move-path")).toBeNull();
+    await act(async () => root!.render(editor("redesigned")));
+    const cue = container!.querySelector(".system-composer__move-path")!;
+    expect(cue.textContent).toBe("Destination: " + label);
+    expect(cue.getAttribute("aria-hidden")).toBe("true");
+    expect(move.getAttribute("aria-describedby")).toBeNull();
+    expect(move.value).toBe("north|body");
+    expect(place).not.toHaveBeenCalled();
+    await click(button("Move selected asset"));
+    expect(place).toHaveBeenCalledTimes(1);
+    expect(place).toHaveBeenCalledWith("note", { parentInstanceId: "north", slotId: "body" });
+  });
+
+  it("distinguishes repeated destinations and candidates without substituting the chosen identity", async () => {
+    const system = composerAsset("builtin.system.system", ["application-shell"]);
+    const shell = applicationLayout("builtin.layout.application.standard", ["content"], [["content"]], "single");
+    const group = composerAsset("builtin.container.card", ["body"]);
+    const item = composerAsset("builtin.ui.prose", []);
+    const first = { ...composerAsset("builtin.ui.greeting", []), displayName: "Welcome note" };
+    const second = { ...composerAsset("builtin.ui.welcome", []), displayName: "Welcome   note" };
+    const others = [first, second, item];
+    const draft: SystemComposerDraft = {
+      instances: [
+        instance("root", system.definitionId, "Root"),
+        instance("shell", shell.definitionId, "Dashboard"),
+        instance("north", group.definitionId, "North"),
+        instance("south", group.definitionId, "South"),
+        instance("address.a", group.definitionId, "Address"),
+        instance("address.b", group.definitionId, "Address"),
+        instance("address.c", group.definitionId, "Address"),
+        instance("note", item.definitionId, "Note"),
+        instance("extra.a", item.definitionId, "Saved note"),
+        instance("extra.b", item.definitionId, "Saved  note"),
+      ],
+      placements: [
+        placement("root", "application-shell", "shell"),
+        placement("shell", "content", "north"),
+        { ...placement("shell", "content", "south"), order: 1 },
+        placement("north", "body", "address.a"),
+        placement("south", "body", "address.b"),
+        { ...placement("south", "body", "address.c"), order: 1 },
+        { ...placement("shell", "content", "note"), order: 2 },
+      ],
+      bindings: [],
+    };
+    const retained = JSON.stringify(draft);
+    const place = vi.fn(), add = vi.fn();
+    render(
+      <SystemComposerStructureEditor
+        draft={draft}
+        rootInstanceRefs={[{ kind: "asset-instance", id: normalizeAssetId("root") }]}
+        selectedInstanceId="note"
+        catalog={[system, shell, group, ...others]} compatibleAssets={others}
+        protectedInstanceIds={new Set(["root", "shell"])}
+        canUndo={false} canRedo={false} onAdd={add} onPlace={place}
+        onSelect={vi.fn()} onRemove={vi.fn()} onUndo={vi.fn()} onRedo={vi.fn()}
+      />,
+    );
+    await click(button("Layers"));
+    const move = container!.querySelector<HTMLSelectElement>("#system-composer-layers-panel select")!;
+    const options = Array.from(move.options, option => [option.value, option.textContent]);
+    expect(options).toContainEqual(["north|body", "North / body"]);
+    expect(options).toContainEqual(["address.a|body", "Root › Dashboard › North › Address / body"]);
+    expect(options).toContainEqual(["address.b|body", "Root › Dashboard › South › Address / body (address.b / body)"]);
+    expect(options).toContainEqual(["address.c|body", "Root › Dashboard › South › Address / body (address.c / body)"]);
+    expect(options.some(([value]) => value?.startsWith("note|"))).toBe(false);
+    for (const id of ["address.a", "address.b", "address.c"]) {
+      await act(async () => {
+        move.value = id + "|body";
+        move.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      const cue = document.getElementById(move.getAttribute("aria-describedby")!)!;
+      expect(cue.textContent).toBe("Destination: " + move.selectedOptions[0]?.textContent);
+      await click(button("Move selected asset"));
+      expect(place).toHaveBeenLastCalledWith("note", { parentInstanceId: id, slotId: "body" });
+    }
+    expect(place).toHaveBeenCalledTimes(3);
+    const trigger = ariaButton("Add element to body in North");
+    for (const selected of [first, second]) {
+      await click(trigger);
+      await flushAsync();
+      const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>(".system-composer__asset-picker-card"));
+      const matches = buttons.filter(b => b.querySelector("strong")?.textContent?.replace(/\s+/g, " ") === "Welcome note");
+      expect(matches).toHaveLength(2);
+      const chosen = matches.find(b => b.querySelector("small")?.textContent === selected.definitionId)!;
+      expect(buttons.find(b => b.textContent?.includes(item.displayName))?.querySelector("small")).toBeNull();
+      await click(chosen);
+      await flushAsync();
+      expect(add).toHaveBeenLastCalledWith(selected, { parentInstanceId: "north", slotId: "body" });
+    }
+    expect(add).toHaveBeenCalledTimes(2);
+    for (const id of ["extra.a", "extra.b"]) {
+      await click(trigger);
+      await flushAsync();
+      const existing = Array.from(document.querySelectorAll<HTMLButtonElement>(
+        '[aria-labelledby="system-composer-unassigned-picker-heading"] .system-composer__asset-picker-card',
+      ));
+      expect(existing).toHaveLength(2);
+      await click(existing.find(b => b.querySelector("small")?.textContent === id)!);
+      await flushAsync();
+      expect(place).toHaveBeenLastCalledWith(id, { parentInstanceId: "north", slotId: "body" });
+    }
+    expect(place).toHaveBeenCalledTimes(5);
+    expect(add).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(draft)).toBe(retained);
+  });
+
   it("renders every nested reference container and keeps all embedded assets visible", () => {
     const system = {
       ...composerAsset("builtin.system.system", ["application-shell"]),

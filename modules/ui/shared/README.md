@@ -209,7 +209,16 @@ no execution or save permission.
   with a category filter directly below search. Compatible built-in page
   layouts appear under Containers and layout. Selection maps to canonical add/place commands,
   closes the modal, selects the result, and reveals it on the Canvas. Layers
-  retains explicit native move-destination and order controls. Do not restore a
+  retains explicit native move-destination and order controls. For repeated
+  region captions, show the visible hierarchy and include the current parent
+  and region identifiers only if the paths still match. In Redesigned,
+  also show each unique destination in full beside the native control.
+  Keep the native name and option value intact. Show a wrapping
+  destination below the select for these choices. Distinguish otherwise
+  identical compatible definitions with their existing definition ID. For
+  unassigned elements with the same visible name, show the existing instance
+  ID because these items do not have a branch path. Preserve the region key and pass through the exact selected definition.
+  Do not restore a
   persistent Asset Palette, drag surfaces, or renderer drag state.
   The structural Composer catalog projects abstract source-ordered geometry for
   all slot-bearing assets so the Canvas never stops at an intermediate page,

@@ -78,6 +78,7 @@ interface AssetPickerState {
 
 interface MoveTarget {
   readonly key: string;
+  readonly showPath?: boolean;
   readonly label: string;
   readonly target: SystemComposerTargetSlot;
 }
@@ -255,6 +256,7 @@ export function SystemComposerStructureEditor({
     descendants: number;
   }>();
   const removalDescriptionId = useId();
+  const moveDescriptionId = useId();
   const [moveTargetKey, setMoveTargetKey] = useState("");
   const [collapsedInstanceIds, setCollapsedInstanceIds] = useState<
     ReadonlySet<string>
@@ -435,6 +437,9 @@ export function SystemComposerStructureEditor({
       : assetResultGroups.filter(
           (group) => group.category.id === assetCategoryId,
         );
+  const repeatedCandidates = repeatedNames(
+    visibleAssetResultGroups.flatMap(({ items }) => items.map(candidateCaption)),
+  );
   const visibleAssetResultCount = visibleAssetResultGroups.reduce(
     (count, group) => count + group.items.length,
     0,
@@ -448,6 +453,9 @@ export function SystemComposerStructureEditor({
         categoryForComposerAsset(definition).id === assetCategoryId
       );
     },
+  );
+  const repeatedUnassigned = repeatedNames(
+    visibleCompatibleUnassigned.map(unassignedName),
   );
   const moveTargets = useMemo(
     () =>
@@ -1153,6 +1161,7 @@ export function SystemComposerStructureEditor({
                         <label>
                           Move to region
                           <select
+                            aria-describedby={selectedMoveTarget?.showPath ? moveDescriptionId : undefined}
                             value={selectedMoveTarget?.key ?? ""}
                             onChange={(event) =>
                               setMoveTargetKey(event.currentTarget.value)
@@ -1165,6 +1174,15 @@ export function SystemComposerStructureEditor({
                             ))}
                           </select>
                         </label>
+                        {selectedMoveTarget && (version === "redesigned" || selectedMoveTarget.showPath) ? (
+                          <p
+                            className="system-composer__move-path ui-text-muted"
+                            id={moveDescriptionId}
+                            aria-hidden={selectedMoveTarget.showPath ? undefined : true}
+                          >
+                            Destination: {selectedMoveTarget.label}
+                          </p>
+                        ) : null}
                         <button
                           type="button"
                           className="system-composer__flat-control"
@@ -1260,6 +1278,7 @@ export function SystemComposerStructureEditor({
       <ModalDialog
         open={Boolean(removal)}
         title="Remove asset?"
+        dialogClassName="system-composer__remove-dialog"
         descriptionId={removalDescriptionId}
         onClose={() => setPendingRemoval(undefined)}
       >
@@ -1403,6 +1422,9 @@ export function SystemComposerStructureEditor({
                         String(instance.definitionRef.id)}
                     </strong>
                     <span>Existing unassigned element</span>
+                    {repeatedUnassigned.has(unassignedName(instance)) ? (
+                      <small>{String(instance.instanceId)}</small>
+                    ) : null}
                   </button>
                 </li>
               ))}
@@ -1469,6 +1491,9 @@ export function SystemComposerStructureEditor({
                         <ApplicationIcon name={iconForComposerAsset(asset)} />
                         <strong>{asset.displayName}</strong>
                         <span>{`${asset.assetType} / v${asset.version}`}</span>
+                        {repeatedCandidates.has(candidateCaption(asset)) ? (
+                          <small>{asset.definitionId}</small>
+                        ) : null}
                       </button>
                     </li>
                   ))}
@@ -2030,6 +2055,55 @@ function canvasSlotsForNode(
   });
 }
 
+function visibleCaption(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+function unassignedName(instance: AssetInstance): string {
+  return visibleCaption(instance.displayName ?? String(instance.definitionRef.id));
+}
+
+function candidateCaption(asset: SystemBuilderComposerAsset): string {
+  return JSON.stringify([visibleCaption(asset.displayName), asset.assetType, asset.version]);
+}
+
+function repeatedNames(values: readonly string[]): ReadonlySet<string> {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const value of values) {
+    if (seen.has(value)) repeated.add(value);
+    seen.add(value);
+  }
+  return repeated;
+}
+
+function describeMoveRegions(
+  targets: readonly MoveTarget[],
+  nodes: readonly SystemComposerTreeNode[],
+): readonly MoveTarget[] {
+  const repeated = repeatedNames(targets.map(({ label }) => visibleCaption(label)));
+  if (!repeated.size) return targets;
+
+  // Build paths in the same pre-order traversal used by Layers.
+  const path: string[] = [];
+  const parents = new Map<string, string>();
+  for (const node of nodes) {
+    path.length = node.depth - 1;
+    parents.set(String(node.instance.instanceId), path.join(" › "));
+    path.push(node.instance.displayName ?? String(node.instance.definitionRef.id));
+  }
+  const named = targets.map((item) => {
+    const parent = parents.get(item.target.parentInstanceId);
+    return repeated.has(visibleCaption(item.label))
+      ? { ...item, showPath: true, label: parent ? `${parent} › ${item.label}` : item.label }
+      : item;
+  });
+  const collisions = repeatedNames(named.map(({ label }) => visibleCaption(label)));
+  return named.map((item) => collisions.has(visibleCaption(item.label))
+    ? { ...item, showPath: true, label: `${item.label} (${item.target.parentInstanceId} / ${item.target.slotId})` }
+    : item);
+}
+
 function buildMoveTargets(
   selectedNode: SystemComposerTreeNode,
   nodes: readonly SystemComposerTreeNode[],
@@ -2049,7 +2123,7 @@ function buildMoveTargets(
     const key = `${String(placement.parentInstanceRef.id)}|${String(placement.slotId)}`;
     childCounts.set(key, (childCounts.get(key) ?? 0) + 1);
   }
-  return nodes.flatMap((node) => {
+  const targets = nodes.flatMap((node) => {
     const parentId = String(node.instance.instanceId);
     if (excluded.has(parentId)) return [];
     const definition = definitions.get(`${String(node.instance.definitionRef.id)}@${node.instance.definitionRef.version ?? ""}`);
@@ -2078,6 +2152,7 @@ function buildMoveTargets(
       ];
     });
   });
+  return describeMoveRegions(targets, nodes);
 }
 
 function structuralSlotDisplayName(slotId: string): string {
