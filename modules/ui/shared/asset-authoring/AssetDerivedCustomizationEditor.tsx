@@ -186,6 +186,7 @@ function ScopedAssetDerivedCustomizationEditor({
   presentation,
 }: AssetDerivedCustomizationEditorProps) {
   const titleId = useId(), historyId = useId(), element = useRef<HTMLElement>(null);
+  const changeDescriptionId = useId(), abandonDescriptionId = useId();
   const [search, setSearch] = useState("");
   const [targets, setTargets] = useState<
     readonly AssetDerivedCustomizationTargetSummary[]
@@ -363,7 +364,19 @@ function ScopedAssetDerivedCustomizationEditor({
     };
   }, [workspaceId, client, initialTarget?.definitionId, initialTarget?.version]);
 
-  async function selectTarget(summary: AssetDerivedCustomizationTargetSummary) {
+  // Disabling a focused target while its detail loads can leave focus on the document.
+  const selectionFocus = useRef<{ button: HTMLButtonElement; generation: number } | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (busy || busyRef.current) return;
+    const pending = selectionFocus.current;
+    selectionFocus.current = undefined;
+    if (!pending || pending.generation !== readGeneration.current.selection) return;
+    const { button } = pending;
+    const doc = button.ownerDocument;
+    if (button.isConnected && !button.disabled && doc.activeElement === doc.body) button.focus();
+  });
+
+  async function selectTarget(summary: AssetDerivedCustomizationTargetSummary, trigger?: HTMLButtonElement) {
     if (presentation) return;
     if (!mounted.current) return;
     if (!summary.implementationReleaseId || !summary.eligibility.eligible) {
@@ -371,6 +384,9 @@ function ScopedAssetDerivedCustomizationEditor({
       return;
     }
     const owner = readOwner.current, generation = ++readGeneration.current.selection;
+    selectionFocus.current = trigger && trigger.ownerDocument.activeElement === trigger
+      ? { button: trigger, generation }
+      : undefined;
     const requestedId = String(summary.definitionRef.id), requestedVersion = summary.definitionRef.version, requestedRelease = String(summary.implementationReleaseId);
     busyRef.current = true;
     setBusy(true);
@@ -411,6 +427,7 @@ function ScopedAssetDerivedCustomizationEditor({
 
   function requestTargetSelection(
     summary: AssetDerivedCustomizationTargetSummary,
+    trigger?: HTMLButtonElement,
   ) {
     if (presentation) return;
     const currentTarget =
@@ -420,7 +437,7 @@ function ScopedAssetDerivedCustomizationEditor({
       setPendingTarget(summary);
       return;
     }
-    void selectTarget(summary);
+    void selectTarget(summary, trigger);
   }
 
   function updateValue<K extends keyof AssetCustomizationEditorValues>(
@@ -692,11 +709,8 @@ function ScopedAssetDerivedCustomizationEditor({
                     type="button"
                     className="asset-customizer__target ui-button"
                     disabled={busy || !item.eligibility.eligible}
-                    aria-pressed={
-                      target?.implementationReleaseId ===
-                      item.implementationReleaseId
-                    }
-                    onClick={() => requestTargetSelection(item)}
+                    aria-pressed={Boolean(target && sameTarget(target, item))}
+                    onClick={(event) => requestTargetSelection(item, event.currentTarget)}
                   >
                     <strong>{item.displayName}</strong>
                     <span>
@@ -705,6 +719,9 @@ function ScopedAssetDerivedCustomizationEditor({
                     <span>
                       {item.sourceKind} - {item.resources.total} resources
                     </span>
+                    {item.implementationReleaseId && (
+                      <small>Release {item.implementationReleaseId}</small>
+                    )}
                     {!item.eligibility.eligible ? (
                       <small>{item.eligibility.message}</small>
                     ) : null}
@@ -1086,10 +1103,10 @@ function ScopedAssetDerivedCustomizationEditor({
           </form>
           {history.length ? (
             <ul>
-              {history.map((item) => (
+              {history.map((item, index) => (
                 <li key={item.customizationId}>
                   <div className="ui-cluster ui-cluster--between">
-                    <span>
+                    <span id={`${historyId}-record-${index}`}>
                       <strong>{customizationDisplayName(item)}</strong> -{" "}
                       {item.status} - revision {item.revision}
                       <br />
@@ -1104,6 +1121,7 @@ function ScopedAssetDerivedCustomizationEditor({
                         type="button"
                         className="ui-button ui-button--outline"
                         disabled={busy}
+                        aria-describedby={`${historyId}-record-${index}`}
                         onClick={() => setPendingAbandon(item)}
                       >
                         Abandon
@@ -1129,11 +1147,19 @@ function ScopedAssetDerivedCustomizationEditor({
       <ModalDialog
         open={pendingTarget !== undefined}
         title="Change customization target?"
+        descriptionId={changeDescriptionId}
+        dialogClassName="asset-customizer-dialog"
         closeLabel="Keep the current customization target"
         closeDisabled={busy}
         onClose={() => setPendingTarget(undefined)}
       >
-        <p>
+        <p id={changeDescriptionId}>
+          {pendingTarget && (
+            <><strong>{pendingTarget.displayName}</strong>{" — "}
+              {pendingTarget.definitionRef.id} v{pendingTarget.definitionRef.version}
+              {pendingTarget.implementationReleaseId && <> · Release {pendingTarget.implementationReleaseId}</>}
+              <br /></>
+          )}
           Changing the exact base asset clears the current on-screen definition
           and backing-resource edits. Saved history remains available and
           neither base asset is changed.
@@ -1163,11 +1189,18 @@ function ScopedAssetDerivedCustomizationEditor({
       <ModalDialog
         open={pendingAbandon !== undefined}
         title="Abandon this customization?"
+        descriptionId={abandonDescriptionId}
+        dialogClassName="asset-customizer-dialog"
         closeLabel="Keep this customization"
         closeDisabled={busy}
         onClose={() => setPendingAbandon(undefined)}
       >
-        <p>
+        <p id={abandonDescriptionId}>
+          {pendingAbandon && (
+            <><strong>{customizationDisplayName(pendingAbandon)}</strong>{" — "}
+              {pendingAbandon.derivedDefinitionRef.id} v{pendingAbandon.derivedDefinitionRef.version}
+              {" · revision "}{pendingAbandon.revision}<br /></>
+          )}
           The customization will remain in history with an abandoned status. Its
           exact base asset and every published asset remain unchanged.
         </p>

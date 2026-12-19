@@ -48,6 +48,88 @@ async function search(text: string) {
 }
 
 describe("customization asynchronous reads", () => {
+  it("marks no unavailable target as selected, then associates one exact version and release", async () => {
+    const blocked = (name: string) => ({
+      ...target(name), implementationReleaseId: undefined,
+      eligibility: { eligible: false, message: "No backing resources" },
+    });
+    const exact = target("same");
+    const alternate = { ...exact, definitionRef: { ...exact.definitionRef, version: "2.0.0" } };
+    const read = vi.fn().mockResolvedValue({ ok: true, value: detail("same") });
+    await render("a", client({
+      listCustomizationTargets: vi.fn().mockResolvedValue(listed(blocked("one"), blocked("two"), exact, alternate)),
+      readCustomizationTarget: read,
+    }));
+    const choices = [...container.querySelectorAll<HTMLButtonElement>(".asset-customizer__target")];
+    const pressed = () => choices.map(choice => choice.getAttribute("aria-pressed"));
+    expect(pressed()).toEqual(["false", "false", "false", "false"]);
+    expect(choices.map(choice => choice.disabled)).toEqual([true, true, false, false]);
+    expect(read).not.toHaveBeenCalled();
+    choices[2]!.focus();
+    await act(async () => choices[2]!.click());
+    expect(document.activeElement).toBe(choices[2]);
+    expect(pressed()).toEqual(["false", "false", "true", "false"]);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith({
+      workspaceId: "a", definitionRef: exact.definitionRef, implementationReleaseId: exact.implementationReleaseId,
+    });
+  });
+
+  for (const moved of [false, true]) {
+    it(moved ? "leaves focus in Search after a refused release read" : "restores the initiating release after a delayed read disables it", async () => {
+      const selection = deferred();
+      const read = vi.fn().mockReturnValue(selection.promise);
+      await render("a", client({
+        listCustomizationTargets: vi.fn().mockResolvedValue(listed(target("first"), target("same"))),
+        readCustomizationTarget: read,
+      }));
+      const button = container.querySelectorAll<HTMLButtonElement>(".asset-customizer__target")[1]!;
+      const search = container.querySelector<HTMLInputElement>('.asset-customizer__search input[type="search"]')!;
+      button.focus();
+      await act(async () => button.click());
+      expect(button.disabled).toBe(true);
+      // jsdom does not blur a button when it becomes disabled.
+      search.focus();
+      if (!moved) search.blur();
+      expect(document.activeElement).toBe(moved ? search : document.body);
+      await act(async () => selection.resolve(moved
+        ? { ok: false, error: { message: "Release unavailable" } }
+        : { ok: true, value: detail("second") }));
+      expect(button.disabled).toBe(false);
+      expect(document.activeElement).toBe(moved ? search : button);
+      expect(button.getAttribute("aria-pressed")).toBe(moved ? "false" : "true");
+      expect(read).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it("keeps the exact proposed implementation visible for two releases of one definition", async () => {
+    const first = target("same");
+    const second = { ...first, implementationReleaseId: "implementation-release.next" };
+    const read = vi.fn()
+      .mockResolvedValueOnce({ ok: true, value: detail("same") })
+      .mockResolvedValueOnce({ ok: true, value: { ...detail("same"), implementationReleaseId: second.implementationReleaseId } });
+    await render("a", client({
+      listCustomizationTargets: vi.fn().mockResolvedValue(listed(first, second)), readCustomizationTarget: read,
+    }));
+    const controls = [...container.querySelectorAll<HTMLButtonElement>(".asset-customizer__target")];
+    expect(controls[0]!.textContent).toContain(first.implementationReleaseId);
+    expect(controls[1]!.textContent).toContain(second.implementationReleaseId);
+    await act(async () => controls[0]!.click());
+    await act(async () => controls[1]!.click());
+    const dialog = document.querySelector('[role="dialog"]')!;
+    const prompt = document.getElementById(dialog.getAttribute("aria-describedby")!);
+    expect(dialog.contains(prompt)).toBe(true);
+    expect(prompt?.textContent).toContain(second.implementationReleaseId);
+    expect(prompt?.textContent).not.toContain(first.implementationReleaseId);
+    expect(read).toHaveBeenCalledTimes(1);
+    await click("Change asset");
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenLastCalledWith({
+      workspaceId: "a", definitionRef: second.definitionRef, implementationReleaseId: second.implementationReleaseId,
+    });
+    expect(controls.map(choice => choice.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+  });
+
   it("keeps the user's exact search when the older default list arrives later", async () => {
     const older = deferred();
     const list = vi.fn().mockImplementationOnce(() => older.promise).mockResolvedValueOnce(listed(target("latest")));
@@ -219,6 +301,44 @@ describe("customization owner and mutation recovery", () => {
     await click("Materialize review snapshot");
     expect(review.mock.calls).toEqual([[{workspaceId: "a", customizationId: "customization.current", expectedRevision: 1}], [{workspaceId: "a", customizationId: "customization.current", expectedRevision: 1}]]);
     expect(button("Publish customized copy").disabled).toBe(false);
+  });
+
+  it("identifies a same-name history draft in the prompt and dispatches only its confirmed revision", async () => {
+    const first = draft("first");
+    const second = draft("second", "draft", 4);
+    first.semanticPatch = second.semanticPatch = { "display-name": "Invoice card" };
+    second.derivedDefinitionRef = { ...second.derivedDefinitionRef, version: "2.0.0" };
+    const abandon = vi.fn().mockRejectedValue(new Error("Synthetic refusal"));
+    await render("a", client({
+      listDerivedCustomizations: vi.fn().mockResolvedValue(listed(first, second)), abandonDerivedCustomization: abandon,
+    }));
+    const actions = [...container.querySelectorAll<HTMLButtonElement>(".asset-customizer__history li button")];
+    expect(actions).toHaveLength(2);
+    for (const [index, action] of actions.entries()) {
+      const caption = document.getElementById(action.getAttribute("aria-describedby")!);
+      expect(action.closest("li")!.contains(caption)).toBe(true);
+      expect(caption?.textContent).toContain(index ? "v2.0.0" : "v1.0.0");
+    }
+    const open = async () => {
+      actions[1]!.focus();
+      await act(async () => actions[1]!.click());
+      const dialog = document.querySelector('[role="dialog"]')!;
+      const prompt = document.getElementById(dialog.getAttribute("aria-describedby")!);
+      expect(dialog.contains(prompt)).toBe(true);
+      expect(prompt?.textContent).toContain("Invoice card");
+      expect(prompt?.textContent).toContain("asset.same.custom v2.0.0");
+      expect(prompt?.textContent).toContain("revision 4");
+      expect(prompt?.textContent).not.toContain("v1.0.0");
+    };
+    await open();
+    await click("Keep customization");
+    expect(abandon).not.toHaveBeenCalled();
+    await open();
+    await click("Abandon customization");
+    expect(abandon).toHaveBeenCalledTimes(1);
+    expect(abandon).toHaveBeenCalledWith({ workspaceId: "a", customizationId: second.customizationId, expectedRevision: 4 });
+    expect(actions[1]!.disabled).toBe(false);
+    expect(container.querySelectorAll(".asset-customizer__history li")).toHaveLength(2);
   });
 
   it("releases rejected abandon controls and preserves the draft history", async () => {

@@ -201,6 +201,11 @@ and preserve access to the original fields. At wide widths the Saved cards
 align as rows, with explicit identity, revision and Open in Studio. Keep
 preloaded saved-window content outside the manual styling scope.
 
+Customizations uses the same ordered manual sections. Keep the searchable
+base options distinct from editable copies. Make read-only source focusable,
+keep the chosen version visible, and identify the exact proposed asset in
+each confirmation. The manual dialogs use the shell palette in their portal.
+
 Asset card/detail headers wrap their title and source badge when space is tight.
 Badges keep intrinsic width; long titles can break within the available width.
 Actual wide,320px and native-zoom checks reject title/badge overlap or overflow.

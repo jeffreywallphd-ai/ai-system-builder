@@ -386,6 +386,10 @@ sequence, workspace and client identity. A newer search can supersede a pending
 list request; stale successes and rejections cannot replace current data or
 clear its loading indicator. Rejected current reads release controls with a
 static safe retry message. Mutation and publication authority remain unchanged.
+A pressed customization target matches the chosen definition, version and
+implementation release. Rows without a release start unselected. History
+commands describe their own visible draft and revision, and both confirmation
+dialogs identify the proposed target before the existing explicit action.
 Page dashboard metric details belong inside their description (`dd`), preserving
 valid definition-list semantics on Assets and Systems.
 
