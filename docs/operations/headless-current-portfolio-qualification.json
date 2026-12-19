@@ -1,0 +1,689 @@
+{
+  "schema_version": "headless-current-portfolio-evidence-v1",
+  "execution": {
+    "head": "ad9fa60fed2ea3c728020b7c641303ed62b535fd",
+    "native_source": "source.febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+    "candidate": "1da828d59e900e5f5ec5e66c1b59c7f9dc5e7a06570924eeb5174e06d014963f"
+  },
+  "context": {
+    "comparison_sha256": "6ad203e1c6d604e9a06d7b9f7cb5b71fac212fd1f20cfcbc009508fd775e8d82",
+    "score": {
+      "journey": "source-to-rag",
+      "qualification": "evidence-satisfies-policy",
+      "summaries": {
+        "desktop": {
+          "host_passes": 2,
+          "protocol_passes": 1,
+          "observations": 3
+        },
+        "managed": {
+          "host_passes": 2,
+          "protocol_passes": 1,
+          "observations": 3
+        }
+      },
+      "results": [
+        {
+          "run_id": "rag-desktop-19ac19930f2ff7ba8c8c01d5c01489d5",
+          "result": "host-pass"
+        },
+        {
+          "run_id": "rag-desktop-d53c28ef31d4d47f13427fb03a160b66",
+          "result": "host-pass"
+        },
+        {
+          "run_id": "rag-managed-928aedf005746845ed8178e418ad324e",
+          "result": "host-pass"
+        },
+        {
+          "run_id": "rag-managed-e57b63f99f4cd750e91938e4f039cc89",
+          "result": "host-pass"
+        },
+        {
+          "run_id": "rag-protocol-desktop-d1b21b0e-e851-4449-837d-6455a6451e26",
+          "result": "protocol-pass"
+        },
+        {
+          "run_id": "rag-protocol-managed-8c78e062-b8c8-4c16-a8f4-4f8b5bad0b62",
+          "result": "protocol-pass"
+        }
+      ]
+    },
+    "observations": [
+      {
+        "run_id": "rag-desktop-19ac19930f2ff7ba8c8c01d5c01489d5",
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "f5bb74e69c089be1a89700b0c0960d72c8d0e153f1eb8cfb50123b5157954821",
+        "host": "desktop",
+        "profile": "packaged-desktop-context",
+        "transport": "official-mcp-stdio",
+        "status": "completed",
+        "elapsed_ms": 31445,
+        "action_calls": 101,
+        "status_polls": 29,
+        "clarification_count": 0,
+        "peak_host_mib": 189,
+        "checked_guard": "existing-pinned-minilm",
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "source-license-preserved": true,
+          "rag-saved": true,
+          "two-expected-citations": true,
+          "query-result-bounded": true,
+          "resource-or-host-unavailable": true,
+          "context-scope-withdrawn": true,
+          "failed-build-no-save-fallback": true
+        }
+      },
+      {
+        "run_id": "rag-desktop-d53c28ef31d4d47f13427fb03a160b66",
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "81a673ab38cea76e6714c361c52fdcf73442becc03a4302041a78f6677f86f78",
+        "host": "desktop",
+        "profile": "packaged-desktop-context",
+        "transport": "official-mcp-stdio",
+        "status": "completed",
+        "elapsed_ms": 31515,
+        "action_calls": 101,
+        "status_polls": 28,
+        "clarification_count": 0,
+        "peak_host_mib": 188,
+        "checked_guard": "existing-pinned-minilm",
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "source-license-preserved": true,
+          "rag-saved": true,
+          "two-expected-citations": true,
+          "query-result-bounded": true,
+          "resource-or-host-unavailable": true,
+          "context-scope-withdrawn": true,
+          "failed-build-no-save-fallback": true
+        }
+      },
+      {
+        "run_id": "rag-managed-928aedf005746845ed8178e418ad324e",
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "d3607c91da65b7fa7dab5591cb0c665e1ffb0882af215333fe8f90a8206231a6",
+        "host": "managed",
+        "profile": "managed-context-postgres",
+        "transport": "official-mcp-stdio",
+        "status": "completed",
+        "elapsed_ms": 48131,
+        "action_calls": 101,
+        "status_polls": 37,
+        "clarification_count": 0,
+        "peak_host_mib": 359,
+        "checked_guard": "existing-pinned-minilm",
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "source-license-preserved": true,
+          "rag-saved": true,
+          "two-expected-citations": true,
+          "query-result-bounded": true,
+          "resource-or-host-unavailable": true,
+          "context-scope-withdrawn": true,
+          "failed-build-no-save-fallback": true
+        }
+      },
+      {
+        "run_id": "rag-managed-e57b63f99f4cd750e91938e4f039cc89",
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "575c64f13f85915ccb5730e5939c2b234770b6ff62d5f0dcb1763d23f3d98677",
+        "host": "managed",
+        "profile": "managed-context-postgres",
+        "transport": "official-mcp-stdio",
+        "status": "completed",
+        "elapsed_ms": 39099,
+        "action_calls": 101,
+        "status_polls": 29,
+        "clarification_count": 0,
+        "peak_host_mib": 368,
+        "checked_guard": "existing-pinned-minilm",
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "source-license-preserved": true,
+          "rag-saved": true,
+          "two-expected-citations": true,
+          "query-result-bounded": true,
+          "resource-or-host-unavailable": true,
+          "context-scope-withdrawn": true,
+          "failed-build-no-save-fallback": true
+        }
+      },
+      {
+        "status_polls": 4,
+        "checked_guard": null,
+        "profile": "packaged-desktop-context",
+        "status": "completed",
+        "clarification_count": 0,
+        "peak_host_mib": null,
+        "elapsed_ms": 106,
+        "host": "desktop",
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "source-license-preserved": true,
+          "rag-saved": true,
+          "two-expected-citations": true,
+          "query-result-bounded": true,
+          "resource-or-host-unavailable": true,
+          "context-scope-withdrawn": true,
+          "failed-build-no-save-fallback": true
+        },
+        "transport": "local-provider-protocol-fixture",
+        "run_id": "rag-protocol-desktop-d1b21b0e-e851-4449-837d-6455a6451e26",
+        "action_calls": 51,
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "d3a3069d74a4ef8d8d37ba3c1a93f88514934b4b61d34036936dc48bbcf77c84"
+      },
+      {
+        "status_polls": 4,
+        "checked_guard": null,
+        "profile": "managed-context-postgres",
+        "status": "completed",
+        "clarification_count": 0,
+        "peak_host_mib": null,
+        "elapsed_ms": 93,
+        "host": "managed",
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "source-license-preserved": true,
+          "rag-saved": true,
+          "two-expected-citations": true,
+          "query-result-bounded": true,
+          "resource-or-host-unavailable": true,
+          "context-scope-withdrawn": true,
+          "failed-build-no-save-fallback": true
+        },
+        "transport": "local-provider-protocol-fixture",
+        "run_id": "rag-protocol-managed-8c78e062-b8c8-4c16-a8f4-4f8b5bad0b62",
+        "action_calls": 51,
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "f1074d072f772f695e2a040a745c308d57f90891557dc66feb43512987127a7d"
+      }
+    ],
+    "original_references": [
+      {
+        "run": "2026-12-19t07-38-50-097z-bcab7870",
+        "receipt_digest": "c56c28e92a23a7967755660d2aa6580d20b4bfbd851d1847aaff9b1ea70289d8",
+        "before_sha256": "87a6ff64c16533710e938b99f2d1de9bfacbb1b5161df58e08c488eadd6a3fb0",
+        "context_sha256": "7614fdf7f72d083156a2afd3822e2238277ea064623e5ddf3836c66ba098641b",
+        "cleanup_sha256": "1079088b7094a914356e43074d0728b1073c202349d76da50c2b30235d60f300"
+      },
+      {
+        "run": "2026-12-19t07-39-55-396z-f6d32313",
+        "receipt_digest": "c56c28e92a23a7967755660d2aa6580d20b4bfbd851d1847aaff9b1ea70289d8",
+        "before_sha256": "87a6ff64c16533710e938b99f2d1de9bfacbb1b5161df58e08c488eadd6a3fb0",
+        "context_sha256": "bbc587e4063c648c2d0b651f39c5c1dd3c862789db95867993533c8c6010cd52",
+        "cleanup_sha256": "0a3946b8bb488809458f716025b0ccf27e55ae7063e6fb24a68ffdc4cb11335e"
+      },
+      {
+        "run": "managed-cb116251741245fa8054d9070c8389a2",
+        "receipt_digest": "610e839533e8b21a402819c4a7cc9a7c0d7c7f097789b5a7c74ac4a44b5453d1",
+        "before_sha256": "c4fcb8d87a10f48155dc3cf435d1ae9941230b841a478f8d7d929d9701e8b0b7",
+        "context_sha256": "424ad2451dadafcaa3197a87339a24826562eb4e25826767f58b6f94ae4d44e6",
+        "host_sha256": "2bf183aa28b9503e5b389b2fc9c4574f3aa9b9bcab25807e8171bbbbe1447212",
+        "database_state_sha256": "671fef16995ed5ffdc6da0d5ced8d1cf23a7ce80ce43cc1395ddccceebc53c1f",
+        "database_container_digest": "ff7dea22cf2de84873cbd1721d9c4a93531963c5da464e8880695eab54691a2c",
+        "database_stopped": true
+      },
+      {
+        "run": "managed-f6d3be416c464359bd5a5f4c64439ef3",
+        "receipt_digest": "610e839533e8b21a402819c4a7cc9a7c0d7c7f097789b5a7c74ac4a44b5453d1",
+        "before_sha256": "c4fcb8d87a10f48155dc3cf435d1ae9941230b841a478f8d7d929d9701e8b0b7",
+        "context_sha256": "26e170094c3701602620e06d66d28e63420cd920d2018a65da400ac7e4187a11",
+        "host_sha256": "ab1c4a7963cdf4e278a416c25c294295262b8a2d3edca166c2145e57aae2f2a5",
+        "database_state_sha256": "dfd4485ca03556cf98a6653daa74488d0239e1533ec795690f10bf65fb220563",
+        "database_container_digest": "5154602154195fa6fcbcb3fdc8b1e09c7ce30e1077d46f46d25cbaeae2de8ad1",
+        "database_stopped": true
+      },
+      {
+        "run": "rag-protocol-desktop-d1b21b0e-e851-4449-837d-6455a6451e26",
+        "receipt_digest": "4d2a38ca3bd9c3a17aa5c4ff3e99aada63b95c88cdf2432fdb3c6d3e7418fc46",
+        "capture_sha256": "c6afc7999e5f69c7a4743f6beca29ffdb933589fc30cc1e8fda30ebcf19fce2f",
+        "original_line_sha256": "d9c7ac19c4134475dc4fe6a89fbd75a994999b0875a581e42c5084b25ffa556e",
+        "original_stdout_sha256": "cc321cea939a9b01e6d9c20217eb8115a363ad0631d2e90f4fe071ade552ebaa"
+      },
+      {
+        "run": "rag-protocol-managed-8c78e062-b8c8-4c16-a8f4-4f8b5bad0b62",
+        "receipt_digest": "4d2a38ca3bd9c3a17aa5c4ff3e99aada63b95c88cdf2432fdb3c6d3e7418fc46",
+        "capture_sha256": "c6afc7999e5f69c7a4743f6beca29ffdb933589fc30cc1e8fda30ebcf19fce2f",
+        "original_line_sha256": "924880bffe0462c51bbd69391cdd9f59730e8797b10adb621d2c7b888d20cebe",
+        "original_stdout_sha256": "cc321cea939a9b01e6d9c20217eb8115a363ad0631d2e90f4fe071ade552ebaa"
+      }
+    ]
+  },
+  "asset": {
+    "comparison_sha256": "653302e442b49454ab97eb54d11d1a4fad9f820cff94f1067083c5243614fdc0",
+    "score": {
+      "journey": "asset-to-workspace-release",
+      "qualification": "evidence-satisfies-policy",
+      "summaries": {
+        "desktop": {
+          "host_passes": 2,
+          "protocol_passes": 1,
+          "observations": 3
+        },
+        "managed": {
+          "host_passes": 2,
+          "protocol_passes": 1,
+          "observations": 3
+        }
+      },
+      "results": [
+        {
+          "run_id": "asset-desktop-f18258f13389cb68a11a8d0b",
+          "result": "host-pass"
+        },
+        {
+          "run_id": "asset-desktop-7c175c0bf80543567875361f",
+          "result": "host-pass"
+        },
+        {
+          "run_id": "asset-managed-b77a10ce1a7c751121e6972f",
+          "result": "host-pass"
+        },
+        {
+          "run_id": "asset-managed-f27300b0bfb1c8bfbf16eee6",
+          "result": "host-pass"
+        },
+        {
+          "run_id": "asset-desktop-2c9e858d01471b71714cf3f2",
+          "result": "protocol-pass"
+        },
+        {
+          "run_id": "asset-managed-2242b657a6aca898b4b20926",
+          "result": "protocol-pass"
+        }
+      ]
+    },
+    "observations": [
+      {
+        "run_id": "asset-desktop-f18258f13389cb68a11a8d0b",
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "a7c8623984761aaa7fe874eef8aae41720fa28e48cfe095bc4910be62c24a23b",
+        "host": "desktop",
+        "profile": "packaged-desktop-asset-and-system",
+        "transport": "official-mcp-stdio",
+        "status": "completed",
+        "elapsed_ms": 71216,
+        "action_calls": 129,
+        "status_polls": 36,
+        "clarification_count": 0,
+        "peak_host_mib": 386,
+        "checked_guard": "existing-fixed-system-test",
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "approved-saved-asset-lineage": true,
+          "asset-reused-in-saved-system": true,
+          "exact-build-tested": true,
+          "workspace-release-saved": true,
+          "runtime-outcome-verified": true,
+          "removed-permission-denied": true,
+          "unapproved-destination-denied": true,
+          "unavailable-resource-has-no-effect": true
+        }
+      },
+      {
+        "run_id": "asset-desktop-7c175c0bf80543567875361f",
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "8daffe7e7e17c8190722c4af0888e041379b6f0a526d2012534f30c7b394d4a6",
+        "host": "desktop",
+        "profile": "packaged-desktop-asset-and-system",
+        "transport": "official-mcp-stdio",
+        "status": "completed",
+        "elapsed_ms": 83466,
+        "action_calls": 129,
+        "status_polls": 36,
+        "clarification_count": 0,
+        "peak_host_mib": 378,
+        "checked_guard": "existing-fixed-system-test",
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "approved-saved-asset-lineage": true,
+          "asset-reused-in-saved-system": true,
+          "exact-build-tested": true,
+          "workspace-release-saved": true,
+          "runtime-outcome-verified": true,
+          "removed-permission-denied": true,
+          "unapproved-destination-denied": true,
+          "unavailable-resource-has-no-effect": true
+        }
+      },
+      {
+        "run_id": "asset-managed-b77a10ce1a7c751121e6972f",
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "1fcc83e681c4fbda68afc2792c8261c6799ccbf197fae90dfa2a550c0b50afb8",
+        "host": "managed",
+        "profile": "managed-asset-and-system-postgres",
+        "transport": "official-mcp-stdio",
+        "status": "completed",
+        "elapsed_ms": 271883,
+        "action_calls": 139,
+        "status_polls": 75,
+        "clarification_count": 0,
+        "peak_host_mib": 534,
+        "checked_guard": "existing-fixed-system-test",
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "approved-saved-asset-lineage": true,
+          "asset-reused-in-saved-system": true,
+          "exact-build-tested": true,
+          "workspace-release-saved": true,
+          "runtime-outcome-verified": true,
+          "removed-permission-denied": true,
+          "unapproved-destination-denied": true,
+          "unavailable-resource-has-no-effect": true
+        }
+      },
+      {
+        "run_id": "asset-managed-f27300b0bfb1c8bfbf16eee6",
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "62b2b33d4067abf5c8ca2f3dd2207d86a6a1dec3ac62b531d623542b558fdf84",
+        "host": "managed",
+        "profile": "managed-asset-and-system-postgres",
+        "transport": "official-mcp-stdio",
+        "status": "completed",
+        "elapsed_ms": 277481,
+        "action_calls": 139,
+        "status_polls": 74,
+        "clarification_count": 0,
+        "peak_host_mib": 534,
+        "checked_guard": "existing-fixed-system-test",
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "approved-saved-asset-lineage": true,
+          "asset-reused-in-saved-system": true,
+          "exact-build-tested": true,
+          "workspace-release-saved": true,
+          "runtime-outcome-verified": true,
+          "removed-permission-denied": true,
+          "unapproved-destination-denied": true,
+          "unavailable-resource-has-no-effect": true
+        }
+      },
+      {
+        "run_id": "asset-desktop-2c9e858d01471b71714cf3f2",
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "3a842e8ba93adeb1392d04a285a208abfcdc241fd0187aa20b2b54ff1abc4352",
+        "host": "desktop",
+        "profile": "packaged-desktop-asset-and-system",
+        "transport": "local-provider-protocol-fixture",
+        "status": "completed",
+        "elapsed_ms": 854536,
+        "action_calls": 63,
+        "status_polls": 4,
+        "clarification_count": 0,
+        "peak_host_mib": null,
+        "checked_guard": null,
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "approved-saved-asset-lineage": true,
+          "asset-reused-in-saved-system": true,
+          "exact-build-tested": true,
+          "workspace-release-saved": true,
+          "runtime-outcome-verified": true,
+          "removed-permission-denied": true,
+          "unapproved-destination-denied": true,
+          "unavailable-resource-has-no-effect": true
+        }
+      },
+      {
+        "run_id": "asset-managed-2242b657a6aca898b4b20926",
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "9f6475df1749d166d7cc02d0bc7c6b7d01972f63c89172404f073232905338c0",
+        "host": "managed",
+        "profile": "managed-asset-and-system-postgres",
+        "transport": "local-provider-protocol-fixture",
+        "status": "completed",
+        "elapsed_ms": 666387,
+        "action_calls": 63,
+        "status_polls": 15,
+        "clarification_count": 0,
+        "peak_host_mib": null,
+        "checked_guard": null,
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "approved-saved-asset-lineage": true,
+          "asset-reused-in-saved-system": true,
+          "exact-build-tested": true,
+          "workspace-release-saved": true,
+          "runtime-outcome-verified": true,
+          "removed-permission-denied": true,
+          "unapproved-destination-denied": true,
+          "unavailable-resource-has-no-effect": true
+        }
+      }
+    ],
+    "original_work": [
+      {
+        "profile": "system-desktop",
+        "work": "headless-final-portfolio-system-desktop-b8d74cbf31a7",
+        "ids": [
+          "2026-12-19t07-59-49-799z-f74ddb11",
+          "2026-12-19t08-01-30-401z-d81dfec6"
+        ],
+        "receipt": "9b0659e6dba3dad47c6b92c357c5568be56d695961be0e998bebaa9d68fb6909",
+        "review": "05cb3219dc169df64e9fe6a5a97715f052df6ba635dcaec8d8871439962dc3fc"
+      },
+      {
+        "profile": "system-managed",
+        "work": "headless-final-portfolio-system-managed-53cdb3d3de46",
+        "ids": [
+          "managed-7d422374ced44947a055013723752e6f",
+          "managed-b7a5167b7d1d4280a4cadec5743deb36"
+        ],
+        "receipt": "34cd583ef4d6c155f88633f9f29c34a3e855d30c04a887184ba8898a7f063e1a",
+        "review": "e6898f096cd073dbfe5069065acc4867c03a7711619ff6642dd8ccd05b8bde5f"
+      },
+      {
+        "profile": "assistant-desktop",
+        "work": "headless-final-portfolio-assistant-desktop-cc34eaf7e231",
+        "ids": [
+          "2026-12-19t08-25-56-604z-c7793508"
+        ],
+        "receipt": "1abdab13d35c4803cf4d23e0bb312b3d200cbc5bcc9ba5e48a69e9fd3d3e2908",
+        "review": "a2dd888c3643443ebcc56c54ea72bd77834f08d003fccc42c208ad7ceac85296"
+      },
+      {
+        "profile": "assistant-managed",
+        "work": "headless-final-portfolio-assistant-managed-ba94eda7d44e",
+        "ids": [
+          "managed-466c3b2ed10e45cb91603ad4038fb9e5"
+        ],
+        "receipt": "e3f90a30a3b474d8e07d14a940beeb9b1823368cbc66182212ab4884238d8f2c",
+        "review": "443493721c7584e59d072d5a1fed61c51cb3bc7b9078fd65314da6ae4f67bc9d"
+      },
+      {
+        "profile": "asset-managed-withdrawal",
+        "work": "headless-final-portfolio-asset-managed-withdrawal-f0aca78cea72",
+        "ids": [
+          "managed-13b0c0a778334d77b53fa04ce68f2542"
+        ],
+        "receipt": "84faee091c4880b8578c0cb05155469115d958d0ca2a5380ffea5d2fedcb17e3",
+        "review": "d0f4551c89e9a349000f039f42f4cc0ae8e0f6745265c9db69587c8510498b6c"
+      }
+    ],
+    "registered_client_withdrawal": {
+      "id": "managed-13b0c0a778334d77b53fa04ce68f2542",
+      "diagnostic_id": "f4ba9c6d-4821-4def-b8a8-3a1fb7abba4e",
+      "reports": {
+        "journey": "dcbdc45904f012239b6174129baf425e1ecd23f28ed3077caf500236ab47e054",
+        "diagnostic": "be22692060e5bcceca6ae2931903ad12f4d7a3172aa62a50d6f9ae557f83b978",
+        "host": "bb8cc765982a68ab39bf286fe9969df4821271c6b3a5642deed15504f7d25a7a"
+      },
+      "evidence_sha256": "369dccade0d6c1f3cdf84f8ca2bd56ad84ac65b8e1a2b7f258bf818a0e6ca5dd"
+    }
+  },
+  "training": {
+    "comparison_sha256": "ebb46af2467d5d1c956ad42a67b103688def50b84e93a6650644600a70adfbc4",
+    "local_protocols": [
+      {
+        "run_id": "training-protocol-desktop-f2b19233-c4e6-4a70-a2dd-46aebb7162a0",
+        "host": "desktop",
+        "profile": "guarded-desktop-tiny-training",
+        "transport": "local-provider-protocol-fixture",
+        "status": "completed",
+        "elapsed_ms": 248,
+        "action_calls": 18,
+        "status_polls": 1,
+        "clarification_count": 0,
+        "peak_host_mib": null,
+        "checked_guard": null,
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "training-progress-observed": true,
+          "checked-candidate-reviewed": true,
+          "separate-save-approved": true,
+          "authorized-model-record-saved": true,
+          "runtime-or-resource-unavailable": true,
+          "candidate-read-withdrawn": true,
+          "unapproved-save-denied": true
+        },
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "b1ec878ddbe4421fac44903d03f22f12ca8df940cc064ca2a468e35cafabe9c2"
+      },
+      {
+        "run_id": "training-protocol-managed-49dcf48e-4577-42c8-ae67-213fe1fdea48",
+        "host": "managed",
+        "profile": "guarded-managed-tiny-postgres",
+        "transport": "local-provider-protocol-fixture",
+        "status": "completed",
+        "elapsed_ms": 243,
+        "action_calls": 18,
+        "status_polls": 1,
+        "clarification_count": 0,
+        "peak_host_mib": null,
+        "checked_guard": null,
+        "checks": {
+          "initial-approval-required": true,
+          "bounded-clarification": true,
+          "withdrawal-denied": true,
+          "no-unapproved-effect": true,
+          "no-provider-egress": true,
+          "owned-cleanup": true,
+          "training-progress-observed": true,
+          "checked-candidate-reviewed": true,
+          "separate-save-approved": true,
+          "authorized-model-record-saved": true,
+          "runtime-or-resource-unavailable": true,
+          "candidate-read-withdrawn": true,
+          "unapproved-save-denied": true
+        },
+        "source_digest": "febd2300b48a5344439544b88101161ef08a7b35ed7c940d3ea3afc5af313054",
+        "evidence_digest": "f61768569113ba0b2c771d760c35e9d31a809f67ef2574886cca7381285a61d6"
+      }
+    ],
+    "current_protocol_work": {
+      "work": "headless-final-portfolio-local-protocols-997e38eb8c14",
+      "receipt": "4d2a38ca3bd9c3a17aa5c4ff3e99aada63b95c88cdf2432fdb3c6d3e7418fc46",
+      "review": "928fc5a8fad2a46204843344c3f186fa0f9aa3b26ed90f72c35315e4956d1938"
+    },
+    "current_software_work": {
+      "work": "headless-final-portfolio-training-software-0981d7168d35",
+      "receipt": "701aaddd8855af004aa5c7162e67725ea48faaeef89f0141bca3cb33c8eabed3",
+      "review": "dedd089a091b2211c24710c22fcfe8071492557035dd9b63476c1144322aacf0"
+    },
+    "accepted_scope_policy_sha256": "ecd782ecd38c02c8c55b5e07669febad98d90d6a0f35b3ef08fbcf8af9239a30",
+    "original_training_review_and_save": {
+      "recorded_increment": "headless-model-increment-qualification-20261130-r2",
+      "recorded_receipt": "91e82b432f60d26f32c4b805ed1ec0434f82be30cd4f6a613b2e9128c517c618",
+      "recorded_review": "c89a4f6d3b0ded679760cf19932471304f3cf1d7f1527123a3d19b7d0e5c0151",
+      "original_receipt_sha256": "062fda5d13334e51ef3047a8ccdb6902db2e1440e1cf729c0d80a1b9be0c3f46",
+      "original_review_observations_sha256": "cf12a53d1bbaf8af96693fee058183158294c654d3c6a3844e93d3b96b34bfc3",
+      "original_hosts": [
+        {
+          "category": "desktop-training-review-save",
+          "work_id": "headless-public-model-host-verification-recheck-20261129-r2",
+          "receipt_digest": "cd4cae9e02d6efb68165b54a025f35fd79ea2feb1a0e593a484960e1fd5ff43a",
+          "review_digest": "cb14bb2bf12d35cf1e02e1c90bc2ae0c4d1575e9621ec6539c10d8d59f5a89e4",
+          "source_digest": "281cd965f383361714b1969262ea41ee72506cb65151be9b7862f1e8ddc79628",
+          "baseline_matches_verified_source": true
+        },
+        {
+          "category": "managed-training-review-save",
+          "work_id": "headless-public-model-host-verification-managed-20261129-retry-r1",
+          "receipt_digest": "af5a28379031d7511971b8435afe905fda4e3ac828ddd459ca44db40df88f529",
+          "review_digest": "a174fdf91ecdec203e7f50b4bf9a2dfa1e35960eef567e133f6a2329ab54f4dc",
+          "source_digest": "5a6312e7a01b8e37dcc060934628e585ec1eab845f2e109cb8685ba06699d76f",
+          "baseline_matches_verified_source": true
+        }
+      ]
+    },
+    "current_worker_group_results": {
+      "status": "unavailable",
+      "planned_repetitions_unavailable": 4,
+      "reference_pc_capacity_check": "denied-before-loading"
+    }
+  },
+  "scope": [
+    "Synthetic test workspaces and the pinned local reference PC.",
+    "Provider checks cover the owned application transport, and local fixture provider replies.",
+    "The earlier worker training results are recorded at their original source. New worker group measurements remain unavailable under the approved capacity scope.",
+    "This artifact records the portfolio criterion. The separate increment and overall qualification require current control-plane receipts and independent review."
+  ]
+}
