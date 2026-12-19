@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-19T11:52:36Z`
+- Updated: `2026-12-19T12:16:20Z`
 
 ## Objective
 
@@ -343,8 +343,8 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Inspect before importing (`package-trust`): complete
   - Edit and review saved work (`asset-studio`): complete
   - Customize an exact base (`customizations`): complete
-- **Edit one layer at a time**: 0 of 4 tasks complete
-  - Focus a page, container or field (`layers`): planned
+- **Edit one layer at a time**: 1 of 4 tasks complete
+  - Focus a page, container or field (`layers`): complete
   - Change the real hierarchy (`structure`): planned
   - Edit properties and connections (`inspector`): planned
   - Edit forms in context (`form-composer`): planned

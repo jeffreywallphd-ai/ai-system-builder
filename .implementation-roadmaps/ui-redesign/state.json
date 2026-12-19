@@ -998,6 +998,40 @@
         "reviewDigest": "70c5f30e912882dd46fb148cb8ad390d8f812ef5f63f5451dbf1d0b0b95a4677",
         "workId": "ui-redesign-system-management"
       }
+    },
+    {
+      "areas": [
+        "Layers tree and selected asset path",
+        "Canvas branch and overview controls, keyboard navigation and UI version changes"
+      ],
+      "chunkId": "layers",
+      "completedAt": "2026-12-19T12:16:20Z",
+      "criteriaIds": [
+        "focus",
+        "security-authoring"
+      ],
+      "documentation": [
+        "Updated the shared UI and styling guidance for the selected canvas branch and the full overview."
+      ],
+      "feedbackAddressed": [],
+      "id": "build-systems-layers",
+      "incrementId": "build-systems",
+      "summary": "In Redesigned, selecting a visual layer shows its branch on the canvas. Layers and the path controls keep the complete draft reachable. Classic opens with the overview.",
+      "tests": [
+        "6 scoped checks passed. Related tests covered 53 cases across 9 files.",
+        "Offline Chrome covered 48 Desktop and Managed journeys and 576 states, including 12 forced-color journeys. All 192 Light and Dark geometry pairs matched. No page errors or outbound requests were observed.",
+        "The controlled editor refused a selection without moving focus or changing the branch. The mounted workspace opened Add and canceled removal without changing the draft.",
+        "The browser switched UI versions with an edited field and returned to the existing draft. Tests also exercised fallback for unresolved or nonvisual selections.",
+        "The first compact view showed dim inactive tabs, a split Layouts heading and a clipped Remove button. The corrected view kept the title on one line and Remove within the Canvas. All 288 measured tab states met a 4.5:1 text contrast threshold in Light and Dark.",
+        "The existing Move to region selector can shorten a long caption in compact layouts. The separate Structure task covers the full destination label and exact placement.",
+        "The fixtures used local catalogs and synthetic drafts. Saved cross-branch edits and installed-host verification remain separate."
+      ],
+      "title": "Focus a page, container or field",
+      "workProof": {
+        "receiptDigest": "c34a6a5df2e72de555283b8fafd2d0fcea82b4224b7decf24b5e3a48579dde1c",
+        "reviewDigest": "9a1929028bff8bb63ea710887903dcf6f0039cd4feab71508659dcacb5c8743e",
+        "workId": "ui-redesign-layers"
+      }
     }
   ],
   "completion": null,
@@ -1884,6 +1918,13 @@
       "recordedAt": "2026-12-19T11:52:36Z",
       "sequence": 79,
       "taskCompletionDigest": "dc1754707bca07535cc34c6b3ef15b86c538b3ce2783d136039bfe952a1449b2",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "098dc19b0e1227a5c52f65bd417bfc6a1de605cf9fd49fb78f09ce7761a4e60a",
+      "recordedAt": "2026-12-19T12:16:20Z",
+      "sequence": 80,
+      "taskCompletionDigest": "3f6e5859d6d00d01428a34276b1ce5e01d4e83a69d9dc3bf58f7fe254e410c6b",
       "type": "chunk-recorded"
     }
   ],
@@ -3028,7 +3069,8 @@
         "package-trust",
         "asset-studio",
         "customizations",
-        "system-management"
+        "system-management",
+        "layers"
       ],
       "deliverables": [
         "Browse definitions and resources (Browse and author assets). Exercise packs, exact search, help, filters, paging, safe descriptors and detail. Check sparse results, late detail and read-only bases.",
@@ -3666,5 +3708,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-19T11:52:36Z"
+  "updatedAt": "2026-12-19T12:16:20Z"
 }
