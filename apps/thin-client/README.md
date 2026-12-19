@@ -3,7 +3,9 @@
 The Assets browser uses the shared keyboard tabs for Definitions and Resource
 views. The selected view still owns its existing reads and filters. Each
 Customize button points to the visible asset name and version and opens the
-same definition. Keep the read-only saved window independent.
+same definition. Each filter caption labels its own select. The adjacent
+help button can open and close without changing that selection. Keep the
+read-only saved window independent.
 
 Browser plan approval accepts exact local image generation and reviewed-image
 import views through the existing popup or chat. The bounded same-origin reader
