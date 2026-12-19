@@ -1448,3 +1448,7 @@ read policy and original lineage are required. This metadata read neither
 reconstructs a task nor acts as a held-job control or settlement witness. A later
 approved conversation can use the reference for current output review and
 separate import approval. Ordinary default catalogs remain unchanged.
+
+## Private paired conversation frame
+
+The trusted Root connects the existing Desktop and Managed conversation owners to one private approved-turn entry. It selects only the fixed send operation and uses the original finite request codec, durable lane and invocation scope. The existing owner observes exact replays before acquisition. Closed delivery and cached physical settlement remain separate. A known original nonentry can release the lane only when the exact foreground confirms it issued no owned work.

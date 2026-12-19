@@ -1032,3 +1032,7 @@ Installed-only startup, status/ref/safe-weight checks, five-second reads and
 native shutdown remain mandatory. The configuration event reports the selected
 auto-install policy accurately. No engine is installed, repaired or copied.
 Source and registration tests do not qualify actual generation or cleanup.
+
+## Paired approved conversation entry
+
+The Managed Root selects the same private approved-turn frame after the authenticated registration and original workspace checks. An exact existing handle can replay during active work. New turns use the shared automation lane and the existing linked conversation owner. HTTP delivery must stay current independently of the retained work and native cleanup.

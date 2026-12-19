@@ -1,3 +1,4 @@
+import type { composeHeadlessConversationExternalEntry } from "../../shared/composition/composeHeadlessConversationExternalEntry";
 import {composeHeadlessConversationRegistration, type OriginalHeadlessConversationRegistration,
   type OriginalHeadlessConversationSubmit} from "../../shared/composition/headlessConversationInvocation";
 import type { PythonRuntimePort } from "../../../application/ports/runtime";
@@ -68,6 +69,7 @@ export function composeManagedHeadlessConversation(dependencies: {
     readonly stillAllowed: () => Promise<boolean>;
   }) => OriginalConversation;
   readonly isHostCurrent: () => boolean;
+  readonly rootConversation?: ReturnType<typeof composeHeadlessConversationExternalEntry> & {waitForOperations(): Promise<void>};
   readonly retainOriginalInvocation?: OriginalHeadlessConversationRegistration["retainOriginalInvocation"];
 }) {
   const { hostIncarnationId, platform, rootDirectory, placement } = dependencies;
@@ -79,6 +81,9 @@ export function composeManagedHeadlessConversation(dependencies: {
   const readRole = dependencies.readRole.bind(dependencies);
   const openOriginalServices = dependencies.openOriginalServices.bind(dependencies);
   const isHostCurrent = dependencies.isHostCurrent.bind(dependencies);
+  const rootConversation = dependencies.rootConversation;
+  if (rootConversation && !dependencies.retainOriginalInvocation) throw new Error("Missing original conversation registration.");
+  const runRoot = rootConversation?.run.bind(rootConversation);
   const bindOriginalSubmit = composeHeadlessConversationRegistration(dependencies);
   const tasks = new Set<Promise<void>>();
   let open = true;
@@ -214,6 +219,7 @@ export function composeManagedHeadlessConversation(dependencies: {
           return Boolean(access.isLinked() && check.turnId && session?.turnIds.some(id => id === check.turnId) &&
             session.executionApprovalId === check.approvalId && session.runtimeReferenceId === check.runtimeReferenceId && await live("dispatch"));
         };
+        let originalScheduled = false;
         const dispatch = new HeadlessApprovedConversationDispatchUseCase({ reservations, fingerprint,
           submit: (command, delegated) => submit(command, { planId, planRevision, snapshotRevision, validate, isCurrent: current,
             async onAdmitted(reference) {
@@ -226,29 +232,50 @@ export function composeManagedHeadlessConversation(dependencies: {
             if (!current() || tasks.size >= 1) return false;
             const task = Promise.resolve().then(work).catch(() => {});
             tasks.add(task);
+            originalScheduled = true;
             void task.then(() => { tasks.delete(task); });
             return true;
           },
         });
-        const result = await dispatch.execute(input, { scope: { ...actor, workspaceId }, isCurrent: current,
+        const scope = Object.freeze({ ...actor, workspaceId });
+        const grant = Object.freeze({ scope, isCurrent: current,
           canObserve: async () => await live("observe") && Boolean(await readSession()) && await live("observe"), canDispatch: prepared });
-        if (!access.canPublish()) return forbidden;
-        switch (result.kind) {
-          case "observed": return { ok: true, value: result.reference };
-          case "conflict": return { ok: false, code: "headless.idempotency-conflict" };
-          case "expired": return { ok: false, code: "headless.idempotency-expired" };
-          case "capacity": return { ok: false, code: "headless.operation-capacity" };
-          case "denied": return forbidden;
-          case "invalid": return { ok: false, code: "headless.invalid-request" };
-          default: return unconfirmed;
-        }
+        const reply = (result: Awaited<ReturnType<typeof dispatch.execute>>): HeadlessApprovedTurnResult => {
+          if (!access.canPublish()) return forbidden;
+          switch (result.kind) {
+            case "observed": return { ok: true, value: result.reference };
+            case "conflict": return { ok: false, code: "headless.idempotency-conflict" };
+            case "expired": return { ok: false, code: "headless.idempotency-expired" };
+            case "capacity": return { ok: false, code: "headless.operation-capacity" };
+            case "denied": return forbidden;
+            case "invalid": return { ok: false, code: "headless.invalid-request" };
+            default: return unconfirmed;
+          }
+        };
+        if (!runRoot) return reply(await dispatch.execute(input, grant));
+        const existing = await dispatch.observeExisting(input, grant);
+        if (existing.kind !== "absent") return reply(existing);
+        if (!await prepared() || !access.canPublish()) return forbidden;
+        const request = Object.freeze({version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_APPROVED_TURN_OPERATION,
+          input: Object.freeze({...input, hostIncarnationId})});
+        const result = await runRoot(request, Object.freeze({...scope, isCurrent: current}), access.canPublish,
+          async proveNoOriginalWork => {
+            const result = await dispatch.execute(input, grant);
+            if (!originalScheduled && result.kind !== "unconfirmed" && result.kind !== "absent") proveNoOriginalWork();
+            return reply(result);
+          });
+        if (result.ok && !await grant.canObserve()) return forbidden;
+        return access.canPublish() ? result : forbidden;
       } catch { return unconfirmed; }
     },
-    stopAdmission() { open = false; },
+    stopAdmission() { open = false; rootConversation?.closeAdmission(); },
     async drain() {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        await Promise.race([Promise.all(tasks), new Promise<never>((_resolve, reject) => {
+        await Promise.race([Promise.all([...tasks, rootConversation?.waitForOperations()]).then(async () => {
+          if (rootConversation && !await rootConversation.observeOriginalSettlement())
+            throw new Error("Original Managed conversation native settlement remains pending.");
+        }), new Promise<never>((_resolve, reject) => {
           timer = setTimeout(() => reject(new Error("Original Managed conversation settlement remains pending.")), 5_000);
         })]);
       } finally { clearTimeout(timer); }

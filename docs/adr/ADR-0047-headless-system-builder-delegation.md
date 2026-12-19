@@ -4482,6 +4482,8 @@ The fixed `provided-instruction-rows-v1` plan may register its retained applicat
 
 The approved original-producer design includes a private inert factory on the original delegated Submit use case. The same application and orchestrator bind the original lower conversation capability before runtime entry; both configured host producers register the application invocation before effects. Shared observation reads cached application/native/control closure only. Known own nonentry differs from uncertain work; neither a saved reply nor a closed caller grants retirement or disclosure. Default entry points and approvals remain. Global Root/broker assembly and actual-host/native/restart qualification are separate pending work.
 
+The paired Desktop connector and the authorized Managed agent use the same private Root frame for a new approved turn. The existing conversation owner checks the exact saved reservation first. It can return a current matching handle while the original worker holds the shared lane. Only a current absent reservation reaches new admission. The finite broker uses the existing approved-turn codec inside this exact frame. Public and in-app discovery keep their existing tool sets. The original owner retains the admitted application and native work after an early handle. Only original settlement or positively verified pre-entry refusal can retire the shared reservation.
+
 ### Original System producer lifetime
 
 The existing private original-invocation architecture includes System builds, fixed

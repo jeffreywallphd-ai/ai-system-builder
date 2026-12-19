@@ -39,6 +39,7 @@ export type HeadlessCatalogToolResult = {
   content: {type: "text"; text: string}[];
   isError: boolean;
 };
+export const HEADLESS_APPROVED_TURN_TOOL = "aisb_send_approved_turn";
 export interface HeadlessToolRegistrar {
   registerTool<S extends z.ZodType>(name: string, definition: {
     description: string; inputSchema: S;
@@ -1319,7 +1320,16 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
   } }, context.mcpReq.signal));
   if (enableAuthoring || enablePlanReview) addSystemBuilderTools(server);
   if (enablePresentation) addPresentationTools(server);
-  if (enableConversation) server.registerTool("aisb_send_approved_turn", {
+  if (enableConversation) registerHeadlessApprovedTurnTool(server, forward);
+}
+
+/** The existing send codec, without public discovery or any authority of its own. */
+export function registerHeadlessApprovedTurnTool(server: HeadlessToolRegistrar, forward?: HeadlessCatalogForward): void {
+  const hostIncarnationId = z.string().refine(headless.isHeadlessHostIncarnationId, "Invalid host ID");
+  const workspaceId = z.string().refine(workspace.isWorkspaceId, "Invalid workspace ID");
+  const workflowId = z.string().refine(headless.isHeadlessWorkflowId, "Invalid workflow ID");
+  const version = headless.HEADLESS_CONTRACT_VERSION;
+  server.registerTool(HEADLESS_APPROVED_TURN_TOOL, {
     description: "Send one message to an already approved conversation at its exact saved revisions. An uncertain reply never authorizes a new key; reconcile before retrying the same request.",
     inputSchema: z.strictObject({
       hostIncarnationId, workspaceId, planId: workflowId, planRevision: workflowId, sessionId: workflowId,
@@ -1327,8 +1337,10 @@ function addSystemBuilderTools(server: HeadlessToolRegistrar) {
       text: z.string().min(1).max(2_000),
     }),
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
-  }, (input, context) => {
+  }, async (input, context) => {
     const decoded = headless.parseHeadlessApprovedTurnRequest({ version, operation: headless.HEADLESS_APPROVED_TURN_OPERATION, input });
-    return decoded.ok ? invoke(decoded.request, context.mcpReq.signal) : invalidAuthoring();
+    const result = decoded.ok ? await forward?.(decoded.request, context.mcpReq.signal) : {ok: false, code: "headless.invalid-request"};
+    const reply = result ?? {ok: false, code: "headless.unavailable"};
+    return {content: [{type: "text", text: JSON.stringify(reply)}], isError: !reply.ok};
   });
 }

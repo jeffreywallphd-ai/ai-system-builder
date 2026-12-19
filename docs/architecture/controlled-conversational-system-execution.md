@@ -389,6 +389,8 @@ remains distinct from original physical retirement. These focused source/Root
 checks do not activate the public assistant or qualify real providers, installed
 hosts, global cross-client behavior, restart recovery or final roadmap closure.
 
+The paired Desktop and Managed routes use the same original approval, turn reservation, Submit factory and private Root broker. First read the exact reservation without starting work. A current matching handle can replay while the existing job is active. A new turn takes the shared automation lane before the original dispatch updates the reservation. The private operation keeps its original request and authorizer, and can forward only once. The native owner remains responsible for cleanup after a handle is delivered. The Managed route checks delivery separately from retained business work.
+
 The in-app request foundation exposes finite open/read/submit/stop/decide commands over one shared contract. Its private ledger binds original host/caller/workspace and source identities, rejects turn-ID conflicts and never adopts another source or old-host session. The shared original controller still owns provider keys, outbound decisions, broker dispatch and settlement. Private app invocation context carries current trusted authority to existing Root handlers. Read/Stop/repeated delivery cannot authorize another call. API and IPC adapters bound and guard delivery; they do not create host identity or default activation. Actual Root frame/document/action wiring, drawer controls and installed/provider qualification remain pending.
 
 The optional original Desktop Root now binds finite app chat to its actual

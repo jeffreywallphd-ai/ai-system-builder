@@ -1200,3 +1200,7 @@ ends. No provider call accompanies those controls. A later approved conversation
 can resolve its exact retained plan-step through `image-plan`, then review the
 image and request separate import approval. That metadata lookup reconstructs no
 job and proves no native settlement. Unknown or foreign lineage refuses.
+
+## Paired approved conversation entry
+
+The connected Desktop Root selects the private approved-turn frame for a new paired send. The existing connector verifies the client, workspace and saved approval. The original reservation lookup can replay an already confirmed handle while the native task is active. A new turn uses the shared automation lane and the original delegated Submit, and the existing Desktop shutdown checks wait for physical retirement.

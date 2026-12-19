@@ -2,7 +2,8 @@ import {AsyncLocalStorage} from "node:async_hooks";
 import type {HeadlessToolBrokerPort, HeadlessToolCallContext, HeadlessToolCallOutcome,
   HeadlessToolDescription, HeadlessSkillGuideId} from "../../../application/ports/headless-tools";
 import {registerHeadlessToolCatalog, type HeadlessToolCatalogOptions, type HeadlessToolRegistrar,
-  type HeadlessCatalogToolResult} from "./registerHeadlessToolCatalog";
+  type HeadlessCatalogToolResult, HEADLESS_APPROVED_TURN_TOOL, registerHeadlessApprovedTurnTool} from "./registerHeadlessToolCatalog";
+import type {HeadlessCatalogForward} from "./headlessCatalogForwarding";
 import {HEADLESS_TOOL_DISCOVERY_BYTES, HEADLESS_TOOL_INPUT_BYTES, HEADLESS_TOOL_MAX_PER_MODE,
   HEADLESS_TOOL_RESULT_BYTES} from "./headlessToolCatalogLimits";
 
@@ -27,8 +28,19 @@ function fits(value: unknown, bytes: number): boolean {
 export function createHeadlessToolBroker(options: HeadlessToolCatalogOptions & {
   /** Public, fixed, host-selected skill text only. No file loader or model-chosen resource. */
   readonly guides?: Readonly<Partial<Record<HeadlessSkillGuideId, string>>>;
+  /** Private Root invocation context only, never a public catalog flag. */
+  readonly privateApprovedTurnState?: () => "absent" | "current" | "closed";
 }): HeadlessToolBrokerPort {
-  const tools = new Map<string, Tool>();
+  const tools = new Map<string, Tool>(), privateApprovedTurn = new Map<string, Tool>();
+  const privateTurnState = options.privateApprovedTurnState;
+  const readPrivateTurnState = () => {
+    if (!privateTurnState) return "absent";
+    try {
+      if (options.privateApprovedTurnState !== privateTurnState) return "closed";
+      const state = privateTurnState();
+      return state === "absent" || state === "current" ? state : "closed";
+    } catch {return "closed";}
+  };
   const guides = new Map<HeadlessSkillGuideId, string>();
   const invocation = new AsyncLocalStorage<Invocation>();
   const forward = options.forward;
@@ -41,7 +53,7 @@ export function createHeadlessToolBroker(options: HeadlessToolCatalogOptions & {
     }
     if (!fits([...guides], HEADLESS_TOOL_DISCOVERY_BYTES)) throw new Error("Public headless guide limit reached.");
   }
-  const registrar: HeadlessToolRegistrar = {
+  const registrar = (tools: Map<string, Tool>): HeadlessToolRegistrar => ({
     registerTool(name, definition, callback) {
       if (tools.size >= HEADLESS_TOOL_MAX_PER_MODE || tools.has(name) || !/^aisb_[a-z_]{1,64}$/.test(name))
         throw new Error("Invalid finite headless tool catalog.");
@@ -57,10 +69,11 @@ export function createHeadlessToolBroker(options: HeadlessToolCatalogOptions & {
         return callback(parsed.data, {mcpReq: {signal: context.signal}});
       }});
     },
-  };
-  registerHeadlessToolCatalog(registrar, {...options, forward: forward === undefined ? undefined : async (request, signal) => {
+  });
+  const forwardWithin = (ownApprovedTurn: boolean): HeadlessCatalogForward => async (request, signal) => {
     const active = invocation.getStore();
-    if (!active || active.uncertain || !current(active.context)) return unavailable;
+    if (!forward || !active || active.uncertain || !current(active.context) ||
+        ownApprovedTurn && readPrivateTurnState() !== "current") return unavailable;
     active.dispatched = true;
     try {
       const result = await forward(request, signal);
@@ -73,7 +86,10 @@ export function createHeadlessToolBroker(options: HeadlessToolCatalogOptions & {
       active.uncertain = true;
       return unavailable;
     }
-  }});
+  };
+  registerHeadlessToolCatalog(registrar(tools), {...options, forward: forward ? forwardWithin(false) : undefined});
+  if (privateTurnState && forward)
+    registerHeadlessApprovedTurnTool(registrar(privateApprovedTurn), forwardWithin(true));
   const descriptions = Object.freeze([...tools.values()].map(tool => tool.description));
   if (!fits(descriptions, HEADLESS_TOOL_DISCOVERY_BYTES)) throw new Error("Headless discovery limit reached.");
   return Object.freeze({
@@ -93,7 +109,9 @@ export function createHeadlessToolBroker(options: HeadlessToolCatalogOptions & {
     },
     async call(request, context) {
       if (!current(context)) return notDispatched;
-      const tool = tools.get(request.name);
+      const privateState = request.name === HEADLESS_APPROVED_TURN_TOOL ? readPrivateTurnState() : "absent";
+      if (privateState === "closed") return notDispatched;
+      const tool = privateState === "current" ? privateApprovedTurn.get(request.name) : tools.get(request.name);
       if (!tool || typeof request.argumentsJson !== "string" ||
           Buffer.byteLength(request.argumentsJson, "utf8") > HEADLESS_TOOL_INPUT_BYTES) return invalid;
       let input: unknown;

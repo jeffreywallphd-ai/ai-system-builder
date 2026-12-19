@@ -1,3 +1,4 @@
+import type { composeHeadlessConversationExternalEntry } from "../../shared/composition/composeHeadlessConversationExternalEntry";
 import {composeHeadlessConversationRegistration, type OriginalHeadlessConversationRegistration,
   type OriginalHeadlessConversationSubmit} from "../../shared/composition/headlessConversationInvocation";
 import { createStructuredHeadlessTurnReservation } from "../../../adapters/persistence/system-builder/createStructuredHeadlessTurnReservation";
@@ -10,7 +11,8 @@ import type { DelegatedConversationTurnFence } from "../../../application/use-ca
 import { HeadlessApprovedConversationDispatchUseCase } from "../../../application/use-cases/system-run-workflow/headless-approved-conversation-dispatch.use-case";
 import type { HeadlessWorkflowMetadataUseCase } from "../../../application/use-cases/system-run-workflow/headless-workflow-metadata.use-case";
 import { normalizeConversationSessionId } from "../../../contracts/conversations";
-import type { HeadlessApprovedTurnInput, HeadlessApprovedTurnResult, HeadlessHostIncarnationId } from "../../../contracts/headless";
+import { HEADLESS_APPROVED_TURN_OPERATION, HEADLESS_CONTRACT_VERSION, type HeadlessApprovedTurnInput,
+  type HeadlessApprovedTurnResult, type HeadlessHostIncarnationId } from "../../../contracts/headless";
 import type { LocalIdentityProfile, OrganizationRole } from "../../../contracts/organization";
 import type { WorkspaceId } from "../../../contracts/workspace";
 import type { ConversationSessionRepositoryPort } from "../../../application/ports/conversations";
@@ -43,12 +45,15 @@ export function composeDesktopHeadlessConversation(dependencies: {
   readonly sessions: Pick<ConversationSessionRepositoryPort, "getConversationSessionById">;
   readonly submit: OriginalHeadlessConversationSubmit;
   readonly retainOriginalInvocation?: OriginalHeadlessConversationRegistration["retainOriginalInvocation"];
+  readonly rootConversation?: ReturnType<typeof composeHeadlessConversationExternalEntry> & {waitForOperations(): Promise<void>};
   readonly readRole: () => Promise<OrganizationRole | undefined>;
   readonly isOpen: () => boolean;
   readonly audit?: DesktopHeadlessAudit;
 }) {
   const { hostIncarnationId, identity, platformDocuments, rootDirectory, workspaces, authorization, workflows,
-    sessions, submit, readRole, isOpen } = dependencies;
+    sessions, submit, readRole, isOpen, rootConversation } = dependencies;
+  if (rootConversation && !dependencies.retainOriginalInvocation) throw new Error("Missing original conversation registration.");
+  const runRoot = rootConversation?.run.bind(rootConversation);
   const originalSubmit = composeHeadlessConversationRegistration(dependencies)(submit);
   const tasks = new Map<string, Promise<void>>();
   let open = true;
@@ -127,6 +132,7 @@ export function composeDesktopHeadlessConversation(dependencies: {
       };
       if (!current()) return forbidden;
       try {
+        let originalScheduled = false;
         const dispatch = new HeadlessApprovedConversationDispatchUseCase({
           reservations, fingerprint,
           submit: (command, delegated) => originalSubmit(command, {
@@ -136,40 +142,63 @@ export function composeDesktopHeadlessConversation(dependencies: {
             if (!current() || tasks.size >= MAX_DESKTOP_TURNS || tasks.has(ownerKey)) return false;
             const task = Promise.resolve().then(work).catch(() => {});
             tasks.set(ownerKey, task);
+            originalScheduled = true;
             void task.then(() => { if (tasks.get(ownerKey) === task) tasks.delete(ownerKey); });
             return true;
           },
         });
-        const result = await dispatch.execute(input, {
-          scope: { workspaceId, organizationId: identity.organizationId, principalId: identity.principalId,
-            registeredClientId: grant.registeredClientId },
-          isCurrent: current,
+        const scope = Object.freeze({ workspaceId, organizationId: identity.organizationId, principalId: identity.principalId,
+          registeredClientId: grant.registeredClientId });
+        const access = Object.freeze({ scope, isCurrent: current,
           canObserve: async () => await live("observe") && Boolean(await readSession()) && await live("observe"),
-          canDispatch: prepared,
-        });
-        dependencies.audit?.backend("approved-conversation", workspaceId,
-          result.kind === "observed" ? "handle-observed" : result.kind === "conflict" ? "conflict" :
-            result.kind === "denied" ? "denied" : result.kind === "unconfirmed" ? "unconfirmed" : "refused");
-        switch (result.kind) {
-          case "observed": return { ok: true, value: result.reference };
-          case "conflict": return { ok: false, code: "headless.idempotency-conflict" };
-          case "expired": return { ok: false, code: "headless.idempotency-expired" };
-          case "capacity": return { ok: false, code: "headless.operation-capacity" };
-          case "denied": return forbidden;
-          case "invalid": return { ok: false, code: "headless.invalid-request" };
-          default: return unconfirmed;
-        }
+          canDispatch: prepared });
+        const reply = (result: Awaited<ReturnType<typeof dispatch.execute>>): HeadlessApprovedTurnResult => {
+          dependencies.audit?.backend("approved-conversation", workspaceId,
+            result.kind === "observed" ? "handle-observed" : result.kind === "conflict" ? "conflict" :
+              result.kind === "denied" ? "denied" : result.kind === "unconfirmed" ? "unconfirmed" : "refused");
+          switch (result.kind) {
+            case "observed": return { ok: true, value: result.reference };
+            case "conflict": return { ok: false, code: "headless.idempotency-conflict" };
+            case "expired": return { ok: false, code: "headless.idempotency-expired" };
+            case "capacity": return { ok: false, code: "headless.operation-capacity" };
+            case "denied": return forbidden;
+            case "invalid": return { ok: false, code: "headless.invalid-request" };
+            default: return unconfirmed;
+          }
+        };
+        if (!runRoot) return reply(await dispatch.execute(input, access));
+        // An exact existing reservation is passive. It can be observed while the
+        // original automation still holds the lane. Only an absent authorized
+        // request may enter the shared frame and create a new reservation.
+        const existing = await dispatch.observeExisting(input, access);
+        if (existing.kind !== "absent") return reply(existing);
+        if (!await prepared() || !current()) return reply({kind: "denied"});
+        const request = Object.freeze({version: HEADLESS_CONTRACT_VERSION, operation: HEADLESS_APPROVED_TURN_OPERATION,
+          input: Object.freeze({...input, hostIncarnationId})});
+        const result = await runRoot(request, Object.freeze({...scope, isCurrent: current}), current,
+          async proveNoOriginalWork => {
+            const result = await dispatch.execute(input, access);
+            if (!originalScheduled && result.kind !== "unconfirmed" && result.kind !== "absent") proveNoOriginalWork();
+            return reply(result);
+          });
+        // The Root delivery can outlive the original handle check. Refresh
+        // current workspace/session access before disclosing the result.
+        if (result.ok && (!await access.canObserve() || !current())) return forbidden;
+        return current() ? result : forbidden;
       } catch {
         dependencies.audit?.backend("approved-conversation", workspaceId, "unconfirmed");
         return unconfirmed;
       }
     },
-    stopAdmission() { open = false; },
+    stopAdmission() { open = false; rootConversation?.closeAdmission(); },
     async drain() {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         await Promise.race([
-          Promise.all(tasks.values()),
+          Promise.all([...tasks.values(), rootConversation?.waitForOperations()]).then(async () => {
+            if (rootConversation && !await rootConversation.observeOriginalSettlement())
+              throw new Error("Original Desktop conversation native settlement remains pending.");
+          }),
           new Promise<never>((_resolve, reject) => { timer = setTimeout(() =>
             reject(new Error("Desktop conversation task settlement remains pending.")), DRAIN_LIMIT_MS); }),
         ]);

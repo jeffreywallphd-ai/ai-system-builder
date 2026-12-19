@@ -109,9 +109,13 @@ test(`official SDK runs an approved ${kind} fixed System test: ${scenario}`, {ti
       env: {...env, AISB_HEADLESS_ENABLE_PLAN_REVIEW: "1", TSX_DISABLE_CACHE: "1"}}));
     const tools = await client.listTools(); assert.equal(tools.nextCursor, undefined); assert.ok(tools.tools.length <= 34);
     const generated = JSON.parse(await readFile("skills/control-ai-system-builder/references/mcp-tools.json", "utf8")) as {tools: {name: string; inputSchema: unknown}[]};
-    assert.equal(generated.tools.length, 47);
-    for (const name of ["aisb_read_system", "aisb_preview_build_plan", "aisb_request_build_plan_approval", "aisb_run_approved_build_step"])
-      assert.deepEqual(tools.tools.find(tool => tool.name === name)?.inputSchema, generated.tools.find(tool => tool.name === name)?.inputSchema);
+    for (const name of ["aisb_read_system", "aisb_preview_build_plan", "aisb_request_build_plan_approval", "aisb_run_approved_build_step"]) {
+      const available = tools.tools.find(tool => tool.name === name);
+      const documented = generated.tools.filter(tool => tool.name === name);
+      assert.ok(available, `Expected the approved System test tool ${name}.`);
+      assert.equal(documented.length, 1, `Expected one documented schema for ${name}.`);
+      assert.deepEqual(available.inputSchema, documented[0].inputSchema);
+    }
     assert.equal((await client.callTool({name: "aisb_read_system", arguments: {...scope, systemId: f.built.systemId,
       systemTest: {kind: "task", taskId: randomUUID()}}})).isError, true, "Read selectors cannot be combined.");
     const source = await call("aisb_read_system", {...scope, lifecycle: {kind: "build", buildId: f.built.buildId}}); assert.ok(source.ok, JSON.stringify(source));

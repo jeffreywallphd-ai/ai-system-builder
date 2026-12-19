@@ -286,10 +286,10 @@ export class OrdinaryImageGenerationAutomation extends OrdinaryModelAutomation<S
   constructor(admission: DurableAutomationAdmissionPort) {super(admission, imageAcknowledgement);}
 }
 
-/** Fixed private image-tool foreground acknowledgment. The original producer
- * validates the image result and the Root must repeat its request/policy checks
+/** Fixed private finite-tool foreground acknowledgment. The original producer
+ * validates the operation result and the Root must repeat its request/policy checks
  * before delivery. This envelope grants no permission or physical completion. */
-function imageToolAcknowledgement(raw: unknown): Readonly<HeadlessToolCallOutcome> {
+function finiteToolAcknowledgement(raw: unknown): Readonly<HeadlessToolCallOutcome> {
   if (!raw || typeof raw !== "object" || types.isProxy(raw) || ![Object.prototype, null].includes(Object.getPrototypeOf(raw))) throw unavailable();
   const row = readStrictPassiveRecord(raw, ["kind", "resultJson", "isError", "code"]);
   if (row.kind === "reply" && Object.keys(row).length === 3 && typeof row.resultJson === "string" &&
@@ -302,9 +302,11 @@ function imageToolAcknowledgement(raw: unknown): Readonly<HeadlessToolCallOutcom
     return Object.freeze({kind: "unconfirmed", code: row.code});
   throw unavailable();
 }
-export class OrdinaryImageToolAutomation extends OrdinaryModelAutomation<HeadlessToolCallOutcome> {
-  constructor(admission: DurableAutomationAdmissionPort) {super(admission, imageToolAcknowledgement);}
+export class OrdinaryFiniteToolAutomation extends OrdinaryModelAutomation<HeadlessToolCallOutcome> {
+  constructor(admission: DurableAutomationAdmissionPort) {super(admission, finiteToolAcknowledgement);}
 }
+
+export class OrdinaryImageToolAutomation extends OrdinaryFiniteToolAutomation {}
 
 type DatasetStartOutcome = Awaited<ReturnType<PrepareTrainingDatasetFromArtifactsUseCase["startPrepareTrainingDataset"]>>;
 function datasetAcknowledgement(raw: unknown): Readonly<DatasetStartOutcome> {

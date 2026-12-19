@@ -2801,9 +2801,11 @@ export function composeDesktopHost(
                 return { title: revision.composition.displayName, summary: `Saved revision ${revision.revisionNumber} · ${revision.instances.length} components` };
               },
             });
-            if (platformDocuments && delegatedTurnAdmission) {
+            const rootConversation = sharedHeadlessAutomation?.createRootExternalConversation();
+            if (platformDocuments && delegatedTurnAdmission && (!sharedHeadlessAutomation || rootConversation)) {
               headlessConversation = composeDesktopHeadlessConversation({
-                ...(sharedHeadlessAutomation ? {retainOriginalInvocation: sharedHeadlessAutomation.originals.retainOriginalInvocation.bind(sharedHeadlessAutomation.originals)} : {}),
+                ...(sharedHeadlessAutomation && rootConversation ? {rootConversation,
+                  retainOriginalInvocation: sharedHeadlessAutomation.originals.retainOriginalInvocation.bind(sharedHeadlessAutomation.originals)} : {}),
                 hostIncarnationId, identity, platformDocuments, rootDirectory: registerOptions.storageRootDirectory,
                 workspaces: startupWorkspaceShell.workspaceRepository, authorization: workspaceAuthorization,
                 workflows, readRole: readWorkflowRole, sessions: conversationRepositories.conversationSessionRepository,

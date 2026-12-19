@@ -486,6 +486,57 @@ HEADLESS_DESKTOP_AUTHORING_ROUTING_CONTEXT_CHECKS = {
     "context-unused-handoff-server-build", "context-unused-handoff-desktop-types", "context-router-worker-unit",
     "context-router-node-regression", "context-router-types", "context-router-server-build", "context-router-desktop-types",
 }
+# This opt-in checkpoint covers the private paired conversation and its original Root callers.
+HEADLESS_PAIRED_CONVERSATION_CATALOG_SHA256 = "5300f9ba1286f67a7a0e645098439598bbc846fdf9cf69ba6f4b9ec9af58c8cb"
+_HEADLESS_PAIRED_CATALOG_ASSIGNMENT = "HEADLESS_PAIRED_CONVERSATION_CATALOG_SHA256 = "
+HEADLESS_PAIRED_CONVERSATION_GUARDS = {
+    "dev-tools/helpers/control_plane/catalog.py": (
+        HEADLESS_PAIRED_CONVERSATION_CATALOG_SHA256,
+        ((_HEADLESS_PAIRED_CATALOG_ASSIGNMENT + '"' + HEADLESS_PAIRED_CONVERSATION_CATALOG_SHA256 + '"',
+          _HEADLESS_PAIRED_CATALOG_ASSIGNMENT + '"' + "0" * 64 + '"'),),
+    ),
+    "dev-tools/helpers/tests/test_control_plane_headless_paired_conversation.py": ("64b64cd264b52d94ee4d8ae37bbcbfa020241f151d4ec8869c6d50915e6093d9", ()),
+    "docs/adr/ADR-0047-headless-system-builder-delegation.md": ("e41ba77058530ad1466905d9175926292f57313a5b47073ec5d133c6186d39ad", ()),
+    "docs/architecture/controlled-conversational-system-execution.md": ("58b197c4781f702cef4ce5e7c0e1731c5508ebd45387d814768a6325a442d789", ()),
+    "docs/context/packs/controlled-conversational-system-execution.pack.md": ("38f5112d1d8857559b5af403d8df38953ca11ba6900de44efbd8e15533fef7bf", ()),
+    "docs/security/headless-system-builder-threat-model.md": ("0ab0a5ccaeda892297ba5aa345c6819b382cff43b0220cad566c6ffe90f87ed7", ()),
+    "modules/adapters/transport/headless-mcp/createHeadlessToolBroker.ts": ("eacffef99341afef7503663bb36d8ec9d36c011823853f78a5958792b58b3f66", ()),
+    "modules/adapters/transport/headless-mcp/registerHeadlessToolCatalog.ts": ("8e75e06f0c4641b0f8db14b7a11888e34b3793fd98f2c0db1198cd5c2bc6d7c5", ()),
+    "modules/application/use-cases/system-run-workflow/headless-approved-conversation-dispatch.use-case.ts": ("76d4e9c7de991b521da0f97205281bf87cca52717c56b81d3dc3d3f78e1ff7cb", ()),
+    "modules/hosts/desktop/composition/README.md": ("c72bedf7466bd79ceda93a4b3fe65a5d7a73bfc8592a36e1d6dad2219d12be17", ()),
+    "modules/hosts/desktop/composition/composeDesktopHeadlessConversation.ts": ("bce0753a1f24ae3374eea06a3b3e02a34dc2d8570d5ead92024755b7cb9cd6ef", ()),
+    "modules/hosts/desktop/composition/composeDesktopHost.ts": ("0b632a495904eb7a3788d773cde6a1bff39b10f661249826952cc59bed6cc053", ()),
+    "modules/hosts/server/composition/README.md": ("f1b33db5fd3bcef7229e19cef79d5e919cdd64e4c586fab908b9bbbfb1b2470f", ()),
+    "modules/hosts/server/composition/composeManagedHeadlessConversation.ts": ("c05b5509e9572f01a8aca37ead2f5045df207754debda91c141cd9c40ccd24f2", ()),
+    "modules/hosts/server/composition/composeServerHost.ts": ("86f453dd2f8b8bd3278dbd95af6a032070e2f2095a49bf47523ae7c3db391953", ()),
+    "modules/hosts/shared/composition/README.md": ("c0b8c6cc40b17d3f9a2089c82819762833c5450bb91418ad51fc1e7e23b9fa33", ()),
+    "modules/hosts/shared/composition/composeHeadlessConversationExternalEntry.ts": ("a89b10745e21cb16381f15ab55ce5312300af4091d28a20517a9d471e7940d72", ()),
+    "modules/hosts/shared/composition/composeHeadlessHostAutomation.ts": ("f37e83ea537773cabcf6b4f1ae066b359f653a732dcb7aaf47580c73c3bb4ce7", ()),
+    "modules/hosts/shared/composition/ordinaryTrainingAutomation.ts": ("3cb4df9cb5478692b94dbc07e4bd49a9d72d09e5dfa12a25f0fd462eba51f5df", ()),
+    "modules/hosts/shared/composition/originalModelInvocationScope.ts": ("b4261ce110b4169d94b2b46f7352e8f4db79d040d329536158ee9393ea9aa363", ()),
+    "modules/hosts/shared/composition/tests/headless-original-conversation-registration.unit.test.ts": ("b5cf7c01688f1029a48fcdfe7cf83c83ff8594c95332bee8c218d8445a3d3956", ()),
+    "modules/adapters/transport/headless-mcp/tests/headless-catalog-forwarding.unit.test.ts": ("1f17d45c57d0a762083a1ad86facc2d14a32ebc3cdb4400f196591e5dfc3eae4", ()),
+    "modules/adapters/transport/headless-mcp/tests/headless-system-test-approval.unit.test.ts": ("111e64f0bf5722e0f396a609cb69984dbce8f60c42f3060a4968cd23a0cc8f4a", ()),
+}
+HEADLESS_PAIRED_CONVERSATION_CHECKS = {
+    "headless-host-assembly-node",
+    "headless-host-assembly-types",
+    "headless-host-assembly-roots-node",
+    "headless-host-assembly-managed",
+    "headless-host-assembly-desktop-types",
+    "headless-host-assembly-server-build",
+    "headless-managed-conversation-unit",
+    "headless-managed-conversation-root-runtime",
+    "headless-shared-catalog-unit",
+    "headless-shared-catalog-compatibility",
+    "headless-shared-catalog-types",
+    "headless-root-image-entry-unit",
+    "headless-root-image-entry-types",
+    "control-plane",
+    "documentation",
+    "architecture",
+    "agent-support",
+}
 HEADLESS_MCP_CHECK = "headless-desktop-pinned-mcp"
 HEADLESS_PACKAGED_CHECK = "headless-packaged-desktop-journey"
 HEADLESS_PACKAGED_SOURCES = (
@@ -71070,6 +71121,28 @@ def plan(root: Path, paths: list[str], required: list[str], candidate: str) -> d
                 break
         for name in paths:
             covered[name] = [identity for identity in covered[name] if identity not in HEADLESS_DESKTOP_AUTHORING_ROUTING_CONTEXT_CHECKS]
-    value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c not in selected]}
+    if (set(paths) == set(HEADLESS_PAIRED_CONVERSATION_GUARDS)
+            and "headless-host-assembly-node" in explicit_required
+            and "control-plane" not in explicit_required
+            and explicit_required <= HEADLESS_PAIRED_CONVERSATION_CHECKS
+            and HEADLESS_PAIRED_CONVERSATION_CHECKS <= {check["id"] for check in selected}
+            and _asset_bridge_only(root, paths, HEADLESS_PAIRED_CONVERSATION_GUARDS, maximum_bytes=8 * 1024 * 1024)):
+        # The exact audited source keeps both hosts, public catalog, private
+        # admission, and external image compatibility. Leave other requests
+        # and any different public or shared source on default routing.
+        selected = [dict(check) for check in selected if check["id"] in HEADLESS_PAIRED_CONVERSATION_CHECKS]
+        controller = next(check for check in selected if check["id"] == "control-plane")
+        controller["argv"] = [sys.executable, "-B", "-m", "unittest", "dev-tools.helpers.tests.test_control_plane_headless_paired_conversation",
+            "dev-tools.helpers.tests.test_control_plane_focused"]
+        for name in paths:
+            if name.endswith(".py"):
+                covered[name] = ["control-plane"]
+            elif name.endswith(".md"):
+                covered[name] = ["documentation"]
+            else:
+                covered[name] = sorted(set(covered[name]) & HEADLESS_PAIRED_CONVERSATION_CHECKS or
+                    {"headless-host-assembly-roots-node", "headless-host-assembly-types"})
+    selected_ids = {check["id"] for check in selected}
+    value = {"schema_version": "check-plan-v1", "candidate": candidate, "catalog_digest": policy_digest(root, checks), "changed_paths": paths, "coverage": covered, "selected": selected, "deferred": [c["id"] for c in checks if c["id"] not in selected_ids]}
     value["plan_digest"] = digest(value)
     return value

@@ -4,7 +4,7 @@ import {randomUUID} from "node:crypto";
 import {hasFrozenOwnDataValues} from "./frozenSourceRecord";
 import {AsyncLocalStorage} from "node:async_hooks";
 import {readStrictPassiveRecord} from "../../../contracts/shared";
-import {readHeadlessSystemReleasePreparationRequest} from "../../../contracts/headless";
+import {HEADLESS_APPROVED_TURN_OPERATION, readHeadlessSystemReleasePreparationRequest} from "../../../contracts/headless";
 import type {HeadlessToolBrokerPort, HeadlessToolCallContext} from "../../../application/ports/headless-tools";
 import type {DurableAutomationAdmissionPort, HeadlessAutomationOwner} from "../../../application/ports/headless-automation";
 import {originalModelMethod, originalModelPositive} from "../../../application/use-cases/model/original-model-task-support";
@@ -27,7 +27,11 @@ import {composeExternalHeadlessQuestionChannel, type ExternalHeadlessQuestionInv
   type RootExternalHeadlessQuestionOptions} from "./composeExternalHeadlessQuestionChannel";
 import {composeHeadlessImageExternalEntry, type RootExternalHeadlessImageOptions} from "./composeHeadlessImageExternalEntry";
 
-type Catalog = Parameters<typeof createHeadlessToolBroker>[0];
+import {composeHeadlessConversationExternalEntry} from "./composeHeadlessConversationExternalEntry";
+import type {HeadlessApprovedTurnResult} from "../../../contracts/headless";
+
+type Catalog = Omit<Parameters<typeof createHeadlessToolBroker>[0], "privateApprovedTurnState">;
+type RootExternalConversation = ReturnType<typeof composeHeadlessConversationExternalEntry> & {waitForOperations(): Promise<void>};
 type Assistant = Omit<Parameters<typeof composeFrontierAssistantController>[0], "documents" | "broker" | "tools" | "admission">;
 export interface HeadlessHostAutomationOptions {
   readonly host: HostAutomationAdmissionOptions;
@@ -81,6 +85,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
   const physicalCurrent = () => sameHost() && originalModelPositive(() => Reflect.apply(physical, host, [])) && sameHost();
   let accepting = true;
   let externalImages: {readonly options:RootExternalHeadlessImageOptions; readonly source:ReturnType<typeof composeHeadlessImageExternalEntry>} | undefined;
+  let externalConversation: RootExternalConversation | undefined;
   let rootConnected = false;
   let rootCurrent: (() => boolean) | undefined;
   let rootRetirement: {readonly receiver: OriginalHeadlessRootRetirementObserver; readonly method: Function; readonly current: Function;
@@ -209,12 +214,20 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
   });
   const originals = composeOriginalModelInvocationScope(broker);
   const rootToolEntries = new AsyncLocalStorage<RootHeadlessToolContext>();
-  finite = createHeadlessToolBroker({...catalogFields, guides,
+  const conversationToolEntries = new AsyncLocalStorage<RootHeadlessToolContext>();
+  finite = createHeadlessToolBroker({...catalogFields, guides, privateApprovedTurnState() {
+    const conversation = conversationToolEntries.getStore();
+    if (!conversation) return "absent";
+    return !appInvocations.getStore() && rootToolEntries.getStore() === conversation ? "current" : "closed";
+  },
     ...(forward ? {forward: originals.bindOriginalForward((...args) => {
       if (!fixed() || !physicalCurrent()) return Promise.resolve({ok: false as const, code: "headless.unavailable" as const});
       const dispatch = dispatches.getStore();
       const app = appInvocations.getStore();
       const rootTool = rootToolEntries.getStore();
+      const conversation = conversationToolEntries.getStore();
+      if (conversation && (rootTool !== conversation || args[0].operation !== HEADLESS_APPROVED_TURN_OPERATION))
+        return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
       if (args[0].operation === "app.settings-readiness" && (!app || rootTool))
         return Promise.resolve({ok: false as const, code: "headless.forbidden" as const});
       if (rootTool) {
@@ -273,7 +286,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
       } catch {return Promise.resolve(undefined);}
     }}),
     inspect: hostOwner.inspect,
-    stopAdmission() {accepting = false; hostOwner.stopAdmission(); externalRoot?.channel.close(); externalRoot?.closeStore(); externalImages?.source.closeAdmission();},
+    stopAdmission() {accepting = false; hostOwner.stopAdmission(); externalRoot?.channel.close(); externalRoot?.closeStore(); externalImages?.source.closeAdmission(); externalConversation?.closeAdmission();},
   });
   const createInAppSource = (options: InAppFrontierAssistantOptions, mode: "production" | "controlled-qualification" = "production") => {
     // The public Roots always use production. Controlled injection is an
@@ -400,6 +413,50 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
           if (rootToolEntries.getStore() || appInvocations.getStore()) throw unavailable();
           return rootToolEntries.run(context, action);
         }}, options);
+  const createRootExternalConversation = () => {
+    try {
+      if (!fixed() || !physicalCurrent() || !accepting || !originalRoot()) return;
+      if (externalConversation) return externalConversation;
+      const original = composeHeadlessConversationExternalEntry(Object.freeze({
+        hostIncarnationId: host.hostIncarnationId, tools: originals.tools, admission,
+        isCurrent: () => fixed() && physicalCurrent() && accepting && originalRoot(),
+        fenceBackgroundWork: () => originals.fenceBackgroundWork(),
+        createEntry: (options: RootHeadlessToolEntryOptions) => createRootHeadlessToolEntry({isHostCurrent: admissionReady,
+          enter: (context, action) => {
+            if (rootToolEntries.getStore() || appInvocations.getStore() || conversationToolEntries.getStore()) throw unavailable();
+            return conversationToolEntries.run(context, () => rootToolEntries.run(context, action));
+          }}, options),
+      }));
+      const refused = Object.freeze({ok: false, code: "headless.unavailable"} as const);
+      const unknown = Object.freeze({ok: false, code: "headless.operation-unconfirmed"} as const);
+      let pending: Promise<HeadlessApprovedTurnResult> | undefined;
+      let closed = false;
+      const source: RootExternalConversation = Object.freeze({
+        run(...args) {
+          if (closed || pending) return Promise.resolve(refused);
+          const run = Promise.resolve().then(async () => {
+            // Keep the previous exact lease until its own observer retires it.
+            // Reply delivery from the new request cannot settle the old source.
+            if (!await retained.observeOriginalSettlement() || closed) return refused;
+            let result: HeadlessApprovedTurnResult = unknown;
+            try {result = await original.run(...args);}
+            finally {
+              if (!await original.observeOriginalSettlement() && !retained.retainOriginal(source)) result = unknown;
+            }
+            return result;
+          });
+          pending = run;
+          void run.then(() => {pending = undefined;}, () => {pending = undefined;});
+          return run;
+        },
+        closeAdmission() {closed = true; original.closeAdmission();},
+        async waitForOperations() {await pending;},
+        observeOriginalSettlement: original.observeOriginalSettlement,
+      });
+      externalConversation = source;
+      return source;
+    } catch {return;}
+  };
   const createRootExternalImages = (options:RootExternalHeadlessImageOptions) => {
     try {
       if (externalImages) return externalImages.options === options ? externalImages.source : undefined;
@@ -439,7 +496,7 @@ export function composeHeadlessHostAutomation(options: HeadlessHostAutomationOpt
     } catch {return;}
   };
   registerOriginalHeadlessHostAssembly(assembly, {documents: host.documents, hostIncarnationId: host.hostIncarnationId,
-    admission, originals, createInAppSource, createRootInAppSource, createRootExternalQuestions,createRootExternalImages,createRootToolEntry,
+    admission, originals, createInAppSource, createRootInAppSource, createRootExternalQuestions,createRootExternalImages,createRootExternalConversation,createRootToolEntry,
     isCurrent: () => fixed() && physicalCurrent(), stopAdmission: assembly.stopAdmission,
     connectRoot(current) {
       if (rootConnected || typeof current !== "function" || types.isProxy(current)) throw unavailable();

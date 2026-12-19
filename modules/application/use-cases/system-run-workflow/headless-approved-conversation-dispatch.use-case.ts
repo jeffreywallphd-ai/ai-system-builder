@@ -34,6 +34,16 @@ export class HeadlessApprovedConversationDispatchUseCase {
   }) {}
 
   public async execute(input: unknown, grant: Grant) {
+    return this.dispatch(input, grant, "dispatch");
+  }
+
+  /** Exact original reservation observation without starting, acquiring or
+   * minting a new conversation handle. Used while the original is still held. */
+  public async observeExisting(input: unknown, grant: Grant) {
+    return this.dispatch(input, grant, "observe");
+  }
+
+  private async dispatch(input: unknown, grant: Grant, mode: "observe" | "dispatch") {
     const decoded = parse(input);
     if (!decoded) return invalid;
     const { key, text, ...prepared } = decoded;
@@ -58,7 +68,8 @@ export class HeadlessApprovedConversationDispatchUseCase {
       const reservation = { scope, key, fingerprint, isCurrent: current } as const;
       const observed = await this.dependencies.reservations.reserve({ ...reservation, mode: "observe" });
       if (observed.kind === "reserved") return unconfirmed;
-      if (observed.kind !== "absent") return await allowed(canObserve) && current() ? observed : denied;
+      if (observed.kind !== "absent" || mode === "observe")
+        return await allowed(canObserve) && current() ? observed : denied;
       if (!await allowed(canDispatch) || !current()) return denied;
       const admission = await this.dependencies.reservations.reserve({ ...reservation, mode: "dispatch" });
       if (admission.kind === "absent") return unconfirmed;

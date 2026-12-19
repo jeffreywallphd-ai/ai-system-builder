@@ -148,3 +148,5 @@ The protected context request carries the approved execution-plan, composition-p
 ## Original delegated Submit support
 
 Use the original private Submit factory and lower conversation capability for chat lifetime tracking. Register before effects, retain application/native/control work after an admitted reply, observe only cached closure, refuse unknown selected fallback and keep existing approval/disclosure fences. Root/shared broker activation, native/restart and parent qualification remain separate; follow ADR-0047 and the canonical Headless threat model.
+
+Paired Desktop and Managed send first observe the exact original reservation. A new send uses the private Root approved-turn frame and the existing shared lane. Keep ordinary and in-app discovery intact. A current exact replay can read the confirmed handle while original native work is held. Follow the original dispatch, delivery and cached settlement fences independently.

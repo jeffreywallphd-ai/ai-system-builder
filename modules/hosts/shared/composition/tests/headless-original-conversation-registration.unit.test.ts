@@ -15,8 +15,11 @@ import {composeDesktopWorkspaceAuthorization} from "../../../desktop/composition
 import {composeManagedHeadlessConversation} from "../../../server/composition/composeManagedHeadlessConversation";
 import {composeHeadlessConversationRegistration} from "../headlessConversationInvocation";
 import type {OrganizationRequestContext} from "../../../../contracts/organization";
+import {composeHeadlessHostAutomation} from "../composeHeadlessHostAutomation";
+import {captureOriginalHeadlessHostAssembly} from "../originalModelInvocationScope";
+import {hostAutomationFixture} from "./headless-host-automation.fixture";
 
-type Mode="original"|"legacy"|"missing"|"declined"|"async-retain"|"async-factory"|"changed-factory";
+type Mode="root"|"original"|"legacy"|"missing"|"declined"|"async-retain"|"async-factory"|"changed-factory";
 async function fixture(managed:boolean,mode:Mode="original") {
   const f=originalDelegatedConversationFixture({allowLegacy:mode==="legacy"});
   const platform=createInMemoryStructuredDocumentStore(),now="2026-12-09T00:00:00.000Z";let sequence=0;
@@ -34,9 +37,11 @@ async function fixture(managed:boolean,mode:Mode="original") {
   let context:OrganizationRequestContext|undefined={organizationId:identity.organizationId,principalId:identity.principalId,requestId:"request.original"};
   const fingerprint=(value:string)=>createHmac("sha256","synthetic-public-test-key").update(value).digest("hex");
   const sessions=f.memory.ports.sessionRepository;
-  const workflow={async prepare(){return {ok:true as const,value:{profile:{profileId:"builtin.workflow.conversation@1.0.0",
+  let preparedReads = 0, deniedRead = 0;
+  const workflow={async prepare(){const snapshot = ++preparedReads === deniedRead ? "snapshot.changed" : input.snapshotRevision;
+    return {ok:true as const,value:{profile:{profileId:"builtin.workflow.conversation@1.0.0",
     source:{kind:"reviewed-execution-plan" as const,sourceId:input.planId,sourceRevision:input.planRevision},
-    title:"Controlled conversation" as const,availability:"available" as const,blockers:[]},snapshotRevision:input.snapshotRevision,
+    title:"Controlled conversation" as const,availability:"available" as const,blockers:[]},snapshotRevision:snapshot,
     approvedSessionIds:[input.sessionId],actions:[]}};}};
   const retained:HeadlessAutomationInvocation<unknown>[]=[];
   const retainOriginalInvocation=(invocation:HeadlessAutomationInvocation<unknown>)=>{
@@ -47,7 +52,24 @@ async function fixture(managed:boolean,mode:Mode="original") {
   };
   if(mode==="missing")Object.defineProperty(f.useCase,"prepareOriginalDelegatedConversationInvocation",{value:undefined});
   if(mode==="async-factory")Object.defineProperty(f.useCase,"prepareOriginalDelegatedConversationInvocation",{value:async()=>undefined});
-  const selected=mode==="legacy"?{}:{retainOriginalInvocation};
+  const assembly = mode === "root" ? (() => {
+    const base = hostAutomationFixture(platform);
+    Object.defineProperty(base.options.host, "hostIncarnationId", {value: hostIncarnationId});
+    return composeHeadlessHostAutomation({...base.options, catalog: {managed, enablePlanReview: true, enableConversation: false,
+      async forward() { assert.fail("Paired conversation must use only the captured private forward."); } }});
+  })() : undefined;
+  const boundRoot = assembly && captureOriginalHeadlessHostAssembly({headlessHostAutomation:{assembly,registeredClientId}},platform);
+  boundRoot?.bindOriginalOwners({isCurrent:()=>hostOpen,async observeOriginalSettlement(){return true;}});
+  const rootConversation = boundRoot?.createRootExternalConversation();
+  if (mode === "root") assert.ok(assembly && boundRoot && rootConversation);
+  let afterRootDelivery = async () => {};
+  const observedRoot = rootConversation && Object.freeze({...rootConversation, async run(...args: Parameters<typeof rootConversation.run>) {
+    const result = await rootConversation.run(...args);
+    if (result.ok) await afterRootDelivery();
+    return result;
+  }});
+  const selected=mode==="legacy"?{}:observedRoot && boundRoot ? {rootConversation:observedRoot,
+    retainOriginalInvocation: boundRoot.originals.retainOriginalInvocation.bind(boundRoot.originals)} : {retainOriginalInvocation};
   const registration={purpose:"agent" as const,organizationId:identity.organizationId,principalId:identity.principalId,
     registeredClientId,isCurrent:()=>callerOpen};
   const grant={...registration,conversation:true as const,operations:[],workspaceIds:[workspaceId] as const};
@@ -58,15 +80,96 @@ async function fixture(managed:boolean,mode:Mode="original") {
   const desktopHost=!managed?composeDesktopHeadlessConversation({hostIncarnationId,identity,platformDocuments:platform,rootDirectory,workspaces,
     authorization:composeDesktopWorkspaceAuthorization({documents:platform,localIdentity:identity}),workflows:workflow,sessions,submit:f.useCase,
     readRole,isOpen:()=>hostOpen,...selected}):undefined;
-  const execute=()=>managedHost?managedHost.execute(input,registration,()=>callerOpen):desktopHost!.execute(input,
+  const execute=(request=input)=>managedHost?managedHost.execute(request,registration,()=>callerOpen):desktopHost!.execute(request,
     {grant,currentGrant:async()=>callerOpen?grant:undefined,fingerprint});
-  return {...f,retained,execute,input,async drain(){await (managedHost??desktopHost!).drain();},
+  return {...f,retained,execute,input,hostIncarnationId,assembly,rootConversation,registeredClientId,identity,
+    async drain(){await (managedHost??desktopHost!).drain();},
+    denyPrepareInsideRoot(){deniedRead=preparedReads+2;},
+    withdrawAtRootDelivery(){afterRootDelivery=async () => {
+      await waitFor(() => f.calls.invoke === 1);
+      const member = await repositories.memberships.readMembership(identity);
+      assert.ok(member);
+      await repositories.memberships.saveMembership({...member,status:"suspended"});
+    };},
     expire(){callerOpen=false;context=undefined;},stop(){hostOpen=false;(managedHost??desktopHost!).stopAdmission();}};
 }
 async function waitFor(check:()=>boolean){for(let n=0;n<100&&!check();n++)await new Promise<void>(r=>setImmediate(r));assert.ok(check());}
 
 for(const managed of [false,true]) {
   const label=managed?"Managed":"Desktop";
+  test(`${label} paired approved turns keep the shared original Root lane and passive replay`, async () => {
+    const f = await fixture(managed, "root");
+    const shared = f.assembly, external = f.rootConversation;
+    assert.ok(shared && external);
+    const tool = "aisb_send_approved_turn";
+    assert.equal(shared.broker.listTools().some(row => row.name === tool), false);
+    assert.equal(shared.broker.describe({toolNames:[tool],guideIds:[]}), undefined);
+    const unrelated = await shared.broker.call({name: tool, argumentsJson: JSON.stringify({...f.input,hostIncarnationId:f.hostIncarnationId})},
+      {signal:new AbortController().signal,isCurrent:()=>true});
+    assert.equal(unrelated.kind, "not-dispatched");
+    assert.equal(f.calls.invoke, 0);
+    f.state.runtimeWait = conversationGate();
+    try {
+      assert.deepEqual(await f.execute({...f.input,snapshotRevision:"snapshot.stale"}), {ok:false,code:"headless.forbidden"});
+      const result = await f.execute();
+      assert.equal(result.ok, true, JSON.stringify(result));
+      await waitFor(()=>f.calls.invoke===1);
+      assert.equal(await external.observeOriginalSettlement(), false);
+      assert.deepEqual(await f.execute(), result, "The exact existing handle can replay during original native work.");
+      assert.deepEqual(await f.execute({...f.input,text:"Different synthetic question"}), {ok:false,code:"headless.idempotency-conflict"});
+      assert.equal((await f.execute({...f.input,key:"08e81b45-1ab5-4cb0-9a68-2313c5aa9fcd"})).ok,false);
+      assert.equal(f.calls.invoke, 1);
+      const other = await shared.admission.acquire({organizationId:f.identity.organizationId,principalId:f.identity.principalId,
+        workspaceId:f.input.workspaceId,registeredClientId:f.registeredClientId,hostIncarnationId:f.hostIncarnationId,
+        automationId:"5e711266-0193-4c27-98b5-fe6bd4289660",isCurrent:()=>true});
+      assert.equal(other.kind,"busy");
+      f.expire();
+      assert.equal((await f.execute()).ok,false,"Withdrawn delivery cannot read the same handle.");
+      assert.equal(await external.observeOriginalSettlement(),false,"Withdrawal does not release original native custody.");
+    } finally {
+      f.state.runtimeWait.release();
+      f.state.physical = true;
+      await f.drain();
+      assert.equal(await external.observeOriginalSettlement(), true);
+      external.closeAdmission();
+    }
+  });
+  test(`${label} a definite refusal after Root entry retires only the empty original frame`, async () => {
+    const f = await fixture(managed, "root");
+    const external = f.rootConversation;
+    assert.ok(external);
+    try {
+      f.denyPrepareInsideRoot();
+      assert.deepEqual(await f.execute(), {ok:false,code:"headless.forbidden"});
+      assert.equal(f.calls.prepare + f.calls.invoke + f.calls.ordinary, 0);
+      assert.equal(await external.observeOriginalSettlement(),true);
+      const next = await f.execute();
+      assert.equal(next.ok,true,"A known empty frame leaves the same key available for a newly authorized turn.");
+      await waitFor(() => f.calls.invoke === 1);
+    } finally {
+      f.state.physical = true;
+      await f.drain();
+      external.closeAdmission();
+    }
+  });
+  test(`${label} workspace withdrawal before Root delivery suppresses the admitted handle`, async () => {
+    const f = await fixture(managed, "root");
+    const external = f.rootConversation;
+    assert.ok(external);
+    f.state.runtimeWait = conversationGate();
+    f.withdrawAtRootDelivery();
+    try {
+      assert.deepEqual(await f.execute(), {ok:false,code:"headless.forbidden"});
+      assert.equal(f.calls.invoke,1);
+      assert.equal(await external.observeOriginalSettlement(),false);
+      assert.equal((await f.execute()).ok,false);
+    } finally {
+      f.state.runtimeWait.release();
+      f.state.physical = true;
+      await f.drain();
+      external.closeAdmission();
+    }
+  });
   test(`${label} registers actual original submit before effects and retains native work after reply/background close`,async()=>{
     const f=await fixture(managed);f.state.runtimeWait=conversationGate();
     const response=await f.execute();assert.equal(response.ok,true);await waitFor(()=>f.calls.invoke===1);

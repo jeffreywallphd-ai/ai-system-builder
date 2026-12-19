@@ -3173,7 +3173,9 @@ export function composeServerHost(
         }),
       };
 
+      const rootConversation = sharedHeadlessAutomation?.createRootExternalConversation();
       if (messageKeys && managedDocuments && contexts && options.managedHeadlessAgent && !hostRetired &&
+          (!sharedHeadlessAutomation || rootConversation) &&
           typeof pythonRuntimeFoundation.runtimePort.startTaskWithoutInstalling === "function" &&
           typeof pythonRuntimeFoundation.supervisor.startWithoutInstalling === "function") {
         const runtimeOwner = pythonRuntimeFoundation.runtimePort;
@@ -3205,7 +3207,8 @@ export function composeServerHost(
         const membershipReader = createStructuredOrganizationRepositories(managedDocuments).memberships;
         const readMembership = membershipReader.readMembership.bind(membershipReader);
         managedConversations = composeManagedHeadlessConversation({ hostIncarnationId, platform: managedDocuments,
-          ...(sharedHeadlessAutomation ? {retainOriginalInvocation: sharedHeadlessAutomation.originals.retainOriginalInvocation.bind(sharedHeadlessAutomation.originals)} : {}),
+          ...(sharedHeadlessAutomation && rootConversation ? {rootConversation,
+            retainOriginalInvocation: sharedHeadlessAutomation.originals.retainOriginalInvocation.bind(sharedHeadlessAutomation.originals)} : {}),
           rootDirectory: registerOptions.storageRootDirectory, placement: options.managedHeadlessAgent.placement,
           contexts, keys: messageKeys, getWorkflowMetadata: () => workflowReadOwners?.metadata,
           isHostCurrent: () => { try { if (hostRetired || sharedHeadlessAutomation && !sharedHeadlessAutomation.isCurrent()) return false; taskReconciler.assertAccepting(); return true; } catch { return false; } },
