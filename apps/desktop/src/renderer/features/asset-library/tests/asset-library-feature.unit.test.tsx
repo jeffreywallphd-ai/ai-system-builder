@@ -895,6 +895,36 @@ describe("AssetLibraryFeature", () => {
     );
   });
 
+  it("labels each filter select independently of its adjacent help", async () => {
+    const client = createClient();
+    const { container } = await render(client);
+    const selects = Array.from(container.querySelectorAll<HTMLSelectElement>(".asset-library-toolbar select"));
+    const captions = ["Type", "Family", "Status", "Source", "Pack", "Layer", "Category"];
+    const reads = (client.listAssetDefinitions as any).mock.calls.length;
+    assert.equal(selects.length, captions.length);
+    assert.equal(new Set(selects.map((select) => select.id)).size, captions.length);
+
+    for (const [index, select] of selects.entries()) {
+      const caption = captions[index]!;
+      const label = select.labels?.[0];
+      assert.ok(label);
+      assert.equal(select.labels?.length, 1);
+      assert.equal(label.htmlFor, select.id);
+      assert.equal(label.control, select);
+      assert.equal(label.textContent, caption);
+      const help = label.parentElement?.querySelector<HTMLButtonElement>(".ui-glossary-hint__button");
+      assert.ok(help);
+      assert.equal(help.closest("label"), null);
+      const initialValue = select.value;
+      await act(async () => { help.click(); });
+      assert.equal(help.getAttribute("aria-expanded"), "true");
+      await act(async () => { help.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+      assert.equal(help.getAttribute("aria-expanded"), "false");
+      assert.equal(select.value, initialValue);
+    }
+    assert.equal((client.listAssetDefinitions as any).mock.calls.length, reads);
+  });
+
   it("keeps Search assets stable while help and native search operate independently", async () => {
     const client = createClient();
     const { container } = await render(client);

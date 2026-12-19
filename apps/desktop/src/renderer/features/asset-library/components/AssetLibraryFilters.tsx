@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { GlossaryHint, TermWithHint } from "../../../../../../../modules/ui/shared";
+import { GlossaryHint } from "../../../../../../../modules/ui/shared";
 import type { AssetLibraryBuiltInFilter } from "../../../../../../../modules/ui/shared/asset-library";
 import type {
   AssetLibraryFilterValue,
@@ -98,6 +98,7 @@ export function AssetLibraryFilters({
   isRefreshing,
 }: AssetLibraryFiltersProps) {
   const searchId = useId();
+  const filtersId = useId();
   return (
     <form
       className="asset-library-toolbar"
@@ -119,11 +120,13 @@ export function AssetLibraryFilters({
         />
       </div>
 
-      <label className="ui-stack ui-stack--sm">
-        <span className="ui-label">
-          <TermWithHint termId="assetTypeFilter">Type</TermWithHint>
+      <div className="ui-stack ui-stack--sm">
+        <span className="ui-label ui-glossary-term">
+          <label htmlFor={`${filtersId}-type`}>Type</label>
+          <GlossaryHint termId="assetTypeFilter" />
         </span>
         <select
+          id={`${filtersId}-type`}
           className="ui-input"
           value={filters.assetType}
           onChange={(event) => onAssetTypeChange(event.currentTarget.value)}
@@ -135,13 +138,15 @@ export function AssetLibraryFilters({
             </option>
           ))}
         </select>
-      </label>
+      </div>
 
-      <label className="ui-stack ui-stack--sm">
-        <span className="ui-label">
-          <TermWithHint termId="assetFamilyFilter">Family</TermWithHint>
+      <div className="ui-stack ui-stack--sm">
+        <span className="ui-label ui-glossary-term">
+          <label htmlFor={`${filtersId}-family`}>Family</label>
+          <GlossaryHint termId="assetFamilyFilter" />
         </span>
         <select
+          id={`${filtersId}-family`}
           className="ui-input"
           value={filters.assetFamily}
           onChange={(event) => onAssetFamilyChange(event.currentTarget.value)}
@@ -153,13 +158,15 @@ export function AssetLibraryFilters({
             </option>
           ))}
         </select>
-      </label>
+      </div>
 
-      <label className="ui-stack ui-stack--sm">
-        <span className="ui-label">
-          <TermWithHint termId="assetStatusFilter">Status</TermWithHint>
+      <div className="ui-stack ui-stack--sm">
+        <span className="ui-label ui-glossary-term">
+          <label htmlFor={`${filtersId}-status`}>Status</label>
+          <GlossaryHint termId="assetStatusFilter" />
         </span>
         <select
+          id={`${filtersId}-status`}
           className="ui-input"
           value={filters.lifecycleStatus}
           onChange={(event) =>
@@ -173,13 +180,15 @@ export function AssetLibraryFilters({
             </option>
           ))}
         </select>
-      </label>
+      </div>
 
-      <label className="ui-stack ui-stack--sm">
-        <span className="ui-label">
-          <TermWithHint termId="assetSourceFilter">Source</TermWithHint>
+      <div className="ui-stack ui-stack--sm">
+        <span className="ui-label ui-glossary-term">
+          <label htmlFor={`${filtersId}-source`}>Source</label>
+          <GlossaryHint termId="assetSourceFilter" />
         </span>
         <select
+          id={`${filtersId}-source`}
           className="ui-input"
           value={filters.builtIn}
           onChange={(event) =>
@@ -192,13 +201,15 @@ export function AssetLibraryFilters({
           <option value="built-in">Built-in</option>
           <option value="custom">Custom</option>
         </select>
-      </label>
+      </div>
 
-      <label className="ui-stack ui-stack--sm">
-        <span className="ui-label">
-          <TermWithHint termId="assetPackFilter">Pack</TermWithHint>
+      <div className="ui-stack ui-stack--sm">
+        <span className="ui-label ui-glossary-term">
+          <label htmlFor={`${filtersId}-pack`}>Pack</label>
+          <GlossaryHint termId="assetPackFilter" />
         </span>
         <select
+          id={`${filtersId}-pack`}
           className="ui-input"
           value={filters.packId}
           onChange={(event) => onPackIdChange(event.currentTarget.value)}
@@ -207,13 +218,15 @@ export function AssetLibraryFilters({
           <option value="system.foundation">System Foundation</option>
           <option value="custom">Custom assets</option>
         </select>
-      </label>
+      </div>
 
-      <label className="ui-stack ui-stack--sm">
-        <span className="ui-label">
-          <TermWithHint termId="assetLayerFilter">Layer</TermWithHint>
+      <div className="ui-stack ui-stack--sm">
+        <span className="ui-label ui-glossary-term">
+          <label htmlFor={`${filtersId}-layer`}>Layer</label>
+          <GlossaryHint termId="assetLayerFilter" />
         </span>
         <select
+          id={`${filtersId}-layer`}
           className="ui-input"
           value={filters.sourceLayer}
           onChange={(event) => onSourceLayerChange(event.currentTarget.value)}
@@ -225,13 +238,15 @@ export function AssetLibraryFilters({
             </option>
           ))}
         </select>
-      </label>
+      </div>
 
-      <label className="ui-stack ui-stack--sm">
-        <span className="ui-label">
-          <TermWithHint termId="assetCategoryFilter">Category</TermWithHint>
+      <div className="ui-stack ui-stack--sm">
+        <span className="ui-label ui-glossary-term">
+          <label htmlFor={`${filtersId}-category`}>Category</label>
+          <GlossaryHint termId="assetCategoryFilter" />
         </span>
         <select
+          id={`${filtersId}-category`}
           className="ui-input"
           value={filters.categoryId}
           onChange={(event) => onCategoryIdChange(event.currentTarget.value)}
@@ -243,7 +258,7 @@ export function AssetLibraryFilters({
             </option>
           ))}
         </select>
-      </label>
+      </div>
 
       <button
         className="ui-button asset-library-toolbar__refresh"
