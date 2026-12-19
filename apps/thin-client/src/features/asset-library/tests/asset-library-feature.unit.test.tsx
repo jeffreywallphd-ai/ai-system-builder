@@ -269,7 +269,10 @@ describe("thin-client AssetLibraryFeature", () => {
     mountedContainer = undefined;
   });
 
-  async function render(client: AssetLibraryClient = createClient()) {
+  async function render(
+    client: AssetLibraryClient = createClient(),
+    onCustomizeDefinition?: (definition: AssetLibraryDefinitionCard) => void,
+  ) {
     const container = document.createElement("div");
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -278,7 +281,11 @@ describe("thin-client AssetLibraryFeature", () => {
 
     await act(async () => {
       root.render(
-        <AssetLibraryFeature client={client} workspaceId={TEST_WORKSPACE_ID} />,
+        <AssetLibraryFeature
+          client={client}
+          workspaceId={TEST_WORKSPACE_ID}
+          onCustomizeDefinition={onCustomizeDefinition}
+        />,
       );
     });
     await flush();
@@ -335,6 +342,122 @@ describe("thin-client AssetLibraryFeature", () => {
 
     expect(document.body.querySelector("[role='dialog']")).toBe(null);
     expect(document.activeElement).toBe(cardButton);
+  });
+
+  it("keeps the current search while navigating views without opening a detail or mutating data", async () => {
+    let finishFirst!: (value: unknown) => void;
+    const held = new Promise((resolve) => { finishFirst = resolve; });
+    const definitionsRead = queuedListResults(
+      Array.from({ length: 6 }, () => ({ ok: true, value: { items: [card] } })),
+    );
+    const resourcesRead = queuedListResults([
+      held,
+      { ok: true, value: { items: [resourceViewCard] } },
+    ]);
+    const { container, client } = await render(createClient({
+      listAssetDefinitions: definitionsRead,
+      listAssetResourceBackedViews: resourcesRead,
+    }));
+    const input = container.querySelector<HTMLInputElement>('input[type="search"]');
+    assert.ok(input);
+    await setInputValue(input, " o ");
+    await flush();
+    const list = container.querySelector('[role="tablist"][aria-label="Asset Library views"]');
+    assert.ok(list);
+    const [definitions, resources] = list.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    const checkActive = (active: HTMLButtonElement, other: HTMLButtonElement) => {
+      assert.equal(container.querySelector<HTMLInputElement>('input[type="search"]')?.value, " o ");
+      const panel = container.querySelector('[role="tabpanel"]');
+      assert.ok(panel);
+      assert.equal(active.getAttribute("aria-selected"), "true");
+      assert.equal(other.tabIndex, -1);
+      assert.equal(active.tabIndex, 0);
+      assert.equal(document.activeElement, active);
+      assert.equal(active.getAttribute("aria-controls"), panel.id);
+      assert.equal(panel.getAttribute("aria-labelledby"), active.id);
+    };
+    const move = async (from: HTMLButtonElement, key: string) => {
+      await act(async () => {
+        const event = new window.KeyboardEvent("keydown", { bubbles: true, cancelable: true, key });
+        from.dispatchEvent(event);
+        assert.equal(event.defaultPrevented, true);
+      });
+      await flush();
+    };
+
+    definitions.focus();
+    checkActive(definitions, resources);
+    await move(definitions, "ArrowRight");
+    checkActive(resources, definitions);
+    await move(resources, "Home");
+    checkActive(definitions, resources);
+    assert.equal(resourcesRead.mock.calls.length, 1);
+    await act(async () => {
+      finishFirst({
+        ok: true,
+        value: {
+          items: [{ ...resourceViewCard, displayName: "Earlier resource" }],
+          diagnostics: [{ severity: "warning", code: "previous", message: "Earlier response" }],
+        },
+      });
+      await held;
+    });
+    await flush();
+    checkActive(definitions, resources);
+    assert.doesNotMatch(container.textContent ?? "", /Earlier resource|Earlier response/);
+    await move(definitions, "End");
+    assert.ok(container.textContent?.includes(resourceViewCard.displayName));
+    assert.doesNotMatch(container.textContent ?? "", /Earlier resource|Earlier response/);
+    checkActive(resources, definitions);
+    await move(resources, "ArrowLeft");
+    checkActive(definitions, resources);
+    const query = { workspaceId: TEST_WORKSPACE_ID, limit: 50 };
+    const viewQuery = {
+      ...query,
+      searchText: "o",
+      assetTypes: undefined,
+      assetFamilies: undefined,
+      lifecycleStatuses: undefined,
+      cursor: undefined,
+    };
+    assert.deepEqual(definitionsRead.mock.calls, [
+      [query],
+      ...Array.from({ length: 5 }, () => [{ ...query, searchText: "o" }]),
+    ]);
+    assert.deepEqual(resourcesRead.mock.calls, [[viewQuery], [viewQuery]]);
+    expect(client.readAssetDefinitionVersion).toHaveBeenCalledTimes(0);
+    expect(client.readAssetDefinition).toHaveBeenCalledTimes(0);
+    expect(client.readAssetResourceBackedView).toHaveBeenCalledTimes(0);
+    expect(client.importExternalRepositoryObjectAsAsset).toHaveBeenCalledTimes(0);
+    expect(client.localizeExternalRepositoryObjectAsAsset).toHaveBeenCalledTimes(0);
+    expect(client.finalizeGeneratedOutputAsAsset).toHaveBeenCalledTimes(0);
+    expect(client.registerResourceBackedViewAsAsset).toHaveBeenCalledTimes(0);
+    assert.equal(container.querySelector('[role="dialog"]'), null);
+  });
+
+  it("describes each Customize action with its own visible name and version", async () => {
+    const later = { ...card, id: "builtin.document@2.0.0", version: "2.0.0" };
+    const onCustomize = testDouble.fn();
+    const { container } = await render(createClient({
+      listAssetDefinitions: testDouble.fn().mockResolvedValue({
+        ok: true, value: { items: [card, later] },
+      }),
+    }), onCustomize);
+    const choices = Array.from(container.querySelectorAll<HTMLButtonElement>(".asset-definition-card__actions button"));
+    assert.equal(choices.length, 2);
+    choices.forEach((button, index) => {
+      const item = [card, later][index];
+      const references = button.getAttribute("aria-describedby")?.split(" ");
+      assert.ok(references);
+      const labels = references.map((id) => document.getElementById(id));
+      assert.ok(labels.every((label) => label && button.closest("article")?.contains(label)));
+      assert.deepEqual(labels.map((node) => node?.textContent), [item.displayName, "v" + item.version]);
+      assert.equal(button.textContent, "Customize");
+    });
+    await act(async () => choices[1].click());
+    expect(onCustomize).toHaveBeenCalledTimes(1);
+    expect(onCustomize).toHaveBeenCalledWith(expect.objectContaining({ id: later.id, version: later.version }));
+    assert.equal(document.body.querySelector('[role="dialog"]'), null);
   });
 
   it("renders resource-backed views in a read-only Resource views tab", async () => {

@@ -291,6 +291,13 @@
   min-block-size: var(--control-height-md);
 }
 
+.asset-library-views > .ui-tabbed-panel__panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 .asset-library-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));

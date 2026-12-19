@@ -27,7 +27,7 @@ export function AssetLibraryPage({ workspaceId }: WorkspaceScopedPageProps) {
     version: string;
   }>();
   return (
-    <section className="ui-stack ui-stack--sm">
+    <section className="assets-page ui-stack ui-stack--sm">
       <PageDashboardHeader
         title="Assets"
         dashboard={

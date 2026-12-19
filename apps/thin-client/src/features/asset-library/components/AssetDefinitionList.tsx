@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { AssetLibraryDefinitionCard } from "../../../../../../modules/ui/shared/asset-library";
 import {
   formatAssetLibraryDate,
@@ -28,6 +29,7 @@ export function AssetDefinitionList({
   onSelectDefinition,
   onCustomizeDefinition,
 }: AssetDefinitionListProps) {
+  const listId = useId();
   if (definitions.length === 0) {
     return (
       <section className="ui-panel asset-library-empty">
@@ -51,7 +53,8 @@ export function AssetDefinitionList({
       className="asset-library-list"
       aria-label="Reusable building blocks"
     >
-      {definitions.map((definition) => {
+      {definitions.map((definition, index) => {
+        const description = `${listId}-${index}`;
         const updatedAt = formatAssetLibraryDate(definition.updatedAt, {
           dateStyle: "medium",
         });
@@ -70,7 +73,7 @@ export function AssetDefinitionList({
               onClick={() => onSelectDefinition(definition)}
             >
               <span className="asset-definition-card__header">
-                <span className="asset-definition-card__title">
+                <span className="asset-definition-card__title" id={`${description}-name`}>
                   {definition.displayName}
                 </span>
                 <span
@@ -95,7 +98,7 @@ export function AssetDefinitionList({
                 <span>{getAssetLibraryTypeLabel(definition)}</span>
                 <span>{getAssetLibraryFamilyLabel(definition)}</span>
                 <span>{getAssetLibraryLifecycleStatusLabel(definition)}</span>
-                <span>v{definition.version}</span>
+                <span id={`${description}-version`}>v{definition.version}</span>
               </span>
               {updatedAt ? (
                 <span className="asset-definition-card__updated">
@@ -108,6 +111,7 @@ export function AssetDefinitionList({
                 <button
                   type="button"
                   className="ui-button ui-button--outline"
+                  aria-describedby={`${description}-name ${description}-version`}
                   onClick={() => onCustomizeDefinition(definition)}
                 >
                   Customize
