@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-19T10:05:12Z`
+- Updated: `2026-12-19T10:23:07Z`
 
 ## Objective
 
@@ -338,9 +338,9 @@ Restyle the whole authoring journey from asset selection to publishing. Show onl
 
 Task counts show implementation tracking. Technical qualification remains separate.
 
-- **Browse and author assets**: 1 of 4 tasks complete
+- **Browse and author assets**: 2 of 4 tasks complete
   - Browse definitions and resources (`asset-browse`): complete
-  - Inspect before importing (`package-trust`): planned
+  - Inspect before importing (`package-trust`): complete
   - Edit and review saved work (`asset-studio`): planned
   - Customize an exact base (`customizations`): planned
 - **Edit one layer at a time**: 0 of 4 tasks complete

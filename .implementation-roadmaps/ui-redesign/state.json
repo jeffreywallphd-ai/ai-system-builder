@@ -861,6 +861,39 @@
         "reviewDigest": "b9f233529ff222c11115d68e841badf511773fb4c3aee806f7fb0fcb84d11182",
         "workId": "ui-redesign-asset-browse"
       }
+    },
+    {
+      "areas": [
+        "Starter download, package inspection, identity and trust information",
+        "Installed packages, operation status, activation, disable and rollback"
+      ],
+      "chunkId": "package-trust",
+      "completedAt": "2026-12-19T10:23:07Z",
+      "criteriaIds": [
+        "assets",
+        "security-authoring"
+      ],
+      "documentation": [
+        "Updated the shared UI and styling guidance for the ordered package review and installed package controls."
+      ],
+      "feedbackAddressed": [],
+      "id": "build-systems-package-trust",
+      "incrementId": "build-systems",
+      "summary": "Import Assets now shows the package identity and eligibility alongside its review controls. Both clients keep the existing installation and activation decisions separate.",
+      "tests": [
+        "6 scoped checks passed. Related tests covered 145 cases across 7 files.",
+        "Offline Chrome covered 48 Desktop and Managed journeys and 480 states, including 12 forced-color journeys. All 160 Light and Dark geometry pairs matched. No page errors or outbound requests were observed.",
+        "The installed list recovered after a synthetic refusal. The browser verified that approving every capability could not make an ineligible package eligible. A new selection started without consent and required both requested capabilities before one simulated installation request.",
+        "The simulated installation was denied. An invalid replacement cleared the old package details and approvals. The four existing Activate, Disable and Rollback controls remained associated with their own installed records.",
+        "Two earlier browser attempts stopped before Desktop rendered. The corrected synthetic bridge provides the required resource-view methods and refuses any call to them. The final run used the same application source.",
+        "The fixture used synthetic packages. It did not install software, execute submitted code or qualify a live host."
+      ],
+      "title": "Inspect before importing",
+      "workProof": {
+        "receiptDigest": "9d7c951cf23e520e5d4cbabc1c1d87df5a5c08b926e67042ea14b84b73517909",
+        "reviewDigest": "9d1f8188a35c25c5f7f670ed51584d4bf8ed633864d607ae9b13539f36d2d964",
+        "workId": "ui-redesign-package-trust"
+      }
     }
   ],
   "completion": null,
@@ -1719,6 +1752,13 @@
       "recordedAt": "2026-12-19T10:05:12Z",
       "sequence": 75,
       "taskCompletionDigest": "499ae07047f9a8b5d1c57f56187898a4ef3e277911c07770d2c7d9057411c7ed",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "e60b5c3ce61264591b9e53d64e8ab16dac8ba6f5288c44f771ddb788e9813ccd",
+      "recordedAt": "2026-12-19T10:23:07Z",
+      "sequence": 76,
+      "taskCompletionDigest": "ebd94b4d0d992df52d2e4b3ce3511557da599f6e07351f359adc56158c2ed833",
       "type": "chunk-recorded"
     }
   ],
@@ -2859,7 +2899,8 @@
       "allowPendingQualification": false,
       "completedAt": null,
       "completedChunks": [
-        "asset-browse"
+        "asset-browse",
+        "package-trust"
       ],
       "deliverables": [
         "Browse definitions and resources (Browse and author assets). Exercise packs, exact search, help, filters, paging, safe descriptors and detail. Check sparse results, late detail and read-only bases.",
@@ -3497,5 +3538,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-19T10:05:12Z"
+  "updatedAt": "2026-12-19T10:23:07Z"
 }
