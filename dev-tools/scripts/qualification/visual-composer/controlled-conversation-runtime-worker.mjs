@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdir, lstat, open, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
+import {setTimeout as wait} from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { createControlledDatasetResult, validateControlledDatasetRequest } from "./controlled-dataset-preparation.mjs";
 
@@ -23,6 +24,85 @@ export function controlledRuntimeReadyLine(nonce, endpoint) {
       !Number.isInteger(endpoint.port) || endpoint.port < 1024 || endpoint.port > 65535)
     throw new Error("Controlled runtime ownership proof is unavailable.");
   return `AISB_OWNED_RUNTIME_READY_V1 ${nonce} ${endpoint.host}:${endpoint.port}\n`;
+}
+
+const ORIGINAL_TYPES = new Map([
+  ["conversation-text-generation", {purpose: "conversation", version: "original-conversation-completion-v1"}],
+  ["ensure-model-download", {purpose: "download", version: "original-model-download-completion-v1"}],
+]);
+const ORIGINAL_TOKEN = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+
+// The fixed qualification worker owns the synthetic continuation and settlement.
+// Public legacy task reads cannot adopt these private original sessions.
+export function createControlledOriginalTasks(runtime, execute) {
+  const owners = new Map();
+  const executions = new Set();
+  const shutdown = new AbortController();
+  const unavailable = () => new Error("The controlled original task is unavailable.");
+  return {
+    has: requestId => owners.has(requestId),
+    count: () => owners.size,
+    activeCount: () => executions.size,
+    custodyCount: () => [...owners.values()].filter(owner => !owner.released).length,
+    start(request) {
+      const {originalCompletion: selection, requestId, taskType, metadata} = request;
+      const type = ORIGINAL_TYPES.get(taskType), workspaceId = metadata?.workspaceId;
+      if (shutdown.signal.aborted || !type || typeof requestId !== "string" || !SAFE_REQUEST_ID.test(requestId) ||
+          requestId === "." || requestId === ".." ||
+          typeof workspaceId !== "string" || workspaceId.length < 1 || workspaceId.length > 128 ||
+          !selection || typeof selection !== "object" || Array.isArray(selection) ||
+          Object.keys(selection).length !== 4 || selection.version !== type.version ||
+          selection.runtimeId !== runtime.runtimeId || selection.workerStartedAt !== runtime.workerStartedAt ||
+          typeof selection.token !== "string" || !ORIGINAL_TOKEN.test(selection.token) ||
+          owners.has(requestId) || owners.size >= MAX_TASKS) throw unavailable();
+      const binding = {version: type.version, token: selection.token, ...runtime, requestId, workspaceId};
+      const replyMetadata = {workspaceId, runtimeId: runtime.runtimeId};
+      const startedAt = new Date().toISOString();
+      const running = {requestId, taskType, status: "running", metadata: replyMetadata, startedAt, updatedAt: startedAt};
+      const owner = {binding, purpose: type.purpose, status: running, settled: false, released: false, terminalRead: false};
+      owners.set(requestId, owner);
+      const execution = Promise.resolve().then(() => {
+        if (!shutdown.signal.aborted) return execute(request, shutdown.signal);
+      }).then(task => {
+        if (!shutdown.signal.aborted) owner.status = {...task, metadata: replyMetadata};
+      }, () => {
+        const completedAt = new Date().toISOString();
+        owner.status = {...running, status: "failed", updatedAt: completedAt, completedAt,
+          error: {code: "controlled_task_failed", message: "Controlled fixture failed."}};
+      }).finally(() => {
+        owner.settled = true;
+        executions.delete(execution);
+      });
+      executions.add(execution);
+      return {...running, accepted: true};
+    },
+    observe(requestId, purpose, operation, request) {
+      const owner = owners.get(requestId);
+      if (shutdown.signal.aborted || !owner || owner.purpose !== purpose || !request ||
+          typeof request !== "object" || Array.isArray(request) || typeof request.release !== "boolean" ||
+          Object.keys(request).length !== Object.keys(owner.binding).length + 1 ||
+          Object.entries(owner.binding).some(([key, value]) => request[key] !== value) ||
+          (operation !== "completion" && request.release)) throw unavailable();
+      if (operation === "read") {
+        if (owner.settled) owner.terminalRead = true;
+        return owner.status;
+      }
+      if (operation === "cancel") {
+        // The synthetic task starts in its original running frame. Cancel cannot
+        // assert that this already-entered continuation has been interrupted.
+        const {taskType, status, metadata} = owner.status;
+        return {requestId, taskType, status, metadata, cancelled: false, message: "Controlled task is still owned."};
+      }
+      if (operation !== "completion") throw unavailable();
+      if (request.release && owner.settled && owner.terminalRead) owner.released = true;
+      return {...owner.binding, settled: owner.settled, released: owner.released};
+    },
+    async stop() {
+      shutdown.abort();
+      await Promise.allSettled(executions);
+      owners.clear();
+    },
+  };
 }
 
 export function createControlledConversationRuntimeWorker(options) {
@@ -50,11 +130,19 @@ export function createControlledConversationRuntimeWorker(options) {
 
   const tasks = new Map();
   const pending = new Map();
+  const originalRuntime = Object.freeze({runtimeId: "python-sidecar", workerStartedAt: new Date().toISOString()});
+  const original = scenario === "headless-conversation" ? createControlledOriginalTasks(originalRuntime, async (body, signal) => {
+    if (body.taskType === "conversation-text-generation") {
+      if (body.payload?.selectedModelId !== CONTROLLED_MODEL_ID) throw new Error("Unowned fixture model.");
+      await wait(5_000, undefined, {signal});
+    }
+    return createCompletedTask(body, options.modelCacheRoot);
+  }) : undefined;
   const datasetAdmissions = new Set();
   const admissionCompletions = new Map();
   const datasetExecutions = new Set();
   let stopped = false;
-  const server = createServer(async (request, response) => {
+  const handleRequest = async (request, response) => {
     try {
       if (!isAuthorized(request.headers.authorization, token)) {
         return sendJson(response, 401, {
@@ -72,6 +160,7 @@ export function createControlledConversationRuntimeWorker(options) {
             runtimeId: "python-sidecar",
             status: "ready",
             version: "qualification-1",
+            ...(original ? {workerStartedAt: originalRuntime.workerStartedAt} : {}),
           },
         });
       }
@@ -85,6 +174,8 @@ export function createControlledConversationRuntimeWorker(options) {
             "model-status",
             "unload-model",
             ...(options.modelCacheRoot ? ["ensure-model-download"] : []),
+            ...(original ? ["conversation-text-generation.original-completion-v1"] : []),
+            ...(original && options.modelCacheRoot ? ["ensure-model-download.original-completion-v1"] : []),
             ...(scenario === "dataset-profile" ? ["dataset-preparation.offload-v1"] : []),
             ...(scenario === "structured-output-controls" ? ["dataset-preparation.constrained-json"] : []),
           ],
@@ -95,11 +186,11 @@ export function createControlledConversationRuntimeWorker(options) {
       if (request.method === "GET" && url.pathname === "/models/status") {
         return sendJson(response, 200, {
           loadedModels: [],
-          activeTaskCount: pending.size,
+          activeTaskCount: pending.size + (original?.custodyCount() ?? 0),
         });
       }
       if (request.method === "POST" && url.pathname === "/models/unload") {
-        if (pending.size || datasetAdmissions.size || datasetExecutions.size) return sendJson(response, 409, { error: { code: "model_unload_blocked", message: "Owned tasks are active; unload is unavailable." } });
+        if (pending.size || datasetAdmissions.size || datasetExecutions.size || original?.custodyCount()) return sendJson(response, 409, { error: { code: "model_unload_blocked", message: "Owned tasks are active; unload is unavailable." } });
         return sendJson(response, 200, {
           unloadedModels: [],
           activeTaskCount: 0,
@@ -107,10 +198,18 @@ export function createControlledConversationRuntimeWorker(options) {
       }
       if (request.method === "POST" && url.pathname === "/tasks/start") {
         if (stopped) return sendJson(response, 503, { error: { code: "runtime.stopping", message: "Runtime admission is closed." } });
-        const body = await readJsonBody(request);
+        const body = await readJsonBody(request, MAX_REQUEST_BYTES, original ? "original-start" : undefined);
         if (stopped) return sendJson(response, 503, { error: { code: "runtime.stopping", message: "Runtime admission is closed." } });
         if (!SAFE_REQUEST_ID.test(body?.requestId ?? "")) throw new Error("invalid bounded task identity");
-        if (tasks.has(body.requestId) || datasetAdmissions.has(body.requestId) || tasks.size + datasetAdmissions.size >= MAX_TASKS) return sendJson(response, 409, {error:{code:"runtime.duplicate-task",message:"The task identity is already owned or capacity is full."}});
+        if (tasks.has(body.requestId) || datasetAdmissions.has(body.requestId) || original?.has(body.requestId) ||
+            tasks.size + datasetAdmissions.size + (original?.count() ?? 0) >= MAX_TASKS)
+          return sendJson(response, 409, {error:{code:"runtime.duplicate-task",message:"The task identity is already owned or capacity is full."}});
+        if (original && Object.hasOwn(body, "originalCompletion")) {
+          if (body.taskType === "ensure-model-download") validateControlledDownload(body.payload, options.modelCacheRoot);
+          if (body.taskType === "conversation-text-generation" && body.payload?.selectedModelId !== CONTROLLED_MODEL_ID)
+            throw new Error("Unowned fixture model.");
+          return sendJson(response, 200, original.start(body));
+        }
         datasetAdmissions.add(body.requestId);
         let admissionDone;
         admissionCompletions.set(body.requestId, new Promise(resolve => { admissionDone = resolve; }));
@@ -208,6 +307,11 @@ export function createControlledConversationRuntimeWorker(options) {
           datasetAdmissions.delete(body.requestId); admissionCompletions.delete(body.requestId); admissionDone();
         }
       }
+      const originalMatch = /^\/tasks\/([A-Za-z0-9._:-]{1,128})\/(conversation|download)\/(read|cancel|completion)$/.exec(url.pathname);
+      if (original && request.method === "POST" && originalMatch) {
+        const body = await readJsonBody(request, 4096, "original");
+        return sendJson(response, 200, original.observe(originalMatch[1], originalMatch[2], originalMatch[3], body));
+      }
       const taskMatch = /^\/tasks\/([A-Za-z0-9._:-]{1,128})$/.exec(
         url.pathname,
       );
@@ -259,9 +363,11 @@ export function createControlledConversationRuntimeWorker(options) {
         },
       });
     }
-  });
+  };
+  const server = createServer(handleRequest);
 
   return {
+    handleRequest,
     async start() {
       await new Promise((resolve, reject) => {
         server.once("error", reject);
@@ -282,6 +388,7 @@ export function createControlledConversationRuntimeWorker(options) {
       pending.clear();
       server.closeAllConnections();
       await Promise.allSettled([...admissionCompletions.values(), ...datasetExecutions]);
+      await original?.stop();
       if (!server.listening) return;
       server.closeAllConnections();
       await new Promise((resolve, reject) => {
@@ -393,19 +500,27 @@ async function createUnlinkedDirectoryTree(absolutePath) {
   return realpath(directory);
 }
 
-async function readJsonBody(request) {
+export async function readJsonBody(request, limit = MAX_REQUEST_BYTES, originalMode) {
   const chunks = [];
   let total = 0;
   for await (const chunk of request) {
     total += chunk.length;
-    if (total > MAX_REQUEST_BYTES) {
+    if (total > limit) {
       const error = new Error("request too large");
       error.code = "request-too-large";
       throw error;
     }
     chunks.push(chunk);
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  const bytes = Buffer.concat(chunks);
+  const value = JSON.parse(bytes.toString("utf8"));
+  if (originalMode === "original" || (originalMode === "original-start" && value && Object.hasOwn(value, "originalCompletion"))) {
+    // The original client emits compact JSON. Check its exact UTF-8 bytes so
+    // duplicate or disguised members cannot disappear during parsing.
+    const text = new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(bytes);
+    if (JSON.stringify(value) !== text) throw new Error("The controlled original request is invalid.");
+  }
+  return value;
 }
 
 function isAuthorized(header, token) {

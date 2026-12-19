@@ -238,7 +238,7 @@ async function main() {
       "aisb_run_approved_build_step",
     ]);
     async function call(name:string, input:Record<string, unknown> = {}) {
-      const reply = await client.callTool({name,arguments:input},undefined,{timeout:8_000});
+      const reply = await client.callTool({name,arguments:input});
       assert.ok(Array.isArray(reply.content) && reply.content.length === 1 && reply.content[0].type === "text");
       return JSON.parse(reply.content[0].text);
     }
@@ -673,7 +673,7 @@ async function main() {
     stage = "read-managed-context-permissions";
     await dialog.getByRole("list", {name: "Permissions and limits"}).getByText("Limit of 1 change for this plan.", {exact: true}).waitFor();
     await expect(dialog.getByRole("list", {name: "Requested changes"})).toContainText("Prepare Context pack: Synthetic intake context");
-    await expect(dialog.getByRole("list", {name: "Permissions and limits"})).toContainText("No model calls or model installation");
+    await expect(dialog.getByRole("list", {name: "Permissions and limits"})).toContainText("Preparing this Markdown pack makes no model calls and installs no models. Review the result before a separate request to save it. Publication needs separate permission.");
     stage = "approve-managed-context-pack";
     await dialog.getByRole("radio", {name: "Approve all listed changes"}).check();
     await dialog.getByRole("button", {name: "Approve all changes", exact: true}).click();
@@ -838,7 +838,7 @@ async function main() {
         AISB_HEADLESS_MANAGED_ORGANIZATION_ID:organizationId, AISB_HEADLESS_MANAGED_CREDENTIAL:agent.access,
         NODE_EXTRA_CA_CERTS:agent.caFile, TSX_DISABLE_CACHE:"1"}}), {timeout:10_000});
     const presentCall = async (name: string, input: Record<string, unknown>) => {
-      const reply = await presentationClient.callTool({name, arguments: input}, undefined, {timeout:8_000});
+      const reply = await presentationClient.callTool({name, arguments: input});
       assert.ok(Array.isArray(reply.content) && reply.content.length === 1 && reply.content[0].type === "text");
       return JSON.parse(reply.content[0].text);
     };

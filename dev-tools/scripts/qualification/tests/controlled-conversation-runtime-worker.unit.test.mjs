@@ -6,8 +6,9 @@ import path from "node:path";
 import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 import {fileURLToPath} from "node:url";
+import {Readable} from "node:stream";
 
-import { createControlledConversationRuntimeWorker, controlledRuntimeReadyLine } from "../visual-composer/controlled-conversation-runtime-worker.mjs";
+import { createControlledConversationRuntimeWorker, createControlledOriginalTasks, controlledRuntimeReadyLine, readJsonBody } from "../visual-composer/controlled-conversation-runtime-worker.mjs";
 
 test("malformed inherited launch proof exits without leaving a listening fixture process", async () => {
   await assert.rejects(promisify(execFile)(process.execPath,
@@ -259,4 +260,180 @@ test("controlled download denies unavailable capability and redirected cache anc
       } finally { await worker.stop(); }
     }
   } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("offline controlled original ownership binds both fixed families to one continuation", async () => {
+  const runtime = {runtimeId: "python-sidecar", workerStartedAt: "2026-12-18T20:00:00.000Z"};
+  for (const [taskType, purpose, version] of [
+    ["ensure-model-download", "download", "original-model-download-completion-v1"],
+    ["conversation-text-generation", "conversation", "original-conversation-completion-v1"],
+  ]) {
+    const requestId = "original.synthetic";
+    const workspaceId = "workspace.synthetic";
+    const selection = {version, token: "fdb7f142-8d83-4b38-9e4f-a0bdcf292801", ...runtime};
+    const binding = {...selection, requestId, workspaceId};
+    const request = {requestId, taskType, metadata: {workspaceId}, originalCompletion: selection};
+    let finish;
+    const held = new Promise(resolve => {finish = resolve;});
+    let entries = 0;
+    const owner = createControlledOriginalTasks(runtime, async input => {
+      assert.equal(input, request);
+      entries++;
+      await held;
+      return {requestId, taskType, status: "succeeded", data: {synthetic: true}};
+    });
+    const observe = (operation, fields = {}) => owner.observe(requestId, purpose, operation, {...binding, release: false, ...fields});
+    for (const requestId of [123, [request.requestId], {toString: () => request.requestId}]) {
+      assert.throws(() => owner.start({...request, requestId}));
+    }
+    assert.equal(owner.count(), 0);
+    assert.throws(() => owner.start({...request, originalCompletion: {...selection, workerStartedAt: "foreign"}}));
+    assert.equal(owner.count(), 0);
+    const start = owner.start(request);
+    assert.equal(start.accepted, true);
+    assert.equal(start.status, "running");
+    assert.deepEqual(start.metadata, {workspaceId, runtimeId: runtime.runtimeId});
+    assert.equal(owner.custodyCount(), 1);
+    assert.equal(Object.hasOwn(start, "originalCompletion"), false);
+    assert.throws(() => owner.start(request));
+    assert.equal(owner.activeCount(), 1);
+    assert.throws(() => owner.observe(requestId, purpose === "download" ? "conversation" : "download", "read", {...binding, release: false}));
+    for (const fields of [{token: "foreign"}, {workspaceId: "workspace.foreign"}, {requestId: "foreign"},
+      {version: "foreign"}, {workerStartedAt: "foreign"}, {extra: false}]) assert.throws(() => observe("read", fields));
+    assert.throws(() => observe("read", {release: true}));
+    assert.deepEqual(observe("completion", {release: true}), {...binding, settled: false, released: false});
+    assert.equal(observe("cancel").cancelled, false);
+    assert.equal(observe("read").status, "running");
+    finish();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(entries, 1);
+    assert.equal(owner.activeCount(), 0);
+    assert.deepEqual(observe("completion", {release: true}), {...binding, settled: true, released: false});
+    assert.deepEqual(observe("read").data, {synthetic: true});
+    assert.deepEqual(observe("completion"), {...binding, settled: true, released: false});
+    assert.equal(owner.activeCount(), 0);
+    assert.equal(owner.custodyCount(), 1);
+    assert.deepEqual(observe("completion", {release: true}), {...binding, settled: true, released: true});
+    assert.equal(owner.custodyCount(), 0);
+    await owner.stop();
+    assert.equal(owner.count(), 0);
+    assert.throws(() => observe("read"));
+    assert.throws(() => owner.start(request));
+  }
+});
+
+test("offline controlled original failure and stop retain their own boundaries", async () => {
+  const runtime = {runtimeId: "python-sidecar", workerStartedAt: "2026-12-18T20:00:00.000Z"};
+  const requestId = "original.failed", taskType = "conversation-text-generation", workspaceId = "workspace.synthetic";
+  const selection = {version: "original-conversation-completion-v1", token: "fdb7f142-8d83-4b38-9e4f-a0bdcf292801", ...runtime};
+  const request = {requestId, taskType, metadata: {workspaceId}, originalCompletion: selection};
+  const owner = createControlledOriginalTasks(runtime, () => {throw new Error("private synthetic error");});
+  owner.start(request);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(owner.observe(requestId, "conversation", "read", {...selection, requestId, workspaceId, release: false}).error,
+    {code: "controlled_task_failed", message: "Controlled fixture failed."});
+  await owner.stop();
+  let stopped = false;
+  const awaiting = createControlledOriginalTasks(runtime, (_input, signal) => new Promise((_, reject) => {
+    signal.addEventListener("abort", () => {stopped = true; reject(new Error("fixture stopped"));}, {once: true});
+  }));
+  awaiting.start(request);
+  await Promise.resolve();
+  await awaiting.stop();
+  assert.equal(stopped, true);
+  assert.equal(awaiting.activeCount(), 0);
+  assert.equal(awaiting.count(), 0);
+  let entered = false;
+  const unissued = createControlledOriginalTasks(runtime, () => {entered = true;});
+  unissued.start(request);
+  await unissued.stop();
+  assert.equal(entered, false);
+});
+
+test("offline controlled original requests require the client's compact UTF-8 JSON", async () => {
+  const decode = (body, mode, limit = 4096) => readJsonBody(Readable.from([Buffer.from(body)]), limit, mode);
+  const start = {requestId: "original.synthetic", originalCompletion: {token: "synthetic"}};
+  const observe = {requestId: start.requestId, release: false};
+  assert.deepEqual(await decode(JSON.stringify(start), "original-start"), start);
+  assert.deepEqual(await decode(JSON.stringify(observe), "original"), observe);
+  for (const [text, mode] of [
+    ['{"requestId":"foreign","requestId":"original.synthetic","originalCompletion":{"token":"synthetic"}}', "original-start"],
+    ['{"requestId":"original.synthetic","originalCompletion":{"token":"foreign","token":"synthetic"}}', "original-start"],
+    ['{"requestId":"foreign","requestId":"original.synthetic","release":false}', "original"],
+    [JSON.stringify(observe, null, 2), "original"],
+  ]) await assert.rejects(decode(text, mode));
+  const invalidUtf8 = Buffer.concat([Buffer.from('{"requestId":"'), Buffer.from([0xff]), Buffer.from('","release":false}')]);
+  await assert.rejects(decode(invalidUtf8, "original"));
+  await assert.rejects(decode(JSON.stringify(observe), "original", 8), {code: "request-too-large"});
+
+  const legacy = '{"requestId":"old","requestId":"original.synthetic"}';
+  assert.deepEqual(await decode(legacy, "original-start"), {requestId: start.requestId});
+  assert.deepEqual(await decode(legacy), {requestId: start.requestId});
+});
+
+test("offline controlled original status and unload retain custody through terminal read and exact release", {timeout: 10_000}, async () => {
+  const token = "a".repeat(64);
+  const worker = createControlledConversationRuntimeWorker({port: 0, token, scenario: "headless-conversation"});
+  async function request(method, url, body) {
+    const input = Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body), "utf8")]);
+    Object.assign(input, {method, url, headers: {authorization: `Bearer ${token}`}});
+    let status, payload;
+    await worker.handleRequest(input, {writeHead(code) {status = code;}, end(text) {payload = JSON.parse(text);}});
+    assert.ok(Number.isSafeInteger(status));
+    return {status, payload};
+  }
+  const assertCustody = async held => {
+    const status = await request("GET", "/models/status");
+    assert.deepEqual(status, {status: 200, payload: {loadedModels: [], activeTaskCount: held ? 1 : 0}});
+    const unload = await request("POST", "/models/unload");
+    if (held) {
+      assert.equal(unload.status, 409);
+      assert.equal(unload.payload.error.code, "model_unload_blocked");
+    } else assert.deepEqual(unload, {status: 200, payload: {unloadedModels: [], activeTaskCount: 0}});
+  };
+
+  try {
+    await assertCustody(false);
+    const health = await request("GET", "/health");
+    assert.equal(health.status, 200);
+    const {runtimeId, workerStartedAt} = health.payload.status;
+    const requestId = "original.synthetic-custody", workspaceId = "workspace.synthetic";
+    const selection = {version: "original-conversation-completion-v1", runtimeId, workerStartedAt,
+      token: "11111111-1111-4111-8111-111111111111"};
+    const binding = {...selection, requestId, workspaceId};
+    const start = await request("POST", "/tasks/start", {requestId, taskType: "conversation-text-generation",
+      metadata: {workspaceId}, originalCompletion: selection,
+      payload: {selectedModelId: "qualification/controlled-chat", messages: [{role: "user", content: "Synthetic custody"}]}});
+    assert.equal(start.status, 200);
+    assert.equal(start.payload.accepted, true);
+    await assertCustody(true);
+
+    const endpoint = `/tasks/${requestId}/conversation`;
+    let completion;
+    for (let attempt = 0; attempt < 120; attempt++) {
+      completion = await request("POST", endpoint + "/completion", {...binding, release: false});
+      assert.equal(completion.status, 200);
+      if (completion.payload.settled) break;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.deepEqual(completion, {status: 200, payload: {...binding, settled: true, released: false}});
+    await assertCustody(true);
+    assert.deepEqual(await request("POST", endpoint + "/completion", {...binding, release: true}), completion);
+    await assertCustody(true);
+
+    const terminal = await request("POST", endpoint + "/read", {...binding, release: false});
+    assert.equal(terminal.status, 200);
+    assert.equal(terminal.payload.status, "succeeded");
+    assert.equal(terminal.payload.requestId, requestId);
+    await assertCustody(true);
+    const foreign = await request("POST", endpoint + "/completion",
+      {...binding, token: "22222222-2222-4222-8222-222222222222", release: true});
+    assert.equal(foreign.status, 400);
+    await assertCustody(true);
+    assert.deepEqual(await request("POST", endpoint + "/completion", {...binding, release: true}),
+      {status: 200, payload: {...binding, settled: true, released: true}});
+    await assertCustody(false);
+  } finally {
+    await worker.stop();
+  }
 });
