@@ -827,6 +827,40 @@
         "reviewDigest": "b9a30493af41bef7dead0eb3eceb194ecbdb42a7d1e374d61248c29c39d79ed3",
         "workId": "ui-redesign-image-results"
       }
+    },
+    {
+      "areas": [
+        "Asset Library search, seven filters, Help, read-only information and version selection",
+        "Explicit validation, resource review and cancellation of a stacked confirmation"
+      ],
+      "chunkId": "asset-browse",
+      "completedAt": "2026-12-19T10:05:12Z",
+      "criteriaIds": [
+        "assets",
+        "security-authoring"
+      ],
+      "documentation": [
+        "Updated the shared styling guide, styling decision and Desktop styling context for Assets and the two existing dialog types."
+      ],
+      "feedbackAddressed": [],
+      "id": "build-systems-asset-browse",
+      "incrementId": "build-systems",
+      "summary": "Both clients now use the selected palette across Asset filters, cards, details and confirmations. Keyboard users can move between Definitions and Resource views, inspect a specific version and return to the control that opened it.",
+      "tests": [
+        "11 scoped checks passed. Related tests covered 122 cases across 11 files.",
+        "Offline Chrome covered 48 Desktop and Managed journeys and 480 states, including 12 forced-color journeys. All 160 Light and Dark geometry pairs matched. No page errors or outbound requests were observed.",
+        "Both clients request up to 50 items. The mounted tests returned continuation cursors for definitions and resources. Refresh repeated the same filtered Definitions request without a cursor. Neither client currently displays a Next or Load More button.",
+        "The separate client checks exercised 16 synthetic list reads across both hosts and both collections. They covered a temporary refusal, explicit retry with the same cursor, cursor exhaustion and a fresh first-page read.",
+        "Escape returned from the confirmation to its action and then to the original resource. Validation kept its button visible and focused. The tests performed no actual registration or import.",
+        "All 120 title readings and 240 Close icon readings met the tested contrast thresholds in ordinary Light and Dark.",
+        "Coverage is local to the tested renderers and adapters. Installed hosts, services, permissions and full increment qualification remain separate."
+      ],
+      "title": "Browse definitions and resources",
+      "workProof": {
+        "receiptDigest": "567c6b706a38133869e4621409bf50072e488adc03e62d865e6ebc250c1cf6ac",
+        "reviewDigest": "b9f233529ff222c11115d68e841badf511773fb4c3aee806f7fb0fcb84d11182",
+        "workId": "ui-redesign-asset-browse"
+      }
     }
   ],
   "completion": null,
@@ -1679,6 +1713,13 @@
       "sequence": 74,
       "storyTaskRevisionDigest": "d35fd0b7b0ff11e167603d7b745936ddb95b71febc4f8a7449faf86c5506e9a2",
       "type": "story-tasks-assigned"
+    },
+    {
+      "eventFingerprint": "5fe8f9acd29e0cfed52dba4d44d256536f61d414775cb514d3f92c83fbc26b62",
+      "recordedAt": "2026-12-19T10:05:12Z",
+      "sequence": 75,
+      "taskCompletionDigest": "499ae07047f9a8b5d1c57f56187898a4ef3e277911c07770d2c7d9057411c7ed",
+      "type": "chunk-recorded"
     }
   ],
   "increments": [
@@ -2817,7 +2858,9 @@
       ],
       "allowPendingQualification": false,
       "completedAt": null,
-      "completedChunks": [],
+      "completedChunks": [
+        "asset-browse"
+      ],
       "deliverables": [
         "Browse definitions and resources (Browse and author assets). Exercise packs, exact search, help, filters, paging, safe descriptors and detail. Check sparse results, late detail and read-only bases.",
         "Inspect before importing (Browse and author assets). Exercise the starter download, package selection, issues, provenance and capability review. Keep explicit installation distinct from trust and reject malformed or denied packages.",
@@ -3454,5 +3497,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-19T00:50:14Z"
+  "updatedAt": "2026-12-19T10:05:12Z"
 }
