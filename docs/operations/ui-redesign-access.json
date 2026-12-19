@@ -122,6 +122,10 @@
       "scope": "Local ingestion. Check that multiple selections and the native input keep their identity on an appearance change. Confirm transfer begins only through the existing user action."
     },
     {
+      "source": "dev-tools/scripts/qualification/visual-composer/e2e/packaged-desktop-headless.e2e.spec.ts",
+      "scope": "Desktop pairing and conversation tests. Check focus on the owned window during pairing, restart recovery and the admission of an approved conversation. Keep test observations limited to known stages and outcomes."
+    },
+    {
       "source": "apps/desktop/src/renderer/tests/page-section-loading.unit.test.tsx",
       "scope": "Desktop Settings. The initial categories are Hugging Face, AI assistant and Models. Runtime loads after expansion. Inspect the exact definition calls and untouched installation-status read."
     },
