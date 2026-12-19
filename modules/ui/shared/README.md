@@ -182,9 +182,15 @@ no execution or save permission.
   Keep system records and immutable revision state behind its client interface;
   both desktop and thin-client surfaces must use the workspace-scoped exact
   composer catalog and the same draft, validation, history, and save semantics.
-  The shared Design surface has a collapsible Layouts bar, a wide full-hierarchy
-  Canvas, and a details sidebar with fitted Properties, Styling, and Layers
-  tabs. Configure identity, Collapse, breadcrumbs, protected-node actions,
+  The shared Design surface has a collapsible Layouts bar, a Canvas, and a
+  details sidebar with Properties, Styling, and Layers tabs. Classic starts
+  with the full hierarchy. Redesigned focuses the current visual layer and
+  its contents. The breadcrumb returns to a parent, and Show full canvas
+  restores the overview. Keep the two display choices local to the mounted
+  editor. In Redesigned, structural, unplaced or missing definitions fall
+  back to the original overview without discarding the active focus choice.
+  Keep focus and keyboard order inside the visible branch of the Canvas and
+  preserve access to other branches in Layers. Configure identity, Collapse, breadcrumbs, protected-node actions,
   Connections mode, immediate local layout selection, and recursive preview are
   shared UI rather than host-specific reconstructions. Layout choices load only
   after the Layouts bar is opened. States regions start collapsed. Only the

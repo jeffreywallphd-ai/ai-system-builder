@@ -1474,3 +1474,198 @@ body:has(.system-publish-confirmation) > #root {
     overflow-wrap: anywhere;
   }
 }
+
+/* Focus is a projection of the selected visual layer. The Layers tree still
+   contains the rest of the composition, including hidden siblings. */
+.ui-shell[data-ui-theme] .system-composer--click {
+  min-inline-size: 0;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click :is(.system-composer__breadcrumbs, .system-composer__layout-bar) {
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__breadcrumbs {
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__breadcrumbs li {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__link-control {
+  min-block-size: var(--control-height-sm);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--space-2xs) var(--space-xs);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__link-control[aria-current] {
+  color: var(--color-text-primary);
+  font-weight: 650;
+  background: var(--color-bg-hover);
+  border-radius: var(--radius-sm);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__layout-bar {
+  margin-block: 0;
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__layout-bar-toggle {
+  padding-inline: 0;
+  border: 0;
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__panel {
+  padding: clamp(0.75rem, 1.5vw, 1.25rem);
+  border-color: var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__panel--details[data-collapsed="true"] {
+  padding: var(--space-2xs);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__panel-heading {
+  padding-block-end: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__panel-heading p {
+  max-inline-size: 64ch;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__canvas {
+  padding: var(--space-xs);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__canvas-node {
+  min-inline-size: 0;
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__canvas-node[data-selected="true"] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__canvas-node-heading {
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__canvas-node-select {
+  flex: 1 1 min(100%, 12rem);
+  flex-wrap: wrap;
+  min-block-size: var(--control-height-sm);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .system-composer--click :is(.system-composer__canvas-node-heading, .system-composer__tree) small {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__flat-control,
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__tree [role="treeitem"] {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__tree {
+  padding: var(--space-2xs);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__tree [role="treeitem"] {
+  min-block-size: var(--control-height-sm);
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__sidebar-tabs {
+  overflow: visible;
+  grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr));
+}
+
+.ui-shell[data-ui-theme] .system-composer--click .system-composer__sidebar-tabs .ui-tabbed-panel__tab {
+  min-block-size: var(--control-height-sm);
+  padding-inline: var(--space-2xs);
+  white-space: normal;
+  overflow-wrap: normal;
+  overflow: visible;
+}
+
+.ui-shell[data-ui-theme] .system-composer--click :is(.system-composer__tree [role="treeitem"], .system-composer__tree-toggle, .system-composer__canvas-node-select):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__sidebar-tabs > .ui-tabbed-panel__tab {
+    background: var(--color-bg-panel);
+    border-color: var(--color-border);
+  }
+
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__sidebar-tabs > .ui-tabbed-panel__tab:is(:hover, .ui-tabbed-panel__tab--active) {
+    color: var(--color-accent);
+    background: var(--color-bg-hover);
+    border-color: currentColor;
+  }
+
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__sidebar-tabs > .ui-tabbed-panel__tab--active::after {
+    box-shadow: none;
+  }
+
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__flat-control:disabled {
+    opacity: 1;
+    border-color: var(--color-border-soft);
+    color: var(--color-text-muted);
+    background: var(--color-bg-subtle);
+  }
+}
+
+@media (max-width: 36rem) {
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__layout-bar-toggle {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--space-2xs);
+  }
+
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__layout-bar-toggle > small {
+    grid-column: 1 / -1;
+  }
+
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__canvas-node-heading {
+    flex-wrap: nowrap;
+  }
+
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__canvas-node-select {
+    flex-basis: auto;
+  }
+
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__panel {
+    padding: var(--space-xs);
+  }
+
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__tree ul {
+    padding-inline-start: var(--space-xs);
+  }
+
+  .ui-shell[data-ui-theme] .system-composer--click .system-composer__sidebar-tabs .ui-tabbed-panel__tab {
+    font-size: var(--font-size-xs);
+    padding-inline: var(--space-2xs);
+  }
+}

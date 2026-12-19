@@ -98,6 +98,10 @@
       "scope": "System management. Distinguish an unavailable list from an empty one, ignore late replies and retain exact row commands and workspace authority."
     },
     {
+      "source": "modules/ui/shared/system-builder/tests/SystemComposerStructureEditor.interaction.ui.test.tsx",
+      "scope": "Composer Layers. Check the selected branch, complete hierarchy, parent path, keyboard focus and fallback with the original draft and edit actions."
+    },
+    {
       "source": "apps/desktop/src/renderer/features/asset-library/tests/asset-library-feature.unit.test.tsx",
       "scope": "Assets. Exercise the two keyboard views, exact list request counts and links from Customize to each definition and version."
     },
@@ -2759,10 +2763,10 @@
         "SystemComposerStructureEditor.button[type=button](aria-pressed,disabled,onClick=setFocusMode)": 1,
         "SystemComposerStructureEditor.div[role=group]": 2,
         "SystemComposerStructureEditor.button[type=button](aria-expanded,onClick)": 1,
-        "SystemComposerStructureEditor.button[type=button](onClick=onSelect)": 1,
+        "SystemComposerStructureEditor.button[type=button](aria-current,onClick=onSelect)": 1,
         "SystemComposerStructureEditor.button[type=button](aria-expanded,onClick=toggleLayouts)": 1,
         "SystemComposerStructureEditor.SystemLayoutGallery(disabled,onSelect=onSelectLayout)": 1,
-        "SystemComposerStructureEditor.CanvasNode(onAddElement=openAssetPicker,onEditForm=onEditForm,onRequestRemove=requestAssetRemoval,onSelect=onSelect)": 1,
+        "SystemComposerStructureEditor.CanvasNode(onAddElement=openAssetPicker,onEditForm=onEditForm,onRequestRemove=requestAssetRemoval,onSelect=selectOnCanvas)": 1,
         "SystemComposerStructureEditor.div[role=tablist]": 1,
         "SystemComposerStructureEditor.button[type=button][role=tab](aria-selected,onClick=setSidebarTab,onKeyDown=handleDetailsTabKeyDown)": 1,
         "SystemComposerStructureEditor.button[type=button](aria-expanded,onClick=setDetailsCollapsed)": 1,

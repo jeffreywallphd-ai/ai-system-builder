@@ -1,4 +1,5 @@
 import {
+  useContext,
   useDeferredValue,
   useEffect,
   useId,
@@ -25,6 +26,7 @@ import {
   type ApplicationIconName,
 } from "../components/ApplicationIcon";
 import { EmptyState } from "../components/EmptyState";
+import { InterfaceVersionContext } from "../components/InterfaceVersionControl";
 import { LoadingSpinner } from "../components/LoadingSpinner";
 import { ModalDialog } from "../components/ModalDialog";
 import { FoundationAssetPreview } from "../foundation-assets";
@@ -39,6 +41,7 @@ import {
 import {
   groupSystemComposerUnplacedInstances,
   isSystemComposerVisualAsset,
+  isSystemComposerVisualInstance,
   systemComposerAssetForInstance,
 } from "./systemComposerAssetClassification";
 
@@ -219,7 +222,9 @@ export function SystemComposerStructureEditor({
   onUndo,
   onRedo,
 }: SystemComposerStructureEditorProps) {
-  const [focusMode, setFocusMode] = useState(false);
+  const version = useContext(InterfaceVersionContext);
+  const [focusByVersion, setFocusMode] = useState<Partial<Record<typeof version, boolean>>>({});
+  const [pendingCanvasFocus, setPendingCanvasFocus] = useState<string>();
   const [sidebarTab, setSidebarTab] =
     useState<SystemComposerSidebarTab>("properties");
   const [detailsCollapsed, setDetailsCollapsed] = useState(false);
@@ -297,10 +302,11 @@ export function SystemComposerStructureEditor({
     () => flattenVisibleSystemComposerTree(tree, collapsedInstanceIds),
     [collapsedInstanceIds, tree],
   );
+  const placedSelection = flatTree.find(
+    (node) => String(node.instance.instanceId) === selectedInstanceId,
+  );
   const selectedNode =
-    flatTree.find(
-      (node) => String(node.instance.instanceId) === selectedInstanceId,
-    ) ??
+    placedSelection ??
     unplacedInstances
       .filter((instance) => String(instance.instanceId) === selectedInstanceId)
       .map(
@@ -337,15 +343,41 @@ export function SystemComposerStructureEditor({
     () => systemComposerVisualCanvasRoots(tree, catalog),
     [catalog, tree],
   );
-  const selectedVisualNode = selectedNode
-    ? flatTree.find(
-        (node) =>
-          String(node.instance.instanceId) ===
-          String(selectedNode.instance.instanceId),
-      )
+  // Presentation only. Placement, validation and history still operate on the full draft.
+  const selectableLayer = version === "redesigned" && placedSelection &&
+    !isSystemComposerVisualInstance(placedSelection.instance, catalog)
+    ? undefined
+    : placedSelection;
+  const focusMode = focusByVersion[version] ?? (version === "redesigned");
+  const branch = focusMode ? selectableLayer : undefined;
+  const canvasTree = branch ? [branch] : visualCanvasTree;
+  const treeTabStop = version === "redesigned"
+    ? [...breadcrumb].reverse().find(instance =>
+        visibleTreeItems.some(item => item.instance.instanceId === instance.instanceId),
+      )?.instanceId ?? visibleTreeItems[0]?.instance.instanceId
     : undefined;
-  const canvasTree =
-    focusMode && selectedVisualNode ? [selectedVisualNode] : visualCanvasTree;
+
+  function selectOnCanvas(id: string) {
+    if (version === "redesigned" && focusByVersion[version] !== false && id !== selectedInstanceId) {
+      setPendingCanvasFocus(id);
+    }
+    onSelect(id);
+  }
+
+  useEffect(() => {
+    if (!pendingCanvasFocus) return;
+    setPendingCanvasFocus(undefined);
+    const canvas = canvasRef.current;
+    if (
+      !canvas || canvas.closest("[inert]") || !branch ||
+      pendingCanvasFocus !== selectedInstanceId ||
+      canvas.ownerDocument.activeElement !== canvas.ownerDocument.body
+    ) return;
+    // The original child button was unmounted when its branch became the canvas.
+    canvas.querySelector<HTMLButtonElement>(
+      ':scope > .system-composer__canvas-node[data-selected="true"] > .system-composer__canvas-node-heading > .system-composer__canvas-node-select',
+    )?.focus();
+  }, [branch, pendingCanvasFocus, selectedInstanceId]);
   const activeCanvasLayout = definitionForInstance(
     visualCanvasTree[0]?.instance,
     catalog,
@@ -771,13 +803,13 @@ export function SystemComposerStructureEditor({
         <button
           type="button"
           className="system-composer__flat-control"
-          aria-pressed={focusMode}
-          onClick={() => setFocusMode((current) => !current)}
-          disabled={!selectedVisualNode}
+          aria-pressed={!!branch}
+          onClick={() => setFocusMode((current) => ({ ...current, [version]: !focusMode }))}
+          disabled={!selectableLayer}
         >
           <ApplicationIcon name="expand" />
           <span>
-            {focusMode ? "Show full canvas" : "Focus selected branch"}
+            {branch ? "Show full canvas" : "Focus selected branch"}
           </span>
         </button>
         <div
@@ -819,6 +851,7 @@ export function SystemComposerStructureEditor({
                 <button
                   type="button"
                   className="system-composer__link-control"
+                  aria-current={version === "redesigned" && String(instance.instanceId) === selectedInstanceId ? "location" : undefined}
                   onClick={() => onSelect(String(instance.instanceId))}
                 >
                   {instance.displayName ?? String(instance.definitionRef.id)}
@@ -883,10 +916,16 @@ export function SystemComposerStructureEditor({
             <div>
               <h3 ref={canvasHeadingRef} id="composer-canvas-title" tabIndex={-1}>Canvas</h3>
               <p className="ui-text-muted">
-                {activeCanvasLayout?.layoutGeometry
-                  ? `${activeCanvasLayout.displayName} exposes ${activeCanvasLayout.slots.length} fixed named ${activeCanvasLayout.slots.length === 1 ? "region" : "regions"}. `
-                  : ""}
-                Use Add element in the region where the new element belongs.
+                {version === "redesigned" && branch ? (
+                  <>Editing {branch.instance.displayName ?? String(branch.instance.definitionRef.id)}. Use the path above to return to a parent or choose Show full canvas.</>
+                ) : (
+                  <>
+                    {activeCanvasLayout?.layoutGeometry
+                      ? `${activeCanvasLayout.displayName} exposes ${activeCanvasLayout.slots.length} fixed named ${activeCanvasLayout.slots.length === 1 ? "region" : "regions"}. `
+                      : ""}
+                    Use Add element in the region where the new element belongs.
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -899,7 +938,7 @@ export function SystemComposerStructureEditor({
                   catalog={catalog}
                   selectedInstanceId={selectedInstanceId}
                   protectedInstanceIds={protectedInstanceIds}
-                  onSelect={onSelect}
+                  onSelect={selectOnCanvas}
                   onAddElement={openAssetPicker}
                   onRequestRemove={requestAssetRemoval}
                   editableFormIds={editableFormIds}
@@ -1046,6 +1085,7 @@ export function SystemComposerStructureEditor({
                       selectedInstanceId={selectedInstanceId}
                       protectedInstanceIds={protectedInstanceIds}
                       collapsedInstanceIds={collapsedInstanceIds}
+                      treeTabStop={treeTabStop}
                       itemRefs={treeItemRefs.current}
                       onSelect={onSelect}
                       onKeyDown={moveTreeFocus}
@@ -1547,6 +1587,7 @@ export function SystemLayoutGallery({
 
 function TreeNode({
   node,
+  treeTabStop,
   selectedInstanceId,
   protectedInstanceIds,
   collapsedInstanceIds,
@@ -1559,6 +1600,7 @@ function TreeNode({
   readonly selectedInstanceId?: string;
   readonly protectedInstanceIds: ReadonlySet<string>;
   readonly collapsedInstanceIds: ReadonlySet<string>;
+  readonly treeTabStop?: string;
   readonly itemRefs: Map<string, HTMLButtonElement>;
   readonly onSelect: (instanceId: string) => void;
   readonly onKeyDown: (
@@ -1610,7 +1652,9 @@ function TreeNode({
           aria-labelledby={`${childrenId}-label`}
           aria-describedby={`${childrenId}-description${protectedInstanceIds.has(instanceId) ? ` ${childrenId}-required` : ""}`}
           tabIndex={
-            selected || (!selectedInstanceId && node.depth === 1) ? 0 : -1
+            treeTabStop !== undefined
+              ? treeTabStop === instanceId ? 0 : -1
+              : selected || (!selectedInstanceId && node.depth === 1) ? 0 : -1
           }
           onClick={() => onSelect(instanceId)}
           onKeyDown={(event) => onKeyDown(event, node)}
@@ -1640,6 +1684,7 @@ function TreeNode({
               selectedInstanceId={selectedInstanceId}
               protectedInstanceIds={protectedInstanceIds}
               collapsedInstanceIds={collapsedInstanceIds}
+              treeTabStop={treeTabStop}
               itemRefs={itemRefs}
               onSelect={onSelect}
               onKeyDown={onKeyDown}

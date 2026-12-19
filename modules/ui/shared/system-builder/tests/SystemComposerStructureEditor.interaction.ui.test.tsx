@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, useState } from "react";
+import { InterfaceVersionContext } from "../../components/InterfaceVersionControl";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -322,6 +323,137 @@ describe("SystemComposerStructureEditor interactions", () => {
     expect(onRedo).toHaveBeenCalledTimes(1);
     expect(button("Remove asset").disabled).toBe(true);
     expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it("scopes the redesigned canvas without pruning the draft or the keyboard tree", async () => {
+    const system = composerAsset("builtin.system.system", ["application-shell"]);
+    const shell = applicationLayout("builtin.layout.application.standard", ["content"], [["content"]], "single");
+    const page = { ...composerAsset("builtin.shell.page", ["content"]), assetType: "page" as const };
+    const card = composerAsset("builtin.container.card", ["body"]);
+    const field = composerAsset("builtin.form.text-field", []);
+    const names = ["root", "shell", "page", "group", "field", "other", "extra"];
+    const catalog = [system, shell, page, card, field];
+    const draft: SystemComposerDraft = {
+      instances: [
+        instance("root", system.definitionId, "Root"),
+        instance("shell", shell.definitionId, "App"),
+        instance("page", page.definitionId, "Page"),
+        instance("group", card.definitionId, "Address"),
+        instance("field", field.definitionId, "Town"),
+        instance("other", field.definitionId, "Postal code"),
+        instance("extra", page.definitionId, "Other page"),
+        instance("unplaced", card.definitionId, "Unplaced"),
+      ],
+      placements: [
+        placement("root", "application-shell", "shell"),
+        placement("shell", "content", "page"),
+        placement("page", "content", "group"),
+        placement("group", "body", "field"),
+        { ...placement("page", "content", "other"), order: 1 },
+        { ...placement("shell", "content", "extra"), order: 1 },
+      ],
+      bindings: [],
+    };
+    const initial = JSON.stringify(draft);
+    const mutate = vi.fn();
+    const selected = vi.fn();
+    let select!: (id: string) => void;
+    function Editor({ version, unavailable, locked }: {
+      readonly version: "classic" | "redesigned";
+      readonly unavailable?: boolean;
+      readonly locked?: boolean;
+    }) {
+      const [id, setId] = useState("page");
+      select = setId;
+      return (
+        <InterfaceVersionContext.Provider value={version}>
+          <SystemComposerStructureEditor
+            draft={draft}
+            rootInstanceRefs={[{ kind: "asset-instance", id: normalizeAssetId("root") }]}
+            catalog={unavailable ? catalog.filter(asset => asset !== page) : catalog}
+            protectedInstanceIds={new Set(["root", "shell"])}
+            selectedInstanceId={id}
+            propertiesPanel={<p>Edit properties of {id}</p>}
+            stylingPanel={<p>Edit styles of {id}</p>}
+            canUndo canRedo
+            onSelect={next => { selected(next); if (!locked) setId(next); }}
+            onAdd={mutate} onPlace={mutate} onRemove={mutate}
+            onUndo={mutate} onRedo={mutate} onTargetSlotChange={mutate}
+          />
+        </InterfaceVersionContext.Provider>
+      );
+    }
+    const items = () => Array.from(container!.querySelectorAll<HTMLButtonElement>('[role="treeitem"]'));
+    const canvas = () => Array.from(container!.querySelectorAll<HTMLElement>(".system-composer__canvas [data-instance-id]"),
+      node => node.dataset.instanceId);
+    const canvasButton = (id: string) => container!.querySelector<HTMLButtonElement>(
+      `[data-instance-id="${id}"] > .system-composer__canvas-node-heading > .system-composer__canvas-node-select`,
+    )!;
+    const crumbs = () => Array.from(container!.querySelectorAll<HTMLButtonElement>('[aria-label="Selected asset path"] button'));
+    const choose = async (id: string) => {
+      const control = canvasButton(id);
+      control.focus();
+      await click(control);
+      expect(document.activeElement).toBe(canvasButton(id));
+    };
+    render(<Editor version="redesigned" />);
+    expect(canvas()).toEqual(["page", "group", "field", "other"]);
+    expect(container!.textContent).toContain("Edit properties of page");
+    act(() => select("shell"));
+    expect(canvas()).toEqual(names.slice(1));
+    await choose("page");
+    expect(canvas()).toEqual(["page", "group", "field", "other"]);
+    await choose("group");
+    expect(canvas()).toEqual(["group", "field"]);
+    await choose("field");
+    expect(canvas()).toEqual(["field"]);
+    expect(crumbs().map(node => node.textContent)).toEqual(["Root", "App", "Page", "Address", "Town"]);
+    expect(crumbs()[4]?.getAttribute("aria-current")).toBe("location");
+    expect(container!.textContent).toContain("Edit properties of field");
+    await click(button("Styling"));
+    expect(container!.textContent).toContain("Edit styles of field");
+    await click(button("Layers"));
+    expect(items()).toHaveLength(names.length);
+    expect(items().map(node => node.tabIndex)).toEqual([-1, -1, -1, -1, 0, -1, -1]);
+    await fire(items()[4]!, "keydown", { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(items()[3]);
+    expect(items()[3]!.getAttribute("aria-selected")).toBe("true");
+    expect(canvas()).toEqual(["group", "field"]);
+    await fire(items()[3]!, "keydown", { key: "ArrowLeft" });
+    await choose("field");
+    expect(items().filter(node => node.tabIndex === 0)).toEqual([items()[3]]);
+    await click(crumbs()[2]!);
+    expect(canvas()).toEqual(["page", "group", "field", "other"]);
+    await click(button("Show full canvas"));
+    expect(canvas()).toEqual(names.slice(1));
+    await click(button("Focus selected branch"));
+    expect(canvas()).toEqual(["page", "group", "field", "other"]);
+    act(() => root!.render(<Editor version="classic" />));
+    expect(canvas()).toEqual(names.slice(1));
+    act(() => root!.render(<Editor version="redesigned" />));
+    expect(canvas()).toEqual(["page", "group", "field", "other"]);
+    act(() => root!.render(<Editor version="redesigned" locked />));
+    const retained = canvasButton("group");
+    retained.focus();
+    await click(retained);
+    expect(document.activeElement).toBe(retained);
+    expect(canvas()).toEqual(["page", "group", "field", "other"]);
+    act(() => root!.render(<Editor version="redesigned" unavailable />));
+    expect(canvas()).toEqual(names.slice(1));
+    expect(button("Focus selected branch").disabled).toBe(true);
+    act(() => root!.render(<Editor version="redesigned" />));
+    expect(canvas()).toEqual(["page", "group", "field", "other"]);
+    for (const id of ["root", "unplaced", "stale"]) {
+      act(() => select(id));
+      expect(canvas()).toEqual(names.slice(1));
+      expect(button("Focus selected branch").disabled).toBe(true);
+      expect(items().filter(node => node.tabIndex === 0)).toEqual([items()[0]]);
+    }
+    act(() => select("field"));
+    expect(canvas()).toEqual(["field"]);
+    expect(selected.mock.calls).toEqual([["page"], ["group"], ["field"], ["group"], ["field"], ["page"], ["group"]]);
+    expect(JSON.stringify(draft)).toBe(initial);
+    expect(mutate).not.toHaveBeenCalled();
   });
 
   it("renders every nested reference container and keeps all embedded assets visible", () => {

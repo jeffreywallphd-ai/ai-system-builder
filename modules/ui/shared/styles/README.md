@@ -211,6 +211,10 @@ Compose and Publish. Keep the three Compose entries in document order and
 let the Manage list respond to the available panel width, including the open
 sidebar. Keep each column label visible on compact rows and apply the same
 manual palette to the existing preview, Duplicate and Delete dialogs.
+The redesigned Canvas follows the selected visual layer. Keep the full
+hierarchy in Layers, mark the active path in the breadcrumb and show keyboard
+focus inside the visible branch. Preserve the responsive and collapsed panel
+states. Classic retains its original full view and focus command.
 
 Asset card/detail headers wrap their title and source badge when space is tight.
 Badges keep intrinsic width; long titles can break within the available width.
