@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 
 import {
   ASSET_FAMILIES,
@@ -256,6 +256,16 @@ export function AssetStudioWorkspace(props: AssetStudioWorkspaceProps) {
   return <ScopedAssetStudioWorkspace key={scope.key} {...props} presentation={presentation} />;
 }
 
+// Keys belong to this mounted editor only. Keep them out of saved resources.
+function createStudioSession(view?: AssetStudioAssetDraftView) {
+  const editor = createAssetStudioEditorState(view);
+  return {
+    ...editor,
+    resourceKeys: editor.resources.map((_, index) => index),
+    nextResourceKey: editor.resources.length,
+  };
+}
+
 function ScopedAssetStudioWorkspace({
   workspaceId,
   client,
@@ -263,9 +273,9 @@ function ScopedAssetStudioWorkspace({
   presentation,
 }: AssetStudioWorkspaceProps) {
   const titleId = useId(), element = useRef<HTMLElement>(null);
-  const [editor, setEditor] = useState<AssetStudioEditorState>(() =>
-    createAssetStudioEditorState(presentation?.view),
-  );
+  const addBackingResource = useRef<HTMLButtonElement>(null);
+  const movingResource = useRef<number | null>(null);
+  const [editor, setEditor] = useState(() => createStudioSession(presentation?.view));
   const [record, setRecord] = useState<AssetStudioAssetDraftRecord | undefined>(presentation?.view.record);
   const [busy, setBusy] = useState(!presentation && Boolean(initialDraftId));
   const busyRef = useRef(!presentation && Boolean(initialDraftId));
@@ -318,7 +328,7 @@ function ScopedAssetStudioWorkspace({
     setReadFailed(false);
 
     if (!initialDraftId) {
-      setEditor(createAssetStudioEditorState());
+      setEditor(createStudioSession());
       busyRef.current = false;
       setBusy(false);
       return () => {
@@ -338,7 +348,7 @@ function ScopedAssetStudioWorkspace({
       if (!active || !mountedRef.current || !result) return;
       if (result.ok) {
         if (!matchesStudioRecord(result.value.record, { workspaceId, draftId: initialDraftId })) throw new Error("Invalid Studio draft response.");
-        const nextEditor = createAssetStudioEditorState(result.value);
+        const nextEditor = createStudioSession(result.value);
         setEditor(nextEditor);
         setRecord(result.value.record);
       } else { setError(result.error.message); setReadFailed(true); }
@@ -385,6 +395,9 @@ function ScopedAssetStudioWorkspace({
     patch: Partial<AssetImplementationBackingResourceFile>,
   ) => {
     if (presentation) return;
+    if (patch.role && element.current?.querySelector(`[data-resource-index="${index}"] select:focus`)) {
+      movingResource.current = editor.resourceKeys[index];
+    }
     editEpoch.current++;
     setEditor((current) => ({
       ...current,
@@ -411,6 +424,8 @@ function ScopedAssetStudioWorkspace({
     setEditor((current) => ({
       ...current,
       resources: [...current.resources, { ...template }],
+      resourceKeys: [...current.resourceKeys, current.nextResourceKey],
+      nextResourceKey: current.nextResourceKey + 1,
     }));
     setDirty(true);
     dirtyRef.current = true;
@@ -424,6 +439,7 @@ function ScopedAssetStudioWorkspace({
       resources: current.resources.filter(
         (_, resourceIndex) => resourceIndex !== index,
       ),
+      resourceKeys: current.resourceKeys.filter((_, row) => row !== index),
     }));
     setDirty(true);
     dirtyRef.current = true;
@@ -525,8 +541,24 @@ function ScopedAssetStudioWorkspace({
     } finally { endAction(owner); }
   };
 
+  useLayoutEffect(() => {
+    const key = movingResource.current;
+    movingResource.current = null;
+    const root = element.current;
+    if (key === null || presentation || !root ||
+        root.ownerDocument.activeElement !== root.ownerDocument.body) return;
+    // A supporting role changed to a missing primary and its selector unmounted.
+    const index = editor.resourceKeys.indexOf(key);
+    if (index >= 0) {
+      root.querySelector<HTMLInputElement>(`[data-resource-index="${index}"] input`)?.focus();
+    }
+  }, [editor, presentation]);
+
   const coreResource = (role: AssetImplementationBackingResourceRole) =>
     editor.resources.findIndex((resource) => resource.role === role);
+  const structure = coreResource("frontend-structure");
+  const style = coreResource("frontend-style");
+  const logic = coreResource("backend-logic");
 
   return (
     <section
@@ -719,7 +751,8 @@ function ScopedAssetStudioWorkspace({
             title="Frontend structure"
             description="Author the component, page, or other frontend structural logic associated with this asset."
             role="frontend-structure"
-            resourceIndex={coreResource("frontend-structure")}
+            resourceIndex={structure}
+            resourceKey={editor.resourceKeys[structure]}
             resources={editor.resources}
             onAdd={addResource}
             onChange={changeResource}
@@ -729,7 +762,8 @@ function ScopedAssetStudioWorkspace({
             title="Styling logic"
             description="Author CSS or other styling resources used by the frontend structure."
             role="frontend-style"
-            resourceIndex={coreResource("frontend-style")}
+            resourceIndex={style}
+            resourceKey={editor.resourceKeys[style]}
             resources={editor.resources}
             onAdd={addResource}
             onChange={changeResource}
@@ -739,7 +773,8 @@ function ScopedAssetStudioWorkspace({
             title="Backend logic"
             description="Author server-side handlers, adapters, or declarative backend logic required by the asset."
             role="backend-logic"
-            resourceIndex={coreResource("backend-logic")}
+            resourceIndex={logic}
+            resourceKey={editor.resourceKeys[logic]}
             resources={editor.resources}
             onAdd={addResource}
             onChange={changeResource}
@@ -752,9 +787,10 @@ function ScopedAssetStudioWorkspace({
           >
             <div className="ui-stack ui-stack--sm">
               {editor.resources.map((resource, index) =>
-                resource.role === "other" ? (
+                index !== structure && index !== style && index !== logic ? (
                   <ResourceEditor
-                    key={`${index}-${resource.path}`}
+                    key={editor.resourceKeys[index]}
+                    focusAfterRemove={() => addBackingResource.current?.focus()}
                     index={index}
                     resource={resource}
                     onChange={changeResource}
@@ -766,6 +802,7 @@ function ScopedAssetStudioWorkspace({
               <button
                 type="button"
                 className="ui-button ui-button--outline"
+                ref={addBackingResource}
                 onClick={() => addResource("other")}
               >
                 <ApplicationIcon name="add" />
@@ -860,6 +897,7 @@ function ResourceStep({
   description,
   role,
   resourceIndex,
+  resourceKey,
   resources,
   onAdd,
   onChange,
@@ -869,6 +907,7 @@ function ResourceStep({
   readonly description: string;
   readonly role: AssetImplementationBackingResourceRole;
   readonly resourceIndex: number;
+  readonly resourceKey: number | undefined;
   readonly resources: readonly AssetImplementationBackingResourceFile[];
   readonly onAdd: (role: AssetImplementationBackingResourceRole) => void;
   readonly onChange: (
@@ -878,10 +917,25 @@ function ResourceStep({
   readonly onRemove: (index: number) => void;
 }) {
   const resource = resources[resourceIndex];
+  const restoreRemovalFocus = useRef(false);
+  const resourcePath = useRef<HTMLInputElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!restoreRemovalFocus.current) return;
+    restoreRemovalFocus.current = false;
+    // Removing the first file can promote a different file to this role.
+    const target = resourcePath.current ?? addButton.current;
+    if (target && target.ownerDocument.activeElement === target.ownerDocument.body) {
+      target.focus();
+    }
+  }, [resourceKey]);
   return (
     <WorkflowStep title={title} description={description}>
       {resource ? (
         <ResourceEditor
+          key={resourceKey}
+          pathRef={resourcePath}
+          focusAfterRemove={() => { restoreRemovalFocus.current = true; }}
           index={resourceIndex}
           resource={resource}
           onChange={onChange}
@@ -891,6 +945,7 @@ function ResourceStep({
         <button
           type="button"
           className="ui-button ui-button--outline"
+          ref={addButton}
           onClick={() => onAdd(role)}
         >
           <ApplicationIcon name="add" />
@@ -907,6 +962,8 @@ function ResourceEditor({
   onChange,
   onRemove,
   allowRoleChange = false,
+  focusAfterRemove,
+  pathRef,
 }: {
   readonly index: number;
   readonly resource: AssetImplementationBackingResourceFile;
@@ -916,13 +973,19 @@ function ResourceEditor({
   ) => void;
   readonly onRemove: (index: number) => void;
   readonly allowRoleChange?: boolean;
+  readonly focusAfterRemove?: () => void;
+  readonly pathRef?: Ref<HTMLInputElement>;
 }) {
   return (
-    <div className="ui-workflow__subpanel ui-stack ui-stack--sm asset-studio__resource">
+    <div
+      className="ui-workflow__subpanel ui-stack ui-stack--sm asset-studio__resource"
+      data-resource-index={index}
+    >
       <div className="ui-workflow__field-grid">
         <label>
           Resource path
           <input
+            ref={pathRef}
             value={resource.path}
             onChange={(event) =>
               onChange(index, { path: event.currentTarget.value })
@@ -974,7 +1037,11 @@ function ResourceEditor({
       <button
         type="button"
         className="ui-button ui-button--outline"
-        onClick={() => onRemove(index)}
+        onClick={(event) => {
+          const restore = event.currentTarget.ownerDocument.activeElement === event.currentTarget;
+          onRemove(index);
+          if (restore) focusAfterRemove?.();
+        }}
       >
         <ApplicationIcon name="close" />
         <span>Remove resource</span>
@@ -1315,9 +1382,11 @@ function SavedDraftCard({
   readonly disabled: boolean;
   readonly onOpen: () => void;
 }) {
+  const identityId = useId();
+  const revisionId = useId();
   return (
     <article className="ui-card asset-studio__saved-card">
-      <div>
+      <div id={identityId}>
         <span className="ui-badge">{status}</span>
         <h3>{displayName}</h3>
         <p className="ui-text-muted">{identity}</p>
@@ -1331,12 +1400,12 @@ function SavedDraftCard({
           <dt>Backing resources</dt>
           <dd>{resourceCount}</dd>
         </div>
-        <div>
+        <div id={revisionId}>
           <dt>Revision</dt>
           <dd>{revision}</dd>
         </div>
       </dl>
-      <button type="button" disabled={disabled} onClick={onOpen}>
+      <button type="button" aria-describedby={`${identityId} ${revisionId}`} disabled={disabled} onClick={onOpen}>
         <ApplicationIcon name="settings" />
         <span>Open in Studio</span>
       </button>

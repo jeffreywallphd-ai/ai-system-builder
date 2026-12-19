@@ -2054,14 +2054,14 @@
         "ResourceEditor.input(onChange=onChange)": 2,
         "ResourceEditor.select(onChange=onChange)": 1,
         "ResourceEditor.textarea(onChange=onChange)": 1,
-        "ResourceEditor.button[type=button](onClick=onRemove)": 1,
+        "ResourceEditor.button[type=button](onClick)": 1,
         "ScopedSavedAssetDrafts.form(onSubmit)": 1,
         "ScopedSavedAssetDrafts.input[type=search](disabled,onChange=setText)": 1,
         "ScopedSavedAssetDrafts.button[type=submit](disabled)": 1,
         "ScopedSavedAssetDrafts.SavedDraftCard(disabled,onOpen)": 1,
         "ScopedSavedAssetDrafts.SavedDraftCard(disabled,onOpen=openLegacyDraft)": 1,
         "ScopedSavedAssetDrafts.p[feedback][role=status]": 1,
-        "SavedDraftCard.button[type=button](disabled,onClick=onOpen)": 1
+        "SavedDraftCard.button[type=button](aria-describedby,disabled,onClick=onOpen)": 1
       }
     },
     {

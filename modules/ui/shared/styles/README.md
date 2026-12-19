@@ -196,6 +196,11 @@ In Import Assets, keep the starter, package inspection, evidence, exact
 capability review and installed records readable at narrow widths. Use
 the current decision as text independently of the issue colors.
 
+Keep the nine manual Studio sections in order. Use flexible editor columns
+and preserve access to the original fields. At wide widths the Saved cards
+align as rows, with explicit identity, revision and Open in Studio. Keep
+preloaded saved-window content outside the manual styling scope.
+
 Asset card/detail headers wrap their title and source badge when space is tight.
 Badges keep intrinsic width; long titles can break within the available width.
 Actual wide,320px and native-zoom checks reject title/badge overlap or overflow.

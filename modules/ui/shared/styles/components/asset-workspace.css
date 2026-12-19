@@ -202,14 +202,14 @@ body:has(.ui-shell[data-ui-theme]) .asset-mutation-dialog__actions > .ui-button 
 }
 
 /* Import Assets keeps the existing ordered review and explicit decisions. */
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) {
   overflow-wrap: anywhere;
   border-color: var(--color-border-soft);
   background: var(--color-bg-panel);
   box-shadow: none;
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager > :is(.ui-panel__section-header, .ui-panel__section-body) {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) > :is(.ui-panel__section-header, .ui-panel__section-body) {
   min-inline-size: 0;
   padding: clamp(0.75rem, 1.75vw, 1.5rem);
   border-color: var(--color-border-soft);
@@ -217,7 +217,7 @@ body:has(.ui-shell[data-ui-theme]) .asset-mutation-dialog__actions > .ui-button 
   box-shadow: none;
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager .ui-panel-heading__icon {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) .ui-panel-heading__icon {
   border-color: transparent;
   border-radius: var(--radius-md);
   background: var(--color-bg-hover);
@@ -225,25 +225,25 @@ body:has(.ui-shell[data-ui-theme]) .asset-mutation-dialog__actions > .ui-button 
   box-shadow: none;
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-panel-heading, .ui-panel-heading > div, .ui-stack, .asset-package-manager__starter-intro > div, legend) {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) :is(.ui-panel-heading, .ui-panel-heading > div, .ui-stack, .asset-package-manager__starter-intro > div, legend) {
   min-inline-size: 0;
   max-inline-size: 100%;
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-panel__title, .ui-panel-heading p, .ui-status) {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) :is(.ui-panel__title, .ui-panel-heading p, .ui-status) {
   margin: 0;
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-workflow, .ui-workflow__step) {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) :is(.ui-workflow, .ui-workflow__step) {
   gap: var(--space-md);
   grid-template-columns: minmax(0, 1fr);
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-workflow, .ui-workflow__step)::before {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) :is(.ui-workflow, .ui-workflow__step)::before {
   display: none;
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-workflow__step, .ui-workflow__subpanel) {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) :is(.ui-workflow__step, .ui-workflow__subpanel) {
   min-inline-size: 0;
   padding: clamp(0.75rem, 1.4vw, 1.25rem);
   border: 1px solid var(--color-border-soft);
@@ -252,18 +252,18 @@ body:has(.ui-shell[data-ui-theme]) .asset-mutation-dialog__actions > .ui-button 
   box-shadow: none;
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager .ui-workflow__step {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) .ui-workflow__step {
   background: var(--color-bg-panel);
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager .ui-workflow__step-title {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) .ui-workflow__step-title {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
   font-size: 1.125rem;
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager .ui-workflow__step-title::before {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) .ui-workflow__step-title::before {
   content: counter(workflow-step);
   flex: none;
   display: grid;
@@ -304,7 +304,7 @@ body:has(.ui-shell[data-ui-theme]) .asset-mutation-dialog__actions > .ui-button 
   cursor: pointer;
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(button, .asset-package-manager__file) {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) :is(button, .asset-package-manager__file) {
   min-inline-size: 0;
   min-block-size: 2.625rem;
   max-inline-size: 100%;
@@ -313,7 +313,7 @@ body:has(.ui-shell[data-ui-theme]) .asset-mutation-dialog__actions > .ui-button 
   line-height: 1.35;
 }
 
-.ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(button, .asset-package-manager__file) .ui-app-icon {
+.ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) :is(button, .asset-package-manager__file) .ui-app-icon {
   flex: none;
 }
 
@@ -341,7 +341,7 @@ body:has(.ui-shell[data-ui-theme]) .asset-mutation-dialog__actions > .ui-button 
 }
 
 @media (forced-colors: none) {
-  .ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(.ui-status, .ui-type-badge) {
+  .ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) :is(.ui-status, .ui-type-badge) {
     background: var(--color-bg-hover);
     color: var(--color-accent);
     border-color: var(--color-border-soft);
@@ -359,11 +359,136 @@ body:has(.ui-shell[data-ui-theme]) .asset-mutation-dialog__actions > .ui-button 
     color: var(--color-success);
   }
 
-  .ui-shell[data-ui-theme] .assets-page .asset-package-manager :is(button:disabled, .asset-package-manager__file:has(input:disabled)) {
+  .ui-shell[data-ui-theme] .assets-page :is(.asset-package-manager, .asset-studio--unified, .asset-studio--saved) :is(button:disabled, .asset-package-manager__file:has(input:disabled)) {
     color: var(--color-text-muted);
     border-color: var(--color-border);
     background: var(--color-bg-subtle);
     opacity: 1;
     cursor: not-allowed;
+  }
+}
+
+/* Manual Studio drafts only. Keep the separately mounted presentation inert. */
+.ui-shell[data-ui-theme] .assets-page .asset-studio--unified fieldset {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.ui-shell[data-ui-theme] .assets-page :is(.asset-studio--unified, .asset-studio--saved) > .ui-panel__section-header {
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.ui-shell[data-ui-theme] .assets-page :is(.asset-studio--unified, .asset-studio--saved) :is(label, .asset-studio__saved-card > div) {
+  min-inline-size: 0;
+  color: var(--color-text-primary);
+}
+
+.ui-shell[data-ui-theme] .assets-page :is(.asset-studio--unified, .asset-studio--saved) :is(input, textarea, select) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 2.625rem;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-studio--unified textarea {
+  resize: vertical;
+  min-block-size: 7rem;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-studio--unified .asset-studio__json {
+  min-block-size: 10rem;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-studio--unified .asset-studio__source {
+  min-block-size: 15rem;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-studio__actions {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-studio__saved-card {
+  padding: clamp(0.75rem, 1.5vw, 1.125rem);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-studio__saved-card h3 {
+  margin-block: var(--space-xs);
+  font-size: var(--font-size-lg);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-studio__saved-card dl {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-studio__saved-card dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-studio__saved-card dd {
+  font-weight: 650;
+}
+
+@container data-page (max-width: 31.99rem) {
+  .ui-shell[data-ui-theme] .assets-page .asset-studio__saved-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-studio__actions button {
+    inline-size: 100%;
+  }
+}
+
+@container data-page (min-width: 61rem) {
+  .ui-shell[data-ui-theme] .assets-page .asset-studio__saved-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-sm);
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-studio__saved-card {
+    align-items: center;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) max-content;
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-studio__saved-card dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-studio__saved-card dl > div {
+    display: grid;
+    align-content: center;
+    justify-content: start;
+  }
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .assets-page :is(.asset-studio--unified, .asset-studio--saved) .ui-badge {
+    border-color: transparent;
+    background: var(--color-bg-hover);
+    color: var(--color-accent);
+  }
+
+  .ui-shell[data-ui-theme] .assets-page :is(.asset-studio--unified, .asset-studio--saved) :is(input, textarea, select):disabled {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-muted);
+    opacity: 1;
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-studio__saved-card:focus-within {
+    border-color: var(--color-accent);
   }
 }

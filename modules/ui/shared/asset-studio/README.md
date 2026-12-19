@@ -23,6 +23,16 @@ Saved settles Studio and legacy listing failures separately. A rejected adapter 
 
 Semantic records contain safe structured data and artifact descriptors. Actual backing-resource paths and content remain in the authorized immutable artifact boundary. Saving never publishes or executes content. Review materializes a verified immutable snapshot. Publication creates definition and implementation lineage but does not install, activate, deploy, or execute it.
 
+The three primary resource editors show the first file in each corresponding
+role. Every additional file remains visible in Other backing resources, even
+if it shares a role. Editor keys are private presentation state. Typing in a
+path or removing an earlier supporting file keeps the same input mounted.
+If a role selection moves a supporting file into an empty primary section,
+focus follows it to the path field. Removing a focused supporting file returns focus to Add backing resource.
+Removing a focused primary file moves focus to the path of the next file
+with that role, or to the role's Add button when no file remains.
+Saved actions reference the visible draft identity and revision.
+
 A changed reviewed draft must be saved before it can be reviewed again. Optimistic revisions prevent stale saves and lifecycle transitions.
 
 ## Qualification

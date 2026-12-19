@@ -229,6 +229,12 @@ describe("Unified Asset Studio", () => {
       (candidate) => candidate.textContent?.includes("Open in Studio"),
     );
     expect(button).toBeDefined();
+    const details = button!.getAttribute("aria-describedby")!.split(" ")
+      .map(id => document.getElementById(id)!);
+    expect(details.every(item => button!.closest("article")!.contains(item))).toBe(true);
+    expect(details[0].textContent).toContain("Account card");
+    expect(details[0].textContent).toContain(savedView.record.definitionRef.id);
+    expect(details[1].textContent).toContain("4");
     await act(async () => {
       button?.click();
     });
@@ -432,6 +438,136 @@ async function fillNewStudio(panel: HTMLElement) {
 }
 
 describe("Studio draft session ownership and retry", () => {
+  it("keeps the same supporting input and every assigned file through edits and removal", async () => {
+    const create = testDouble.fn<AssetStudioClient["createAssetDraft"]>(async () => ({
+      ok: true as const, value: { ...savedView.record, status: "draft" as const, revision: 1 },
+    }));
+    const { panel } = await mountStudioSession(createClient({ createAssetDraft: create }));
+    await fillNewStudio(panel);
+    const add = studioButton(panel, "Add backing resource");
+    const rows = () => [...panel.querySelectorAll<HTMLElement>(".asset-studio__resource")];
+    const contents = () => rows().map(row => row.querySelector("textarea")!.value);
+    const tools = () => rows().filter(row => row.querySelector("select"));
+    const original = contents();
+    expect(original.length).toBe(3);
+    for (let n = 0; n < 3; n++) await act(async () => add.click());
+    const [first, second, third] = tools();
+    const path = studioField(second, "Resource path");
+    path.focus();
+    for (const name of ["notes/m", "notes/more", "notes/more.md"]) {
+      await act(async () => studioInput(path, name));
+      expect(document.activeElement).toBe(path);
+      expect(studioField(second, "Resource path")).toBe(path);
+      expect(path.value).toBe(name);
+    }
+    await act(async () => {
+      studioInput(studioField(second, "Resource content"), "Second entry");
+      studioInput(studioField(third, "Resource path"), "notes/last.md");
+      studioInput(studioField(third, "Resource content"), "Third entry");
+    });
+    const role = second.querySelector("select")!;
+    role.focus();
+    for (const choice of ["frontend-structure", "frontend-style", "backend-logic", "other"]) {
+      await act(async () => {
+        role.value = choice;
+        role.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+      });
+      expect(document.activeElement).toBe(role);
+      expect(role.value).toBe(choice);
+      expect(contents()).toEqual([...original, "", "Second entry", "Third entry"]);
+    }
+    path.focus();
+    await act(async () => studioButton(first, "Remove resource").click());
+    expect(document.activeElement).toBe(path);
+    expect(tools()[0]).toBe(second);
+    expect(tools()[1]).toBe(third);
+    expect(contents()).toEqual([...original, "Second entry", "Third entry"]);
+    expect(create).not.toHaveBeenCalled();
+    await act(async () => studioButton(panel, "Save new draft").click());
+    expect(create).toHaveBeenCalledTimes(1);
+    const saved = create.mock.calls[0][0].resources;
+    expect(saved.map(file => file.content)).toEqual(contents());
+    expect(saved.slice(-2)).toEqual([
+      { path: "notes/more.md", content: "Second entry", mediaType: "text/plain", role: "other" },
+      { path: "notes/last.md", content: "Third entry", mediaType: "text/plain", role: "other" },
+    ]);
+    const remove = studioButton(second, "Remove resource");
+    remove.focus();
+    await act(async () => remove.click());
+    expect(document.activeElement).toBe(add);
+    expect(contents()).toEqual([...original, "Third entry"]);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves focus off a removed primary file before another file can take its place", async () => {
+    const { panel } = await mountStudioSession(createClient({}));
+    await fillNewStudio(panel);
+    const rows = () => [...panel.querySelectorAll<HTMLElement>(".asset-studio__resource")];
+    await act(async () => studioButton(panel, "Add backing resource").click());
+    const extra = rows()[3];
+    const role = extra.querySelector("select")!;
+    await act(async () => {
+      studioInput(studioField(extra, "Resource path"), "frontend/replacement.css");
+      role.value = "frontend-style";
+      role.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    });
+    const removeFirst = studioButton(rows()[1], "Remove resource");
+    removeFirst.focus();
+    await act(async () => removeFirst.click());
+    expect(removeFirst.isConnected).toBe(false);
+    expect(rows().length).toBe(3);
+    const promoted = studioField(rows()[1], "Resource path");
+    expect(promoted.value).toBe("frontend/replacement.css");
+    expect(document.activeElement).toBe(promoted);
+
+    const removeLast = studioButton(rows()[1], "Remove resource");
+    removeLast.focus();
+    await act(async () => removeLast.click());
+    expect(rows().length).toBe(2);
+    expect(document.activeElement).toBe(studioButton(panel, "Add styling logic resource"));
+
+    const otherPath = studioField(rows()[0], "Resource path");
+    otherPath.focus();
+    await act(async () => studioButton(rows()[1], "Remove resource").click());
+    expect(document.activeElement).toBe(otherPath);
+  });
+
+  it("follows a supporting resource to a missing primary role without reordering the save", async () => {
+    const create = testDouble.fn<AssetStudioClient["createAssetDraft"]>(async () => ({
+      ok: true as const, value: { ...savedView.record, status: "draft" as const, revision: 1 },
+    }));
+    const { panel } = await mountStudioSession(createClient({ createAssetDraft: create }));
+    await fillNewStudio(panel);
+    const rows = () => [...panel.querySelectorAll<HTMLElement>(".asset-studio__resource")];
+    await act(async () => studioButton(rows()[1], "Remove resource").click());
+    await act(async () => studioButton(panel, "Add backing resource").click());
+    const added = rows()[2];
+    await act(async () => {
+      studioInput(studioField(added, "Resource path"), "frontend/labels.css");
+      studioInput(studioField(added, "Media type"), "text/css");
+      studioInput(studioField(added, "Resource content"), "label { display: block; }");
+    });
+    const role = added.querySelector("select")!;
+    role.focus();
+    await act(async () => {
+      role.value = "frontend-style";
+      role.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    });
+    expect(role.isConnected).toBe(false);
+    expect(rows().length).toBe(3);
+    const moved = studioField(rows()[1], "Resource path");
+    expect(moved.value).toBe("frontend/labels.css");
+    expect(document.activeElement).toBe(moved);
+    expect(create).not.toHaveBeenCalled();
+    await act(async () => studioButton(panel, "Save new draft").click());
+    expect(create).toHaveBeenCalledTimes(1);
+    const files = create.mock.calls[0][0].resources;
+    expect(files.map(file => file.role)).toEqual(["frontend-structure", "backend-logic", "frontend-style"]);
+    expect(files[2]).toEqual({
+      path: "frontend/labels.css", role: "frontend-style", mediaType: "text/css", content: "label { display: block; }",
+    });
+  });
+
   it("admits one create before the busy render", async () => {
     const pending = studioDeferred(); let calls = 0;
     const client = createClient({ createAssetDraft: async () => { calls++; return pending.promise; } });
