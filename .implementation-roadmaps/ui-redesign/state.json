@@ -928,6 +928,41 @@
         "reviewDigest": "53799e840b2940dccb5796d622efba39f756a72aa439ffea252e82f39b09beab",
         "workId": "ui-redesign-asset-studio"
       }
+    },
+    {
+      "areas": [
+        "Definition, version and release selection",
+        "Saved customizations, explicit switching, save and discard confirmations"
+      ],
+      "chunkId": "customizations",
+      "completedAt": "2026-12-19T11:18:21Z",
+      "criteriaIds": [
+        "assets",
+        "security-authoring"
+      ],
+      "documentation": [
+        "Updated the shared UI and styling guidance for release choices and revision history."
+      ],
+      "feedbackAddressed": [],
+      "id": "build-systems-customizations",
+      "incrementId": "build-systems",
+      "summary": "Customizations now identifies releases that share a definition and version. A release choice regains keyboard focus after loading if focus fell back to the document. The switch prompt names the selected release, and history actions identify their record and revision.",
+      "tests": [
+        "12 scoped checks passed. Related tests covered 252 cases across 11 files.",
+        "Offline Chrome covered 48 Desktop and Managed journeys and 480 states, including 12 forced-color journeys. All 160 Light and Dark geometry pairs matched. No page errors or outbound requests were observed.",
+        "The tests distinguished two implementation releases of the same definition and version. The browser retained edits after canceling a release switch and after a denied save.",
+        "Escape returned focus to the action for the selected revision. Reopening its Abandon dialog and confirming a simulated request sent only that record\u2019s workspace, identity and revision. A refusal kept the edited fields intact.",
+        "An earlier rehearsal stopped because the synthetic initial search expected no eligibility filter. The current fixture requires the existing all-eligibility request on both hosts.",
+        "The first browser run exposed focus loss when Managed disabled the selected release during loading. The repeated keyboard path and delayed-read tests check recovery and preserve focus moved to Search. The first correction failed type and fixture checks. The programmatic selection now needs no button and the mock detail matches the selected release.",
+        "The 72 dialog title measurements and 144 normal and hovered Close icon measurements met the tested contrast thresholds in ordinary Light and Dark.",
+        "Existing authorizations remain with their original owners. The fixture changed no real customizations."
+      ],
+      "title": "Customize an exact base",
+      "workProof": {
+        "receiptDigest": "45707ae3997eace300afda92883b7761d10ea9266ec504360ab767d20f00120b",
+        "reviewDigest": "b4209b0ab8abd2d22d450e76f6397f795cac415cc21f8813e7a84251c98ea9f5",
+        "workId": "ui-redesign-customizations"
+      }
     }
   ],
   "completion": null,
@@ -1800,6 +1835,13 @@
       "recordedAt": "2026-12-19T10:54:28Z",
       "sequence": 77,
       "taskCompletionDigest": "d16daffe8854320d6e831c416582e3777acad3e6dba9921ff98c3d8147166512",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "f14cef392f5d9e72a9b17d8602011f670bbc459b00facba4ecd3dc98d10201e5",
+      "recordedAt": "2026-12-19T11:18:21Z",
+      "sequence": 78,
+      "taskCompletionDigest": "b7bd5d5732a0d6ebc01d6ae0c8c6662df0b43b55f378225b0605d67bbfe39fbf",
       "type": "chunk-recorded"
     }
   ],
@@ -2942,7 +2984,8 @@
       "completedChunks": [
         "asset-browse",
         "package-trust",
-        "asset-studio"
+        "asset-studio",
+        "customizations"
       ],
       "deliverables": [
         "Browse definitions and resources (Browse and author assets). Exercise packs, exact search, help, filters, paging, safe descriptors and detail. Check sparse results, late detail and read-only bases.",
@@ -3580,5 +3623,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-19T10:54:28Z"
+  "updatedAt": "2026-12-19T11:18:21Z"
 }
