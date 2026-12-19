@@ -20,6 +20,7 @@ import {
 import { AssetMutationConfirmationDialog } from "../../../../../../../modules/ui/shared/asset-library/AssetMutationConfirmationDialog";
 import { AssetLibraryDefinitionDialogTitle } from "../../../../../../../modules/ui/shared/asset-library/assetLibraryDetailPanels";
 import { AssetDefinitionDetailPanel } from "./AssetDefinitionDetailPanel";
+import { TabbedPanel } from "../../../components/ui/TabbedPanel";
 import { AssetDefinitionList } from "./AssetDefinitionList";
 import { AssetLibraryFilters } from "./AssetLibraryFilters";
 import { useAssetLibraryFeature } from "../hooks/useAssetLibraryFeature";
@@ -124,71 +125,62 @@ export function AssetLibraryFeature({
         </div>
       ) : null}
 
-      <div
-        className="asset-library-tabs"
-        role="tablist"
-        aria-label="Asset Library views"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={state.activeTab === "definitions"}
-          onClick={() => {
-            setDetailModal(undefined);
-            setPendingAction(undefined);
-            state.setActiveTab("definitions");
-          }}
-        >
-          Definitions
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={state.activeTab === "resource-views"}
-          onClick={() => {
-            setDetailModal(undefined);
-            setPendingAction(undefined);
-            state.setActiveTab("resource-views");
-          }}
-        >
-          Resource views
-        </button>
-      </div>
-
-      {state.activeTab === "definitions" ? (
-        <AssetDefinitionList
-          definitions={state.definitions}
-          selectedDefinitionId={
-            detailModal?.kind === "definition" ? detailModal.id : undefined
-          }
-          hasActiveFilters={state.hasActiveFilters}
-          onSelectDefinition={(definition) => {
-            setDetailModal({
-              kind: "definition",
-              id: definition.id,
-              title: definition.displayName,
-            });
-            void state.selectDefinition(definition);
-          }}
-          onCustomizeDefinition={onCustomizeDefinition}
-        />
-      ) : (
-        <ResourceBackedViewList
-          views={state.resourceBackedViews}
-          selectedViewId={
-            detailModal?.kind === "resource-view" ? detailModal.id : undefined
-          }
-          hasActiveFilters={state.hasActiveFilters}
-          onSelectView={(view) => {
-            setDetailModal({
-              kind: "resource-view",
-              id: view.id,
-              title: view.displayName,
-            });
-            void state.selectResourceBackedView(view);
-          }}
-        />
-      )}
+      <TabbedPanel
+        className="asset-library-views ui-stack--lg"
+        tabListAriaLabel="Asset Library views"
+        activeTabId={state.activeTab}
+        onTabChange={(tab) => {
+          if (tab !== "definitions" && tab !== "resource-views") return;
+          setDetailModal(undefined);
+          setPendingAction(undefined);
+          state.setActiveTab(tab);
+        }}
+        tabs={[
+          {
+            id: "definitions",
+            label: "Definitions",
+            content: (
+              <AssetDefinitionList
+                definitions={state.definitions}
+                selectedDefinitionId={
+                  detailModal?.kind === "definition" ? detailModal.id : undefined
+                }
+                hasActiveFilters={state.hasActiveFilters}
+                onSelectDefinition={(definition) => {
+                  setDetailModal({
+                    kind: "definition",
+                    id: definition.id,
+                    title: definition.displayName,
+                  });
+                  void state.selectDefinition(definition);
+                }}
+                onCustomizeDefinition={onCustomizeDefinition}
+              />
+            ),
+          },
+          {
+            id: "resource-views",
+            label: "Resource views",
+            content: (
+              <ResourceBackedViewList
+                views={state.resourceBackedViews}
+                selectedViewId={
+                  detailModal?.kind === "resource-view" ? detailModal.id : undefined
+                }
+                hasActiveFilters={state.hasActiveFilters}
+                onSelectView={(view) => {
+                  setDetailModal({
+                    kind: "resource-view",
+                    id: view.id,
+                    title: view.displayName,
+                  });
+                  void state.selectResourceBackedView(view);
+                }}
+              />
+            ),
+          },
+        ]}
+      />
 
       <ModalDialog
         open={detailModal !== undefined}

@@ -2,6 +2,11 @@
 
 # Desktop renderer startup
 
+The Assets browser uses the shared keyboard tabs for Definitions and Resource
+views. The selected view still owns its existing reads and filters. Each
+Customize button points to the visible asset name and version and opens the
+same definition. Keep the read-only saved window independent.
+
 Desktop takeover combines all mounted manual draft guards, including Studio and
 customization. Closing a nested editor leaves its parent registered. Busy work
 and unsaved newer edits deny consent/reveal; Save-and-accept invokes the original

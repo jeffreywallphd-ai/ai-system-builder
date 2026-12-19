@@ -90,6 +90,10 @@
       "scope": "Desktop training setup. Check each supported task, method and dataset selection, preserving the existing fallback and review controls without launching training."
     },
     {
+      "source": "apps/desktop/src/renderer/features/asset-library/tests/asset-library-feature.unit.test.tsx",
+      "scope": "Assets. Exercise the two keyboard views, exact list request counts and links from Customize to each definition and version."
+    },
+    {
       "source": "apps/thin-client/src/features/asset-library/tests/asset-library-feature.unit.test.tsx",
       "scope": "Assets. Exercise the two keyboard views, exact list request counts and links from Customize to each definition and version."
     },
@@ -689,7 +693,7 @@
       ],
       "summary": {
         "AssetDefinitionList.button[type=button](aria-expanded,aria-haspopup,onClick=onSelectDefinition)": 1,
-        "AssetDefinitionList.button[type=button](onClick=onCustomizeDefinition)": 1
+        "AssetDefinitionList.button[type=button](aria-describedby,onClick=onCustomizeDefinition)": 1
       }
     },
     {
@@ -704,8 +708,7 @@
         "AssetLibraryFeature.AssetLibraryFilters(onAssetFamilyChange=state.setAssetFamily,onAssetTypeChange=state.setAssetType,onBuiltInChange=state.setBuiltIn,onCategoryIdChange=state.setCategoryId,onLifecycleStatusChange=state.setLifecycleStatus,onPackIdChange=state.setPackId,onRefresh,onSearchTextChange=state.setSearchText,onSourceLayerChange=state.setSourceLayer)": 1,
         "AssetLibraryFeature.div[feedback][role=status]": 2,
         "AssetLibraryFeature.div[feedback][role=alert]": 1,
-        "AssetLibraryFeature.div[role=tablist]": 1,
-        "AssetLibraryFeature.button[type=button][role=tab](aria-selected,onClick)": 2,
+        "AssetLibraryFeature.TabbedPanel(onTabChange)": 1,
         "AssetLibraryFeature.AssetDefinitionList(onCustomizeDefinition=onCustomizeDefinition,onSelectDefinition)": 1,
         "AssetLibraryFeature.ResourceBackedViewList(onSelectView)": 1,
         "AssetLibraryFeature.ModalDialog(onClose)": 1,
