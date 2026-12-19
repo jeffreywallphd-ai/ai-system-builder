@@ -32,6 +32,16 @@ describe("non-browser test runner core helpers", () => {
       "dev-tools/scripts/qualification/tests/headless-context-default-port.unit.test.mjs",
       "modules/adapters/transport/headless-mcp/tests/headless-asset-public-reads.unit.test.ts",
       "modules/adapters/transport/headless-mcp/tests/headless-asset-plan-inputs.unit.test.ts",
+      "modules/adapters/transport/headless-mcp/tests/headless-system-build-preparation.unit.test.ts",
+      "modules/adapters/transport/headless-mcp/tests/headless-system-design-preparation.unit.test.ts",
+      "modules/adapters/transport/headless-mcp/tests/headless-system-lifecycle-inputs.unit.test.ts",
+      "modules/adapters/transport/headless-mcp/tests/headless-system-test-forwarder.unit.test.ts",
+      "modules/adapters/transport/headless-mcp/tests/headless-workspace-actions.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/headless-capability-map.unit.test.mjs",
+      "dev-tools/scripts/qualification/tests/headless-capability-discovery.unit.test.mts",
+      "dev-tools/scripts/qualification/tests/headless-portfolio-policy.unit.test.mjs",
+      "dev-tools/scripts/qualification/tests/training-portfolio-admission.unit.test.mjs",
+      "dev-tools/scripts/qualification/tests/training-portfolio-evidence.unit.test.ts",
     ];
     for (const source of paths) {
       assert.equal(isSourceBoundNonBrowserTest(source), true);

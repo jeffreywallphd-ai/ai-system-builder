@@ -90,9 +90,14 @@ test("Desktop Context journey retains real package, approvals, pinned model and 
   const seed = await readFile("dev-tools/scripts/qualification/visual-composer/headless-context-model-seed.ts", "utf8");
   assert.ok(seed.includes("registerDownloadedModel")); assert.ok(seed.includes("verifyContextFixtureModel"));
   for (const forbidden of ["saveExecutionApproval", "saveHeadless", "saveContext", "getContextStart"]) assert.ok(!seed.includes(forbidden));
-  // Guard default helpers against a new context mode that accidentally changes old roots/runtime.
+  // Context uses the original plan-review profile without changing the default or cache selection.
   const shared = await readFile("dev-tools/scripts/qualification/visual-composer/e2e/headless-desktop-fixture.ts", "utf8");
-  assert.ok(shared.includes('mode: HeadlessFixturePairing | "window-isolation" | "model-reveal" | "pretrained-system" = "author"'));
+  const signature = /export function prepareHeadlessDesktopProfile\(mode:\s*([^=]+)\s*=\s*"author"\)/.exec(shared);
+  assert.ok(signature, "The original fixture default must remain author.");
+  const modes = signature[1].split("|").map(mode => mode.trim());
+  const requiredModes = ["HeadlessFixturePairing", '"window-isolation"', '"model-reveal"', '"pretrained-system"', '"image"'];
+  for (const mode of requiredModes) assert.ok(modes.includes(mode), mode);
+  assert.ok(shared.includes('mode === "plan-review" ? "headless-plan-review"'));
   assert.ok(shared.includes('mode === "conversation" ? "controlled-model-cache" : "unused-model-cache"'));
 });
 
