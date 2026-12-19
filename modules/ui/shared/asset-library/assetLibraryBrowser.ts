@@ -152,6 +152,8 @@ export function useAssetLibraryDefinitionBrowser(client: AssetLibraryClient, wor
     if (!workspaceId) {
       detailRequestSequence.current += 1;
       validationRequestSequence.current += 1;
+      setIsLoadingValidation(false);
+      setValidationError(undefined);
       setDefinitions([]);
       setResourceBackedViews([]);
       setSelectedDefinition(undefined);
@@ -245,6 +247,7 @@ export function useAssetLibraryDefinitionBrowser(client: AssetLibraryClient, wor
   const selectDefinition = useCallback(async (definition: AssetLibraryDefinitionCard) => {
     const requestSequence = ++detailRequestSequence.current;
     validationRequestSequence.current += 1;
+    setIsLoadingValidation(false);
     setActiveTab("definitions");
     setSelectedDefinition(definition);
     setSelectedResourceBackedView(undefined);
@@ -276,6 +279,7 @@ export function useAssetLibraryDefinitionBrowser(client: AssetLibraryClient, wor
   const selectResourceBackedView = useCallback(async (view: AssetLibraryResourceBackedViewCard) => {
     const requestSequence = ++detailRequestSequence.current;
     validationRequestSequence.current += 1;
+    setIsLoadingValidation(false);
     if (!workspaceId) {
       setActiveTab("resource-views");
       setSelectedResourceBackedView(view);

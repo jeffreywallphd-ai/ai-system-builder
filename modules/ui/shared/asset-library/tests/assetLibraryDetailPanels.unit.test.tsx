@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 // @ts-expect-error jsdom is a runtime test dependency without local declarations.
 import {JSDOM} from "jsdom";
 import assert from "node:assert/strict";
-import {act} from "react";
+import { act, useEffect, type ReactNode } from "react";
 import {createRoot} from "react-dom/client";
 import {normalizeAssetId} from "../../../../contracts/asset";
 
@@ -14,6 +14,8 @@ import {
   formatAssetLibraryLabel,
   getAssetLibraryAdvancedSections,
   mapAssetDefinitionDetail,
+  useAssetLibraryDefinitionBrowser,
+  type AssetLibraryClient,
   type AssetLibraryDefinitionDetail,
 } from "../index";
 import {
@@ -246,6 +248,7 @@ const detailProps = (extra: Partial<DetailProps> = {}): DetailProps => ({
 });
 
 async function withDetailDom(run: (view: {
+  mount: (node: ReactNode) => Promise<void>;
   document: Document; container: HTMLElement; render: (props: DetailProps) => Promise<void>;
 }) => Promise<void>, connected = true) {
   const dom = new JSDOM("<body></body>", {pretendToBeVisual: true});
@@ -257,6 +260,7 @@ async function withDetailDom(run: (view: {
   const root = createRoot(container);
   try {
     await run({document: dom.window.document, container,
+      mount: async node => { await act(async () => root.render(node)); },
       render: async props => {await act(async () => root.render(<AssetLibraryDefinitionDetailView {...props} />));}});
   } finally {
     await act(async () => root.unmount());
@@ -266,6 +270,113 @@ async function withDetailDom(run: (view: {
     dom.window.close();
   }
 }
+
+describe("manual validation focus", () => {
+  for (const destination of ["resource", "no workspace"] as const) {
+    it(`retires a held validation when switching to ${destination}`, async () => {
+      await withDetailDom(async ({ mount }) => {
+        const workspace = "workspace-alpha";
+        const item = { id: "image-1", viewId: "view-1", displayName: "Image", registrationStatusLabel: "Not registered" };
+        const reads: unknown[] = [];
+        let unexpected = 0;
+        const blocked = async (): Promise<never> => { unexpected++; throw new Error("Unexpected action"); };
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        const client: AssetLibraryClient = {
+          listAssetDefinitions: async () => ({ ok: true, value: { items: [baseDetail] } }),
+          listAssetResourceBackedViews: async () => ({ ok: true, value: { items: [item] } }),
+          readAssetDefinitionVersion: async (input, options) => {
+            reads.push([input, options?.workspaceId, options?.includeValidation]);
+            if (options?.includeValidation) {
+              await held;
+              return { ok: false, error: { code: "denied", message: "Retired refusal" } };
+            }
+            return { ok: true, value: baseDetail };
+          },
+          readAssetResourceBackedView: async (input, options) => {
+            reads.push([input, options?.workspaceId]);
+            return { ok: true, value: item };
+          },
+          readAssetDefinition: blocked,
+          registerResourceBackedViewAsAsset: blocked,
+          finalizeGeneratedOutputAsAsset: blocked,
+          importExternalRepositoryObjectAsAsset: blocked,
+          localizeExternalRepositoryObjectAsAsset: blocked,
+        };
+        let latest!: ReturnType<typeof useAssetLibraryDefinitionBrowser>;
+        function Probe({ workspaceId }: { workspaceId?: string }) {
+          const state = useAssetLibraryDefinitionBrowser(client, workspaceId);
+          useEffect(() => { latest = state; }, [state]);
+          return null;
+        }
+        await mount(<Probe workspaceId={workspace} />);
+        await act(async () => { await latest.selectDefinition(baseDetail); });
+        let operation!: Promise<void>;
+        await act(async () => { operation = latest.loadValidationDetails(); });
+        assert.equal(latest.isLoadingValidation, true);
+        if (destination === "resource") {
+          await act(async () => { await latest.selectResourceBackedView(item); });
+        } else {
+          await mount(<Probe />);
+        }
+        assert.equal(latest.isLoadingValidation, false);
+        await act(async () => { release(); await operation; });
+        assert.equal(latest.isLoadingValidation, false);
+        assert.equal(latest.validationError, undefined);
+        assert.equal(latest.selectedDetail, undefined);
+        assert.equal(latest.selectedResourceBackedViewDetail?.viewId, destination === "resource" ? item.viewId : undefined);
+        const target = { definitionId: baseDetail.definitionId, version: baseDetail.version };
+        assert.deepEqual(reads, [
+          [target, workspace, undefined], [target, workspace, true],
+          ...(destination === "resource" ? [[{ viewId: item.viewId }, workspace]] : []),
+        ]);
+        assert.equal(unexpected, 0);
+      });
+    });
+  }
+
+  it("keeps a focused validation command reachable on immediate, refused and held replies", async () => {
+    await withDetailDom(async ({ container, document, render }) => {
+      container.setAttribute("role", "dialog");
+      container.tabIndex = -1;
+      await render(detailProps({ detail: baseDetail }));
+      const button = container.querySelector<HTMLButtonElement>("button.ui-button");
+      assert.ok(button);
+      const scrolls: ScrollIntoViewOptions[] = [];
+      button.scrollIntoView = (options) => {
+        assert.equal(document.activeElement, button);
+        if (typeof options === "object") scrolls.push(options);
+      };
+      button.focus();
+      await render(detailProps());
+      assert.equal(document.activeElement, button);
+      assert.deepEqual(scrolls, [{ block: "nearest", inline: "nearest" }]);
+
+      await render(detailProps({ isLoadingValidation: true }));
+      assert.equal(button.disabled, true);
+      assert.equal(document.activeElement, container);
+      await render(detailProps({ validationError: "Validation is unavailable." }));
+      assert.equal(button.disabled, false);
+      assert.equal(document.activeElement, button);
+      assert.equal(scrolls.length, 2);
+      assert.equal(container.querySelector('[role="alert"]')?.textContent, "Validation is unavailable.");
+
+      await render(detailProps({ isLoadingValidation: true }));
+      const other = container.querySelector<HTMLButtonElement>(".asset-library-advanced-panel button[aria-expanded]");
+      assert.ok(other);
+      other.focus();
+      await render(detailProps());
+      assert.equal(document.activeElement, other);
+      assert.equal(scrolls.length, 2);
+
+      button.focus();
+      await render(detailProps({ isLoadingValidation: true }));
+      await render(detailProps({ detail: { ...baseDetail, id: "other@1.0.0", definitionId: "other" } }));
+      assert.equal(document.activeElement, container);
+      assert.equal(scrolls.length, 2);
+    });
+  });
+});
 
 describe("original native asset detail presentation", () => {
   it("mounts actual Catalog and User Library details without previews or validation actions", async () => {

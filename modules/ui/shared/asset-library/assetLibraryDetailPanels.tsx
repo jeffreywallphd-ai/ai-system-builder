@@ -218,6 +218,33 @@ export function AssetLibraryDefinitionDetailView({
     } catch { /* Failed or retired preparation cannot imply native readiness. */ }
   }, [captured]);
 
+  const validationButton = useRef<HTMLButtonElement>(null);
+  const pendingValidation = useRef<{ button: HTMLButtonElement; id: string } | null>(null);
+  useLayoutEffect(() => {
+    const previous = pendingValidation.current;
+    pendingValidation.current = null;
+    const button = validationButton.current;
+    const dialog = button?.closest<HTMLElement>('[role="dialog"]');
+    if (presentation || !detail || !button || !dialog || dialog.closest("[inert]")) return;
+
+    const active = button.ownerDocument.activeElement;
+    if (isLoadingValidation) {
+      // Native disabling can move focus to the document body.
+      if (active === button || active === button.ownerDocument.body) {
+        pendingValidation.current = { button, id: detail.id };
+        dialog.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (previous?.button === button && previous.id === detail.id && active === dialog) {
+      button.focus({ preventScroll: true });
+    }
+    // A completed summary can insert a new panel above an already focused button.
+    if (button.ownerDocument.activeElement === button) {
+      button.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    }
+  }, [detail, isLoadingValidation, presentation, validationError]);
+
   const toggleSection = (section: AssetLibraryAdvancedSectionKey) => {
     setExpandedSections((current) => ({ ...current, [section]: !current[section] }));
   };
@@ -293,6 +320,7 @@ export function AssetLibraryDefinitionDetailView({
         {!presentation ? <button
           className="ui-button"
           type="button"
+          ref={validationButton}
           onClick={onLoadValidationDetails}
           disabled={isLoadingValidation}
         >

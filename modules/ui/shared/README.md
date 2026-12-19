@@ -78,6 +78,12 @@ and validation action; ordinary manual instances retain both. This component
 does not navigate, reveal a staged view or grant a lease. Original app read and
 staging owners must still authorize and fence the full window handoff.
 
+Manual validation keeps the current definition and version in view. If a
+request disables its focused button, the dialog holds focus until the same
+button is available again. A reply leaves focus on any other control
+the user has selected. A retired request cannot disable validation for a
+new selection.
+
 The takeover resource card also supports exact saved Models. It shows the Model
 record ID and saved update timestamp, with a fixed status/type summary from the
 original reader. It offers no execution controls or private file details. Current
