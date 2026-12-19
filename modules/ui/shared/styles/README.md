@@ -188,6 +188,11 @@ real host checks sample first, active and default number interiors in device pix
 The nested Asset Library tabs share the keyboard and panel behavior of the
 other tabs. Leave the existing card grid in its original unpadded list area.
 
+Assets keeps a persistent page header and one tab list through all five
+sections. In Browse, keep filter order, card identity, source cues and
+version links. Scope detail and confirmation rules to the two manual
+dialogs mounted under the body. Preserve the separate saved window.
+
 Asset card/detail headers wrap their title and source badge when space is tight.
 Badges keep intrinsic width; long titles can break within the available width.
 Actual wide,320px and native-zoom checks reject title/badge overlap or overflow.

@@ -1,0 +1,202 @@
+/* Assets uses the shared dashboard and primary navigation on all five tabs. */
+.ui-shell[data-ui-theme] .assets-page > .ui-tabbed-panel > .ui-tabbed-panel__panel {
+  min-inline-size: 0;
+  padding: var(--space-md) 0 0;
+  border: 0;
+  background: transparent;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-library-feature {
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-library-toolbar {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-library-toolbar > .ui-stack {
+  gap: var(--space-xs);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-library-toolbar .ui-input {
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 2.625rem;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-library-views {
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-library-views > .ui-tabbed-panel__panel {
+  min-inline-size: 0;
+}
+
+.ui-shell[data-ui-theme] .assets-page :is(.asset-library-empty, .asset-definition-card) {
+  min-inline-size: 0;
+  gap: var(--space-md);
+  padding: clamp(0.875rem, 1.5vw, 1.25rem);
+  border-color: var(--color-border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  background: var(--color-bg-panel);
+  transform: none;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-definition-card :is(.asset-definition-card__header, .asset-library-cues) {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-definition-card :is(.asset-definition-card__title, .asset-definition-card__summary, .asset-library-cues > span, .asset-library-badge) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-library-cues > span {
+  background: var(--color-bg-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-definition-card__summary {
+  line-height: 1.5;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-definition-card__updated {
+  margin-block-start: auto;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-definition-card__actions {
+  padding-block-start: var(--space-md);
+}
+
+/* These two manual dialogs mount under the body, outside the original page. */
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.asset-library-detail-dialog, .asset-mutation-dialog__panel) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  border-color: var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.asset-library-detail-dialog, .asset-mutation-dialog__panel) > .ui-modal-header {
+  padding: var(--space-md) clamp(0.75rem, 2vw, 1.5rem);
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.asset-library-detail-dialog, .asset-mutation-dialog__panel) > .ui-modal-body {
+  gap: var(--space-md);
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-library-badge,
+body:has(.ui-shell[data-ui-theme]) .asset-library-detail-dialog .asset-library-badge {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+body:has(.ui-shell[data-ui-theme]) .asset-library-detail-dialog .asset-library-definition-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.asset-library-detail-dialog, .asset-mutation-dialog__panel) .asset-library-detail__facts {
+  display: grid;
+  gap: var(--space-xs) var(--space-lg);
+  margin: 0;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.asset-library-detail-dialog, .asset-mutation-dialog__panel) .asset-library-detail__facts dt {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.asset-library-detail-dialog, .asset-mutation-dialog__panel) .asset-library-detail__facts dd {
+  margin: 0;
+  padding-block-end: var(--space-sm);
+}
+
+body:has(.ui-shell[data-ui-theme]) .asset-library-detail-dialog .asset-library-advanced-panel {
+  border-color: var(--color-border-soft);
+  box-shadow: none;
+}
+
+body:has(.ui-shell[data-ui-theme]) .asset-library-detail-dialog .asset-library-metadata {
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .assets-page .asset-library-feature .ui-button,
+body:has(.ui-shell[data-ui-theme]) .asset-library-detail-dialog .asset-library-actions > .ui-button,
+body:has(.ui-shell[data-ui-theme]) .asset-mutation-dialog__actions > .ui-button {
+  max-inline-size: 100%;
+  min-block-size: 2.625rem;
+  overflow-wrap: anywhere;
+}
+
+@container data-page (max-width: 44rem) {
+  .ui-shell[data-ui-theme] .assets-page > .ui-tabbed-panel > .ui-tabbed-panel__tablist > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container data-page (min-width: 27rem) and (max-width: 43.99rem) {
+  .ui-shell[data-ui-theme] .assets-page .asset-library-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-library-toolbar > :first-child {
+    grid-column: span 2;
+  }
+}
+
+@container data-page (min-width: 44rem) {
+  .ui-shell[data-ui-theme] .assets-page .asset-library-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container data-page (min-width: 68rem) {
+  .ui-shell[data-ui-theme] .assets-page .asset-library-toolbar {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .ui-shell[data-ui-theme] .assets-page .asset-library-toolbar > :first-child {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 40rem) {
+  body:has(.ui-shell[data-ui-theme]) :is(.asset-library-detail-dialog, .asset-mutation-dialog__panel) .asset-library-detail__facts {
+    grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] .assets-page .asset-definition-card:is(:hover, :focus-within, .asset-definition-card--selected) {
+    border-color: var(--color-accent);
+    background: var(--color-bg-hover);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.asset-library-detail-dialog, .asset-mutation-dialog__panel) .ui-modal-close {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
+    border-color: var(--color-border);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) :is(.asset-library-detail-dialog, .asset-mutation-dialog__panel) .ui-modal-close:hover:enabled {
+    background: var(--color-bg-hover);
+    color: var(--color-accent);
+    border-color: currentColor;
+  }
+}

@@ -34,6 +34,7 @@
 - Keep app-local route and feature availability unchanged when refactoring the shared shell; matching presentation does not imply matching capabilities.
 - Preserve the order and names of training fields, dataset IDs, task-dependent method choices and explicit review. Desktop owns the training field layout and reuses shared workflow step sizing.
 - The enlarged Desktop image uses a shared portal with its own palette, keyboard close and trigger focus restoration. Keep native error handling scoped to the current preview.
+- Keep the five Assets sections on the shared page header and the two Browse views on the same keyboard controls. Preserve each filter, version cue, detail and explicit mutation confirmation. Leave read-only Asset displays on their own surface.
 - Image Generation keeps host-specific runtime controls. Use the shared dashboard and ordered workflow styles. Preserve accessible input names and the existing reference and validation rules.
 - Preserve record identity in inventory and confirmation. Keep local file controls restricted to the existing Desktop flows and keep server file viewing on Managed.
 - Keep the Models search fields, catalog actions and model identifiers legible in both themes. Keep the Desktop training tab and the Managed server inventory in their current locations.
