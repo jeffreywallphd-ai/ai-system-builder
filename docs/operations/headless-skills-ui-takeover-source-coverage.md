@@ -79,6 +79,11 @@ the same source. It includes sample counts, timing, queue and save
 outcomes. The report retains earlier failed fixture attempts and
 lists the checks outside the matched run.
 
+The [current matched host report](headless-matched-host-qualification-current.json)
+records six packaged Windows cases and twelve authenticated Chrome cases on one
+source. It links the separate byte-boundary tests and states the limits of the
+evidence.
+
 ## Architectural invariants
 
 | Source | Owning increment | Criterion | Required assertion |

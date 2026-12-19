@@ -1,0 +1,686 @@
+{
+  "schema_version": "headless-matched-host-qualification-v2",
+  "roadmap_id": "headless-skills-ui-takeover",
+  "status": "reference-evidence-reviewed",
+  "native_evidence_sha256": "1fe1f3f045dd472b671f718cffd3dbefb05a9cd792b114af87b5e15eb44c0263",
+  "matched_source": {
+    "schema_version": "headless-reviewed-fixture-pair-read-v1",
+    "source_commit": "ad11707670dcdcc78b560192bf91363f9d24c554",
+    "native_source": "source.321b75700d2b7d272b25d18b99cb96fb6b2a1dc132343f2a87ea4847f9093b93",
+    "candidate": "17714c9317052f587d4f4286f7796797b57f4adf740626c81b2a0e503f6b6b47",
+    "pair_sha256": "c113da15855980fd7f3e3db21e35e5572fd104ea0ad0a3a8537ca113bdea0057"
+  },
+  "desktop": {
+    "work_id": "headless-current-paired-desktop-package",
+    "receipt_digest": "bfccbae6c598bd6c8a360d4e7de19b5cd6fe80c1633caa0ddf51fb6fd7d4d03d",
+    "review_digest": "bc790cc9855cbabbffd9ede292d95f2eb532c36e530190626d56bbb75f8a66b8",
+    "base_commit": "a3ae696cc5170f3e3367e20e91091b87f7a50a0f",
+    "candidate": "17714c9317052f587d4f4286f7796797b57f4adf740626c81b2a0e503f6b6b47",
+    "native_source": "source.321b75700d2b7d272b25d18b99cb96fb6b2a1dc132343f2a87ea4847f9093b93",
+    "desktop_run": "2026-12-19t05-47-20-544z-5fda1e96",
+    "original_snapshot_sha256": "7cbc9f7ee06114da67ef5c2d1493833b902ecef72bdf327161f65c1e073cf002",
+    "check_command_digest": "8d8a8894289c22518989b84af11f2e5c4d9c8238dce27c94dcf2768595ca5aa1",
+    "check_stdout_sha256": "a9c467e13fb25eda31ff88806e32b7e0454f4f53727d7879fe8b4f2d69c191dd",
+    "relative_report_sha256": {
+      "evidence.json": "fa9ffde285612379132e60a4eb38a05c14ec96c871c055051efdb458b871399b",
+      "headless-window-timing.json": "b14cde9c3de431be32aefa4b84cdbbd73cedaeef48da0690966444a819d0a3db",
+      "headless-window-native-background.json": "c259661897487b51cdb07f54dfa5c8634cdd7cfee48a42da376bde57d11d3cea",
+      "headless-window-native-queue.json": "14326d7481ea6176c4824787b18333edc9c321f2d5d6a7a78d95813dc6f1c677",
+      "headless-desktop-observation.json": "9f9cc65fab9f4104f324c12a06f622cbed178bba1d33b3e06042941d6826c9b6",
+      "headless-window-native-background-deadline.json": "03169fefaba799a91cfee4b692cc2f1cc2d453b85e8053bd3885e3b7005b2b0f",
+      "owned-host/cleanup-bf2a07a0178bb34c.json": "0cdee0ef7f958a5b150f32d3ca133de1644671d02d4cf59ca8a81b7eca7a583b",
+      "owned-host/cleanup-3749d882b00f9b48.json": "ba3aabcfc787af4152e22b0d3b9f04a43c3002522493d824cb5bd909b3812697"
+    },
+    "package_vacancy_sha256": "e8d1d66ad5f90aa2af986432c77a220aaf2cbfe5d87dad903abe41481d204ab5"
+  },
+  "managed_continuity": {
+    "work_id": "headless-current-native-managed-3791ad03cbf6",
+    "receipt_digest": "fec6b55e0b1d289dba78883ec8ab8d87c9c8f80d56a16a3ee4af3c48b64376de",
+    "review_digest": "aad58ac69ebc2d23432619ec7084e69a89365f66eeb8ecb06ac630f962727967",
+    "original_snapshot_sha256": "2b94457d86b9da28a46c27b22bee7c5b715a61af75b848a6e68fc91c2f0e5301",
+    "continuity_run": "continuity-826971d617f44e0cb6d2bcbe89ecb7a5",
+    "original_host_run": "managed-e77291fe6fbb478593a365ce8c427847",
+    "continuity_sha256": "289d96b2bd8a8f7aea29f419f1c1037a7f623223a922e7679beef273b28c225c",
+    "original_host_sha256": "7cf38553b227770f1a11ff1a94deb5bba7e7f5c333a8cd7e1084a1edc5ddfd59"
+  },
+  "managed_cases": [
+    {
+      "scenario": "in-flight-edit",
+      "native_run_id": "managed-e77291fe6fbb478593a365ce8c427847",
+      "browser": "04b3d421909a0d69092be54898efe090a42a5ecffcdd67b9c95c1658ebd55d71",
+      "host": "7cf38553b227770f1a11ff1a94deb5bba7e7f5c333a8cd7e1084a1edc5ddfd59",
+      "continuity": "289d96b2bd8a8f7aea29f419f1c1037a7f623223a922e7679beef273b28c225c",
+      "database_owner": "44cd7184c40a6a98952af607570100dde06773d7f1dcdc47ed2e53189b4ca232"
+    },
+    {
+      "scenario": "timing",
+      "native_run_id": "managed-d105d9184590461995c9bd16a65016b8",
+      "operator_run_id": "b8c080c9f8c5",
+      "browser": "ee773f1ff09f00749562c2ad8663a0e43b1eda52452772244e43f1e6169b78a8",
+      "host": "aeb4f40faa55efe1b7aa456450626e006f4ca2101aa3d52b6e92b5008e284352",
+      "observation": "293acd304fb2f887742cc756dce796481ecd5dffa94bde5d8d174425d8e85ebc",
+      "execution": "d497fbe3bd8923e58b21cd1dcb58a18103cef19af5644201aa16ed16e01ea8da",
+      "case_result": "7a626111a4c95004dc2525b34c5be5baa4723ff03a929d1596b1d05603a8ea04",
+      "database_start": "3eb32a69eb2e1fd24f3479393732011fd2bdd91acab8d813f504420437fd0aa6",
+      "database_binding": "98a0145848cf0cfe0151d4e268989c2f948c4da18c71cd2609116358ac523ebe",
+      "database_stop": "957cd353122d85197a99cb9cb90a67cf267607ed3384f4ddf56025c6dc5d5799",
+      "database_owner": "f777b5bf30c316dedacc68c64262a71cdc9016d089bc25f43152522c6c275777",
+      "case_start": "34570ef1b321172ee0058ff4d1cdaa900a23092738b5fff755f3af5e6fe1d03f"
+    },
+    {
+      "scenario": "isolated-tabs",
+      "native_run_id": "managed-35e3726e525e45b08b3411542233e7f7",
+      "operator_run_id": "37f6232550a9",
+      "browser": "11db49328611d9a908461e6cc59d0010d1a155e02a6f70a9b0d31853af7a1514",
+      "host": "1bdff0fdb9ba77fa6765789977f46e3ee3f34ddbdc54025a532b44e9db7b39eb",
+      "observation": "ec1512d886ad708a38e548cdc55ed50ec94d5e2ec7ac786d91d8b5f9295b896f",
+      "execution": "0931d05de1901486ab02e3b5494107e6ecafd3d33c7f6e5aaa69fa99c56db3af",
+      "case_result": "8cef0e80f45a88961f33d84c34d2d2ad3990fd6606b72417428c4066113f5d1f",
+      "database_start": "1d0913df032b2f504fcd214f7cf4975b65bf080cea7477b07fb364d0d8e49c56",
+      "database_binding": "ea84313bcce01ba33d66aabe33b6b28b4147d181f8d986758d4decb6c83fbb81",
+      "database_stop": "f384de9b2172fd84e86310c13f98eab2abbf0e6de808f87e8b7e6f30b0e4ad3e",
+      "database_owner": "f96756844c8ca6892b2f1553d2383dbcff1ddbf30a6e5ae72d69aa1b942e533e",
+      "case_start": "fc6966a27d165580a1e3642850e0a725e9489deb871615a90c15db20f80a9e7f"
+    },
+    {
+      "scenario": "draft",
+      "native_run_id": "managed-95fbbbf0996f409db7b884fb1d012eb4",
+      "operator_run_id": "85d88f4f18b7",
+      "browser": "e02d796547169b4894578324622212ad8e40a80ff8bb59906c2d1a5389ab9820",
+      "host": "c97fbd4dc1ff7f02a4674e2c1f4df5c5e22324ae5a3b75e5cf865049c5daf581",
+      "observation": "15418e84360a8335fd6fc47a542483aea9a623c638b1d8dc8fc0a8704da2727f",
+      "execution": "93d37dad8b4d5c669630239036bd14d471854a9ca32848ff06635d60869796b5",
+      "case_result": "500e5e9277591e308341c67d5308ea6aaa66e1b5313e0d85535fa03e33b11fe9",
+      "database_start": "83635bceed440307a144cf834358cdc1687c0b867b984732d89dd11b53255afa",
+      "database_binding": "3535fd95cc5999d88344d18d8b2c98e3d2710aaccd442c0213908e941579ddfe",
+      "database_stop": "429430b116d953b95e5495ae6764dc367ae6d8f3967f2c6634911bd26399efb3",
+      "database_owner": "1841892346c8a70dbb76e3204fd75f2a391d7206a59237daa3c1a747bb537568",
+      "case_start": "c6db989fce1d31cc7a3e1d8a723fc1b003b5b33c1ef0e544fee9579346b53296"
+    },
+    {
+      "scenario": "lost-reply",
+      "native_run_id": "managed-ee8d5d3dd3764ef998cca97a8f22f4ae",
+      "operator_run_id": "30e65c66aca4",
+      "browser": "27da3340413e2ff153660706afd5b926becdc6b21569b6571415e3930cd753ca",
+      "host": "c4243163858c423468079b5a703c456d85442258d5c28c83b70d89813b41a589",
+      "observation": "03a04da3c9c136b12b237e52cdb1772850fab12fc74cc33c550b2c1c4fc6af61",
+      "execution": "7f352eb3f26a58d8911ff8f8a1529bbc6dcb79978a20fbe7e30f68a22d7e749d",
+      "case_result": "397478a23349bb816610ee8f4947a23220ab0fa389f30cf1d7a18e8eb5aa9c9f",
+      "database_start": "5603671e462a53905aa945de8430287395fe4eaa265fef6eba6b90d848a33a5b",
+      "database_binding": "7078c70d0ae2d5829e5dd5a6375d44e39f33d4b279bb3df531f89ad58f413e32",
+      "database_stop": "890904256407db47a54d73704434a353a1f5a9e8c0c1e743a59d23645b9de645",
+      "database_owner": "f622bd1b4bfb4c42d1d4c638497973872f855579c6effa005197d68269573cbc",
+      "case_start": "a152a9bfa48fabd1074541ff824ac120be5674e552c9df8ea0310e3f4f1f2d4f"
+    },
+    {
+      "scenario": "reverse-refetch",
+      "native_run_id": "managed-382605e005f14cfb9ed1d1b3e833ecb6",
+      "operator_run_id": "a345c381dce5",
+      "browser": "fd4eda2b3d6d6d1fed3113c61c236b3df8362915e114f11c643f31dc3b984445",
+      "host": "3b90b013e10765837339ae5b5fb3a1647285b901e26186b3a9cdaf99e084d94d",
+      "observation": "575c6c9b82b4ec65e2bf0fdd8b928c3a403b390126f23e1ac39d5d9f87e9bd7d",
+      "execution": "594a50589ee98a4ec441b82cd18415c276512564f9408d54cc7d62b34ea4201d",
+      "case_result": "65b572d09219e549f7fc770015a4a5fc29b67bdab107ac73a6373ddf9a9235fa",
+      "database_start": "cbdbaa471193b0a3835b2c69e3ae457922526a6e7e43700d1e83993678008f5c",
+      "database_binding": "45f1394857d9733b9524965aee5bb5418b8e83abf900bf492b374b72837b513f",
+      "database_stop": "da0a8eb45d1be10042fe25520962661eef5da02d0e83ae73052309558c61c0d8",
+      "database_owner": "5e0c51f15127f8ac74740e9adf8ddffbaa73d326e2f2677db377561a038693f7",
+      "case_start": "25963967b4da22ce6dddb78dfae7d9730770f4920f6c4ddc30dfd4e0d085cb60"
+    },
+    {
+      "scenario": "membership-loss",
+      "native_run_id": "managed-23fd21ba9fc54e8e835b8f6d81413d38",
+      "operator_run_id": "ff629ff6708c",
+      "browser": "3a25bb1fbbe69c850422520a30c552bcba7f18835bc3f5c653d25af6af2405ff",
+      "host": "916da245df1e2f90c99b7633b634feaae502ea4a293469f1eccbd9195f767714",
+      "observation": "ef926271e09183aac7cdca9ef0822182535f674c4ccc4a94c1b77229cacb8dd2",
+      "execution": "f5fceb42d90668b8807d3f846ecec79075fb538bc437f69a68501f0a8c01fae1",
+      "case_result": "00927b7978afa380b379cd3451708bac4fd6420dd727cc91888835e29cf0ae9d",
+      "database_start": "7b7449b130fd79c2bd7dd78cc4ed56574b14d2dfb75cf2e2b42ba12953d5536b",
+      "database_binding": "c985e9ab57f6499411af61b3f1441f4155f7a008d4318607c91a4cb5a8c9c6c3",
+      "database_stop": "2b89355cbcc123436edca03bd25fe38570bfc03f8a7a95e300047b7e0dad6646",
+      "database_owner": "a49ff51b3cee6410b8cb1e3d59a8c6974059e5ce5ce0d82ca340c6132fccb53a",
+      "case_start": "1c78b2017dea238aa91ae828bbc423b5c3e3b156786112390a2e2355d5355d99"
+    },
+    {
+      "scenario": "held-context",
+      "native_run_id": "managed-c8bbc233904e41279b1ba451b3a5fb44",
+      "operator_run_id": "799d94f05b3f",
+      "browser": "65faeb7f26bebeaaf2c01a9964dfc450d7baebc08b2189daa78f160808214525",
+      "host": "4efb03dbfc334c89a53f1a7204a47b08544659a59ae4cb81df62cc8819c3761f",
+      "observation": "39ea48c8cb867c03389e496aa284340e58a400675688f2352db05c0376c2d115",
+      "execution": "09be4c211cafe5252da82021cbf6b014e85332efe8cba5a3facecc979b0ca4c8",
+      "case_result": "62f594bc712026d2bb0b3c38f79789b955eb43e8c6d5c6a56c16c1d3b9f2e401",
+      "database_start": "e38edfc03302111cd842efa3cf587b1ea2616cfdd2ffc4de2164e658835f82ad",
+      "database_binding": "04f2c3ede589460cfcc070ff5d9f75e4cf22edab9b3b99b3a0fed80a2d634bf6",
+      "database_stop": "8dfa5eaa73ebf54782d9b7131676b48f06bcfa211a365797ef95b711204f2a03",
+      "database_owner": "a3e0bc8548094a4e6ca96ea75b531ad86b196f024642186f870c9ea948310609",
+      "case_start": "681d8016910f43aefa1c4210acb72ec8f9ad0eca641a8fb0a1957057b2e52e5a"
+    },
+    {
+      "scenario": "lease-races",
+      "native_run_id": "managed-1052761ae43e4654b3136b01db2f5d3f",
+      "operator_run_id": "7910ee25f02c",
+      "browser": "e07c63f99924caec54a6bccb2e56c3a85ba32487237375ebb8306292800a76be",
+      "host": "811ec02e2aea3dea3adb987eefe09fa8557e00a0dae3a2cc219acfcc1b19f452",
+      "observation": "86011a558cb0ef23b630218c1e4be6f7ffa879904806c43f716e0153afed32d3",
+      "execution": "17c2176c2ae439af0545feb6d5f2224e9180d85578f94ebc51ffd648ac8846a7",
+      "case_result": "f0f14ea095c292168470d5eee99412cf2b82bbfd38aab16714d164280348bc5c",
+      "database_start": "608f5a89e95160d1e7a249875ac0b642326b89fa9f0d222e7587bab92fb961cc",
+      "database_binding": "5b8362c4e31f0369a65d3820bf732a3a4e340fc59f9931605d365f46f1eda91b",
+      "database_stop": "11479ab932b3d439b6d0a44a25d2f407b3561bc023bd8092d446dce2cf748c83",
+      "database_owner": "493e766c5b0a9d2c9a36c39eb80395f562f101f0de69668f374e15fe6ed9bc9d",
+      "case_start": "96d29e5595dfaf5be4915ee13310d57ea4755549078dc9a48220227b68437bcc"
+    },
+    {
+      "scenario": "reconnect",
+      "native_run_id": "managed-b0d74143aa8e40799c55b4677c8ca428",
+      "operator_run_id": "5cbbc974a011",
+      "browser": "bf9dd36a8a35b982c5b94d058f3cd713a8cedbffd5ffb80ef474a04aa6945d4f",
+      "host": "d50f8cd02f5681ba188d7c0c6b325dc4067b4d68090a09406fb1e39781d11f30",
+      "observation": "479f9f5a06b5f0684d7410edc4a7616e7757f90cc1b209aa6ba0ca09033809eb",
+      "execution": "2bf5a3ca5467cd9f6a2796c2be1a5f9aca63ac5324a924a41d5cde5a3a2050a2",
+      "case_result": "6d1e21730e7c4335b3b856dca160ff41086eac6c6504b656a99b0add26e935f9",
+      "database_start": "f99bb04590132e0dd4222a7d7b50464b2bda1754084d922f3235024781ba4ea3",
+      "database_binding": "fc6fe0dc517cbae9ec40fa0a01c05b0803379bd03659c5ae8d91aab1bac77f19",
+      "database_stop": "dde2c65244323d5a4b1772b2aca0af4a7778be59b3a7b5c6f86a884027fa8e60",
+      "database_owner": "2f58cc3d27410e882f89d5685ebf22aaefed1cbd872544bee3592376ff1ab8e1",
+      "case_start": "1f42872b95d75fc220ebe451a1ab0dd4590101ca29cff038145a50bf137bbf75"
+    },
+    {
+      "scenario": "independent-windows",
+      "native_run_id": "managed-197899469f8f4b999302b7ea33cf644e",
+      "operator_run_id": "ebc5d41722ff",
+      "browser": "ba303e19636d49fd28a82e7f655932cc49ffafc7a1eb86cfc81495e02f64b8cb",
+      "host": "398ca1416e98277571adfaaf17f6a46e85dc88a90eda5ae0c8b318550b865bd3",
+      "observation": "934ed73356cf9b264ef041e9a59d45cb656fe5a31f0487c03a9c494d955bd24c",
+      "execution": "1708b410286a0193f049666de38315e6c0930b455b325b84f76abd198782a4de",
+      "case_result": "a3e98496aa6062c084fd40b2426b87216b30544d7f2e7aae60769680fc1da21c",
+      "database_start": "c917754ee2bff8f70a73f88dde3ea1b0b10716476bb95476900c491331b16fcf",
+      "database_binding": "dff45b9e7f4c154a1d43c863ed2b5bb6422c22ac13eee152f540a2a5944378f5",
+      "database_stop": "c528e4b06cba537b6b1629f24fe50815a77ad00050d89448c19b4bddab4df044",
+      "database_owner": "b72c4ce29a5e5139960e501a6cd219e619ec407169093d4bfb4a7c24e71767db",
+      "case_start": "60c6b0c53c5a51fcd02ea1863136783ba2e09e8f57fe0c6c06139c9a8c49d87d"
+    },
+    {
+      "scenario": "rollback",
+      "native_run_id": "managed-3b0baad2563540288aa000c2fe773ff4",
+      "operator_run_id": "2733165eb815",
+      "browser": "6a473098caf26cfac54f98cb66884013ec929e39ea8622cef65191dac1a97006",
+      "host": "9859afce0970729227ad7b6a1e11ac95a5b646215ac2bc1246bb90152d76b386",
+      "observation": "66332d22aa6088ac63282e7a1eed6bf9805b5f0b26c36705649165f1d902f932",
+      "execution": "b6c4aa554f30e4771bac4d984ac0f381c038b943ff1ddda05e19a96525f3540d",
+      "case_result": "56d85a726cadfd17a2d8d0c224f1be65a3a9ca4b0a620ebb4b96a08f63440e16",
+      "database_start": "6301119639562a6ab3482260bf5ed1b633dd95eba279086c6de37f0786da80b4",
+      "database_binding": "eac0dbdc53fd0ec3c8d1f71556eb32042083228023c26dd139951681ca85609e",
+      "database_stop": "1adb61b884af7fa59a0b7bd8b46c63452d8489ae70ca2775d11294cafa954f27",
+      "database_owner": "29259c4ca2b85c629142f4a58ce97c3c95f133dacb54da64dc90cdd633c8119c",
+      "case_start": "ec132cff0f8d3f2cda589a22f665f23ede11b5d9fbe75eaa1c3e7ba3731c641f"
+    }
+  ],
+  "managed_build": {
+    "artifact": "47618b84d8c90f6f3f0eee198d0d5aa5235934e62810517353ce8418b89b57e9",
+    "receipt": "3d7b92f1c16946966af9f92bbbb1c524dec1a437a270d72c41baedd51f8d5f7e",
+    "original_execution": "520831d8581abb03f1da6dce73cc5f82d19adcd4ad6e4240b50efbb020318ed8"
+  },
+  "scenario_crosswalk_sha256": "07ac4b06fbcd31074d1ea3d5119323e956a2ce0e844b713c1a174618c83d1cdd",
+  "timing_and_native_bounds": {
+    "timing": {
+      "dispatch_to_visible_ms": {
+        "samples": 100,
+        "p50": 376.85680000000866,
+        "p95": 902.3708000000042,
+        "max": 1407.5752999999968
+      },
+      "mcp_reply_to_visible_ms": {
+        "samples": 100,
+        "p50": 328.21610000001965,
+        "p95": 849.9689000000362,
+        "max": 1367.8839000000007
+      },
+      "warm_presentation_ms": {
+        "samples": 100,
+        "p50": 395.11369999999806,
+        "p95": 917.3709999999846,
+        "max": 995.0446999999986
+      },
+      "local_revoke_ms": {
+        "samples": 100,
+        "p50": 2.8000000715255737,
+        "p95": 4.299999952316284,
+        "max": 6.699999928474426
+      }
+    },
+    "managed_environment": {
+      "os": "win32",
+      "os_release": "10.0.26200",
+      "architecture": "x64",
+      "ram_gib": 16,
+      "logical_cpus": 20,
+      "chrome": "159.0.8154.108",
+      "node": "24.14.0",
+      "initial_document_visible": true,
+      "database_image": "postgres@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15",
+      "topology": "local authenticated Chrome and PostgreSQL on the owned Managed server"
+    },
+    "isolated-tabs": {
+      "browser_queue_peak": 32,
+      "browser_queue_capacity_denials": 1,
+      "browser_stale_panel_appearances": 0
+    },
+    "lease-races": {
+      "visible_tab_timer_ms": {
+        "samples": 3,
+        "p50": 51.200000047683716,
+        "p95": 65.89999997615814,
+        "max": 65.89999997615814
+      },
+      "hidden_tab_timer_ms": {
+        "samples": 3,
+        "p50": 993.7999999523163,
+        "p95": 999.4000000953674,
+        "max": 999.4000000953674
+      },
+      "managed_background_retired_ms": 12008.275999999998
+    },
+    "reconnect": 1333.4166000000005,
+    "windows": {
+      "warm_reveal": {
+        "count": 100,
+        "p50Ms": 159.16280000002007,
+        "p95Ms": 180.07649999999558,
+        "maxMs": 192.39450000002398
+      },
+      "revoke": {
+        "count": 105,
+        "p50Ms": 10.800000071525574,
+        "p95Ms": 12.799999952316284,
+        "maxMs": 20.299999952316284
+      },
+      "saved_delivery": {
+        "count": 100,
+        "p50Ms": 849.5518000000011,
+        "p95Ms": 872.696299999996,
+        "maxMs": 886.575399999987,
+        "failures": 0,
+        "delivered": 100,
+        "recoveryMs": 1496.6615999999922
+      },
+      "environment": {
+        "osRelease": "10.0.26200",
+        "cpuThreads": 20,
+        "ramGiB": 16,
+        "visible": true,
+        "warm": true,
+        "electron": "42.11.18",
+        "chrome": "148.0.7778.280"
+      },
+      "normal_revokes": 80,
+      "dialog_revokes": {
+        "count": 20,
+        "p50Ms": 9.899999976158142,
+        "p95Ms": 11.600000023841858,
+        "maxMs": 13.100000023841858
+      },
+      "loading_revokes": {
+        "count": 5,
+        "p50Ms": 2.600000023841858,
+        "p95Ms": 7,
+        "maxMs": 7
+      },
+      "native_hide": {
+        "foreground": {
+          "count": 10,
+          "p50Ms": 47.799999952316284,
+          "p95Ms": 63.300000071525574,
+          "maxMs": 63.300000071525574
+        },
+        "background": {
+          "count": 5,
+          "p50Ms": 999.6000000238419,
+          "p95Ms": 1008.8999999761581,
+          "maxMs": 1008.8999999761581
+        },
+        "scope": "native hide",
+        "nativeThrottling": true,
+        "hideToLeaseRetiredMs": 18.256099999998696
+      },
+      "native_hide_across_original_deadline": {
+        "retirement": "native-hide-before-original-deadline",
+        "nativeThrottling": true,
+        "remainingAtHideMs": 14464.9708,
+        "retirementLeadMs": 14447.206000000002,
+        "pastOriginalDeadlineMs": 102.1394999999975,
+        "hiddenThroughDeadline": true,
+        "originalRenewEnded": true,
+        "originalContextDenied": true,
+        "originalPresentationDenied": true,
+        "reopenedWithNewUiIncarnation": true,
+        "oldWindowRequestDenied": true,
+        "stalePresentationAppearances": 0,
+        "originalRouteUnchanged": true
+      },
+      "queue": {
+        "queuePeak": 32,
+        "capacityRejections": 1,
+        "duplicates": 1,
+        "conflicts": 1,
+        "staleEffects": 0,
+        "audit": {
+          "delivered": 1,
+          "applied": 0,
+          "discarded": 31,
+          "unconfirmed": 1,
+          "conflicts": 1
+        }
+      }
+    }
+  },
+  "managed_authorization_audit": {
+    "source_sha256": "37b0a1fca99dc52b0cd583e362e3427cf11ce5dd2259fe119491e039fb789013",
+    "cases": {
+      "in-flight-edit": {
+        "original_run": "managed-e77291fe6fbb478593a365ce8c427847",
+        "audit_sha256": "5f15766ffb08c5d74b15977879848dfcab192265bb923a4743d3d6045ce4c274",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 23,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 143,
+            "denied": 0
+          }
+        }
+      },
+      "timing": {
+        "original_run": "managed-d105d9184590461995c9bd16a65016b8",
+        "audit_sha256": "f506eea145ebb8abea082a2fc1d94e718ae78a901603023da0fb9e2b607e1293",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 0,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 408,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 6944,
+            "denied": 0
+          }
+        }
+      },
+      "isolated-tabs": {
+        "original_run": "managed-35e3726e525e45b08b3411542233e7f7",
+        "audit_sha256": "786bdcf58b054f61f2cd8d9d37e0ea574aead78a6e9afa4a9ea7682e0fe22632",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 0,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 12,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 668,
+            "denied": 0
+          }
+        }
+      },
+      "draft": {
+        "original_run": "managed-95fbbbf0996f409db7b884fb1d012eb4",
+        "audit_sha256": "d7e6876d1b075ccc9378f918d99fe966817182ebbdf3ecb9d74adabf7f4e94ab",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 32,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 147,
+            "denied": 0
+          }
+        }
+      },
+      "lost-reply": {
+        "original_run": "managed-ee8d5d3dd3764ef998cca97a8f22f4ae",
+        "audit_sha256": "53bdd69d8121f64e5772d08e609b7c1ceb6e1e1ad87cc3ecccb000dff0060225",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 0,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 16,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 138,
+            "denied": 0
+          }
+        }
+      },
+      "reverse-refetch": {
+        "original_run": "managed-382605e005f14cfb9ed1d1b3e833ecb6",
+        "audit_sha256": "6a0bcd38e612425d910731a6687ba21a99c8585a8869a74e3328c911da8a6533",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 0,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 16,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 137,
+            "denied": 0
+          }
+        }
+      },
+      "membership-loss": {
+        "original_run": "managed-23fd21ba9fc54e8e835b8f6d81413d38",
+        "audit_sha256": "088e35a7f3fdbb54644630c7a67458dc4f28d373a5192ca87e2018df4557c86a",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 0,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 16,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 203,
+            "denied": 1
+          }
+        }
+      },
+      "held-context": {
+        "original_run": "managed-c8bbc233904e41279b1ba451b3a5fb44",
+        "audit_sha256": "5c3dcc033d70ff3e3ee18ce77f129af3ae3dd51a8601bc70dedbf68b2cb681d3",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 0,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 153,
+            "denied": 0
+          }
+        }
+      },
+      "lease-races": {
+        "original_run": "managed-1052761ae43e4654b3136b01db2f5d3f",
+        "audit_sha256": "57260b275183d3af63aec1d3fbbdd38f79b2271c7bf1939f4f6358dadf36c172",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 0,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 288,
+            "denied": 0
+          }
+        }
+      },
+      "reconnect": {
+        "original_run": "managed-b0d74143aa8e40799c55b4677c8ca428",
+        "audit_sha256": "010b5f7a3676f41da0b2280f6be172bc37653fb3115d041228ef0def60b45cac",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 0,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 12,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 137,
+            "denied": 0
+          }
+        }
+      },
+      "independent-windows": {
+        "original_run": "managed-197899469f8f4b999302b7ea33cf644e",
+        "audit_sha256": "986127203ba92473d9e1570a70d829727f33b3fecef7c589d9c7c71b2e3e3c49",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 0,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 16,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 335,
+            "denied": 0
+          }
+        }
+      },
+      "rollback": {
+        "original_run": "managed-3b0baad2563540288aa000c2fe773ff4",
+        "audit_sha256": "c52fa34d01666ca0a825411dd5500665452df4c2ce5c17f31bea927ad9143e5c",
+        "selected_authorization_events": {
+          "headless.systems.apply-edits": {
+            "allowed": 0,
+            "denied": 0
+          },
+          "headless.systems.create": {
+            "allowed": 16,
+            "denied": 0
+          },
+          "headless.systems.rename": {
+            "allowed": 8,
+            "denied": 0
+          },
+          "headless.window.observe": {
+            "allowed": 204,
+            "denied": 0
+          }
+        }
+      }
+    },
+    "scope": "Counts include repeated authorization checks. Queue effects and retries use the separate native observations."
+  },
+  "held_context_intake_reconciliation": {
+    "sha256": "8a4f6fffd88c50dd41b153e0d01d209490ac5dd5d872caa7551deb25ee121901",
+    "source_report_retained": true,
+    "endpoint_polls": 2,
+    "held_response_published_after_revoke": false
+  },
+  "shared_byte_boundary_tests": {
+    "scope": "One test-only source change after the native freeze. The original shared guard accepted the documented limits and refused one byte over without changing relevant state.",
+    "source_commit": "8cebeb486",
+    "work_id": "headless-presentation-shared-serialized-byte-boundaries",
+    "receipt_digest": "13451a175fe3ba348bebf7f3e28c1395f334feb61b384e29397791d97c775e96",
+    "review_digest": "bda275a1277adbcf10675848c745982c0a9637227e565b9ad5d45fd36e659521",
+    "checks": [
+      {
+        "id": "managed-headless-browser-presentation",
+        "status": "passed"
+      },
+      {
+        "id": "headless-ui-control-authority",
+        "status": "passed"
+      },
+      {
+        "id": "architecture",
+        "status": "passed"
+      },
+      {
+        "id": "focused-tests",
+        "status": "passed"
+      }
+    ]
+  },
+  "qualification_limits": [
+    "These observations are from matched local reference fixtures. They do not establish WAN, cloud, campus ingress or production sizing.",
+    "Windows native hide retired authority before the deadline. Old operations remained refused across the deadline and after a new window registration. The separate visible-window watchdog test established Windows deadline-driven expiry.",
+    "The actual background Chrome run observed host retirement after the local retirement message was lost. The two hosts use different native retirement paths.",
+    "The shared byte checks vary the test-only measured serialized sizes of canonical objects. Native traffic and shared typed payload validation have their own scopes."
+  ]
+}
