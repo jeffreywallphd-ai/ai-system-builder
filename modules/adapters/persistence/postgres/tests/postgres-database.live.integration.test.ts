@@ -13,6 +13,7 @@ import { createWorkspaceId } from "../../../../contracts/workspace";
 
 import {
   StructuredDocumentConflictError,
+  StructuredDocumentPublicationUnavailableError,
   mutateDocumentRecord,
   type StructuredDocumentStore,
 } from "../../shared";
@@ -61,7 +62,12 @@ test("live PostgreSQL holds exact publication rows through a one-shot decision",
     await assert.rejects(publication(async reader => {
       await assert.rejects(reader.forOrganization(org).readDocument("plans", "current"), { code: "55P03" });
       return true;
-    }, send), /publication read failed/);
+    }, send), error => {
+      assert.ok(error instanceof StructuredDocumentPublicationUnavailableError);
+      assert.equal(error.message, "Structured document publication is temporarily unavailable.");
+      assert.equal("cause" in error, false);
+      return true;
+    });
     await client.query("ROLLBACK");
 
     await exact.writeDocument("plans", "current", { approved: false }, { expectedRevision: 1 });
