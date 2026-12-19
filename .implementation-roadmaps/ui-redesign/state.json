@@ -894,6 +894,40 @@
         "reviewDigest": "9d1f8188a35c25c5f7f670ed51584d4bf8ed633864d607ae9b13539f36d2d964",
         "workId": "ui-redesign-package-trust"
       }
+    },
+    {
+      "areas": [
+        "Manual Asset Studio and Saved editors",
+        "Resource roles, content, keyboard focus, draft save and review status"
+      ],
+      "chunkId": "asset-studio",
+      "completedAt": "2026-12-19T10:54:28Z",
+      "criteriaIds": [
+        "assets",
+        "security-authoring"
+      ],
+      "documentation": [
+        "Updated the shared UI and styling guides for resource editing, saved drafts and manual section layout."
+      ],
+      "feedbackAddressed": [],
+      "id": "build-systems-asset-studio",
+      "incrementId": "build-systems",
+      "summary": "Asset Studio now keeps each resource visible once and retains the selected editor while typing. A resource that moves into a primary role keeps its original place in the saved resource order.",
+      "tests": [
+        "12 scoped checks passed. Related tests covered 271 cases across 11 files.",
+        "Offline Chrome covered 48 Desktop and Managed journeys and 576 states, including 12 forced-color journeys. All 192 Light and Dark geometry pairs matched. No page errors or outbound requests were observed.",
+        "The browser exercised adding, editing and removing backing resources. It checked that an edited resource kept its values when a preceding row was removed and that focus followed the resource when it moved to a primary role.",
+        "Removing a primary file returned focus to its role\u2019s Add action when the role became empty. With another file in that role, focus moved to the replacement path and pressing Enter again left the replacement intact.",
+        "The simulated workspace reopened the selected draft after a refused first read, accepted a draft save, recovered after a review refusal and kept the reviewed draft after publication was denied.",
+        "The first run exposed an unsupported length matcher in three tests. The corrected tests compare the same four counts using the existing Node test helper. The earlier failed checks remain in history.",
+        "Synthetic authoring only. No live asset was modified, published or executed."
+      ],
+      "title": "Edit and review saved work",
+      "workProof": {
+        "receiptDigest": "238bd8524d9c8e43748daa7867185827971ae1ce92366453a8f8dcb82257f7bd",
+        "reviewDigest": "53799e840b2940dccb5796d622efba39f756a72aa439ffea252e82f39b09beab",
+        "workId": "ui-redesign-asset-studio"
+      }
     }
   ],
   "completion": null,
@@ -1759,6 +1793,13 @@
       "recordedAt": "2026-12-19T10:23:07Z",
       "sequence": 76,
       "taskCompletionDigest": "ebd94b4d0d992df52d2e4b3ce3511557da599f6e07351f359adc56158c2ed833",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "5aba36274d4a9db496dd80bc095fc4ddcb3ab2001c667b939c3a94ac151f3658",
+      "recordedAt": "2026-12-19T10:54:28Z",
+      "sequence": 77,
+      "taskCompletionDigest": "d16daffe8854320d6e831c416582e3777acad3e6dba9921ff98c3d8147166512",
       "type": "chunk-recorded"
     }
   ],
@@ -2900,7 +2941,8 @@
       "completedAt": null,
       "completedChunks": [
         "asset-browse",
-        "package-trust"
+        "package-trust",
+        "asset-studio"
       ],
       "deliverables": [
         "Browse definitions and resources (Browse and author assets). Exercise packs, exact search, help, filters, paging, safe descriptors and detail. Check sparse results, late detail and read-only bases.",
@@ -3538,5 +3580,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-19T10:23:07Z"
+  "updatedAt": "2026-12-19T10:54:28Z"
 }
