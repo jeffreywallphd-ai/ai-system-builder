@@ -42,6 +42,22 @@ describe("non-browser test runner core helpers", () => {
       "dev-tools/scripts/qualification/tests/headless-portfolio-policy.unit.test.mjs",
       "dev-tools/scripts/qualification/tests/training-portfolio-admission.unit.test.mjs",
       "dev-tools/scripts/qualification/tests/training-portfolio-evidence.unit.test.ts",
+      "dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.unit.test.ts",
+      "dev-tools/scripts/qualification/headless-model-hosts/training-portfolio-provider.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/asset-portfolio-provider.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/desktop-question-workflow-profile.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/headless-context-portfolio.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/headless-image-host-profile.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/headless-image-inputs.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/headless-managed-image-profile.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/headless-system-portfolio.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/managed-image-host-lifecycle.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/managed-pretrained-system-fixture.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/managed-pretrained-system-workflow.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/managed-system-continuity-journey.unit.test.ts",
     ];
     for (const source of paths) {
       assert.equal(isSourceBoundNonBrowserTest(source), true);

@@ -63,6 +63,22 @@ const originalSourceTestPaths = new Set([
   "modules/adapters/transport/headless-mcp/tests/headless-asset-plan-inputs.unit.test.ts",
   "modules/adapters/transport/headless-mcp/tests/headless-managed-conversation-public.unit.test.ts",
   "modules/application/use-cases/model/tests/headless-approved-training-owner.unit.test.ts",
+  "dev-tools/scripts/qualification/headless-model-hosts/public-training-workflow.unit.test.ts",
+  "dev-tools/scripts/qualification/headless-model-hosts/training-portfolio-provider.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/asset-portfolio-provider.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/desktop-question-workflow-profile.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/headless-context-portfolio.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/headless-image-host-profile.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/headless-image-inputs.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/headless-managed-image-profile.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/headless-pretrained-system-fixture.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/headless-system-portfolio.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/managed-image-host-lifecycle.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/managed-pretrained-system-fixture.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/managed-pretrained-system-workflow.unit.test.ts",
+  "dev-tools/scripts/qualification/tests/managed-system-continuity-journey.unit.test.ts",
 ]);
 
 export const isSourceBoundNonBrowserTest = (sourcePath) =>
