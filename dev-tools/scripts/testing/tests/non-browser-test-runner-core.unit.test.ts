@@ -54,6 +54,7 @@ describe("non-browser test runner core helpers", () => {
       "dev-tools/scripts/qualification/tests/headless-system-portfolio.unit.test.ts",
       "dev-tools/scripts/qualification/tests/headless-system-workflow-journey.unit.test.ts",
       "dev-tools/scripts/qualification/tests/managed-headless-system-workflow.unit.test.ts",
+      "dev-tools/scripts/qualification/tests/managed-headless-context.unit.test.ts",
       "dev-tools/scripts/qualification/tests/managed-image-host-lifecycle.unit.test.ts",
       "dev-tools/scripts/qualification/tests/managed-pretrained-system-fixture.unit.test.ts",
       "dev-tools/scripts/qualification/tests/managed-pretrained-system-workflow.unit.test.ts",
