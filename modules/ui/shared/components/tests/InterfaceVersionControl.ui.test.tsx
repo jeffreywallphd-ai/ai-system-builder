@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useContext } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { InterfaceVersionControl, useInterfaceVersion } from "../InterfaceVersionControl";
+import { InterfaceVersionContext, InterfaceVersionControl, useInterfaceVersion } from "../InterfaceVersionControl";
 
 const key = "ai-system-builder.ui.version";
 let root: Root;
@@ -26,6 +26,17 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
+});
+
+test("a surface outside the shell retains Classic without reading a stored preference", () => {
+  localStorage.setItem(key, "redesigned");
+  const read = vi.spyOn(Storage.prototype, "getItem");
+  function IsolatedSurface() {
+    return <span>{useContext(InterfaceVersionContext)}</span>;
+  }
+  act(() => root.render(<IsolatedSurface />));
+  expect(host.textContent).toBe("classic");
+  expect(read).not.toHaveBeenCalledWith(key);
 });
 
 function open() {

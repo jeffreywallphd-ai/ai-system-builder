@@ -13,6 +13,11 @@ to Classic. In Redesigned, `ai-system-builder.ui.appearance` accepts `light` or
 `dark` and falls back to Dark. Returning to Classic retains the appearance
 for next time. Each reset removes only its own key.
 
+Both shells expose the selected version to their mounted page through
+`InterfaceVersionContext`. Read it only for presentation. Keep page identity,
+feature state, workspace data and command authority independent of the choice.
+Isolated surfaces default to Classic without reading storage.
+
 A failed read uses the fallback. Failed writes and resets keep the chosen
 value for the current session and explain that it may not persist. Never
 copy raw values into markup or messages. Keep both preferences independent

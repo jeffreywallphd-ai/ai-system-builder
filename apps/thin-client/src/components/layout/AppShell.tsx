@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  InterfaceVersionContext,
   InterfaceVersionControl,
   useInterfaceVersion,
 } from "../../../../../modules/ui/shared/components/InterfaceVersionControl";
@@ -251,7 +252,11 @@ export function AppShell({
         </aside>
         <div className="ui-shell__main">
           <NotificationViewport />
-          <div className="ui-shell__content">{children}</div>
+          <div className="ui-shell__content">
+            <InterfaceVersionContext.Provider value={display.version}>
+              {children}
+            </InterfaceVersionContext.Provider>
+          </div>
         </div>
       </div>
     </main>

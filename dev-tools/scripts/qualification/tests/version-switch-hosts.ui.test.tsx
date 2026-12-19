@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, useEffect, type ReactNode } from "react";
+import { act, useContext, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { readUiControlAttempt } from "../../../../modules/contracts/headless";
 import { WindowTakeoverProvider, WindowTakeoverControls } from "../../../../modules/ui/shared/takeover/WindowTakeoverControls";
 import { createWindowTakeoverController } from "../../../../modules/ui/shared/takeover/windowTakeoverController";
+import { InterfaceVersionContext } from "../../../../modules/ui/shared/components/InterfaceVersionControl";
 import { ModalDialog } from "../../../../modules/ui/shared/components/ModalDialog";
 import { SavedWindowSurface } from "../../../../modules/ui/shared/takeover/SavedWindowSurface";
 import { createWorkspaceId } from "../../../../modules/contracts/workspace";
@@ -193,6 +194,7 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
     const subscribed = vi.fn();
     const tabChanged = vi.fn();
     function PendingTask() {
+      const version = useContext(InterfaceVersionContext);
       const manager = useTaskObservationManager();
       const notifications = useNotificationCenter();
       useEffect(() => {
@@ -202,7 +204,7 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
       return <TabbedPanel onTabChange={tabChanged} tabs={[
         { id: "first", label: "First", content: "First" },
         { id: "details", label: "Details", content: <>
-          <input aria-label="Draft title" defaultValue="Sample title" />
+          <input aria-label="Draft title" data-version={version} defaultValue="Sample title" />
           <button type="button" onClick={() => notifications.publish({
             title: "Completed", message: "One earlier result.", tone: "success",
           })}>Show result</button>
@@ -219,9 +221,15 @@ describe.each(["Desktop", "Managed"] as const)("%s version control", clientName 
     expect(notification.textContent).toContain("One earlier result.");
     field.setSelectionRange(1, 5);
     panel.scrollTop = 40;
+    expect(field.dataset.version).toBe("classic");
     const written = vi.spyOn(Storage.prototype, "setItem");
+    const readPreference = vi.spyOn(Storage.prototype, "getItem");
     selectVersion("Redesigned", "Light");
+    expect(field.dataset.version).toBe("redesigned");
     selectVersion("Classic");
+    expect(field.dataset.version).toBe("classic");
+    expect(readPreference).not.toHaveBeenCalledWith("ai-system-builder.ui.version");
+    expect(readPreference).not.toHaveBeenCalledWith("ai-system-builder.ui.appearance");
     expect(written.mock.calls).toEqual([
       ["ai-system-builder.ui.version", "redesigned"],
       ["ai-system-builder.ui.appearance", "light"],

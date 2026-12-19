@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import { ApplicationIcon } from "./ApplicationIcon";
 import { ModalDialog } from "./ModalDialog";
 
@@ -7,6 +7,9 @@ type DisplayKey = "ai-system-builder.ui.version" | "ai-system-builder.ui.appeara
 const versions = ["classic", "redesigned"] as const;
 const appearances = ["light", "dark"] as const;
 const labels = { classic: "Classic", redesigned: "Redesigned", light: "Light", dark: "Dark" } as const;
+
+// Read the current shell's choice without subscribing to storage or owning a new preference.
+export const InterfaceVersionContext = createContext<(typeof versions)[number]>("classic");
 
 function useDisplayChoice<T extends string>(
   key: DisplayKey,
