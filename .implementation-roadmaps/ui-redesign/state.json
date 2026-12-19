@@ -1032,6 +1032,42 @@
         "reviewDigest": "9a1929028bff8bb63ea710887903dcf6f0039cd4feab71508659dcacb5c8743e",
         "workId": "ui-redesign-layers"
       }
+    },
+    {
+      "areas": [
+        "Layouts, compatible elements and the Add and Remove dialogs",
+        "Layers placement, order, undo and redo, and reopening the saved draft"
+      ],
+      "chunkId": "structure",
+      "completedAt": "2026-12-19T12:53:47Z",
+      "criteriaIds": [
+        "focus",
+        "authoring",
+        "security-authoring"
+      ],
+      "documentation": [
+        "Updated the shared UI and styling guidance for repeated labels, exact region choices and Composer dialogs."
+      ],
+      "feedbackAddressed": [],
+      "id": "build-systems-structure",
+      "incrementId": "build-systems",
+      "summary": "Move targets and compatible elements with the same name are now distinguishable. Redesigned shows the full selected destination beneath the region picker, including long unique names.",
+      "tests": [
+        "6 scoped checks passed. Related tests covered 52 cases across 10 files.",
+        "Offline Chrome covered 48 Desktop and Managed journeys and 624 states, including 12 forced-color journeys. All 208 Light and Dark geometry pairs matched. No page errors or outbound requests were observed.",
+        "The browser chose one of two elements named Note, moved it to a second Address container, and checked the selected destination. Removal, undo and redo used the existing draft history.",
+        "The placement helper rejected a move into a descendant without changing the source draft. In the mounted editor, the Layers list excluded both the selected parent and its child from the destinations.",
+        "The synthetic save checked the full revision, including names, parent, region and order of hidden siblings. After reopening, the saved element belonged to the chosen Address.",
+        "The original version-switch test replaced the catalog and reset the destination. The corrected test changed only the UI version and kept the selected value.",
+        "An earlier run revealed a dark background behind the confirmation buttons in Light mode and poor Remove text contrast in Dark mode. With the final palette, 96 text checks on Cancel and Remove asset passed 4.5:1 in normal and hover states. The two dialogs also passed 48 title checks and 96 Close icon checks.",
+        "These checks use controlled clients, local catalogs and synthetic drafts. They do not qualify an installed host, remote save or published system."
+      ],
+      "title": "Change the real hierarchy",
+      "workProof": {
+        "receiptDigest": "0d5f71e945f7ab2e6f7f60866b9675b51ead7199d6d86a2728b73fc6a2daa020",
+        "reviewDigest": "d4606c392864274d92754dbabef298363065bcc4c3115cd2b2d5a272909c5159",
+        "workId": "ui-redesign-structure"
+      }
     }
   ],
   "completion": null,
@@ -1925,6 +1961,13 @@
       "recordedAt": "2026-12-19T12:16:20Z",
       "sequence": 80,
       "taskCompletionDigest": "3f6e5859d6d00d01428a34276b1ce5e01d4e83a69d9dc3bf58f7fe254e410c6b",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "f887dd6ea127c91d85ad9fdfe9e6a798f5d55a25ccf40b5b4ffeea0c88ffa14a",
+      "recordedAt": "2026-12-19T12:53:47Z",
+      "sequence": 81,
+      "taskCompletionDigest": "5c79f9d2c65efd0913e0e19eb01a07bcc5506210e29dbc3dcc8dfc3c705e1df8",
       "type": "chunk-recorded"
     }
   ],
@@ -3070,7 +3113,8 @@
         "asset-studio",
         "customizations",
         "system-management",
-        "layers"
+        "layers",
+        "structure"
       ],
       "deliverables": [
         "Browse definitions and resources (Browse and author assets). Exercise packs, exact search, help, filters, paging, safe descriptors and detail. Check sparse results, late detail and read-only bases.",
@@ -3708,5 +3752,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-19T12:16:20Z"
+  "updatedAt": "2026-12-19T12:53:47Z"
 }
