@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
+import {syncBuiltinESMExports} from "node:module";
 import {mkdtemp, mkdir, writeFile, readFile, rename, link, symlink, rm, lstat} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import path from "node:path";
@@ -148,6 +149,7 @@ test("original image inspection retains a failed original close and never retrie
     handle.close = async () => {closeCalls++; throw Error("private native close detail");};
     return handle;
   });
+  syncBuiltinESMExports();
   try {
     const reader = createOriginalGeneratedImageOutputReader(f.options);
     const read = reader.prepareInspection(f.target, f.authority)!;
@@ -155,11 +157,12 @@ test("original image inspection retains a failed original close and never retrie
     assert.equal(opened, 1); assert.equal(closeCalls, 1); assert.equal(await read.isSettled(), false);
     const next = reader.prepareInspection(f.target, f.authority)!;
     await assert.rejects(next.invoke()); assert.equal(opened, 1); assert.equal(await read.isSettled(), false);
-  } finally {patch.mock.restore(); await cleanup?.();}
+  } finally {patch.mock.restore(); syncBuiltinESMExports(); await cleanup?.();}
 });
 test("original image inspection denies permission and invalid callback results before original file entry", async t => {
   const f = await fixture(t); let opens = 0, hooks = 0;
   const patch = t.mock.method(filesystem, "open", async () => {opens++; throw Error("must not open");});
+  syncBuiltinESMExports();
   try {
     for (const [authorizeRead, closed] of [[async () => {throw Error("private permission denial");}, true],
       [(() => ({get then() {hooks++; return () => {};}})) as unknown as () => Promise<void>, false],
@@ -170,7 +173,7 @@ test("original image inspection denies permission and invalid callback results b
       assert.equal(await read.isSettled(), closed);
     }
     assert.equal(opens, 0); assert.equal(hooks, 0);
-  } finally {patch.mock.restore();}
+  } finally {patch.mock.restore(); syncBuiltinESMExports();}
 });
 test("original image inspection requires finite configured limits and refuses accessor configuration", () => {
   for (const maximumGeneratedImageBytes of [0, -1, 1.5, NaN, Infinity, 512 * 1024 * 1024 + 1]) {
@@ -199,15 +202,17 @@ test("original image inspection rechecks permission before metadata IO after an 
     if (!live) unauthorizedReads++;
     return Reflect.apply(originalLstat, filesystem, args);
   });
+  syncBuiltinESMExports();
   try {
     const read = createOriginalGeneratedImageOutputReader(f.options).prepareInspection(f.target, f.authority)!;
     await assert.rejects(read.invoke()); assert.equal(stats, 2); assert.equal(unauthorizedReads, 0);
     assert.equal(await read.isSettled(), true);
-  } finally {opened.mock.restore(); observed.mock.restore();}
+  } finally {opened.mock.restore(); observed.mock.restore(); syncBuiltinESMExports();}
 });
 test("original image inspection refuses constructor, species, own-then and Proxy Promise hooks without executing them", async t => {
   const f = await fixture(t); let hooks = 0, opens = 0;
   const patch = t.mock.method(filesystem, "open", async () => {opens++; throw Error("must not open");});
+  syncBuiltinESMExports();
   const returns: unknown[] = [];
   const constructor = Promise.resolve();
   Object.defineProperty(constructor, "constructor", {get() {hooks++; return Promise;}}); returns.push(constructor);
@@ -225,7 +230,7 @@ test("original image inspection refuses constructor, species, own-then and Proxy
       assert.equal(await read.isSettled(), false);
     }
     assert.equal(opens, 0); assert.equal(hooks, 0);
-  } finally {patch.mock.restore();}
+  } finally {patch.mock.restore(); syncBuiltinESMExports();}
 });
 test("original image inspection boxes fulfilled authority values before void validation", async t => {
   const f = await fixture(t); let hooks = 0;
@@ -267,6 +272,7 @@ test("original image inspection requires void close and a closed original descri
         handle.close = (async () => {closes++; if (mode === "nonvoid") {await cleanup!(); return 42;}}) as unknown as typeof handle.close;
         return handle;
       });
+      syncBuiltinESMExports();
       try {
         const reader = createOriginalGeneratedImageOutputReader(f.options), read = reader.prepareInspection(f.target, f.authority)!;
         await assert.rejects(read.invoke(), /^Error: The generated image file is unavailable\.$/);
@@ -276,7 +282,7 @@ test("original image inspection requires void close and a closed original descri
         assert.equal(opens, 1); assert.equal(closes, 1);
         if (descriptor!.fd !== -1) await cleanup!();
         assert.equal(await read.isSettled(), false, "fixture cleanup supplies no original production acknowledgement");
-      } finally {patch.mock.restore(); if (descriptor && descriptor.fd !== -1) await cleanup?.();}
+      } finally {patch.mock.restore(); syncBuiltinESMExports(); if (descriptor && descriptor.fd !== -1) await cleanup?.();}
     });
   }
 });
