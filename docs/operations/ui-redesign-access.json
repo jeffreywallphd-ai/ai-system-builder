@@ -94,6 +94,10 @@
       "scope": "Asset packages. Check identity and eligibility for repeated package and version actions. Keep invalid package identifiers out of captions and preserve explicit capability approval."
     },
     {
+      "source": "modules/ui/shared/system-builder/tests/SystemManagementWorkspace.interaction.ui.test.tsx",
+      "scope": "System management. Distinguish an unavailable list from an empty one, ignore late replies and retain exact row commands and workspace authority."
+    },
+    {
       "source": "apps/desktop/src/renderer/features/asset-library/tests/asset-library-feature.unit.test.tsx",
       "scope": "Assets. Exercise the two keyboard views, exact list request counts and links from Customize to each definition and version."
     },
@@ -3009,11 +3013,11 @@
         "SystemManagementSession.button[type=submit]": 1,
         "SystemManagementSession.button[type=button](onClick=setRefreshToken)": 1,
         "SystemManagementSession.p[role=status]": 1,
-        "SystemManagementSession.button[type=button](disabled,onClick=openPreview)": 1,
-        "SystemManagementSession.button[type=button](disabled,onClick=onOpenInCompose)": 1,
-        "SystemManagementSession.button[type=button](disabled,onClick=openCloneDialog)": 1,
-        "SystemManagementSession.button[type=button](disabled,onClick=openDeleteDialog)": 1,
-        "SystemManagementSession.button[type=button](disabled,onClick=restoreSystem)": 1,
+        "SystemManagementSession.button[type=button](aria-describedby,disabled,onClick=openPreview)": 1,
+        "SystemManagementSession.button[type=button](aria-describedby,disabled,onClick=onOpenInCompose)": 1,
+        "SystemManagementSession.button[type=button](aria-describedby,disabled,onClick=openCloneDialog)": 1,
+        "SystemManagementSession.button[type=button](aria-describedby,disabled,onClick=openDeleteDialog)": 1,
+        "SystemManagementSession.button[type=button](aria-describedby,disabled,onClick=restoreSystem)": 1,
         "SystemManagementSession.button[type=button](disabled,onClick=loadMore)": 1,
         "SystemManagementSession.ModalDialog(onClose=setPreview)": 1,
         "SystemManagementSession.ModalDialog(onClose=cancelDelete)": 1,

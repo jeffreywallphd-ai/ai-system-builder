@@ -206,6 +206,12 @@ base options distinct from editable copies. Make read-only source focusable,
 keep the chosen version visible, and identify the exact proposed asset in
 each confirmation. The manual dialogs use the shell palette in their portal.
 
+Systems keeps its primary tabs and the manual page palette across Manage,
+Compose and Publish. Keep the three Compose entries in document order and
+let the Manage list respond to the available panel width, including the open
+sidebar. Keep each column label visible on compact rows and apply the same
+manual palette to the existing preview, Duplicate and Delete dialogs.
+
 Asset card/detail headers wrap their title and source badge when space is tight.
 Badges keep intrinsic width; long titles can break within the available width.
 Actual wide,320px and native-zoom checks reject title/badge overlap or overflow.

@@ -260,6 +260,10 @@ no execution or save permission.
   never write during preview or discard unmapped configuration. Confirmation
   creates a new immutable revision and preserves the exact source revision.
   The Systems Manage surface must remain shared between desktop and thin client.
+  Distinguish an unavailable list from a successful empty search. Keep details
+  in the existing notification and let Refresh retry the same query. Each row
+  action describes its system using the visible name, description and revision.
+  Include the row position for assistive technology when names repeat.
   Consume its workspace-scoped application projection instead of joining system
   records and releases in renderer code. Preserve native table semantics on wide
   screens and labeled card rows on narrow screens. Preview exact revisions in

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type {
   SystemBuilderComposerAsset,
   SystemBuilderManagementItem,
@@ -78,6 +78,8 @@ function SystemManagementSession({
   managedSavedRefresh,
   captureSavedRead,
 }: SystemManagementWorkspaceProps) {
+  const scopeId = useId();
+  const [listUnavailable, setListUnavailable] = useState(false);
   const [items, setItems] = useState<readonly SystemBuilderManagementItem[]>(
     [],
   );
@@ -190,17 +192,18 @@ function SystemManagementSession({
             items.some((item) => item.systemId === focusedId) &&
             !result.value.items.some((item) => item.systemId === focusedId)) return;
         renderedOwner.current = owner;
+        setListUnavailable(false);
         setItems((prior) => current() ? result.value.items : prior);
         setTotalCount((prior) => current() ? result.value.totalCount : prior);
         setNextCursor((prior) => current() ? result.value.nextCursor : prior);
       } else {
         if (background) return;
-        setItems([]); setTotalCount(0); setNextCursor(undefined);
+        setItems([]); setTotalCount(0); setNextCursor(undefined); setListUnavailable(true);
         setError(result.error.message);
       }
     }).catch(() => {
       if (!current() || background) return;
-      setItems([]); setTotalCount(0); setNextCursor(undefined);
+      setItems([]); setTotalCount(0); setNextCursor(undefined); setListUnavailable(true);
       setError("Could not load systems. Select Refresh to try again.");
     }).finally(() => {if (ownsRequest()) setLoading(false);});
     return () => {if (requestSequence.current === requestId) requestSequence.current++;};
@@ -249,10 +252,27 @@ function SystemManagementSession({
     }
   };
 
-  const openPreview = async (item: SystemBuilderManagementItem) => {
+  // Native disabling can blur Preview before the dialog captures its return target.
+  const previewFocus = useRef<{ button: HTMLButtonElement; operation: ManagementOperation } | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (busySystemId !== undefined || pendingOperation.current) return;
+    const pending = previewFocus.current;
+    previewFocus.current = undefined;
+    if (!pending) return;
+    const { button, operation } = pending;
+    if (!operation.queryOwner?.active || operation.queryOwner !== queryOwner.current ||
+        (operation.connection && !operation.connection.isCurrent())) return;
+    const doc = button.ownerDocument;
+    if (button.isConnected && !button.disabled && doc.activeElement === doc.body) button.focus();
+  });
+
+  const openPreview = async (item: SystemBuilderManagementItem, trigger: HTMLButtonElement) => {
     if (!item.actions.canPreview) return;
     const operation = beginOperation(item, true);
     if (!operation) return;
+    previewFocus.current = trigger.ownerDocument.activeElement === trigger
+      ? { button: trigger, operation }
+      : undefined;
     try {
       const [revisionResult, catalogResult] = await Promise.all([
         Promise.resolve().then(() => ownsOperation(operation) ? client.readRevision({workspaceId, systemId: String(item.systemId), revisionId: item.currentRevisionId ? String(item.currentRevisionId) : undefined}) : undefined),
@@ -332,10 +352,10 @@ function SystemManagementSession({
   return (
     <section
       className="system-management ui-stack ui-stack--md"
-      aria-labelledby="system-management-title"
+      aria-labelledby={`${scopeId}-title`}
     >
       <header className="ui-stack ui-stack--xs">
-        <h2 id="system-management-title">Manage systems</h2>
+        <h2 id={`${scopeId}-title`}>Manage systems</h2>
         <p className="ui-text-muted">
           Find drafted and published systems, preview their current revision,
           reopen them in Compose, duplicate them, or manage archived systems.
@@ -398,6 +418,11 @@ function SystemManagementSession({
 
       {loading ? (
         <p role="status">Loading systems…</p>
+      ) : listUnavailable ? (
+        <div className="ui-card ui-stack ui-stack--xs">
+          <h3>Systems unavailable</h3>
+          <p className="ui-text-muted">Select Refresh to try loading the list again.</p>
+        </div>
       ) : items.length === 0 ? (
         <div className="ui-card ui-stack ui-stack--xs">
           <h3>No systems found</h3>
@@ -421,14 +446,16 @@ function SystemManagementSession({
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => {
+              {items.map((item, index) => {
+                const rowDescriptionId = `${scopeId}-row-${index}`;
                 const systemId = String(item.systemId);
                 const busy = Boolean(busySystemId);
                 return (
                   <tr key={systemId} data-saved-system={systemId}>
                     <td data-label="System">
-                      <div className="ui-stack ui-stack--xs">
+                      <div id={rowDescriptionId} className="ui-stack ui-stack--xs">
                         <strong>{item.name}</strong>
+                        <span className="ui-visually-hidden">Row {index + 1} of {items.length}</span>
                         {item.description ? (
                           <span className="ui-text-muted">
                             {item.description}
@@ -468,7 +495,8 @@ function SystemManagementSession({
                           type="button"
                           className="ui-button ui-button--outline"
                           disabled={!item.actions.canPreview || busy}
-                          onClick={() => void openPreview(item)}
+                          aria-describedby={rowDescriptionId}
+                          onClick={(event) => void openPreview(item, event.currentTarget)}
                         >
                           Preview
                         </button>
@@ -476,6 +504,7 @@ function SystemManagementSession({
                           type="button"
                           className="ui-button ui-button--outline"
                           disabled={!item.actions.canOpenInCompose || busy}
+                          aria-describedby={rowDescriptionId}
                           onClick={() => onOpenInCompose(systemId)}
                         >
                           Open in Compose
@@ -486,6 +515,7 @@ function SystemManagementSession({
                               type="button"
                               className="ui-button ui-button--outline"
                               disabled={busy}
+                              aria-describedby={rowDescriptionId}
                               onClick={() => openCloneDialog(item)}
                             >
                               Duplicate
@@ -494,6 +524,7 @@ function SystemManagementSession({
                               type="button"
                               className="ui-button--danger"
                               disabled={!item.actions.canDelete || busy}
+                              aria-describedby={rowDescriptionId}
                               onClick={() => openDeleteDialog(item)}
                             >
                               Delete
@@ -503,6 +534,7 @@ function SystemManagementSession({
                           <button
                             type="button"
                             disabled={!item.actions.canRestore || busy}
+                            aria-describedby={rowDescriptionId}
                             onClick={() => void restoreSystem(item)}
                           >
                             Restore
@@ -551,12 +583,12 @@ function SystemManagementSession({
         title={deleteTarget ? `Delete ${deleteTarget.name}?` : "Delete system?"}
         onClose={cancelDelete}
         closeDisabled={Boolean(busySystemId)}
-        descriptionId="system-management-delete-description"
+        descriptionId={`${scopeId}-delete-description`}
         initialFocusRef={cancelDeleteRef}
         dialogClassName="system-management__confirmation-dialog"
       >
         <div className="ui-stack ui-stack--md">
-          <p id="system-management-delete-description">
+          <p id={`${scopeId}-delete-description`}>
             This removes the system from active lists. Immutable revisions and
             releases are retained for audit and recovery, and the system can be
             restored from the Archived view.

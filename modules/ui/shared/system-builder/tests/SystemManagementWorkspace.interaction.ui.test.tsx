@@ -52,6 +52,37 @@ afterEach(async () => {
 
 describe("SystemManagementWorkspace", () => {
 
+  it.each(["success", "refused", "moved"] as const)("keeps the right focus after a delayed preview (%s)", async (result) => {
+    const held = deferred<Awaited<ReturnType<SystemBuilderClient["readRevision"]>>>();
+    const client = systemClient({item: managementItem(), revision: systemRevision()});
+    vi.mocked(client.readRevision).mockReturnValueOnce(held.promise);
+    await renderWorkspace(client, vi.fn());
+    const trigger = button(container!, "Preview");
+    const other = button(container!, "Refresh");
+    trigger.focus();
+    await act(async () => trigger.click());
+    expect(trigger.disabled).toBe(true);
+    // Simulate the native blur when a focused button becomes disabled.
+    other.focus();
+    if (result !== "moved") other.blur();
+    expect(document.activeElement).toBe(result === "moved" ? other : document.body);
+    if (result === "success") {
+      await act(async () => held.resolve({ok: true, value: systemRevision()}));
+      const dialog = await dialogContaining("Preview: Customer portal");
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      await act(async () => {
+        document.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+      });
+    } else {
+      await act(async () => held.reject(new Error("Preview unavailable")));
+    }
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(trigger.disabled).toBe(false);
+    expect(document.activeElement).toBe(result === "moved" ? other : trigger);
+    expect(client.readRevision).toHaveBeenCalledTimes(1);
+    expect(client.listComposerAssets).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps a focused row and a user preview during a passive saved-state refresh", async () => {
     const item = managementItem();
     const client = systemClient({ item, revision: systemRevision() });
@@ -122,8 +153,97 @@ describe("SystemManagementWorkspace", () => {
     await renderWorkspace(client, vi.fn());
     await vi.waitFor(() => expect(readNotificationMessages(container!)).toContain("Could not load systems. Select Refresh to try again."));
     expect(readNotificationMessages(container!).join(" ")).not.toContain("synthetic transport details");
+    expect(container?.querySelector("h3")?.textContent).toBe("Systems unavailable");
+    expect(button(container!, "Refresh").disabled).toBe(false);
     await act(async () => button(container!, "Refresh").click());
     await vi.waitFor(() => expect(container?.textContent).toContain("Customer portal"));
+  });
+
+  it("distinguishes a denied list from a successful empty Refresh with one notification", async () => {
+    const client = systemClient({item: managementItem(), revision: systemRevision()});
+    const reason = "This workspace is unavailable.";
+    vi.mocked(client.listManagement)
+      .mockResolvedValueOnce({ok: false, error: {code: "denied", message: reason}} as never)
+      .mockResolvedValueOnce(await managementPage([]));
+    await renderWorkspace(client, vi.fn());
+    await vi.waitFor(() => expect(container?.querySelector("h3")?.textContent).toBe("Systems unavailable"));
+    expect(container?.textContent).not.toContain("No systems found");
+    expect(readNotificationMessages(container!).filter(value => value === reason)).toHaveLength(1);
+    const refresh = button(container!, "Refresh");
+    refresh.focus();
+    await act(async () => refresh.click());
+    await vi.waitFor(() => expect(container?.querySelector("h3")?.textContent).toBe("No systems found"));
+    expect(document.activeElement).toBe(refresh);
+    expect(container?.textContent).not.toContain("Systems unavailable");
+    expect(client.listManagement).toHaveBeenCalledTimes(2);
+    for (const args of vi.mocked(client.listManagement).mock.calls) {
+      expect(args).toEqual([{workspaceId: "workspace-a", searchText: undefined, view: "active", sort: "updated-desc", limit: 25}]);
+    }
+    expect(client.readRevision).not.toHaveBeenCalled();
+    expect(client.create).not.toHaveBeenCalled();
+  });
+
+  it("keeps the new first page when the previous foreground read is denied late", async () => {
+    const client = systemClient({item: managementItem(), revision: systemRevision()});
+    const held = deferred<Awaited<ReturnType<SystemBuilderClient["listManagement"]>>>();
+    vi.mocked(client.listManagement).mockReturnValueOnce(held.promise);
+    await renderWorkspace(client, vi.fn());
+    await vi.waitFor(() => expect(client.listManagement).toHaveBeenCalledTimes(1));
+    await searchFor("Customer");
+    await vi.waitFor(() => expect(container?.querySelector("tbody strong")?.textContent).toBe("Customer portal"));
+    const preview = button(container!, "Preview");
+    preview.focus();
+    await act(async () => {
+      held.resolve({ok: false, error: {code: "denied", message: "Earlier list was unavailable."}} as never);
+      await held.promise;
+    });
+    expect(container?.querySelector("tbody strong")?.textContent).toBe("Customer portal");
+    expect(container?.textContent).not.toContain("Systems unavailable");
+    expect(readNotificationMessages(container!)).toEqual([]);
+    expect(document.activeElement).toBe(preview);
+    expect(client.listManagement).toHaveBeenCalledTimes(2);
+    expect(client.listManagement).toHaveBeenLastCalledWith(expect.objectContaining({searchText: "Customer"}));
+  });
+
+  it("describes repeated actions with their own row and opens the intended same-name system", async () => {
+    const first = managementItem();
+    const second = {...first, systemId: "system-2" as SystemBuilderManagementItem["systemId"], recordRevision: 4};
+    const archived = {...managementItem({archived: true}), systemId: "system-3" as SystemBuilderManagementItem["systemId"], recordRevision: 8};
+    const client = systemClient({item: first, revision: systemRevision()});
+
+    const open = vi.fn();
+    await renderWorkspace(client, open);
+    await vi.waitFor(() => expect(container?.querySelectorAll("tbody tr")).toHaveLength(1));
+    const all = await managementPage([first, second, archived]);
+    vi.mocked(client.listManagement).mockResolvedValueOnce({
+      ...all, value: {...all.value, query: {...all.value.query, view: "all"}},
+    });
+    const view = container!.querySelector("select")!;
+    await act(async () => {
+      view.value = "all";
+      view.dispatchEvent(new Event("change", {bubbles: true}));
+    });
+    expect(client.listManagement).toHaveBeenLastCalledWith(expect.objectContaining({view: "all"}));
+    await vi.waitFor(() => expect(container?.querySelectorAll("tbody tr")).toHaveLength(3));
+    const rows = Array.from(container!.querySelectorAll("tbody tr"));
+    rows.forEach((row, index) => {
+      const subject = row.querySelector<HTMLElement>('td[data-label="System"] > div')!;
+      expect(subject.textContent).toContain("Customer portal");
+      expect(subject.textContent).toContain("Revision " + [4, 4, 8][index]);
+      expect(subject.textContent).toContain("Row " + (index + 1) + " of 3");
+      expect(document.getElementById(subject.id)).toBe(subject);
+      const actions = Array.from(row.querySelectorAll("button"));
+      expect(actions.map(node => node.textContent)).toEqual(index === 2
+        ? ["Preview", "Open in Compose", "Restore"]
+        : ["Preview", "Open in Compose", "Duplicate", "Delete"]);
+      for (const action of actions) expect(action.getAttribute("aria-describedby")).toBe(subject.id);
+    });
+    expect(button(rows[2], "Open in Compose").disabled).toBe(true);
+    await act(async () => button(rows[1], "Open in Compose").click());
+    expect(open.mock.calls).toEqual([["system-2"]]);
+    for (const command of [client.archive, client.restore, client.clone, client.readRevision]) {
+      expect(command).not.toHaveBeenCalled();
+    }
   });
 
   it("does not append an old workspace page into the new workspace", async () => {

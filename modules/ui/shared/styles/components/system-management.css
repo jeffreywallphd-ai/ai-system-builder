@@ -157,3 +157,232 @@
     flex: 1 1 auto;
   }
 }
+
+/* The manual section stays mounted across Manage, Compose and Publish. */
+.ui-shell[data-ui-theme] section[aria-labelledby="systems-title"] > .ui-tabbed-panel > .ui-tabbed-panel__panel {
+  min-inline-size: 0;
+  padding: var(--space-md) 0 0;
+  border: 0;
+  background: transparent;
+}
+
+.ui-shell[data-ui-theme] .system-management {
+  container: manage-list / inline-size;
+  gap: var(--space-md);
+}
+
+.ui-shell[data-ui-theme] .system-management__filters {
+  gap: var(--space-md);
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+}
+
+.ui-shell[data-ui-theme] .system-management__filters :is(.ui-field, select, input),
+.ui-shell[data-ui-theme] .system-builder__entry-option-controls :is(label, select, input) {
+  min-inline-size: 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+}
+
+.ui-shell[data-ui-theme] .system-management__filters :is(button, select, input),
+.ui-shell[data-ui-theme] .system-builder__entry-option-controls :is(button, select, input) {
+  min-block-size: var(--control-height-md);
+}
+
+.ui-shell[data-ui-theme] .system-management__table-region {
+  border-radius: var(--radius-md);
+}
+
+.ui-shell[data-ui-theme] .system-management__table {
+  margin: 0;
+  inline-size: 100%;
+}
+
+.ui-shell[data-ui-theme] .system-management__table caption {
+  padding: var(--space-xs) 0 var(--space-md);
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .system-management__table :is(th, td) {
+  vertical-align: top;
+  border-color: var(--color-border-soft);
+}
+
+.ui-shell[data-ui-theme] .system-management__table td :is(.ui-stack, strong, span, time) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-shell[data-ui-theme] .system-management__table :is(.ui-text-muted, time) {
+  font-size: var(--font-size-sm);
+}
+
+.ui-shell[data-ui-theme] .system-management__actions button {
+  min-block-size: var(--control-height-sm);
+  flex: none;
+  white-space: nowrap;
+}
+
+.ui-shell[data-ui-theme] .system-management__table tr:focus-within {
+  background: var(--color-bg-hover);
+}
+
+/* The original entry form supplies a fixed muted token for Classic. */
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] section[aria-labelledby="systems-title"] .system-builder {
+    --color-text-muted: inherit;
+  }
+}
+
+.ui-shell[data-ui-theme] .system-builder__entry-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.ui-shell[data-ui-theme] .system-builder__entry-option {
+  padding: clamp(0.75rem, 1.5vw, 1.25rem);
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-subtle);
+}
+
+.ui-shell[data-ui-theme] .system-builder__entry-option:focus-within {
+  border-color: var(--color-accent);
+}
+
+.ui-shell[data-ui-theme] .system-builder__entry-option-controls {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Follow the available table width, including a wide screen with its sidebar open. */
+@container manage-list (max-width: 60rem) {
+  .ui-shell[data-ui-theme] .system-management__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ui-shell[data-ui-theme] :is(.system-management__search, .system-management__filter-actions) {
+    grid-column: 1 / -1;
+  }
+
+  .ui-shell[data-ui-theme] .system-management__table-region {
+    overflow: visible;
+  }
+
+  .ui-shell[data-ui-theme] .system-management__table,
+  .ui-shell[data-ui-theme] .system-management__table :is(tbody, tr, td, caption) {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    border: 0;
+  }
+
+  .ui-shell[data-ui-theme] .system-management__table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ui-shell[data-ui-theme] .system-management__table tbody {
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  .ui-shell[data-ui-theme] .system-management__table tr {
+    background: var(--color-bg-panel);
+    padding: var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+  }
+
+  .ui-shell[data-ui-theme] .system-management__table td {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(6.5rem, 0.3fr) minmax(0, 1fr);
+    gap: var(--space-xs);
+    padding: var(--space-xs) 0;
+  }
+
+  .ui-shell[data-ui-theme] .system-management__table td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-weight: 600;
+  }
+}
+
+@container manage-list (max-width: 32rem) {
+  .ui-shell[data-ui-theme] .system-management__filters,
+  .ui-shell[data-ui-theme] .system-management__table td {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-shell[data-ui-theme] .system-management__actions button {
+    flex: 1 0 auto;
+  }
+}
+
+@media (forced-colors: none) {
+  .ui-shell[data-ui-theme] section[aria-labelledby="systems-title"] > .ui-tabbed-panel > .ui-tabbed-panel__tablist > .ui-tabbed-panel__tab {
+    background: var(--color-bg-panel);
+    border-color: var(--color-border);
+  }
+
+  .ui-shell[data-ui-theme] section[aria-labelledby="systems-title"] > .ui-tabbed-panel > .ui-tabbed-panel__tablist > .ui-tabbed-panel__tab:is(:hover, .ui-tabbed-panel__tab--active) {
+    color: var(--color-accent);
+    background: var(--color-bg-hover);
+    border-color: currentColor;
+  }
+
+  .ui-shell[data-ui-theme] section[aria-labelledby="systems-title"] > .ui-tabbed-panel > .ui-tabbed-panel__tablist > .ui-tabbed-panel__tab--active::after {
+    box-shadow: none;
+  }
+}
+
+/* The current management dialogs mount directly under the body. */
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.system-management__preview-dialog, .system-management__confirmation-dialog) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border-color: var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > .system-management__preview-dialog {
+  inline-size: min(92rem, 100%);
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.system-management__preview-dialog, .system-management__confirmation-dialog) > .ui-modal-header {
+  padding: var(--space-md) clamp(0.75rem, 2vw, 1.5rem);
+  border-color: var(--color-border-soft);
+  background: var(--color-bg-panel);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+
+body:has(.ui-shell[data-ui-theme]) :is(.system-management__preview-dialog, .system-management__confirmation-dialog) > .ui-modal-body {
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  gap: var(--space-md);
+}
+
+@media (forced-colors: none) {
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.system-management__preview-dialog, .system-management__confirmation-dialog) > .ui-modal-header {
+    background: var(--color-bg-panel);
+    color: var(--color-text-primary);
+    box-shadow: none;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.system-management__preview-dialog, .system-management__confirmation-dialog) > .ui-modal-header h2 {
+    color: inherit;
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.system-management__preview-dialog, .system-management__confirmation-dialog) > .ui-modal-header .ui-modal-close {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-text-secondary);
+  }
+
+  body:has(.ui-shell[data-ui-theme]) > .ui-modal-overlay > :is(.system-management__preview-dialog, .system-management__confirmation-dialog) > .ui-modal-header .ui-modal-close:hover:enabled {
+    background: var(--color-bg-hover);
+  }
+}
