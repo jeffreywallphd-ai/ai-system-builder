@@ -963,6 +963,41 @@
         "reviewDigest": "b4209b0ab8abd2d22d450e76f6397f795cac415cc21f8813e7a84251c98ea9f5",
         "workId": "ui-redesign-customizations"
       }
+    },
+    {
+      "areas": [
+        "System search, list and revision selection",
+        "Creation, preview, duplicate, archive and restore controls"
+      ],
+      "chunkId": "system-management",
+      "completedAt": "2026-12-19T11:52:36Z",
+      "criteriaIds": [
+        "systems",
+        "security-authoring"
+      ],
+      "documentation": [
+        "Updated the shared UI and styling guides for system rows and existing management dialogs."
+      ],
+      "feedbackAddressed": [],
+      "id": "build-systems-system-management",
+      "incrementId": "build-systems",
+      "summary": "Manage now distinguishes unavailable lists from successful empty results and gives each action a description tied to its visible row. Compose retains its existing draft when users inspect another system.",
+      "tests": [
+        "6 scoped checks passed. Related tests covered 63 cases across 10 files.",
+        "Offline Chrome covered 48 Desktop and Managed journeys and 480 states, including 12 forced-color journeys. All 160 Light and Dark geometry pairs matched. No page errors or outbound requests were observed.",
+        "Local checks exercised unavailable and empty states, repeated names, exact revision selection, confirmation dismissal and draft retention.",
+        "Held preview requests covered a successful revision read, a refused read and focus already moved to another control. Both hosts checked keyboard return to the original row after closing Preview, Duplicate and Delete.",
+        "An earlier screenshot showed poor contrast on inactive Light tabs. The earlier candidate remains unregistered. The corrected palette covers Manage, Compose and Publish in ordinary manual themes.",
+        "In the immediate retry screenshot the earlier refusal notification was still visible while the refreshed list showed the returned rows. Notification lifetime remains with the existing host.",
+        "Both hosts retained the entered names for blank and template creation after returning to Compose. In ordinary Light and Dark, the lowest contrast across 288 normal and hover tab measurements was 5.78:1. The checks also measured 72 dialog titles and 144 Close icons.",
+        "The checks used synthetic workspace data. No installed system was changed or published."
+      ],
+      "title": "Find and maintain systems",
+      "workProof": {
+        "receiptDigest": "087de4b93dc2120461ee599bc5cab4454cf1f0ae252de2f5f90cf3d66cbd7c9a",
+        "reviewDigest": "70c5f30e912882dd46fb148cb8ad390d8f812ef5f63f5451dbf1d0b0b95a4677",
+        "workId": "ui-redesign-system-management"
+      }
     }
   ],
   "completion": null,
@@ -1842,6 +1877,13 @@
       "recordedAt": "2026-12-19T11:18:21Z",
       "sequence": 78,
       "taskCompletionDigest": "b7bd5d5732a0d6ebc01d6ae0c8c6662df0b43b55f378225b0605d67bbfe39fbf",
+      "type": "chunk-recorded"
+    },
+    {
+      "eventFingerprint": "94ed4ae694a8f5fc2a4ef69be7115e151d03c2a1fb055695c44b4a508dddcbcd",
+      "recordedAt": "2026-12-19T11:52:36Z",
+      "sequence": 79,
+      "taskCompletionDigest": "dc1754707bca07535cc34c6b3ef15b86c538b3ce2783d136039bfe952a1449b2",
       "type": "chunk-recorded"
     }
   ],
@@ -2985,7 +3027,8 @@
         "asset-browse",
         "package-trust",
         "asset-studio",
-        "customizations"
+        "customizations",
+        "system-management"
       ],
       "deliverables": [
         "Browse definitions and resources (Browse and author assets). Exercise packs, exact search, help, filters, paging, safe descriptors and detail. Check sparse results, late detail and read-only bases.",
@@ -3623,5 +3666,5 @@
     ],
     "schemaVersion": 1
   },
-  "updatedAt": "2026-12-19T11:18:21Z"
+  "updatedAt": "2026-12-19T11:52:36Z"
 }

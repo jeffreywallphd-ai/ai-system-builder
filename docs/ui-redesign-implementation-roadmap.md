@@ -3,7 +3,7 @@
 # Desktop and Managed UI redesign Implementation Roadmap
 
 - Status: `executing`
-- Updated: `2026-12-19T11:18:21Z`
+- Updated: `2026-12-19T11:52:36Z`
 
 ## Objective
 
@@ -348,8 +348,8 @@ Task counts show implementation tracking. Technical qualification remains separa
   - Change the real hierarchy (`structure`): planned
   - Edit properties and connections (`inspector`): planned
   - Edit forms in context (`form-composer`): planned
-- **Manage and publish systems**: 0 of 3 tasks complete
-  - Find and maintain systems (`system-management`): planned
+- **Manage and publish systems**: 1 of 3 tasks complete
+  - Find and maintain systems (`system-management`): complete
   - Build and test an exact revision (`build-checks`): planned
   - Manage a published system (`published-actions`): planned
 
