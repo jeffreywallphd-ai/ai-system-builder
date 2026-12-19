@@ -5,7 +5,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test, type Page } from "@playwright/test";
 import { _electron as electron, type ElectronApplication } from "playwright";
-import { DESKTOP_UI_CONTROL_CHANNELS, readHeadlessWindowResult, type UiControlWindowTarget } from "../../../../../modules/contracts/headless";
+import { DESKTOP_UI_CONTROL_CHANNELS, readHeadlessAuthoringWireResult, readHeadlessWindowResult, type UiControlWindowTarget } from "../../../../../modules/contracts/headless";
 import { resolveLocalSqliteDatabasePolicy } from "../../../../../modules/adapters/persistence/sqlite/local-sqlite-database-policy";
 import { DESKTOP_DISABLE_TAKEOVER_MENU_ID } from "../../../../../apps/desktop/src/main/desktopMainWindowMenu";
 import { assetApplicationLifetime } from "../asset-experience-oracles";
@@ -26,6 +26,18 @@ async function call(client: Client, tool: string, input: Record<string, unknown>
   return JSON.parse(block.text) as unknown;
 }
 
+async function createFixtureSystem(client: Client, target: { hostIncarnationId: string; workspaceId: string }, name: string) {
+  const started = performance.now();
+  const result = await call(client, "aisb_create_system", {
+    ...target, name, idempotencyKey: randomUUID(), templateId: "reference.secured-data-review@1.0.0",
+  }).then(readHeadlessAuthoringWireResult, () => ({ok: false as const, code: "headless.operation-unconfirmed" as const}));
+  if (!result.ok || result.value.kind !== "committed") {
+    const outcome = result.ok ? result.value.kind : result.code;
+    throw new Error(`The owned System creation returned ${outcome} after ${Math.round(performance.now() - started)} ms.`);
+  }
+  return {ok: true as const, value: result.value};
+}
+
 function distribution(samples: readonly number[]) {
   const sorted = [...samples].sort((a, b) => a - b);
   return { count: sorted.length, p50Ms: sorted[Math.ceil(sorted.length * 0.5) - 1],
@@ -33,7 +45,8 @@ function distribution(samples: readonly number[]) {
 }
 
 async function saveTimingObservation(value: object, file: "headless-window-timing.json" |
-  "headless-window-native-background.json" | "headless-window-native-queue.json" = "headless-window-timing.json") {
+  "headless-window-native-background.json" | "headless-window-native-background-deadline.json" |
+  "headless-window-native-queue.json" = "headless-window-timing.json") {
   const run = process.env.VISUAL_COMPOSER_QUALIFICATION_RUN_ID;
   const source = process.env.VISUAL_COMPOSER_QUALIFICATION_SOURCE_REVISION;
   if (!run || !/^[a-z0-9-]{20,80}$/.test(run) || !source || !/^source\.[a-f0-9]{64}$/.test(source)) {
@@ -276,11 +289,8 @@ test("a real paired client presents a saved Windows resource and the user revoke
     const { value: described } = await call(author, "aisb_host_describe", {}) as { value?: { hostIncarnationId: string } };
     expect(described?.hostIncarnationId).toMatch(/^[a-f0-9-]{36}$/);
     const base = { hostIncarnationId: described!.hostIncarnationId, workspaceId };
-    const create = (name: string) => call(author, "aisb_create_system", { ...base, name, idempotencyKey: randomUUID(),
-      templateId: "reference.secured-data-review@1.0.0" });
-    const created = await create("Saved before takeover") as { ok?: boolean; value?: { reference?: { systemId: string; revisionId: string } } };
-    expect(created.ok).toBe(true);
-    const saved = created.value?.reference;
+    const create = (name: string) => createFixtureSystem(author, base, name);
+    const saved = (await create("Saved before takeover")).value.reference;
     expect(saved?.systemId).toBeTruthy();
     expect(saved?.revisionId).toBeTruthy();
     const listed = readHeadlessWindowResult(await call(agent, "aisb_list_windows", base));
@@ -553,12 +563,7 @@ test("the native File menu opens a separately controlled window", async () => {
       const agent = firstAgent = await pair("presentation");
       const peer = secondAgent = await pair("presentation");
       const base = { workspaceId, hostIncarnationId: host.value!.hostIncarnationId };
-      const created = await call(reader, "aisb_create_system", { ...base, name: "Held presentation resource",
-        idempotencyKey: randomUUID(), templateId: "reference.secured-data-review@1.0.0" }) as {
-          ok?: boolean; value?: { reference?: { systemId: string; revisionId: string } };
-        };
-      const saved = created.value?.reference;
-      if (!created.ok || !saved?.systemId || !saved.revisionId) throw new Error("The owned test system was not saved.");
+      const saved = (await createFixtureSystem(reader, base, "Held presentation resource")).value.reference;
       const list = async () => {
         const result = readHeadlessWindowResult(await call(agent, "aisb_list_windows", base));
         return result.ok && result.value.kind === "windows" ? result.value.windows : [];
@@ -740,10 +745,52 @@ test("the native File menu opens a separately controlled window", async () => {
       await expect(second.getByRole("button", { name: "Revoke automation takeover", exact: true })).toBeVisible();
       queueWitness = {owner:{attemptId: active.value.lease.attemptId, commandBySequence}, counts:{queuePeak:queuedCount, capacityRejections,
         duplicates:duplicateCount, conflicts:conflictCount, staleEffects}};
-      const nativeStatus = await attach(first, agent, firstTarget, "The window before minimize");
-      const beforeMinimize = await nativeStatus();
-      if (!beforeMinimize.ok || beforeMinimize.value.kind !== "request" || !beforeMinimize.value.lease) {
-        throw new Error("The first window did not attach before native minimize.");
+      const nativeStatus = await attach(first, agent, firstTarget, "The window before native hide");
+      const beforeHide = await nativeStatus();
+      if (!beforeHide.ok || beforeHide.value.kind !== "request" || !beforeHide.value.lease) {
+        throw new Error("The first window did not attach before native hide.");
+      }
+      const hiddenLease = beforeHide.value.lease;
+      const originalDeadline = beforeHide.value.request.expiresAt;
+      const activePeer = await secondStatus();
+      if (!activePeer.ok || activePeer.value.kind !== "request" || !activePeer.value.lease) {
+        throw new Error("The independent window did not retain its consent.");
+      }
+      const independentLease = activePeer.value.lease;
+      let independentDeadline = activePeer.value.request.expiresAt;
+      const readMainClock = () => app.evaluate(() => performance.now());
+      async function renewIndependentWindow() {
+        if (await readMainClock() >= independentDeadline) throw new Error("The independent lease expired before renewal.");
+        const renewal = readHeadlessWindowResult(await call(peer, "aisb_renew_window", {target: independentLease}));
+        if (!renewal.ok || renewal.value.kind !== "request" || renewal.value.request.status !== "active") {
+          throw new Error("The independent lease did not renew.");
+        }
+        expect(renewal.value.lease).toEqual(independentLease);
+        expect(renewal.value.request.expiresAt).toBeGreaterThan(independentDeadline);
+        independentDeadline = renewal.value.request.expiresAt;
+        const timeLeft = independentDeadline - await readMainClock();
+        expect(timeLeft).toBeGreaterThan(0);
+        expect(timeLeft).toBeLessThanOrEqual(15_000);
+      }
+      async function keepIndependentWindowCurrent() {
+        const now = await readMainClock();
+        // Use the actual peer lease deadline. These sequential observations
+        // never issue a renewal against the retired first window.
+        if (independentDeadline - now > 8_000) return now;
+        await renewIndependentWindow();
+        return readMainClock();
+      }
+      const rejectedPresentation = {target: hiddenLease, commandId: randomUUID(),
+        intent: {action: "open-system", systemId: saved.systemId, revisionId: saved.revisionId}};
+      async function assertEndedWindowRefusals() {
+        const [renew, context, reveal] = await Promise.all([
+          call(agent, "aisb_renew_window", {target: hiddenLease}),
+          call(agent, "aisb_window_context", {target: hiddenLease}),
+          call(agent, "aisb_present_in_window", rejectedPresentation),
+        ]);
+        expect(readHeadlessWindowResult(renew)).toEqual({ok: true, value: {kind: "ended"}});
+        expect(readHeadlessWindowResult(context)).toEqual({ok: false, code: "headless.forbidden"});
+        expect(readHeadlessWindowResult(reveal)).toEqual({ok: false, code: "headless.forbidden"});
       }
       // Playwright forces focus on its primary Electron CDP connection. A new
       // connection cannot undo it. Remove that fixture override on the original
@@ -759,62 +806,120 @@ test("the native File menu opens a separately controlled window", async () => {
       const timing = await first.evaluateHandle(() => {
         const ticks: number[] = [];
         const foreground: number[] = [];
+        const startRoute = location.href;
+        const selector = 'section[aria-label="Resource shown by automation"]';
+        let appearances = 0;
         let last = performance.now();
-        let startedHidden = false;
+        let startedHidden = document.hidden;
+        let visibleReturns = 0;
+        const visibility = () => {
+          if (document.hidden) startedHidden = true;
+          else if (startedHidden) visibleReturns++;
+        };
+        document.addEventListener("visibilitychange", visibility);
+        const observer = new MutationObserver(records => {
+          for (const record of records) for (const node of record.addedNodes) {
+            if (node instanceof Element && (node.matches(selector) || node.querySelector(selector))) appearances++;
+          }
+        });
+        observer.observe(document.body, {childList: true, subtree: true});
         const interval = setInterval(() => {
           const now = performance.now();
           const group = document.hidden ? ticks : foreground;
-          if (document.hidden && !startedHidden) startedHidden = true;
           if (group.length < 100) group.push(now - last);
           last = now;
         }, 50);
-        return {read:() => ({ticks,foreground,hidden:document.hidden,startedHidden}), stop:() => clearInterval(interval)};
+        return {read: () => ({ticks, foreground, hidden: document.hidden, startedHidden, visibleReturns,
+          appearances, sameRoute: location.href === startRoute}), stop() {
+            clearInterval(interval);
+            observer.disconnect();
+            document.removeEventListener("visibilitychange", visibility);
+          }};
       });
+      const readHiddenWindow = async () => {
+        await keepIndependentWindowCurrent();
+        return timing.evaluate(probe => probe.read());
+      };
       try {
         await expect.poll(() => timing.evaluate(probe => probe.read().foreground.length)).toBeGreaterThanOrEqual(5);
+        expect(await timing.evaluate(probe => probe.read())).toMatchObject({hidden: false, startedHidden: false, appearances: 0});
         const nativeThrottling = await original.evaluate(window => window.webContents.getBackgroundThrottling());
         expect(nativeThrottling).toBe(true);
+        await renewIndependentWindow();
         const hideStarted = performance.now();
-        await original.evaluate(window => window.hide());
+        const atHide = await original.evaluate(window => {const now = performance.now(); window.hide(); return now;});
+        const remainingAtHideMs = originalDeadline - atHide;
+        expect(remainingAtHideMs).toBeGreaterThan(0);
+        expect(remainingAtHideMs).toBeLessThanOrEqual(15_000);
         await expect.poll(() => original.evaluate(window => window.isVisible())).toBe(false);
         await expect.poll(async () => (await list()).some(row => row.windowId === firstTarget.windowId)).toBe(false);
-        expect(await nativeStatus()).toMatchObject({ ok: true, value: { kind: "ended" } });
+        expect(await nativeStatus()).toMatchObject({ok: true, value: {kind: "ended"}});
         const hideToLeaseRetiredMs = performance.now() - hideStarted;
-        expect(readHeadlessWindowResult(await call(agent, "aisb_window_context", { target: beforeMinimize.value.lease })))
-          .toEqual({ ok: false, code: "headless.forbidden" });
-        await expect.poll(() => timing.evaluate(probe => probe.read()), {timeout:5_000}).toMatchObject({hidden:true, startedHidden:true});
-        await expect.poll(() => timing.evaluate(probe => probe.read().ticks.length), {timeout:10_000}).toBeGreaterThanOrEqual(6);
+        const retirementLeadMs = originalDeadline - await readMainClock();
+        expect(retirementLeadMs).toBeGreaterThan(0);
+        expect(readHeadlessWindowResult(await call(agent, "aisb_window_context", {target: hiddenLease})))
+          .toEqual({ok: false, code: "headless.forbidden"});
+        await expect.poll(readHiddenWindow, {timeout: 5_000})
+          .toMatchObject({hidden: true, startedHidden: true, visibleReturns: 0});
+        await expect.poll(async () => (await readHiddenWindow()).ticks.length, {timeout: 10_000}).toBeGreaterThanOrEqual(6);
         const observed = await timing.evaluate(probe => probe.read());
         const foreground = distribution(observed.foreground);
         const background = distribution(observed.ticks.slice(1)); // first sample can straddle the transition
         expect(background.p50Ms).toBeGreaterThanOrEqual(250);
         expect(background.p50Ms).toBeGreaterThanOrEqual(3 * foreground.p50Ms);
-        await saveTimingObservation({foreground,background,scope:"native hide",nativeThrottling,hideToLeaseRetiredMs},
+        await saveTimingObservation({foreground, background, scope: "native hide", nativeThrottling, hideToLeaseRetiredMs},
           "headless-window-native-background.json");
+        // The original main-process deadline is captured before hide. Only
+        // the independent visible window can renew during the bounded wait.
+        await expect.poll(async () => await keepIndependentWindowCurrent() - originalDeadline,
+          {intervals: [100, 200, 250], timeout: 17_000}).toBeGreaterThanOrEqual(0);
+        const pastOriginalDeadlineMs = await readMainClock() - originalDeadline;
+        expect(pastOriginalDeadlineMs).toBeGreaterThanOrEqual(0);
+        expect(await original.evaluate(window => window.isVisible())).toBe(false);
+        expect(await timing.evaluate(probe => probe.read())).toMatchObject({hidden: true, startedHidden: true,
+          visibleReturns: 0, appearances: 0, sameRoute: true});
+        await assertEndedWindowRefusals();
+        const ownWindow = await app.browserWindow(second);
+        try {
+          const id = await ownWindow.evaluate(window => window.id);
+          expect(await app.evaluate(({ Menu, BrowserWindow }, targetId) => {
+            const focused = BrowserWindow.fromId(targetId);
+            const item = Menu.getApplicationMenu()?.getMenuItemById("desktop-new-window");
+            const before = BrowserWindow.getAllWindows().length;
+            if (!focused || !item) throw new Error("The native action disappeared.");
+            item.click(item, focused, {});
+            return [before, BrowserWindow.getAllWindows().length];
+          }, id)).toEqual([2, 2]);
+        } finally { await ownWindow.dispose(); }
+        await expect.poll(async () => (await list()).some(row => row.windowId === secondTarget?.windowId)).toBe(true);
+        expect(await original.evaluate(window => window.isVisible())).toBe(false);
+        await expect.poll(readHiddenWindow).toMatchObject({hidden: true, visibleReturns: 0, appearances: 0});
+        await renewIndependentWindow();
+        await original.evaluate(window => { window.show(); window.restore(); window.focus(); });
+        await expect(first.getByRole("button", { name: "Settings", exact: true, description: "Settings" })).toBeEnabled();
+        await expect.poll(async () => (await list()).some(row => row.windowId === firstTarget.windowId &&
+          row.uiIncarnationId !== firstTarget.uiIncarnationId)).toBe(true);
+        expect(await requestWindow(agent, firstTarget)).toEqual({ok: false, code: "headless.forbidden"});
+        await assertEndedWindowRefusals();
+        await expect(first.getByRole("region", {name: "Resource shown by automation", exact: true})).toHaveCount(0);
+        const reopened = await timing.evaluate(probe => probe.read());
+        expect(reopened).toMatchObject({hidden: false, appearances: 0, sameRoute: true});
+        expect(reopened.visibleReturns).toBeGreaterThanOrEqual(1);
+        await saveTimingObservation({retirement: "native-hide-before-original-deadline", nativeThrottling,
+          remainingAtHideMs, retirementLeadMs, pastOriginalDeadlineMs, hiddenThroughDeadline: true,
+          originalRenewEnded: true, originalContextDenied: true, originalPresentationDenied: true,
+          reopenedWithNewUiIncarnation: true, oldWindowRequestDenied: true,
+          stalePresentationAppearances: reopened.appearances, originalRouteUnchanged: reopened.sameRoute},
+          "headless-window-native-background-deadline.json");
       } finally {
         try {await timing.evaluate(probe => probe.stop());}
         finally {await timing.dispose();}
       }
-      const ownWindow = await app.browserWindow(second);
-      try {
-        const id = await ownWindow.evaluate(window => window.id);
-        expect(await app.evaluate(({ Menu, BrowserWindow }, targetId) => {
-          const focused = BrowserWindow.fromId(targetId);
-          const item = Menu.getApplicationMenu()?.getMenuItemById("desktop-new-window");
-          const before = BrowserWindow.getAllWindows().length;
-          if (!focused || !item) throw new Error("The native action disappeared.");
-          item.click(item, focused, {});
-          return [before, BrowserWindow.getAllWindows().length];
-        }, id)).toEqual([2, 2]);
-      } finally { await ownWindow.dispose(); }
-      await expect.poll(async () => (await list()).some(row => row.windowId === secondTarget?.windowId)).toBe(true);
-      await original.evaluate(window => { window.show(); window.restore(); window.focus(); });
-      await expect(first.getByRole("button", { name: "Settings", exact: true, description: "Settings" })).toBeEnabled();
-      await expect.poll(async () => (await list()).some(row => row.windowId === firstTarget.windowId &&
-        row.uiIncarnationId !== firstTarget.uiIncarnationId)).toBe(true);
-      expect(await requestWindow(agent, firstTarget)).toEqual({ ok: false, code: "headless.forbidden" });
       const stillCurrent = await secondStatus();
-      expect(stillCurrent.ok && stillCurrent.value.kind === "request" && stillCurrent.value.request.status).toBe("active");
+      if (!stillCurrent.ok || stillCurrent.value.kind !== "request" || stillCurrent.value.request.status !== "active") {
+        throw new Error("The original independent lease is no longer active.");
+      }
+      expect(stillCurrent.value.lease).toEqual(independentLease);
       const fault = await suppressFixtureRevoke(app, second);
       try {
         await second.getByRole("region", { name: "Automation takeover", exact: true })

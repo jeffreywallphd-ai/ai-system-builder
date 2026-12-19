@@ -131,14 +131,19 @@ async function call(client: Client, name: string, args: Record<string, unknown>)
   return JSON.parse(block.text) as WireValue;
 }
 
-async function connectorSettings(app: ElectronApplication, page: Page) {
+async function focusOwnedDesktopWindow(app: ElectronApplication, page: Page) {
   // The native pairing path admits only this app's exact focused window.
   // A freshly restarted window can be painted before it acquires focus.
   const owner = await app.browserWindow(page);
-  await owner.evaluate(window => { if (!window.isVisible()) throw new Error("The test window is not shown."); window.focus(); });
   try {
+    await expect.poll(() => owner.evaluate(window => window.isVisible()), { timeout: 5_000 }).toBe(true);
+    await owner.evaluate(window => window.focus());
     await expect.poll(() => owner.evaluate(window => window.isFocused()), { timeout: 5_000 }).toBe(true);
   } finally { await owner.dispose(); }
+}
+
+async function connectorSettings(app: ElectronApplication, page: Page) {
+  await focusOwnedDesktopWindow(app, page);
   await page.getByRole("button", { name: "Settings", exact: true, description: "Settings" }).click();
   const clientsPanel = page.getByRole("button", { name: "Local chat clients", exact: true });
   if (await clientsPanel.getAttribute("aria-expanded") !== "true") await clientsPanel.click();
@@ -238,12 +243,15 @@ function timings(samples: readonly number[]) {
   return { count: sorted.length, p50Ms: at(0.5), p95Ms: at(0.95), maxMs: at(1) };
 }
 
-async function saveObservation(value: object) {
+async function saveObservation(value: object,
+  name: "headless-desktop-observation" | "headless-desktop-conversation-setup" | "headless-desktop-onboarding" |
+  "headless-desktop-restart" | "headless-desktop-conversation-admission" = "headless-desktop-observation") {
   const run = process.env.VISUAL_COMPOSER_QUALIFICATION_RUN_ID;
   const source = process.env.VISUAL_COMPOSER_QUALIFICATION_SOURCE_REVISION;
   if (!run || !/^[a-z0-9-]{20,80}$/.test(run) || !source || !/^source\.[a-f0-9]{64}$/.test(source))
     throw new Error("The owned timing observation identity is unavailable.");
-  const body = JSON.stringify({ schema: "headless-desktop-observation-v1", run, source, value }) + "\n";
+  const schema = name === "headless-desktop-observation" ? "headless-desktop-observation-v1" : "headless-desktop-fixture-diagnostic-v1";
+  const body = JSON.stringify({ schema, run, source, value }) + "\n";
   if (Buffer.byteLength(body) > 4096) throw new Error("The owned timing observation exceeds its bound.");
   const parent = path.resolve("artifacts", "qualification", "visual-composer", "runs");
   await mkdir(parent, { recursive: true });
@@ -251,7 +259,41 @@ async function saveObservation(value: object) {
   const directory = path.join(parent, run);
   await mkdir(directory, { recursive: true });
   if (await realpath(directory) !== directory) throw new Error("The observation run directory redirected.");
-  await writeFile(path.join(directory, "headless-desktop-observation.json"), body, { flag: "wx" });
+  await writeFile(path.join(directory, name + ".json"), body, { flag: "wx" });
+}
+
+async function requireEmptyPairedDesktopWorkspace(app: ElectronApplication) {
+  let page: Page | undefined;
+  try {
+    page = await app.firstWindow({timeout: 60_000});
+    await expect(page.getByRole("heading", {name: "Create a Workspace", exact: true})).toBeVisible({timeout: 60_000});
+    return page;
+  } catch {
+    const selected = page;
+    const stage = selected ? "empty-workspace-heading" : "first-window";
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const observation = selected ? await Promise.race([
+      (async () => {
+        const native = await app.browserWindow(selected);
+        return {
+          native: await native.evaluate(window => window.isDestroyed() ? "destroyed" :
+            window.webContents.isLoadingMainFrame() ? "loading-main-frame" : window.isVisible() ? "visible" : "hidden"),
+          renderer: await selected.evaluate(() => {
+            const desktop = (window as unknown as {desktopApi?: {listWorkspaces?: unknown}}).desktopApi;
+            const title = document.querySelector("#home-title")?.textContent?.trim();
+            return {
+              workspaceBridge: typeof desktop?.listWorkspaces === "function",
+              home: title === undefined ? "missing" : title === "Loading workspace" ? "loading" :
+                title === "Create a Workspace" ? "empty" : title === "Choose a Workspace" ? "choose" : "other",
+            };
+          }),
+        };
+      })().catch(() => "unavailable" as const),
+      new Promise<"unavailable">(resolve => {deadline = setTimeout(() => resolve("unavailable"), 500);}),
+    ]).finally(() => clearTimeout(deadline)) : "unavailable";
+    await saveObservation({stage, observation}, "headless-desktop-onboarding");
+    throw new Error(`Owned Desktop onboarding failed at ${stage}.`);
+  }
 }
 
 test("packaged Desktop pairs a real MCP client, observes its saved edit, and replays after restart", async () => {
@@ -263,8 +305,7 @@ test("packaged Desktop pairs a real MCP client, observes its saved edit, and rep
     const launch = () => electron.launch({ executablePath: profile.executablePath, env: profile.env,
       args: [`--user-data-dir=${profile.dataRoot}`, "--disable-gpu"], timeout: 60_000 });
     const first = await lifetime.launch(launch);
-    const page = await first.firstWindow({ timeout: 60_000 });
-    await expect(page.getByRole("heading", { name: "Create a Workspace", exact: true })).toBeVisible({ timeout: 60_000 });
+    const page = await requireEmptyPairedDesktopWorkspace(first);
     const workspaceId = await createFormWorkspace(page, "Paired desktop qualification");
     const region = await connectorSettings(first, page);
     await expect(region.getByText("The local connector is off.", { exact: true })).toBeVisible();
@@ -412,7 +453,25 @@ test("packaged Desktop pairs a real MCP client, observes its saved edit, and rep
 
     const restarted = await lifetime.launch(launch);
     const next = await restarted.firstWindow({ timeout: 60_000 });
-    await expect(next.getByLabel("Select current workspace")).toHaveValue(workspaceId, { timeout: 30_000 });
+    try {
+      await focusOwnedDesktopWindow(restarted, next);
+      await expect(next.getByLabel("Select current workspace")).toHaveValue(workspaceId, { timeout: 30_000 });
+    } catch {
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      const observation = await Promise.race([
+        next.evaluate(id => {
+          const root = document.getElementById("root");
+          const state = document.getElementById("desktop-startup")?.dataset.state;
+          const workspace = document.querySelector<HTMLSelectElement>('select[aria-label="Select current workspace"]');
+          return {visible: !document.hidden, focused: document.hasFocus(), rootInert: root?.inert === true,
+            startup: state === "loading" || state === "delayed" || state === "ready" || state === "failed" ? state : "unavailable",
+            workspaceAvailable: !!workspace, workspaceRestored: workspace?.value === id};
+        }, workspaceId).catch(() => "unavailable" as const),
+        new Promise<"unavailable">(resolve => { deadline = setTimeout(() => resolve("unavailable"), 500); }),
+      ]).finally(() => clearTimeout(deadline));
+      await saveObservation({observation}, "headless-desktop-restart");
+      throw new Error("The owned Desktop app did not restore the original workspace after restart.");
+    }
     const restartRegion = await connectorSettings(restarted, next);
     await installPairingDialogDriver(restarted, true);
     await restartRegion.getByRole("button", { name: "Turn on for paired clients", exact: true }).click();
@@ -777,7 +836,7 @@ test("packaged Desktop reviews an MCP plan in the app popup and reports the exac
     const contextChat = page.getByRole("region", {name: "Plan approval chat", exact: true});
     await contextChat.getByRole("button", {name: new RegExp("^Review request " + contextFingerprint.slice(0, 8))}).click();
     await expect(contextChat.getByRole("list", {name: "Requested changes"})).toContainText("Prepare Context pack: Synthetic intake context");
-    await expect(contextChat.getByRole("list", {name: "Permissions and limits"})).toContainText("No model calls or model installation");
+    await expect(contextChat.getByRole("list", {name: "Permissions and limits"})).toContainText("Preparing this Markdown pack makes no model calls and installs no models. Review the result before a separate request to save it. Publication needs separate permission.");
     await contextChat.getByRole("button", {name: "Approve change 1", exact: true}).click();
     await expect(contextChat.getByText("Plan approved.", {exact: true})).toBeVisible();
     await contextChat.getByRole("button", {name: "Close plan approval chat", exact: true}).click();
@@ -910,7 +969,7 @@ test("packaged Desktop reviews an MCP plan in the app popup and reports the exac
     const requested = await call(display, "aisb_request_window", {target: windowTarget, requestKey: randomUUID(), taskId: randomUUID()});
     const attempt = (requested.value as {request: {target: object}}).request.target;
     const consent = page.getByRole("dialog", {name: "Automation takeover request", exact: true});
-    await expect(consent).toContainText("dataset versions and your accepted Data tasks");
+    await expect(consent).toContainText("Data sources, dataset versions, accepted Data tasks, saved Context, accepted Context tasks and Context search summaries.");
     await consent.getByRole("button", {name: "Accept automation takeover", exact: true}).click();
     let lease: object | undefined;
     await expect.poll(async () => {
@@ -926,10 +985,12 @@ test("packaged Desktop reviews an MCP plan in the app popup and reports the exac
     const shown = page.getByRole("region", {name: "Resource shown by automation", exact: true});
     for (const [intent, title] of [[dataSourceIntent, "Saved source data"], [dataVersionIntent, "Saved dataset version"],
       [{action: "show-dataset-task", taskId: acceptedTaskId}, "Dataset preparation"]] as const) {
+      const resourceId = "versionId" in intent ? intent.versionId : intent.taskId;
+      if (typeof resourceId !== "string" || resourceId.length === 0) throw new Error("The presented resource has no exact saved identity.");
       const command = {target: lease, commandId: randomUUID(), intent};
       expect(await call(display, "aisb_present_in_window", command)).toMatchObject({ok: true});
       await expect(shown.getByRole("heading", {name: title, exact: true})).toBeVisible();
-      await expect(shown).toContainText("versionId" in intent ? intent.versionId : intent.taskId);
+      await expect(shown).toContainText(resourceId);
       await expect.poll(async () => (await call(display, "aisb_present_in_window", command)).value)
         .toMatchObject({kind: "command", duplicate: true, receipt: {status: "applied"}});
       expect(await call(display, "aisb_window_context", {target: lease})).toMatchObject({ok: true, value: {context: {selection: intent}}});
@@ -991,41 +1052,61 @@ test("packaged Desktop observes a running approved turn from a separately paired
     } else await app.close();
     runtimeStarted = false;
   };
-  const startRuntime = async (page: Page) => {
+  const rejectSetup = async (stage: string) => {
+    const known = ["initial-runtime", "restarted-runtime", "model-bridge", "reference-unconfirmed", "reference-refused",
+      "saved-model-identity", "download-unconfirmed", "download-refused", "downloaded-model-identity", "renderer-unavailable"];
+    const outcome = known.includes(stage) ? stage : "unexpected-stage";
+    await saveObservation({stage: outcome}, "headless-desktop-conversation-setup");
+    throw new Error(`Controlled conversation setup failed at ${outcome}.`);
+  };
+  const startRuntime = async (page: Page, stage: "initial-runtime" | "restarted-runtime") => {
     // A lost startup response may still leave a worker to account for.
     runtimeStarted = true;
     const started = await page.evaluate(async () => {
       const api = (window as unknown as { desktopApi?: { controlPythonRuntime: (input: { action: string }) => Promise<{ ok: boolean }> } }).desktopApi;
       return (await api?.controlPythonRuntime({ action: "start" }))?.ok === true;
-    });
-    expect(started).toBe(true);
+    }).catch(() => false);
+    if (!started) await rejectSetup(stage);
   };
   try {
     const first = activeApp = await launch();
     const firstPage = await first.firstWindow({ timeout: 60_000 });
     await expect(firstPage.getByRole("heading", { name: "Create a Workspace", exact: true })).toBeVisible({ timeout: 60_000 });
     const workspaceId = await createFormWorkspace(firstPage, "Approved chat qualification");
-    await startRuntime(firstPage);
-    const modelRecordId = await firstPage.evaluate(async workspaceId => {
+    await startRuntime(firstPage, "initial-runtime");
+    const setup = await firstPage.evaluate(async workspaceId => {
+      type Result = {ok: boolean; value?: {model?: {modelRecordId?: string}}};
       const api = (window as unknown as { desktopApi?: {
-        saveModelReference(input: object): Promise<{ ok: boolean; value?: { model?: { modelRecordId?: string } } }>;
-        downloadModel(input: object): Promise<{ ok: boolean }>;
-        listModels(input: object): Promise<{ ok: boolean; value?: unknown }>;
+        saveModelReference(input: object): Promise<Result>;
+        downloadModel(input: object): Promise<Result>;
       } }).desktopApi;
+      if (typeof api?.saveModelReference !== "function" || typeof api.downloadModel !== "function")
+        return {stage: "model-bridge"} as const;
       const target = { workspaceId, provider: "huggingface", modelId: "qualification/controlled-chat",
         displayName: "Controlled chat fixture", inferenceMode: "chat", taskTags: ["text-generation"], artifactForm: "full-model" };
-      const saved = await api?.saveModelReference(target);
-      const modelRecordId = saved?.value?.model?.modelRecordId;
-      if (!saved?.ok || !modelRecordId || !(await api?.downloadModel({ ...target, modelRecordId }))?.ok) return undefined;
-      return modelRecordId;
-    }, workspaceId);
-    expect(typeof modelRecordId).toBe("string");
+      let saved: Result;
+      try {saved = await api.saveModelReference(target);}
+      catch {return {stage: "reference-unconfirmed"} as const;}
+      if (saved?.ok === false) return {stage: "reference-refused"} as const;
+      if (saved?.ok !== true) return {stage: "reference-unconfirmed"} as const;
+      const modelRecordId = saved.value?.model?.modelRecordId;
+      if (typeof modelRecordId !== "string" || !modelRecordId) return {stage: "saved-model-identity"} as const;
+      let downloaded: Result;
+      try {downloaded = await api.downloadModel({...target, modelRecordId});}
+      catch {return {stage: "download-unconfirmed"} as const;}
+      if (downloaded?.ok === false) return {stage: "download-refused"} as const;
+      if (downloaded?.ok !== true) return {stage: "download-unconfirmed"} as const;
+      if (downloaded.value?.model?.modelRecordId !== modelRecordId) return {stage: "downloaded-model-identity"} as const;
+      return {stage: "ready", modelRecordId} as const;
+    }, workspaceId).catch(() => ({stage: "renderer-unavailable"} as const));
+    if (setup.stage !== "ready") return await rejectSetup(setup.stage);
+    const {modelRecordId} = setup;
     await retire();
-    seedApprovedHeadlessConversation(profile, workspaceId, modelRecordId!);
+    seedApprovedHeadlessConversation(profile, workspaceId, modelRecordId);
     phase = "after-restart";
     const app = activeApp = await launch();
     const page = await app.firstWindow({ timeout: 60_000 });
-    await startRuntime(page);
+    await startRuntime(page, "restarted-runtime");
     const region = await connectorSettings(app, page);
     await installPairingDialogDriver(app, true, "conversation");
     await region.getByRole("button", { name: "Pair a client that can run approved conversations", exact: true }).click();
@@ -1067,9 +1148,22 @@ test("packaged Desktop observes a running approved turn from a separately paired
       lease = (result.value as { lease?: unknown } | undefined)?.lease;
       return result.ok && !!lease;
     }).toBe(true);
+    const beforeSend = await call(client, "aisb_prepare_workflow", { ...workspace, profileId: workflow.profileId, source: workflow.source });
+    const beforeSendPlan = beforeSend.value as typeof prepared;
     const admitted = await call(client, "aisb_send_approved_turn", input);
     const handle = admitted.value as { turnId: string; runId: string } | undefined;
-    if (!admitted.ok || !handle?.turnId || !handle.runId) throw new Error("No durable task handle was returned.");
+    if (!admitted.ok || !handle?.turnId || !handle.runId) {
+      const codes = ["headless.invalid-request", "headless.unsupported-version", "headless.host-changed", "headless.forbidden",
+        "headless.not-found", "headless.unavailable", "headless.operation-unconfirmed", "headless.idempotency-conflict",
+        "headless.idempotency-expired", "headless.operation-capacity"];
+      const code = typeof admitted.code === "string" && codes.includes(admitted.code) ? admitted.code : "unavailable";
+      await saveObservation({outcome: admitted.ok === true ? "missing-handle" : "not-admitted", code,
+        planConfirmed: beforeSend.ok === true,
+        sameSnapshot: beforeSendPlan?.snapshotRevision === prepared!.snapshotRevision,
+        sameSession: Array.isArray(beforeSendPlan?.approvedSessionIds) && beforeSendPlan.approvedSessionIds.length === 1 &&
+          beforeSendPlan.approvedSessionIds[0] === sessionId}, "headless-desktop-conversation-admission");
+      throw new Error("No durable task handle was returned.");
+    }
     const query = { ...workspace, sessionId, turnId: handle.turnId };
     const read = () => call(client!, "aisb_read_conversation_task", query);
     expect(await read()).toEqual({ ok: true, operation: "conversation-tasks.read",
